@@ -3279,4 +3279,13 @@
     </plurals>
     <string name="wot_house_default_body">Kila mtu asiye na Mtandao wa Uaminifu wake huona mwonekano huu huu, uliopangwa kutoka akaunti za mwanzo za Brainstorm. Weka akaunti yako ya Brainstorm ili watu wapangwe kutokana na unaowafuata.</string>
     <string name="wot_turn_off">Zima Mtandao wa Uaminifu</string>
+    <string name="claude_code_permission_merge">Unganisha pull request hii?</string>
+    <string name="assistant_card_merge_into">Unganisha “%1$s” kwenye %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Na %1$s, kwenye commit %2$s</string>
+    <string name="assistant_card_merge_method">Njia: %1$s</string>
+    <string name="assistant_card_merge_checks">Ukaguzi uliofaulu: %1$s, ulioshindwa: %2$s, unaoendelea: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Mkaguzi ameomba mabadiliko</string>
+    <string name="assistant_card_merge_signed_as">Imetiwa sahihi kama %1$s na kusukumwa kwa: %2$s</string>
+    <string name="assistant_card_merge_resolves">Inatia alama masuala haya kuwa yametatuliwa: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Bado unahitaji kusukuma kwa: %1$s</string>
 </resources>

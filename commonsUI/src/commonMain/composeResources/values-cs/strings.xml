@@ -12644,4 +12644,13 @@
         <item quantity="many">%1$d selhalo</item>
         <item quantity="other">%1$d selhalo</item>
     </plurals>
+    <string name="claude_code_permission_merge">Sloučit tento pull request?</string>
+    <string name="assistant_card_merge_into">Sloučit „%1$s“ do %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Autor: %1$s, commit %2$s</string>
+    <string name="assistant_card_merge_method">Způsob: %1$s</string>
+    <string name="assistant_card_merge_checks">Kontroly – úspěšné: %1$s, neúspěšné: %2$s, probíhající: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Recenzent požádal o změny</string>
+    <string name="assistant_card_merge_signed_as">Podepíše se jako %1$s a pushne do: %2$s</string>
+    <string name="assistant_card_merge_resolves">Označí tyto issues jako vyřešené: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Ještě musíte pushnout do: %1$s</string>
 </resources>

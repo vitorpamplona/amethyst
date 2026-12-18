@@ -3615,4 +3615,13 @@
     </plurals>
     <string name="wot_house_default_body">يرى كل من ليست لديه شبكة ثقة خاصة به هذا العرض نفسه، مرتّبًا انطلاقًا من حسابات Brainstorm الأساسية. أعدّ حسابك في Brainstorm لترتيب الأشخاص بناءً على من تتابعهم.</string>
     <string name="wot_turn_off">إيقاف شبكة الثقة</string>
+    <string name="claude_code_permission_merge">دمج طلب السحب هذا؟</string>
+    <string name="assistant_card_merge_into">دمج «%1$s» في %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">بواسطة %1$s، عند الإيداع %2$s</string>
+    <string name="assistant_card_merge_method">الطريقة: %1$s</string>
+    <string name="assistant_card_merge_checks">الفحوصات الناجحة: %1$s، الفاشلة: %2$s، الجارية: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">طلب أحد المراجعين إجراء تغييرات</string>
+    <string name="assistant_card_merge_signed_as">يُوقَّع باسم %1$s ويُدفع إلى: %2$s</string>
+    <string name="assistant_card_merge_resolves">يضع علامة «تم الحل» على هذه المشكلات: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">لا يزال عليك الدفع إلى: %1$s</string>
 </resources>

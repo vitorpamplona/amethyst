@@ -10608,4 +10608,13 @@
         <item quantity="one">%1$d en échec</item>
         <item quantity="other">%1$d en échec</item>
     </plurals>
+    <string name="claude_code_permission_merge">Fusionner cette pull request ?</string>
+    <string name="assistant_card_merge_into">Fusionner « %1$s » dans %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Par %1$s, au commit %2$s</string>
+    <string name="assistant_card_merge_method">Méthode : %1$s</string>
+    <string name="assistant_card_merge_checks">Vérifications réussies : %1$s, échouées : %2$s, en cours : %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Un relecteur a demandé des modifications</string>
+    <string name="assistant_card_merge_signed_as">Signé en tant que %1$s et poussé vers : %2$s</string>
+    <string name="assistant_card_merge_resolves">Marque ces tickets comme résolus : %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Vous devez encore pousser vers : %1$s</string>
 </resources>

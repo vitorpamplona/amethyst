@@ -3195,4 +3195,13 @@
     </plurals>
     <string name="wot_house_default_body">Mọi người chưa có mạng lưới tin cậy riêng đều thấy cùng chế độ xem này, được xếp hạng từ các tài khoản khởi đầu của Brainstorm. Thiết lập tài khoản Brainstorm của bạn để xếp hạng mọi người dựa trên những người bạn theo dõi.</string>
     <string name="wot_turn_off">Tắt mạng lưới tin cậy</string>
+    <string name="claude_code_permission_merge">Hợp nhất pull request này?</string>
+    <string name="assistant_card_merge_into">Hợp nhất “%1$s” vào %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Bởi %1$s, tại commit %2$s</string>
+    <string name="assistant_card_merge_method">Phương thức: %1$s</string>
+    <string name="assistant_card_merge_checks">Kiểm tra đạt: %1$s, thất bại: %2$s, đang chạy: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Một người đánh giá đã yêu cầu thay đổi</string>
+    <string name="assistant_card_merge_signed_as">Ký bằng tên %1$s và đẩy lên: %2$s</string>
+    <string name="assistant_card_merge_resolves">Đánh dấu các issue này là đã giải quyết: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Bạn vẫn cần đẩy lên: %1$s</string>
 </resources>

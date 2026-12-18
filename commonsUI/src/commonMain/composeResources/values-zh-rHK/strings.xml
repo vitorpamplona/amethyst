@@ -3178,4 +3178,13 @@
     </plurals>
     <string name="wot_house_default_body">所有還沒有自己信任網絡的人看到的都是這同一個檢視，依 Brainstorm 初始帳戶的視角排名。設定你的 Brainstorm 帳戶，即可依你追蹤的人來排名。</string>
     <string name="wot_turn_off">關閉信任網絡</string>
+    <string name="claude_code_permission_merge">合併此拉取請求？</string>
+    <string name="assistant_card_merge_into">將「%1$s」合併到 %2$s（%3$s）</string>
+    <string name="assistant_card_merge_by">作者 %1$s，提交 %2$s</string>
+    <string name="assistant_card_merge_method">方式：%1$s</string>
+    <string name="assistant_card_merge_checks">檢查通過：%1$s，失敗：%2$s，進行中：%3$s</string>
+    <string name="assistant_card_merge_changes_requested">有審閱者要求修改</string>
+    <string name="assistant_card_merge_signed_as">以 %1$s 的身份簽名並推送到：%2$s</string>
+    <string name="assistant_card_merge_resolves">將這些議題標記為已解決：%1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">您仍需自行推送到：%1$s</string>
 </resources>

@@ -3355,4 +3355,13 @@
     </plurals>
     <string name="wot_house_default_body">Сви који немају своју мрежу поверења виде овај исти приказ, рангиран од почетних налога Brainstorm-а. Подесите свој Brainstorm налог да би људи били рангирани према онима које пратите.</string>
     <string name="wot_turn_off">Искључи мрежу поверења</string>
+    <string name="claude_code_permission_merge">Spojiti ovaj pull request?</string>
+    <string name="assistant_card_merge_into">Spoji „%1$s“ u %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Autor: %1$s, komit %2$s</string>
+    <string name="assistant_card_merge_method">Način: %1$s</string>
+    <string name="assistant_card_merge_checks">Provere – uspešne: %1$s, neuspešne: %2$s, u toku: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Recenzent je tražio izmene</string>
+    <string name="assistant_card_merge_signed_as">Potpisuje se kao %1$s i šalje na: %2$s</string>
+    <string name="assistant_card_merge_resolves">Označava ove probleme kao rešene: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Još treba da pošaljete na: %1$s</string>
 </resources>

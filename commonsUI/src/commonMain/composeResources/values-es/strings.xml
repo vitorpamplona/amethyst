@@ -10826,4 +10826,13 @@
         <item quantity="many">%1$d con error</item>
         <item quantity="other">%1$d con error</item>
     </plurals>
+    <string name="claude_code_permission_merge">¿Fusionar este pull request?</string>
+    <string name="assistant_card_merge_into">Fusionar “%1$s” en %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">De %1$s, en el commit %2$s</string>
+    <string name="assistant_card_merge_method">Método: %1$s</string>
+    <string name="assistant_card_merge_checks">Comprobaciones superadas: %1$s, fallidas: %2$s, en curso: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Un revisor pidió cambios</string>
+    <string name="assistant_card_merge_signed_as">Firmado como %1$s y enviado a: %2$s</string>
+    <string name="assistant_card_merge_resolves">Marca como resueltos estos issues: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Todavía tienes que hacer push a: %1$s</string>
 </resources>

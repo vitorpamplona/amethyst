@@ -3374,4 +3374,13 @@
     </plurals>
     <string name="wot_house_default_body">همه کسانی که شبکه اعتماد خودشان را ندارند همین نما را می‌بینند که از حساب‌های آغازین Brainstorm رتبه‌بندی شده است. حساب Brainstorm خود را راه‌اندازی کنید تا افراد بر اساس کسانی که دنبال می‌کنید رتبه‌بندی شوند.</string>
     <string name="wot_turn_off">خاموش کردن شبکه اعتماد</string>
+    <string name="claude_code_permission_merge">این درخواست ادغام، ادغام شود؟</string>
+    <string name="assistant_card_merge_into">ادغام «%1$s» در %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">از %1$s، در کامیت %2$s</string>
+    <string name="assistant_card_merge_method">روش: %1$s</string>
+    <string name="assistant_card_merge_checks">بررسی‌های موفق: %1$s، ناموفق: %2$s، در حال اجرا: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">یک بازبین درخواست تغییر کرده است</string>
+    <string name="assistant_card_merge_signed_as">با نام %1$s امضا و ارسال می‌شود به: %2$s</string>
+    <string name="assistant_card_merge_resolves">این مسائل را حل‌شده علامت می‌زند: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">هنوز باید به اینجا push کنید: %1$s</string>
 </resources>

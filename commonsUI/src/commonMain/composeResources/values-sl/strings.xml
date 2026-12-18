@@ -11434,4 +11434,13 @@
         <item quantity="few">%1$d neuspešne</item>
         <item quantity="other">%1$d neuspešnih</item>
     </plurals>
+    <string name="claude_code_permission_merge">Želite združiti ta pull request?</string>
+    <string name="assistant_card_merge_into">Združi »%1$s« v %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Avtor: %1$s, commit %2$s</string>
+    <string name="assistant_card_merge_method">Način: %1$s</string>
+    <string name="assistant_card_merge_checks">Preverjanja – uspešna: %1$s, neuspešna: %2$s, v teku: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Pregledovalec je zahteval spremembe</string>
+    <string name="assistant_card_merge_signed_as">Podpisano kot %1$s in potisnjeno na: %2$s</string>
+    <string name="assistant_card_merge_resolves">Te težave označi kot rešene: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Potisniti morate še na: %1$s</string>
 </resources>

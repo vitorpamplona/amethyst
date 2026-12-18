@@ -50,7 +50,7 @@ class GitHubApiRulesTest {
 
     @Test
     fun mergingDeletingAndOtherWritesAreTheUsers() {
-        assertEquals("merging is the user's to do from Amethyst", refusal("PUT", "/repos/o/app/pulls/3/merge"))
+        assertEquals("merging is the user's to do from Amethyst; if they asked you to, call merge_pull_request", refusal("PUT", "/repos/o/app/pulls/3/merge"))
         assertEquals("deleting is the user's to do from Amethyst", refusal("DELETE", "/repos/o/app/git/refs/heads/main"))
         assertEquals("only pull requests and issues are written from a container", refusal("POST", "/repos/o/app/releases"))
         assertEquals("GitHub access to x/y is not enabled for this workstream", refusal("POST", "/repos/x/y/pulls"))

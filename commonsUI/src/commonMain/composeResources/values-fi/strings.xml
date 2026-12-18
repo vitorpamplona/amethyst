@@ -3279,4 +3279,13 @@
     </plurals>
     <string name="wot_house_default_body">Kaikki, joilla ei ole omaa luottamusverkostoa, näkevät saman näkymän, joka on pisteytetty Brainstormin aloitustilien näkökulmasta. Määritä Brainstorm-tilisi, niin ihmiset pisteytetään seuraamiesi perusteella.</string>
     <string name="wot_turn_off">Poista luottamusverkosto käytöstä</string>
+    <string name="claude_code_permission_merge">Yhdistetäänkö tämä pull request?</string>
+    <string name="assistant_card_merge_into">Yhdistä ”%1$s” haaraan %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Tekijä: %1$s, commit %2$s</string>
+    <string name="assistant_card_merge_method">Tapa: %1$s</string>
+    <string name="assistant_card_merge_checks">Tarkistukset – läpäisty: %1$s, epäonnistunut: %2$s, käynnissä: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Arvioija pyysi muutoksia</string>
+    <string name="assistant_card_merge_signed_as">Allekirjoitetaan nimellä %1$s ja työnnetään palvelimille: %2$s</string>
+    <string name="assistant_card_merge_resolves">Merkitsee nämä issuet ratkaistuiksi: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Sinun täytyy vielä työntää tänne: %1$s</string>
 </resources>

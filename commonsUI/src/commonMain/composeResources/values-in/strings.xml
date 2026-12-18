@@ -3289,4 +3289,13 @@
     </plurals>
     <string name="wot_house_default_body">Semua orang yang belum punya Web of Trust sendiri melihat tampilan yang sama ini, diperingkat dari akun awal Brainstorm. Siapkan akun Brainstorm Anda agar orang diperingkat dari yang Anda ikuti.</string>
     <string name="wot_turn_off">Matikan Web of Trust</string>
+    <string name="claude_code_permission_merge">Gabungkan pull request ini?</string>
+    <string name="assistant_card_merge_into">Gabungkan “%1$s” ke %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Oleh %1$s, pada commit %2$s</string>
+    <string name="assistant_card_merge_method">Metode: %1$s</string>
+    <string name="assistant_card_merge_checks">Pemeriksaan lulus: %1$s, gagal: %2$s, berjalan: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Seorang peninjau meminta perubahan</string>
+    <string name="assistant_card_merge_signed_as">Ditandatangani sebagai %1$s dan di-push ke: %2$s</string>
+    <string name="assistant_card_merge_resolves">Menandai issue ini selesai: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Anda masih harus push ke: %1$s</string>
 </resources>

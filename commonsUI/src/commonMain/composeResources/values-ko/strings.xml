@@ -3198,4 +3198,13 @@
     </plurals>
     <string name="wot_house_default_body">자신의 신뢰 네트워크가 없는 모든 사람은 Brainstorm의 시작 계정을 기준으로 순위가 매겨진 같은 보기를 봅니다. Brainstorm 계정을 설정하면 내가 팔로우하는 사람들을 기준으로 순위가 매겨집니다.</string>
     <string name="wot_turn_off">신뢰 네트워크 끄기</string>
+    <string name="claude_code_permission_merge">이 풀 리퀘스트를 병합할까요?</string>
+    <string name="assistant_card_merge_into">“%1$s”을(를) %2$s에 병합 (%3$s)</string>
+    <string name="assistant_card_merge_by">작성자 %1$s, 커밋 %2$s</string>
+    <string name="assistant_card_merge_method">방식: %1$s</string>
+    <string name="assistant_card_merge_checks">검사 통과: %1$s, 실패: %2$s, 실행 중: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">리뷰어가 변경을 요청했습니다</string>
+    <string name="assistant_card_merge_signed_as">%1$s(으)로 서명하고 다음으로 푸시: %2$s</string>
+    <string name="assistant_card_merge_resolves">다음 이슈를 해결됨으로 표시: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">다음에는 직접 푸시해야 합니다: %1$s</string>
 </resources>

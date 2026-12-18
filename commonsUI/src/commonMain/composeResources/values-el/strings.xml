@@ -3240,4 +3240,13 @@
     </plurals>
     <string name="wot_house_default_body">Όλοι όσοι δεν έχουν δικό τους Web of Trust βλέπουν την ίδια προβολή, με κατάταξη από τους αρχικούς λογαριασμούς του Brainstorm. Ρυθμίστε τον λογαριασμό σας στο Brainstorm για κατάταξη με βάση όσους ακολουθείτε.</string>
     <string name="wot_turn_off">Απενεργοποίηση Web of Trust</string>
+    <string name="claude_code_permission_merge">Συγχώνευση αυτού του pull request;</string>
+    <string name="assistant_card_merge_into">Συγχώνευση «%1$s» στο %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Από %1$s, στο commit %2$s</string>
+    <string name="assistant_card_merge_method">Μέθοδος: %1$s</string>
+    <string name="assistant_card_merge_checks">Έλεγχοι επιτυχείς: %1$s, αποτυχημένοι: %2$s, σε εξέλιξη: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Ένας αξιολογητής ζήτησε αλλαγές</string>
+    <string name="assistant_card_merge_signed_as">Υπογράφεται ως %1$s και γίνεται push σε: %2$s</string>
+    <string name="assistant_card_merge_resolves">Σημειώνει ως επιλυμένα αυτά τα ζητήματα: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Πρέπει ακόμη να κάνετε push σε: %1$s</string>
 </resources>

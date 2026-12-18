@@ -10608,4 +10608,13 @@
         <item quantity="one">%1$d विफल</item>
         <item quantity="other">%1$d विफल</item>
     </plurals>
+    <string name="claude_code_permission_merge">इस पुल रिक्वेस्ट को मर्ज करें?</string>
+    <string name="assistant_card_merge_into">“%1$s” को %2$s में मर्ज करें (%3$s)</string>
+    <string name="assistant_card_merge_by">%1$s द्वारा, कमिट %2$s पर</string>
+    <string name="assistant_card_merge_method">विधि: %1$s</string>
+    <string name="assistant_card_merge_checks">सफल जाँच: %1$s, विफल: %2$s, जारी: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">एक समीक्षक ने बदलाव माँगे हैं</string>
+    <string name="assistant_card_merge_signed_as">%1$s के रूप में हस्ताक्षरित कर यहाँ पुश होगा: %2$s</string>
+    <string name="assistant_card_merge_resolves">इन इश्यू को हल हुआ चिह्नित करता है: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">आपको अभी यहाँ पुश करना होगा: %1$s</string>
 </resources>

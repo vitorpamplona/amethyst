@@ -138,6 +138,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeChatViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.GitHubPullRequests
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorkInfo
+import com.vitorpamplona.amethyst.commons.claudecode.MergeToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.NostrRepoRef
 import com.vitorpamplona.amethyst.commons.claudecode.NoticeKind
 import com.vitorpamplona.amethyst.commons.claudecode.PrepareStep
@@ -230,6 +231,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_creat
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_create_this
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_keys
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_keys_deny
+import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_merge
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_publish
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_republish
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_run
@@ -1808,6 +1810,10 @@ private fun PermissionCard(
                             stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
                         }
 
+                        described != null && request.toolName.startsWith(MERGE_TOOLS_PREFIX) -> {
+                            stringRes(Res.string.claude_code_permission_merge)
+                        }
+
                         described != null -> {
                             stringRes(Res.string.claude_code_permission_setting)
                         }
@@ -2552,5 +2558,6 @@ internal fun sentImagesToView(
 }
 
 /** How the agent names the assistant's account tools: `mcp__amethyst-account__…`. */
+private val MERGE_TOOLS_PREFIX = "mcp__${MergeToolServer.NAME}__"
 private val ACCOUNT_TOOLS_PREFIX = "mcp__${AccountToolServer.NAME}__"
 private val SCREEN_TOOLS_PREFIX = "mcp__${ScreenToolServer.NAME}__"

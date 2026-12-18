@@ -11732,4 +11732,13 @@
         <item quantity="one">%1$d com falha</item>
         <item quantity="other">%1$d com falha</item>
     </plurals>
+    <string name="claude_code_permission_merge">Fazer merge deste pull request?</string>
+    <string name="assistant_card_merge_into">Fazer merge de “%1$s” em %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Por %1$s, no commit %2$s</string>
+    <string name="assistant_card_merge_method">Método: %1$s</string>
+    <string name="assistant_card_merge_checks">Verificações aprovadas: %1$s, com falha: %2$s, em andamento: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Um revisor pediu mudanças</string>
+    <string name="assistant_card_merge_signed_as">Assinado como %1$s e enviado para: %2$s</string>
+    <string name="assistant_card_merge_resolves">Marca estas issues como resolvidas: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Você ainda precisa fazer push para: %1$s</string>
 </resources>

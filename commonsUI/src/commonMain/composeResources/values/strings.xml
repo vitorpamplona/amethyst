@@ -11836,4 +11836,13 @@
         <item quantity="one">%1$d failed</item>
         <item quantity="other">%1$d failed</item>
     </plurals>
+    <string name="claude_code_permission_merge">Merge this pull request?</string>
+    <string name="assistant_card_merge_into">Merge “%1$s” into %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">By %1$s, at commit %2$s</string>
+    <string name="assistant_card_merge_method">Method: %1$s</string>
+    <string name="assistant_card_merge_checks">Checks passed: %1$s, failed: %2$s, running: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">A reviewer asked for changes</string>
+    <string name="assistant_card_merge_signed_as">Signed as %1$s and pushed to: %2$s</string>
+    <string name="assistant_card_merge_resolves">Marks these issues resolved: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">You still have to push to: %1$s</string>
 </resources>

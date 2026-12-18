@@ -57,8 +57,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -731,10 +733,65 @@ class ClaudeChat internal constructor(
     /** Closes the agent's questions unanswered; the agent goes on without them. */
     fun dismissQuestions(request: PermissionRequest) = answer(request, PermissionDecision.Deny("The user dismissed the questions without answering them."))
 
+    /** The app's own questions ([confirm]) the user said yes to. */
+    private val confirmed: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /**
+     * Asks the user about [card] in this chat and waits for the answer: the app's own question,
+     * for a [tool] of its own that must not run on the agent's word. It holds in every permission
+     * mode, since the agent's program has no part in it. False when the user declines, stops the
+     * turn, or the turn ends first.
+     */
+    suspend fun confirm(
+        tool: String,
+        input: JsonObject,
+        card: ApprovalCard,
+    ): Boolean {
+        val id = "$OWN_REQUEST${UUID.randomUUID()}"
+        val request =
+            PermissionRequest(
+                requestId = id,
+                toolName = tool,
+                displayName = null,
+                description = null,
+                title = null,
+                input = input,
+                toolUseId = null,
+                decisionReason = null,
+                blockedPath = null,
+                suggestions = JsonArray(emptyList()),
+                suppressAlwaysAllow = true,
+                defaultToNo = true,
+                agentId = null,
+            )
+        try {
+            publish { it.copy(pendingPermissions = it.pendingPermissions + request, status = ChatStatus.NEEDS_APPROVAL, permissionCards = it.permissionCards + (id to card)) }
+            // Whatever ends the question takes it off the list: an answer, Stop, the turn's or the process's end.
+            _state.first { state -> state.pendingPermissions.none { it.requestId == id } }
+            return confirmed.remove(id)
+        } finally {
+            confirmed.remove(id)
+            publish { state ->
+                val left = state.pendingPermissions.filter { it.requestId != id }
+                val answered = left.isEmpty() && state.status == ChatStatus.NEEDS_APPROVAL
+                state.copy(pendingPermissions = left, permissionCards = state.permissionCards - id, status = if (answered) ChatStatus.WORKING else state.status)
+            }
+        }
+    }
+
     private fun answer(
         request: PermissionRequest,
         decision: PermissionDecision,
     ) {
+        if (request.requestId.startsWith(OWN_REQUEST)) {
+            // Not the agent's question: nothing goes to it, [confirm] is waiting.
+            if (decision is PermissionDecision.Allow && _state.value.pendingPermissions.any { it.requestId == request.requestId }) confirmed.add(request.requestId)
+            publish { state ->
+                val left = state.pendingPermissions.filter { it.requestId != request.requestId }
+                state.copy(pendingPermissions = left, status = if (left.isEmpty() && state.status == ChatStatus.NEEDS_APPROVAL) ChatStatus.WORKING else state.status)
+            }
+            return
+        }
         scope.launch {
             val c = connection ?: return@launch
             publish { state ->
@@ -1241,6 +1298,9 @@ class ClaudeChat internal constructor(
     }
 
     companion object {
+        /** Starts the request ids of the app's own questions ([confirm]); the agents number theirs otherwise. */
+        private const val OWN_REQUEST = "amethyst-confirm-"
+
         /** The CLI command that empties the conversation and starts a new session. */
         const val CLEAR_COMMAND = "/clear"
 
@@ -1280,7 +1340,7 @@ class ClaudeChat internal constructor(
 
         /**
          * What a session on a nostr repository or in a workstream may not run (command prefixes):
-         * merging a pull request or proposal, marking or closing one, publishing the repository's
+         * merging a pull request or proposal (the app does, once the user approves: [MergeToolServer]), marking or closing one, publishing the repository's
          * announcement or state (its branches and tags, signed), releases (tags), moving the
          * default branch outside git push, and skipping the push guard. Pushing a branch and
          * opening a pull request or proposal are allowed, as on Claude Code on the web.

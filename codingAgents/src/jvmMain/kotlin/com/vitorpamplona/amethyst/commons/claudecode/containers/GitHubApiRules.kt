@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode.containers
 
+import com.vitorpamplona.amethyst.commons.claudecode.MergeToolServer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -90,7 +91,7 @@ object GitHubApiRules {
         if (read) return null
         // Never anywhere, so said first: the reason the agent should read.
         if (method == "DELETE") return "deleting is the user's to do from Amethyst"
-        if (rest.endsWith("/merge")) return "merging is the user's to do from Amethyst"
+        if (rest.endsWith("/merge")) return "merging is the user's to do from Amethyst; if they asked you to, call ${MergeToolServer.MERGE}"
         val inScope = "$owner/$name" in repos || (owner == login?.lowercase() && repos.any { it.substringAfter('/') == name })
         if (!inScope) return "GitHub access to $owner/$name is not enabled for this workstream"
         if (!WRITABLE.matches(rest)) return "only pull requests and issues are written from a container"

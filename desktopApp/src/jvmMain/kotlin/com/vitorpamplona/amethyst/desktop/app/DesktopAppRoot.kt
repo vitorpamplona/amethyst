@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.appupdate.AppUpdateController
+import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
+import com.vitorpamplona.amethyst.commons.claudecode.NostrMerger
 import com.vitorpamplona.amethyst.commons.devices.Devices
 import com.vitorpamplona.amethyst.commons.devices.ui.DevicesDockPanel
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageController
@@ -47,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.findQueryParameterValue
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
+import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.desktop_key_not_kept_description
@@ -160,6 +163,13 @@ class DesktopAppRoot(
         DisposableEffect(Unit) {
             val job = modules.notifications.watchClaudeCode(modules.mainWindowFocused)
             onDispose { job.cancel() }
+        }
+
+        // A coding agent's merge of a Nostr pull request is signed by the account on screen, once the user approves it.
+        DisposableEffect(accountViewModel) {
+            val session = NostrMerger.Session(accountViewModel.account, accountViewModel.httpClientBuilder.gitHttpTransport())
+            ClaudeCodeService.shared.bindNostr(session)
+            onDispose { ClaudeCodeService.shared.unbindNostr(session) }
         }
 
         // Each account publishes only its own scheduled posts, to its outbox relays.

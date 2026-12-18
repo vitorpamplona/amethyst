@@ -11434,4 +11434,13 @@
         <item quantity="many">%1$d с ошибкой</item>
         <item quantity="other">%1$d с ошибкой</item>
     </plurals>
+    <string name="claude_code_permission_merge">Слить этот pull request?</string>
+    <string name="assistant_card_merge_into">Слить «%1$s» в %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Автор: %1$s, коммит %2$s</string>
+    <string name="assistant_card_merge_method">Способ: %1$s</string>
+    <string name="assistant_card_merge_checks">Проверки: пройдено %1$s, не пройдено %2$s, выполняется %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Рецензент попросил внести изменения</string>
+    <string name="assistant_card_merge_signed_as">Подпись от имени %1$s, отправка в: %2$s</string>
+    <string name="assistant_card_merge_resolves">Отмечает эти задачи решёнными: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Вам ещё нужно отправить изменения в: %1$s</string>
 </resources>

@@ -10233,4 +10233,13 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 个失败</item>
     </plurals>
+    <string name="claude_code_permission_merge">合并此拉取请求？</string>
+    <string name="assistant_card_merge_into">将“%1$s”合并到 %2$s（%3$s）</string>
+    <string name="assistant_card_merge_by">作者 %1$s，提交 %2$s</string>
+    <string name="assistant_card_merge_method">方式：%1$s</string>
+    <string name="assistant_card_merge_checks">检查通过：%1$s，失败：%2$s，进行中：%3$s</string>
+    <string name="assistant_card_merge_changes_requested">有审阅者要求修改</string>
+    <string name="assistant_card_merge_signed_as">以 %1$s 的身份签名并推送到：%2$s</string>
+    <string name="assistant_card_merge_resolves">将这些议题标记为已解决：%1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">您仍需自行推送到：%1$s</string>
 </resources>

@@ -3286,4 +3286,13 @@
     </plurals>
     <string name="wot_house_default_body">O'z ishonch tarmog'i bo'lmagan hamma Brainstorm'ning boshlang'ich hisoblaridan baholangan shu ko'rinishni ko'radi. Odamlar siz kuzatganlar bo'yicha baholanishi uchun Brainstorm hisobingizni sozlang.</string>
     <string name="wot_turn_off">Ishonch tarmog'ini o'chirish</string>
+    <string name="claude_code_permission_merge">Bu pull request birlashtirilsinmi?</string>
+    <string name="assistant_card_merge_into">“%1$s”ni %2$s ga birlashtirish (%3$s)</string>
+    <string name="assistant_card_merge_by">Muallif: %1$s, commit %2$s</string>
+    <string name="assistant_card_merge_method">Usul: %1$s</string>
+    <string name="assistant_card_merge_checks">Tekshiruvlar – o‘tgan: %1$s, muvaffaqiyatsiz: %2$s, bajarilmoqda: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Taqrizchi o‘zgartirish so‘radi</string>
+    <string name="assistant_card_merge_signed_as">%1$s nomidan imzolanadi va yuboriladi: %2$s</string>
+    <string name="assistant_card_merge_resolves">Ushbu muammolarni hal qilingan deb belgilaydi: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Siz hali bu yerga push qilishingiz kerak: %1$s</string>
 </resources>

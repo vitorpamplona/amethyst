@@ -11771,4 +11771,13 @@
         <item quantity="one">%1$d fehlgeschlagen</item>
         <item quantity="other">%1$d fehlgeschlagen</item>
     </plurals>
+    <string name="claude_code_permission_merge">Diesen Pull-Request mergen?</string>
+    <string name="assistant_card_merge_into">„%1$s“ in %2$s mergen (%3$s)</string>
+    <string name="assistant_card_merge_by">Von %1$s, bei Commit %2$s</string>
+    <string name="assistant_card_merge_method">Methode: %1$s</string>
+    <string name="assistant_card_merge_checks">Prüfungen bestanden: %1$s, fehlgeschlagen: %2$s, laufend: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Ein Reviewer hat Änderungen verlangt</string>
+    <string name="assistant_card_merge_signed_as">Wird als %1$s signiert und gepusht an: %2$s</string>
+    <string name="assistant_card_merge_resolves">Markiert diese Issues als gelöst: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Du musst noch pushen an: %1$s</string>
 </resources>

@@ -10608,4 +10608,13 @@
         <item quantity="one">%1$d mislukt</item>
         <item quantity="other">%1$d mislukt</item>
     </plurals>
+    <string name="claude_code_permission_merge">Deze pull request mergen?</string>
+    <string name="assistant_card_merge_into">“%1$s” mergen in %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Door %1$s, op commit %2$s</string>
+    <string name="assistant_card_merge_method">Methode: %1$s</string>
+    <string name="assistant_card_merge_checks">Controles geslaagd: %1$s, mislukt: %2$s, bezig: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Een reviewer vroeg om wijzigingen</string>
+    <string name="assistant_card_merge_signed_as">Ondertekend als %1$s en gepusht naar: %2$s</string>
+    <string name="assistant_card_merge_resolves">Markeert deze issues als opgelost: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Je moet nog pushen naar: %1$s</string>
 </resources>

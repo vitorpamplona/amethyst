@@ -502,6 +502,11 @@ class ClaudeCodeServiceTest {
             assertTrue(tool in started[0].allowedTools)
             assertTrue(started[0].appendSystemPrompt.orEmpty().contains(PublishToolServer.REQUEST))
             assertTrue("mcp__${PublishToolServer.NAME}__${PublishToolServer.OPEN}" in started[0].allowedTools)
+            // Merging is offered to every coding chat, unasked by the CLI: the app asks the user itself.
+            val merge = "mcp__${MergeToolServer.NAME}__${MergeToolServer.MERGE}"
+            assertTrue(started[0].sdkMcpServers.any { it.name == MergeToolServer.NAME })
+            assertTrue(merge in started[0].allowedTools)
+            assertTrue(started[0].appendSystemPrompt.orEmpty().contains(MergeToolServer.MERGE))
             // Asking for another repository is offered, and never runs without the user's yes.
             val add = "mcp__${WorkstreamToolServer.NAME}__${WorkstreamToolServer.ADD_REPOSITORY}"
             val workstreamTools = started[0].sdkMcpServers.single { it.name == WorkstreamToolServer.NAME }

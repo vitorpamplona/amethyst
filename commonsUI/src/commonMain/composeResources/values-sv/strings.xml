@@ -11732,4 +11732,13 @@
         <item quantity="one">%1$d misslyckades</item>
         <item quantity="other">%1$d misslyckades</item>
     </plurals>
+    <string name="claude_code_permission_merge">Slå ihop denna pull request?</string>
+    <string name="assistant_card_merge_into">Slå ihop ”%1$s” med %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Av %1$s, vid commit %2$s</string>
+    <string name="assistant_card_merge_method">Metod: %1$s</string>
+    <string name="assistant_card_merge_checks">Kontroller godkända: %1$s, misslyckade: %2$s, pågående: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">En granskare bad om ändringar</string>
+    <string name="assistant_card_merge_signed_as">Signeras som %1$s och pushas till: %2$s</string>
+    <string name="assistant_card_merge_resolves">Markerar dessa ärenden som lösta: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Du måste fortfarande pusha till: %1$s</string>
 </resources>

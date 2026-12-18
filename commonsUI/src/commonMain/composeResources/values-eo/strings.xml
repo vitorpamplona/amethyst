@@ -3374,4 +3374,13 @@
     </plurals>
     <string name="wot_house_default_body">Ĉiu sen propra Reto de Fido vidas ĉi tiun saman vidon, rangigitan de la komencaj kontoj de Brainstorm. Agordu vian konton ĉe Brainstorm por rangigi homojn laŭ tiuj, kiujn vi sekvas.</string>
     <string name="wot_turn_off">Malŝalti la Reton de Fido</string>
+    <string name="claude_code_permission_merge">Ĉu kunfandi ĉi tiun tirpeton?</string>
+    <string name="assistant_card_merge_into">Kunfandi “%1$s” en %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">De %1$s, ĉe enmeto %2$s</string>
+    <string name="assistant_card_merge_method">Metodo: %1$s</string>
+    <string name="assistant_card_merge_checks">Kontroloj sukcesaj: %1$s, malsukcesaj: %2$s, kurantaj: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Reviziinto petis ŝanĝojn</string>
+    <string name="assistant_card_merge_signed_as">Subskribita kiel %1$s kaj puŝita al: %2$s</string>
+    <string name="assistant_card_merge_resolves">Markas ĉi tiujn problemojn solvitaj: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Vi ankoraŭ devas puŝi al: %1$s</string>
 </resources>

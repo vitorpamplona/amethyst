@@ -3374,4 +3374,13 @@
     </plurals>
     <string name="wot_house_default_body">Kendi Güven Ağı olmayan herkes, Brainstorm'un başlangıç hesaplarından sıralanan bu aynı görünümü görür. İnsanların takip ettiklerinize göre sıralanması için Brainstorm hesabınızı kurun.</string>
     <string name="wot_turn_off">Güven Ağını kapat</string>
+    <string name="claude_code_permission_merge">Bu pull request birleştirilsin mi?</string>
+    <string name="assistant_card_merge_into">“%1$s”, %2$s dalına birleştirilsin (%3$s)</string>
+    <string name="assistant_card_merge_by">%1$s tarafından, commit %2$s</string>
+    <string name="assistant_card_merge_method">Yöntem: %1$s</string>
+    <string name="assistant_card_merge_checks">Geçen kontroller: %1$s, başarısız: %2$s, süren: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Bir gözden geçiren değişiklik istedi</string>
+    <string name="assistant_card_merge_signed_as">%1$s olarak imzalanır ve şuraya gönderilir: %2$s</string>
+    <string name="assistant_card_merge_resolves">Şu sorunları çözüldü olarak işaretler: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Şuraya sizin göndermeniz gerekiyor: %1$s</string>
 </resources>

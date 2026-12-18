@@ -3289,4 +3289,13 @@
     </plurals>
     <string name="wot_house_default_body">ทุกคนที่ยังไม่มีเครือข่ายความไว้วางใจของตนเองจะเห็นมุมมองเดียวกันนี้ ซึ่งจัดอันดับจากบัญชีเริ่มต้นของ Brainstorm ตั้งค่าบัญชี Brainstorm ของคุณเพื่อจัดอันดับผู้คนจากคนที่คุณติดตาม</string>
     <string name="wot_turn_off">ปิดเครือข่ายความไว้วางใจ</string>
+    <string name="claude_code_permission_merge">รวม pull request นี้ไหม</string>
+    <string name="assistant_card_merge_into">รวม “%1$s” เข้ากับ %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">โดย %1$s ที่คอมมิต %2$s</string>
+    <string name="assistant_card_merge_method">วิธี: %1$s</string>
+    <string name="assistant_card_merge_checks">การตรวจสอบที่ผ่าน: %1$s, ล้มเหลว: %2$s, กำลังทำงาน: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">ผู้ตรวจสอบขอให้แก้ไข</string>
+    <string name="assistant_card_merge_signed_as">ลงนามในชื่อ %1$s และพุชไปที่: %2$s</string>
+    <string name="assistant_card_merge_resolves">ทำเครื่องหมายว่าแก้ไขปัญหาเหล่านี้แล้ว: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">คุณยังต้องพุชไปที่: %1$s</string>
 </resources>

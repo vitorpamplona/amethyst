@@ -10196,4 +10196,13 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 件失敗</item>
     </plurals>
+    <string name="claude_code_permission_merge">このプルリクエストをマージしますか？</string>
+    <string name="assistant_card_merge_into">「%1$s」を %2$s にマージ（%3$s）</string>
+    <string name="assistant_card_merge_by">作成者 %1$s、コミット %2$s</string>
+    <string name="assistant_card_merge_method">方法: %1$s</string>
+    <string name="assistant_card_merge_checks">チェック 成功: %1$s、失敗: %2$s、実行中: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">レビュアーが変更を求めています</string>
+    <string name="assistant_card_merge_signed_as">%1$s として署名し、次へプッシュ: %2$s</string>
+    <string name="assistant_card_merge_resolves">次の Issue を解決済みにします: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">次へのプッシュはご自身で行う必要があります: %1$s</string>
 </resources>

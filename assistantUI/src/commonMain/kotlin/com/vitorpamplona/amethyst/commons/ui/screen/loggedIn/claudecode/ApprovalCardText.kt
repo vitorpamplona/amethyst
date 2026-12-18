@@ -122,6 +122,14 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_dm_ad
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_dm_remove
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_nowhere
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_members_remove
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_by
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_changes_requested
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_checks
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_into
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_method
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_not_pushed_to
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_resolves
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_signed_as
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_any
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_private
@@ -450,6 +458,14 @@ fun CardKey.resource(): StringResource =
         CardKey.MEMBERS_DM_REMOVE -> Res.string.assistant_card_members_dm_remove
         CardKey.MEMBERS_NOWHERE -> Res.string.assistant_card_members_nowhere
         CardKey.MEMBERS_REMOVE -> Res.string.assistant_card_members_remove
+        CardKey.MERGE_BY -> Res.string.assistant_card_merge_by
+        CardKey.MERGE_CHANGES_REQUESTED -> Res.string.assistant_card_merge_changes_requested
+        CardKey.MERGE_CHECKS -> Res.string.assistant_card_merge_checks
+        CardKey.MERGE_INTO -> Res.string.assistant_card_merge_into
+        CardKey.MERGE_METHOD -> Res.string.assistant_card_merge_method
+        CardKey.MERGE_NOT_PUSHED_TO -> Res.string.assistant_card_merge_not_pushed_to
+        CardKey.MERGE_RESOLVES -> Res.string.assistant_card_merge_resolves
+        CardKey.MERGE_SIGNED_AS -> Res.string.assistant_card_merge_signed_as
         CardKey.MESSAGES_READ_ANY -> Res.string.assistant_card_messages_read_any
         CardKey.MESSAGES_SEND -> Res.string.assistant_card_messages_send
         CardKey.MESSAGES_SEND_NOWHERE -> Res.string.assistant_card_messages_send_nowhere

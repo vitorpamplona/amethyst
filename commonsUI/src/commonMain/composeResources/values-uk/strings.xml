@@ -3544,4 +3544,13 @@
     </plurals>
     <string name="wot_house_default_body">Усі, хто не має власної мережі довіри, бачать цей самий вигляд, ранжований від стартових облікових записів Brainstorm. Налаштуйте обліковий запис Brainstorm, щоб людей ранжували за вашими підписками.</string>
     <string name="wot_turn_off">Вимкнути мережу довіри</string>
+    <string name="claude_code_permission_merge">Злити цей pull request?</string>
+    <string name="assistant_card_merge_into">Злити «%1$s» у %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Автор: %1$s, коміт %2$s</string>
+    <string name="assistant_card_merge_method">Спосіб: %1$s</string>
+    <string name="assistant_card_merge_checks">Перевірки: пройдено %1$s, не пройдено %2$s, виконується %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Рецензент попросив внести зміни</string>
+    <string name="assistant_card_merge_signed_as">Підпис від імені %1$s, надсилання до: %2$s</string>
+    <string name="assistant_card_merge_resolves">Позначає ці задачі вирішеними: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Вам ще потрібно надіслати зміни до: %1$s</string>
 </resources>

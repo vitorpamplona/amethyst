@@ -3374,4 +3374,13 @@
     </plurals>
     <string name="wot_house_default_body">தங்களுக்கென நம்பிக்கை வலை இல்லாத அனைவரும் Brainstorm-இன் தொடக்கக் கணக்குகளிலிருந்து தரவரிசைப்படுத்தப்பட்ட இதே காட்சியைப் பார்க்கிறார்கள். நீங்கள் பின்தொடர்பவர்களைக் கொண்டு தரவரிசைப்படுத்த உங்கள் Brainstorm கணக்கை அமைக்கவும்.</string>
     <string name="wot_turn_off">நம்பிக்கை வலையை அணை</string>
+    <string name="claude_code_permission_merge">இந்த pull request-ஐ இணைக்கவா?</string>
+    <string name="assistant_card_merge_into">“%1$s”-ஐ %2$s-இல் இணை (%3$s)</string>
+    <string name="assistant_card_merge_by">%1$s, commit %2$s</string>
+    <string name="assistant_card_merge_method">முறை: %1$s</string>
+    <string name="assistant_card_merge_checks">சோதனைகள் வெற்றி: %1$s, தோல்வி: %2$s, நடப்பவை: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">ஒரு மதிப்பாய்வாளர் மாற்றங்களைக் கேட்டுள்ளார்</string>
+    <string name="assistant_card_merge_signed_as">%1$s ஆக கையொப்பமிட்டு இங்கு push செய்யப்படும்: %2$s</string>
+    <string name="assistant_card_merge_resolves">இந்தச் சிக்கல்களைத் தீர்க்கப்பட்டதாகக் குறிக்கும்: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">நீங்கள் இன்னும் இங்கு push செய்ய வேண்டும்: %1$s</string>
 </resources>

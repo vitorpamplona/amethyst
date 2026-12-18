@@ -11434,4 +11434,13 @@
         <item quantity="many">%1$d z błędem</item>
         <item quantity="other">%1$d z błędem</item>
     </plurals>
+    <string name="claude_code_permission_merge">Scalić ten pull request?</string>
+    <string name="assistant_card_merge_into">Scal „%1$s” z %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Autor: %1$s, commit %2$s</string>
+    <string name="assistant_card_merge_method">Metoda: %1$s</string>
+    <string name="assistant_card_merge_checks">Testy zaliczone: %1$s, niezaliczone: %2$s, w toku: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Recenzent poprosił o zmiany</string>
+    <string name="assistant_card_merge_signed_as">Podpis jako %1$s, wypchnięcie do: %2$s</string>
+    <string name="assistant_card_merge_resolves">Oznacza te zgłoszenia jako rozwiązane: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Musisz jeszcze wypchnąć do: %1$s</string>
 </resources>

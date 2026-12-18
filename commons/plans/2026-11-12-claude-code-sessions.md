@@ -70,7 +70,7 @@ the way an ngit contributor's does and shows up on gitworkshop like any other pr
 2. **Links live in git.** `branch.<name>.nostr-repo`, `nostr-issue`, `nostr-proposal` and
    `amethyst-base` in the branch's config (`GitWorkspace`), so the next session on the branch, or
    any checkout of it, knows what it is.
-3. **The agent pushes branches, never merges.** As on Claude Code on the web, a session on a
+3. **The agent pushes branches, never merges by command.** As on Claude Code on the web, a session on a
    nostr repository or in a workstream may push its branch and open a PR (or a proposal with
    `ngit send`) when asked. What it may push is fixed at the session's first start
    (`PushGuard.capture`) and kept by session id in the agent preferences, so a resume, crash or
@@ -94,6 +94,14 @@ the way an ngit contributor's does and shows up on gitworkshop like any other pr
    profile, so an older git (before 2.54, no config hooks) that the profile puts first would push
    unguarded. Pushes are not put to the user for approval: that would
    undo the point (pushing as on the web) and a script gets past a prompt just as well.
+   **Merging on the user's yes** (`MergeToolServer`, every coding chat): asked to merge, the agent
+   calls `merge_pull_request` with a GitHub link or a Nostr proposal's id. The app looks it up,
+   shows a card in the chat (`ClaudeChat.confirm`) and merges only after the user allows it. The
+   app asks, not the CLI, so it holds in every permission mode, a container's bypass included.
+   GitHub merges go through the user's `gh`, pinned to the commit on the card
+   (`GitHubMerger`). Nostr ones are the app's own `GitMerger`, with no `ngit` (`NostrMerger`):
+   `GitMergeLoader` reads the proposal and its repository from the relays, and reads them again
+   after the yes, so a tip or branch that moved meanwhile is refused instead of undone.
 4. **Changes** (`Route.ClaudeCodeChanges`): commits ahead of the base and the diff, uncommitted
    work included, through the git dashboard's `GitDiffView`.
 5. **Propose** (`Route.ClaudeCodePropose`): title and description (from the commits, or drafted

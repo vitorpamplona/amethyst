@@ -3375,4 +3375,13 @@
     </plurals>
     <string name="wot_house_default_body">Ikviens bez sava uzticības tīkla redz šo pašu skatu, kas sarindots pēc Brainstorm sākuma kontiem. Iestatiet savu Brainstorm kontu, lai cilvēkus vērtētu pēc tiem, kam sekojat.</string>
     <string name="wot_turn_off">Izslēgt uzticības tīklu</string>
+    <string name="claude_code_permission_merge">Vai sapludināt šo pull request?</string>
+    <string name="assistant_card_merge_into">Sapludināt “%1$s” zarā %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Autors: %1$s, commit %2$s</string>
+    <string name="assistant_card_merge_method">Metode: %1$s</string>
+    <string name="assistant_card_merge_checks">Pārbaudes – izdevušās: %1$s, neizdevušās: %2$s, notiek: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Recenzents lūdza izmaiņas</string>
+    <string name="assistant_card_merge_signed_as">Parakstīts kā %1$s un nosūtīts uz: %2$s</string>
+    <string name="assistant_card_merge_resolves">Atzīmē šīs problēmas kā atrisinātas: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Jums vēl jānosūta uz: %1$s</string>
 </resources>

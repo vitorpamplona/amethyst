@@ -10608,4 +10608,13 @@
         <item quantity="one">%1$d sikertelen</item>
         <item quantity="other">%1$d sikertelen</item>
     </plurals>
+    <string name="claude_code_permission_merge">Egyesíted ezt a pull requestet?</string>
+    <string name="assistant_card_merge_into">„%1$s” egyesítése ide: %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">Szerző: %1$s, commit: %2$s</string>
+    <string name="assistant_card_merge_method">Mód: %1$s</string>
+    <string name="assistant_card_merge_checks">Ellenőrzések – sikeres: %1$s, sikertelen: %2$s, folyamatban: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">Egy bíráló módosításokat kért</string>
+    <string name="assistant_card_merge_signed_as">Aláírás %1$s néven, feltöltés ide: %2$s</string>
+    <string name="assistant_card_merge_resolves">Megoldottnak jelöli ezeket a hibajegyeket: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">Ide még neked kell pusholnod: %1$s</string>
 </resources>

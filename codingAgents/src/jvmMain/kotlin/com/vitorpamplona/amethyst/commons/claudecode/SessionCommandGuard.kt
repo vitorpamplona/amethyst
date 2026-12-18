@@ -143,6 +143,10 @@ object SessionCommandGuard : CommandGuard {
                         return ngitRefusal(words.drop(1))
                     }
 
+                    name == "amy" -> {
+                        return amyRefusal(words.drop(1))
+                    }
+
                     else -> {
                         return null
                     }
@@ -233,7 +237,11 @@ object SessionCommandGuard : CommandGuard {
                 "The repository's ${command}s are the user's to manage."
             }
 
-            command == "pr" && sub in setOf("merge", "review", "close") -> {
+            command == "pr" && sub == "merge" -> {
+                USE_MERGE_TOOL
+            }
+
+            command == "pr" && sub in setOf("review", "close") -> {
                 "gh pr $sub is the user's to do from the app."
             }
 
@@ -310,13 +318,29 @@ object SessionCommandGuard : CommandGuard {
         val command = words.getOrNull(0)
         val sub = words.getOrNull(1)
         return when {
-            command in setOf("merge", "init", "sync", "release", "nsite", "container", "oci") -> "ngit $command publishes for the repository; that is the user's to do."
+            command == "merge" || (command == "pr" && sub == "merge") -> USE_MERGE_TOOL
+            command in setOf("init", "sync", "release", "nsite", "container", "oci") -> "ngit $command publishes for the repository; that is the user's to do."
             command == "repo" && sub != null && sub != "help" -> "ngit repo $sub publishes the repository's announcement; that is the user's to do."
-            command == "pr" && sub in setOf("merge", "close", "applied") -> "ngit pr $sub is the user's to do from the app."
+            command == "pr" && sub in setOf("close", "applied") -> "ngit pr $sub is the user's to do from the app."
             command == "account" && sub == "export" -> "Exporting the user's keys is never the agent's to do."
             else -> null
         }
     }
+
+    private fun amyRefusal(args: List<String>): String? {
+        val words = commandWords(args, setOf("--account", "--relay"))
+        if (words.getOrNull(0) != "git") return null
+        return when (val sub = words.getOrNull(1)) {
+            "merge" -> USE_MERGE_TOOL
+            in AMY_GIT_REFUSED -> "amy git $sub signs for the repository; that is the user's to do from the app."
+            else -> null
+        }
+    }
+
+    private val AMY_GIT_REFUSED = setOf("init", "announce", "state", "applied", "merged", "resolved", "close")
+
+    private const val USE_MERGE_TOOL =
+        "Merging by command is not allowed here. If the user asked you to merge, call the ${MergeToolServer.MERGE} tool, which asks them and merges; without that tool, leave it to them."
 
     /**
      * Every simple command [command] runs, at any depth (inside `(…)`, `$(…)`, backquotes, and
