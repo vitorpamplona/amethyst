@@ -11528,7 +11528,12 @@
         <item quantity="many">Sprawdzanie %1$d transmiterów</item>
         <item quantity="other">Sprawdzanie %1$d transmitera</item>
     </plurals>
-    <string name="relay_checkup_done_count">Gotowe: %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">Gotowe: %1$d</item>
+        <item quantity="few">Gotowe: %1$d</item>
+        <item quantity="many">Gotowe: %1$d</item>
+        <item quantity="other">Gotowe: %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">Teraz</string>
     <string name="relay_checkup_phase_waiting">Oczekiwanie…</string>
     <string name="relay_checkup_phase_connecting">Łączenie…</string>

@@ -10680,7 +10680,10 @@
         <item quantity="one">%1$d átjátszó ellenőrzése</item>
         <item quantity="other">%1$d átjátszó ellenőrzése</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d kész</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d kész</item>
+        <item quantity="other">%1$d kész</item>
+    </plurals>
     <string name="relay_checkup_section_now">Most</string>
     <string name="relay_checkup_phase_waiting">Várakozás…</string>
     <string name="relay_checkup_phase_connecting">Kapcsolódás…</string>

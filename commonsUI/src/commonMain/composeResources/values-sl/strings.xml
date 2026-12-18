@@ -11528,7 +11528,12 @@
         <item quantity="few">Preverjanje %1$d relejev</item>
         <item quantity="other">Preverjanje %1$d relejev</item>
     </plurals>
-    <string name="relay_checkup_done_count">Končano: %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">Končano: %1$d</item>
+        <item quantity="two">Končano: %1$d</item>
+        <item quantity="few">Končano: %1$d</item>
+        <item quantity="other">Končano: %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">Zdaj</string>
     <string name="relay_checkup_phase_waiting">Čakanje…</string>
     <string name="relay_checkup_phase_connecting">Povezovanje…</string>

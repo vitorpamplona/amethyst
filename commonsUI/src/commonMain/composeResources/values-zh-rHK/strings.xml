@@ -3229,7 +3229,9 @@
     <plurals name="relay_checkup_checking">
         <item quantity="other">正在檢查 %1$d 個中繼</item>
     </plurals>
-    <string name="relay_checkup_done_count">已完成 %1$d 個</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="other">已完成 %1$d 個</item>
+    </plurals>
     <string name="relay_checkup_section_now">進行中</string>
     <string name="relay_checkup_phase_waiting">等待中…</string>
     <string name="relay_checkup_phase_connecting">正在連線…</string>

@@ -10680,7 +10680,10 @@
         <item quantity="one">%1$d पुनःप्रसारक की जाँच</item>
         <item quantity="other">%1$d पुनःप्रसारकों की जाँच</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d पूर्ण</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d पूर्ण</item>
+        <item quantity="other">%1$d पूर्ण</item>
+    </plurals>
     <string name="relay_checkup_section_now">अभी</string>
     <string name="relay_checkup_phase_waiting">प्रतीक्षा…</string>
     <string name="relay_checkup_phase_connecting">संयोजन हो रहा है…</string>

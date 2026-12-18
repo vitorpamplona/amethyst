@@ -3435,7 +3435,10 @@
         <item quantity="one">%1$d relay kontrol ediliyor</item>
         <item quantity="other">%1$d relay kontrol ediliyor</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d tamamlandı</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d tamamlandı</item>
+        <item quantity="other">%1$d tamamlandı</item>
+    </plurals>
     <string name="relay_checkup_section_now">Şimdi</string>
     <string name="relay_checkup_phase_waiting">Bekleniyor…</string>
     <string name="relay_checkup_phase_connecting">Bağlanılıyor…</string>

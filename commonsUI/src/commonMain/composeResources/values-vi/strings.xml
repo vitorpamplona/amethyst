@@ -3260,7 +3260,10 @@
         <item quantity="one">Đang kiểm tra %1$d relay</item>
         <item quantity="other">Đang kiểm tra %1$d relay</item>
     </plurals>
-    <string name="relay_checkup_done_count">Xong %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">Xong %1$d</item>
+        <item quantity="other">Xong %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">Đang chạy</string>
     <string name="relay_checkup_phase_waiting">Đang chờ…</string>
     <string name="relay_checkup_phase_connecting">Đang kết nối…</string>

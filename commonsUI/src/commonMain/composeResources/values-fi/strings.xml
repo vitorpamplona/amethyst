@@ -3340,7 +3340,10 @@
         <item quantity="one">Tarkistetaan %1$d relayta</item>
         <item quantity="other">Tarkistetaan %1$d relayta</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d valmiina</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d valmiina</item>
+        <item quantity="other">%1$d valmiina</item>
+    </plurals>
     <string name="relay_checkup_section_now">Nyt</string>
     <string name="relay_checkup_phase_waiting">Odotetaan…</string>
     <string name="relay_checkup_phase_connecting">Yhdistetään…</string>

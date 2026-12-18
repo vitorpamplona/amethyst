@@ -10680,7 +10680,10 @@
         <item quantity="one">Vérification de %1$d relais</item>
         <item quantity="other">Vérification de %1$d relais</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d terminés</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d terminé</item>
+        <item quantity="other">%1$d terminés</item>
+    </plurals>
     <string name="relay_checkup_section_now">En cours</string>
     <string name="relay_checkup_phase_waiting">En attente…</string>
     <string name="relay_checkup_phase_connecting">Connexion…</string>

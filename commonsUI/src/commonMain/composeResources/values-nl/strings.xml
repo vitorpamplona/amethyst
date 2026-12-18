@@ -10680,7 +10680,10 @@
         <item quantity="one">%1$d relay checken</item>
         <item quantity="other">%1$d relays checken</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d klaar</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d klaar</item>
+        <item quantity="other">%1$d klaar</item>
+    </plurals>
     <string name="relay_checkup_section_now">Nu</string>
     <string name="relay_checkup_phase_waiting">Wachten…</string>
     <string name="relay_checkup_phase_connecting">Verbinden…</string>

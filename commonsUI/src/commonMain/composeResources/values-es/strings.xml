@@ -10897,7 +10897,10 @@
         <item quantity="one">Revisando %1$d relé</item>
         <item quantity="other">Revisando %1$d relés</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d listos</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d listo</item>
+        <item quantity="other">%1$d listos</item>
+    </plurals>
     <string name="relay_checkup_section_now">Ahora</string>
     <string name="relay_checkup_phase_waiting">Esperando…</string>
     <string name="relay_checkup_phase_connecting">Conectando…</string>

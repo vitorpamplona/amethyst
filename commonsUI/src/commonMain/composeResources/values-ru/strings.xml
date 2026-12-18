@@ -11528,7 +11528,12 @@
         <item quantity="many">Проверка %1$d relay</item>
         <item quantity="other">Проверка %1$d relay</item>
     </plurals>
-    <string name="relay_checkup_done_count">Готово: %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">Готово: %1$d</item>
+        <item quantity="few">Готово: %1$d</item>
+        <item quantity="many">Готово: %1$d</item>
+        <item quantity="other">Готово: %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">Сейчас</string>
     <string name="relay_checkup_phase_waiting">Ожидание…</string>
     <string name="relay_checkup_phase_connecting">Подключение…</string>

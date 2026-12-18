@@ -11834,7 +11834,10 @@
         <item quantity="one">Verificando %1$d relay</item>
         <item quantity="other">Verificando %1$d relays</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d concluídos</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d concluído</item>
+        <item quantity="other">%1$d concluídos</item>
+    </plurals>
     <string name="relay_checkup_section_now">Agora</string>
     <string name="relay_checkup_phase_waiting">Aguardando…</string>
     <string name="relay_checkup_phase_connecting">Conectando…</string>

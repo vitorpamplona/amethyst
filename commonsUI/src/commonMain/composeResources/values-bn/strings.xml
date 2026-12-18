@@ -3358,7 +3358,10 @@
         <item quantity="one">%1$d টি relay পরীক্ষা করা হচ্ছে</item>
         <item quantity="other">%1$d টি relay পরীক্ষা করা হচ্ছে</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d টি সম্পন্ন</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d টি সম্পন্ন</item>
+        <item quantity="other">%1$d টি সম্পন্ন</item>
+    </plurals>
     <string name="relay_checkup_section_now">এখন</string>
     <string name="relay_checkup_phase_waiting">অপেক্ষা করা হচ্ছে…</string>
     <string name="relay_checkup_phase_connecting">যুক্ত হচ্ছে…</string>

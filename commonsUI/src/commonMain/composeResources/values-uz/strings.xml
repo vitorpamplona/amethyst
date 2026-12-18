@@ -3347,7 +3347,10 @@
         <item quantity="one">%1$d ta relay tekshirilmoqda</item>
         <item quantity="other">%1$d ta relay tekshirilmoqda</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d ta tayyor</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d ta tayyor</item>
+        <item quantity="other">%1$d ta tayyor</item>
+    </plurals>
     <string name="relay_checkup_section_now">Hozir</string>
     <string name="relay_checkup_phase_waiting">Kutilmoqda…</string>
     <string name="relay_checkup_phase_connecting">Ulanilmoqda…</string>

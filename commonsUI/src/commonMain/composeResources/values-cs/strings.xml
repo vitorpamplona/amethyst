@@ -12774,7 +12774,12 @@
         <item quantity="many">Kontroluje se %1$d relé</item>
         <item quantity="other">Kontroluje se %1$d relé</item>
     </plurals>
-    <string name="relay_checkup_done_count">Hotovo: %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">Hotovo: %1$d</item>
+        <item quantity="few">Hotovo: %1$d</item>
+        <item quantity="many">Hotovo: %1$d</item>
+        <item quantity="other">Hotovo: %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">Teď</string>
     <string name="relay_checkup_phase_waiting">Čekání…</string>
     <string name="relay_checkup_phase_connecting">Připojování…</string>

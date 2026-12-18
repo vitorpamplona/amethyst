@@ -3340,7 +3340,10 @@
         <item quantity="one">Inakagua relay %1$d</item>
         <item quantity="other">Inakagua relay %1$d</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d zimekamilika</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d imekamilika</item>
+        <item quantity="other">%1$d zimekamilika</item>
+    </plurals>
     <string name="relay_checkup_section_now">Sasa</string>
     <string name="relay_checkup_phase_waiting">Inasubiri…</string>
     <string name="relay_checkup_phase_connecting">Inaunganisha…</string>

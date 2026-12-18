@@ -3426,7 +3426,11 @@
         <item quantity="few">Proveravaju se %1$d relay-a</item>
         <item quantity="other">Proverava se %1$d relay-a</item>
     </plurals>
-    <string name="relay_checkup_done_count">Gotovo: %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">Gotovo: %1$d</item>
+        <item quantity="few">Gotovo: %1$d</item>
+        <item quantity="other">Gotovo: %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">Sada</string>
     <string name="relay_checkup_phase_waiting">Čekanje…</string>
     <string name="relay_checkup_phase_connecting">Povezivanje…</string>

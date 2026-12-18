@@ -3446,7 +3446,11 @@
         <item quantity="one">Pārbauda %1$d relay</item>
         <item quantity="other">Pārbauda %1$d relay</item>
     </plurals>
-    <string name="relay_checkup_done_count">Pabeigti: %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="zero">Pabeigti: %1$d</item>
+        <item quantity="one">Pabeigti: %1$d</item>
+        <item quantity="other">Pabeigti: %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">Tagad</string>
     <string name="relay_checkup_phase_waiting">Gaida…</string>
     <string name="relay_checkup_phase_connecting">Savienojas…</string>

@@ -3435,7 +3435,10 @@
         <item quantity="one">%1$d ரிலேயைச் சோதிக்கிறது</item>
         <item quantity="other">%1$d ரிலேக்களைச் சோதிக்கிறது</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d முடிந்தது</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d முடிந்தது</item>
+        <item quantity="other">%1$d முடிந்தது</item>
+    </plurals>
     <string name="relay_checkup_section_now">இப்போது</string>
     <string name="relay_checkup_phase_waiting">காத்திருக்கிறது…</string>
     <string name="relay_checkup_phase_connecting">இணைக்கிறது…</string>

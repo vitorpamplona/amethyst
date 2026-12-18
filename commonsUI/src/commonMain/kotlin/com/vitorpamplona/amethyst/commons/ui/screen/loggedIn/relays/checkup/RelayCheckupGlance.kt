@@ -443,7 +443,7 @@ internal fun RunningGlanceCard(
     CheckupCard {
         CardTitle(pluralStringRes(Res.plurals.relay_checkup_checking, total, total)) {
             Text(
-                stringRes(Res.string.relay_checkup_done_count, done),
+                pluralStringRes(Res.plurals.relay_checkup_done_count, done, done),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.grayText,
             )

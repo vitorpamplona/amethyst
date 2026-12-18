@@ -3435,7 +3435,10 @@
         <item quantity="one">در حال بررسی %1$d رله</item>
         <item quantity="other">در حال بررسی %1$d رله</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d انجام شد</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d انجام شد</item>
+        <item quantity="other">%1$d انجام شد</item>
+    </plurals>
     <string name="relay_checkup_section_now">اکنون</string>
     <string name="relay_checkup_phase_waiting">در انتظار…</string>
     <string name="relay_checkup_phase_connecting">در حال اتصال…</string>

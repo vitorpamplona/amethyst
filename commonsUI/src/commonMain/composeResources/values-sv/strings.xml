@@ -11834,7 +11834,10 @@
         <item quantity="one">Kontrollerar %1$d relä</item>
         <item quantity="other">Kontrollerar %1$d reläer</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d klara</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d klar</item>
+        <item quantity="other">%1$d klara</item>
+    </plurals>
     <string name="relay_checkup_section_now">Nu</string>
     <string name="relay_checkup_phase_waiting">Väntar…</string>
     <string name="relay_checkup_phase_connecting">Ansluter…</string>

@@ -3340,7 +3340,9 @@
     <plurals name="relay_checkup_checking">
         <item quantity="other">Memeriksa %1$d relay</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d selesai</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="other">%1$d selesai</item>
+    </plurals>
     <string name="relay_checkup_section_now">Sekarang</string>
     <string name="relay_checkup_phase_waiting">Menunggu…</string>
     <string name="relay_checkup_phase_connecting">Menghubungkan…</string>

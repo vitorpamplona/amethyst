@@ -3310,7 +3310,10 @@
         <item quantity="one">Controllo di %1$d relay</item>
         <item quantity="other">Controllo di %1$d relay</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d completati</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d completato</item>
+        <item quantity="other">%1$d completati</item>
+    </plurals>
     <string name="relay_checkup_section_now">Ora</string>
     <string name="relay_checkup_phase_waiting">In attesa…</string>
     <string name="relay_checkup_phase_connecting">Connessione…</string>

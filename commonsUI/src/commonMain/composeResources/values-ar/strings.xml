@@ -3728,7 +3728,14 @@
         <item quantity="many">جارٍ فحص %1$d مرحّلًا</item>
         <item quantity="other">جارٍ فحص %1$d مرحّل</item>
     </plurals>
-    <string name="relay_checkup_done_count">انتهى %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="zero">انتهى %1$d</item>
+        <item quantity="one">انتهى %1$d</item>
+        <item quantity="two">انتهى %1$d</item>
+        <item quantity="few">انتهى %1$d</item>
+        <item quantity="many">انتهى %1$d</item>
+        <item quantity="other">انتهى %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">الآن</string>
     <string name="relay_checkup_phase_waiting">في الانتظار…</string>
     <string name="relay_checkup_phase_connecting">جارٍ الاتصال…</string>

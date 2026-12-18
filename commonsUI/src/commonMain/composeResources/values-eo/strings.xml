@@ -3435,7 +3435,10 @@
         <item quantity="one">Kontrolante %1$d relay-on</item>
         <item quantity="other">Kontrolante %1$d relay-ojn</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d finitaj</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d finita</item>
+        <item quantity="other">%1$d finitaj</item>
+    </plurals>
     <string name="relay_checkup_section_now">Nun</string>
     <string name="relay_checkup_phase_waiting">Atendante…</string>
     <string name="relay_checkup_phase_connecting">Konektiĝante…</string>

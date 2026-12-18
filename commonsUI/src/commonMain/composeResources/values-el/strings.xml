@@ -3301,7 +3301,10 @@
         <item quantity="one">Έλεγχος %1$d relay</item>
         <item quantity="other">Έλεγχος %1$d relay</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d ολοκληρώθηκαν</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d ολοκληρώθηκε</item>
+        <item quantity="other">%1$d ολοκληρώθηκαν</item>
+    </plurals>
     <string name="relay_checkup_section_now">Τώρα</string>
     <string name="relay_checkup_phase_waiting">Αναμονή…</string>
     <string name="relay_checkup_phase_connecting">Σύνδεση…</string>

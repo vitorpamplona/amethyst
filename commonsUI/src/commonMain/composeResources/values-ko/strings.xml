@@ -3249,7 +3249,9 @@
     <plurals name="relay_checkup_checking">
         <item quantity="other">relay %1$d개 점검 중</item>
     </plurals>
-    <string name="relay_checkup_done_count">%1$d개 완료</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="other">%1$d개 완료</item>
+    </plurals>
     <string name="relay_checkup_section_now">진행 중</string>
     <string name="relay_checkup_phase_waiting">대기 중…</string>
     <string name="relay_checkup_phase_connecting">연결 중…</string>

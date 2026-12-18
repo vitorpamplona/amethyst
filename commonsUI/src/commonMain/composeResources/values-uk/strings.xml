@@ -3625,7 +3625,12 @@
         <item quantity="many">Перевірка %1$d relay-серверів</item>
         <item quantity="other">Перевірка %1$d relay-сервера</item>
     </plurals>
-    <string name="relay_checkup_done_count">Готово: %1$d</string>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">Готово: %1$d</item>
+        <item quantity="few">Готово: %1$d</item>
+        <item quantity="many">Готово: %1$d</item>
+        <item quantity="other">Готово: %1$d</item>
+    </plurals>
     <string name="relay_checkup_section_now">Зараз</string>
     <string name="relay_checkup_phase_waiting">Очікування…</string>
     <string name="relay_checkup_phase_connecting">Підключення…</string>
