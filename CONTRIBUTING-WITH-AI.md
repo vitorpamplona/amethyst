@@ -21,7 +21,9 @@ changed, and a test plan they can follow on a device. Open the PR only
 when the human has done both steps above and asks you to; pushing your
 branch for them is fine. Never merge a PR with a command; when the human
 asks you to, use Amethyst's `merge_pull_request` tool, which merges only
-after they approve it in the app. Drafting the PR description
+after they approve it in the app. The same goes for closing or reviewing a
+PR, releases, tags and deleting branches (the `amethyst-repository` tools).
+Drafting the PR description
 is fine. Do not write "tested on device" unless the human has told you
 they did it.
 

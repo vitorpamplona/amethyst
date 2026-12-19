@@ -20,9 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -51,8 +48,8 @@ class GitHubMerger(
         // Rebuilt from its parts: nothing else of what the agent wrote reaches gh.
         val url = "https://github.com/$repo/pull/${match.groupValues[2]}"
         val program = gh() ?: return MergePlan.Refused("the GitHub CLI (gh) is not installed on this computer.")
-        val viewed = run(program, "pr", "view", url, "--json", FIELDS)
-        val pr = objectIn(viewed) ?: return MergePlan.Refused("gh could not read $url: ${viewed.output.trim().takeLast(REASON_CHARS)}")
+        val viewed = Gh.run(program, "pr", "view", url, "--json", FIELDS)
+        val pr = Gh.objectIn(viewed) ?: return MergePlan.Refused("gh could not read $url: ${Gh.reason(viewed)}")
 
         val state = pr.text("state")
         if (state != "OPEN") return MergePlan.Refused("$url is ${state?.lowercase() ?: "not open"}.")
@@ -81,16 +78,16 @@ class GitHubMerger(
         method: String,
         head: String,
     ): MergeOutcome {
-        val merged = run(program, "pr", "merge", url, "--$method", "--match-head-commit", head)
+        val merged = Gh.run(program, "pr", "merge", url, "--$method", "--match-head-commit", head)
         // Asked again rather than read off gh's words: a repository with a merge queue only queues it.
-        val now = objectIn(run(program, "pr", "view", url, "--json", "url,state,title,number,isDraft,mergeCommit"))
+        val now = Gh.objectIn(Gh.run(program, "pr", "view", url, "--json", "url,state,title,number,isDraft,mergeCommit"))
         if (now?.text("state") == "MERGED") {
             onMerged(PullRequestInfo(url, "MERGED", isDraft = false, title = now.text("title"), number = (now["number"] as? JsonPrimitive)?.intOrNull))
             val commit = (now["mergeCommit"] as? JsonObject)?.text("oid")?.take(SHORT_SHA)
             return MergeOutcome.Merged("Merged $url ($method${commit?.let { ", as $it" }.orEmpty()}). Its branch was left in place.")
         }
-        if (merged.code != 0) return MergeOutcome.Failed("GitHub refused it: ${merged.output.trim().takeLast(REASON_CHARS)}")
-        return MergeOutcome.Merged("GitHub took the request but $url is not merged yet (a merge queue or a required check holds it): ${merged.output.trim().takeLast(REASON_CHARS)}")
+        if (merged.code != 0) return MergeOutcome.Failed("GitHub refused it: ${Gh.reason(merged)}")
+        return MergeOutcome.Merged("GitHub took the request but $url is not merged yet (a merge queue or a required check holds it): ${Gh.reason(merged)}")
     }
 
     /** The method GitHub's own button starts on for this user, when the repository still allows it. */
@@ -98,7 +95,7 @@ class GitHubMerger(
         program: File,
         repo: String,
     ): String {
-        val settings = objectIn(run(program, "repo", "view", repo, "--json", "viewerDefaultMergeMethod,mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed")) ?: return "merge"
+        val settings = Gh.objectIn(Gh.run(program, "repo", "view", repo, "--json", "viewerDefaultMergeMethod,mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed")) ?: return "merge"
 
         fun allowed(field: String) = (settings[field] as? JsonPrimitive)?.booleanOrNull != false
         val methods =
@@ -109,27 +106,6 @@ class GitHubMerger(
             )
         return settings.text("viewerDefaultMergeMethod")?.lowercase()?.takeIf { it in methods } ?: methods.firstOrNull() ?: "merge"
     }
-
-    /** From the home folder, not the session's: that one may live in a container, which has no sign-in. */
-    private suspend fun run(
-        program: File,
-        vararg args: String,
-    ): GitWorkspace.Result =
-        withContext(Dispatchers.IO) {
-            GitHubPullRequests.runGh(File(System.getProperty("user.home")), listOf(program.path) + args, TIMEOUT_SECONDS)
-        }
-
-    private fun objectIn(result: GitWorkspace.Result): JsonObject? {
-        val start = result.output.indexOf('{')
-        if (result.code != 0 || start < 0) return null
-        return try {
-            Json.parseToJsonElement(result.output.substring(start)) as? JsonObject
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
-
-    private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     /** How a pull request's checks stand: check runs (a status and a conclusion) and the older commit statuses (a state). */
     internal class Checks(
@@ -164,10 +140,8 @@ class GitHubMerger(
     }
 
     companion object {
-        private val PULL_URL = Regex("""https://(?:www\.)?github\.com/([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#].*)?""")
+        internal val PULL_URL = Regex("""https://(?:www\.)?github\.com/([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#].*)?""")
         private const val FIELDS = "state,isDraft,title,baseRefName,headRefOid,mergeable,reviewDecision,statusCheckRollup,author"
-        private const val TIMEOUT_SECONDS = 120L
-        private const val REASON_CHARS = 1_000
         private const val SHORT_SHA = 8
     }
 }

@@ -507,11 +507,14 @@ class ClaudeCodeServiceTest {
             assertTrue(started[0].sdkMcpServers.any { it.name == MergeToolServer.NAME })
             assertTrue(merge in started[0].allowedTools)
             assertTrue(started[0].appendSystemPrompt.orEmpty().contains(MergeToolServer.MERGE))
-            // Asking for another repository is offered, and never runs without the user's yes.
+            // And so are the other changes of a repository.
+            val repository = started[0].sdkMcpServers.filterIsInstance<RepositoryToolServer>().single()
+            assertTrue(started[0].allowedTools.containsAll(repository.preApproved))
+            assertTrue(started[0].appendSystemPrompt.orEmpty().contains(RepositoryToolServer.NAME))
+            // Asking for another repository too.
             val add = "mcp__${WorkstreamToolServer.NAME}__${WorkstreamToolServer.ADD_REPOSITORY}"
-            val workstreamTools = started[0].sdkMcpServers.single { it.name == WorkstreamToolServer.NAME }
-            assertTrue(workstreamTools.alwaysAsks(WorkstreamToolServer.ADD_REPOSITORY))
-            assertFalse(add in started[0].allowedTools)
+            assertTrue(started[0].sdkMcpServers.any { it.name == WorkstreamToolServer.NAME })
+            assertTrue(add in started[0].allowedTools)
             assertTrue(started[0].appendSystemPrompt.orEmpty().contains(WorkstreamToolServer.ADD_REPOSITORY))
             // The clones are folders of the session, with their CLAUDE.md files loaded; the AGENTS.md is pointed at, and checking the work is asked for.
             assertEquals(listOf(File(ws.dir, "asks").canonicalPath), started[0].addDirs.map { it.canonicalPath })

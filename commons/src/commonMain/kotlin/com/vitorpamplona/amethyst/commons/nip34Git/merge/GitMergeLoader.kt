@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.hints.AddressHintProvider
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
@@ -71,15 +72,17 @@ class GitMergeLoader(
     private val authority: GitAuthority = LocalCache.gitAuthority,
     private val relayIdleMs: Long = RELAY_IDLE_MS,
 ) {
+    /** [issues]: an issue is loaded too, for a status on it rather than a merge. */
     suspend fun load(
         id: HexKey,
         hints: Collection<NormalizedRelayUrl> = emptyList(),
+        issues: Boolean = false,
     ): GitMergeLoad {
-        val readRelays = hints.toSet() + account.outboxRelays.flow.value + account.indexRelays() + announcedRelays()
+        val readRelays = readRelays(hints)
         if (cache.getNoteIfExists(id)?.event == null) consume(readRelays, listOf(Filter(ids = listOf(id))))
         val item = cache.getNoteIfExists(id) ?: return GitMergeLoad.NotFound
         val event = item.event ?: return GitMergeLoad.NotFound
-        if (event !is GitPullRequestEvent && !(event is GitPatchEvent && event.isSeriesRoot())) return GitMergeLoad.NotAProposal
+        if (event !is GitPullRequestEvent && !(event is GitPatchEvent && event.isSeriesRoot()) && !(issues && event is GitIssueEvent)) return GitMergeLoad.NotAProposal
 
         val repository = GitAuthority.repositoriesOf(event).firstOrNull() ?: return GitMergeLoad.NoRepository
         val repositoryHints = (event as? AddressHintProvider)?.addressHints().orEmpty().mapNotNull { it.relay }
@@ -92,6 +95,17 @@ class GitMergeLoader(
         GitPatchSeries.latestRevision(item, authority)?.let { if (!loadThread(it, relays)) return GitMergeLoad.RelaysSilent }
         return GitMergeLoad.Loaded(item, repository)
     }
+
+    /** Loads [repository]'s announcements, and everyone's they name; false when its own was not found. */
+    suspend fun loadRepository(
+        repository: Address,
+        hints: Collection<NormalizedRelayUrl> = emptyList(),
+    ): Boolean {
+        loadAnnouncements(repository, readRelays(hints))
+        return authority.membership(repository) != null
+    }
+
+    private fun readRelays(hints: Collection<NormalizedRelayUrl>) = hints.toSet() + account.outboxRelays.flow.value + account.indexRelays() + announcedRelays()
 
     /** The relays of the repositories the account announces: where a proposal to them is, whoever wrote it. */
     private fun announcedRelays(): Set<NormalizedRelayUrl> {

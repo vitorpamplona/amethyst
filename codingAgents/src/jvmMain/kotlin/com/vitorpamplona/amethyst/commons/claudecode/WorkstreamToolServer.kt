@@ -33,15 +33,17 @@ import kotlin.coroutines.cancellation.CancellationException
 /**
  * What a workstream's agent may ask of the workstream itself: [ADD_REPOSITORY], another
  * repository cloned beside the others with push access to a branch of its own. It always asks the
- * user ([alwaysAsks]): what the agent may push to is theirs to grant.
+ * user, in the app itself ([confirm]) whatever the permission mode: what the agent may push to is
+ * theirs to grant.
  */
 class WorkstreamToolServer(
     private val folder: File,
     private val workspaceOf: (File) -> AgentWorkspace?,
+    /** Shows the user the card and waits for their answer; false when they decline or the turn ends. */
+    private val confirm: suspend (tool: String, arguments: JsonObject, card: ApprovalCard) -> Boolean,
     /** Clones [url] into the workstream and grants its sessions push access to it. */
     private val add: suspend (AgentWorkspace, String) -> AgentWorkspace,
-) : HostToolServer,
-    ApprovalCards {
+) : HostToolServer {
     override val name = NAME
 
     override val tools =
@@ -67,6 +69,9 @@ class WorkstreamToolServer(
         val workspace = workspaceOf(folder) ?: return HostToolResult("This folder is not a workstream.", isError = true)
         val url = arguments.url() ?: return HostToolResult("Give the repository's clone URL.", isError = true)
         return try {
+            if (!confirm(qualifiedName(ADD_REPOSITORY), arguments, cardOf(phrase(CardKey.WORKSTREAM_ADD_REPOSITORY, verbatim(url))))) {
+                return HostToolResult("Not added: the user did not approve it. Don't clone it yourself.", isError = true)
+            }
             val updated = add(workspace, url)
             val repo = updated.repos.last()
             HostToolResult(
@@ -80,14 +85,6 @@ class WorkstreamToolServer(
             HostToolResult("Could not add $url: ${e.message ?: e::class.simpleName}", isError = true)
         }
     }
-
-    override fun card(
-        tool: String,
-        arguments: JsonObject,
-    ): ApprovalCard? = if (tool == ADD_REPOSITORY) arguments.url()?.let { cardOf(phrase(CardKey.WORKSTREAM_ADD_REPOSITORY, verbatim(it))) } else null
-
-    /** Pushing anywhere new is the user's to grant, every time. */
-    override fun alwaysAsks(tool: String) = tool == ADD_REPOSITORY
 
     private fun JsonObject.url() =
         (this["url"] as? JsonPrimitive)

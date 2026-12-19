@@ -244,6 +244,31 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_relay_remove
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_reply_publicly
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_report_note
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_report_person
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_announce
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_announce_change
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_approve
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_change_base
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ci_cancel
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ci_rerun
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ci_rerun_failed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ci_start
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_close
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_create_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_create_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_delete_branch
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_details
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_fork
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_release
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_release_draft
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_release_prerelease
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_request_changes
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_resolve
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_review_comment
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_signed_as
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_state
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_sync
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_tag
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_unmerged
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repost
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_room_on_relay
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sats
@@ -466,6 +491,31 @@ fun CardKey.resource(): StringResource =
         CardKey.MERGE_NOT_PUSHED_TO -> Res.string.assistant_card_merge_not_pushed_to
         CardKey.MERGE_RESOLVES -> Res.string.assistant_card_merge_resolves
         CardKey.MERGE_SIGNED_AS -> Res.string.assistant_card_merge_signed_as
+        CardKey.REPOSITORY_ANNOUNCE -> Res.string.assistant_card_repository_announce
+        CardKey.REPOSITORY_ANNOUNCE_CHANGE -> Res.string.assistant_card_repository_announce_change
+        CardKey.REPOSITORY_APPROVE -> Res.string.assistant_card_repository_approve
+        CardKey.REPOSITORY_CHANGE_BASE -> Res.string.assistant_card_repository_change_base
+        CardKey.REPOSITORY_CI_CANCEL -> Res.string.assistant_card_repository_ci_cancel
+        CardKey.REPOSITORY_CI_RERUN -> Res.string.assistant_card_repository_ci_rerun
+        CardKey.REPOSITORY_CI_RERUN_FAILED -> Res.string.assistant_card_repository_ci_rerun_failed
+        CardKey.REPOSITORY_CI_START -> Res.string.assistant_card_repository_ci_start
+        CardKey.REPOSITORY_CLOSE -> Res.string.assistant_card_repository_close
+        CardKey.REPOSITORY_CREATE_PRIVATE -> Res.string.assistant_card_repository_create_private
+        CardKey.REPOSITORY_CREATE_PUBLIC -> Res.string.assistant_card_repository_create_public
+        CardKey.REPOSITORY_DELETE_BRANCH -> Res.string.assistant_card_repository_delete_branch
+        CardKey.REPOSITORY_DETAILS -> Res.string.assistant_card_repository_details
+        CardKey.REPOSITORY_FORK -> Res.string.assistant_card_repository_fork
+        CardKey.REPOSITORY_RELEASE -> Res.string.assistant_card_repository_release
+        CardKey.REPOSITORY_RELEASE_DRAFT -> Res.string.assistant_card_repository_release_draft
+        CardKey.REPOSITORY_RELEASE_PRERELEASE -> Res.string.assistant_card_repository_release_prerelease
+        CardKey.REPOSITORY_REQUEST_CHANGES -> Res.string.assistant_card_repository_request_changes
+        CardKey.REPOSITORY_RESOLVE -> Res.string.assistant_card_repository_resolve
+        CardKey.REPOSITORY_REVIEW_COMMENT -> Res.string.assistant_card_repository_review_comment
+        CardKey.REPOSITORY_SIGNED_AS -> Res.string.assistant_card_repository_signed_as
+        CardKey.REPOSITORY_STATE -> Res.string.assistant_card_repository_state
+        CardKey.REPOSITORY_SYNC -> Res.string.assistant_card_repository_sync
+        CardKey.REPOSITORY_TAG -> Res.string.assistant_card_repository_tag
+        CardKey.REPOSITORY_UNMERGED -> Res.string.assistant_card_repository_unmerged
         CardKey.MESSAGES_READ_ANY -> Res.string.assistant_card_messages_read_any
         CardKey.MESSAGES_SEND -> Res.string.assistant_card_messages_send
         CardKey.MESSAGES_SEND_NOWHERE -> Res.string.assistant_card_messages_send_nowhere

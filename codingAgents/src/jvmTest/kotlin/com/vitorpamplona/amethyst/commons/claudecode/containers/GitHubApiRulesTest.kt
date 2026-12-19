@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.claudecode.containers
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class GitHubApiRulesTest {
@@ -51,7 +52,7 @@ class GitHubApiRulesTest {
     @Test
     fun mergingDeletingAndOtherWritesAreTheUsers() {
         assertEquals("merging is the user's to do from Amethyst; if they asked you to, call merge_pull_request", refusal("PUT", "/repos/o/app/pulls/3/merge"))
-        assertEquals("deleting is the user's to do from Amethyst", refusal("DELETE", "/repos/o/app/git/refs/heads/main"))
+        assertEquals("deleting is the user's to do from Amethyst; for a branch, if they asked you to, call delete_branch", refusal("DELETE", "/repos/o/app/git/refs/heads/main"))
         assertEquals("only pull requests and issues are written from a container", refusal("POST", "/repos/o/app/releases"))
         assertEquals("GitHub access to x/y is not enabled for this workstream", refusal("POST", "/repos/x/y/pulls"))
         assertEquals("only pull requests and issues of this workstream's repositories are written from a container", refusal("POST", "/user/repos"))
@@ -59,5 +60,17 @@ class GitHubApiRulesTest {
             "mergePullRequest is the user's to do from Amethyst",
             refusal("POST", "/graphql", """{"query":"# merge it\nmutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }"}"""),
         )
+    }
+
+    /** A review carries the user's name: it goes out with their yes, through review_pull_request. */
+    @Test
+    fun submittingAReviewIsTheUsers() {
+        assertNotNull(refusal("POST", "/repos/o/app/pulls/3/reviews", """{"event":"APPROVE"}"""))
+        assertNotNull(refusal("POST", "/repos/o/app/pulls/3/reviews/9/events", """{"event":"APPROVE"}"""))
+        listOf("addPullRequestReview(input: {pullRequestId: \\\"x\\\", event: APPROVE})", "submitPullRequestReview(input: {pullRequestId: \\\"x\\\", event: APPROVE})").forEach {
+            assertNotNull(refusal("POST", "/graphql", """{"query":"mutation { $it { clientMutationId } }"}"""), it)
+        }
+        // A reply in a thread is a comment like any other.
+        assertNull(refusal("POST", "/repos/o/app/pulls/3/comments/5/replies", """{"body":"done"}"""))
     }
 }

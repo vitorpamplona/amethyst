@@ -102,6 +102,15 @@ the way an ngit contributor's does and shows up on gitworkshop like any other pr
    (`GitHubMerger`). Nostr ones are the app's own `GitMerger`, with no `ngit` (`NostrMerger`):
    `GitMergeLoader` reads the proposal and its repository from the relays, and reads them again
    after the yes, so a tip or branch that moved meanwhile is refused instead of undone.
+   **The other changes, the same way** (`RepositoryToolServer`): closing, reviewing or retargeting
+   a pull request, running CI, releases, tags, deleting a branch, creating, forking or syncing a
+   repository, and a Nostr repository's announcement and state. `GitHubActions` runs the user's
+   `gh`; `NostrActions` signs with the account and moves refs with `GitRepositoryRefs` (a new
+   state first, since a GRASP server takes a push only when the state agrees; signed back when no
+   server took it). Each reads what its card shows and checks it again after the yes. Never
+   offered: deleting or moving a default branch, secrets, and renaming, archiving or deleting a
+   repository. `add_repository` asks with the same card. The refused commands name the tool.
+   Codex in a container gets none of the app's tools.
 4. **Changes** (`Route.ClaudeCodeChanges`): commits ahead of the base and the diff, uncommitted
    work included, through the git dashboard's `GitDiffView`.
 5. **Propose** (`Route.ClaudeCodePropose`): title and description (from the commits, or drafted

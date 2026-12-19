@@ -230,7 +230,7 @@ object SessionCommandGuard : CommandGuard {
             }
 
             command == "release" -> {
-                "Releases are the user's to publish."
+                askFirst("gh release", RepositoryToolServer.RELEASE)
             }
 
             command == "secret" || command == "variable" -> {
@@ -242,22 +242,34 @@ object SessionCommandGuard : CommandGuard {
             }
 
             command == "pr" && sub in setOf("review", "close") -> {
-                "gh pr $sub is the user's to do from the app."
+                askFirst("gh pr $sub", if (sub == "close") RepositoryToolServer.CLOSE else RepositoryToolServer.REVIEW)
             }
 
             command == "pr" && sub == "edit" && args.any { it == "-B" || it == "--base" || it.startsWith("--base=") || (it.startsWith("-B") && !it.startsWith("--")) } -> {
-                "Changing a pull request's base branch is the user's to do."
+                askFirst("Changing a pull request's base branch", RepositoryToolServer.CHANGE_BASE)
             }
 
-            command == "repo" && sub in setOf("edit", "delete", "rename", "archive", "unarchive", "sync", "create", "fork") -> {
+            command == "repo" && sub in GH_REPO_TOOLS -> {
+                askFirst("gh repo $sub", GH_REPO_TOOLS.getValue(sub.orEmpty()))
+            }
+
+            command == "repo" && sub in setOf("edit", "delete", "rename", "archive", "unarchive") -> {
                 "gh repo $sub is the user's to do."
             }
 
-            command == "workflow" && sub in setOf("run", "enable", "disable") -> {
+            command == "workflow" && sub == "run" -> {
+                askFirst("gh workflow run", RepositoryToolServer.RUN_CI)
+            }
+
+            command == "workflow" && sub in setOf("enable", "disable") -> {
                 "gh workflow $sub is the user's to do."
             }
 
-            command == "run" && sub in setOf("cancel", "rerun", "delete") -> {
+            command == "run" && sub in setOf("cancel", "rerun") -> {
+                askFirst("gh run $sub", RepositoryToolServer.RUN_CI)
+            }
+
+            command == "run" && sub == "delete" -> {
                 "gh run $sub is the user's to do."
             }
 
@@ -319,9 +331,10 @@ object SessionCommandGuard : CommandGuard {
         val sub = words.getOrNull(1)
         return when {
             command == "merge" || (command == "pr" && sub == "merge") -> USE_MERGE_TOOL
-            command in setOf("init", "sync", "release", "nsite", "container", "oci") -> "ngit $command publishes for the repository; that is the user's to do."
-            command == "repo" && sub != null && sub != "help" -> "ngit repo $sub publishes the repository's announcement; that is the user's to do."
-            command == "pr" && sub in setOf("close", "applied") -> "ngit pr $sub is the user's to do from the app."
+            command == "init" -> askFirst("ngit init", RepositoryToolServer.ANNOUNCE)
+            command in setOf("sync", "release", "nsite", "container", "oci") -> "ngit $command publishes for the repository; that is the user's to do."
+            command == "repo" && sub != null && sub != "help" -> askFirst("ngit repo $sub", RepositoryToolServer.ANNOUNCE)
+            command == "pr" && sub in setOf("close", "applied") -> askFirst("ngit pr $sub", RepositoryToolServer.CLOSE)
             command == "account" && sub == "export" -> "Exporting the user's keys is never the agent's to do."
             else -> null
         }
@@ -332,12 +345,29 @@ object SessionCommandGuard : CommandGuard {
         if (words.getOrNull(0) != "git") return null
         return when (val sub = words.getOrNull(1)) {
             "merge" -> USE_MERGE_TOOL
-            in AMY_GIT_REFUSED -> "amy git $sub signs for the repository; that is the user's to do from the app."
+            in AMY_GIT_TOOLS -> askFirst("amy git $sub", AMY_GIT_TOOLS.getValue(sub.orEmpty()))
             else -> null
         }
     }
 
-    private val AMY_GIT_REFUSED = setOf("init", "announce", "state", "applied", "merged", "resolved", "close")
+    private val AMY_GIT_TOOLS =
+        mapOf(
+            "init" to RepositoryToolServer.ANNOUNCE,
+            "announce" to RepositoryToolServer.ANNOUNCE,
+            "state" to RepositoryToolServer.SIGN_STATE,
+            "applied" to RepositoryToolServer.CLOSE,
+            "merged" to RepositoryToolServer.CLOSE,
+            "resolved" to RepositoryToolServer.CLOSE,
+            "close" to RepositoryToolServer.CLOSE,
+        )
+
+    private val GH_REPO_TOOLS = mapOf("create" to RepositoryToolServer.CREATE, "fork" to RepositoryToolServer.FORK, "sync" to RepositoryToolServer.SYNC_FORK)
+
+    /** [what] by command is refused; [tool] does it once the user approves. */
+    private fun askFirst(
+        what: String,
+        tool: String,
+    ) = "$what is not allowed by command here. If the user asked for it, call the $tool tool, which asks them and does it; without that tool, leave it to them."
 
     private const val USE_MERGE_TOOL =
         "Merging by command is not allowed here. If the user asked you to merge, call the ${MergeToolServer.MERGE} tool, which asks them and merges; without that tool, leave it to them."

@@ -48,12 +48,12 @@ object PushRules {
         isAncestor: (old: String, new: String) -> Boolean,
     ): String? {
         val ref = update.ref
-        if (ref.startsWith("refs/tags/")) return "$ref: publishing a tag is the user's to do"
+        if (ref.startsWith("refs/tags/")) return "$ref: publishing a tag is the user's to do; if they asked you to, call create_tag"
         if (!ref.startsWith("refs/heads/")) return "$ref: only branches are pushed"
         val branch = ref.removePrefix("refs/heads/")
         return when {
             update.isDelete -> {
-                "$branch: deleting a branch is the user's to do"
+                "$branch: deleting a branch is the user's to do; if they asked you to, call delete_branch"
             }
 
             branch in scope.protectedBranches -> {
