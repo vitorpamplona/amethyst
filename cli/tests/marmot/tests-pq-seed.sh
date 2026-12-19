@@ -396,7 +396,7 @@ test_136_seed_founder_lost_seed() {
   # A, in a chat with P (130), sees the change once P's leaves there are refreshed.
   local gid; gid=$(load_state GROUP_130 2>/dev/null)
   if [[ -n "$gid" ]]; then
-    local alerts deadline2=$(( $(date +%s) + 120 ))
+    local alerts deadline2=$(( $(date +%s) + $(seed_secs 120) ))
     while [[ $(date +%s) -lt $deadline2 ]]; do
       seed_sync PD 1
       alerts=$(amy_json marmot pq-key alerts 2>/dev/null | jq -c --arg p "$P_HEX" '[.alerts[]? | select(.pubkey == $p)]')
@@ -405,7 +405,7 @@ test_136_seed_founder_lost_seed() {
     done
     printf 'test 136 A alerts for P: %s\n' "$alerts" >>"$LOG_FILE"
     [[ "$(printf '%s' "$alerts" | jq '[.[].observed_hash] | unique | length')" == 1 ]] || { record_result "$id" fail "A's alerts for P: $alerts (want one key change)"; return; }
-    amy_json marmot pq-key confirm "$P_HEX" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "A's pq-key confirm failed"; return; }
+    amy_json marmot pq-key confirm "$P_HEX" "$(printf '%s' "$alerts" | jq -r '.[0].observed_hash')" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "A's pq-key confirm failed"; return; }
     [[ "$(amy_json marmot pq-key alerts 2>/dev/null | jq --arg p "$P_HEX" '[.alerts[]? | select(.pubkey == $p)] | length')" == 0 ]] || { record_result "$id" fail "the alert stayed after pq-key confirm"; return; }
   fi
   record_result "$id" pass "PW ${old:0:12}.. -> ${new:0:12}..; PD and PW2 followed${gid:+; A saw one key change and confirmed it}"
@@ -484,7 +484,7 @@ test_139_seed_wn_state() {
     record_result "$id" gap "wn's CLI shows no account post-quantum key or seed state (wn devices status is MDK #4304): every wn-side check reads wn's leaves through amy"
     return
   fi
-  local key who st suite pq keys amy_keys wn_keys slots deadline=$(( $(date +%s) + 240 ))
+  local key who st suite pq keys amy_keys wn_keys slots deadline=$(( $(date +%s) + $(seed_secs 240) ))
   key=$(seed_own_hash PD)
   [[ -n "$key" ]] || { record_result "$id" fail "PD shows no key of its own"; return; }
   amy_keys=$(seed_list PD | jq -c '[.devices[]? | {slot, h: (.pq_pubkey_hash // "none")}] | sort_by(.slot)')
