@@ -18,7 +18,7 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.ui.components
+package com.vitorpamplona.amethyst.commons.ui.playback
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -39,7 +38,6 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
-import com.vitorpamplona.amethyst.commons.ui.playback.composable.MIN_LIVE_PLAYER_WIDTH
 import com.vitorpamplona.amethyst.commons.ui.theme.StreamingHeaderModifier
 import org.junit.Rule
 import kotlin.test.Test
@@ -47,11 +45,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Media keeps its shape inside whatever encloses it. A portrait live stream used to take the full
+ * A live stream's player stays inside its header. A portrait live stream used to take the full
  * width and ignore the stream header's height cap, so it ran under the top bar (hiding the player's
  * buttons) and behind the chat.
  */
-class MediaSizingUiTest {
+class LivePlayerSizeUiTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -70,7 +68,7 @@ class MediaSizingUiTest {
                     horizontalArrangement = Arrangement.Center,
                     modifier = StreamingHeaderModifier.testTag("header"),
                 ) {
-                    val sizing = mediaSizingModifier(ratio, ContentScale.Fit, MIN_LIVE_PLAYER_WIDTH)
+                    val sizing = Modifier.livePlayerSize(ratio)
                     // Nested as the player is: VideoView sizes itself again inside ZoomableVideoContent's box.
                     Box(sizing.testTag("video"), contentAlignment = Alignment.Center) {
                         Box(sizing.testTag("player"))
@@ -123,26 +121,32 @@ class MediaSizingUiTest {
     }
 
     @Test
-    fun cappedMediaWithoutControlsIsAsWideAsItsPicture() {
-        compose.setContent {
-            Column(Modifier.requiredSize(400.dp, 300.dp)) {
-                Box(mediaSizingModifier(0.5f, ContentScale.Fit).testTag("video"))
-            }
-        }
-        val video = bounds("video")
-        assertEquals(150f, video.width.value, 1f)
-        assertEquals(300f, video.height.value, 1f)
-    }
-
-    @Test
-    fun portraitMediaInAFeedStillFillsTheWidth() {
+    fun portraitStreamInAFeedFillsTheWidth() {
         compose.setContent {
             Column(Modifier.requiredSize(400.dp, 600.dp).verticalScroll(rememberScrollState())) {
-                Box(mediaSizingModifier(0.5f, ContentScale.FillWidth).testTag("video"))
+                Box(Modifier.livePlayerSize(0.5f).testTag("video"))
             }
         }
         val video = bounds("video")
         assertEquals(400f, video.width.value, 1f)
         assertEquals(800f, video.height.value, 1f)
+    }
+
+    /** A radio stream: its tracks turn out to be audio only, so the player draws its square in the 16:9 box. */
+    @Test
+    fun audioOnlyStreamStaysInItsHeader() {
+        compose.setContent {
+            Column(Modifier.requiredSize(400.dp, 700.dp)) {
+                Row(StreamingHeaderModifier.testTag("header"), Arrangement.Center, Alignment.CenterVertically) {
+                    Box(Modifier.livePlayerSize(16f / 9f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.audioSquare().testTag("player"))
+                    }
+                }
+            }
+        }
+        val header = bounds("header")
+        val player = bounds("player")
+        assertTrue(player.top >= header.top - 1.dp, "player starts at ${player.top}, above its header at ${header.top}")
+        assertTrue(player.bottom <= header.bottom + 1.dp, "player ends at ${player.bottom}, below its header at ${header.bottom}")
     }
 }

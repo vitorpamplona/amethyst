@@ -24,11 +24,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import com.vitorpamplona.amethyst.commons.ui.playback.player.AmethystPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.player.PLAYBACK_DIAG_TAG
 import com.vitorpamplona.amethyst.commons.ui.playback.player.VideoTrack
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.LogLevel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 import kotlin.math.ceil
 
 // The rendition that describes the video being played, for the Cast failure messages. Uses the
@@ -122,6 +127,25 @@ fun applyViewportConstraint(
     heightPx: Int,
 ) {
     player.constrainToViewport(widthPx, heightPx)
+}
+
+private const val VIEWPORT_SETTLE_MS = 250L
+
+/**
+ * Pushes the player's first measured size at once and each later one only once it has settled. A
+ * live stream's player resizes on every frame of the keyboard's animation, and a push per frame
+ * would re-run track selection each time, against sizes nobody gets to see.
+ */
+suspend fun pushSettledSizes(
+    sizes: Flow<IntSize>,
+    push: (IntSize) -> Unit,
+) {
+    var pushed = false
+    sizes.filter { it != IntSize.Zero }.collectLatest {
+        if (pushed) delay(VIEWPORT_SETTLE_MS)
+        push(it)
+        pushed = true
+    }
 }
 
 /**

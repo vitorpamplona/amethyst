@@ -49,12 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,7 +79,6 @@ import com.vitorpamplona.quartz.nip36SensitiveContent.ContentWarningTag
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitiveOrNSFW
 import com.vitorpamplona.quartz.nip92IMeta.imetas
-import kotlin.math.roundToInt
 
 @Composable
 fun SensitivityWarning(
@@ -253,14 +249,6 @@ fun BlurhashGridBackdrop(media: List<MediaUrlImage>) {
  * Sizes a media container from a reported width/height ratio, falling back to width-only when
  * there is no usable one.
  *
- * With a ratio it takes the full width, unless that would make it taller than its container allows:
- * then it takes the full height and only the width its shape needs. Don't put `fillMaxWidth()` in
- * front of the `aspectRatio`: a fixed width leaves no size that fits a capped height, and
- * `aspectRatio` then ignores the cap, so the media paints over what is above and below it.
- *
- * [minWidth] keeps a box shrunk that way wide enough for what is drawn on top of the media, such as
- * a player's buttons; the media then sits in the middle of it.
- *
  * A ratio that is not finite and positive counts as no ratio: `Modifier.aspectRatio` throws
  * `IllegalArgumentException` on `0f` and on `NaN`, which would take down the composition around
  * the media rather than just mis-sizing it. Callers are expected to hand over a clean value
@@ -270,36 +258,12 @@ fun BlurhashGridBackdrop(media: List<MediaUrlImage>) {
 fun mediaSizingModifier(
     ratio: Float?,
     contentScale: ContentScale,
-    minWidth: Dp = 0.dp,
 ): Modifier =
     when {
         contentScale == ContentScale.Crop -> Modifier.fillMaxSize()
-        ratio != null && ratio > 0f && ratio.isFinite() -> if (minWidth > 0.dp) Modifier.aspectRatioAtLeast(ratio, minWidth) else Modifier.aspectRatio(ratio)
+        ratio != null && ratio > 0f && ratio.isFinite() -> Modifier.fillMaxWidth().aspectRatio(ratio)
         else -> Modifier.fillMaxWidth()
     }
-
-private fun Modifier.aspectRatioAtLeast(
-    ratio: Float,
-    minWidth: Dp,
-) = layout { measurable, constraints ->
-    val fitted =
-        when {
-            constraints.hasBoundedWidth && (!constraints.hasBoundedHeight || constraints.maxWidth / ratio <= constraints.maxHeight) -> {
-                Constraints.fixed(constraints.maxWidth, (constraints.maxWidth / ratio).roundToInt())
-            }
-
-            constraints.hasBoundedHeight -> {
-                val width = maxOf((constraints.maxHeight * ratio).roundToInt(), minWidth.roundToPx())
-                Constraints.fixed(width.coerceAtMost(constraints.maxWidth), constraints.maxHeight)
-            }
-
-            else -> {
-                constraints
-            }
-        }
-    val placeable = measurable.measure(fitted)
-    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-}
 
 @Composable
 private fun ContentWarningOverlayBody(
