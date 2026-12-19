@@ -25,29 +25,29 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DisplayPreferenceTest {
     private fun file() = File(createTempDirectory().toFile(), "display.properties")
 
     @Test
-    fun noChoiceUntilPicked() {
-        assertNull(DisplayPreference(file()).preferXWayland())
+    fun nativeWaylandUntilPickedOtherwise() {
+        assertFalse(DisplayPreference(file()).preferXWayland())
     }
 
     @Test
     fun theChoiceLastsToTheNextStart() {
         val file = file()
         DisplayPreference(file).save(true)
-        assertEquals(true, DisplayPreference(file).preferXWayland())
+        assertTrue(DisplayPreference(file).preferXWayland())
         DisplayPreference(file).save(false)
-        assertEquals(false, DisplayPreference(file).preferXWayland())
+        assertFalse(DisplayPreference(file).preferXWayland())
     }
 
     @Test
-    fun aDamagedFileIsNoChoice() {
+    fun aDamagedFileMeansNativeWayland() {
         val file = file().apply { writeText("preferXWayland=maybe\n") }
-        assertNull(DisplayPreference(file).preferXWayland())
+        assertFalse(DisplayPreference(file).preferXWayland())
     }
 
     @Test
@@ -57,6 +57,6 @@ class DisplayPreferenceTest {
         choice.setPreferXWayland(true)
         assertEquals(true, choice.preferXWayland.value)
         assertFalse(choice.usingXWayland)
-        assertEquals(true, DisplayPreference(file).preferXWayland())
+        assertTrue(DisplayPreference(file).preferXWayland())
     }
 }

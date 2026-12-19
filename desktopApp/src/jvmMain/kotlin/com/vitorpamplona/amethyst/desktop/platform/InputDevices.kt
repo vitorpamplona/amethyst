@@ -45,11 +45,19 @@ internal object InputDevices {
             .orEmpty()
             .map { File(it, "device") }
 
-    private fun isTouchscreen(device: File) = device.has("properties", INPUT_PROP_DIRECT) && device.has("capabilities/abs", ABS_MT_POSITION_X)
+    // Both as udev's input_id tells them apart: not every driver sets the property bits, and then
+    // the finger tool, which only touchpads report, decides.
+    private fun isTouchscreen(device: File) =
+        (device.has("capabilities/abs", ABS_MT_POSITION_X) || device.has("capabilities/abs", ABS_X)) &&
+            device.has("capabilities/key", BTN_TOUCH) &&
+            !device.has("capabilities/key", BTN_TOOL_PEN) &&
+            !device.has("properties", INPUT_PROP_POINTER) &&
+            (device.has("properties", INPUT_PROP_DIRECT) || !device.has("capabilities/key", BTN_TOOL_FINGER))
 
     private fun isPointer(device: File) =
         device.has("properties", INPUT_PROP_POINTER) ||
-            (device.has("capabilities/rel", REL_X) && device.has("capabilities/key", BTN_LEFT))
+            (device.has("capabilities/rel", REL_X) && device.has("capabilities/key", BTN_LEFT)) ||
+            (device.has("capabilities/key", BTN_TOOL_FINGER) && !device.has("properties", INPUT_PROP_DIRECT))
 
     private fun File.has(
         bitmap: String,
@@ -78,5 +86,9 @@ internal object InputDevices {
     private const val INPUT_PROP_DIRECT = 0x01
     private const val REL_X = 0x00
     private const val BTN_LEFT = 0x110
+    private const val BTN_TOOL_PEN = 0x140
+    private const val BTN_TOOL_FINGER = 0x145
+    private const val BTN_TOUCH = 0x14a
+    private const val ABS_X = 0x00
     private const val ABS_MT_POSITION_X = 0x35
 }

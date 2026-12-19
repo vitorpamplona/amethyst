@@ -849,8 +849,10 @@ launchers and software centers that it fits.
 finger does nothing. Where the only pointing device is a touchscreen (`InputDevices.kt`, read from
 `/sys/class/input`) the app starts through XWayland, where JBR reports touch as mouse events;
 `TouchEventQueue.kt` corrects the ones Compose misreads, so taps click and a list follows the finger.
-A swipe has no inertia and a long press does nothing: JBR reports neither.
-The choice in Settings › App still wins. Without an X display the app stays native and logs a warning:
+The setting is hidden there: natively, no finger could switch it back.
+A swipe has no inertia, a long press does nothing and nothing can be dragged (a slider, a map):
+JBR reports only taps and scrolls. Phosh also draws XWayland at 1x and stretches it, so text is
+softer than a native app's. Without an X display the app stays native and logs a warning:
 install the distribution's `xwayland` package. Once JBR reads `wl_touch`, drop this and return the Flatpak to
 `--socket=fallback-x11`.
 

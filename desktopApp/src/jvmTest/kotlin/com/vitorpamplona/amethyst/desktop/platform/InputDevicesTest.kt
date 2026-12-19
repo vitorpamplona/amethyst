@@ -58,6 +58,19 @@ class InputDevicesTest {
     }
 
     @Test
+    fun aTouchscreenWhoseDriverSetsNoPropertyCounts() {
+        touchscreen(properties = "0")
+        assertTrue(InputDevices.isTouchOnly(root))
+    }
+
+    @Test
+    fun aTouchpadWhoseDriverSetsNoPropertyIsAPointer() {
+        touchscreen()
+        touchpad(properties = "0")
+        assertFalse(InputDevices.isTouchOnly(root))
+    }
+
+    @Test
     fun noTouchscreenIsNot() {
         powerKey()
         assertFalse(InputDevices.isTouchOnly(root))
@@ -70,13 +83,13 @@ class InputDevicesTest {
     }
 
     // As /sys prints them, from real devices.
-    private fun touchscreen() = device("event0", properties = "2", rel = "0", key = "400 0 0 0 0 0", abs = "260800000000003")
+    private fun touchscreen(properties: String = "2") = device("event0", properties = properties, rel = "0", key = "400 0 0 0 0 0", abs = "260800000000003")
 
     private fun powerKey() = device("event1", properties = "0", rel = "0", key = "10000000000000 0", abs = "0")
 
     private fun mouse() = device("event2", properties = "0", rel = "903", key = "1f0000 0 0 0 0", abs = "0")
 
-    private fun touchpad() = device("event3", properties = "5", rel = "0", key = "e520 10000 0 0 0 0", abs = "2e0800000000003")
+    private fun touchpad(properties: String = "5") = device("event3", properties = properties, rel = "0", key = "e520 10000 0 0 0 0", abs = "2e0800000000003")
 
     private fun device(
         name: String,

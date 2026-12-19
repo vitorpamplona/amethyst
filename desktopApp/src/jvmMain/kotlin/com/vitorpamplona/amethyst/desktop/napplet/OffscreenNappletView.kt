@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.desktop.napplet
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import com.vitorpamplona.amethyst.desktop.platform.touchScrollDistance
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -241,7 +242,8 @@ class OffscreenNappletView : OffscreenCefBrowser.Listener {
         y: Int,
     ) {
         val browser = browser ?: return
-        val delta = -(source.preciseWheelRotation * UNIT_PIXELS).roundToInt()
+        // A finger moves the page by as much as it moved.
+        val delta = -(source.touchScrollDistance() ?: (source.preciseWheelRotation * UNIT_PIXELS)).roundToInt()
         if (delta == 0) return
         browser.forwardWheel(wheelEvent(source.`when`, source.modifiersEx, x, y, delta))
     }

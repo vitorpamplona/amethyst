@@ -46,9 +46,9 @@ import java.util.Properties
  *
  * XWayland is still there for those who want the graphics card back: Settings › App › "Draw through
  * XWayland" ([preferXWayland], read here at the next start), or `AMETHYST_X11=1`, which wins and
- * hides the setting. It is also where a phone or tablet starts ([InputDevices.isTouchOnly]) until
- * that setting says otherwise: `WLToolkit` never asks the compositor for touch events, so natively
- * on Wayland a finger does nothing, while under XWayland the runtime turns it into clicks and scrolls.
+ * hides the setting. It is also the only way on a phone or tablet ([InputDevices.isTouchOnly]):
+ * `WLToolkit` never asks the compositor for touch events, so natively on Wayland a finger does
+ * nothing. The setting is hidden there, since switching it off would leave no way to switch it back.
  */
 object WaylandDisplay {
     /**
@@ -104,12 +104,15 @@ object WaylandDisplay {
         // No X display (XWayland not installed, or a sandbox without the socket): there is no choice to offer.
         val touchOnly = InputDevices.isTouchOnly()
         if (hasX11Display()) {
+            if (touchOnly) {
+                Log.i("WaylandDisplay", "Drawing through XWayland, for the touchscreen")
+                return
+            }
             val preference = DisplayPreference(File(dataDir, DISPLAY_PREFERENCE_FILE))
-            val saved = preference.preferXWayland()
-            val useXWayland = saved ?: touchOnly
-            choice = DesktopDisplayServerChoice(preference, usingXWayland = useXWayland)
-            if (useXWayland) {
-                Log.i("WaylandDisplay") { "Drawing through XWayland, ${if (saved != null) "as picked in settings" else "for the touchscreen"}" }
+            val preferXWayland = preference.preferXWayland()
+            choice = DesktopDisplayServerChoice(preference, usingXWayland = preferXWayland)
+            if (preferXWayland) {
+                Log.i("WaylandDisplay", "Drawing through XWayland, as picked in settings")
                 return
             }
         } else if (touchOnly) {
@@ -187,14 +190,13 @@ private const val DECORATION_STYLE = "sun.awt.wl.WindowDecorationStyle"
 class DisplayPreference(
     private val file: File,
 ) {
-    /** Null until the user picks one. */
-    fun preferXWayland(): Boolean? {
-        if (!file.isFile) return null
+    fun preferXWayland(): Boolean {
+        if (!file.isFile) return false
         return try {
-            Properties().apply { file.inputStream().use { load(it) } }.getProperty(PREFER_XWAYLAND)?.toBooleanStrictOrNull()
+            Properties().apply { file.inputStream().use { load(it) } }.getProperty(PREFER_XWAYLAND).toBoolean()
         } catch (e: IOException) {
             Log.w("DisplayPreference", "Could not read the display choice", e)
-            null
+            false
         }
     }
 

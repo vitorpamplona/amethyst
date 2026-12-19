@@ -23,10 +23,12 @@ package com.vitorpamplona.amethyst.desktop.platform
 import java.awt.AWTEvent
 import java.awt.EventQueue
 import java.awt.Toolkit
+import java.awt.Window
 import java.awt.event.InputEvent
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.swing.SwingUtilities
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -59,6 +61,12 @@ internal class TouchEventQueue : EventQueue() {
 }
 
 internal class TouchEventTranslator {
+    private var beganX = 0
+    private var beganY = 0
+
+    /** Which way this touch scrolls, settled by its first move; null until then. */
+    private var sideways: Boolean? = null
+
     /** When the last finger lifted: the click the runtime makes of a tap carries the same time. */
     private var liftedAt: Long? = null
 
@@ -67,11 +75,17 @@ internal class TouchEventTranslator {
             return when (event.scrollType) {
                 TOUCH_BEGIN -> {
                     liftedAt = null
+                    beganX = event.x
+                    beganY = event.y
+                    sideways = null
                     emptyList()
                 }
 
+                // A finger never moves straight, and the runtime scrolls both ways at once: without
+                // keeping to one, swiping down a feed also drags the pager around it sideways.
                 TOUCH_UPDATE -> {
-                    listOf(event.asScroll())
+                    val locked = sideways ?: (abs(event.x - beganX) > abs(event.y - beganY)).also { sideways = it }
+                    if (event.isShiftDown == locked) listOf(event.asScroll()) else emptyList()
                 }
 
                 TOUCH_END -> {
@@ -104,13 +118,10 @@ internal class TouchEventTranslator {
      * The same distance as a wheel rotation. Compose on Linux scrolls a list by the rotation times the
      * square root of the list's size in pixels. The list isn't known here, so the window stands in for
      * it: a list that fills the window follows the finger, a smaller one a little slower.
+     * The scroll type stays the runtime's own, which is how [touchScrollDistance] knows these.
      */
-    private fun MouseWheelEvent.asScroll(): MouseWheelEvent {
-        val window = SwingUtilities.getWindowAncestor(component) ?: component
-        val scale = component.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0
-        val size = (if (isShiftDown) window.width else window.height).coerceAtLeast(1)
-        val rotation = preciseWheelRotation * scale / sqrt(size * scale)
-        return MouseWheelEvent(
+    private fun MouseWheelEvent.asScroll(): MouseWheelEvent =
+        MouseWheelEvent(
             component,
             id,
             `when`,
@@ -121,13 +132,12 @@ internal class TouchEventTranslator {
             yOnScreen,
             clickCount,
             isPopupTrigger,
-            MouseWheelEvent.WHEEL_UNIT_SCROLL,
+            TOUCH_UPDATE,
             1,
             // Whole notches: none. Compose animates those, and follows a precise rotation at once.
             0,
-            rotation,
+            preciseWheelRotation * rotationPerUnit(),
         )
-    }
 
     /** This event as [id], with the button up. */
     private fun MouseEvent.asMouse(id: Int) =
@@ -144,11 +154,23 @@ internal class TouchEventTranslator {
             isPopupTrigger,
             if (id == MouseEvent.MOUSE_EXITED) MouseEvent.NOBUTTON else button,
         )
-
-    // sun.awt.event.TouchEvent, the runtime's scroll types for a finger.
-    private companion object {
-        const val TOUCH_BEGIN = 2
-        const val TOUCH_UPDATE = 3
-        const val TOUCH_END = 4
-    }
 }
+
+/**
+ * How far the finger moved, in AWT units, for a scroll [TouchEventTranslator] made of one; null for a
+ * real wheel's. For what scrolls by distance and not by Compose's rule, like a web page.
+ */
+internal fun MouseWheelEvent.touchScrollDistance(): Double? = if (scrollType == TOUCH_UPDATE) preciseWheelRotation / rotationPerUnit() else null
+
+private fun MouseWheelEvent.rotationPerUnit(): Double {
+    // Not getWindowAncestor for a window itself: a dialog's parent is the window that owns it.
+    val window = component as? Window ?: SwingUtilities.getWindowAncestor(component) ?: component
+    val scale = component.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0
+    val size = (if (isShiftDown) window.width else window.height).coerceAtLeast(1)
+    return scale / sqrt(size * scale)
+}
+
+// sun.awt.event.TouchEvent, the runtime's scroll types for a finger.
+private const val TOUCH_BEGIN = 2
+private const val TOUCH_UPDATE = 3
+private const val TOUCH_END = 4
