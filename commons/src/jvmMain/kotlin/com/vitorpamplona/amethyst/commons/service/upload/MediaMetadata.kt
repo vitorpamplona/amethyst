@@ -71,10 +71,16 @@ object MediaMetadataReader {
                 // (Skia) applies the tag itself.
                 val orientation = if (decoded != null) ExifOrientation.read(bytes) else ExifOrientation.NORMAL
                 val swap = ExifOrientation.swapsAxes(orientation)
-                val image = decoded?.image?.let { ExifOrientation.apply(it, orientation) } ?: fallbackDecoder?.invoke(bytes)
+                // A header too large to decode still gives the size, just no hashes.
+                val image =
+                    if (decoded != null) {
+                        decoded.image?.let { ExifOrientation.apply(it, orientation) }
+                    } else {
+                        fallbackDecoder?.invoke(bytes)
+                    }
+                width = decoded?.let { if (swap) it.height else it.width } ?: image?.width
+                height = decoded?.let { if (swap) it.width else it.height } ?: image?.height
                 if (image != null) {
-                    width = decoded?.let { if (swap) it.height else it.width } ?: image.width
-                    height = decoded?.let { if (swap) it.width else it.height } ?: image.height
                     val platformImage = image.toPlatformImage()
                     blurhash = runCatching { platformImage.toBlurhash() }.getOrNull()
                     thumbhash = runCatching { platformImage.toThumbhash() }.getOrNull()
@@ -97,12 +103,15 @@ object MediaMetadataReader {
     private class Decoded(
         val width: Int,
         val height: Int,
-        val image: BufferedImage,
+        val image: BufferedImage?,
     )
 
     /**
      * The image's real size from its header, plus a copy decoded at a fraction of it: the preview
      * hashes only look at about 100 pixels, so a 5000x3333 photo need not fill 66 MB to make them.
+     *
+     * No copy above [ImageReencoder.maxInputPixels]: a lossless WebP decodes at full size whatever
+     * the subsampling, so a few hundred bytes claiming 16383x16383 would fill a gigabyte.
      */
     private fun readForHashes(bytes: ByteArray): Decoded? =
         ImageIO.createImageInputStream(ByteArrayInputStream(bytes))?.use { input ->
@@ -111,6 +120,7 @@ object MediaMetadataReader {
                 reader.input = input
                 val width = reader.getWidth(0)
                 val height = reader.getHeight(0)
+                if (width.toLong() * height.toLong() > ImageReencoder.maxInputPixels) return Decoded(width, height, null)
                 val step = (minOf(width, height) / HASH_SOURCE_MIN_SIDE).coerceAtLeast(1)
                 val param = reader.defaultReadParam.apply { if (step > 1) setSourceSubsampling(step, step, 0, 0) }
                 Decoded(width, height, reader.read(0, param))

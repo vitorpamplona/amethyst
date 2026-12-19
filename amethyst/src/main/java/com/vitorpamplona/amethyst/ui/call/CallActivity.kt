@@ -39,6 +39,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.R
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
 import com.vitorpamplona.amethyst.commons.relayClient.authCommand.compose.RelayAuthSubscription
@@ -126,6 +127,7 @@ class CallActivity : AppCompatActivity() {
                 signerProvider = { account.signer },
                 localPubKey = account.signer.pubKey,
                 settingsProvider = { account.settings },
+                connectivity = Amethyst.instance.connManager.status,
             )
         session = callSession
 

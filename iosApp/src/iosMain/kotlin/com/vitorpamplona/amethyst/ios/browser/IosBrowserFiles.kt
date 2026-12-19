@@ -58,8 +58,9 @@ object IosBrowserFiles {
         UIApplication.sharedApplication.openURL(link, options = emptyMap<Any?, Any?>(), completionHandler = null)
     }
 
-    // The picker's delegate, held while it is up: UIKit keeps only a weak reference.
-    private var pending: ExportDelegate? = null
+    // Each picker's delegate, held while it is up: UIKit keeps only a weak reference. One per
+    // picker, so a second export can't drop the first's and leave its caller waiting forever.
+    private val pending = mutableSetOf<ExportDelegate>()
 
     /** "Save to Files" for the downloaded file at [path]; [done] says whether the user saved it. */
     fun export(
@@ -67,15 +68,16 @@ object IosBrowserFiles {
         done: (Boolean) -> Unit,
     ) {
         val picker = UIDocumentPickerViewController(forExportingURLs = listOf(NSURL.fileURLWithPath(path)), asCopy = true)
-        val delegate =
+        lateinit var delegate: ExportDelegate
+        delegate =
             ExportDelegate { saved ->
-                pending = null
+                pending.remove(delegate)
                 done(saved)
             }
-        pending = delegate
+        pending.add(delegate)
         picker.delegate = delegate
         if (!present(picker)) {
-            pending = null
+            pending.remove(delegate)
             done(false)
         }
     }

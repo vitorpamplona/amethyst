@@ -759,6 +759,13 @@ private fun SessionRow(
                             onDelete()
                         }
                     }
+                    // A workstream no session is in: archived on its own record, so it can still be put away.
+                    if (row.key.startsWith(ClaudeCodeService.WORKSPACE_KEY) && row.workspace != null) {
+                        MenuRow(stringRes(if (row.userArchived) Res.string.claude_code_unarchive else Res.string.claude_code_archive)) {
+                            menu = false
+                            onArchive()
+                        }
+                    }
                     if (row.workspace != null) {
                         MenuRow(stringRes(Res.string.claude_code_workspace_delete)) {
                             menu = false

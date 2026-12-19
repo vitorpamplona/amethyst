@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -64,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.resources.reaction_choices_manage_pack
 import com.vitorpamplona.amethyst.commons.resources.reaction_choices_mine
 import com.vitorpamplona.amethyst.commons.resources.reaction_choices_remove
 import com.vitorpamplona.amethyst.commons.resources.reactions
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -177,7 +177,7 @@ private fun CurrentReactionChoices(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(max = 152.dp)
-                        .verticalScroll(rememberScrollState())
+                        .keyboardVerticalScroll(rememberScrollState())
                         .animateContentSize(),
             ) {
                 val remove = stringRes(Res.string.reaction_choices_remove)

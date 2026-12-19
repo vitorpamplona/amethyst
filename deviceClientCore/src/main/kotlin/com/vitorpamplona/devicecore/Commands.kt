@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -54,6 +55,8 @@ interface CommandRunner {
         directory: File? = null,
         /** Where its output goes instead of [CommandResult.stdout] (a long build's). */
         log: File? = null,
+        /** What it reads on its standard input; null for nothing. */
+        input: ByteArray? = null,
     ): CommandResult
 
     /** Starts [command] and leaves it running: the emulator, a logcat stream. */
@@ -75,6 +78,7 @@ object ProcessCommandRunner : CommandRunner {
         environment: Map<String, String>,
         directory: File?,
         log: File?,
+        input: ByteArray?,
     ): CommandResult =
         withContext(Dispatchers.IO) {
             val process =
@@ -86,9 +90,18 @@ object ProcessCommandRunner : CommandRunner {
                             redirectErrorStream(true)
                             redirectOutput(ProcessBuilder.Redirect.to(log))
                         }
-                    }.redirectInput(ProcessBuilder.Redirect.from(nullFile()))
-                    .start()
+                        if (input == null) redirectInput(ProcessBuilder.Redirect.from(nullFile()))
+                    }.start()
             coroutineScope {
+                if (input != null) {
+                    launch(Dispatchers.IO) {
+                        try {
+                            process.outputStream.use { it.write(input) }
+                        } catch (_: IOException) {
+                            // It ended without reading it all: its exit code says how that went.
+                        }
+                    }
+                }
                 // Both pipes are drained at once: a full stderr pipe would otherwise stall the program.
                 val out = async(Dispatchers.IO) { process.inputStream.use { it.readBytes() } }
                 val err = async(Dispatchers.IO) { process.errorStream.use { it.readBytes().toString(Charsets.UTF_8) } }

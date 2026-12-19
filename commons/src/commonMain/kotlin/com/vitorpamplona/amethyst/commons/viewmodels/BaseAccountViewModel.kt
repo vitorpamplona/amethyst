@@ -97,7 +97,10 @@ import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
+import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
 import com.vitorpamplona.amethyst.commons.service.ClinkDebitPayer
 import com.vitorpamplona.amethyst.commons.service.V4VPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
@@ -410,6 +413,39 @@ open class BaseAccountViewModel(
             clientBuilder = { buildCrawlClient() },
             scope = viewModelScope,
         )
+
+    /**
+     * Like [buildCrawlClient] but never answers a relay's AUTH: the Relay Checkup's privacy probes
+     * read through it to see what a stranger would get. The caller must `close()` it.
+     */
+    fun buildAnonymousCrawlClient(): INostrClient {
+        val customScope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob())
+        return BlockedRelayFilteringClient(
+            NostrClient(host.websocketBuilder, customScope, relayFrameDecoder()),
+            blockedRelays = { account.blockedRelayList.flow.value },
+        )
+    }
+
+    /** What the relay tools (Checkup, Finder, Move) need from this account. */
+    val relayToolsDeps by lazy {
+        RelayToolsDeps(
+            account = account,
+            scope = viewModelScope,
+            crawlClient = { buildCrawlClient() },
+            anonymousClient = { buildAnonymousCrawlClient() },
+            canDial = { host.websocketBuilder.canConnect(it) },
+            knownRelays = { crawlRelayDb() },
+            relayStats = host.relayStats,
+            relayHealth = host.relayHealth,
+            eventSync = eventSync,
+        )
+    }
+
+    /** The Relay Checkup, account-scoped so a run and its last report survive navigation. */
+    val relayCheckup by lazy { RelayCheckup(relayToolsDeps) }
+
+    /** Relay Move, account-scoped so a copy keeps going when the user leaves the screen. */
+    val relayMove by lazy { RelayMove(relayToolsDeps, relayCheckup) }
 
     val tempManualPaymentCache = LruCache<String, List<ZapPaymentHandler.Payable>>(5)
 
@@ -2317,8 +2353,6 @@ open class BaseAccountViewModel(
     fun reactionChoices() = reactionChoicesFlow().value
 
     fun filterSpamFromStrangers() = account.settings.syncedSettings.security.filterSpamFromStrangers
-
-    fun toggleSendKind0ToLocalRelay(enabled: Boolean) = launchSyncedSetting { account.updateSendKind0EventsToLocalRelay(enabled) }
 
     fun updateWarnReports(warnReports: Boolean) = launchSyncedSetting { account.updateWarnReports(warnReports) }
 

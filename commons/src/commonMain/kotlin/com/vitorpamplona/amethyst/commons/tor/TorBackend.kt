@@ -92,6 +92,23 @@ interface TorBackend {
      * whose process is never suspended with the listener reclaimed) has nothing to recover.
      */
     suspend fun recoverListener(): ListenerRecovery = ListenerRecovery.NOT_CHECKED
+
+    /**
+     * Sends new streams out on fresh circuits through fresh exits while keeping the client, its
+     * guards and its consensus (Tor's NEWNYM). The cheap answer to "every exit is failing", where
+     * [reset] drops the whole client and re-bootstraps.
+     *
+     * @return true when the circuits were rotated; false when the backend cannot, or has no
+     *   client, and the caller should [reset] instead.
+     */
+    suspend fun rotateCircuits(): Boolean = false
+
+    /**
+     * Puts the engine's background work to sleep (true) or wakes it (false). A dormant engine
+     * still carries traffic: the next stream wakes it on its own. A no-op for a backend without
+     * dormancy.
+     */
+    suspend fun setDormant(dormant: Boolean) {}
 }
 
 /** What [TorBackend.recoverListener] found. */

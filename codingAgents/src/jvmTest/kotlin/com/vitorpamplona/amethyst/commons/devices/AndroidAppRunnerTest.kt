@@ -68,6 +68,7 @@ class AndroidAppRunnerTest {
             environment: Map<String, String>,
             directory: File?,
             log: File?,
+            input: ByteArray?,
         ): CommandResult {
             val line = command.joinToString(" ")
             commands += line

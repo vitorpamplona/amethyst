@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.feeds.ScrollStateKeys
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -175,7 +176,7 @@ fun MessagesPager(
     HorizontalPager(
         state = pagerState,
         userScrollEnabled = true,
-        modifier = modifier.zonedDrawerSwipeIfModal(pagerState, nav),
+        modifier = modifier.zonedDrawerSwipeIfModal(pagerState, nav).keyboardTabs(pagerState),
     ) { page ->
         val tab = tabs.getOrNull(page) ?: return@HorizontalPager
         ChatroomListFeedView(

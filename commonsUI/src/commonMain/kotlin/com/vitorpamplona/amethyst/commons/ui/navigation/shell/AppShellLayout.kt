@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
@@ -96,6 +97,8 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockStrip
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.panelsShownElsewhere
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.DrawerSwipeClaims
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.LocalDrawerSwipeClaims
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -287,15 +290,16 @@ private fun ModalDrawerShell(
     val isTabPagerRoute by remember(nav) {
         derivedStateOf { nav.currentRoute.let { it is Route.Home || it is Route.Message } }
     }
+    val swipeClaims = remember { DrawerSwipeClaims() }
     val drawerGesturesEnabled =
-        (
-            !isTabPagerRoute ||
-                nav.drawerState.isOpen ||
-                nav.drawerState.targetValue != nav.drawerState.currentValue
-        ) &&
+        modalDrawerSwipeEnabled(
+            drawerState = nav.drawerState,
+            // A tab pager opens the drawer from its own left-edge zone; a claimed screen owns its drags.
+            contentOwnsDrags = isTabPagerRoute || swipeClaims.claimed,
             // The front end can take the left edge for a gesture of its own (on Android, a selection handle
             // dragged over an embedded surface), so a drag there doesn't open the drawer.
-            !suspendEdgeSwipe()
+            suspended = suspendEdgeSwipe(),
+        )
 
     val showRail = LocalScreenLayout.current.navigationStyle == NavigationStyle.NAV_RAIL
 
@@ -307,21 +311,33 @@ private fun ModalDrawerShell(
             PlatformBackHandler(enabled = nav.drawerState.isOpen, nav::closeDrawer)
         },
         content = {
-            if (showRail) {
-                MultiPaneShell(
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                    resizableLeading = false,
-                    leading = { AppNavigationRail(nav, accountViewModel) },
-                    topStrip = null,
-                    content = content,
-                )
-            } else {
-                content()
+            CompositionLocalProvider(LocalDrawerSwipeClaims provides swipeClaims) {
+                if (showRail) {
+                    MultiPaneShell(
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                        resizableLeading = false,
+                        leading = { AppNavigationRail(nav, accountViewModel) },
+                        topStrip = null,
+                        content = content,
+                    )
+                } else {
+                    content()
+                }
             }
         },
     )
 }
+
+/**
+ * Whether the modal drawer takes a swipe: not while the content owns its drags ([contentOwnsDrags])
+ * or the front end has [suspended] it, except that an open or moving drawer always swipes shut.
+ */
+internal fun modalDrawerSwipeEnabled(
+    drawerState: DrawerState,
+    contentOwnsDrags: Boolean,
+    suspended: Boolean,
+): Boolean = (!contentOwnsDrags || drawerState.isOpen || drawerState.targetValue != drawerState.currentValue) && !suspended
 
 /**
  * The wide-window arrangement both shells render: a [leading] navigation pane, the centre

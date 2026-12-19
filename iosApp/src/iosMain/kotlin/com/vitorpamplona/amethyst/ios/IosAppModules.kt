@@ -24,6 +24,7 @@ import com.vitorpamplona.agents.agentFile
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
+import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
@@ -46,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
 import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
+import com.vitorpamplona.amethyst.commons.model.localRelays.keepLocalRelaysSynced
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareKtorOtsResolverBuilder
@@ -63,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionL
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.RelayRouteLogger
@@ -102,11 +105,14 @@ import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorService
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
+import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.socksReplyMessage
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
+import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
+import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
 import com.vitorpamplona.amethyst.ios.calendar.IosCalendarReminders
 import com.vitorpamplona.amethyst.ios.call.IosCallCoordinator
 import com.vitorpamplona.amethyst.ios.call.IosWebRtc
@@ -149,6 +155,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -450,6 +458,7 @@ class IosAppModules(
     /** The shared player's iOS half. */
     val playbackPlatform by lazy {
         NowPlaying.artworkLoader = ::downloadImageBytes
+        IosMediaSaver.install(keyCache, downloadImage = ::downloadImageBytes, downloadVideo = ::downloadVideoBytes, cachedImage = IosImageLoaderSetup::cachedBytes)
         IosVideoCache.install(
             httpClient = roleBasedHttpClientBuilder::ktorClientForVideo,
             requiresTor = roleBasedHttpClientBuilder::shouldUseTorForVideo,
@@ -527,16 +536,28 @@ class IosAppModules(
     }
 
     // The relay pool. The active account's blocked relays (kind 10006) are subtracted here, once.
+    // Every publish also reaches the active account's local relays, and every event new to the
+    // cache is copied to them (LocalRelayCopyClient); the EOSE managers add them to their REQs.
     val client: INostrClient =
-        BlockedRelayFilteringClient(
-            NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
-            blockedRelays = {
+        LocalRelayCopyClient(
+            BlockedRelayFilteringClient(
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
+                blockedRelays = {
+                    sessionManager
+                        .loggedInAccount()
+                        ?.blockedRelayList
+                        ?.flow
+                        ?.value ?: emptySet()
+                },
+            ),
+            provider = {
                 sessionManager
                     .loggedInAccount()
-                    ?.blockedRelayList
+                    ?.localRelayList
                     ?.flow
                     ?.value ?: emptySet()
             },
+            scope = applicationIOScope,
         )
 
     // Feeds every event the relays send into the cache, as on Android and the desktop.
@@ -550,8 +571,23 @@ class IosAppModules(
             isTorRouted = { torRelayState.shouldUseTorForRelay(it) },
             isTorActive = { torManager.isTorReady() },
             isConnectivityActive = { connectivity.status.value is ConnectivityStatus.Active },
+            // iOS suspends a backgrounded app, and its sockets with it.
+            isNetworkAllowed = { appLifecycle.isForeground.value },
             onCircuitsDead = { torManager.onTorCircuitsDead() },
         ).also { it.register() }
+
+    // Sleeps Arti while no Tor-routed relay needs it, and after a circuit rotation dials at once the
+    // Tor-routed relays that went down on the dead circuits, as on Android and the desktop. There
+    // is no keep-alive signal: iOS suspends a backgrounded app instead of running it in a service.
+    // NSURLSession keeps no pool for us to evict.
+    init {
+        torManager.useTorDemand(torRelayDemand(client, torRelayState.flow))
+        applicationIOScope.launch {
+            torManager.circuitRotations.drop(1).collect {
+                client.redialTorRelays(torRelayState.flow.value)
+            }
+        }
+    }
 
     // Re-dials the relays whose route changed (Tor's port, a Tor setting, a relay moving between
     // classifications) and connects the pool while the app is on screen. Collected by
@@ -595,7 +631,9 @@ class IosAppModules(
             },
         ).also { it.start() }
 
-    val relayStats by lazy { RelayStats(client) }
+    // Created with the client, not on first use, so it counts every connection attempt (see the
+    // desktop's AppModules).
+    val relayStats = RelayStats(client)
 
     val authCoordinator = AuthCoordinator(client, applicationIOScope)
 
@@ -716,7 +754,7 @@ class IosAppModules(
             signerPermissionStore = signerPermissionStore,
             nip46ClientStore = nip46ClientStore,
             remoteSignerMetadata = REMOTE_SIGNER_METADATA,
-            trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
+            sideClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             marmotHistoryBlobs = null,
             canDownloadLargeFiles = { !connectivity.isMeteredOrMobileNow() },
@@ -738,6 +776,27 @@ class IosAppModules(
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             hooks = SessionHooks(),
         )
+
+    // Web of Trust: as on Android, bring the active account's network index up to date when the app
+    // comes to the screen, and, since iOS runs no periodic job for it, every hour while it stays
+    // there; a no-op unless a sync is due. Before this, iOS synced only when the provider list
+    // loaded and from the settings screen. A failed run retries by itself (TrustNetworkState).
+    init {
+        applicationIOScope.launch {
+            combine(appLifecycle.isForeground, sessionManager.accountContent) { foreground, state ->
+                if (foreground) (state as? AccountState.LoggedIn)?.account else null
+            }.distinctUntilChanged()
+                .collectLatest { account -> account?.trustNetwork?.checkPeriodically() }
+        }
+    }
+
+    // Catches the active account's local relays up on login and every few hours while the app is
+    // open, as on the desktop (Android runs a periodic worker instead).
+    init {
+        applicationIOScope.launch {
+            keepLocalRelaysSynced(sessionManager.accountContent.map { (it as? AccountState.LoggedIn)?.account })
+        }
+    }
 
     /**
      * A removed account's napplet and nSite storage goes with it: its screens close, then its data

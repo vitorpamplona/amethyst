@@ -67,6 +67,7 @@ fun RelayNameAndRemoveButton(
     onClick: () -> Unit,
     onDelete: ((BasicRelaySetupInfo) -> Unit)?,
     modifier: Modifier,
+    badges: @Composable () -> Unit = {},
 ) {
     val clipboardManager = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -103,6 +104,8 @@ fun RelayNameAndRemoveButton(
             if (item.forcesTor) {
                 TorRelayBadge()
             }
+
+            badges()
         }
 
         if (onDelete != null) {

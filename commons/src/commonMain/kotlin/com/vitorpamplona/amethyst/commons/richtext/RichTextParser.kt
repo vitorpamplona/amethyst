@@ -135,9 +135,15 @@ class RichTextParser {
         }
     }
 
+    /**
+     * Puts [separator] between every URL in [urlList] and a character glued to it, so the
+     * word-by-word segmenter can see the URL on its own. [parseText] passes [MathParser.GLUE], not a space:
+     * the author typed no space there, and the segmenter draws the pieces back together.
+     */
     fun fixMissingSpaces(
         input: String,
         urlList: Set<String>,
+        separator: Char = ' ',
     ): String {
         if (urlList.isEmpty()) return input
 
@@ -183,7 +189,7 @@ class RichTextParser {
                 // Separate from a glued prefix character.
                 if (result.isNotEmpty()) {
                     val prev = result[result.length - 1]
-                    if (prev != ' ' && prev != '\n') result.append(' ')
+                    if (prev != ' ' && prev != '\n' && prev != separator) result.append(separator)
                 }
 
                 result.append(match)
@@ -192,7 +198,7 @@ class RichTextParser {
                 // Separate from a glued suffix character.
                 if (i < length) {
                     val next = input[i]
-                    if (next != ' ' && next != '\n') result.append(' ')
+                    if (next != ' ' && next != '\n') result.append(separator)
                 }
             } else {
                 result.append(input[i])
@@ -245,7 +251,7 @@ class RichTextParser {
 
         val allUrls = urlSet.withScheme + urlSet.withoutScheme + urlSet.emails + urlSet.bech32s + urlSet.relayUrls + urlSet.blossomUris + urlSet.groupLinks
 
-        val newContent = fixMissingSpaces(content, allUrls)
+        val newContent = fixMissingSpaces(content, allUrls, MathParser.GLUE)
 
         val segments = findTextSegments(newContent, imageUrls, videoUrls, pdfUrls, webxdcApps, urlSet, emojiMap, tags)
 
@@ -320,7 +326,19 @@ class RichTextParser {
             val tokens = MathParser.split(paragraph.trimEnd())
             val segments = ArrayList<Segment>(tokens.size)
 
+            // Where the word being read starts in [segments], and whether it has glued pieces.
+            var wordStart = 0
+            var isGlued = false
+
             tokens.forEach { token ->
+                if (token.glued) {
+                    isGlued = true
+                } else {
+                    if (isGlued) glueWord(segments, wordStart)
+                    wordStart = segments.size
+                    isGlued = false
+                }
+
                 when (token) {
                     is MathParser.Token.Math -> {
                         segments.add(MathSegment(token.raw, token.latex, token.displayMode, token.leading, token.trailing))
@@ -332,14 +350,21 @@ class RichTextParser {
                         // [nip19OpeningPunctuationLength].
                         val prefixLength = nip19OpeningPunctuationLength(token.text)
                         if (prefixLength > 0) {
+                            isGlued = true
                             segments.add(RegularTextSegment(token.text.substring(0, prefixLength)))
                             segments.add(wordIdentifier(token.text.substring(prefixLength), images, videos, pdfs, webxdcs, urls, emojis, tags))
                         } else {
-                            segments.add(wordIdentifier(token.text, images, videos, pdfs, webxdcs, urls, emojis, tags))
+                            val segment = wordIdentifier(token.text, images, videos, pdfs, webxdcs, urls, emojis, tags)
+                            if (mayHideHashtags(token.text) && (segment is RegularTextSegment || segment is HashTagSegment) && addHashtags(token.text, segments, tags)) {
+                                isGlued = true
+                            } else {
+                                segments.add(segment)
+                            }
                         }
                     }
                 }
             }
+            if (isGlued) glueWord(segments, wordStart)
 
             paragraphSegments.add(ParagraphState(segments.toPersistentList(), isRTL))
         }
@@ -358,6 +383,62 @@ class RichTextParser {
                 }
             }.toImmutableList()
     }
+
+    /**
+     * Turns the segments from [start] on, the pieces of one word the parser cut around a link or a
+     * mention, into one [GluedSegment]. Media draws as a block and joins galleries, so it stays a word
+     * of its own, and the pieces on each side of it are glued apart from it.
+     */
+    private fun glueWord(
+        segments: ArrayList<Segment>,
+        start: Int,
+    ) {
+        var end = segments.size
+        while (end > start) {
+            var runStart = end
+            while (runStart > start && !segments[runStart - 1].isMedia()) runStart--
+
+            if (end - runStart > 1) {
+                val parts = segments.subList(runStart, end)
+                val glued = GluedSegment(parts.toPersistentList())
+                parts.clear()
+                segments.add(runStart, glued)
+            }
+            // Skips the media the run stopped at.
+            end = runStart - 1
+        }
+    }
+
+    /**
+     * Cuts a [word] that hides a hashtag behind punctuation (`(#nostr)`) or behind another hashtag
+     * (`#nostr,#bitcoin`) into one segment per hashtag, after the punctuation it opens with. Each
+     * hashtag keeps the punctuation after it as its extras. Adds nothing and returns false when
+     * the word needs no cut, as with a plain `#nostr,`.
+     */
+    private fun addHashtags(
+        word: String,
+        segments: ArrayList<Segment>,
+        tags: ImmutableListOfLists<String>,
+    ): Boolean {
+        var start = hashtagAfterPunctuation(word, 0)
+        if (start < 0) return false
+
+        var next = hashtagAfterPunctuation(word, hashtagEnd(word, start))
+        if (start == 0 && next < 0) return false
+
+        if (start > 0) segments.add(RegularTextSegment(word.substring(0, start)))
+        while (next >= 0) {
+            segments.add(parseHash(word.substring(start, next), tags))
+            start = next
+            next = hashtagAfterPunctuation(word, hashtagEnd(word, start))
+        }
+        segments.add(parseHash(word.substring(start), tags))
+        return true
+    }
+
+    private fun Segment.isMedia() =
+        this is ImageSegment || this is VideoSegment || this is PdfSegment || this is Base64Segment ||
+            this is BlossomUriSegment || this is WebxdcSegment
 
     private fun isPhoneNumberChar(c: Char): Boolean =
         when (c) {
@@ -550,7 +631,7 @@ class RichTextParser {
                 "(([a-zA-Z0-9_-]+@)?([a-zA-Z0-9_-]+\\.)*[a-zA-Z0-9_-]+[\\.\\:][a-zA-Z0-9_]+([\\/ \\?\\=\\&\\#\\.][a-zA-Z0-9_-]+)*\\/?)(.*)",
             )
 
-        val imageExt = listOf("png", "jpg", "gif", "bmp", "jpeg", "webp", "svg", "avif")
+        val imageExt = listOf("png", "jpg", "gif", "bmp", "jpeg", "webp", "svg", "avif", "jxl")
 
         // Audio is folded into [videoExt] because both play through the same video pipeline — but
         // audio has no picture, so anything that reasons about the shape of the media (aspect
@@ -578,9 +659,49 @@ class RichTextParser {
         val pdfExtensions = pdfExt + pdfExt.map { it.uppercase() }
         val audioExtensions = audioExt + audioExt.map { it.uppercase() }
 
+        /** Curly quotes and guillemets: they wrap a hashtag, or follow it (`#nostr\u2019s`), and are never part of it. */
+        private const val CURLY_QUOTES = "\u00AB\u00BB\u2039\u203A\u2018\u2019\u201A\u201C\u201D\u201E"
+
+        /**
+         * The hashtag this parser reads in a [published] one. Clients that take curly quotes as part
+         * of a hashtag publish `nostr\u2019s` for the text `#nostr\u2019s`, where this one reads `nostr`.
+         */
+        fun hashtagAsRead(published: String): String {
+            val quote = published.indexOfFirst { it in CURLY_QUOTES }
+            return if (quote > 0) published.substring(0, quote) else published
+        }
+
+        /** The characters [hashTagsPattern] takes as a hashtag's name. */
+        private fun isHashtagChar(c: Char): Boolean = !c.isWhitespace() && c !in "!@#\$%^&*()=+./,[{]};:'\"?><" && c !in CURLY_QUOTES
+
+        /** Rules out almost every word of a note for [addHashtags] by its first character alone. */
+        private fun mayHideHashtags(word: String): Boolean = word.isNotEmpty() && !word[0].isLetterOrDigit() && word.indexOf('#') >= 0
+
+        private fun hashtagEnd(
+            word: String,
+            start: Int,
+        ): Int {
+            var i = start + 1
+            while (i < word.length && isHashtagChar(word[i])) i++
+            return i
+        }
+
+        /**
+         * Where a hashtag starts in [word] with only punctuation between [from] and it, or -1. An
+         * `&` is not such punctuation: `&#39;` is an HTML entity.
+         */
+        private fun hashtagAfterPunctuation(
+            word: String,
+            from: Int,
+        ): Int {
+            var i = from
+            while (i < word.length && (word[i] in "([{<>}]),.;:/|!?'\"" || word[i] in CURLY_QUOTES)) i++
+            return if (i + 1 < word.length && word[i] == '#' && isHashtagChar(word[i + 1])) i else -1
+        }
+
         val tagIndex = Regex("\\#\\[([0-9]+)\\](.*)")
         val hashTagsPattern: Regex =
-            Regex("#([^\\s!@#\$%^&*()=+./,\\[{\\]};:'\"?><]+)(.*)", RegexOption.IGNORE_CASE)
+            Regex("#([^\\s!@#\$%^&*()=+./,\\[{\\]};:'\"?><$CURLY_QUOTES]+)(.*)", RegexOption.IGNORE_CASE)
 
         val acceptedNIP19schemes =
             listOf("npub1", "naddr1", "note1", "nprofile1", "nevent1", "nembed") +
@@ -826,6 +947,7 @@ val mimeTypeMap: Map<String, String> =
         "webp" to "image/webp",
         "svg" to "image/svg+xml",
         "avif" to "image/avif",
+        "jxl" to "image/jxl",
         "tiff" to "image/tiff",
         // Video
         "mp4" to "video/mp4",

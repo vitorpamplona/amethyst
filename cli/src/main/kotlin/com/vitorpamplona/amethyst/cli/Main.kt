@@ -779,6 +779,7 @@ private fun printUsage() {
         |  relay list                    print every configured relay bucket
         |  relay publish-lists           broadcast every configured relay list
         |  relay info URL                fetch + print a relay's NIP-11 info document
+        |  relay checkup [--roles R,…]   the app's Relay Checkup: every relay tested for its role
         |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
         |    [--concurrency N]            knows and record live/dead + measured rtt-open
         |                                 into the reachability cache (NIP-66 kind:30166),

@@ -20,10 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.actions.mediaServers
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -35,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,13 +49,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -62,12 +65,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,19 +123,26 @@ import com.vitorpamplona.amethyst.commons.resources.blossom_report_title
 import com.vitorpamplona.amethyst.commons.resources.blossom_send
 import com.vitorpamplona.amethyst.commons.resources.blossom_stored_on
 import com.vitorpamplona.amethyst.commons.resources.blossom_sync_all
+import com.vitorpamplona.amethyst.commons.resources.blossom_sync_done
 import com.vitorpamplona.amethyst.commons.resources.blossom_sync_gaps
+import com.vitorpamplona.amethyst.commons.resources.blossom_syncing
+import com.vitorpamplona.amethyst.commons.resources.blossom_zoom_in
+import com.vitorpamplona.amethyst.commons.resources.blossom_zoom_out
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.copy
+import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.resources.manage_stored_files_empty
 import com.vitorpamplona.amethyst.commons.resources.my_blossom_data
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.retry
+import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomSyncState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.edgeToEdgeDialogProperties
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -171,6 +185,10 @@ fun BlossomBlobManagerScreen(
     // live list each recomposition so the open viewer/sheet stays in sync with
     // mirror/delete updates (and closes itself when the last copy of the blob is deleted).
     var selectedHash by remember { mutableStateOf<HexKey?>(null) }
+
+    val syncQueue = LocalAppServices.current.blossomMirrorQueue
+    val syncState by syncQueue.state.collectAsStateWithLifecycle()
+    val zoom = rememberGalleryZoom()
 
     pendingPayment?.let { pending ->
         BlossomPaymentDialog(
@@ -217,6 +235,7 @@ fun BlossomBlobManagerScreen(
                 title = { Text(stringRes(Res.string.my_blossom_data)) },
                 nav = nav,
                 actions = {
+                    if (blobs.isNotEmpty()) GalleryZoomButtons(zoom)
                     if (loading) {
                         // Keep the spinner as immediate feedback that a refresh is in flight; the
                         // overflow menu returns once it settles.
@@ -272,23 +291,130 @@ fun BlossomBlobManagerScreen(
                 }
 
                 else -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 104.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (blobs.any { it.hasMissing }) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                SyncAllBanner(onSyncAll = { vm.syncAll() })
-                            }
-                        }
-                        items(blobs, key = { it.hash }) { row ->
-                            GalleryTile(row, onClick = { selectedHash = row.hash })
-                        }
-                    }
+                    // The gallery's sync card draws the sweep's progress, so the app-wide
+                    // floating banner steps aside while it is on screen.
+                    HideFloatingBlossomSyncProgress()
+                    BlobGallery(
+                        blobs = blobs,
+                        syncState = syncState,
+                        tileMinSize = zoom.tileMinSize(),
+                        onWidthClass = { zoom.wide = it },
+                        onSyncAll = { vm.syncAll() },
+                        onCancelSync = {
+                            syncQueue.cancel()
+                            // Re-read the matrix so the pills a cancelled sweep left spinning settle.
+                            vm.refresh()
+                        },
+                        onDismissSync = { syncQueue.dismiss() },
+                        onOpen = { selectedHash = it.hash },
+                    )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The gallery's tile sizes, smallest first: the minimum edge of a cell, which
+ * [GridCells.Adaptive] stretches to fill the row. The zoom buttons step through these.
+ */
+private val TileSizes = listOf(80.dp, 104.dp, 140.dp, 180.dp, 240.dp, 320.dp)
+
+/** The default tile on a phone-width pane: as dense as the gallery has always been. */
+private const val COMPACT_DEFAULT_STEP = 1
+
+/** The default tile on a wide pane: bigger previews, still five or more to a row. */
+private const val WIDE_DEFAULT_STEP = 3
+
+/** Pane width from which the gallery opens on [WIDE_DEFAULT_STEP] and pads its edges wider. */
+private val WideGalleryWidth = 840.dp
+
+/**
+ * The gallery's zoom: null [step] means "the default for this pane width", so a window
+ * resized before the user zooms keeps picking a fitting size.
+ */
+@Stable
+private class GalleryZoom(
+    step: Int?,
+) {
+    var step by mutableStateOf(step)
+    var wide by mutableStateOf(false)
+
+    val current: Int get() = step ?: if (wide) WIDE_DEFAULT_STEP else COMPACT_DEFAULT_STEP
+    val canZoomIn: Boolean get() = current < TileSizes.lastIndex
+    val canZoomOut: Boolean get() = current > 0
+
+    fun zoomIn() {
+        if (canZoomIn) step = current + 1
+    }
+
+    fun zoomOut() {
+        if (canZoomOut) step = current - 1
+    }
+
+    fun tileMinSize(): Dp = TileSizes[current]
+}
+
+@Composable
+private fun rememberGalleryZoom(): GalleryZoom {
+    var saved by rememberSaveable { mutableStateOf<Int?>(null) }
+    val zoom = remember { GalleryZoom(saved) }
+    LaunchedEffect(zoom) { snapshotFlow { zoom.step }.collect { saved = it } }
+    return zoom
+}
+
+@Composable
+private fun GalleryZoomButtons(zoom: GalleryZoom) {
+    IconButton(onClick = zoom::zoomOut, enabled = zoom.canZoomOut) {
+        Icon(symbol = MaterialSymbols.ZoomOut, contentDescription = stringRes(Res.string.blossom_zoom_out))
+    }
+    IconButton(onClick = zoom::zoomIn, enabled = zoom.canZoomIn) {
+        Icon(symbol = MaterialSymbols.ZoomIn, contentDescription = stringRes(Res.string.blossom_zoom_in))
+    }
+}
+
+/**
+ * The file grid across the whole pane, headed by the sync card: the running sweep's
+ * progress while one runs, its summary once it ends, else the "Sync all" offer when some
+ * file is missing from a server.
+ */
+@Composable
+internal fun BlobGallery(
+    blobs: List<BlobRow>,
+    syncState: BlossomSyncState?,
+    tileMinSize: Dp,
+    onWidthClass: (wide: Boolean) -> Unit,
+    onSyncAll: () -> Unit,
+    onCancelSync: () -> Unit,
+    onDismissSync: () -> Unit,
+    onOpen: (BlobRow) -> Unit,
+) {
+    val hasGaps = blobs.any { it.hasMissing }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= WideGalleryWidth
+        SideEffect { onWidthClass(wide) }
+        val edge = if (wide) 24.dp else 12.dp
+        val gap = if (wide) 12.dp else 10.dp
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = tileMinSize),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = edge, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            if (syncState != null || hasGaps) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "sync", contentType = "sync") {
+                    SyncCard(
+                        state = syncState,
+                        onSyncAll = onSyncAll,
+                        onCancel = onCancelSync,
+                        onDismiss = onDismissSync,
+                    )
+                }
+            }
+            items(blobs, key = { it.hash }, contentType = { "tile" }) { row ->
+                GalleryTile(row, onClick = { onOpen(row) })
             }
         }
     }
@@ -373,24 +499,83 @@ private fun StatusGlyph(
     }
 }
 
+/**
+ * The card heading the gallery. With no sweep it offers "Sync all"; while one runs it
+ * becomes the sweep's progress (bar, `done / total`, failures) with a Cancel; once it
+ * ends it shows the summary until dismissed.
+ */
 @Composable
-private fun SyncAllBanner(onSyncAll: () -> Unit) {
-    Row(
+private fun SyncCard(
+    state: BlossomSyncState?,
+    onSyncAll: () -> Unit,
+    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
+                .animateContentSize(),
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringRes(Res.string.blossom_sync_gaps), style = MaterialTheme.typography.bodyMedium)
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val (symbol, tint) =
+                when {
+                    state == null -> MaterialSymbols.CloudUpload to MaterialTheme.colorScheme.tertiary
+                    state.running -> MaterialSymbols.CloudUpload to MaterialTheme.colorScheme.primary
+                    state.failed > 0 -> MaterialSymbols.Warning to MaterialTheme.colorScheme.tertiary
+                    else -> MaterialSymbols.CheckCircle to MaterialTheme.colorScheme.allGoodColor
+                }
+            Icon(symbol = symbol, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
+            Text(
+                text =
+                    when {
+                        state == null -> stringRes(Res.string.blossom_sync_gaps)
+                        state.running -> stringRes(Res.string.blossom_syncing)
+                        else -> stringRes(Res.string.blossom_sync_done)
+                    },
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+            )
+            when {
+                state == null -> {
+                    FilledTonalButton(onClick = onSyncAll) {
+                        Icon(symbol = MaterialSymbols.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringRes(Res.string.blossom_sync_all))
+                    }
+                }
+
+                state.running -> {
+                    TextButton(onClick = onCancel) { Text(stringRes(Res.string.cancel)) }
+                }
+
+                else -> {
+                    IconButton(onClick = onDismiss) {
+                        Icon(symbol = MaterialSymbols.Close, contentDescription = stringRes(Res.string.dismiss), modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
         }
-        FilledTonalButton(onClick = onSyncAll) {
-            Icon(symbol = MaterialSymbols.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.size(8.dp))
-            Text(stringRes(Res.string.blossom_sync_all))
+
+        if (state != null) {
+            Column(modifier = Modifier.padding(start = 34.dp, end = 6.dp, bottom = 6.dp)) {
+                LinearProgressIndicator(
+                    progress = { state.fraction },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = syncCountsLine(state),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.grayText,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
         }
     }
 }
@@ -496,7 +681,8 @@ private fun SyncBadge(
     row: BlobRow,
     modifier: Modifier = Modifier,
 ) {
-    val synced = !row.hasMissing
+    val copying = row.servers.any { it.state == PresenceState.PENDING }
+    val synced = !row.hasMissing && !copying
     val accent = if (synced) MaterialTheme.colorScheme.allGoodColor else MaterialTheme.colorScheme.tertiary
     Row(
         modifier =
@@ -507,15 +693,24 @@ private fun SyncBadge(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            symbol = if (synced) MaterialSymbols.CheckCircle else MaterialSymbols.CloudUpload,
-            contentDescription =
-                stringRes(
-                    if (synced) Res.string.blossom_on_all_servers else Res.string.blossom_not_on_all_servers,
-                ),
-            modifier = Modifier.size(13.dp),
-            tint = accent,
-        )
+        if (copying) {
+            // A sweep or a single mirror is copying it right now: not done, not stuck.
+            CircularProgressIndicator(
+                modifier = Modifier.size(11.dp),
+                strokeWidth = 1.5.dp,
+                color = Color.White,
+            )
+        } else {
+            Icon(
+                symbol = if (synced) MaterialSymbols.CheckCircle else MaterialSymbols.CloudUpload,
+                contentDescription =
+                    stringRes(
+                        if (synced) Res.string.blossom_on_all_servers else Res.string.blossom_not_on_all_servers,
+                    ),
+                modifier = Modifier.size(13.dp),
+                tint = accent,
+            )
+        }
         Text(
             text = "${row.presentCount}/${row.servers.size}",
             style = MaterialTheme.typography.labelSmall,
@@ -674,7 +869,7 @@ private fun BlobActionsContent(
         modifier =
             modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

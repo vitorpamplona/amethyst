@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.resources.members
 import com.vitorpamplona.amethyst.commons.resources.new_threads
 import com.vitorpamplona.amethyst.commons.resources.preview_card_image_for
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverPagerState
@@ -179,6 +180,7 @@ fun FollowPackFeedScreen(
         accountViewModel = accountViewModel,
     ) {
         HorizontalPager(
+            modifier = Modifier.keyboardTabs(pagerState),
             state = pagerState,
         ) { page ->
             when (page) {

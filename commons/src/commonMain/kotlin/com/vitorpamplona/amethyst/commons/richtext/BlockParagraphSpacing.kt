@@ -75,9 +75,9 @@ fun dropBlankLinesAroundBlocks(
 private fun endsWithBlock(
     paragraph: ParagraphState?,
     canPreview: Boolean,
-): Boolean = paragraph != null && !paragraph.isBlankLine() && rendersAsBlock(paragraph.words.last(), canPreview)
+): Boolean = paragraph != null && !paragraph.isBlankLine() && rendersAsBlock(paragraph.words.last().let { if (it is GluedSegment) it.parts.last() else it }, canPreview)
 
 private fun startsWithBlock(
     paragraph: ParagraphState?,
     canPreview: Boolean,
-): Boolean = paragraph != null && !paragraph.isBlankLine() && rendersAsBlock(paragraph.words.first(), canPreview)
+): Boolean = paragraph != null && !paragraph.isBlankLine() && rendersAsBlock(paragraph.words.first().let { if (it is GluedSegment) it.parts.first() else it }, canPreview)

@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -80,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.resources.reactions_settings_share_des
 import com.vitorpamplona.amethyst.commons.resources.reactions_settings_show_counter
 import com.vitorpamplona.amethyst.commons.resources.reactions_settings_zap
 import com.vitorpamplona.amethyst.commons.resources.reactions_settings_zap_description
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -136,7 +136,7 @@ fun ReactionsSettingsContent(accountViewModel: AccountViewModel) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState, enabled = !isDragging),
+                .keyboardVerticalScroll(scrollState, enabled = !isDragging),
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 

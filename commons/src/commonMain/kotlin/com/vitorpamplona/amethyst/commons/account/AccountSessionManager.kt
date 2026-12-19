@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.account
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.domain.nip46.BunkerLoginUseCase
 import com.vitorpamplona.amethyst.commons.domain.nip46.Nip05SignerLoginUseCase
@@ -573,13 +574,14 @@ class AccountSessionManager(
                 delay(2000) // waits for the new user to connect to the new relays.
 
                 val toPost = accountSettings.backupNIP65RelayList?.allWriteRelaysNorm()?.toSet() ?: DefaultNIP65RelaySet
+                val indexers = relays ?: DefaultIndexerRelayList
 
                 val client = clientBuilder()
 
-                accountSettings.backupUserMetadata?.let { client.publish(it, toPost) }
+                accountSettings.backupUserMetadata?.let { client.publish(it, bootstrapRelaysFor(it.kind, toPost, indexers)) }
                 accountSettings.backupContactList?.let { client.publish(it, toPost) }
-                accountSettings.backupNIP65RelayList?.let { client.publish(it, toPost) }
-                accountSettings.backupDMRelayList?.let { client.publish(it, toPost) }
+                accountSettings.backupNIP65RelayList?.let { client.publish(it, bootstrapRelaysFor(it.kind, toPost, indexers)) }
+                accountSettings.backupDMRelayList?.let { client.publish(it, bootstrapRelaysFor(it.kind, toPost, indexers)) }
                 accountSettings.backupKeyPackageRelayList?.let { client.publish(it, toPost) }
                 accountSettings.backupSearchRelayList?.let { client.publish(it, toPost) }
                 accountSettings.backupIndexRelayList?.let { client.publish(it, toPost) }

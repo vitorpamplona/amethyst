@@ -144,11 +144,12 @@ class AccountCacheState(
     /** Who this app says it is when it asks a NIP-46 remote signer to sign (NIP-46 client metadata). */
     val remoteSignerMetadata: BunkerClientMetadata?,
     /**
-     * Builds a throwaway relay client for each Web of Trust sync, apart from [client]: the shared
-     * client files everything into [cache], and a sync downloads hundreds of thousands of cards.
-     * Null turns the Web of Trust download off: the screen then never leaves "not downloaded".
+     * Builds a throwaway relay client for each bulk sync (Web of Trust, local relay), apart from
+     * [client]: the shared client files everything into [cache], and a sync downloads hundreds of
+     * thousands of events. Null turns both off: the Web of Trust screen then never leaves "not
+     * downloaded".
      */
-    val trustNetworkClientBuilder: (() -> INostrClient)?,
+    val sideClientBuilder: (() -> INostrClient)?,
     /** False on a metered network: background Web of Trust downloads then wait. */
     val canDownloadLargeFiles: () -> Boolean,
     /**
@@ -507,7 +508,7 @@ class AccountCacheState(
             cordnFilesDir = accountDir.takeIf { cordnBlobCipher != null },
             // The Web of Trust index lives with the account, so deleting the account deletes it.
             trustNetworkDir = accountDir / "wot",
-            trustNetworkClientBuilder = trustNetworkClientBuilder,
+            sideClientBuilder = sideClientBuilder,
             canDownloadLargeFiles = canDownloadLargeFiles,
             mlsGroupStateStore = stores.mlsGroupStateStore,
             marmotMessageStore = stores.marmotMessageStore,

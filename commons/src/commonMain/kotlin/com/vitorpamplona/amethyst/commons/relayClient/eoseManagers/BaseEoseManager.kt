@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relayClient.eoseManagers
 
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.relayClient.AccountScopedQuery
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelaySource
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.amethyst.commons.service.BundledUpdate
 import com.vitorpamplona.amethyst.commons.util.KmpLock
@@ -117,7 +118,19 @@ abstract class BaseEoseManager<T>(
     fun cursorsNamedBy(keys: Collection<T>): List<RelayCursors> = keys.flatMap { cursorHoldersOf(it) }.map { it.relayCursors }.distinct()
 
     /**
-     * The filters for a subscription serving [keys]. When the keys name holders of notes, their
+     * The local relays every subscription also asks, as one more relay: its own cursors, EOSEs and
+     * live events, like the relays the builders picked. Empty when [client] has none to offer.
+     */
+    protected fun localRelays(): Set<NormalizedRelayUrl> = (client as? LocalRelaySource)?.localRelays().orEmpty()
+
+    /** [filters] plus the copies for the local relays they do not target (see [withLocalRelays]). */
+    protected fun withLocalRelays(
+        filters: List<RelayBasedFilter>?,
+        since: SincePerRelayMap? = null,
+    ): List<RelayBasedFilter>? = withLocalRelays(filters, localRelays(), since)
+
+    /**
+     * The filters for a subscription serving [keys], the local relays included. When the keys name holders of notes, their
      * cursors set the windows ([CursorPlanner.window]); when they name none, nothing vouches for
      * what is in memory and the filters ask from scratch.
      */
@@ -126,8 +139,9 @@ abstract class BaseEoseManager<T>(
         build: (SincePerRelayMap?) -> List<RelayBasedFilter>?,
     ): Pair<List<RelayBasedFilter>?, List<RelayCursors>> {
         val cursors = cursorsNamedBy(keys)
-        if (cursors.isEmpty()) return build(null) to cursors
-        return build(null)?.let { CursorPlanner.window(it, cursors, cursorSource, refusedKinds) } to cursors
+        val built = withLocalRelays(build(null))
+        if (cursors.isEmpty()) return built to cursors
+        return built?.let { CursorPlanner.window(it, cursors, cursorSource, refusedKinds) } to cursors
     }
 
     // Refreshes observers in batches.

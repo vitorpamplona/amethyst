@@ -186,6 +186,9 @@ class TorNetworkSpikeTest {
             val log = LogCollector()
             ArtiNative.setLogCallback(log::add)
             ArtiNative.destroy()
+            // Pushed statuses as "permille/ready", from the next initialize on.
+            val statuses = LogCollector()
+            ArtiNative.setStatusCallback { permille, ready -> statuses.add("$permille/$ready") }
             report("before Arti: ${processStats()}")
 
             // ---- Bootstrap (cold: a fresh data dir) ----
@@ -199,6 +202,7 @@ class TorNetworkSpikeTest {
             val coldMs = cold.elapsedNow().inWholeMilliseconds
             report("[5] cold bootstrap: ready=${ArtiNative.isBootstrapped()} after ${coldMs}ms, progress ${ArtiNative.bootstrapProgressPermille()}/1000")
             report("[5] after bootstrap: ${processStats()}")
+            report("[6] pushed statuses during bootstrap: ${statuses.lines.size}, first ${statuses.lines.firstOrNull()}, last ${statuses.lines.lastOrNull()}")
 
             val dictLocalhost = dictionaryProxyClient("localhost", port)
             val direct = directClient()
@@ -237,6 +241,18 @@ class TorNetworkSpikeTest {
                 if (outcome.startsWith("EOSE")) break
             }
             report("[3] ATS probe, clearnet http:// direct: http://example.com/ -> ${httpGet(direct, "http://example.com/")}")
+
+            // ---- 6. Rotation and dormancy on a bootstrapped client ----
+            val rotated = ArtiNative.rotateCircuits()
+            val (afterRotate, socks6a) = viaSocks { dictionaryProxyClient("localhost", port).use { isTor(it) } }
+            report("[6] rotateCircuits -> $rotated, then a new client -> $afterRotate (+$socks6a)")
+            val slept = ArtiNative.setDormant(true)
+            delay(2_000)
+            val (whileDormant, socks6b) = viaSocks { dictionaryProxyClient("localhost", port).use { isTor(it) } }
+            report("[6] setDormant(true) -> $slept, a connection 2s later -> $whileDormant (+$socks6b)")
+            val woke = ArtiNative.setDormant(false)
+            val (afterWake, socks6c) = viaSocks { relayEose(dictLocalhost, wssRelay) }
+            report("[6] setDormant(false) -> $woke, $wssRelay -> $afterWake (+$socks6c)")
 
             // ---- 4. SOCKS stopped mid-run: does anything go direct? ----
             ArtiNative.stopSocksProxy()
@@ -277,11 +293,16 @@ class TorNetworkSpikeTest {
             report("[5] after destroy: ${processStats()}")
             report("arti log: ${log.lines.size} lines, errors: ${log.lines.filter { it.startsWith("ERROR") }.take(8)}")
             ArtiNative.setLogCallback(null)
+            ArtiNative.setStatusCallback(null)
 
             fun noLeak(outcome: String) = outcome.startsWith("FAILED") || outcome == "IsTor=true"
             assertTrue(check1 == "IsTor=true", "[1] $check1")
             assertTrue(socks1 > 0, "[1] did not use the SOCKS port")
             assertTrue(check2.startsWith("EOSE") && socks2 > 0, "[2] relay through SOCKS: $check2 (+$socks2)")
+            assertTrue(statuses.lines.any { it.endsWith("/true") }, "[6] no ready status pushed: ${statuses.lines.takeLast(5)}")
+            assertTrue(rotated == 0 && afterRotate == "IsTor=true" && socks6a > 0, "[6] after rotation: $rotated $afterRotate (+$socks6a)")
+            assertTrue(slept == 0 && whileDormant == "IsTor=true", "[6] a dormant client did not wake for a connection: $slept $whileDormant")
+            assertTrue(woke == 0 && afterWake.startsWith("EOSE"), "[6] after waking: $woke $afterWake")
             assertTrue(noLeak(afterStopFresh), "[4] new client after stop went direct: $afterStopFresh")
             assertTrue(noLeak(afterStopOld), "[4] old client after stop went direct: $afterStopOld")
             assertTrue(afterStopOldNewHost.startsWith("FAILED"), "[4] old client, new host after stop: $afterStopOldNewHost")

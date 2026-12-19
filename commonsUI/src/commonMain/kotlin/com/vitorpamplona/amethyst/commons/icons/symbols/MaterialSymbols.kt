@@ -303,6 +303,8 @@ object MaterialSymbols {
     val VisibilityOff = MaterialSymbol("\uE8F5")
     val Warning = MaterialSymbol("\uF083")
     val Work = MaterialSymbol("\uE943")
+    val ZoomIn = MaterialSymbol("\uE8FF")
+    val ZoomOut = MaterialSymbol("\uE900")
     val ZoomOutMap = MaterialSymbol("\uE56B")
 
     object AutoMirrored {

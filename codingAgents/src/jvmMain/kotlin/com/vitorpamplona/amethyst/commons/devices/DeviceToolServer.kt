@@ -910,7 +910,7 @@ class DeviceToolServer(
                 ),
                 HostTool(
                     KEY,
-                    "Presses a key: back, home, recents, power, volume_up, volume_down, enter, backspace, delete, tab, escape, up, down, left, right, page_up, page_down, paste, wake. " +
+                    "Presses a key: back, home, recents, power, volume_up, volume_down, enter, backspace, delete, tab, escape, up, down, left, right, page_up, page_down, copy, cut, paste, wake. " +
                         "On iOS, back is a swipe in from the left edge, recents is two presses of home, and power is the side button.",
                     schema("""{"type":"object","properties":{"key":{"type":"string"},"long_press":{"type":"boolean"},$DEVICE,$SHOT},"required":["key"]}"""),
                 ),

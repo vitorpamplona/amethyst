@@ -4040,7 +4040,7 @@ class RichTextParserTest {
             )
 
         state.paragraphs
-            .map { it.words }
+            .map { it.words.unglued() }
             .flatten()
             .forEachIndexed { index, seg ->
                 assertEquals(
@@ -4221,7 +4221,7 @@ class RichTextParserTest {
             )
 
         state.paragraphs
-            .map { it.words }
+            .map { it.words.unglued() }
             .flatten()
             .forEachIndexed { index, seg ->
                 assertEquals(
@@ -4254,7 +4254,7 @@ class RichTextParserTest {
             )
 
         state.paragraphs
-            .map { it.words }
+            .map { it.words.unglued() }
             .flatten()
             .forEachIndexed { index, seg ->
                 assertEquals(
@@ -4286,7 +4286,7 @@ class RichTextParserTest {
             )
 
         state.paragraphs
-            .map { it.words }
+            .map { it.words.unglued() }
             .flatten()
             .forEachIndexed { index, seg ->
                 assertEquals(
@@ -4318,7 +4318,7 @@ class RichTextParserTest {
             )
 
         state.paragraphs
-            .map { it.words }
+            .map { it.words.unglued() }
             .flatten()
             .forEachIndexed { index, seg ->
                 assertEquals(
@@ -4350,7 +4350,7 @@ class RichTextParserTest {
             )
 
         state.paragraphs
-            .map { it.words }
+            .map { it.words.unglued() }
             .flatten()
             .forEachIndexed { index, seg ->
                 assertEquals(
@@ -4395,7 +4395,7 @@ class RichTextParserTest {
             )
 
         state.paragraphs
-            .map { it.words }
+            .map { it.words.unglued() }
             .flatten()
             .forEachIndexed { index, seg ->
                 assertEquals(
@@ -4433,7 +4433,7 @@ class RichTextParserTest {
             )
 
         state.paragraphs
-            .map { it.words }
+            .map { it.words.unglued() }
             .flatten()
             .forEachIndexed { index, seg ->
                 assertEquals(

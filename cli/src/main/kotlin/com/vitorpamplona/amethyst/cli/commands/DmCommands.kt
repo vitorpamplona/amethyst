@@ -405,23 +405,23 @@ object DmCommands {
         allowFallback: Boolean,
         extra: Map<String, Any?> = emptyMap(),
     ): Int {
-        // Resolve every wrap's relays before publishing any: a refusal (the sender's own copy
-        // included) must leave nothing sent, or a retry would deliver the message twice.
-        val routed = mutableListOf<Pair<GiftWrapEvent, DmActions.DmRelaySet>>()
-        for (wrap in result.wraps) {
-            val target = wrap.recipientPubKey() ?: continue
-            val resolution = resolveDmRelays(ctx, target, allowFallback)
-            if (resolution.relays.isEmpty()) {
-                return Output.error(
-                    "no_dm_relays",
-                    "$target has no kind:10050; pass --allow-fallback to use NIP-65 read or bootstrap",
-                )
+        // Resolve every wrap's relays before publishing any: a wrap sent before a later one fails
+        // to resolve (the sender's own copy, say) would deliver a message the command reports as
+        // not sent, and a retry would deliver it twice.
+        val planned =
+            result.wraps.mapNotNull { wrap ->
+                val target = wrap.recipientPubKey() ?: return@mapNotNull null
+                Triple(wrap, target, resolveDmRelays(ctx, target, allowFallback))
             }
-            routed.add(wrap to resolution)
+        planned.firstOrNull { it.third.relays.isEmpty() }?.let { (_, target, _) ->
+            val who = if (target == ctx.signer.pubKey) "your account ($target)" else target
+            return Output.error(
+                "no_dm_relays",
+                "$who has no kind:10050; nothing was sent. Pass --allow-fallback to use NIP-65 read or bootstrap",
+            )
         }
         val recipientsOut = mutableListOf<Map<String, Any?>>()
-        for ((wrap, resolution) in routed) {
-            val target = wrap.recipientPubKey() ?: continue
+        for ((wrap, target, resolution) in planned) {
             val ack = ctx.publish(wrap, resolution.relays)
             recipientsOut.add(
                 mapOf(

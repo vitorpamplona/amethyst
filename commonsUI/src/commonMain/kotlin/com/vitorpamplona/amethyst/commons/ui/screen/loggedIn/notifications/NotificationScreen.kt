@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.NOTIFICATION_LAST_READ_KEY
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
@@ -45,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.notifications.OpenPollsState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.notification_tab_following
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.feeds.PagerStateKeys
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.ScrollStateKeys
@@ -306,7 +308,10 @@ fun SingleNotificationsBody(
             // ChannelInviteCard in the feed itself, sorted ahead of the dated rows by
             // NotificationFeedOrderCard.
             headerContent = {
-                ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
+                Column {
+                    ObserveTrustNetworkAndDisplayIfLoading(notifFeedContentState, accountViewModel, nav)
+                    ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
+                }
             },
             typeFilter = typeFilter,
             onClearTypeFilter = onClearTypeFilter,
@@ -327,7 +332,7 @@ private fun SplitNotificationsBody(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    HorizontalPager(state = pagerState) { page ->
+    HorizontalPager(modifier = Modifier.keyboardTabs(pagerState), state = pagerState) { page ->
         // Only the settled, on-screen tab drives the shared account history pager, so the off-screen tab
         // (composed during a swipe) doesn't page notifications the user isn't looking at.
         val drivesPaging = page == pagerState.currentPage
@@ -394,7 +399,12 @@ private fun NotificationPagerPage(
             routeForLastRead = NOTIFICATION_LAST_READ_KEY,
             scrollToEventId = scrollToEventId,
             onScrolledToEvent = onScrolledToEvent,
-            headerContent = { ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav) },
+            headerContent = {
+                Column {
+                    ObserveTrustNetworkAndDisplayIfLoading(state, accountViewModel, nav)
+                    ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
+                }
+            },
             drivesPaging = drivesPaging,
             typeFilter = typeFilter,
             onClearTypeFilter = onClearTypeFilter,

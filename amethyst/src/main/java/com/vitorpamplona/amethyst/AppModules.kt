@@ -81,6 +81,7 @@ import com.vitorpamplona.amethyst.commons.nests.room.activity.NestBridge
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.BootRelayDiagnostics
@@ -151,6 +152,8 @@ import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
+import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
+import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.connectedApps.consent.Nip46ConsentBridge
 import com.vitorpamplona.amethyst.model.nip60Cashu.CashuPreferences
@@ -169,6 +172,7 @@ import com.vitorpamplona.amethyst.service.frontpage.FrontPagePrintingForegroundS
 import com.vitorpamplona.amethyst.service.images.ImageCacheFactory
 import com.vitorpamplona.amethyst.service.images.ImageLoaderSetup
 import com.vitorpamplona.amethyst.service.images.ThumbnailDiskCache
+import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorker
 import com.vitorpamplona.amethyst.service.location.LocationState
 import com.vitorpamplona.amethyst.service.notifications.AlwaysOnNotificationServiceManager
 import com.vitorpamplona.amethyst.service.notifications.ConversationShortcuts
@@ -830,8 +834,6 @@ class AppModules(
     // selection, via BitcoinExplorerEndpoint — onchain zaps must not silently
     // bypass the user's Tor preference.
     init {
-        // The money-tier client for the default explorer, picked once at startup.
-        val moneyClient = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL)
         cache.onchainBackend =
             CachingOnchainBackend(
                 EsploraClient(
@@ -844,7 +846,9 @@ class AppModules(
                                 ),
                         )
                     },
-                    transport = OkHttpEsploraTransport { moneyClient },
+                    // Picks the money-tier client per request, so the explorer follows the Tor
+                    // port and switches as they are now, not as they were at startup.
+                    transport = OkHttpEsploraTransport(roleBasedHttpClientBuilder::okHttpClientForMoney),
                 ),
             )
     }
@@ -859,20 +863,34 @@ class AppModules(
     // feed/loader/finder/broadcast sites, most of which don't subtract it).
     // The blocked set is read per-call from the logged-in account.
     //
+    // Then in LocalRelayCopyClient, so every publish also reaches the active account's local
+    // relays and every event new to the cache is copied to them (CacheClientConnector). The EOSE
+    // managers read its local relays and add them to the REQs they build, with their own cursors.
+    //
     // Debug builds also warn, once per producer, about any REQ/COUNT whose filters carry no
     // purpose: those keep relays connected that the always-on notification cannot explain.
     val client: INostrClient =
-        BlockedRelayFilteringClient(
-            NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()).let {
-                if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
-            },
-            blockedRelays = {
+        LocalRelayCopyClient(
+            BlockedRelayFilteringClient(
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()).let {
+                    if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
+                },
+                blockedRelays = {
+                    sessionManager
+                        .loggedInAccount()
+                        ?.blockedRelayList
+                        ?.flow
+                        ?.value ?: emptySet()
+                },
+            ),
+            provider = {
                 sessionManager
                     .loggedInAccount()
-                    ?.blockedRelayList
+                    ?.localRelayList
                     ?.flow
                     ?.value ?: emptySet()
             },
+            scope = applicationIOScope,
         )
 
     // Self-heals the "Tor Active but every circuit dead" state the lifecycle watchdogs can't
@@ -884,8 +902,35 @@ class AppModules(
             isTorRouted = { torEvaluatorFlow.shouldUseTorForRelay(it) },
             isTorActive = { torManager.isTorReady() },
             isConnectivityActive = { connManager.status.value is ConnectivityStatus.Active },
+            // Android blocks a backgrounded app's network unless a foreground service keeps it working.
+            isNetworkAllowed = { foregroundTracker.isForeground.value || hasBackgroundKeepAlive.value },
             onCircuitsDead = { torManager.onTorCircuitsDead() },
         ).also { it.register() }
+
+    // Tor's dormancy follows what the app is doing with it: awake while a Tor-routed relay is
+    // connected or wanted by the running pool, or while a foreground service or sandbox hold keeps
+    // the app working in the background; asleep once none of that has held for a couple of minutes.
+    // A connection still wakes it on its own, so this only decides when Arti's background work runs.
+    //
+    // And when TorManager answers dead circuits by rotating them (same client, fresh exits), the
+    // status does not move, so nothing else would notice: drop the idle connections that rode the
+    // dead circuits and re-dial the Tor-routed relays that failed on them now, not after their backoff.
+    init {
+        torManager.useTorDemand(
+            torRelayDemand(
+                client = client,
+                routing = torEvaluatorFlow.flow,
+                keepAlive = hasBackgroundKeepAlive,
+            ),
+        )
+        applicationIOScope.launch {
+            torManager.circuitRotations.drop(1).collect {
+                okHttpClients.factory.evictPooledConnections()
+                okHttpClientForRelays.factory.evictPooledConnections()
+                client.redialTorRelays(torEvaluatorFlow.flow.value)
+            }
+        }
+    }
 
     // Watches for changes on Tor and Relay List Settings
     val relayProxyClientConnector =
@@ -1136,7 +1181,7 @@ class AppModules(
             signerPermissionStore = signerPermissionStore,
             nip46ClientStore = nip46ClientStore,
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
-            trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
+            sideClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
@@ -1566,6 +1611,9 @@ class AppModules(
 
         // Daily Web of Trust upkeep (Wi-Fi only) for accounts that only get push notifications.
         TrustNetworkSyncWorker.schedule(appContext)
+
+        // Every few hours, catch the accounts' local relays up with their own relays.
+        LocalRelaySyncWorker.schedule(appContext)
 
         // "Starting soon" reminders for NIP-52 appointments the user RSVP'd to as
         // ACCEPTED. The 15-min periodic scanner is only scheduled while it can

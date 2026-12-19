@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -47,7 +46,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,12 +85,10 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_less_than_until
 import com.vitorpamplona.amethyst.commons.resources.event_sync_log_new
 import com.vitorpamplona.amethyst.commons.resources.event_sync_log_recv
 import com.vitorpamplona.amethyst.commons.resources.event_sync_log_sent
-import com.vitorpamplona.amethyst.commons.resources.event_sync_mobile_data_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_outbox_relays
 import com.vitorpamplona.amethyst.commons.resources.event_sync_relays_progress
 import com.vitorpamplona.amethyst.commons.resources.event_sync_sending_to
 import com.vitorpamplona.amethyst.commons.resources.event_sync_start
-import com.vitorpamplona.amethyst.commons.resources.event_sync_start_anyway
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_completed
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_connecting
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_downloading
@@ -110,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDotNoDay
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.MobileDataConfirmDialog
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
@@ -255,25 +252,12 @@ private fun StartSyncButton(
 
     // ---- Mobile-data confirmation dialog ----
     if (showMobileDataDialog) {
-        AlertDialog(
-            onDismissRequest = { showMobileDataDialog = false },
-            title = { Text(stringRes(Res.string.event_sync_mobile_data_dialog_title)) },
-            text = { Text(stringRes(Res.string.event_sync_wifi_warning)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showMobileDataDialog = false
-                        onClick()
-                    },
-                ) {
-                    Text(stringRes(Res.string.event_sync_start_anyway))
-                }
+        MobileDataConfirmDialog(
+            onConfirm = {
+                showMobileDataDialog = false
+                onClick()
             },
-            dismissButton = {
-                TextButton(onClick = { showMobileDataDialog = false }) {
-                    Text(stringRes(Res.string.event_sync_cancel))
-                }
-            },
+            onDismiss = { showMobileDataDialog = false },
         )
     }
 }

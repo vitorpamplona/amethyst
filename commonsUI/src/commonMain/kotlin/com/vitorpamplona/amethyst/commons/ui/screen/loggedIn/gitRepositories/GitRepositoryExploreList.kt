@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitLabelTag
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -81,7 +82,7 @@ fun GitRepositoryExploreList(
 
     val itemAnimations = rememberFeedItemAnimations(listState)
 
-    LazyColumn(contentPadding = rememberFeedContentPadding(FeedPadding), state = listState) {
+    LazyColumn(modifier = Modifier.keyboardScrollable(listState), contentPadding = rememberFeedContentPadding(FeedPadding), state = listState) {
         itemsIndexed(items.list, key = { _, item -> item.idHex }, contentType = { _, _ -> GitRepositoryEvent.KIND }) { _, item ->
             Row(Modifier.fillMaxWidth().animateItem(placementSpec = itemAnimations.placement, fadeOutSpec = itemAnimations.fadeOut)) {
                 ExploreRow(item, items.showHidden, accountViewModel, nav)

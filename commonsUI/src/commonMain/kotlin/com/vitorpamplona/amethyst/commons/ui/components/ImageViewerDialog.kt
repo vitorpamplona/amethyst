@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -54,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.close
+import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -67,6 +69,9 @@ import net.engawapg.lib.zoomable.zoomable
  * pinch- and double-tap-zoomable, growing out of the thumbnail the user tapped ([source]) and
  * shrinking back into the thumbnail of the image on screen when it closes. Front ends without a
  * viewer of their own (iOS) open it; Android and the desktop keep theirs for now.
+ *
+ * [onSave], when given, adds a button that saves the image on screen (decrypted, when it is an
+ * encrypted attachment: the front end's saver does that).
  */
 @Composable
 fun ImageViewerDialog(
@@ -74,6 +79,7 @@ fun ImageViewerDialog(
     images: ImmutableList<BaseMediaContent>,
     source: ZoomSourceAnchor?,
     sourceCornerRadius: Dp,
+    onSave: ((MediaUrlImage) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val viewable = remember(images, content) { images.filterIsInstance<MediaUrlImage>().ifEmpty { listOfNotNull(content as? MediaUrlImage) } }
@@ -137,8 +143,7 @@ fun ImageViewerDialog(
                 }
             }
 
-            IconButton(
-                onClick = transition::dismiss,
+            Row(
                 modifier =
                     Modifier
                         .align(Alignment.TopEnd)
@@ -146,7 +151,14 @@ fun ImageViewerDialog(
                         .padding(8.dp)
                         .graphicsLayer { alpha = transition.progress },
             ) {
-                Icon(symbol = MaterialSymbols.Close, contentDescription = stringRes(Res.string.close), tint = Color.White)
+                if (onSave != null) {
+                    IconButton(onClick = { viewable.getOrNull(pager.currentPage)?.let(onSave) }) {
+                        Icon(symbol = MaterialSymbols.Download, contentDescription = stringRes(Res.string.save), tint = Color.White)
+                    }
+                }
+                IconButton(onClick = transition::dismiss) {
+                    Icon(symbol = MaterialSymbols.Close, contentDescription = stringRes(Res.string.close), tint = Color.White)
+                }
             }
         }
     }

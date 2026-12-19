@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay Checkup, Finder and Move: Amethyst design proposal</title>
+
+<style>
+  .sheet, .sheet *, .sheet *::before, .sheet *::after { box-sizing: border-box; }
+
+  /* --doc-* is the annotation layer; --app-* is lifted from the app theme
+     (same tokens as commons/plans/assets/2026-08-03-poll-results-page.html). */
+  :root {
+    --doc-canvas: #efefef; --doc-panel: #ffffff; --doc-ink: #171717; --doc-ink-2: #4c4c4c;
+    --doc-ink-3: #7a7a7a; --doc-rule: #dcdcdc; --doc-accent: #6200ee;
+
+    --app-bg: #fdfdfd; --app-on: #1c1c1c; --app-on-2: #5a5a5a; --app-c-low: #f7f7f7;
+    --app-c: #f2f2f2; --app-c-high: #e8e8e8; --app-outline-2: #d6d6d6;
+    --app-accent: #6200ee; --app-accent-soft: color-mix(in srgb, #6200ee 10%, transparent);
+    --good: #2f8a00; --good-soft: color-mix(in srgb, #339900 13%, transparent);
+    --warn: #9a7a00; --warn-soft: color-mix(in srgb, #c09b14 18%, transparent);
+    --bad: #c62828; --bad-soft: color-mix(in srgb, #c62828 11%, transparent);
+    --shadow: 0 18px 40px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.08);
+
+    --font-ui: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-app: Roboto, "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --doc-canvas: #0a0a0a; --doc-panel: #141414; --doc-ink: #e9e9e9; --doc-ink-2: #b0b0b0;
+      --doc-ink-3: #838383; --doc-rule: #2b2b2b; --doc-accent: #bb86fc;
+      --app-bg: #000; --app-on: #e6e6e6; --app-on-2: #a8a8a8; --app-c-low: #121212;
+      --app-c: #1c1c1c; --app-c-high: #262626; --app-outline-2: #3a3a3a;
+      --app-accent: #bb86fc; --app-accent-soft: color-mix(in srgb, #bb86fc 16%, transparent);
+      --good: #99cc33; --good-soft: color-mix(in srgb, #99cc33 16%, transparent);
+      --warn: #e1c419; --warn-soft: color-mix(in srgb, #e1c419 16%, transparent);
+      --bad: #f34747; --bad-soft: color-mix(in srgb, #f34747 16%, transparent);
+      --shadow: 0 18px 40px rgba(0,0,0,.6), 0 0 0 1px #2b2b2b;
+    }
+  }
+
+  body { margin: 0; background: var(--doc-canvas); color: var(--doc-ink); font: 15px/1.5 var(--font-ui); }
+  .sheet { max-width: 1240px; margin: 0 auto; padding: 48px 28px 96px; }
+  .sheet h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.01em; }
+  .lede { color: var(--doc-ink-2); max-width: 820px; margin: 0 0 8px; }
+  .block { background: var(--doc-panel); border: 1px solid var(--doc-rule); border-radius: 14px; padding: 28px; margin-top: 28px; }
+  .block > header h2 { margin: 0 0 4px; font-size: 21px; }
+  .block > header p { margin: 0 0 22px; color: var(--doc-ink-2); max-width: 900px; }
+  .tag { display: inline-block; font: 600 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase;
+         color: var(--doc-accent); border: 1px solid currentColor; border-radius: 4px; padding: 4px 6px; margin-bottom: 10px; }
+  .row { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  .notes { flex: 1 1 300px; min-width: 280px; font-size: 14px; color: var(--doc-ink-2); }
+  .notes ol, .notes ul { padding-left: 20px; margin: 0; }
+  .notes li { margin-bottom: 10px; }
+  .notes b { color: var(--doc-ink); }
+  .notes code, .lede code, td code { font: 12.5px var(--font-mono); background: color-mix(in srgb, var(--doc-ink) 7%, transparent); padding: 1px 4px; border-radius: 4px; }
+  .caption { font: 600 12px var(--font-mono); color: var(--doc-ink-3); margin: 10px 0 0; text-align: center; }
+  table.doc { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  table.doc th, table.doc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--doc-rule); vertical-align: top; }
+  table.doc th { font-weight: 600; color: var(--doc-ink-2); }
+
+  /* ── App chrome ─────────────────────────────────────────────── */
+  .phone { width: 360px; height: 760px; background: var(--app-bg); color: var(--app-on); border-radius: 28px;
+           box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; font: 14px/1.4 var(--font-app); flex: none; }
+  .phone.short { height: 600px; }
+  .appbar { height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 16px; flex: none; }
+  .appbar .back { font-size: 20px; width: 24px; text-align: center; }
+  .appbar .title { font-size: 19px; font-weight: 500; flex: 1; }
+  .appbar .act { font-size: 13px; color: var(--app-accent); font-weight: 600; }
+  .content { flex: 1; overflow: hidden; padding: 4px 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+  .card { background: var(--app-c-low); border: 1px solid var(--app-outline-2); border-radius: 16px; padding: 12px 14px; }
+  .card h3 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card h3 .sp { flex: 1; }
+  .card .sub { color: var(--app-on-2); font-size: 12.5px; margin: 2px 0 6px; }
+
+  .hero { border-radius: 18px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
+  .hero.warn { background: var(--warn-soft); }
+  .hero.good { background: var(--good-soft); }
+  .hero .big { font-size: 17px; font-weight: 600; }
+  .hero .small { font-size: 12.5px; color: var(--app-on-2); }
+  .ring { width: 52px; height: 52px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 15px;
+          background: conic-gradient(var(--good) 0 78%, var(--warn) 78% 92%, var(--bad) 92% 100%); position: relative; }
+  .ring::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--app-bg); }
+  .ring span { position: relative; }
+
+  .relay { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--app-outline-2); }
+  .relay:first-of-type { border-top: 0; }
+  .fav { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center;
+         font: 700 12px var(--font-app); color: #fff; }
+  .relay .body { flex: 1; min-width: 0; }
+  .relay .url { font-weight: 500; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .relay .line { font-size: 12px; color: var(--app-on-2); }
+  .relay .line.bad { color: var(--bad); }
+  .relay .line.warn { color: var(--warn); }
+
+  .pill { font: 600 11px/1 var(--font-app); padding: 5px 8px; border-radius: 999px; white-space: nowrap; flex: none; }
+  .pill.good { background: var(--good-soft); color: var(--good); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.mute { background: var(--app-c-high); color: var(--app-on-2); }
+  .pill.acc { background: var(--app-accent-soft); color: var(--app-accent); }
+
+  .btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .btn { font: 600 12.5px var(--font-app); border-radius: 999px; padding: 7px 13px; border: 1px solid var(--app-outline-2); color: var(--app-accent); background: transparent; }
+  .btn.fill { background: var(--app-accent); color: #fff; border-color: transparent; }
+  .btn.wide { display: block; text-align: center; padding: 11px; font-size: 14px; }
+
+  .bar { height: 6px; border-radius: 3px; background: var(--app-c-high); overflow: hidden; margin: 4px 0 2px; }
+  .bar i { display: block; height: 100%; background: var(--app-accent); border-radius: 3px; }
+  .bar i.good { background: var(--good); } .bar i.warn { background: var(--warn); }
+
+  .checks { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12.5px; }
+  .checks li { display: flex; gap: 8px; padding: 3px 0; align-items: baseline; }
+  .checks li .k { flex: 1; }
+  .checks li .v { color: var(--app-on-2); font-size: 12px; text-align: right; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; transform: translateY(-1px); }
+  .dot.good { background: var(--good); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .dot.mute { background: var(--app-outline-2); } .dot.run { background: var(--app-accent); animation: pulse 1s infinite alternate; }
+  @keyframes pulse { to { opacity: .25; } }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font: 500 12px var(--font-app); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--app-outline-2); color: var(--app-on-2); }
+  .chip.on { background: var(--app-accent-soft); color: var(--app-accent); border-color: transparent; }
+  .seg { display: flex; border: 1px solid var(--app-outline-2); border-radius: 999px; overflow: hidden; font-size: 12px; }
+  .seg span { flex: 1; text-align: center; padding: 7px 0; color: var(--app-on-2); }
+  .seg span.on { background: var(--app-accent-soft); color: var(--app-accent); font-weight: 600; }
+  .faces { display: flex; }
+  .faces i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--app-c-low); margin-left: -6px; display: block; }
+  .faces i:first-child { margin-left: 0; }
+  .muted { color: var(--app-on-2); font-size: 12px; }
+  .steps { display: flex; gap: 4px; padding: 0 16px 8px; }
+  .steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--app-c-high); }
+  .steps i.on { background: var(--app-accent); }
+  .arrow { text-align: center; color: var(--app-on-2); font-size: 18px; margin: -2px 0; }
+  .section-label { font: 600 11.5px var(--font-app); letter-spacing: .05em; text-transform: uppercase; color: var(--app-on-2); margin: 6px 4px -2px; }
+
+  /* Desktop window */
+  .window { width: 100%; max-width: 1180px; background: var(--app-bg); color: var(--app-on); border-radius: 12px; box-shadow: var(--shadow);
+            overflow: hidden; font: 13.5px/1.4 var(--font-app); display: flex; }
+  .drawer { width: 150px; background: var(--app-c-low); border-right: 1px solid var(--app-outline-2); padding: 14px 10px; flex: none; }
+  .drawer div { padding: 8px 12px; border-radius: 999px; color: var(--app-on-2); font-size: 13px; }
+  .drawer div.on { background: var(--app-accent-soft); color: var(--app-accent); font-weight: 600; }
+  .main { flex: 1; padding: 0 14px 20px; min-width: 0; overflow-x: auto; }
+  table.matrix { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12.5px; }
+  table.matrix th { white-space: nowrap; font-weight: 600; color: var(--app-on-2); text-align: center; padding: 8px 6px; border-bottom: 1px solid var(--app-outline-2); font-size: 12px; }
+  table.matrix th:first-child { text-align: left; }
+  table.matrix td { white-space: nowrap; padding: 7px 4px; border-bottom: 1px solid var(--app-outline-2); text-align: center; }
+  table.matrix td:first-child { text-align: left; }
+  table.matrix tr.sel td { background: var(--app-accent-soft); }
+  .cell { display: inline-block; }
+  .side { width: 300px; border-left: 1px solid var(--app-outline-2); padding: 0 16px 16px; flex: none; }
+</style>
+
+<body>
+<div class="sheet">
+
+  <span class="tag">Proposal · 2026-12-12</span>
+  <h1>Relay Checkup, Relay Finder and Relay Move</h1>
+  <p class="lede">These are three tools built from one review of the account's relay lists: what each list is for and which of the
+    user's events should live there. Today's <code>Relay Sync</code> screen is split across them.
+    The written spec is <code>commons/plans/2026-12-12-relay-checkup-finder-migration.md</code>.
+    All data on this sheet is made up.</p>
+
+  <!-- ───────────────────────────── Map ───────────────────────────── -->
+  <section class="block">
+    <header>
+      <h2>What each relay list should hold, and how we can test it</h2>
+      <p>This is the core of the review. The Checkup turns each row into checks. Lists that hold none of the user's data are only checked for reach.</p>
+    </header>
+    <table class="doc">
+      <tr><th>Role (what the user sees)</th><th>List</th><th>Should hold</th><th>Write probe</th><th>Privacy / policy probe</th></tr>
+      <tr><td><b>Where your posts live</b></td><td>10002 write</td><td><code>authors=[me]</code>: 0, 3, 10002, 100xx, 30078, posts</td><td>own 20166</td><td>serves your posts without login</td></tr>
+      <tr><td><b>Where people reach you</b></td><td>10002 read</td><td><code>#p=[me]</code> replies, reactions, zaps</td><td><b>stranger's</b> 20166 with <code>p=me</code></td><td>accepts writes from anyone</td></tr>
+      <tr><td><b>Where your DMs arrive</b></td><td>10050</td><td>1059 <code>#p=[me]</code></td><td>stranger's 1059, expires in 10 minutes</td><td><b>refuses</b> anonymous readers (NIP-42)</td></tr>
+      <tr><td><b>Group chat invites</b></td><td>10051</td><td>your newest 30443 KeyPackage</td><td>own 20166</td><td>serves 30443 without login</td></tr>
+      <tr><td><b>Private storage</b></td><td>10013</td><td>31234 drafts, 30078</td><td>own 20166</td><td><b>refuses</b> anonymous readers</td></tr>
+      <tr><td><b>How others find you</b></td><td>10086 indexer</td><td><i>latest</i> 0 / 3 / 10002 / 10050 / 10051</td><td>none</td><td>none</td></tr>
+      <tr><td><b>Search</b></td><td>10007</td><td>your kind 0, matched by NIP-50</td><td>none</td><td>NIP-50 query for your name works</td></tr>
+      <tr><td><b>Broadcast</b></td><td>10088</td><td>nothing stored</td><td>own 20166</td><td>none</td></tr>
+      <tr><td>Proxy · Favorite feeds · Trusted</td><td>10087 · 10012 · 10089</td><td>nothing of yours</td><td>none</td><td>reachable; sample REQ returns events</td></tr>
+    </table>
+  </section>
+
+  <!-- ───────────────────────────── A1 ───────────────────────────── -->
+  <section class="block">
+    <header>
+      <span class="tag">A1 · Phone</span>
+      <h2>Relay Checkup: grouped by role</h2>
+      <p>The screen opens on the last report and re-runs on pull. Each card is one <i>job</i> named in the user's words, not a kind number.
+        Every relay row has one status pill and one line comparing what it holds with its siblings. Each problem carries one fix.</p>
+    </header>
+    <div class="row">
+      <div>
+        <div class="phone">
+          <div class="appbar"><span class="back">&larr;</span><span class="title">Relay Checkup</span><span class="act">Run again</span></div>
+          <div class="content">
+            <div class="hero warn">
+              <div class="ring"><span>11/14</span></div>
+              <div><div class="big">4 things need attention</div><div class="small">14 relays in 7 roles · checked 2 min ago</div></div>
+            </div>
+
+            <div class="card">
+              <h3>How others find you <span class="sp"></span><span class="pill warn">Stale</span></h3>
+              <div class="sub">Indexers hand out your relay lists to other apps.</div>
+              <ul class="checks">
+                <li><span class="dot good"></span><span class="k">Profile (kind 0)</span><span class="v">4 of 4 up to date</span></li>
+                <li><span class="dot warn"></span><span class="k">Relay list (10002)</span><span class="v">purplepag.es has one from March</span></li>
+                <li><span class="dot good"></span><span class="k">DM relays (10050)</span><span class="v">4 of 4 up to date</span></li>
+              </ul>
+              <div class="btns"><span class="btn fill">Send latest lists</span></div>
+            </div>
+
+            <div class="card">
+              <h3>Where your posts live <span class="sp"></span><span class="pill warn">1 issue</span></h3>
+              <div class="relay"><div class="fav" style="background:#7c4dff">N</div><div class="body"><div class="url">nos.lol</div><div class="line">1,210 of 1,210 notes · 180 ms</div></div><span class="pill good">Good</span></div>
+              <div class="relay"><div class="fav" style="background:#00897b">M</div><div class="body"><div class="url">nostr.mom</div><div class="line">1,208 of 1,210 notes · 240 ms</div></div><span class="pill good">Good</span></div>
+              <div class="relay"><div class="fav" style="background:#f57c00">B</div><div class="body"><div class="url">relay.bitcoiner.social</div><div class="line warn">Missing 412 notes from before June</div></div><span class="pill warn">Missing</span></div>
+              <div class="btns"><span class="btn fill">Copy 412 missing</span><span class="btn">Find a replacement</span></div>
+            </div>
+
+            <div class="card">
+              <h3>Where your DMs arrive <span class="sp"></span><span class="pill bad">Leaky</span></h3>
+              <div class="relay"><div class="fav" style="background:#5c6bc0">A</div><div class="body"><div class="url">auth.nostr1.com</div><div class="line">Login to read · 64 of 64 DMs</div></div><span class="pill good">Good</span></div>
+              <div class="relay"><div class="fav" style="background:#c62828">X</div><div class="body"><div class="url">relay.example.net</div><div class="line bad">Anyone can list who messages you</div></div><span class="pill bad">Leaky</span></div>
+              <div class="btns"><span class="btn fill">Replace with a private relay</span></div>
+            </div>
+
+            <div class="card">
+              <h3>Where people reach you <span class="sp"></span><span class="pill warn">Add 1</span></h3>
+              <div class="sub">2 relays · stranger replies accepted on both</div>
+              <div class="sub" style="color:var(--warn)">If one goes down, you only have one left. 3 is the ideal number.</div>
+              <div class="btns"><span class="btn">Find a relay</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="caption">A1 · Checkup, with problems</p>
+      </div>
+      <div class="notes">
+        <ol>
+          <li><b>Lead with "can others find you?"</b> A stale 10002 on an indexer breaks every other client's routing to the user,
+            and no screen surfaces it today. The fix is one tap: republish the latest 0/10002/10050/10051 to the indexers and outboxes.</li>
+          <li><b>Counts, not percentages.</b> "Missing 412 notes from before June" says what was lost and suggests why (retention).
+            The reference is the union of the role's other relays. Exact ids come from negentropy when the relay supports NIP-77; otherwise
+            from paged REQs, with a NIP-45 count for older history.</li>
+          <li><b>Privacy is a first-class verdict.</b> "Leaky" means an anonymous connection (no AUTH) could fetch <code>1059 #p=[me]</code>.
+            This needs a second, unauthenticated crawl client. The existing one always answers AUTH.</li>
+          <li><b>Aim for 3 relays per role.</b> A role with fewer than 3 healthy relays gets an "Add N" pill and a <b>Find a relay</b> button,
+            even when each of its relays is fine. With a single relay there is also nothing to compare it against.</li>
+          <li><b>Healthy roles collapse</b> to one line, so the problems float up. Tapping a card or a row opens the per-relay report (C).</li>
+          <li>The fix buttons route to existing engines: <b>Copy missing</b> runs <code>EventSync</code> with narrow targets,
+            <b>Find a replacement</b> opens the Finder (D) for the role, and <b>Replace</b> opens Move (E).</li>
+          <li>Below the role cards (scrolled off here): <i>Group chat invites</i>, <i>Private storage</i>, <i>Search</i>, <i>Feeds &amp; proxies</i>,
+            and at the very bottom the advanced <b>Gather all my events…</b> (today's Relay Sync).</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── A2 ───────────────────────────── -->
+  <section class="block">
+    <header>
+      <span class="tag">A2 · Wide window</span>
+      <h2>Relay Checkup: relay × role matrix</h2>
+      <p>The same data on <code>ScreenLayoutSpec.isLargeScreen</code>. A relay used in four roles appears once, and you read across a row to see
+        everything it is trusted with. Selecting a row opens its report in the side pane; that pane could also be a dock column.</p>
+    </header>
+    <div class="window">
+            <div class="main">
+        <div class="appbar" style="padding-left:0"><span class="title">Relay Checkup</span><span class="pill warn">4 need attention</span>&nbsp;&nbsp;<span class="act">Run again</span></div>
+        <table class="matrix">
+          <tr><th>Relay</th><th>Posts</th><th>Reach you</th><th>DMs</th><th>Invites</th><th>Private</th><th>Index</th><th>Search</th><th>Ping</th></tr>
+          <tr><td><b>nos.lol</b></td><td><span class="cell pill good">1,210/1,210</span></td><td><span class="cell pill good">Good</span></td><td></td><td><span class="cell pill good">Current</span></td><td></td><td></td><td></td><td>180 ms</td></tr>
+          <tr><td><b>nostr.mom</b></td><td><span class="cell pill good">1,208/1,210</span></td><td><span class="cell pill good">Good</span></td><td></td><td></td><td></td><td></td><td></td><td>240 ms</td></tr>
+          <tr class="sel"><td><b>relay.bitcoiner.social</b></td><td><span class="cell pill warn">798/1,210</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td>610 ms</td></tr>
+          <tr><td><b>auth.nostr1.com</b></td><td></td><td></td><td><span class="cell pill good">Private</span></td><td></td><td><span class="cell pill good">Private</span></td><td></td><td></td><td>320 ms</td></tr>
+          <tr><td><b>relay.example.net</b></td><td></td><td></td><td><span class="cell pill bad">Leaky</span></td><td></td><td></td><td></td><td></td><td>210 ms</td></tr>
+          <tr><td><b>purplepag.es</b></td><td></td><td></td><td></td><td></td><td></td><td><span class="cell pill warn">Stale 10002</span></td><td></td><td>150 ms</td></tr>
+          <tr><td><b>user.kindpag.es</b></td><td></td><td></td><td></td><td></td><td></td><td><span class="cell pill good">Current</span></td><td></td><td>190 ms</td></tr>
+          <tr><td><b>relay.nostr.band</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="cell pill bad">Offline</span></td><td>n/a</td></tr>
+          <tr><td><b>search.nos.today</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td><span class="cell pill good">Finds you</span></td><td>280 ms</td></tr>
+          <tr><td><b>localhost:4869</b> <span class="muted">local</span></td><td><span class="cell pill good">1,210/1,210</span></td><td><span class="cell pill good">Good</span></td><td><span class="cell pill good">Private</span></td><td></td><td><span class="cell pill good">Private</span></td><td></td><td></td><td>2 ms</td></tr>
+        </table>
+      </div>
+      <div class="side">
+        <div class="appbar" style="padding-left:0"><span class="title" style="font-size:16px">relay.bitcoiner.social</span></div>
+        <ul class="checks">
+          <li><span class="dot good"></span><span class="k">Connects</span><span class="v">610 ms</span></li>
+          <li><span class="dot good"></span><span class="k">Accepts your posts</span><span class="v">OK in 420 ms</span></li>
+          <li><span class="dot good"></span><span class="k">Has your profile and lists</span><span class="v">all current</span></li>
+          <li><span class="dot warn"></span><span class="k">Has your notes</span><span class="v">798 of 1,210</span></li>
+          <li><span class="dot mute"></span><span class="k">Oldest note it keeps</span><span class="v">2026-06-02</span></li>
+        </ul>
+        <div class="card" style="margin-top:12px"><div class="sub" style="margin:0">NIP-11 says <code>retention: 180 days</code> for kind 1. Copying will refill it,
+          but the relay will drop old notes again. Consider a relay that keeps history.</div></div>
+        <div class="btns"><span class="btn fill">Copy 412 missing</span><span class="btn">Find a replacement</span></div>
+      </div>
+    </div>
+    <p class="caption">A2 · Wide Checkup with the report in a side pane</p>
+  </section>
+
+  <!-- ───────────────────────────── B + C ───────────────────────────── -->
+  <section class="block">
+    <header>
+      <span class="tag">B · C · Phone</span>
+      <h2>A check in progress, and the report for one relay</h2>
+      <p>Results stream in relay by relay, so a slow relay never blocks the screen. The report shows every check on one relay across every role it holds,
+        with the evidence (the OK message, counts, <code>created_at</code>) one tap away.</p>
+    </header>
+    <div class="row">
+      <div>
+        <div class="phone short">
+          <div class="appbar"><span class="back">&larr;</span><span class="title">Relay Checkup</span><span class="act">Stop</span></div>
+          <div class="content">
+            <div class="card">
+              <h3>Checking 14 relays <span class="sp"></span><span class="muted">9 done</span></h3>
+              <div class="bar"><i style="width:64%"></i></div>
+              <div class="sub">About 20 s left · uses ~2 MB</div>
+            </div>
+            <div class="section-label">Now</div>
+            <div class="card">
+              <div class="relay"><div class="fav" style="background:#f57c00">B</div><div class="body"><div class="url">relay.bitcoiner.social</div><div class="line">Comparing your notes… 640 / 1,210</div><div class="bar"><i style="width:53%"></i></div></div></div>
+              <div class="relay"><div class="fav" style="background:#5c6bc0">A</div><div class="body"><div class="url">auth.nostr1.com</div><div class="line">Logging in (NIP-42)…</div></div><span class="dot run"></span></div>
+              <div class="relay"><div class="fav" style="background:#c62828">X</div><div class="body"><div class="url">relay.example.net</div><div class="line">Trying to read your DMs without logging in…</div></div><span class="dot run"></span></div>
+            </div>
+            <div class="section-label">Done</div>
+            <div class="card">
+              <div class="relay"><div class="fav" style="background:#7c4dff">N</div><div class="body"><div class="url">nos.lol</div><div class="line">Posts · Reach you · Invites</div></div><span class="pill good">Good</span></div>
+              <div class="relay"><div class="fav" style="background:#00897b">M</div><div class="body"><div class="url">nostr.mom</div><div class="line">Posts · Reach you</div></div><span class="pill good">Good</span></div>
+              <div class="relay"><div class="fav" style="background:#455a64">P</div><div class="body"><div class="url">purplepag.es</div><div class="line warn">Index · relay list from March</div></div><span class="pill warn">Stale</span></div>
+              <div class="relay"><div class="fav" style="background:#8d6e63">S</div><div class="body"><div class="url">relay.nostr.band</div><div class="line bad">Search · could not connect</div></div><span class="pill bad">Offline</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="caption">B · Running</p>
+      </div>
+
+      <div>
+        <div class="phone">
+          <div class="appbar"><span class="back">&larr;</span><span class="title">relay.example.net</span><span class="act">Info</span></div>
+          <div class="content">
+            <div class="hero" style="background:var(--bad-soft)">
+              <div class="fav" style="background:#c62828;width:44px;height:44px;font-size:18px">X</div>
+              <div><div class="big">Not private enough for DMs</div><div class="small">Used for: Where your DMs arrive</div></div>
+            </div>
+            <div class="card">
+              <h3>Connection</h3>
+              <ul class="checks">
+                <li><span class="dot good"></span><span class="k">Connects</span><span class="v">210 ms</span></li>
+                <li><span class="dot good"></span><span class="k">Free, no payment</span><span class="v">NIP-11</span></li>
+                <li><span class="dot mute"></span><span class="k">Asks you to log in</span><span class="v">never</span></li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Where your DMs arrive</h3>
+              <ul class="checks">
+                <li><span class="dot good"></span><span class="k">Accepts a DM from a stranger</span><span class="v">OK</span></li>
+                <li><span class="dot good"></span><span class="k">Has your DMs</span><span class="v">64 of 64</span></li>
+                <li><span class="dot bad"></span><span class="k">Hides them from others</span><span class="v">served 64 to an anonymous reader</span></li>
+              </ul>
+              <div class="sub" style="margin-top:8px">The messages are encrypted, but anyone can see <i>when</i> and <i>how often</i> you get DMs.
+                DM relays should require you to log in (NIP-42) before they hand out your messages.</div>
+              <div class="btns"><span class="btn fill">Replace with a private relay</span><span class="btn">Keep</span></div>
+            </div>
+            <div class="card">
+              <h3>Evidence <span class="sp"></span><span class="muted">&rsaquo;</span></h3>
+              <div class="sub" style="font-family:var(--font-mono);font-size:11px;margin:4px 0 0">REQ {"kinds":[1059],"#p":["3bf0…"]} (no AUTH)<br>&larr; 64 EVENT · EOSE in 380 ms</div>
+            </div>
+          </div>
+        </div>
+        <p class="caption">C · Report for one relay</p>
+      </div>
+
+      <div class="notes">
+        <ol>
+          <li><b>Every line under "Now" says in plain words what the test is doing</b> ("Trying to read your DMs without logging in…").
+            This doubles as the explanation of why the check exists.</li>
+          <li><b>A relay is opened once</b> even when it holds four roles. Its checks run in one session: 12 in parallel, capped at 30 relays,
+            the same budget as the assistant's <code>test_relays</code>.</li>
+          <li>On a metered network the Run button gets the same "Use mobile data?" confirm as Relay Sync today.</li>
+          <li><b>The report reuses</b> <code>RelayInformationScreen</code>'s <code>LimitationsCard</code>/<code>FeesCard</code> under "Info",
+            and the passive <code>RelayLatencyCard</code> from <code>RelayHealthStore</code>.</li>
+          <li><b>"Keep"</b> snoozes the warning for this relay and role. It reuses <code>RelayHealthStore</code>'s snooze.</li>
+          <li><b>Evidence</b> is the raw REQ and its answer. It is collapsed by default and is there for power users and bug reports.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── D ───────────────────────────── -->
+  <section class="block">
+    <header>
+      <span class="tag">D · Phone</span>
+      <h2>Relay Finder: pick a relay for a role</h2>
+      <p>Candidates come from your follows' lists, the relays the app already knows and NIP-66 monitors. Each one is rated against what the
+        role needs, and the top ones are already probed live when the screen opens.</p>
+    </header>
+    <div class="row">
+      <div>
+        <div class="phone">
+          <div class="appbar"><span class="back">&larr;</span><span class="title">Find a DM relay</span></div>
+          <div class="content">
+            <div class="seg"><span>Posts</span><span>Reach you</span><span class="on">DMs</span><span>Invites</span><span>Search</span></div>
+            <div class="card" style="background:var(--app-accent-soft);border-color:transparent">
+              <div class="sub" style="margin:0;color:var(--app-on)">A good DM relay <b>accepts messages from anyone</b> but
+                <b>only gives them to you</b> after you log in. Replacing <b>relay.example.net</b>.</div>
+            </div>
+            <div class="chips"><span class="chip on">Used by follows</span><span class="chip">Free</span><span class="chip">Paid</span><span class="chip">Near me</span></div>
+
+            <div class="card">
+              <div class="relay"><div class="fav" style="background:#5c6bc0">A</div><div class="body"><div class="url">auth.nostr1.com</div>
+                <div class="line"><span class="faces"><i style="background:#ab47bc"></i><i style="background:#26a69a"></i><i style="background:#ffa726"></i></span></div></div>
+                <span class="pill acc">In your list</span></div>
+            </div>
+
+            <div class="card">
+              <div class="relay"><div class="fav" style="background:#00838f">I</div><div class="body"><div class="url">inbox.nostr.wine</div>
+                <div class="line" style="display:flex;gap:6px;align-items:center"><span class="faces"><i style="background:#ab47bc"></i><i style="background:#42a5f5"></i><i style="background:#ef5350"></i></span>used by 48 people you follow</div></div>
+                <span class="pill good">Great fit</span></div>
+              <ul class="checks">
+                <li><span class="dot good"></span><span class="k">Accepts a stranger's DM</span><span class="v">OK in 300 ms</span></li>
+                <li><span class="dot good"></span><span class="k">Login required to read</span><span class="v">refused anon</span></li>
+                <li><span class="dot warn"></span><span class="k">Paid</span><span class="v">$6 / year</span></li>
+              </ul>
+              <div class="btns"><span class="btn fill">Use instead</span><span class="btn">Details</span></div>
+            </div>
+
+            <div class="card">
+              <div class="relay"><div class="fav" style="background:#6d4c41">0</div><div class="body"><div class="url">relay.0xchat.com</div>
+                <div class="line">used by 21 people you follow · free</div></div>
+                <span class="pill good">Good fit</span></div>
+              <div class="btns"><span class="btn fill">Use instead</span><span class="btn">Details</span></div>
+            </div>
+
+            <div class="card">
+              <div class="relay"><div class="fav" style="background:#9e9e9e">R</div><div class="body"><div class="url">relay.damus.io</div>
+                <div class="line warn">Anyone can read DMs here</div></div>
+                <span class="pill warn">Poor fit</span></div>
+            </div>
+            <div class="relay" style="border:0"><span class="dot run"></span><span class="muted">&nbsp;Testing 6 more from NIP-66 monitors…</span></div>
+          </div>
+        </div>
+        <p class="caption">D · Finder for the DM role</p>
+      </div>
+      <div class="notes">
+        <ol>
+          <li><b>The role is the first choice</b> because "good" differs per role. A public relay like damus.io is a fine outbox and a poor DM inbox.
+            The fit rules are the same data as the Checkup's role table (<code>RoleExpectations</code>).</li>
+          <li><b>Social proof first:</b> <code>declaredFollowsPerUsingRelay</code> already answers "who that I follow uses this", but today it only feeds
+            "Used by" on the info screen.</li>
+          <li><b>Paid is not a failure.</b> NIP-11 <code>payment_required</code> and <code>fees</code> give a price, and "Details" opens <code>payments_url</code>.</li>
+          <li><b>"Use instead"</b> is a single list publish, add B and remove A (the real <code>RelayListMutator</code>). For data roles it then
+            offers to copy the history over, which is Move (E).</li>
+          <li><b>Opened from an empty-list nudge</b> (<code>AddInboxRelayForDMCard</code> etc.), the header reads "Pick 1 to 3 DM relays", the button
+            reads "Add", and nothing is being replaced.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── E ───────────────────────────── -->
+  <section class="block">
+    <header>
+      <span class="tag">E1 · E2 · E3 · Phone</span>
+      <h2>Relay Move: copy, check, switch</h2>
+      <p>A three-step wizard. It never switches the list before the new relay has proven it holds the user's data.
+        Today's Relay Sync engine does the copying, aimed at one destination instead of every target.</p>
+    </header>
+    <div class="row" style="gap:12px">
+      <div>
+        <div class="phone short">
+          <div class="appbar"><span class="back">&larr;</span><span class="title">Move relay</span></div>
+          <div class="steps"><i class="on"></i><i></i><i></i></div>
+          <div class="content">
+            <div class="card">
+              <div class="section-label" style="margin:0 0 4px">From</div>
+              <div class="relay"><div class="fav" style="background:#f57c00">B</div><div class="body"><div class="url">relay.bitcoiner.social</div><div class="line">Posts · keeps 180 days</div></div></div>
+              <div class="arrow">&darr;</div>
+              <div class="section-label" style="margin:0 0 4px">To</div>
+              <div class="relay"><div class="fav" style="background:#2e7d32">W</div><div class="body"><div class="url">nostr.wine</div><div class="line">Paid · keeps everything · used by 112 follows</div></div></div>
+            </div>
+            <div class="card">
+              <h3>Before we start</h3>
+              <ul class="checks">
+                <li><span class="dot good"></span><span class="k">nostr.wine accepts your posts</span><span class="v">OK</span></li>
+                <li><span class="dot good"></span><span class="k">Your subscription is active</span><span class="v">until 2027-08</span></li>
+                <li><span class="dot good"></span><span class="k">Copy from 23 relays that have your events</span><span class="v">1,210 notes</span></li>
+              </ul>
+            </div>
+            <div class="chips"><span class="chip on">Posts &amp; lists</span><span class="chip">Replies to me</span><span class="chip">DMs</span></div>
+            <div style="flex:1"></div>
+            <span class="btn fill wide">Start copying</span>
+          </div>
+        </div>
+        <p class="caption">E1 · Plan + preflight</p>
+      </div>
+      <div>
+        <div class="phone short">
+          <div class="appbar"><span class="back">&larr;</span><span class="title">Move relay</span><span class="act">Pause</span></div>
+          <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+          <div class="content">
+            <div class="card">
+              <h3>Copying to nostr.wine</h3>
+              <div class="bar"><i style="width:71%"></i></div>
+              <div class="sub">862 of 1,210 · 31 already there · 0 refused</div>
+              <div class="muted">Using fast sync (NIP-77) with nos.lol</div>
+            </div>
+            <div class="section-label">Sources</div>
+            <div class="card">
+              <div class="relay"><div class="fav" style="background:#7c4dff">N</div><div class="body"><div class="url">nos.lol</div><div class="line">604 new</div></div><span class="pill good">Done</span></div>
+              <div class="relay"><div class="fav" style="background:#f57c00">B</div><div class="body"><div class="url">relay.bitcoiner.social</div><div class="line">188 new</div></div><span class="pill good">Done</span></div>
+              <div class="relay"><div class="fav" style="background:#00897b">M</div><div class="body"><div class="url">nostr.mom</div><div class="line">page 6 · 2025-03</div></div><span class="dot run"></span></div>
+              <div class="relay"><div class="fav" style="background:#9e9e9e">+</div><div class="body"><div class="url">20 more</div><div class="line">from relays the app has seen your events on</div></div><span class="pill mute">Waiting</span></div>
+            </div>
+            <div class="sub">You can leave this screen. The copy keeps going, as Relay Sync does today.</div>
+          </div>
+        </div>
+        <p class="caption">E2 · Copying</p>
+      </div>
+      <div>
+        <div class="phone short">
+          <div class="appbar"><span class="back">&larr;</span><span class="title">Move relay</span></div>
+          <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+          <div class="content">
+            <div class="hero good"><div class="ring" style="background:var(--good)"><span>&#10003;</span></div>
+              <div><div class="big">nostr.wine has everything</div><div class="small">1,210 of 1,210 notes · profile and lists current</div></div></div>
+            <div class="card">
+              <h3>Switch your list</h3>
+              <ul class="checks">
+                <li><span class="dot good"></span><span class="k">Add nostr.wine to "Where your posts live"</span></li>
+                <li><span class="dot warn"></span><span class="k">Remove relay.bitcoiner.social</span></li>
+                <li><span class="dot good"></span><span class="k">Tell the indexers</span><span class="v">4 relays</span></li>
+              </ul>
+              <div class="sub" style="margin-top:6px">Other apps will start sending your followers here within minutes.</div>
+            </div>
+            <div class="chips"><span class="chip on">Remove the old relay</span><span class="chip">Keep it 30 more days</span></div>
+            <div style="flex:1"></div>
+            <span class="btn fill wide">Switch</span>
+          </div>
+        </div>
+        <p class="caption">E3 · Verify + switch</p>
+      </div>
+    </div>
+    <div class="notes" style="margin-top:20px">
+      <ul>
+        <li><b>Preflight stops a bad move early.</b> A destination that refuses the user's write (paid but unpaid, whitelist, PoW) never reaches the copy step.</li>
+        <li><b>Negentropy when both ends speak NIP-77</b> (quartz <code>negentropyReconcileIds</code>); otherwise today's paged REQ. Relay Sync's
+          keywords already promise "negentropy", but the engine does not use it yet.</li>
+        <li><b>Verify is the Checkup's "Holds" check</b> run on one relay. The switch is one publish that also reaches the indexers, which closes the
+          "How others find you" loop from A1.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── Split ───────────────────────────── -->
+  <section class="block">
+    <header>
+      <h2>Where today's Relay Sync goes</h2>
+      <p>The <code>EventSync</code> engine stays and gains parameters (sources, targets per role, kinds, date range, negentropy). The screen is split up.</p>
+    </header>
+    <table class="doc">
+      <tr><th>Today (Settings → Relay Sync)</th><th>Becomes</th></tr>
+      <tr><td>Find my events everywhere and copy them to all outbox/inbox/DM relays</td><td>Checkup → <b>Copy missing</b>, for one role or one relay</td></tr>
+      <tr><td>The same, with a date range, run as a big backfill</td><td><b>Gather all my events…</b>: an advanced action at the bottom of the Checkup, reusing the existing progress, destination and activity-log cards</td></tr>
+      <tr><td>(missing) fill a new relay, then switch to it</td><td><b>Relay Move</b> (E)</td></tr>
+      <tr><td><code>Route.EventSync</code>, assistant <code>start_relay_sync</code></td><td>Kept as a deep link to "Gather all my events"</td></tr>
+      <tr><td>Settings entry "Relay Sync"</td><td>Replaced by "Relay Checkup"; a card at the top of the relay settings hub</td></tr>
+    </table>
+  </section>
+
+</div>
+</body>
+</html>

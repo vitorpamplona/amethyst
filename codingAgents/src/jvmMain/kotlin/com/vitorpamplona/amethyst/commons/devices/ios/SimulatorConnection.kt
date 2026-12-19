@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.devices.AgentShot
 import com.vitorpamplona.amethyst.commons.devices.DeviceDriver
 import com.vitorpamplona.amethyst.commons.devices.DeviceLog
 import com.vitorpamplona.amethyst.commons.devices.DevicePlatform
+import com.vitorpamplona.devicecore.clipboard.DeviceClipboard
 import com.vitorpamplona.devicecore.crash.DeviceCrash
 import com.vitorpamplona.devicecore.input.DeviceKey
 import com.vitorpamplona.devicecore.screen.DeviceScreen
@@ -40,6 +41,7 @@ import com.vitorpamplona.iossimulator.idb.IdbClient
 import com.vitorpamplona.iossimulator.idb.IdbScreen
 import com.vitorpamplona.iossimulator.idb.IdbTarget
 import com.vitorpamplona.iossimulator.simctl.Simctl
+import com.vitorpamplona.iossimulator.simctl.SimulatorClipboard
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -65,6 +67,8 @@ class SimulatorConnection(
 
     /** idb's companion streams the screen. */
     override val liveScreen = true
+
+    override val clipboard: DeviceClipboard = SimulatorClipboard(simctl, serial)
 
     private val natural: IdbScreen = target.screen ?: throw IOException("idb_companion didn't say the simulator's screen size")
     private val density = natural.density.takeIf { it > 0 } ?: (natural.widthPixels.toDouble() / natural.widthPoints.coerceAtLeast(1))

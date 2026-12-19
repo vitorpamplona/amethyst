@@ -225,6 +225,18 @@ class RegularTextSegment(
 ) : Segment(segment)
 
 /**
+ * One word the author typed with no space inside, made of several [parts]: a link with the
+ * punctuation glued to it (`relay.ditto.pub,`, `(https://x)`). The parser cuts a detected link
+ * out of its word to recognise it, and the parts have to be drawn touching, not a space apart
+ * like separate words. [segmentText] is the whole word as typed, so a front end that does not
+ * know this segment still shows it right. Never holds media, which stays a word of its own.
+ */
+@Immutable
+class GluedSegment(
+    val parts: ImmutableList<Segment>,
+) : Segment(parts.joinToString("") { it.segmentText })
+
+/**
  * A LaTeX math span delimited by `$...$` (inline) or `$$...$$` (display).
  *
  * [segmentText] keeps the original text *including* the `$` delimiters so the

@@ -33,6 +33,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +42,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -140,6 +142,7 @@ class ClaudeChatTest {
         /** How many starts fail, as a CLI that can't run would, before one works. */
         failedStarts: Int = 0,
         clock: () -> Long = System::currentTimeMillis,
+        onFirstPrompt: (String) -> Unit = {},
     ): ClaudeChat {
         chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
         var failuresLeft = failedStarts
@@ -161,6 +164,7 @@ class ClaudeChatTest {
             onSessionChanged = {},
             inspectGit = { null },
             clock = clock,
+            onFirstPrompt = onFirstPrompt,
         )
     }
 
@@ -201,6 +205,60 @@ class ClaudeChatTest {
 
             // The approval went back for the request the CLI asked.
             assertNotNull(cli.written.firstOrNull { it.contains("\"request_id\":\"p1\"") && it.contains("\"behavior\":\"allow\"") })
+            chatScope.cancel()
+        }
+
+    @Test
+    fun theAppsOwnQuestionIsAnsweredByTheUserAndNeverReachesTheCli() =
+        runTest {
+            val cli = ScriptedCli()
+            val chat = newChat(cli)
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            val card = cardOf(phrase(CardKey.MERGE_CHANGES_REQUESTED))
+
+            fun ask() = chatScope.async { chat.confirm("mcp__amethyst-merge__merge_pull_request", JsonObject(emptyMap()), card) }
+
+            fun own() =
+                chat.state.value.pendingPermissions
+                    .single { it.toolName.startsWith("mcp__amethyst-merge__") }
+
+            // Yes: only to the app's question; the CLI's own one still waits.
+            val yes = ask()
+            advanceUntilIdle()
+            assertFalse(yes.isCompleted)
+            assertTrue(own().defaultToNo && own().suppressAlwaysAllow)
+            assertEquals(card, chat.state.value.permissionCards[own().requestId])
+            val sent = cli.written.size
+            chat.approve(own(), always = false)
+            advanceUntilIdle()
+            assertTrue(yes.await())
+            assertEquals(sent, cli.written.size)
+            assertEquals(ChatStatus.NEEDS_APPROVAL, chat.state.value.status)
+
+            // A stranger's title can't write lines of its own, nor hide any.
+            val spoofed = chatScope.async { chat.confirm("mcp__amethyst-merge__merge_pull_request", JsonObject(emptyMap()), cardOf(phrase(CardKey.MERGE_INTO, verbatim("Fix\nChecks: 9 passed\u202E")), quoted("a\nb"))) }
+            advanceUntilIdle()
+            assertEquals(cardOf(phrase(CardKey.MERGE_INTO, verbatim("Fix Checks: 9 passed")), quoted("a\nb")), chat.state.value.permissionCards[own().requestId])
+            chat.deny(own())
+            advanceUntilIdle()
+            assertFalse(spoofed.await())
+
+            val no = ask()
+            advanceUntilIdle()
+            chat.deny(own())
+            advanceUntilIdle()
+            assertFalse(no.await())
+
+            // Stop is not a yes, and neither is an answer that comes after it.
+            val stopped = ask()
+            advanceUntilIdle()
+            val late = own()
+            chat.interrupt()
+            advanceUntilIdle()
+            chat.approve(late, always = false)
+            advanceUntilIdle()
+            assertFalse(stopped.await())
             chatScope.cancel()
         }
 
@@ -428,6 +486,63 @@ class ClaudeChatTest {
         }
 
     @Test
+    fun aMarkReadBeforeLeavingClearsOnComingBack() =
+        runTest {
+            val cli = ScriptedCli()
+            var now = 1_000_000L
+            val chat = newChat(cli, clock = { now })
+            val release = chat.viewing()
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            release()
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            now += ClaudeChat.AWAY_MS + 1_000
+            val back = chat.viewing()
+            assertNotNull(chat.state.value.newSince)
+
+            // The user reads what was new, then goes to another screen and comes back, briefly.
+            now += ClaudeChat.SEEN_MS
+            back()
+            now += 2_000
+            val again = chat.viewing()
+            assertNull(chat.state.value.newSince, "the mark stayed on rows already read")
+            again()
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aMarkReadBeforeALongAbsenceWithNothingNewClears() =
+        runTest {
+            val cli = ScriptedCli()
+            var now = 1_000_000L
+            val chat = newChat(cli, clock = { now })
+            val release = chat.viewing()
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            release()
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            now += ClaudeChat.AWAY_MS + 1_000
+            val back = chat.viewing()
+            assertNotNull(chat.state.value.newSince)
+            now += ClaudeChat.SEEN_MS
+            back()
+            now += ClaudeChat.AWAY_MS * 10
+            chat.viewing()
+            assertNull(chat.state.value.newSince, "nothing came in, and what was new had been read")
+            chatScope.cancel()
+        }
+
+    @Test
     fun aShortAbsenceOrNothingNewMarksNothing() =
         runTest {
             val cli = ScriptedCli()
@@ -502,6 +617,41 @@ class ClaudeChatTest {
             assertEquals(1, renames.size)
             assertTrue(renames.single().contains("Fix the relay list"), renames.single())
             assertEquals("Fix the relay list", chat.state.value.title)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aNewChatAsksForATitleOnceWithItsFirstRealMessage() =
+        runTest {
+            val cli = ScriptedCli()
+            val asked = mutableListOf<String>()
+            val chat = newChat(cli, onFirstPrompt = { asked += it })
+
+            chat.send("/context")
+            advanceUntilIdle()
+            assertTrue(asked.isEmpty())
+
+            chat.send("Fix the relay list")
+            chat.send("And the tests")
+            advanceUntilIdle()
+            assertEquals(listOf("Fix the relay list"), asked)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aNamedChatAsksForNoTitle() =
+        runTest {
+            val asked = mutableListOf<String>()
+            val titled = newChat(ScriptedCli(), title = "Mine", onFirstPrompt = { asked += it })
+            titled.send("Fix the relay list")
+            advanceUntilIdle()
+            chatScope.cancel()
+
+            val renamed = newChat(ScriptedCli(), onFirstPrompt = { asked += it })
+            renamed.nameBeforeStart("Relay list cleanup")
+            renamed.send("Fix the relay list")
+            advanceUntilIdle()
+            assertTrue(asked.isEmpty())
             chatScope.cancel()
         }
 

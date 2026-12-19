@@ -98,6 +98,7 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_tx_preimage
 import com.vitorpamplona.amethyst.commons.resources.wallet_tx_to
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -228,7 +229,7 @@ fun WalletTransactionsScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.padding(padding).keyboardScrollable(listState),
                 state = listState,
             ) {
                 if (currentError != null) {

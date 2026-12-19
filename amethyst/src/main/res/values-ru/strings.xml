@@ -236,4 +236,9 @@
     <string name="napplet_cap_fs">Файлы</string>
     <string name="napplet_cap_common">Социальные действия</string>
     <string name="napplet_cap_intent">Открывать другие приложения</string>
+    <string name="relay_move_channel_name">Переезд relay</string>
+    <string name="relay_move_channel_description">Можно уйти с этого экрана. Копирование продолжится.</string>
+    <string name="relay_move_notification_copying">Копирование на %1$s</string>
+    <string name="relay_move_notification_checking">Проверка %1$s…</string>
+    <string name="relay_move_notification_pause">Пауза</string>
 </resources>

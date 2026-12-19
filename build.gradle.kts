@@ -146,6 +146,11 @@ subprojects {
     // Test JVMs gain nothing measurable from CDS, so they run without it.
     tasks.withType<Test>().configureEach {
         jvmArgs("-Xshare:off")
+        // macOS: a test that starts AWT (Compose, ImageIO, a JFrame) would make its JVM an app with
+        // a Dock icon and an app switcher entry, and bring it to the front, taking the focus from
+        // whatever the person is typing in. A UI element keeps AWT working without any of that.
+        // Ignored on other systems.
+        systemProperty("apple.awt.UIElement", "true")
         // No test runs the developer's `gh`, signed in as them: GitHubPullRequests.find() finds
         // none, so code that looks it up behaves as if it isn't installed, at once and offline. A
         // test that exercises `gh` passes its own and stubs GitHubPullRequests.runGh. The opt-in

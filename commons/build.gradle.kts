@@ -199,6 +199,11 @@ kotlin {
                 // Pure-Java, MIT. See docs/plans/2026-06-08-feat-desktop-image-compression-plan.md.
                 implementation(libs.thumbnailator)
 
+                // WebP reader for ImageIO, which ships none: without it a still WebP fails the
+                // upload re-encode (ImageReencoder) and gets no size or preview hashes
+                // (MediaMetadataReader). Registers itself through META-INF/services. BSD-3-Clause.
+                implementation(libs.twelvemonkeys.imageio.webp)
+
                 // Native OS notification bridges — Nucleus per-OS JNI shims.
                 // macOS: UNUserNotificationCenter. Windows: WinRT Toasts. Linux: freedesktop D-Bus.
                 // Only the matching-OS module's native lib loads at runtime; the others

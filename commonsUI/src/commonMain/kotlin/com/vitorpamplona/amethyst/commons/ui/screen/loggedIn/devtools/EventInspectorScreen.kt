@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -56,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.resources.devtools_event_title
 import com.vitorpamplona.amethyst.commons.resources.devtools_event_unparseable
 import com.vitorpamplona.amethyst.commons.resources.devtools_kind_usage_title
 import com.vitorpamplona.amethyst.commons.resources.devtools_open_in_app
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.DateSkeletonFormatter
@@ -95,7 +95,7 @@ fun EventInspectorScreen(
         Column(
             Modifier
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .fillMaxWidth(),
         ) {

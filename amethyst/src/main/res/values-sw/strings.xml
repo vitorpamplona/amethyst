@@ -154,4 +154,9 @@
     <string name="mute_button">Sauti imewashwa. Bonyeza kulegeza</string>
     <string name="play">Cheza</string>
     <string name="pause">Simamisha</string>
+    <string name="relay_move_channel_name">Hamisha relay</string>
+    <string name="relay_move_channel_description">Unaweza kuondoka kwenye skrini hii. Kunakili kunaendelea.</string>
+    <string name="relay_move_notification_copying">Inanakili kwenda %1$s</string>
+    <string name="relay_move_notification_checking">Inakagua %1$s…</string>
+    <string name="relay_move_notification_pause">Sitisha</string>
 </resources>

@@ -358,11 +358,11 @@ object PushGuard {
         |while read -r local_ref local_oid remote_ref remote_oid; do
         |    case "${'$'}remote_ref" in
         |    refs/heads/*) branch=${'$'}{remote_ref#refs/heads/} ;;
-        |    refs/tags/*) refuse "${'$'}remote_ref: publishing a tag is the user's to do"; continue ;;
+        |    refs/tags/*) refuse "${'$'}remote_ref: publishing a tag is the user's to do; if they asked you to, call create_tag"; continue ;;
         |    *) refuse "${'$'}remote_ref: only branches are pushed"; continue ;;
         |    esac
         |    if [ "${'$'}local_oid" = "${'$'}zero" ]; then
-        |        refuse "${'$'}branch: deleting a branch is the user's to do"
+        |        refuse "${'$'}branch: deleting a branch is the user's to do; if they asked you to, call delete_branch"
         |    elif listed "${'$'}branch" "${'$'}protected"; then
         |        refuse "${'$'}branch: the default branch only moves by the user's hand"
         |    elif listed "${'$'}branch" "${'$'}own"; then

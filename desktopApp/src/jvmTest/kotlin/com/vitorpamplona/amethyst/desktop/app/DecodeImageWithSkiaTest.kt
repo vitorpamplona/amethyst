@@ -33,7 +33,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-/** A linked WebP is measured on desktop although ImageIO cannot read it: Skia decodes it. */
+/** Skia decodes what ImageIO cannot, as the fallback of the desktop's image metadata and crops. */
 class DecodeImageWithSkiaTest {
     private fun webp(
         width: Int,
@@ -46,15 +46,21 @@ class DecodeImageWithSkiaTest {
 
     @Test
     fun webpGetsDimensionsAndPreviewHashes() {
-        val bytes = webp(320, 200)
-        assertNull(MediaMetadataReader.compute(bytes, "image/webp").width, "ImageIO alone cannot read WebP")
-
-        val meta = MediaMetadataReader.compute(bytes, "image/webp", ::decodeImageWithSkia)
+        // ImageIO reads WebP through the TwelveMonkeys plugin, so the fallback is not needed.
+        val meta = MediaMetadataReader.compute(webp(320, 200), "image/webp")
 
         assertEquals(320, meta.width)
         assertEquals(200, meta.height)
         assertNotNull(meta.blurhash)
         assertNotNull(meta.thumbhash)
+    }
+
+    @Test
+    fun skiaDecodesWebp() {
+        val image = assertNotNull(decodeImageWithSkia(webp(320, 200)))
+
+        assertEquals(320, image.width)
+        assertEquals(200, image.height)
     }
 
     @Test

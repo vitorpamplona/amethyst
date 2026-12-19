@@ -1,7 +1,8 @@
-# Arti Android Build Tools
+# Arti Build Tools (Android, iOS, Desktop)
 
 Custom-built [Arti](https://gitlab.torproject.org/tpo/core/arti) (Tor in Rust) native libraries
-for Amethyst Android. This replaces the Guardian Project's `arti-mobile-ex` AAR with a minimal
+for Amethyst on every platform: the JNI library in the Android APK and the desktop app (see
+"Desktop"), the C ABI static libraries on iOS (see "iOS"). For Android this replaces the Guardian Project's `arti-mobile-ex` AAR with a minimal
 JNI wrapper built directly from Arti source.
 
 ## Why custom build?
@@ -22,7 +23,7 @@ rebuild if you want to verify binaries, update the Arti version, or modify the J
 
 The shipped `.so` is **built to be reproducible** so anyone — F-Droid, Zapstore,
 or an independent auditor — can rebuild it from this tag and confirm the
-committed binary wasn't tampered with. **Five** things have to be fixed:
+committed binary wasn't tampered with. **Six** things have to be fixed:
 
 | Source of non-determinism | Pinned by |
 |---|---|
@@ -31,6 +32,8 @@ committed binary wasn't tampered with. **Five** things have to be fixed:
 | transitive dependency versions | committed [`Cargo.lock`](Cargo.lock); builds run `cargo --locked` |
 | absolute paths *embedded* in the binary | `--remap-path-prefix` in [`repro-env.sh`](repro-env.sh) |
 | codegen/link **ordering** keyed on the real build path | **canonical build path** (`build-arti.sh` builds in `/tmp/amethyst-arti-build`) |
+| the build time and debug GUID MSVC's linker stamps into a Windows DLL | `/Brepro` in [`build-arti-desktop.sh`](build-arti-desktop.sh) |
+| the desktop's C compiler and linker (gcc, Xcode, MSVC, the Windows SDK, clang) | [`LINUX_BUILD_IMAGE`](LINUX_BUILD_IMAGE), [`MACOS_XCODE_VERSION`](MACOS_XCODE_VERSION), [`WINDOWS_MSVC_TOOLSET`](WINDOWS_MSVC_TOOLSET), [`WINDOWS_SDK_VERSION`](WINDOWS_SDK_VERSION), [`WINDOWS_ARM64_LLVM`](WINDOWS_ARM64_LLVM); see "Desktop reproducibility" |
 
 > **Why the NDK is pinned.** It is not just an SDK detail: the NDK supplies the
 > clang that compiles Arti's C dependencies (`ring`, `zstd-sys`,
@@ -253,7 +256,7 @@ tools/arti-build/
 ├── Cargo.lock           # Pinned transitive dependency versions (reproducibility)
 ├── repro-env.sh         # Deterministic build env (path remapping, epoch) — sourced by both scripts
 ├── build-arti.sh        # Build script (Android targets, shipped in APK)
-├── build-arti-host.sh   # Build script (host target, for JVM integration tests)
+├── build-arti-desktop.sh # Build script (this desktop host: the desktop app's library + JVM tests) — see "Desktop"
 ├── build-arti-ios.sh    # Build script (iOS static libraries, C ABI) — see "iOS"
 ├── IOS_XCODE_VERSION    # Pinned Xcode for the iOS archives (reproducibility)
 ├── verify-reproducible-ios.sh # Two clean iOS builds (one from elsewhere) + compare with the committed archives
@@ -302,6 +305,11 @@ tools/arti-build/
    ./build-arti.sh --clean
    ```
 
+6. Rebuild the iOS archives (`./build-arti-ios.sh`, on a Mac) and the five desktop libraries:
+   push the change and commit the artifacts of the `build-arti-desktop` workflow run (see
+   "Desktop"). Every platform ships the same Arti; a desktop package without its library fails
+   to build (`verifyDesktopArti`).
+
 ## Architecture: JNI bridge
 
 The Rust wrapper (`src/lib.rs`) exposes these JNI functions to Kotlin:
@@ -312,7 +320,12 @@ The Rust wrapper (`src/lib.rs`) exposes these JNI functions to Kotlin:
 | `startSocksProxy(port)` | `ArtiNative.startSocksProxy()` | Bind SOCKS5 listener on localhost |
 | `stopSocksProxy()` | `ArtiNative.stopSocksProxy()` | Abort listener, release port |
 | `getVersion()` | `ArtiNative.getVersion()` | Return Arti version string |
-| `setLogCallback(cb)` | `ArtiNative.setLogCallback()` | Register log callback |
+| `setLogCallback(cb)` | `ArtiNative.setLogCallback()` | Register log callback; also installs the tracing forwarder below |
+| `setStatusCallback(cb)` | `ArtiNative.setStatusCallback()` | Push every bootstrap status change, `onBootstrapStatus(permille, ready)` |
+| `isBootstrapped()` / `bootstrapProgressPermille()` | same names | Live readiness and progress, read when a push (or the 5 s backup timer) wakes `TorService` |
+| `rotateCircuits()` | `ArtiNative.rotateCircuits()` | New streams on fresh circuits and exits; client, guards and consensus stay |
+| `setDormant(1/0)` | `ArtiNative.setDormant()` | Arti's soft dormancy: background work sleeps until the next stream |
+| `destroy()` | `ArtiNative.destroy()` | Drop the client (self-heal resets) |
 
 ### Key design decisions
 
@@ -322,7 +335,106 @@ The Rust wrapper (`src/lib.rs`) exposes these JNI functions to Kotlin:
   This allows clean stop/start cycles without state file lock conflicts.
 - **SOCKS5 is implemented in Rust** using `tokio::net::TcpListener`, not delegated to Arti's
   built-in proxy. This gives us full control over the listener lifecycle.
-- **Bidirectional forwarding** uses `tokio::io::copy` with `tokio::select!` for efficiency.
+- **The SOCKS5 handshake is read field by field** (`read_exact`, RFC 1928), with a 30 s
+  deadline, so a request split across segments parses and a silent peer cannot hold a handler
+  forever. Forwarding runs until either side ends, then shuts the other down cleanly (FIN to
+  the app, END to the exit) after flushing what was read. Tor has no half-close, so waiting on
+  the other direction would only keep the handler and the dead stream around. Restarting or
+  stopping the listener waits for the old socket to close, so a restart keeps its port.
+- **Connect failures still log one line each**, because Kotlin parses them:
+  `Failed to connect through Tor to HOST:PORT: kind=KIND socks_reply=0xNN` (`TorFailureLedger`),
+  plus ` AllGuardsDown` when the error says so (`TorService`'s guard detector). Only the long Debug
+  dump of the error is thinned to one every 10 s, and handler errors (resets mid-stream) to one line
+  per 10 s with a count.
+- **Circuit rotation** keeps a second handle, `isolated_client()` of the client, that every new
+  SOCKS stream connects through. `rotateCircuits()` replaces it, so new streams never share a
+  circuit with the old ones: fresh exits without a re-bootstrap (`TorManager.onTorCircuitsDead`
+  tries this first, and resets the client only if circuits are still dead after it).
+- **Dormancy** is Arti's `DormantMode::Soft`: directory refreshes, guard probes and channel padding
+  stop until a stream wakes the client. `TorService.stop()` sets it (no listener, nothing can use
+  Tor); `TorManager` sets it while Tor is bootstrapped and `torRelayDemand` (Tor-routed relays
+  connected or wanted, a background keep-alive) has been false for two minutes. A stream wakes
+  Arti for good without telling us, so `TorManager` asks again every two minutes while idle.
+- **Arti's own warnings reach the log.** A `tracing` subscriber forwards WARN and ERROR events as
+  `WARN [target] message key=value`, at most one line per callsite per 10 s and 30 a minute, with
+  a count of the ones held back. Nothing below WARN is recorded.
+
+## Desktop: the same JNI library, per OS
+
+The desktop app (`desktopApp`) runs the same crate, `lib.rs`, `Cargo.lock`, toolchain and Arti
+clone as Android, through the same JNI bridge: `ArtiNative` and `ArtiNativeBridge` live in
+`commons/src/jvmAndroid/kotlin/com/vitorpamplona/amethyst/ui/tor/` and serve both, and the same
+`TorService` / `TorManager` lifecycle (watchdogs, self-heal, guard heuristics) runs above it.
+`desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/tor/DesktopTor.kt` wires it.
+This replaced kmp-tor, which ran the C `tor` daemon as a child process.
+
+One library per platform the desktop release ships, committed where Compose packages it into that
+platform's app only, and where `ArtiNative` loads it from (`compose.application.resources.dir`):
+
+| Folder (`desktopApp/src/jvmMain/appResources/…`) | File | Rust target |
+|---|---|---|
+| `linux-x64/` | `libarti_android.so` | `x86_64-unknown-linux-gnu` |
+| `linux-arm64/` | `libarti_android.so` | `aarch64-unknown-linux-gnu` |
+| `macos-arm64/` | `libarti_android.dylib` | `aarch64-apple-darwin` |
+| `windows-x64/` | `arti_android.dll` | `x86_64-pc-windows-msvc` |
+| `windows-arm64/` | `arti_android.dll` | `aarch64-pc-windows-msvc` |
+
+The files keep the Android name because they export the same JNI symbols
+(`Java_com_vitorpamplona_amethyst_ui_tor_ArtiNative_*`). The linux-x64 one doubles as the library
+Android's JVM unit tests load (`TorArtiNativeIntegrationTest`).
+
+### Building
+
+Each library is built on its own OS, never cross-compiled: the C code inside (ring, SQLite, zstd)
+would take the cross compiler's bytes.
+
+```bash
+./build-arti-desktop.sh                  # this host's library, into its appResources folder
+./build-arti-desktop.sh --check          # also compare with the committed one
+./build-arti-desktop.sh --linux          # on a Mac: the Linux library for Docker's architecture
+DOCKER_DEFAULT_PLATFORM=linux/amd64 ./build-arti-desktop.sh --linux   # linux-x64 from a Mac
+```
+
+The script refuses a C toolchain other than the pinned one ("Desktop reproducibility"), unless
+`--any-toolchain` says to build anyway. On Linux it needs only Docker: it runs itself inside the
+pinned image. On Windows, run it from Git Bash inside a developer shell opened with the pinned
+toolset and SDK, `vcvarsall.bat <x64|arm64> <WINDOWS_SDK_VERSION> -vcvars_ver=<WINDOWS_MSVC_TOOLSET>`,
+with the pinned LLVM's `bin` first on `PATH` for arm64 (ring needs clang there). The `build-arti-desktop` workflow (`.github/workflows/build-arti-desktop.yml`) runs
+it on one GitHub runner per platform on every push that touches `tools/arti-build/`, and uploads
+each library as an artifact (`arti-desktop-<os>-<arch>`): after a version bump, commit those
+five files. A leg whose library is committed fails when the source no longer builds those bytes.
+
+`verifyDesktopArti` (in `desktopApp/build.gradle.kts`) runs before every package task and fails
+the build when the host's library is missing, as `verifyArtiAbis` does for an APK split: a
+package without it would be whole except for Tor. A dev `:desktopApp:run` without it starts with
+the built-in Tor off (`DesktopTor.hasBuiltInTor`), and the "external" SOCKS choice still works.
+
+### Desktop reproducibility
+
+Same pins as Android (rustc from `rust-toolchain.toml`, `Cargo.lock`, the canonical build path,
+`repro-env.sh`). Where Android pins the NDK, the desktop pins each host's C toolchain, because it
+stamps its version into the library and shapes its code:
+
+| Platform | C toolchain | Pinned by |
+|---|---|---|
+| Linux (x64, arm64) | gcc 12.2 and binutils of Debian 12, in the official `rust:1.98.1-bookworm` image | [`LINUX_BUILD_IMAGE`](LINUX_BUILD_IMAGE), by digest; the script starts it through Docker, at `/work` |
+| macOS (arm64) | Xcode 16.4's clang, ld and macOS 15.5 SDK | [`MACOS_XCODE_VERSION`](MACOS_XCODE_VERSION); select it with `DEVELOPER_DIR` |
+| Windows (x64, arm64) | the frozen side-by-side MSVC 14.44 toolset and Windows SDK 10.0.26100.0 | [`WINDOWS_MSVC_TOOLSET`](WINDOWS_MSVC_TOOLSET), [`WINDOWS_SDK_VERSION`](WINDOWS_SDK_VERSION) |
+| Windows arm64 | clang for ring's C code, from LLVM 23.1.8 | [`WINDOWS_ARM64_LLVM`](WINDOWS_ARM64_LLVM): tag, archive, sha256 |
+
+GitHub's runner images are not a pin: they update these compilers in place. On 2026-12-15 one
+commit reproduced on one image and not on the next, two jobs of the same run on either side of
+the roll-out. On Linux, gcc `13.3.0-6ubuntu2~24.04.1` became `~24.04.2`, and the version string
+plus the build-id note that hashes it changed linux-arm64 in 21 bytes. On Windows, the default
+MSVC toolset went from 14.52.37029 to 14.52.37032 in the same image release, 363 bytes. Hence
+the container image by digest, and on Windows a side-by-side toolset, which Visual Studio never
+updates, in place of the default one, which it does.
+
+`readelf -p .comment` shows a Linux library's gcc. The Linux libraries need glibc 2.34 or later
+(the newest `GLIBC_` symbol version they reference).
+
+Arti's own permission check of its state directory (fs-mistrust) is off on every host but Android
+(`lib.rs`, `dangerously_trust_everyone`), so `DesktopTor` makes the Tor folder owner-only (700).
 
 ## iOS: C ABI and static libraries
 
@@ -341,6 +453,13 @@ iOS runs the same crate, `lib.rs`, `Cargo.lock`, toolchain and Arti clone as And
 | `arti_stop_socks_proxy()` | `stopSocksProxy()` | `stopSocksProxy`, same wait |
 | `arti_destroy()` | `destroy()` | `destroy` |
 | `arti_socks_accepted_count()` | `socksAcceptedCount()` | none: a test hook proving traffic used the proxy |
+| `arti_set_status_callback(cb)` | `setStatusCallback { permille, ready -> }` | `setStatusCallback` |
+| `arti_rotate_circuits()` | `rotateCircuits()` | `rotateCircuits` |
+| `arti_set_dormant(1/0)` | `setDormant(dormant)` | `setDormant` |
+
+So iOS gets the pushed bootstrap status, circuit rotation and dormancy Android and the desktop
+have. `arti_ffi.h` is an input of the archives' source digest: a change to it needs a rerun of
+`build-arti-ios.sh` (`BUILD_INFO` records the new digest), committed with it.
 
 **Android's `.so` does not change.** The C face is behind the `ffi` Cargo feature, which only
 `build-arti-ios.sh` enables. `lib.rs` gained two things, placed so no existing line moves (rustc

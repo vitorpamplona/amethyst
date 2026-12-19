@@ -50,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.podcast_no_episodes
 import com.vitorpamplona.amethyst.commons.resources.route_podcasts
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
@@ -218,6 +219,7 @@ private fun PodcastEpisodesList(
     val items by loaded.feed.collectAsStateWithLifecycle()
 
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
         state = listState,
         contentPadding = rememberFeedContentPadding(FeedPadding),
     ) {
@@ -255,6 +257,7 @@ private fun PodcastHeaderWithStatus(
     status: @Composable () -> Unit,
 ) {
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
         state = listState,
         contentPadding = rememberFeedContentPadding(FeedPadding),
     ) {

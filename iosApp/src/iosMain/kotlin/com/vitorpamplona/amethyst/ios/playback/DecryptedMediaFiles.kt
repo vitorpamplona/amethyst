@@ -50,6 +50,9 @@ class DecryptedMediaFiles(
     /** The URL the player was given for [originalUrl]: its decrypted copy, or itself. */
     fun playingUrl(originalUrl: String): String = files[originalUrl] ?: originalUrl
 
+    /** The path of [originalUrl]'s decrypted copy if one was written, without fetching it. */
+    fun decryptedPath(originalUrl: String): String? = files[originalUrl]?.removePrefix("file://")
+
     /** A `file://` URL of [url]'s decrypted copy, or null when it can't be fetched or opened. */
     suspend fun fileUrlFor(
         url: String,
