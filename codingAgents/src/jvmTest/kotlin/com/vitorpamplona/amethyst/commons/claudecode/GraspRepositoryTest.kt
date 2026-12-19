@@ -65,8 +65,9 @@ import kotlin.test.assertTrue
 
 /** A Nostr repository on a real GRASP server (geode's) with real git, its maintainer and a contributor, for the agents' tools. */
 abstract class GraspRepositoryTest {
-    protected val tmp = Files.createTempDirectory("grasp-repository").toFile()
-    private val gitRoot = File(tmp, "grasp").apply { mkdirs() }
+    /** Short names here and in [identifier]: with the npub and an event id, a ref's path nears the 260 characters Windows allows. */
+    protected val tmp = Files.createTempDirectory("g").toFile()
+    private val gitRoot = File(tmp, "g").apply { mkdirs() }
     protected val engine = RelayEngine(url = "ws://127.0.0.1:7771/".normalizeRelayUrl())
     private var base = ""
     private val server: KtorRelay = KtorRelay(engine, extensions = listOf(GraspGitHost(gitRoot, engine.store, publicBase = { base }))).start()
@@ -84,7 +85,7 @@ abstract class GraspRepositoryTest {
     protected val contributor = NostrSignerInternal(KeyPair())
 
     /** Its own in each test: the cache is the process's. */
-    protected val identifier = "app-${UUID.randomUUID()}"
+    protected val identifier = "app-${UUID.randomUUID().toString().take(8)}"
     protected val npub = NPub.create(maintainer.pubKey)
     protected val bare = File(gitRoot, "$npub/$identifier.git")
     protected val work = File(tmp, "work")
