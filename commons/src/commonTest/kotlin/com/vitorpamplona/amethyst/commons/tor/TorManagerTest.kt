@@ -539,6 +539,26 @@ class TorManagerTest {
         }
 
     @Test
+    fun `manual rotation converts a native exception to a typed failure`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend =
+                FakeTorBackend().apply {
+                    canRotate = true
+                    rotateError = IllegalStateException("native rotation failed")
+                }
+            val manager = buildManager(backend = backend)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+            val resetCount = backend.resetCount
+
+            assertEquals(ManualTorRotationResult.Failed, manager.rotateCircuitsManually())
+            assertEquals(0, manager.circuitRotations.value)
+            assertEquals(resetCount, backend.resetCount)
+            assertTrue(manager.status.value.isFullyBootstrapped)
+        }
+
+    @Test
     fun `manual rotation does not arm automatic reset escalation`() =
         runTest(UnconfinedTestDispatcher()) {
             val backend = FakeTorBackend().apply { canRotate = true }
@@ -1778,11 +1798,15 @@ private class FakeTorBackend : TorBackend {
     /** Holds the native rotation open so concurrent manual callers can be exercised. */
     var rotateDelayMs = 0L
 
+    /** Models an exception escaping the native binding rather than its usual integer result. */
+    var rotateError: Throwable? = null
+
     var rotateCount = 0
         private set
 
     override suspend fun rotateCircuits(): Boolean {
         if (!canRotate) return false
+        rotateError?.let { throw it }
         if (rotateDelayMs > 0L) delay(rotateDelayMs)
         rotateCount++
         return true

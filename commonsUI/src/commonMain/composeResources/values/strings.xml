@@ -2501,6 +2501,15 @@
     <string name="unmute_hashtag">Unmute hashtag</string>
     <string name="settings_muted_threads_unknown">Unknown thread · %1$s</string>
     <string name="select_an_option">Select an Option</string>
+    <string name="new_tor_circuits">New Tor circuits</string>
+    <string name="new_tor_circuits_explainer">Use fresh circuits for new Tor connections and retry failed Tor relays. Existing connections stay open until they reconnect. Your Nostr identity and signed activity do not change.</string>
+    <string name="new_tor_circuits_success">New circuits will be used for new connections. Existing connections stay open until they reconnect.</string>
+    <string name="new_tor_circuits_off">Turn on internal Tor before requesting new circuits.</string>
+    <string name="new_tor_circuits_external">The external Tor app controls its circuits. Amethyst cannot rotate them through this SOCKS connection.</string>
+    <string name="new_tor_circuits_bypassed">Tor is bypassed for this session. Turn Tor back on before requesting new circuits.</string>
+    <string name="new_tor_circuits_not_ready">Internal Tor is not ready yet. Try again when it has finished connecting.</string>
+    <string name="new_tor_circuits_cooldown">New circuits were just requested. Try again in a few seconds.</string>
+    <string name="new_tor_circuits_failed">Tor did not complete a circuit rotation. No reset was attempted.</string>
     <string name="tor_connection_failed_title">Tor isn't connecting</string>
     <string name="tor_connection_failed_body">Amethyst couldn't finish bootstrapping Tor. Use a regular (non-Tor) connection so the feed can load? We'll remember this choice for the next hour and re-try Tor after that.</string>
     <string name="tor_continue_without_for_session">Use regular connection</string>

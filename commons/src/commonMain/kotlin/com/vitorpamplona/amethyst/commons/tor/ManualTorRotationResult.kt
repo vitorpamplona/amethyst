@@ -42,6 +42,6 @@ sealed interface ManualTorRotationResult {
         val retryAfterMs: Long,
     ) : ManualTorRotationResult
 
-    /** The native backend rejected the rotation and kept its existing state. */
+    /** The native backend did not complete a rotation. */
     data object Failed : ManualTorRotationResult
 }

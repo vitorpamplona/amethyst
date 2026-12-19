@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.tor
 
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -867,13 +868,24 @@ class TorManager(
                     val elapsed = (now - lastManualRotationAtMs).coerceAtLeast(0L)
                     if (lastManualRotationAtMs > 0L && elapsed < MANUAL_ROTATION_COOLDOWN_MS) {
                         ManualTorRotationResult.Cooldown(MANUAL_ROTATION_COOLDOWN_MS - elapsed)
-                    } else if (!service.rotateCircuits()) {
-                        ManualTorRotationResult.Failed
                     } else {
-                        lastManualRotationAtMs = nowMs()
-                        _circuitRotations.update { it + 1 }
-                        Log.i("TorManager") { "User requested fresh circuits for future Tor streams" }
-                        ManualTorRotationResult.Success
+                        val rotated =
+                            try {
+                                service.rotateCircuits()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.w("TorManager", "Manual circuit rotation failed", e)
+                                false
+                            }
+                        if (!rotated) {
+                            ManualTorRotationResult.Failed
+                        } else {
+                            lastManualRotationAtMs = nowMs()
+                            _circuitRotations.update { it + 1 }
+                            Log.i("TorManager") { "User requested fresh circuits for future Tor streams" }
+                            ManualTorRotationResult.Success
+                        }
                     }
                 }
             }
