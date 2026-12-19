@@ -119,6 +119,7 @@ import com.vitorpamplona.quartz.buzz.moderation.ProductFeedbackEvent
 import com.vitorpamplona.quartz.buzz.mpProjects.ProjectEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
+import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.pairing.PairingEvent
 import com.vitorpamplona.quartz.buzz.plPushLease.PushLeaseEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
@@ -129,6 +130,9 @@ import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendStatusEvent
 import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageDiffEvent
@@ -4488,6 +4492,7 @@ open class EventCache :
                 is RelayAdminAddMemberEvent,
                 is RelayAdminRemoveMemberEvent,
                 is RelayAdminChangeRoleEvent,
+                is RelayAdminSetGrantEvent,
                 is SetWorkspaceProfileEvent,
                 is ArchiveRequestEvent,
                 is UnarchiveRequestEvent,
@@ -4744,6 +4749,9 @@ open class EventCache :
                 is WorkflowDefEvent,
                 is EventReminderEvent,
                 is PushLeaseEvent,
+                is AgentRoleGrantEvent,
+                is ScheduledSendEvent,
+                is ScheduledSendStatusEvent,
                 is WindowBoundsEvent,
                 is ThreadWindowBoundsEvent,
                 // The thread summary sidecar shares kind 39005 with NIP-29 pins; EventFactory picks

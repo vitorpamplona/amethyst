@@ -201,6 +201,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12OfferList
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12Zap
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12ZapIntent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBookshelfDirectory
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzAgentRoleGrant
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzArchiveRequest
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzArchivedIdentitiesList
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzCanvas
@@ -246,7 +247,10 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzProductFeedbac
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminAddMember
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminChangeRole
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminRemoveMember
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminSetGrant
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzReminder
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzScheduledSend
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzScheduledSendStatus
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzSetWorkspaceProfile
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzSystemMessageCard
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzThreadSummary
@@ -584,6 +588,7 @@ import com.vitorpamplona.quartz.buzz.moderation.ProductFeedbackEvent
 import com.vitorpamplona.quartz.buzz.mpProjects.ProjectEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
+import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.pairing.PairingEvent
 import com.vitorpamplona.quartz.buzz.plPushLease.PushLeaseEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
@@ -594,6 +599,9 @@ import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendStatusEvent
 import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageDiffEvent
@@ -3342,6 +3350,22 @@ internal fun RenderNoteRow(
 
             is RelayAdminRemoveMemberEvent -> {
                 RenderBuzzRelayAdminRemoveMember(baseNote, accountViewModel, nav)
+            }
+
+            is RelayAdminSetGrantEvent -> {
+                RenderBuzzRelayAdminSetGrant(baseNote, accountViewModel, nav)
+            }
+
+            is AgentRoleGrantEvent -> {
+                RenderBuzzAgentRoleGrant(baseNote, accountViewModel, nav)
+            }
+
+            is ScheduledSendEvent -> {
+                RenderBuzzScheduledSend(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ScheduledSendStatusEvent -> {
+                RenderBuzzScheduledSendStatus(baseNote)
             }
 
             is RelayAdminChangeRoleEvent -> {
