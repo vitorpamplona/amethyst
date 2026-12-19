@@ -44,8 +44,14 @@ class UserAssertionDecryptionCache(
 
     suspend fun summary(event: UserAssertionEvent) = cachedPrivateCards.mergeTagList(event).summary()
 
-    /** Whether the account cleared the card's user of spam. Only the encrypted mark counts. */
-    suspend fun isNotSpam(event: UserAssertionEvent) = cachedPrivateCards.privateTags(event)?.isNotSpam() == true
+    /**
+     * Whether the account cleared the card's user of spam, or null when the signer couldn't decrypt
+     * the card. Only the encrypted mark counts.
+     */
+    suspend fun isNotSpamOrNull(event: UserAssertionEvent): Boolean? = if (event.content.isBlank()) false else cachedPrivateCards.privateTags(event)?.isNotSpam()
+
+    /** [isNotSpamOrNull], taking a card that can't be read as not saying so. */
+    suspend fun isNotSpam(event: UserAssertionEvent) = isNotSpamOrNull(event) == true
 
     /**
      * The decrypted petname and summary plus the card's full decrypted tag list,

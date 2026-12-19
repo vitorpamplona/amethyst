@@ -70,24 +70,63 @@ class AntiSpamFilterTest {
         assertFalse(filter.hidesAuthor())
     }
 
+    private fun article(
+        n: Int,
+        createdAt: Long,
+        pubKey: String = author,
+    ): Event = LongFormContentEvent(id(n), pubKey, createdAt, arrayOf(arrayOf("d", "copy-$n"), arrayOf("title", "Hi")), text, "")
+
+    @Test
+    fun oneArticleUnderFiveAddressesHidesTheAuthor() {
+        val filter = AntiSpamFilter()
+        // A renamed article is a copy under a new address: not dropped until it is clearly spam.
+        (1..4).forEach { assertFalse(filter.isSpam(article(it, daysAgo(1)), null)) }
+        assertFalse(filter.hidesAuthor())
+        assertTrue(filter.isSpam(article(5, daysAgo(1)), null))
+        assertTrue(filter.hidesAuthor())
+    }
+
     @Test
     fun oldAddressablesAreNeverSpam() {
-        fun article(
-            n: Int,
-            createdAt: Long,
-        ): Event {
-            // The d-tag differs per address, so only an equal tag array can collide: same d, new author.
-            val pubKey = n.toString().padStart(64, 'b')
-            return LongFormContentEvent(id(n), pubKey, createdAt, arrayOf(arrayOf("d", "x")), text, "")
-        }
+        val filter = AntiSpamFilter()
+        (1..6).forEach { assertFalse(filter.isSpam(article(it, daysAgo(91)), null)) }
+        assertFalse(filter.hidesAuthor())
+    }
 
-        val old = AntiSpamFilter()
-        (1..6).forEach { assertFalse(old.isSpam(article(it, daysAgo(91)), null)) }
-        assertFalse(old.hidesAuthor())
+    @Test
+    fun someoneWhoseTextIsCopiedIsNeitherFlaggedNorDropped() {
+        val filter = AntiSpamFilter()
+        val victim = "b".repeat(64)
+        filter.isSpam(note(1, daysAgo(1)), null)
+        assertFalse(filter.isSpam(TextNoteEvent(id(2), victim, daysAgo(1), emptyArray(), text, ""), null))
+        assertFalse(filter.isSpam(article(20, daysAgo(1), victim), null))
+        (3..6).forEach { filter.isSpam(note(it, daysAgo(1)), null) }
 
-        val recent = AntiSpamFilter()
-        (1..6).forEach { recent.isSpam(article(it, daysAgo(1)), null) }
-        assertTrue(recent.hidesAuthor())
+        assertEquals(
+            listOf(author),
+            filter.spamMessages
+                .snapshot()
+                .values
+                .filter { it.shouldHide() }
+                .map { it.pubkeyHex },
+        )
+    }
+
+    @Test
+    fun aReleasedAuthorIsCountedButNoLongerDropped() {
+        val filter = AntiSpamFilter()
+        (1..5).forEach { filter.isSpam(note(it, daysAgo(it)), null) }
+        assertEquals((2..5).map { id(it) }, filter.release(author).map { it.event.id })
+        assertEquals(emptyList(), filter.release(author))
+
+        assertFalse(filter.isSpam(note(6, daysAgo(1)), null))
+        assertEquals(
+            6,
+            filter
+                .repeatedPosts(author)
+                .single()
+                .postedAt.size,
+        )
     }
 
     @Test

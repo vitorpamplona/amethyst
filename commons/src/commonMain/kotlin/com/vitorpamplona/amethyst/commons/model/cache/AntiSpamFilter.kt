@@ -31,6 +31,7 @@ import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.tags.dTag.DTag
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.utils.Log
@@ -44,9 +45,21 @@ data class Spammer(
     /** The copies by id, each with its created_at. */
     var duplicatedEventIds: Map<HexKey, Long>,
     var duplicatedEventAddresses: Map<Address, Long>,
+    /** The copies kept out of the cache, to load them if the author is cleared: the latest [MAX_HELD_POSTS]. */
+    var held: List<HeldPost> = emptyList(),
 ) {
     fun shouldHide() = duplicatedEventIds.size >= 5 || duplicatedEventAddresses.size >= 5
+
+    companion object {
+        const val MAX_HELD_POSTS = 100
+    }
 }
+
+/** A post the filter kept out of the cache, and the relay it came from. */
+class HeldPost(
+    val event: Event,
+    val relay: NormalizedRelayUrl?,
+)
 
 /** A post one author repeated: [sample] is one copy and [postedAt] is when each was created, newest first. */
 @Immutable
@@ -62,19 +75,43 @@ class AntiSpamFilter(
      */
     private val host: () -> LocalCacheHost = { LocalCacheHost },
 ) {
+    /**
+     * What makes two posts copies. The author is part of it: a text someone else posted first must
+     * not count against, or hide, the people it was copied from.
+     */
+    data class PostKey(
+        val author: HexKey,
+        val hash: Int,
+    )
+
     /** The first event seen with each content, kept light: the event itself is the cache's. */
     class Seen<K>(
         val key: K,
         val createdAt: Long,
     )
 
-    val recentEventIds = LruCache<Int, Seen<HexKey>>(2000)
-    val recentAddressables = LruCache<Int, Seen<Address>>(2000)
-    val spamMessages = LruCache<Int, Spammer>(1000)
+    val recentEventIds = LruCache<PostKey, Seen<HexKey>>(2000)
+    val recentAddressables = LruCache<PostKey, Seen<Address>>(2000)
+    val spamMessages = LruCache<PostKey, Spammer>(1000)
 
     var active: Boolean = true
 
-    fun spamHashCode(event: Event): Int = 31 * event.content.hashCode() + event.tags.contentDeepHashCode()
+    /** Authors whose copies still count, for accounts that didn't clear them, but are no longer dropped. */
+    private val released = mutableSetOf<HexKey>()
+
+    /**
+     * Considers tags so that same replies to different people don't count. The `d` tag is left out:
+     * it names the address, which differs in every copy of an addressable.
+     */
+    fun postKey(event: Event): PostKey {
+        val tags =
+            if (event is AddressableEvent) {
+                event.tags.filter { it.firstOrNull() != DTag.TAG_NAME }.toTypedArray()
+            } else {
+                event.tags
+            }
+        return PostKey(event.pubKey, 31 * event.content.hashCode() + tags.contentDeepHashCode())
+    }
 
     fun isSpam(
         event: Event,
@@ -99,8 +136,7 @@ class AntiSpamFilter(
         // double list strategy:
         // if duplicated, it goes into spam. 1000 spam messages are saved into the spam list.
 
-        // Considers tags so that same replies to different people don't count.
-        val hash = spamHashCode(event)
+        val hash = postKey(event)
 
         // ignores multiple versions of the same addressable.
         if (event is AddressableEvent) {
@@ -132,6 +168,9 @@ class AntiSpamFilter(
                 // Log down offenders
                 val spammer = logOffender(hash, event)
 
+                // One article under a new address may be a renamed one: only a flagged author's are dropped.
+                val drop = spammer.shouldHide() && hold(spammer, event, relay)
+
                 if (spammer.shouldHide() && relay != null) {
                     host()
                         .relayStats
@@ -141,7 +180,7 @@ class AntiSpamFilter(
 
                 flowSpam.tryEmit(AntiSpamState(this))
 
-                return true
+                return drop
             }
 
             recentAddressables.put(hash, Seen(address, event.createdAt))
@@ -171,6 +210,8 @@ class AntiSpamFilter(
                 // Log down offenders
                 val spammer = logOffender(hash, event)
 
+                val drop = hold(spammer, event, relay)
+
                 if (spammer.shouldHide() && relay != null) {
                     host()
                         .relayStats
@@ -180,7 +221,7 @@ class AntiSpamFilter(
 
                 flowSpam.tryEmit(AntiSpamState(this))
 
-                return true
+                return drop
             }
 
             recentEventIds.put(hash, Seen(event.id, event.createdAt))
@@ -194,7 +235,7 @@ class AntiSpamFilter(
     private val offenderLock = KmpLock()
 
     private fun logOffender(
-        hashCode: Int,
+        hashCode: PostKey,
         event: Event,
     ): Spammer =
         offenderLock.withLock {
@@ -227,6 +268,31 @@ class AntiSpamFilter(
                 }
                 spammer
             }
+        }
+
+    /** Keeps [event] to load it later if its author is cleared, or returns false if they already are. */
+    private fun hold(
+        spammer: Spammer,
+        event: Event,
+        relay: NormalizedRelayUrl?,
+    ): Boolean =
+        offenderLock.withLock {
+            if (event.pubKey in released) return@withLock false
+            if (spammer.held.none { it.event.id == event.id }) {
+                spammer.held = (spammer.held + HeldPost(event, relay)).takeLast(Spammer.MAX_HELD_POSTS)
+            }
+            true
+        }
+
+    /** Stops dropping [pubkeyHex]'s copies for this session and returns the ones dropped so far. */
+    fun release(pubkeyHex: HexKey): List<HeldPost> =
+        offenderLock.withLock {
+            released += pubkeyHex
+            spamMessages
+                .snapshot()
+                .values
+                .filter { it.pubkeyHex == pubkeyHex }
+                .flatMap { spammer -> spammer.held.also { spammer.held = emptyList() } }
         }
 
     private fun <K> copies(

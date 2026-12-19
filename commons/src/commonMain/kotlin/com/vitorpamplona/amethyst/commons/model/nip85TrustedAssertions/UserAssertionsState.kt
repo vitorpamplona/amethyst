@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
@@ -37,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.update
 import kotlin.concurrent.Volatile
 
 /**
@@ -89,6 +92,22 @@ class UserAssertionsState(
             petnameIndex?.takeIf { it.event === followList }
                 ?: PetnameIndex(followList, PetnameResolver.petnames(followList.tags)).also { petnameIndex = it }
         return index.petnames[target]
+    }
+
+    /**
+     * Keeps the account's cards loaded. The cache holds notes weakly and nothing else refers to the
+     * card of a user off screen: collected, its mark would be forgotten and the next edit would
+     * start from an empty card, losing the nickname.
+     */
+    private val ownCards = MutableStateFlow<Map<HexKey, Note>>(emptyMap())
+
+    /** Takes the account's own cards out of [notes], which just reached the cache. */
+    fun newNotes(notes: Iterable<Note>) {
+        val mine =
+            notes.mapNotNull { note ->
+                (note.event as? UserAssertionEvent)?.takeIf { it.pubKey == signer.pubKey }?.let { it.aboutUser() to note }
+            }
+        if (mine.isNotEmpty()) ownCards.update { it + mine }
     }
 
     fun createCardAddress(target: HexKey): Address = UserAssertionEvent.createAddress(signer.pubKey, target)
