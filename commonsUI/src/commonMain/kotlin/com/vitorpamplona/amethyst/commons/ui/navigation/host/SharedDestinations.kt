@@ -243,8 +243,12 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayList.RelayList
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayauth.RelayAuthSettingsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.AllRelayListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.RelayInformationScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupReportScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.eventsync.EventSyncScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.finder.RelayFinderScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.local.LocalRelaySyncScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.move.RelayMoveScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip43.RelayMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip86.RelayManagementScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.subscriptions.ActiveSubscriptionsScreen
@@ -535,6 +539,10 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.EditRelays> { AllRelayListScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ActiveSubscriptions> { ActiveSubscriptionsScreen(accountViewModel, nav) }
     composableFromEnd<Route.EventSync> { EventSyncScreen(accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayCheckup>(capWidth = false) { RelayCheckupScreen(accountViewModel, nav, it.roles.toSet()) }
+    composableFromEndArgs<Route.RelayCheckupReport> { RelayCheckupReportScreen(it.url, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayFinder> { RelayFinderScreen(it.role, it.replacing, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayMove> { RelayMoveScreen(it.to, it.from, it.roles, accountViewModel, nav) }
     composableFromEnd<Route.LocalRelaySync> { LocalRelaySyncScreen(accountViewModel, nav) }
     composableFromEnd<Route.DevTools> { DevToolsHubScreen(nav) }
     composableFromEndArgs<Route.DevToolsNip19> { Nip19ToolScreen(it.input, accountViewModel, nav) }

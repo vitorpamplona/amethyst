@@ -157,4 +157,9 @@
     <string name="pause">Пауза</string>
     <string name="nest_notification_broadcasting">Nest — Live</string>
     <string name="nest_notification_channel">Nests</string>
+    <string name="relay_move_channel_name">Перенести relay-сервер</string>
+    <string name="relay_move_channel_description">Можете покинути цей екран. Копіювання триватиме.</string>
+    <string name="relay_move_notification_copying">Копіюємо на %1$s</string>
+    <string name="relay_move_notification_checking">Перевіряємо %1$s…</string>
+    <string name="relay_move_notification_pause">Призупинити</string>
 </resources>

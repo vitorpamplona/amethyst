@@ -85,13 +85,15 @@ private fun latencyColor(ms: Int): Color =
 
 /**
  * One line of median response times for a relay row ("Post 120 ms · Query 340 ms · First 210 ms"),
- * with a "Slow N×" chip when the relay lags the others. Draws nothing until there are samples.
+ * with a "Slow N×" chip when the relay lags the others unless [showSlowChip] is false (the row
+ * already shows a Relay Checkup verdict). Draws nothing until there are samples.
  */
 @Composable
 fun RelayLatencyLine(
     relay: NormalizedRelayUrl,
     store: RelayHealthStore?,
     modifier: Modifier = Modifier,
+    showSlowChip: Boolean = true,
 ) {
     if (store == null) return
     // Just this relay's entries: a list of relays must not recompose every row for each relay's update.
@@ -117,7 +119,7 @@ fun RelayLatencyLine(
             color = MaterialTheme.colorScheme.placeholderText,
             modifier = Modifier.weight(1f, fill = false),
         )
-        slowReason?.let { SlowChip(it) }
+        if (showSlowChip) slowReason?.let { SlowChip(it) }
     }
 }
 

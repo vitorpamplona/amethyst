@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -79,6 +80,7 @@ fun LazyListScope.renderBroadcastItems(
     itemsIndexed(feedState, key = { _, item -> "Broadcast" + item.relay.url }) { index, item ->
         BasicRelaySetupInfoDialog(
             item,
+            role = RelayRole.BROADCAST,
             onDelete = { postViewModel.deleteRelay(item) },
             nip11CachedRetriever = LocalCache.appHost.nip11Cache,
             modifier = HorzHalfVertPadding,

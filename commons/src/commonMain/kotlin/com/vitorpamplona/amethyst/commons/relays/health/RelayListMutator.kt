@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.health
 
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /** Result of attempting to remove a relay from every list it currently appears in. */
@@ -30,6 +31,8 @@ sealed interface RelayRemovalResult {
     /** Some lists succeeded, others failed (e.g. signer timeout). */
     data class Partial(
         val failedLists: Set<RelayListKind>,
+        /** Every role whose list could not be saved, including the ones [RelayListKind] does not name. */
+        val failedRoles: Set<RelayRole> = emptySet(),
     ) : RelayRemovalResult
 
     /** Nothing could be persisted (account locked, signer unavailable, etc.). */
@@ -39,19 +42,33 @@ sealed interface RelayRemovalResult {
 }
 
 /**
- * Platform-specific: edits the user's NIP-65-style relay lists and broadcasts the new versions.
- *
- * Android impl delegates to Account.send*RelayList methods.
- * Desktop impl delegates to commons *State.saveRelayList + relayManager.broadcastToAll.
+ * Edits the user's relay lists and broadcasts the new versions. [AccountRelayListMutator] is the
+ * real one, over the account's list saves.
  *
  * `removeFromAllUserLists` must issue sign requests in parallel (multi-list users on a slow
  * NIP-46 bunker otherwise wait N*RTT).
  */
 interface RelayListMutator {
     suspend fun removeFromAllUserLists(url: NormalizedRelayUrl): RelayRemovalResult
+
+    /**
+     * Adds [relay] to [role]'s list and, when [replacing] is given, removes that relay in the same
+     * publish. True when saved or when nothing had to change.
+     */
+    suspend fun replace(
+        role: RelayRole,
+        relay: NormalizedRelayUrl,
+        replacing: NormalizedRelayUrl? = null,
+    ): Boolean
 }
 
 /** No-op for previews/tests/headless hosts that don't actually mutate. */
 class NoopRelayListMutator : RelayListMutator {
     override suspend fun removeFromAllUserLists(url: NormalizedRelayUrl): RelayRemovalResult = RelayRemovalResult.Success
+
+    override suspend fun replace(
+        role: RelayRole,
+        relay: NormalizedRelayUrl,
+        replacing: NormalizedRelayUrl?,
+    ): Boolean = true
 }

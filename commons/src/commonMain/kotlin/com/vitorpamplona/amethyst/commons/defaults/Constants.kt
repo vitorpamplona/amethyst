@@ -46,9 +46,7 @@ object Constants {
 
     val news = RelayUrlNormalizer.normalize("wss://news.utxo.one")
 
-    val purplepages = RelayUrlNormalizer.normalize("wss://purplepag.es")
     val coracle = RelayUrlNormalizer.normalize("wss://indexer.coracle.social")
-    val userkinds = RelayUrlNormalizer.normalize("wss://user.kindpag.es")
     val yabu = RelayUrlNormalizer.normalize("wss://directory.yabu.me")
     val nostr1 = RelayUrlNormalizer.normalize("wss://profiles.nostr1.com")
 

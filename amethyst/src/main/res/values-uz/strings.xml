@@ -209,4 +209,9 @@
     <string name="mute_button">Ovoz yoqilgan. Ovozsiz qilish uchun bosing</string>
     <string name="play">Ijro etish</string>
     <string name="pause">Pauza</string>
+    <string name="relay_move_channel_name">Relayni ko\'chirish</string>
+    <string name="relay_move_channel_description">Bu ekrandan chiqishingiz mumkin. Nusxalash davom etadi.</string>
+    <string name="relay_move_notification_copying">%1$s ga nusxalanmoqda</string>
+    <string name="relay_move_notification_checking">%1$s tekshirilmoqda…</string>
+    <string name="relay_move_notification_pause">Pauza</string>
 </resources>

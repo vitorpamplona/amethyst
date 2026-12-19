@@ -153,4 +153,9 @@
     <string name="mute_button">聲音開啟。點擊靜音</string>
     <string name="play">播放</string>
     <string name="pause">暫停</string>
+    <string name="relay_move_channel_name">遷移中繼</string>
+    <string name="relay_move_channel_description">你可以離開此頁面，複製會繼續進行。</string>
+    <string name="relay_move_notification_copying">正在複製到 %1$s</string>
+    <string name="relay_move_notification_checking">正在檢查 %1$s…</string>
+    <string name="relay_move_notification_pause">暫停</string>
 </resources>

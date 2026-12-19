@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65List
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -69,7 +70,7 @@ data class AccountBootstrapEvents(
     val favoriteRelayList: FavoriteRelayListEvent,
 ) {
     /** All nine signed events in publication order. */
-    fun all(): List<com.vitorpamplona.quartz.nip01Core.core.Event> =
+    fun all(): List<Event> =
         listOf(
             userMetadata,
             contactList,
@@ -83,10 +84,24 @@ data class AccountBootstrapEvents(
         )
 }
 
+/** What other people look a new user up by: their profile, relay list and DM relays. */
+private val KINDS_FOR_INDEXERS = setOf(MetadataEvent.KIND, AdvertisedRelayListEvent.KIND, DmRelayListEvent.KIND)
+
+/**
+ * Where a new account's bootstrap event of [kind] goes: its [outbox], and for what others look it
+ * up by, the [indexers] too. Nobody knows a new user's outbox yet, so without a copy on the index
+ * relays other apps can't find where they post.
+ */
+fun bootstrapRelaysFor(
+    kind: Int,
+    outbox: Set<NormalizedRelayUrl>,
+    indexers: Set<NormalizedRelayUrl>,
+): Set<NormalizedRelayUrl> = if (kind in KINDS_FOR_INDEXERS) outbox + indexers else outbox
+
 /**
  * Build and sign the nine events that comprise a freshly-created Amethyst
- * account. The caller is responsible for publishing them — typically to
- * [DefaultNIP65RelaySet] — after at least a short delay so relay
+ * account. The caller is responsible for publishing them — each to
+ * [bootstrapRelaysFor] its kind — after at least a short delay so relay
  * connections are established.
  *
  * [name] is the optional display name; null or blank produces a kind:0

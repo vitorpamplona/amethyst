@@ -39,7 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
@@ -47,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.blocked_section
@@ -99,6 +102,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.blocked.Bloc
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.blocked.renderBlockedItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.BroadcastRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.renderBroadcastItems
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupStatusRow
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayListButtons
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayExporter
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayListCollection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayZipExporter
@@ -391,12 +396,19 @@ fun MappedAllRelayListView(
                     .imePaddingSafe(),
         ) {
             item {
+                RelayCheckupStatusRow(accountViewModel, nav, SettingsCategoryFirstWithHorzBorderModifier.padding(bottom = 8.dp))
+            }
+
+            item {
                 SettingsCategoryWithButton(
                     Res.string.public_home_section,
                     Res.string.public_home_section_explainer,
                     SettingsCategoryFirstWithHorzBorderModifier,
                 ) {
-                    DefaultRelaysButton { nip65ViewModel.resetHomeToDefaults() }
+                    Column(horizontalAlignment = Alignment.End) {
+                        DefaultRelaysButton { nip65ViewModel.resetHomeToDefaults() }
+                        RelayListButtons(RelayRole.OUTBOX, nav)
+                    }
                 }
             }
             renderNip65HomeItems(homeFeedState, nip65ViewModel, accountViewModel, nav, outboxCounts, homeDragState)
@@ -407,7 +419,10 @@ fun MappedAllRelayListView(
                     Res.string.public_notif_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    DefaultRelaysButton { nip65ViewModel.resetNotifToDefaults() }
+                    Column(horizontalAlignment = Alignment.End) {
+                        DefaultRelaysButton { nip65ViewModel.resetNotifToDefaults() }
+                        RelayListButtons(RelayRole.INBOX, nav)
+                    }
                 }
             }
             renderNip65NotifItems(notifFeedState, nip65ViewModel, accountViewModel, nav, inboxCounts, notifDragState)
@@ -418,7 +433,10 @@ fun MappedAllRelayListView(
                     Res.string.private_inbox_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    DefaultRelaysButton { dmViewModel.resetTo(DefaultDMRelayList) }
+                    Column(horizontalAlignment = Alignment.End) {
+                        DefaultRelaysButton { dmViewModel.resetTo(DefaultDMRelayList) }
+                        RelayListButtons(RelayRole.DM_INBOX, nav)
+                    }
                 }
             }
             renderDMItems(dmFeedState, dmViewModel, accountViewModel, nav, dmCounts, dmDragState)
@@ -429,35 +447,44 @@ fun MappedAllRelayListView(
                     Res.string.keypackage_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    DefaultRelaysButton { keyPackageViewModel.resetTo(DefaultNIP65RelaySet) }
+                    Column(horizontalAlignment = Alignment.End) {
+                        DefaultRelaysButton { keyPackageViewModel.resetTo(DefaultNIP65RelaySet) }
+                        RelayListButtons(RelayRole.KEY_PACKAGE, nav)
+                    }
                 }
             }
             renderKeyPackageItems(keyPackageFeedState, keyPackageViewModel, accountViewModel, nav, keyPackageCounts, keyPackageDragState)
 
             item {
-                SettingsCategory(
+                SettingsCategoryWithButton(
                     Res.string.private_outbox_section,
                     Res.string.private_outbox_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                ) {
+                    RelayListButtons(RelayRole.PRIVATE_HOME, nav)
+                }
             }
             renderPrivateOutboxItems(privateOutboxFeedState, privateOutboxViewModel, accountViewModel, nav, privateHomeCounts, privateOutboxDragState)
 
             item {
-                SettingsCategory(
+                SettingsCategoryWithButton(
                     Res.string.proxy_section,
                     Res.string.proxy_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                ) {
+                    RelayListButtons(RelayRole.PROXY, nav)
+                }
             }
             renderProxyItems(proxyRelays, proxyViewModel, accountViewModel, nav, proxyCounts, proxyDragState)
 
             item {
-                SettingsCategory(
+                SettingsCategoryWithButton(
                     Res.string.broadcast_section,
                     Res.string.broadcast_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                ) {
+                    RelayListButtons(RelayRole.BROADCAST, nav)
+                }
             }
             renderBroadcastItems(broadcastRelays, broadcastViewModel, accountViewModel, nav, broadcastDragState)
 
@@ -467,7 +494,10 @@ fun MappedAllRelayListView(
                     Res.string.indexer_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    DefaultRelaysButton { indexerViewModel.resetTo(DefaultIndexerRelayList) }
+                    Column(horizontalAlignment = Alignment.End) {
+                        DefaultRelaysButton { indexerViewModel.resetTo(DefaultIndexerRelayList) }
+                        RelayListButtons(RelayRole.INDEXER, nav)
+                    }
                 }
             }
             renderIndexerItems(indexerRelays, indexerViewModel, accountViewModel, nav, indexerCounts, indexerDragState)
@@ -478,7 +508,10 @@ fun MappedAllRelayListView(
                     Res.string.search_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    DefaultRelaysButton { searchViewModel.resetTo(DefaultSearchRelayList) }
+                    Column(horizontalAlignment = Alignment.End) {
+                        DefaultRelaysButton { searchViewModel.resetTo(DefaultSearchRelayList) }
+                        RelayListButtons(RelayRole.SEARCH, nav)
+                    }
                 }
             }
             renderSearchItems(searchFeedState, searchViewModel, accountViewModel, nav, searchCounts, searchDragState)
@@ -513,11 +546,13 @@ fun MappedAllRelayListView(
             renderTrustedItems(trustedFeedState, trustedViewModel, accountViewModel, nav, trustedDragState)
 
             item {
-                SettingsCategory(
+                SettingsCategoryWithButton(
                     Res.string.favorite_section,
                     Res.string.favorite_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                ) {
+                    RelayListButtons(RelayRole.FAVORITE, nav)
+                }
             }
             renderRelayFeedsItems(relayFeedsFeedState, relayFeedsViewModel, accountViewModel, nav, feedsDragState)
 

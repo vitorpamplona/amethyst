@@ -60,8 +60,14 @@ val DefaultDMRelayList = listOf(Constants.auth, Constants.primal, Constants.ditt
 val DefaultSearchRelayList =
     setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.ditto, Constants.brainstorm)
 
+/**
+ * Relays that hold most people's relay lists (kind 10002), for anyone who asks. Left out because the
+ * Relay Checkup fails them in this role: purplepag.es (about half of the lists, Dec 2026),
+ * user.kindpag.es (often never answers a read) and search.brainstorm.world (answers only through a
+ * logged-in reader's web of trust; it stays a search default).
+ */
 val DefaultIndexerRelayList =
-    setOf(Constants.purplepages, Constants.coracle, Constants.userkinds, Constants.yabu, Constants.nostr1, Constants.brainstorm)
+    setOf(Constants.coracle, Constants.yabu, Constants.nostr1)
 
 /**
  * The account whose kind 10040 stands in for the user's own while they have none: NosFabrica's

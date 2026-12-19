@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayCountResult
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
@@ -41,6 +42,7 @@ fun BasicRelaySetupInfoDialog(
     countResult: RelayCountResult? = null,
     index: Int = -1,
     dragState: RelayDragState? = null,
+    role: RelayRole? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -55,6 +57,7 @@ fun BasicRelaySetupInfoDialog(
         index = index,
         dragState = dragState,
         countResult = countResult,
+        role = role,
         accountViewModel = accountViewModel,
         nav = nav,
     )

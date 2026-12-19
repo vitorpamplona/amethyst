@@ -216,4 +216,9 @@
     <string name="napplet_cap_fs">文件</string>
     <string name="napplet_cap_common">社交操作</string>
     <string name="napplet_cap_intent">打开其他应用</string>
+    <string name="relay_move_channel_name">迁移中继</string>
+    <string name="relay_move_channel_description">你可以离开此页面，复制会继续进行。</string>
+    <string name="relay_move_notification_copying">正在复制到 %1$s</string>
+    <string name="relay_move_notification_checking">正在检查 %1$s…</string>
+    <string name="relay_move_notification_pause">暂停</string>
 </resources>

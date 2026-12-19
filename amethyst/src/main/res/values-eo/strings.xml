@@ -155,4 +155,9 @@
     <string name="mute_button">Ŝalta sono. Alklaki por silentigi</string>
     <string name="play">Ludi</string>
     <string name="pause">Paŭzi</string>
+    <string name="relay_move_channel_name">Movi relay-on</string>
+    <string name="relay_move_channel_description">Vi povas forlasi ĉi tiun ekranon. La kopiado daŭras.</string>
+    <string name="relay_move_notification_copying">Kopiante al %1$s</string>
+    <string name="relay_move_notification_checking">Kontrolante %1$s…</string>
+    <string name="relay_move_notification_pause">Paŭzi</string>
 </resources>

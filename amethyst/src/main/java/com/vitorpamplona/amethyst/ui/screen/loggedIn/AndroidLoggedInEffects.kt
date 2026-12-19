@@ -29,8 +29,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -42,9 +44,12 @@ import com.vitorpamplona.amethyst.commons.resources.error_opening_external_signe
 import com.vitorpamplona.amethyst.commons.resources.error_opening_external_signer_description
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.service.notifications.PushNotificationUtils
+import com.vitorpamplona.amethyst.service.relays.RelayMoveForegroundService
 import com.vitorpamplona.quartz.nip55AndroidSigner.client.IActivityLauncher
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** What only Android does for the logged-in account: push registration and the NIP-55 signer app's launcher. */
@@ -55,6 +60,23 @@ fun AndroidLoggedInEffects(accountViewModel: AccountViewModel) {
 
     // Register token with the Push Notification Provider.
     NotificationRegistration(accountViewModel)
+
+    // A Relay Move's copy keeps going, with a notification, after the user leaves the app.
+    KeepRelayMoveAlive(accountViewModel)
+}
+
+@Composable
+private fun KeepRelayMoveAlive(accountViewModel: AccountViewModel) {
+    val context = LocalContext.current.applicationContext
+    LaunchedEffect(accountViewModel) {
+        val move = accountViewModel.relayMove
+        // Starts on the move's turn to working (the user pressed Start, so the app is in front);
+        // the service stops itself when the copy and the verify are done or paused.
+        move.state
+            .map { RelayMoveForegroundService.isWorking(it) }
+            .distinctUntilChanged()
+            .collect { working -> if (working) RelayMoveForegroundService.start(context, move) }
+    }
 }
 
 @OptIn(ExperimentalPermissionsApi::class)
