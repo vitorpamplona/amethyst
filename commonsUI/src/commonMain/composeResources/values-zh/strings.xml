@@ -10815,4 +10815,17 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 个失败</item>
     </plurals>
+    <string name="thread_colors_enabled">彩色回复线</string>
+    <string name="thread_colors_enabled_description">为嵌套回复线使用不同颜色</string>
+    <string name="thread_line_gap">回复线间距</string>
+    <string name="thread_line_gap_description">嵌套回复线之间的间距（dp）</string>
+    <string name="thread_level_colors">回复层级颜色</string>
+    <string name="thread_level_colors_description">点击圆圈选择颜色，每七层循环一次。</string>
+    <string name="thread_level_color_picker_title">回复深度 %1$d</string>
+    <string name="thread_level_swatch_description">%2$s（深度 %1$d）</string>
+    <string name="thread_color_teal">青绿</string>
+    <string name="thread_color_amber">琥珀</string>
+    <string name="thread_color_coral">珊瑚红</string>
+    <string name="thread_color_cyan">青色</string>
+    <string name="thread_color_gray">灰色</string>
 </resources>

@@ -3995,6 +3995,19 @@
         <item quantity="one">%1$d malsukcesis</item>
         <item quantity="other">%1$d malsukcesis</item>
     </plurals>
+    <string name="thread_colors_enabled">Kolorigitaj fadenaj linioj</string>
+    <string name="thread_colors_enabled_description">Uzi apartajn kolorojn por ingitaj respondaj strioj</string>
+    <string name="thread_line_gap">Interspaco de fadenaj linioj</string>
+    <string name="thread_line_gap_description">Spaco en dp inter ingitaj respondaj strioj</string>
+    <string name="thread_level_colors">Koloroj de fadenaj niveloj</string>
+    <string name="thread_level_colors_description">Tuŝetu cirklon por elekti ĝian koloron. Ripetiĝas post sep niveloj.</string>
+    <string name="thread_level_color_picker_title">Fadena profundo %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (profundo %1$d)</string>
+    <string name="thread_color_teal">Bluverda</string>
+    <string name="thread_color_amber">Sukcena</string>
+    <string name="thread_color_coral">Korala</string>
+    <string name="thread_color_cyan">Cejana</string>
+    <string name="thread_color_gray">Griza</string>
     <string name="wot_setting_up_account_title">Via konto ankoraŭ estas agordata</string>
     <string name="wot_setting_up_account_body">Via Reto de Fido ankoraŭ ŝargiĝas. Ĝis ĝi pretos, kelkaj mesaĝoj kaj sciigoj ĉi tie povas esti trudmesaĝoj.</string>
     <string name="wot_house_default_title">La defaŭlta vido de Brainstorm</string>

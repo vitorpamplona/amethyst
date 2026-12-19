@@ -3995,6 +3995,19 @@
         <item quantity="one">%1$d başarısız</item>
         <item quantity="other">%1$d başarısız</item>
     </plurals>
+    <string name="thread_colors_enabled">Renkli zincir çizgileri</string>
+    <string name="thread_colors_enabled_description">İç içe yanıt çubukları için farklı renkler kullan</string>
+    <string name="thread_line_gap">Zincir çizgi aralığı</string>
+    <string name="thread_line_gap_description">İç içe yanıt çubukları arasındaki dp cinsinden boşluk</string>
+    <string name="thread_level_colors">Zincir seviye renkleri</string>
+    <string name="thread_level_colors_description">Rengini seçmek için bir daireye dokunun. Yedi seviyeden sonra tekrarlanır.</string>
+    <string name="thread_level_color_picker_title">Zincir derinliği %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (derinlik %1$d)</string>
+    <string name="thread_color_teal">Deniz mavisi</string>
+    <string name="thread_color_amber">Kehribar</string>
+    <string name="thread_color_coral">Mercan</string>
+    <string name="thread_color_cyan">Camgöbeği</string>
+    <string name="thread_color_gray">Gri</string>
     <string name="wot_setting_up_account_title">Hesabınız hâlâ ayarlanıyor</string>
     <string name="wot_setting_up_account_body">Güven Ağınız hâlâ yükleniyor. Hazır olana kadar buradaki bazı mesajlar ve bildirimler spam olabilir.</string>
     <string name="wot_house_default_title">Brainstorm'un varsayılan görünümü</string>

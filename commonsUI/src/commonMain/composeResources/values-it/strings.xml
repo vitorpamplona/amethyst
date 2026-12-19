@@ -3870,6 +3870,19 @@
         <item quantity="one">%1$d non riuscito</item>
         <item quantity="other">%1$d non riusciti</item>
     </plurals>
+    <string name="thread_colors_enabled">Linee di discussione colorate</string>
+    <string name="thread_colors_enabled_description">Usa colori distinti per le barre delle risposte annidate</string>
+    <string name="thread_line_gap">Spaziatura linee di discussione</string>
+    <string name="thread_line_gap_description">Spazio in dp tra le barre delle risposte annidate</string>
+    <string name="thread_level_colors">Colori livelli di discussione</string>
+    <string name="thread_level_colors_description">Tocca un cerchio per sceglierne il colore. Si ripete dopo sette livelli.</string>
+    <string name="thread_level_color_picker_title">Profondità discussione %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (profondità %1$d)</string>
+    <string name="thread_color_teal">Verde acqua</string>
+    <string name="thread_color_amber">Ambra</string>
+    <string name="thread_color_coral">Corallo</string>
+    <string name="thread_color_cyan">Ciano</string>
+    <string name="thread_color_gray">Grigio</string>
     <string name="wot_setting_up_account_title">Stiamo ancora configurando il tuo account</string>
     <string name="wot_setting_up_account_body">La tua Web of Trust si sta ancora caricando. Finché non è pronta, alcuni messaggi e notifiche qui potrebbero essere spam.</string>
     <string name="wot_house_default_title">La vista predefinita di Brainstorm</string>

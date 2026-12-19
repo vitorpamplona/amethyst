@@ -3771,6 +3771,19 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d개 실패</item>
     </plurals>
+    <string name="thread_colors_enabled">스레드 선 색상</string>
+    <string name="thread_colors_enabled_description">중첩된 답글 막대에 구분되는 색상 사용</string>
+    <string name="thread_line_gap">스레드 선 간격</string>
+    <string name="thread_line_gap_description">중첩된 답글 막대 사이의 dp 간격</string>
+    <string name="thread_level_colors">스레드 단계별 색상</string>
+    <string name="thread_level_colors_description">원을 탭하여 색상을 선택하세요. 일곱 단계 후 반복됩니다.</string>
+    <string name="thread_level_color_picker_title">스레드 깊이 %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (깊이 %1$d)</string>
+    <string name="thread_color_teal">청록색</string>
+    <string name="thread_color_amber">호박색</string>
+    <string name="thread_color_coral">산호색</string>
+    <string name="thread_color_cyan">시안</string>
+    <string name="thread_color_gray">회색</string>
     <string name="wot_setting_up_account_title">계정을 아직 설정하는 중입니다</string>
     <string name="wot_setting_up_account_body">신뢰 네트워크를 아직 불러오는 중입니다. 준비될 때까지 여기의 일부 메시지와 알림은 스팸일 수 있습니다.</string>
     <string name="wot_house_default_title">Brainstorm의 기본 보기</string>

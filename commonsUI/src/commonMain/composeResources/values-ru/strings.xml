@@ -12163,4 +12163,17 @@
         <item quantity="many">%1$d с ошибкой</item>
         <item quantity="other">%1$d с ошибкой</item>
     </plurals>
+    <string name="thread_colors_enabled">Цветные линии тредов</string>
+    <string name="thread_colors_enabled_description">Использовать разные цвета для вложенных полос ответов</string>
+    <string name="thread_line_gap">Интервал линий треда</string>
+    <string name="thread_line_gap_description">Отступ в dp между вложенными полосами ответов</string>
+    <string name="thread_level_colors">Цвета уровней треда</string>
+    <string name="thread_level_colors_description">Нажмите на кружок, чтобы выбрать цвет. Повторяется после семи уровней.</string>
+    <string name="thread_level_color_picker_title">Глубина треда %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (глубина %1$d)</string>
+    <string name="thread_color_teal">Бирюзовый</string>
+    <string name="thread_color_amber">Янтарный</string>
+    <string name="thread_color_coral">Коралловый</string>
+    <string name="thread_color_cyan">Голубой</string>
+    <string name="thread_color_gray">Серый</string>
 </resources>

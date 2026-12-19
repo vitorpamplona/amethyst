@@ -11457,4 +11457,17 @@
         <item quantity="many">%1$d con error</item>
         <item quantity="other">%1$d con error</item>
     </plurals>
+    <string name="thread_colors_enabled">Líneas de hilo con colores</string>
+    <string name="thread_colors_enabled_description">Usar colores distintos para las barras de respuestas anidadas</string>
+    <string name="thread_line_gap">Espaciado entre líneas de hilo</string>
+    <string name="thread_line_gap_description">Espacio en dp entre las barras de respuestas anidadas</string>
+    <string name="thread_level_colors">Colores por nivel de hilo</string>
+    <string name="thread_level_colors_description">Toca un círculo para elegir su color. Se repite después de siete niveles.</string>
+    <string name="thread_level_color_picker_title">Profundidad del hilo %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (profundidad %1$d)</string>
+    <string name="thread_color_teal">Verde azulado</string>
+    <string name="thread_color_amber">Ámbar</string>
+    <string name="thread_color_coral">Coral</string>
+    <string name="thread_color_cyan">Cian</string>
+    <string name="thread_color_gray">Gris</string>
 </resources>

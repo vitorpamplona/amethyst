@@ -36,6 +36,9 @@ import com.vitorpamplona.amethyst.commons.resources.language
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout
 import com.vitorpamplona.amethyst.commons.resources.relays
 import com.vitorpamplona.amethyst.commons.resources.theme
+import com.vitorpamplona.amethyst.commons.resources.thread_colors_enabled
+import com.vitorpamplona.amethyst.commons.resources.thread_level_colors
+import com.vitorpamplona.amethyst.commons.resources.thread_line_gap
 import com.vitorpamplona.amethyst.commons.resources.ui_preferences
 import com.vitorpamplona.amethyst.commons.resources.ui_preferences_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.ui_style
@@ -57,6 +60,9 @@ class UiPreferencesSearchKeywordsTest {
             Res.string.accent_color,
             Res.string.font_family,
             Res.string.font_size,
+            Res.string.thread_colors_enabled,
+            Res.string.thread_line_gap,
+            Res.string.thread_level_colors,
             Res.string.language,
             Res.string.ui_style,
             Res.string.automatically_hide_nav_bars,

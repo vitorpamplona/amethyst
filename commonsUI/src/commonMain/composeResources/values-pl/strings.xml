@@ -12163,4 +12163,17 @@
         <item quantity="many">%1$d z błędem</item>
         <item quantity="other">%1$d z błędem</item>
     </plurals>
+    <string name="thread_colors_enabled">Kolorowe linie wątków</string>
+    <string name="thread_colors_enabled_description">Używaj wyraźnych kolorów dla zagnieżdżonych linii odpowiedzi</string>
+    <string name="thread_line_gap">Odstęp linii wątków</string>
+    <string name="thread_line_gap_description">Odstęp w dp między zagnieżdżonymi liniami odpowiedzi</string>
+    <string name="thread_level_colors">Kolory poziomów wątku</string>
+    <string name="thread_level_colors_description">Dotknij kółka, aby wybrać kolor. Powtarza się po siedmiu poziomach.</string>
+    <string name="thread_level_color_picker_title">Głębokość wątku %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (głębokość %1$d)</string>
+    <string name="thread_color_teal">Morski</string>
+    <string name="thread_color_amber">Bursztynowy</string>
+    <string name="thread_color_coral">Koralowy</string>
+    <string name="thread_color_cyan">Cyjan</string>
+    <string name="thread_color_gray">Szary</string>
 </resources>

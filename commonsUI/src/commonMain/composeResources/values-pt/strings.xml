@@ -12363,4 +12363,17 @@
         <item quantity="one">%1$d com falha</item>
         <item quantity="other">%1$d com falha</item>
     </plurals>
+    <string name="thread_colors_enabled">Linhas de tópico coloridas</string>
+    <string name="thread_colors_enabled_description">Usar cores distintas para barras de respostas aninhadas</string>
+    <string name="thread_line_gap">Espaçamento das linhas de tópico</string>
+    <string name="thread_line_gap_description">Espaço em dp entre barras de respostas aninhadas</string>
+    <string name="thread_level_colors">Cores dos níveis de tópico</string>
+    <string name="thread_level_colors_description">Toque em um círculo para escolher a cor. Repete após sete níveis.</string>
+    <string name="thread_level_color_picker_title">Profundidade do tópico %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (profundidade %1$d)</string>
+    <string name="thread_color_teal">Azul-petróleo</string>
+    <string name="thread_color_amber">Âmbar</string>
+    <string name="thread_color_coral">Coral</string>
+    <string name="thread_color_cyan">Ciano</string>
+    <string name="thread_color_gray">Cinza</string>
 </resources>

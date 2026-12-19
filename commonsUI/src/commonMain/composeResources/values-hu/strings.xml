@@ -11239,4 +11239,17 @@
         <item quantity="one">%1$d sikertelen</item>
         <item quantity="other">%1$d sikertelen</item>
     </plurals>
+    <string name="thread_colors_enabled">Színes szálvonalak</string>
+    <string name="thread_colors_enabled_description">Eltérő színek használata az egymásba ágyazott válaszvonalakhoz</string>
+    <string name="thread_line_gap">Szálvonalak térköze</string>
+    <string name="thread_line_gap_description">Távolság dp-ben az egymásba ágyazott válaszvonalak között</string>
+    <string name="thread_level_colors">Szálszintek színei</string>
+    <string name="thread_level_colors_description">Koppintson egy körre a szín kiválasztásához. Hét szint után ismétlődik.</string>
+    <string name="thread_level_color_picker_title">Szálmélység %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (mélység %1$d)</string>
+    <string name="thread_color_teal">Kékeszöld</string>
+    <string name="thread_color_amber">Borostyán</string>
+    <string name="thread_color_coral">Korall</string>
+    <string name="thread_color_cyan">Cián</string>
+    <string name="thread_color_gray">Szürke</string>
 </resources>

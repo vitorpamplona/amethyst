@@ -52,6 +52,11 @@ import com.vitorpamplona.amethyst.commons.resources.note_layout_author_column
 import com.vitorpamplona.amethyst.commons.resources.note_layout_edge_to_edge
 import com.vitorpamplona.amethyst.commons.resources.note_layout_full_width
 import com.vitorpamplona.amethyst.commons.resources.system
+import com.vitorpamplona.amethyst.commons.resources.thread_color_amber
+import com.vitorpamplona.amethyst.commons.resources.thread_color_coral
+import com.vitorpamplona.amethyst.commons.resources.thread_color_cyan
+import com.vitorpamplona.amethyst.commons.resources.thread_color_gray
+import com.vitorpamplona.amethyst.commons.resources.thread_color_teal
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_complete
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_performance
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_simplified
@@ -142,4 +147,19 @@ val WarningType.resourceId: StringResource
             WarningType.WARN -> Res.string.content_warning_see_warnings_option
             WarningType.SHOW -> Res.string.content_warning_show_all_sensitive_content_option
             WarningType.HIDE -> Res.string.content_warning_hide_all_sensitive_content_option
+        }
+
+val ThreadLevelColor.resourceId: StringResource
+    get() =
+        when (this) {
+            ThreadLevelColor.PURPLE -> Res.string.accent_color_purple
+            ThreadLevelColor.TEAL -> Res.string.thread_color_teal
+            ThreadLevelColor.AMBER -> Res.string.thread_color_amber
+            ThreadLevelColor.BLUE -> Res.string.accent_color_blue
+            ThreadLevelColor.CORAL -> Res.string.thread_color_coral
+            ThreadLevelColor.GREEN -> Res.string.accent_color_green
+            ThreadLevelColor.PINK -> Res.string.accent_color_pink
+            ThreadLevelColor.RED -> Res.string.accent_color_red
+            ThreadLevelColor.CYAN -> Res.string.thread_color_cyan
+            ThreadLevelColor.GRAY -> Res.string.thread_color_gray
         }

@@ -3751,6 +3751,19 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 個失敗</item>
     </plurals>
+    <string name="thread_colors_enabled">彩色討論線</string>
+    <string name="thread_colors_enabled_description">為巢狀回覆線條使用不同顏色</string>
+    <string name="thread_line_gap">討論線間距</string>
+    <string name="thread_line_gap_description">巢狀回覆線條之間的間距（dp）</string>
+    <string name="thread_level_colors">討論層級顏色</string>
+    <string name="thread_level_colors_description">點擊圓圈以選擇顏色。每七層循環一次。</string>
+    <string name="thread_level_color_picker_title">討論深度 %1$d</string>
+    <string name="thread_level_swatch_description">%2$s（深度 %1$d）</string>
+    <string name="thread_color_teal">藍綠</string>
+    <string name="thread_color_amber">琥珀</string>
+    <string name="thread_color_coral">珊瑚紅</string>
+    <string name="thread_color_cyan">青色</string>
+    <string name="thread_color_gray">灰色</string>
     <string name="wot_setting_up_account_title">仍在設定你的帳戶</string>
     <string name="wot_setting_up_account_body">你的信任網絡仍在載入。在載入完成之前，這裡的部分訊息和通知可能是垃圾訊息。</string>
     <string name="wot_house_default_title">Brainstorm 的預設檢視</string>
