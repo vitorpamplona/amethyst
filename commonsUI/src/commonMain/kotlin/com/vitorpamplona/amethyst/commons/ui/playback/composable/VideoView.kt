@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.MediaDownloadCard
 import com.vitorpamplona.amethyst.commons.ui.components.MediaDownloadRow
 import com.vitorpamplona.amethyst.commons.ui.components.VideoStillFrame
 import com.vitorpamplona.amethyst.commons.ui.components.mediaKindOf
+import com.vitorpamplona.amethyst.commons.ui.components.mediaSizingModifier
 import com.vitorpamplona.amethyst.commons.ui.components.rememberMediaSize
 import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
 import com.vitorpamplona.amethyst.commons.ui.theme.Size75dp
@@ -179,7 +180,8 @@ fun VideoView(
     if (blurhash == null && thumbhash == null) {
         val modifier =
             if (ratio != null && automaticallyStartPlayback.value) {
-                Modifier.aspectRatio(ratio)
+                // As wide as the box ZoomableVideoContent made for it, so the buttons fit here too.
+                if (isLiveStream) mediaSizingModifier(ratio, contentScale, MIN_LIVE_PLAYER_WIDTH) else Modifier.aspectRatio(ratio)
             } else {
                 Modifier
             }
