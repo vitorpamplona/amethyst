@@ -53,7 +53,8 @@ fun audioSquareSide(
 ): Int = minOf(widthPx, maxHeightPx)
 
 /**
- * Sizes the player as a square: full width, height = min(width, [maxHeight]). Only meaningful with a
+ * Sizes the player as a square: full width, height = min(width, [maxHeight]), and never taller than
+ * its container allows (an audio-only live stream in the stream header). Only meaningful with a
  * bounded incoming width (the feed cell); with an unbounded width it measures normally and does
  * nothing, so it is safe to leave in the chain unconditionally if ever needed.
  */
@@ -66,7 +67,8 @@ fun Modifier.audioSquare(maxHeight: Dp = AUDIO_SQUARE_MAX_HEIGHT): Modifier =
             val placeable = measurable.measure(constraints)
             return@layout layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
         }
-        val side = audioSquareSide(width, maxHeight.roundToPx())
+        val cap = maxHeight.roundToPx()
+        val side = audioSquareSide(width, if (constraints.hasBoundedHeight) minOf(cap, constraints.maxHeight) else cap)
         val placeable = measurable.measure(Constraints.fixed(width, side))
         layout(width, side) { placeable.placeRelative(0, 0) }
     }

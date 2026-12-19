@@ -41,14 +41,15 @@ import com.vitorpamplona.amethyst.commons.ui.components.mediaSizingModifier
 import com.vitorpamplona.amethyst.commons.ui.note.types.rememberMediaTracks
 import com.vitorpamplona.amethyst.commons.ui.playback.audio.PlayableAudioView
 import com.vitorpamplona.amethyst.commons.ui.playback.audio.PlayableMediaProbeCache
+import com.vitorpamplona.amethyst.commons.ui.playback.livePlayerSize
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 // Assumed shape of a video whose dimensions nobody has reported yet — no imeta `dim` and nothing
 // cached, which is the norm for a NIP-53 live stream on its first play. Without a ratio the sizing
 // modifier leaves height unconstrained, so the player stretches to whatever ceiling encloses it
-// (300.dp on the live-stream screen) and letterboxes the real frame inside, leaving black bars top
-// and bottom. Guessing the overwhelmingly common video shape puts the first layout in the right
-// place; [MediaAspectRatioCache] then corrects anything unusual once the decoder reports its size.
+// (the stream header's cap on the live-stream screen) and letterboxes the real frame inside, leaving
+// black bars top and bottom. Guessing the overwhelmingly common video shape puts the first layout in
+// the right place; [MediaAspectRatioCache] then corrects anything unusual once the decoder reports its size.
 private const val DEFAULT_VIDEO_ASPECT_RATIO = 16f / 9f
 
 /**
@@ -134,12 +135,18 @@ fun ZoomableVideoContent(
         val ratio =
             MediaAspectRatioCache.videoRatio(content.url, content.dim?.aspectRatioOrNull())
                 ?: fallbackRatio
+        val sizing =
+            if (content.isLiveStream && ratio != null) {
+                remember(ratio) { Modifier.livePlayerSize(ratio) }
+            } else {
+                mediaSizingModifier(ratio, contentScale)
+            }
         ContentWarningGate(
             isSensitive = content.contentWarning != null,
             reasons = setOfNotNull(content.contentWarning),
             preloadUrls = emptyList(),
             accountViewModel = accountViewModel,
-            modifier = mediaSizingModifier(ratio, contentScale),
+            modifier = sizing,
             backdrop = (content.thumbhash ?: content.blurhash)?.let { { BlurhashBackdrop(content.blurhash, content.description, content.thumbhash) } },
         ) {
             Box(
@@ -148,8 +155,8 @@ fun ZoomableVideoContent(
                 // non-sensitive path emits content() bare. Without a height constraint of its
                 // own this box stretches to whatever ceiling encloses it and the player
                 // letterboxes the frame inside, which is what put black bars above and below
-                // live streams (their enclosure is StreamingHeaderModifier's 300.dp cap).
-                modifier = mediaSizingModifier(ratio, contentScale).then(boundsTrackingModifier),
+                // live streams (their enclosure is StreamingHeaderModifier's height cap).
+                modifier = sizing.then(boundsTrackingModifier),
                 contentAlignment = Alignment.Center,
             ) {
                 VideoView(
