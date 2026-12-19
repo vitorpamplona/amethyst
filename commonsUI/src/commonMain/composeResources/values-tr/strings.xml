@@ -1001,8 +1001,6 @@
     <string name="wallet_filter_all">Tümü</string>
     <string name="wallet_filter_zaps">Zap'lar</string>
     <string name="wallet_filter_non_zaps">Zap Olmayanlar</string>
-    <string name="wallet_default">Varsayılan</string>
-    <string name="wallet_set_default">Varsayılan Olarak Ayarla</string>
     <string name="wallet_remove">Kaldır</string>
     <string name="wallet_remove_confirm">Bu cüzdan kaldırılsın mı?</string>
     <string name="wallet_remove_confirm_description">Bu, cüzdan bağlantısını kaldıracaktır. İstediğiniz zaman tekrar ekleyebilirsiniz.</string>
@@ -4005,4 +4003,23 @@
     </plurals>
     <string name="wot_house_default_body">Kendi Güven Ağı olmayan herkes, Brainstorm'un başlangıç hesaplarından sıralanan bu aynı görünümü görür. İnsanların takip ettiklerinize göre sıralanması için Brainstorm hesabınızı kurun.</string>
     <string name="wot_turn_off">Güven Ağını kapat</string>
+    <string name="wallet_how_amethyst_pays">Amethyst nasıl öder</string>
+    <string name="pay_order_summary_first">Önce %1$s öder</string>
+    <string name="pay_order_summary_then">Önce %1$s, sonra %2$s</string>
+    <string name="pay_order_summary_app">Bu cihazdaki bir cüzdan uygulaması öder</string>
+    <string name="pay_order_summary_nothing">Ödeme için hiçbir şey ayarlanmadı</string>
+    <string name="pay_order_explainer">Amethyst bunları sırayla dener ve ödeme yapabilen ilkini kullanır. Biri herhangi bir para hareket etmeden önce reddederse (yetersiz bakiye, bütçesinin aşılması, ödeyemediği bir fatura), sıradaki aynı faturayı öder. Bir ödemenin gerçekleşip gerçekleşmediği belli değilse, Amethyst durur ve size bildirir; böylece kimseye iki kez ödeme yapılmaz.</string>
+    <string name="pay_order_empty">Amethyst içinden ödeme yapmak için bir cüzdan ekleyin.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Alıcı, bakiyeniz olan bir darphanenin ecash'ini kabul ettiğinde ücretsiz ve anında</string>
+    <string name="pay_order_route_melt">Lightning üzerinden ecash</string>
+    <string name="pay_order_route_melt_desc">Herhangi bir Lightning faturasını ecash'inizle öder, artı darphanenin ücreti</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK borçlandırma</string>
+    <string name="pay_order_move_up">%1$s öğesini yukarı taşı</string>
+    <string name="pay_order_move_down">%1$s öğesini aşağı taşı</string>
+    <string name="pay_order_use">%1$s kullan</string>
+    <string name="pay_order_app_title">Sonra bir cüzdan uygulaması</string>
+    <string name="pay_order_app_desc">Yukarıdakilerin hiçbiri ödemezse faturayı bu cihazdaki bir cüzdan uygulamasında aç</string>
+    <string name="pay_order_onchain_note">Zincir üstü bitcoin asla sizin yerinize seçilmez: madenci ücreti gerektirir ve herkese açık bir adresten öder, bu yüzden zap yaparken onu siz seçersiniz.</string>
 </resources>

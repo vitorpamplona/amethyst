@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import com.vitorpamplona.amethyst.commons.actions.ConcordPinOutcome
 import com.vitorpamplona.amethyst.commons.model.Bolt12ZapFailure
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
+import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.notices.ActionFailed
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
@@ -816,6 +817,15 @@ fun CashuMeltNotice.txt(): NoticeTxt =
 
 /** The same message for a screen that shows it under a title of its own. */
 suspend fun CashuMeltNotice.loadText(): String = txt().loadText()
+
+/** Why a payer of the payment order did not pay, in words. */
+suspend fun PayerFailure.loadText(): String =
+    when (this) {
+        is PayerFailure.Nwc -> failure.txt().loadText()
+        is PayerFailure.ClinkDebit -> detail ?: loadStringRes(Res.string.clink_debit_no_response)
+        is PayerFailure.CashuMelt -> notice.loadText()
+        is PayerFailure.Unexpected -> detail
+    }
 
 /** A nutzap the mint paid for but Nostr never carried, or carried without the wallet recording it. */
 private fun NutzapNotice.SendAborted.txt(): NoticeTxt =

@@ -304,7 +304,8 @@ class NwcSignerState(
     }
 
     /**
-     * Sends a zap payment request to the default wallet.
+     * Sends a zap payment request to [walletUri], the default wallet unless the payment
+     * order picked another one.
      *
      * [metadata] is NWC-06's per-payment blob and is dropped unless the wallet
      * advertises `06`; see [dropMetadataIfUnsupported].
@@ -314,9 +315,12 @@ class NwcSignerState(
         zappedNote: Note?,
         onTimeout: () -> Unit = {},
         metadata: Map<String, Any?>? = null,
+        walletUri: Nip47WalletConnect.Nip47URINorm? = defaultWalletUri.value,
         onResponse: (Response?) -> Unit,
     ): Pair<NwcRequestEvent, NormalizedRelayUrl> {
-        val walletService = defaultWalletUri.value ?: throw IllegalArgumentException("No NIP47 setup")
+        val walletService = walletUri ?: throw IllegalArgumentException("No NIP47 setup")
+        val isDefaultWallet = walletService == defaultWalletUri.value
+        val walletSigner = if (isDefaultWallet) nip47Signer.value else buildSigner(walletService) ?: signer
 
         val info = walletInfo(walletService)
         val request = PayInvoiceMethod.create(bolt11, metadata)
@@ -326,7 +330,7 @@ class NwcSignerState(
             NwcRequestEvent.createRequest(
                 request,
                 walletService.pubKeyHex,
-                nip47Signer.value,
+                walletSigner,
                 useNip44 = prefersNip44(info),
             )
 
@@ -345,9 +349,12 @@ class NwcSignerState(
 
         val timeoutJob = launchGiveUpTimer(assembler, filter, event.id, onTimeout)
 
+        // Another wallet's reply is encrypted to that wallet's client key, which the
+        // default wallet's cache cannot open.
+        val responseCache = if (isDefaultWallet) null else NostrWalletConnectResponseCache(walletSigner)
         cache.consume(event, zappedNote, true, walletService.relayUri) {
             timeoutJob.cancel()
-            onResponse(decryptResponse(it))
+            onResponse(if (responseCache == null) decryptResponse(it) else responseCache.decryptResponse(it))
             assembler.unsubscribeSoon(filter)
         }
 

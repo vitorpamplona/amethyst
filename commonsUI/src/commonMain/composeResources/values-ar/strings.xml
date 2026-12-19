@@ -1033,8 +1033,6 @@
     <string name="wallet_refresh">تحديث</string>
     <string name="wallet_filter_all">الكل</string>
     <string name="wallet_filter_non_zaps">غير Zaps</string>
-    <string name="wallet_default">افتراضي</string>
-    <string name="wallet_set_default">تعيين كافتراضي</string>
     <string name="wallet_remove">إزالة</string>
     <string name="wallet_remove_confirm">إزالة هذه المحفظة؟</string>
     <string name="wallet_remove_confirm_description">سيؤدي هذا إلى إزالة اتصال المحفظة. يمكنك إضافتها مجددًا في أي وقت.</string>
@@ -4454,4 +4452,23 @@
     </plurals>
     <string name="wot_house_default_body">يرى كل من ليست لديه شبكة ثقة خاصة به هذا العرض نفسه، مرتّبًا انطلاقًا من حسابات Brainstorm الأساسية. أعدّ حسابك في Brainstorm لترتيب الأشخاص بناءً على من تتابعهم.</string>
     <string name="wot_turn_off">إيقاف شبكة الثقة</string>
+    <string name="wallet_how_amethyst_pays">كيف يدفع Amethyst</string>
+    <string name="pay_order_summary_first">%1$s يدفع أولًا</string>
+    <string name="pay_order_summary_then">%1$s أولًا، ثم %2$s</string>
+    <string name="pay_order_summary_app">يدفع تطبيق محفظة على هذا الجهاز</string>
+    <string name="pay_order_summary_nothing">لم يُضبط أي شيء للدفع</string>
+    <string name="pay_order_explainer">يجرّب Amethyst هذه الطرق بالترتيب ويستخدم أول طريقة قادرة على الدفع. عندما ترفض إحداها قبل أن تتحرك أي أموال (رصيد غير كافٍ، أو تجاوز ميزانيتها، أو فاتورة لا تستطيع دفعها)، تدفع الطريقة التالية الفاتورة نفسها. وعندما لا يكون واضحًا ما إذا كانت الدفعة قد تمت، يتوقف Amethyst ويخبرك، حتى لا يُدفع لأحد مرتين.</string>
+    <string name="pay_order_empty">أضف محفظة للدفع من داخل Amethyst.</string>
+    <string name="pay_order_route_nutzap">nutzap بالـ ecash</string>
+    <string name="pay_order_route_nutzap_desc">مجاني وفوري، عندما يقبل المستلم ecash من mint لديك رصيد فيه</string>
+    <string name="pay_order_route_melt">Ecash عبر Lightning</string>
+    <string name="pay_order_route_melt_desc">يدفع أي فاتورة Lightning من الـ ecash الخاص بك، إضافةً إلى رسوم الـ mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">خصم CLINK</string>
+    <string name="pay_order_move_up">نقل %1$s للأعلى</string>
+    <string name="pay_order_move_down">نقل %1$s للأسفل</string>
+    <string name="pay_order_use">استخدام %1$s</string>
+    <string name="pay_order_app_title">ثم تطبيق محفظة</string>
+    <string name="pay_order_app_desc">عندما لا يدفع أي مما سبق، افتح الفاتورة في تطبيق محفظة على هذا الجهاز</string>
+    <string name="pay_order_onchain_note">لا يُختار بيتكوين on-chain نيابةً عنك أبدًا: فهو يكلّف رسوم المُعدِّن ويدفع من عنوان عام، لذا تختاره بنفسك عند إرسال zap.</string>
 </resources>

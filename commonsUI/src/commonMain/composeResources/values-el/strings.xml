@@ -990,8 +990,6 @@
     <string name="wallet_refresh">Ανανέωση</string>
     <string name="wallet_filter_all">Όλα</string>
     <string name="wallet_filter_non_zaps">Μη-Zaps</string>
-    <string name="wallet_default">Προεπιλογή</string>
-    <string name="wallet_set_default">Ορισμός ως προεπιλογή</string>
     <string name="wallet_remove">Αφαίρεση</string>
     <string name="wallet_remove_confirm">Αφαίρεση αυτού του πορτοφολιού;</string>
     <string name="wallet_remove_confirm_description">Αυτό θα αφαιρέσει τη σύνδεση του πορτοφολιού. Μπορείτε πάντα να το προσθέσετε ξανά αργότερα.</string>
@@ -3871,4 +3869,23 @@
     </plurals>
     <string name="wot_house_default_body">Όλοι όσοι δεν έχουν δικό τους Web of Trust βλέπουν την ίδια προβολή, με κατάταξη από τους αρχικούς λογαριασμούς του Brainstorm. Ρυθμίστε τον λογαριασμό σας στο Brainstorm για κατάταξη με βάση όσους ακολουθείτε.</string>
     <string name="wot_turn_off">Απενεργοποίηση Web of Trust</string>
+    <string name="wallet_how_amethyst_pays">Πώς πληρώνει το Amethyst</string>
+    <string name="pay_order_summary_first">Πληρώνει πρώτα: %1$s</string>
+    <string name="pay_order_summary_then">Πρώτα %1$s, μετά %2$s</string>
+    <string name="pay_order_summary_app">Πληρώνει μια εφαρμογή πορτοφολιού σε αυτή τη συσκευή</string>
+    <string name="pay_order_summary_nothing">Δεν έχει οριστεί τίποτα για πληρωμή</string>
+    <string name="pay_order_explainer">Το Amethyst τα δοκιμάζει με τη σειρά και χρησιμοποιεί το πρώτο που μπορεί να πληρώσει. Όταν κάποιο αρνηθεί πριν μετακινηθούν χρήματα (ανεπαρκές υπόλοιπο, υπέρβαση του προϋπολογισμού του, τιμολόγιο που δεν μπορεί να πληρώσει), το επόμενο πληρώνει το ίδιο τιμολόγιο. Όταν δεν είναι σαφές αν μια πληρωμή ολοκληρώθηκε, το Amethyst σταματά και σας ενημερώνει, ώστε κανείς να μην πληρωθεί δύο φορές.</string>
+    <string name="pay_order_empty">Προσθέστε ένα πορτοφόλι για να πληρώνετε μέσα από το Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Δωρεάν και άμεσα, όταν ο παραλήπτης δέχεται ecash από ένα mint στο οποίο έχετε υπόλοιπο</string>
+    <string name="pay_order_route_melt">Ecash μέσω Lightning</string>
+    <string name="pay_order_route_melt_desc">Πληρώνει οποιοδήποτε τιμολόγιο Lightning από το ecash σας, συν την προμήθεια του mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Χρέωση CLINK</string>
+    <string name="pay_order_move_up">Μετακίνηση %1$s προς τα πάνω</string>
+    <string name="pay_order_move_down">Μετακίνηση %1$s προς τα κάτω</string>
+    <string name="pay_order_use">Χρήση %1$s</string>
+    <string name="pay_order_app_title">Μετά μια εφαρμογή πορτοφολιού</string>
+    <string name="pay_order_app_desc">Όταν τίποτα από τα παραπάνω δεν πληρώνει, άνοιγμα του τιμολογίου σε μια εφαρμογή πορτοφολιού σε αυτή τη συσκευή</string>
+    <string name="pay_order_onchain_note">Το on-chain bitcoin δεν επιλέγεται ποτέ αυτόματα: κοστίζει προμήθεια στους miners και πληρώνει από δημόσια διεύθυνση, οπότε το επιλέγετε εσείς όταν κάνετε zap.</string>
 </resources>

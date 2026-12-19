@@ -73,6 +73,13 @@ data class RailCapability(
      * note with no zap split. Empty by default so every existing caller is unchanged.
      */
     val payToTargets: List<PaymentTarget> = emptyList(),
+    /**
+     * Whether the user's payment order ranks the ecash nutzap above every Lightning payer
+     * ([com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder.prefersNutzap]): the
+     * chip then starts on cashu when the wallet can fund it. Filled in by the caller, which
+     * holds the account's settings.
+     */
+    val prefersNutzap: Boolean = false,
 ) {
     /**
      * Classify a cashu nutzap of [amountSats] for the unified amount chip.

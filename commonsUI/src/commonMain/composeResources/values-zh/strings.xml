@@ -1357,8 +1357,6 @@
     <string name="wallet_filter_all">全部</string>
     <string name="wallet_filter_zaps">打闪</string>
     <string name="wallet_filter_non_zaps">非打闪</string>
-    <string name="wallet_default">默认</string>
-    <string name="wallet_set_default">设为默认</string>
     <string name="wallet_remove">删除</string>
     <string name="wallet_remove_confirm">删除这个钱包吗？</string>
     <string name="wallet_remove_confirm_description">这将删除钱包连接。您可以之后添加回来。</string>
@@ -10815,4 +10813,23 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 个失败</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Amethyst 如何付款</string>
+    <string name="pay_order_summary_first">%1$s 优先付款</string>
+    <string name="pay_order_summary_then">先 %1$s，然后 %2$s</string>
+    <string name="pay_order_summary_app">由此设备上的钱包应用付款</string>
+    <string name="pay_order_summary_nothing">尚未设置任何付款方式</string>
+    <string name="pay_order_explainer">Amethyst 会按顺序尝试这些方式，并使用第一个能够付款的。如果某个方式在任何资金转移之前拒绝（余额不足、超出预算、无法支付的发票），下一个方式会支付同一张发票。如果无法确定付款是否成功，Amethyst 会停下来告诉您，以免任何人被重复付款。</string>
+    <string name="pay_order_empty">添加一个钱包，即可在 Amethyst 内付款。</string>
+    <string name="pay_order_route_nutzap">电子现金 nutzap</string>
+    <string name="pay_order_route_nutzap_desc">当收款人接受您持有余额的铸币厂的电子现金时，免费且即时</string>
+    <string name="pay_order_route_melt">经由 Lightning 的电子现金</string>
+    <string name="pay_order_route_melt_desc">用您的电子现金支付任意 Lightning 发票，另加铸币厂手续费</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK 扣款</string>
+    <string name="pay_order_move_up">将 %1$s 上移</string>
+    <string name="pay_order_move_down">将 %1$s 下移</string>
+    <string name="pay_order_use">使用 %1$s</string>
+    <string name="pay_order_app_title">然后是钱包应用</string>
+    <string name="pay_order_app_desc">如果以上方式都无法付款，在此设备上的钱包应用中打开发票</string>
+    <string name="pay_order_onchain_note">链上比特币绝不会自动为您选择：它需要支付矿工费，并且从公开地址付款，因此请在打闪时自行选择。</string>
 </resources>

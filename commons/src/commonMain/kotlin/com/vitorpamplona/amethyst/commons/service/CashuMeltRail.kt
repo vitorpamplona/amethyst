@@ -26,6 +26,8 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.amethyst.commons.cashu.ops.toCashuMeltNotice
+import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentAttempt
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -75,7 +77,7 @@ internal class CashuMeltRail<T>(
         if (items.isEmpty()) return
         when (val funding = wallet.planMeltFunding(items.map(amountSatsOf))) {
             is MeltFunding.Planned -> {
-                melt(funding.byMint, items, onProgress)
+                melt(funding.byMint, items, onProgress) { index, attempt -> attempt.meltNotice()?.let { onReport(items[index], it) } }
             }
 
             is MeltFunding.NotReady, is MeltFunding.TooShort -> {
@@ -85,11 +87,37 @@ internal class CashuMeltRail<T>(
         }
     }
 
+    /**
+     * Like [pay], for the payment order: answers what happened to each item, in order, and
+     * reports nothing. A wallet that cannot fund the whole list melts nothing and refuses
+     * every item, so the next payer in the order may pay them.
+     */
+    suspend fun attempts(
+        items: List<T>,
+        onProgress: (percent: Float) -> Unit = {},
+    ): List<PaymentAttempt> {
+        if (items.isEmpty()) return emptyList()
+        return when (val funding = wallet.planMeltFunding(items.map(amountSatsOf))) {
+            is MeltFunding.Planned -> {
+                val results = arrayOfNulls<PaymentAttempt>(items.size)
+                melt(funding.byMint, items, onProgress) { index, attempt -> results[index] = attempt }
+                results.map { it ?: PaymentAttempt.Unclear(PayerFailure.CashuMelt(CashuMeltNotice.Unconfirmed("no outcome"))) }
+            }
+
+            is MeltFunding.NotReady, is MeltFunding.TooShort -> {
+                Log.i(TAG) { "Cashu melt not planned (${funding::class.simpleName}); nothing is melted" }
+                val refused = PaymentAttempt.Refused(PayerFailure.CashuMelt(funding.cannotFund(items.sumOf(amountSatsOf))))
+                List(items.size) { refused }
+            }
+        }
+    }
+
     @OptIn(ExperimentalAtomicApi::class)
     private suspend fun melt(
         byMint: Map<String, List<Int>>,
         items: List<T>,
         onProgress: (percent: Float) -> Unit,
+        onLane: suspend (index: Int, attempt: PaymentAttempt) -> Unit,
     ) {
         val done = AtomicInt(0)
 
@@ -102,25 +130,34 @@ internal class CashuMeltRail<T>(
                 val melt = wallet.settle(mintUrl, invoiceOf(item))
                 Log.i(TAG) { "Cashu melt settled ${melt.paidAmount} sat (fee ${melt.fees})" }
                 onSettled(item, melt.preimage, melt.paidAmount)
+                onLane(index, PaymentAttempt.Paid)
                 tick()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: MeltRecordAbortedException) {
                 Log.i(TAG) { "Cashu melt settled ${e.failure.paidSats} sat but recording failed" }
                 onSettled(item, null, e.failure.paidSats)
-                onReport(item, e.failure)
+                onLane(index, PaymentAttempt.PaidWithNotice(PayerFailure.CashuMelt(e.failure)))
                 tick()
             } catch (e: MeltNotPaidException) {
                 Log.i(TAG) { "Cashu melt did not pay the invoice: ${e.failure}" }
-                onReport(item, e.failure)
+                onLane(index, PaymentAttempt.Refused(PayerFailure.CashuMelt(e.failure)))
                 tick()
             } catch (e: Exception) {
                 Log.i(TAG) { "Cashu melt failed: ${describeMintError(e)}" }
-                onReport(item, e.toCashuMeltNotice())
+                onLane(index, PaymentAttempt.Unclear(PayerFailure.CashuMelt(e.toCashuMeltNotice())))
                 tick()
             }
         }
     }
+
+    private fun PaymentAttempt.meltNotice(): CashuMeltNotice? =
+        when (this) {
+            is PaymentAttempt.Paid -> null
+            is PaymentAttempt.PaidWithNotice -> (failure as? PayerFailure.CashuMelt)?.notice
+            is PaymentAttempt.Refused -> (failure as? PayerFailure.CashuMelt)?.notice
+            is PaymentAttempt.Unclear -> (failure as? PayerFailure.CashuMelt)?.notice
+        }
 
     private companion object {
         const val TAG = "CashuMeltRail"

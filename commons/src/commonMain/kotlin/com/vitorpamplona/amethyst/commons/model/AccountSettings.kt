@@ -55,8 +55,12 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMu
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSetsSavedCopy
 import com.vitorpamplona.amethyst.commons.model.payments.EXTERNAL_WALLET_APP_ID
 import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentRoute
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentRouteEntry
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSourceResolver
+import com.vitorpamplona.amethyst.commons.model.payments.StoredPaymentOrder
 import com.vitorpamplona.amethyst.commons.model.preferences.FollowListSlot
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
@@ -103,9 +107,11 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
@@ -226,6 +232,10 @@ class AccountSettings(
     // The unified default spend rail (an NWC wallet OR a CLINK debit). Persisted under a
     // new key, migrated from the legacy NWC-only `defaultNwcWalletId`.
     val defaultPaymentSourceId: MutableStateFlow<String?> = MutableStateFlow(null),
+    // The payment order ([PaymentOrder]); null until the user edits it, which reads as the
+    // order [defaultPaymentSourceId] implies. That id is kept as a mirror of the first
+    // Lightning payer, for the readers that still want one wallet.
+    val paymentOrder: MutableStateFlow<StoredPaymentOrder?> = MutableStateFlow(null),
     // Local-only: synced to a device without the wallets, it could overwrite the good backup.
     val backupNwcWallets: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val backupNwcCardDismissed: MutableStateFlow<Boolean> = MutableStateFlow(false),
@@ -576,22 +586,78 @@ class AccountSettings(
     }
 
     /**
-     * The selected default spend rail across NWC wallets, CLINK debits and the cashu wallet;
-     * the one definition of "the default", which every payment path and the Wallet tab's
-     * marker resolve through. `null` is another wallet app: picked
-     * through [EXTERNAL_WALLET_APP_ID], or all that is left. The cashu wallet is the default
-     * only when it was picked ([PaymentSourceResolver]), and only on a front end that offers
-     * it ([InAppWallets]): one that hides the wallet has nothing to show for a payment from
-     * it, so a default pointing at it resolves to the next source there, and is kept for the
-     * front ends that offer it.
+     * The order the stored settings describe: the one the user edited, or, before that, the
+     * one the old single default implies ([PaymentOrder.migrate]).
      */
-    fun defaultPaymentSource(): PaymentSource? =
-        PaymentSourceResolver.resolveDefault(
+    fun storedPaymentOrder(): StoredPaymentOrder =
+        paymentOrder.value ?: PaymentOrder.migrate(
+            defaultPaymentSourceId.value,
             nwcWallets.value,
             clinkDebitWallets.value,
-            defaultPaymentSourceId.value,
-            cashuWalletConfigured = cashuWalletConfigured.value && InAppWallets.offered,
+            cashuWalletConfigured.value,
         )
+
+    /**
+     * Every route Amethyst can pay through, in the user's order. A front end that offers no
+     * in-app ecash wallet ([InAppWallets]) lists neither ecash route, and keeps them stored
+     * for the front ends that do.
+     */
+    fun paymentRoutes(cashuOffered: Boolean = InAppWallets.offered): List<PaymentRouteEntry> =
+        PaymentOrder.resolve(
+            storedPaymentOrder(),
+            nwcWallets.value,
+            clinkDebitWallets.value,
+            cashuWalletConfigured.value,
+            cashuOffered,
+        )
+
+    /** [paymentRoutes], recomputed whenever a wallet, the cashu wallet or the stored order changes. */
+    fun paymentRoutesFlow(cashuOffered: Boolean = InAppWallets.offered): Flow<List<PaymentRouteEntry>> =
+        combine(nwcWallets, clinkDebitWallets, cashuWalletConfigured, paymentOrder, defaultPaymentSourceId) { _, _, _, _, _ ->
+            paymentRoutes(cashuOffered)
+        }
+
+    /** [walletAppFallback], as a flow. */
+    fun walletAppFallbackFlow(): Flow<Boolean> = combine(paymentOrder, defaultPaymentSourceId) { _, _ -> walletAppFallback() }
+
+    /** The Lightning payers that may pay an invoice, in order: the first pays, the next pays when one refuses. */
+    fun lightningPayers(): List<PaymentSource> = PaymentOrder.lightningPayers(paymentRoutes())
+
+    /** Whether an invoice no in-app payer paid goes to a wallet app on the device. */
+    fun walletAppFallback(): Boolean = storedPaymentOrder().walletAppFallback
+
+    /**
+     * The first Lightning payer in the order: what pays an invoice when it works, and the one
+     * wallet a screen that names a single payer shows. `null` when no in-app payer is on, so
+     * an invoice goes to a wallet app.
+     */
+    fun defaultPaymentSource(): PaymentSource? = lightningPayers().firstOrNull()
+
+    /** Stores [entries] as the user's order, and keeps [defaultPaymentSourceId] its mirror. */
+    fun updatePaymentOrder(entries: List<PaymentRouteEntry>) {
+        val next = PaymentOrder.toStored(entries, storedPaymentOrder())
+        if (paymentOrder.value == next) return
+        paymentOrder.tryEmit(next)
+        syncDefaultMirror()
+        saveAccountSettings()
+    }
+
+    /** Sets whether an invoice no in-app payer paid goes to a wallet app on the device. */
+    fun changeWalletAppFallback(enabled: Boolean) {
+        val current = storedPaymentOrder()
+        if (paymentOrder.value != null && current.walletAppFallback == enabled) return
+        paymentOrder.tryEmit(current.copy(walletAppFallback = enabled))
+        syncDefaultMirror()
+        saveAccountSettings()
+    }
+
+    /** Points [defaultPaymentSourceId] at the first Lightning payer, or at a wallet app when none is on. */
+    private fun syncDefaultMirror() {
+        if (paymentOrder.value == null) return
+        val first = PaymentOrder.lightningPayers(paymentRoutes(cashuOffered = true)).firstOrNull()
+        val mirror = first?.id ?: EXTERNAL_WALLET_APP_ID
+        if (defaultPaymentSourceId.value != mirror) defaultPaymentSourceId.tryEmit(mirror)
+    }
 
     /**
      * The NWC wallet to use for NWC-only flows (balance display, mint top-up). Resolves
@@ -617,6 +683,7 @@ class AccountSettings(
             if (defaultPaymentSourceId.value == null) {
                 defaultPaymentSourceId.tryEmit(wallet.id)
             }
+            syncDefaultMirror()
         }
         saveAccountSettings()
         return true
@@ -693,6 +760,7 @@ class AccountSettings(
             if (defaultPaymentSourceId.value == null) {
                 defaultPaymentSourceId.tryEmit(wallet.id)
             }
+            syncDefaultMirror()
         }
         saveAccountSettings()
         return true
@@ -722,7 +790,9 @@ class AccountSettings(
 
     /** When the removed source was the default, fall back to the first remaining source. */
     private fun reassignDefaultIfRemoved(walletId: String) {
-        if (defaultPaymentSourceId.value == walletId) {
+        if (paymentOrder.value != null) {
+            syncDefaultMirror()
+        } else if (defaultPaymentSourceId.value == walletId) {
             defaultPaymentSourceId.tryEmit(PaymentSourceResolver.resolveDefault(nwcWallets.value, clinkDebitWallets.value, null)?.id)
         }
     }
@@ -735,14 +805,26 @@ class AccountSettings(
         }
     }
 
-    /** Selects the unified default across NWC wallets, CLINK debits, the cashu wallet and another wallet app. */
+    /**
+     * Makes [sourceId] the first Lightning payer, and turns it on; [EXTERNAL_WALLET_APP_ID]
+     * turns every in-app Lightning payer off, so invoices go to a wallet app. For callers that
+     * pick one wallet (a command line, an assistant); the Wallet tab edits the whole order.
+     */
     fun setDefaultPaymentSource(sourceId: String): Boolean {
-        if (defaultPaymentSourceId.value != sourceId && hasPaymentSource(sourceId)) {
-            defaultPaymentSourceId.tryEmit(sourceId)
-            saveAccountSettings()
-            return true
-        }
-        return false
+        if (!hasPaymentSource(sourceId)) return false
+        val entries = paymentRoutes(cashuOffered = true)
+        val next =
+            if (sourceId == EXTERNAL_WALLET_APP_ID) {
+                entries.map { if (it.route is PaymentRoute.Lightning) it.copy(enabled = false) else it }
+            } else {
+                val picked = entries.firstOrNull { it.route.id == sourceId } ?: return false
+                val rest = entries.filter { it.route.id != sourceId }
+                val at = rest.indexOfFirst { it.route is PaymentRoute.Lightning }.let { if (it < 0) rest.size else it }
+                rest.toMutableList().apply { add(at, picked.copy(enabled = true)) }
+            }
+        if (next == entries && paymentOrder.value != null) return false
+        updatePaymentOrder(next)
+        return true
     }
 
     /** Whether [sourceId] can be picked: a configured source, or another wallet app. */

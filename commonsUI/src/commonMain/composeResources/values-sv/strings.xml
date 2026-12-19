@@ -2067,8 +2067,6 @@
     <string name="wallet_filter_all">Alla</string>
     <string name="wallet_filter_zaps">Zaps</string>
     <string name="wallet_filter_non_zaps">Övriga</string>
-    <string name="wallet_default">Standard</string>
-    <string name="wallet_set_default">Ställ in som standard</string>
     <string name="wallet_remove">Ta bort</string>
     <string name="wallet_remove_confirm">Ta bort denna plånbok?</string>
     <string name="wallet_remove_confirm_description">Detta tar bort plånboksanslutningen. Du kan alltid lägga till den igen senare.</string>
@@ -12363,4 +12361,23 @@
         <item quantity="one">%1$d misslyckades</item>
         <item quantity="other">%1$d misslyckades</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Så betalar Amethyst</string>
+    <string name="pay_order_summary_first">%1$s betalar först</string>
+    <string name="pay_order_summary_then">%1$s först, sedan %2$s</string>
+    <string name="pay_order_summary_app">En plånboksapp på den här enheten betalar</string>
+    <string name="pay_order_summary_nothing">Inget är inställt för att betala</string>
+    <string name="pay_order_explainer">Amethyst provar dessa i ordning och använder den första som kan betala. När en vägrar innan några pengar har flyttats (för lite saldo, över sin budget, en faktura den inte kan betala), betalar nästa samma faktura. När det är oklart om en betalning gick igenom stannar Amethyst och säger till, så att ingen får betalt två gånger.</string>
+    <string name="pay_order_empty">Lägg till en plånbok för att betala inifrån Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash-nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Gratis och direkt, när mottagaren tar emot ecash från en mint där du har saldo</string>
+    <string name="pay_order_route_melt">Ecash via Lightning</string>
+    <string name="pay_order_route_melt_desc">Betalar vilken Lightning-faktura som helst med din ecash, plus mintens avgift</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK-debitering</string>
+    <string name="pay_order_move_up">Flytta upp %1$s</string>
+    <string name="pay_order_move_down">Flytta ner %1$s</string>
+    <string name="pay_order_use">Använd %1$s</string>
+    <string name="pay_order_app_title">Sedan en plånboksapp</string>
+    <string name="pay_order_app_desc">När inget ovan betalar, öppna fakturan i en plånboksapp på den här enheten</string>
+    <string name="pay_order_onchain_note">On-chain-bitcoin väljs aldrig åt dig: det kostar en brytaravgift och betalar från en offentlig adress, så du väljer det själv när du zappar.</string>
 </resources>

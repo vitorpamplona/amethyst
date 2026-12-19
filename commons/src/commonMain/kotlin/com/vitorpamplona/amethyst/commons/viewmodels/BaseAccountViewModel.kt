@@ -101,7 +101,11 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
+import com.vitorpamplona.amethyst.commons.service.AccountInvoicePayers
 import com.vitorpamplona.amethyst.commons.service.ClinkDebitPayer
+import com.vitorpamplona.amethyst.commons.service.InvoiceItems
+import com.vitorpamplona.amethyst.commons.service.PaymentRouter
+import com.vitorpamplona.amethyst.commons.service.PaymentRouting
 import com.vitorpamplona.amethyst.commons.service.V4VPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.broadcast.BroadcastTracker
@@ -143,6 +147,7 @@ import com.vitorpamplona.quartz.experimental.clink.debits.DebitResponse
 import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryReadingStateEvent
+import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -203,6 +208,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.mapNotNullAsync
 import com.vitorpamplona.quartz.utils.plus
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -3450,7 +3456,7 @@ open class BaseAccountViewModel(
         metadata: Map<String, Any?>? = null,
         onResponse: (Response?) -> Unit,
     ) = launchSigner {
-        account.zaps.sendZapPaymentRequestFor(bolt11, zappedNote, onTimeout, metadata, onResponse)
+        account.zaps.sendZapPaymentRequestFor(bolt11, zappedNote, onTimeout, metadata, onResponse = onResponse)
         onSent()
     }
 
@@ -3481,6 +3487,29 @@ open class BaseAccountViewModel(
     ) = launchSigner {
         val outcome = account.cashuWalletState.payInvoice(bolt11)
         withContext(Dispatchers.Main) { onResult(outcome) }
+    }
+
+    /**
+     * Pays a single BOLT-11 through the payment order: the first Lightning payer, then the
+     * next when one refuses before any money moved. [onResult] receives what became of it on
+     * the main dispatcher; an invoice every payer refused is left for the caller to hand to a
+     * wallet app.
+     */
+    fun payInvoiceThroughOrder(
+        bolt11: String,
+        onResult: (PaymentRouting<String>) -> Unit,
+    ) = launchSigner {
+        val sats =
+            try {
+                LnInvoiceUtil.getAmountInSats(bolt11).toLongValue()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                0L
+            }
+        val items = InvoiceItems<String>(invoiceOf = { it }, amountSatsOf = { sats })
+        val payers = AccountInvoicePayers(account, host.moneyOpRelays).orderedPayers(items)
+        val routing = PaymentRouter.route(listOf(bolt11), payers)
+        withContext(Dispatchers.Main) { onResult(routing) }
     }
 
     fun getInteractiveStoryReadingState(dATag: String): AddressableNote = LocalCache.getOrCreateAddressableNote(InteractiveStoryReadingStateEvent.createAddress(account.signer.pubKey, dATag))

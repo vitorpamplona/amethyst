@@ -992,8 +992,6 @@
     <string name="wallet_refresh">Onyesha upya</string>
     <string name="wallet_filter_all">Yote</string>
     <string name="wallet_filter_non_zaps">Zisizo za Zap</string>
-    <string name="wallet_default">Chaguo-msingi</string>
-    <string name="wallet_set_default">Weka kama Chaguo-msingi</string>
     <string name="wallet_remove">Ondoa</string>
     <string name="wallet_remove_confirm">Je, uondoe mkoba huu?</string>
     <string name="wallet_remove_confirm_description">Hii itaondoa muunganisho wa mkoba. Unaweza kuuongeza tena baadaye wakati wowote.</string>
@@ -3910,4 +3908,23 @@
     </plurals>
     <string name="wot_house_default_body">Kila mtu asiye na Mtandao wa Uaminifu wake huona mwonekano huu huu, uliopangwa kutoka akaunti za mwanzo za Brainstorm. Weka akaunti yako ya Brainstorm ili watu wapangwe kutokana na unaowafuata.</string>
     <string name="wot_turn_off">Zima Mtandao wa Uaminifu</string>
+    <string name="wallet_how_amethyst_pays">Jinsi Amethyst inavyolipa</string>
+    <string name="pay_order_summary_first">%1$s inalipa kwanza</string>
+    <string name="pay_order_summary_then">%1$s kwanza, kisha %2$s</string>
+    <string name="pay_order_summary_app">Programu ya mkoba kwenye kifaa hiki inalipa</string>
+    <string name="pay_order_summary_nothing">Hakuna kilichowekwa kulipa</string>
+    <string name="pay_order_explainer">Amethyst hujaribu hizi kwa mpangilio na hutumia ya kwanza inayoweza kulipa. Moja ikikataa kabla pesa yoyote haijahamishwa (salio halitoshi, imezidi bajeti yake, ankara isiyoweza kuilipa), inayofuata hulipa ankara hiyo hiyo. Ikiwa haijulikani wazi kama malipo yamefanikiwa, Amethyst husimama na kukujulisha, ili hakuna mtu atakayelipwa mara mbili.</string>
+    <string name="pay_order_empty">Ongeza mkoba ili kulipa kutoka ndani ya Amethyst.</string>
+    <string name="pay_order_route_nutzap">Nutzap ya ecash</string>
+    <string name="pay_order_route_nutzap_desc">Bure na papo hapo, mpokeaji anapokubali ecash kutoka mint ambayo una salio ndani yake</string>
+    <string name="pay_order_route_melt">Ecash kupitia Lightning</string>
+    <string name="pay_order_route_melt_desc">Hulipa ankara yoyote ya Lightning kutoka ecash yako, pamoja na ada ya mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Utozaji wa CLINK</string>
+    <string name="pay_order_move_up">Sogeza %1$s juu</string>
+    <string name="pay_order_move_down">Sogeza %1$s chini</string>
+    <string name="pay_order_use">Tumia %1$s</string>
+    <string name="pay_order_app_title">Kisha programu ya mkoba</string>
+    <string name="pay_order_app_desc">Ikiwa hakuna kilicho juu kinacholipa, fungua ankara kwenye programu ya mkoba kwenye kifaa hiki</string>
+    <string name="pay_order_onchain_note">Bitcoin ya on-chain haichaguliwi kamwe kwa niaba yako: inagharimu ada ya mchimbaji na hulipa kutoka anwani ya umma, kwa hivyo wewe ndiye unayeichagua unapotuma zap.</string>
 </resources>

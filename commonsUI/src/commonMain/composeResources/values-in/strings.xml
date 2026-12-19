@@ -978,7 +978,6 @@
     <string name="wallet_refresh">Segarkan</string>
     <string name="wallet_filter_all">Semua</string>
     <string name="wallet_filter_non_zaps">Bukan Zaps</string>
-    <string name="wallet_set_default">Jadikan Default</string>
     <string name="wallet_remove">Hapus</string>
     <string name="wallet_remove_confirm">Hapus dompet ini?</string>
     <string name="wallet_remove_confirm_description">Ini akan menghapus koneksi dompet. Anda selalu bisa menambahkannya kembali nanti.</string>
@@ -2914,7 +2913,6 @@
     <string name="classifieds_title_placeholder">iPhone 13</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_filter_zaps">Zaps</string>
-    <string name="wallet_default">Default</string>
     <string name="cashu_mints">Mints</string>
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
@@ -3871,4 +3869,23 @@
     </plurals>
     <string name="wot_house_default_body">Semua orang yang belum punya Web of Trust sendiri melihat tampilan yang sama ini, diperingkat dari akun awal Brainstorm. Siapkan akun Brainstorm Anda agar orang diperingkat dari yang Anda ikuti.</string>
     <string name="wot_turn_off">Matikan Web of Trust</string>
+    <string name="wallet_how_amethyst_pays">Cara Amethyst membayar</string>
+    <string name="pay_order_summary_first">%1$s membayar lebih dulu</string>
+    <string name="pay_order_summary_then">%1$s lebih dulu, lalu %2$s</string>
+    <string name="pay_order_summary_app">Aplikasi dompet di perangkat ini yang membayar</string>
+    <string name="pay_order_summary_nothing">Belum ada yang diatur untuk membayar</string>
+    <string name="pay_order_explainer">Amethyst mencoba ini secara berurutan dan memakai yang pertama yang bisa membayar. Jika salah satu menolak sebelum ada uang yang berpindah (saldo tidak cukup, melebihi anggarannya, invoice yang tidak bisa dibayarnya), yang berikutnya membayar invoice yang sama. Jika tidak jelas apakah pembayaran berhasil, Amethyst berhenti dan memberi tahu Anda, agar tidak ada yang dibayar dua kali.</string>
+    <string name="pay_order_empty">Tambahkan dompet untuk membayar dari dalam Amethyst.</string>
+    <string name="pay_order_route_nutzap">Nutzap ecash</string>
+    <string name="pay_order_route_nutzap_desc">Gratis dan instan, jika penerima menerima ecash dari mint tempat Anda menyimpan saldo</string>
+    <string name="pay_order_route_melt">Ecash lewat Lightning</string>
+    <string name="pay_order_route_melt_desc">Membayar invoice Lightning apa pun dari ecash Anda, ditambah biaya mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Debit CLINK</string>
+    <string name="pay_order_move_up">Pindahkan %1$s ke atas</string>
+    <string name="pay_order_move_down">Pindahkan %1$s ke bawah</string>
+    <string name="pay_order_use">Gunakan %1$s</string>
+    <string name="pay_order_app_title">Lalu aplikasi dompet</string>
+    <string name="pay_order_app_desc">Jika tidak ada yang di atas yang membayar, buka invoice di aplikasi dompet di perangkat ini</string>
+    <string name="pay_order_onchain_note">Bitcoin on-chain tidak pernah dipilihkan untuk Anda: ada biaya penambang dan pembayarannya dari alamat publik, jadi Anda sendiri yang memilihnya saat melakukan zap.</string>
 </resources>

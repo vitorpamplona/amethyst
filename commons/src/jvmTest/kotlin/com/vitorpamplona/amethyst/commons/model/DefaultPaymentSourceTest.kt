@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.clink.ClinkDebitWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.payments.EXTERNAL_WALLET_APP_ID
 import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -199,4 +200,41 @@ class DefaultPaymentSourceTest {
             settings.defaultPaymentSourceId.value = PaymentSource.Cashu.ID
             assertEquals(PaymentSource.Cashu, settings.defaultPaymentSource())
         }
+
+    /** Editing the order keeps the old default id pointing at the first Lightning payer, for its readers. */
+    @Test
+    fun theStoredOrderPicksTheFirstPayerAndMirrorsIt() {
+        val settings = AccountSettings(keyPair = keyPair)
+        val a = nwc("a")
+        val b = debit("b")
+        settings.addNwcWallet(a)
+        settings.addClinkDebitWallet(b)
+        assertEquals(PaymentSource.Nwc(a), settings.defaultPaymentSource())
+
+        settings.updatePaymentOrder(PaymentOrder.move(settings.paymentRoutes(), b.id, -1))
+        assertEquals(listOf(b.id, a.id), settings.lightningPayers().map { it.id })
+        assertEquals(b.id, settings.defaultPaymentSourceId.value)
+
+        settings.updatePaymentOrder(settings.paymentRoutes().map { it.copy(enabled = false) })
+        assertNull(settings.defaultPaymentSource())
+        assertEquals(EXTERNAL_WALLET_APP_ID, settings.defaultPaymentSourceId.value)
+
+        settings.changeWalletAppFallback(false)
+        assertFalse(settings.walletAppFallback())
+
+        // Picking one wallet, as a command line does, turns it on and puts it first.
+        assertTrue(settings.setDefaultPaymentSource(a.id))
+        assertEquals(listOf(a.id), settings.lightningPayers().map { it.id })
+        assertFalse(settings.walletAppFallback())
+    }
+
+    /** A wallet added after the order was edited goes last, and pays when the others refuse. */
+    @Test
+    fun aWalletAddedLaterJoinsTheEndOfTheOrder() {
+        val settings = AccountSettings(keyPair = keyPair)
+        settings.addNwcWallet(nwc("a"))
+        settings.updatePaymentOrder(settings.paymentRoutes())
+        settings.addClinkDebitWallet(debit("b"))
+        assertEquals(listOf("a", "b"), settings.lightningPayers().map { it.id })
+    }
 }

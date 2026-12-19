@@ -989,8 +989,6 @@
     <string name="wallet_refresh">Actualizar</string>
     <string name="wallet_filter_all">Todos</string>
     <string name="wallet_filter_non_zaps">No-Zaps</string>
-    <string name="wallet_default">Predeterminada</string>
-    <string name="wallet_set_default">Establecer como predeterminada</string>
     <string name="wallet_remove">Eliminar</string>
     <string name="wallet_remove_confirm">¿Eliminar esta cartera?</string>
     <string name="wallet_remove_confirm_description">Esto eliminará la conexión de la cartera. Siempre puedes volver a añadirla más adelante.</string>
@@ -11457,4 +11455,23 @@
         <item quantity="many">%1$d con error</item>
         <item quantity="other">%1$d con error</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Cómo paga Amethyst</string>
+    <string name="pay_order_summary_first">%1$s paga primero</string>
+    <string name="pay_order_summary_then">Primero %1$s, luego %2$s</string>
+    <string name="pay_order_summary_app">Paga una app de billetera en este dispositivo</string>
+    <string name="pay_order_summary_nothing">No hay nada configurado para pagar</string>
+    <string name="pay_order_explainer">Amethyst las prueba en orden y usa la primera que puede pagar. Cuando una se niega antes de que se mueva dinero (saldo insuficiente, presupuesto superado, una factura que no puede pagar), la siguiente paga la misma factura. Cuando no está claro si un pago se realizó, Amethyst se detiene y te avisa, para que nadie reciba el pago dos veces.</string>
+    <string name="pay_order_empty">Agrega una billetera para pagar desde Amethyst.</string>
+    <string name="pay_order_route_nutzap">Nutzap de ecash</string>
+    <string name="pay_order_route_nutzap_desc">Gratis e instantáneo, cuando el destinatario acepta ecash de una mint en la que tienes saldo</string>
+    <string name="pay_order_route_melt">Ecash vía Lightning</string>
+    <string name="pay_order_route_melt_desc">Paga cualquier factura Lightning con tu ecash, más la comisión de la mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Débito CLINK</string>
+    <string name="pay_order_move_up">Subir %1$s</string>
+    <string name="pay_order_move_down">Bajar %1$s</string>
+    <string name="pay_order_use">Usar %1$s</string>
+    <string name="pay_order_app_title">Después, una app de billetera</string>
+    <string name="pay_order_app_desc">Si nada de lo anterior paga, abrir la factura en una app de billetera en este dispositivo</string>
+    <string name="pay_order_onchain_note">El bitcoin en cadena nunca se elige por ti: cuesta una comisión de minería y paga desde una dirección pública, así que lo eliges tú al hacer zap.</string>
 </resources>

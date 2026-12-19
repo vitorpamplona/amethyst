@@ -999,8 +999,6 @@
     <string name="wallet_refresh">புதுப்பிக்கவும்</string>
     <string name="wallet_filter_all">அனைத்தும்</string>
     <string name="wallet_filter_non_zaps">Zap அல்லாதவை</string>
-    <string name="wallet_default">இயல்புநிலை</string>
-    <string name="wallet_set_default">இயல்புநிலையாக அமைக்கவும்</string>
     <string name="wallet_remove">அகற்றவும்</string>
     <string name="wallet_remove_confirm">இந்த பணப்பையை அகற்றவா?</string>
     <string name="wallet_remove_confirm_description">இது பணப்பை இணைப்பை அகற்றும். நீங்கள் எப்போதும் திரும்ப சேர்க்கலாம்.</string>
@@ -4005,4 +4003,23 @@
     </plurals>
     <string name="wot_house_default_body">தங்களுக்கென நம்பிக்கை வலை இல்லாத அனைவரும் Brainstorm-இன் தொடக்கக் கணக்குகளிலிருந்து தரவரிசைப்படுத்தப்பட்ட இதே காட்சியைப் பார்க்கிறார்கள். நீங்கள் பின்தொடர்பவர்களைக் கொண்டு தரவரிசைப்படுத்த உங்கள் Brainstorm கணக்கை அமைக்கவும்.</string>
     <string name="wot_turn_off">நம்பிக்கை வலையை அணை</string>
+    <string name="wallet_how_amethyst_pays">Amethyst எவ்வாறு பணம் செலுத்துகிறது</string>
+    <string name="pay_order_summary_first">முதலில் %1$s பணம் செலுத்தும்</string>
+    <string name="pay_order_summary_then">முதலில் %1$s, பிறகு %2$s</string>
+    <string name="pay_order_summary_app">இந்தச் சாதனத்தில் உள்ள ஒரு பணப்பை செயலி பணம் செலுத்தும்</string>
+    <string name="pay_order_summary_nothing">பணம் செலுத்த எதுவும் அமைக்கப்படவில்லை</string>
+    <string name="pay_order_explainer">Amethyst இவற்றை வரிசைப்படி முயற்சித்து, பணம் செலுத்தக்கூடிய முதலாவதைப் பயன்படுத்துகிறது. எந்தப் பணமும் நகர்வதற்கு முன்பே ஒன்று மறுத்தால் (போதுமான இருப்பு இல்லை, அதன் பட்ஜெட்டை மீறுகிறது, அதனால் செலுத்த முடியாத விலைப்பட்டியல்), அடுத்தது அதே விலைப்பட்டியலைச் செலுத்தும். ஒரு கட்டணம் சென்றதா என்பது தெளிவாக இல்லாதபோது, Amethyst நின்று உங்களுக்குத் தெரிவிக்கிறது, இதனால் யாருக்கும் இருமுறை பணம் செலுத்தப்படாது.</string>
+    <string name="pay_order_empty">Amethyst-க்குள் இருந்தே பணம் செலுத்த ஒரு பணப்பையைச் சேர்க்கவும்.</string>
+    <string name="pay_order_route_nutzap">ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">இலவசம் மற்றும் உடனடி, நீங்கள் இருப்பு வைத்திருக்கும் மிண்டின் ecash-ஐப் பெறுநர் ஏற்கும்போது</string>
+    <string name="pay_order_route_melt">Lightning வழியாக ecash</string>
+    <string name="pay_order_route_melt_desc">உங்கள் ecash-இலிருந்து எந்த Lightning விலைப்பட்டியலையும் செலுத்துகிறது, மிண்டின் கட்டணத்துடன் சேர்த்து</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK பற்று</string>
+    <string name="pay_order_move_up">%1$s-ஐ மேலே நகர்த்து</string>
+    <string name="pay_order_move_down">%1$s-ஐ கீழே நகர்த்து</string>
+    <string name="pay_order_use">%1$s-ஐப் பயன்படுத்து</string>
+    <string name="pay_order_app_title">பிறகு ஒரு பணப்பை செயலி</string>
+    <string name="pay_order_app_desc">மேலே உள்ள எதுவும் செலுத்தாதபோது, இந்தச் சாதனத்தில் உள்ள பணப்பை செயலியில் விலைப்பட்டியலைத் திற</string>
+    <string name="pay_order_onchain_note">ஆன்-செயின் பிட்காயின் உங்களுக்காக ஒருபோதும் தானாகத் தேர்ந்தெடுக்கப்படாது: அதற்கு மைனர் கட்டணம் ஆகும், மேலும் அது ஒரு பொது முகவரியிலிருந்து செலுத்துகிறது, எனவே zap செய்யும்போது நீங்களே அதைத் தேர்ந்தெடுக்கிறீர்கள்.</string>
 </resources>

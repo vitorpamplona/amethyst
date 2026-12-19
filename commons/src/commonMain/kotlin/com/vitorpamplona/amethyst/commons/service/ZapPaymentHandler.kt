@@ -26,19 +26,16 @@ import com.vitorpamplona.amethyst.commons.model.CashuMeltZapEntry
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
+import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.notices.ClinkDebitFailed
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
-import com.vitorpamplona.amethyst.commons.notices.NwcFailure
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.ZapNotice
-import com.vitorpamplona.amethyst.commons.notices.nwcFailure
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
-import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorCode
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcTransactionMetadata
@@ -310,36 +307,58 @@ class ZapPaymentHandler(
 
         onProgress(0.75f)
 
-        // Route through the user's selected default payment source. A CLINK debit takes
-        // precedence over NWC when it is the chosen default; NWC-only users are unaffected
-        // (defaultPaymentSource() resolves to their NWC wallet). No source at all -> wallet app.
-        when (val source = account.settings.defaultPaymentSource()) {
-            is PaymentSource.Cashu -> {
-                payViaCashuMelt(
-                    payables = payables,
-                    note = note,
-                    onError = onError,
-                    onProgress = { onProgress(it * 0.25f + 0.75f) },
-                )
-            }
+        // Through the payment order: the first Lightning payer pays, and an invoice it refuses
+        // before any money moved goes to the next one. With no payer on, or every payer
+        // refusing, the invoices go to a wallet app when the user allows it.
+        val payers = AccountInvoicePayers(account, moneyOpRelays).orderedPayers(zapItems(note))
+        if (payers.isEmpty()) {
+            onPayViaIntent(payables.toImmutableList())
+            return
+        }
 
-            is PaymentSource.ClinkDebit -> {
-                payViaClinkDebit(payables, source.wallet.pointer, onError = onError, onProgress = {
-                    onProgress(it * 0.25f + 0.75f)
-                })
-            }
+        val routing = PaymentRouter.route(payables, payers) { onProgress(it * 0.25f + 0.75f) }
 
-            is PaymentSource.Nwc -> {
-                payViaNWC(payables, note, onError = onError, onProgress = {
-                    onProgress(it * 0.25f + 0.75f) // keeps within range.
-                })
-            }
-
-            null -> {
-                onPayViaIntent(payables.toImmutableList())
+        routing.paidWithNotice.forEach { (payable, failure) -> onError.report(notices, failure.toZapNotice(), payable.info.user) }
+        routing.unclear.forEach { (payable, failure) -> onError.report(notices, failure.toZapNotice(), payable.info.user) }
+        if (routing.refused.isNotEmpty()) {
+            if (account.settings.walletAppFallback()) {
+                onPayViaIntent(routing.refused.map { it.first }.toImmutableList())
+            } else {
+                routing.refused.forEach { (payable, failure) ->
+                    failure?.let { onError.report(notices, it.toZapNotice(), payable.info.user) }
+                }
             }
         }
     }
+
+    /** How a zap invoice reads to the payers; a settled melt counts on the note at once. */
+    private fun zapItems(note: Note): InvoiceItems<Payable> {
+        val payer = account.userProfile().pubkeyHex
+        return InvoiceItems(
+            invoiceOf = { it.invoice },
+            amountSatsOf = { it.amountMilliSats / 1000 },
+            zappedNote = note,
+            // Dropped unless the wallet advertises NWC-06 — see NwcSignerState.
+            nwcMetadataOf = { payable ->
+                NwcTransactionMetadata.build(
+                    zapRequest = payable.zapRequest,
+                    recipientIdentifier = payable.info.lnAddress,
+                    comment = payable.message,
+                )
+            },
+            onMeltSettled = { payable, preimage, paidSats ->
+                note.addCashuMeltZap(CashuMeltZapEntry(payable.invoice, preimage, paidSats, TimeUtils.now(), payer))
+            },
+        )
+    }
+
+    private fun PayerFailure.toZapNotice(): UserNotice =
+        when (this) {
+            is PayerFailure.Nwc -> ZapNotice.PayInvoiceFailed(failure)
+            is PayerFailure.ClinkDebit -> ClinkDebitFailed(detail)
+            is PayerFailure.CashuMelt -> ZapNotice.CashuMeltFailed(notice)
+            is PayerFailure.Unexpected -> InvoiceNotice.Unexpected(detail)
+        }
 
     private suspend fun calculateZapValue(
         amountMilliSats: Long,
@@ -437,59 +456,11 @@ class ZapPaymentHandler(
         }
     }
 
-    class Paid(
-        payable: Payable,
-        success: Boolean,
-    )
-
-    suspend fun payViaNWC(
-        payables: List<Payable>,
-        note: Note,
-        onError: (String, String, User?) -> Unit,
-        onProgress: (percent: Float) -> Unit,
-    ): List<Paid> {
-        val progress = PaymentProgress(payables.size, onProgress)
-
-        return mapNotNullAsync(
-            items = payables,
-            runRequestFor = { payable: Payable ->
-                account.zaps.sendZapPaymentRequestFor(
-                    bolt11 = payable.invoice,
-                    zappedNote = note,
-                    // Dropped unless the wallet advertises NWC-06 — see NwcSignerState.
-                    metadata =
-                        NwcTransactionMetadata.build(
-                            zapRequest = payable.zapRequest,
-                            recipientIdentifier = payable.info.lnAddress,
-                            comment = payable.message,
-                        ),
-                    onResponse = { response ->
-                        account.scope.launch {
-                            progress.step()
-                            response.nwcFailure()?.let { failure ->
-                                onError.report(notices, ZapNotice.PayInvoiceFailed(failure), payable.info.user)
-                            }
-                        }
-                    },
-                    onTimeout = {
-                        account.scope.launch {
-                            onError.report(notices, ZapNotice.PayInvoiceFailed(NwcFailure.TimedOut), payable.info.user)
-                        }
-                    },
-                )
-
-                progress.step()
-
-                Paid(payable, true)
-            },
-        )
-    }
-
     /**
      * BOLT12 zap rail (NIP-B1). For each recipient that publishes a kind:10058 offer,
      * signs a 9737 intent, pays the offer over NWC with the intent-bound `payer_note`,
      * and (if the returned proof validates) publishes a 9736 zap — see
-     * [Account.sendBolt12Zap]. Fire-and-forget like [payViaNWC]: dispatch is optimistic
+     * [Account.sendBolt12Zap]. Fire-and-forget: dispatch is optimistic
      * and settlement/errors surface later through the async NWC response.
      *
      * When the wallet refuses the offer before attempting a payment — it resolves the
@@ -592,69 +563,6 @@ class ZapPaymentHandler(
         private val done = AtomicInt(0)
 
         fun step() = onProgress(done.incrementAndFetch().toFloat() / totalSteps)
-    }
-
-    /**
-     * Pays each zap invoice by asking the user's CLINK debit service (kind 21002) to
-     * settle the BOLT-11. The service authorizes against the account identity.
-     *
-     * Fire-and-forget, like the NWC rail ([payViaNWC]): the request is dispatched on the
-     * account scope and each payable is reported paid optimistically so the zap UI completes
-     * promptly. A `GFY`/failure (or no reply within the debit timeout) surfaces later through
-     * [onError] rather than blocking the zap on the service's response.
-     */
-    suspend fun payViaClinkDebit(
-        payables: List<Payable>,
-        pointer: NDebit,
-        onError: (String, String, User?) -> Unit,
-        onProgress: (percent: Float) -> Unit,
-    ): List<Paid> {
-        val progress = PaymentProgress(payables.size, onProgress)
-
-        return mapNotNullAsync(
-            items = payables,
-            runRequestFor = { payable: Payable ->
-                account.scope.launch {
-                    val response = ClinkDebitPayer.payInvoice(account, moneyOpRelays, pointer, payable.invoice)
-                    progress.step()
-                    if (response?.isOk() != true) {
-                        onError.report(notices, ClinkDebitFailed(response?.failureDetail()), payable.info.user)
-                    }
-                }
-
-                progress.step()
-
-                Paid(payable, true)
-            },
-        )
-    }
-
-    /**
-     * The cashu rail, through [CashuMeltRail]: every invoice is settled by a melt before the
-     * zap UI completes. Every settled melt is registered on the zapped note
-     * ([Note.addCashuMeltZap]), so the zap icon and amount update before any kind:9735
-     * receipt arrives.
-     *
-     * When the wallet cannot pay, the user is told why and the zap ends there: nothing is
-     * melted and no other wallet or wallet app is tried. The user picked this wallet, and what
-     * to do next is theirs to decide. The default NWC wallet fails the same way.
-     */
-    suspend fun payViaCashuMelt(
-        payables: List<Payable>,
-        note: Note,
-        onError: (String, String, User?) -> Unit,
-        onProgress: (percent: Float) -> Unit,
-    ) {
-        val payer = account.userProfile().pubkeyHex
-        CashuMeltRail<Payable>(
-            wallet = account.cashuWalletState,
-            invoiceOf = { it.invoice },
-            amountSatsOf = { it.amountMilliSats / 1000 },
-            onSettled = { payable, preimage, paidSats ->
-                note.addCashuMeltZap(CashuMeltZapEntry(payable.invoice, preimage, paidSats, TimeUtils.now(), payer))
-            },
-            onReport = { payable, notice -> onError.report(notices, ZapNotice.CashuMeltFailed(notice), payable?.info?.user) },
-        ).pay(payables, onProgress)
     }
 
     private suspend fun assembleInvoice(

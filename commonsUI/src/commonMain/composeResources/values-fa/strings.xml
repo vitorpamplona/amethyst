@@ -1006,8 +1006,6 @@
     <string name="wallet_refresh">بازنشانی</string>
     <string name="wallet_filter_all">همه</string>
     <string name="wallet_filter_non_zaps">غیر Zaps</string>
-    <string name="wallet_default">پیش‌فرض</string>
-    <string name="wallet_set_default">تنظیم به عنوان پیش‌فرض</string>
     <string name="wallet_remove">حذف</string>
     <string name="wallet_remove_confirm">این کیف پول حذف شود؟</string>
     <string name="wallet_remove_confirm_description">این اتصال کیف پول را حذف می‌کند. می‌توانید بعداً دوباره آن را اضافه کنید.</string>
@@ -4005,4 +4003,23 @@
     </plurals>
     <string name="wot_house_default_body">همه کسانی که شبکه اعتماد خودشان را ندارند همین نما را می‌بینند که از حساب‌های آغازین Brainstorm رتبه‌بندی شده است. حساب Brainstorm خود را راه‌اندازی کنید تا افراد بر اساس کسانی که دنبال می‌کنید رتبه‌بندی شوند.</string>
     <string name="wot_turn_off">خاموش کردن شبکه اعتماد</string>
+    <string name="wallet_how_amethyst_pays">Amethyst چگونه پرداخت می‌کند</string>
+    <string name="pay_order_summary_first">اول %1$s پرداخت می‌کند</string>
+    <string name="pay_order_summary_then">اول %1$s، سپس %2$s</string>
+    <string name="pay_order_summary_app">یک اپلیکیشن کیف پول روی این دستگاه پرداخت می‌کند</string>
+    <string name="pay_order_summary_nothing">هیچ چیزی برای پرداخت تنظیم نشده است</string>
+    <string name="pay_order_explainer">Amethyst این روش‌ها را به ترتیب امتحان می‌کند و از اولین روشی که بتواند پرداخت کند استفاده می‌کند. اگر یکی پیش از جابه‌جا شدن هر پولی رد کند (موجودی ناکافی، فراتر از بودجه، صورتحسابی که نمی‌تواند بپردازد)، روش بعدی همان صورتحساب را می‌پردازد. وقتی معلوم نباشد که پرداختی انجام شده یا نه، Amethyst متوقف می‌شود و به شما اطلاع می‌دهد تا به هیچ کس دو بار پرداخت نشود.</string>
+    <string name="pay_order_empty">یک کیف پول اضافه کنید تا از داخل Amethyst پرداخت کنید.</string>
+    <string name="pay_order_route_nutzap">nutzap با ecash</string>
+    <string name="pay_order_route_nutzap_desc">رایگان و فوری، وقتی گیرنده ecash یک mint را بپذیرد که شما در آن موجودی دارید</string>
+    <string name="pay_order_route_melt">Ecash از طریق Lightning</string>
+    <string name="pay_order_route_melt_desc">هر صورتحساب Lightning را از ecash شما پرداخت می‌کند، به علاوه کارمزد mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">برداشت CLINK</string>
+    <string name="pay_order_move_up">انتقال %1$s به بالا</string>
+    <string name="pay_order_move_down">انتقال %1$s به پایین</string>
+    <string name="pay_order_use">استفاده از %1$s</string>
+    <string name="pay_order_app_title">سپس یک اپلیکیشن کیف پول</string>
+    <string name="pay_order_app_desc">وقتی هیچ کدام از موارد بالا پرداخت نکند، صورتحساب در یک اپلیکیشن کیف پول روی این دستگاه باز شود</string>
+    <string name="pay_order_onchain_note">بیت‌کوین آنچین هرگز به جای شما انتخاب نمی‌شود: کارمزد ماینر دارد و از یک آدرس عمومی پرداخت می‌کند، پس خودتان هنگام zap آن را انتخاب می‌کنید.</string>
 </resources>

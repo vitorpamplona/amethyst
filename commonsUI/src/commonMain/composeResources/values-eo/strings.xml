@@ -1005,8 +1005,6 @@
     <string name="wallet_refresh">Refreŝigi</string>
     <string name="wallet_filter_all">Ĉiuj</string>
     <string name="wallet_filter_non_zaps">Ne-Zaps</string>
-    <string name="wallet_default">Defaŭlta</string>
-    <string name="wallet_set_default">Agordi kiel defaŭltan</string>
     <string name="wallet_remove">Forigi</string>
     <string name="wallet_remove_confirm">Forigi ĉi tiun monujon?</string>
     <string name="wallet_remove_confirm_description">Ĉi tio forigas la monuj-konekton. Vi ĉiam povas realdoni ĝin poste.</string>
@@ -4005,4 +4003,23 @@
     </plurals>
     <string name="wot_house_default_body">Ĉiu sen propra Reto de Fido vidas ĉi tiun saman vidon, rangigitan de la komencaj kontoj de Brainstorm. Agordu vian konton ĉe Brainstorm por rangigi homojn laŭ tiuj, kiujn vi sekvas.</string>
     <string name="wot_turn_off">Malŝalti la Reton de Fido</string>
+    <string name="wallet_how_amethyst_pays">Kiel Amethyst pagas</string>
+    <string name="pay_order_summary_first">%1$s pagas unue</string>
+    <string name="pay_order_summary_then">Unue %1$s, poste %2$s</string>
+    <string name="pay_order_summary_app">Monuja apo en ĉi tiu aparato pagas</string>
+    <string name="pay_order_summary_nothing">Nenio estas agordita por pagi</string>
+    <string name="pay_order_explainer">Amethyst provas ilin laŭorde kaj uzas la unuan, kiu povas pagi. Kiam unu rifuzas antaŭ ol ia mono moviĝas (nesufiĉa saldo, super ĝia buĝeto, fakturo kiun ĝi ne povas pagi), la sekva pagas la saman fakturon. Kiam ne estas klare, ĉu pago sukcesis, Amethyst haltas kaj diras tion al vi, por ke neniu estu pagita dufoje.</string>
+    <string name="pay_order_empty">Aldonu monujon por pagi ene de Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash-nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Senpaga kaj tuja, kiam la ricevanto akceptas ecash de monfarejo, kie vi havas saldon</string>
+    <string name="pay_order_route_melt">Ecash per Lightning</string>
+    <string name="pay_order_route_melt_desc">Pagas ajnan Lightning-fakturon el via ecash, plus la kotizo de la monfarejo</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK-debeto</string>
+    <string name="pay_order_move_up">Movi %1$s supren</string>
+    <string name="pay_order_move_down">Movi %1$s malsupren</string>
+    <string name="pay_order_use">Uzi %1$s</string>
+    <string name="pay_order_app_title">Poste monuja apo</string>
+    <string name="pay_order_app_desc">Kiam nenio supre pagas, malfermi la fakturon en monuja apo en ĉi tiu aparato</string>
+    <string name="pay_order_onchain_note">Ĉen-sura bitcoin neniam estas elektita por vi: ĝi kostas ministo-kotizon kaj pagas el publika adreso, do vi mem elektas ĝin kiam vi zapas.</string>
 </resources>

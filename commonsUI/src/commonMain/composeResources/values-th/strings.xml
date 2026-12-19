@@ -985,8 +985,6 @@
     <string name="wallet_refresh">รีเฟรช</string>
     <string name="wallet_filter_all">ทั้งหมด</string>
     <string name="wallet_filter_non_zaps">ไม่ใช่ Zaps</string>
-    <string name="wallet_default">ค่าเริ่มต้น</string>
-    <string name="wallet_set_default">ตั้งเป็นค่าเริ่มต้น</string>
     <string name="wallet_remove">ลบ</string>
     <string name="wallet_remove_confirm">ลบกระเป๋าเงินนี้ใช่หรือไม่?</string>
     <string name="wallet_remove_confirm_description">การดำเนินการนี้จะลบการเชื่อมต่อกระเป๋าเงิน คุณสามารถเพิ่มกลับได้ในภายหลัง</string>
@@ -3871,4 +3869,23 @@
     </plurals>
     <string name="wot_house_default_body">ทุกคนที่ยังไม่มีเครือข่ายความไว้วางใจของตนเองจะเห็นมุมมองเดียวกันนี้ ซึ่งจัดอันดับจากบัญชีเริ่มต้นของ Brainstorm ตั้งค่าบัญชี Brainstorm ของคุณเพื่อจัดอันดับผู้คนจากคนที่คุณติดตาม</string>
     <string name="wot_turn_off">ปิดเครือข่ายความไว้วางใจ</string>
+    <string name="wallet_how_amethyst_pays">วิธีที่ Amethyst ชำระเงิน</string>
+    <string name="pay_order_summary_first">%1$s ชำระก่อน</string>
+    <string name="pay_order_summary_then">%1$s ก่อน แล้วจึง %2$s</string>
+    <string name="pay_order_summary_app">แอปกระเป๋าเงินในอุปกรณ์นี้เป็นผู้ชำระ</string>
+    <string name="pay_order_summary_nothing">ยังไม่ได้ตั้งค่าใดสำหรับการชำระเงิน</string>
+    <string name="pay_order_explainer">Amethyst จะลองตามลำดับนี้และใช้อันแรกที่ชำระได้ เมื่ออันหนึ่งปฏิเสธก่อนที่จะมีเงินเคลื่อนย้าย (ยอดคงเหลือไม่พอ เกินงบประมาณ หรือเป็นใบแจ้งหนี้ที่ชำระไม่ได้) อันถัดไปจะชำระใบแจ้งหนี้เดียวกัน เมื่อไม่แน่ชัดว่าการชำระเงินสำเร็จหรือไม่ Amethyst จะหยุดและแจ้งให้คุณทราบ เพื่อไม่ให้ใครได้รับเงินซ้ำสองครั้ง</string>
+    <string name="pay_order_empty">เพิ่มกระเป๋าเงินเพื่อชำระเงินจากภายใน Amethyst</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">ฟรีและทันที เมื่อผู้รับรับ ecash จาก mint ที่คุณถือยอดอยู่</string>
+    <string name="pay_order_route_melt">Ecash ผ่าน Lightning</string>
+    <string name="pay_order_route_melt_desc">ชำระใบแจ้งหนี้ Lightning ใดก็ได้ด้วย ecash ของคุณ บวกค่าธรรมเนียมของ mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">การหักเงิน CLINK</string>
+    <string name="pay_order_move_up">ย้าย %1$s ขึ้น</string>
+    <string name="pay_order_move_down">ย้าย %1$s ลง</string>
+    <string name="pay_order_use">ใช้ %1$s</string>
+    <string name="pay_order_app_title">จากนั้นแอปกระเป๋าเงิน</string>
+    <string name="pay_order_app_desc">เมื่อไม่มีรายการด้านบนชำระได้ ให้เปิดใบแจ้งหนี้ในแอปกระเป๋าเงินบนอุปกรณ์นี้</string>
+    <string name="pay_order_onchain_note">บิตคอยน์ on-chain จะไม่ถูกเลือกให้คุณโดยอัตโนมัติ: มีค่าธรรมเนียม miner และชำระจากที่อยู่สาธารณะ คุณจึงเลือกเองตอนส่ง zap</string>
 </resources>

@@ -43,28 +43,19 @@ import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 /** Payment rails a zap-amount chip can offer, in canonical display order. */
 enum class ZapRail { CASHU, RELOAD, LIGHTNING, ONCHAIN }
 
-/** Below this, the default rail is cashu (Lightning min/fees make tiny zaps awkward). */
-const val CASHU_PREFERRED_BELOW_SATS = 10L
-
-/** Above this, the default rail is an on-chain transaction. */
-const val ONCHAIN_PREFERRED_ABOVE_SATS = 10_000L
-
 /**
- * Default rail for a preset amount with no recipient context (the settings
- * preview): cashu under [CASHU_PREFERRED_BELOW_SATS], on-chain over
- * [ONCHAIN_PREFERRED_ABOVE_SATS] (and at/above the on-chain minimum), else
- * Lightning. Mirrors the live chip's tiering so the preview matches the feed.
+ * Starting rail for a preset amount with no recipient context (the settings preview):
+ * cashu when the payment order ranks the ecash nutzap first ([prefersNutzap]), else
+ * Lightning. On-chain is never the starting rail, as in the live chip.
  */
-fun previewPreferredRail(amountInSats: Long): ZapRail =
-    when {
-        amountInSats < CASHU_PREFERRED_BELOW_SATS -> ZapRail.CASHU
-        amountInSats > ONCHAIN_PREFERRED_ABOVE_SATS && amountInSats >= MIN_ONCHAIN_ZAP_SATS -> ZapRail.ONCHAIN
-        else -> ZapRail.LIGHTNING
-    }
+fun previewPreferredRail(prefersNutzap: Boolean = false): ZapRail = if (prefersNutzap) ZapRail.CASHU else ZapRail.LIGHTNING
 
 /** Rails a preset of [amountInSats] could use, default first then the rest. */
-fun previewRailsFor(amountInSats: Long): List<ZapRail> {
-    val preferred = previewPreferredRail(amountInSats)
+fun previewRailsFor(
+    amountInSats: Long,
+    prefersNutzap: Boolean = false,
+): List<ZapRail> {
+    val preferred = previewPreferredRail(prefersNutzap)
     val all =
         buildList {
             add(ZapRail.CASHU)

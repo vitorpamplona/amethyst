@@ -161,4 +161,12 @@
     <string name="wallet_add_cashu_title">Cashu-portemonnee (NIP-60)</string>
     <string name="block_hide_user">Blokkeer en verberg gebruiker</string>
     <string name="browser_address_hint">Zoeken of adres invoeren</string>
+    <string name="pay_order_summary_app">Een portemonnee-app op dit apparaat betaalt</string>
+    <string name="pay_order_explainer">Amethyst probeert deze op volgorde en gebruikt de eerste die kan betalen. Weigert er een voordat er geld beweegt (te weinig saldo, boven het budget, een factuur die hij niet kan betalen), dan betaalt de volgende dezelfde factuur. Als niet duidelijk is of een betaling is gelukt, stopt Amethyst en laat het u weten, zodat niemand twee keer wordt betaald.</string>
+    <string name="pay_order_empty">Voeg een portemonnee toe om vanuit Amethyst te betalen.</string>
+    <string name="pay_order_route_nutzap_desc">Gratis en direct, als de ontvanger ecash aanneemt van een mint waar u saldo hebt</string>
+    <string name="pay_order_route_melt_desc">Betaalt elke Lightning-factuur met uw ecash, plus de kosten van de mint</string>
+    <string name="pay_order_app_title">Daarna een portemonnee-app</string>
+    <string name="pay_order_app_desc">Als niets hierboven betaalt, open de factuur in een portemonnee-app op dit apparaat</string>
+    <string name="pay_order_onchain_note">On-chain bitcoin wordt nooit voor u gekozen: het kost miner-kosten en betaalt vanaf een openbaar adres, dus kiest u het zelf bij het zappen.</string>
 </resources>

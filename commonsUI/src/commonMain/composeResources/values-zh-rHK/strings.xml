@@ -976,8 +976,6 @@
     <string name="wallet_refresh">重新整理</string>
     <string name="wallet_filter_all">全部</string>
     <string name="wallet_filter_non_zaps">非 Zaps</string>
-    <string name="wallet_default">預設</string>
-    <string name="wallet_set_default">設為預設</string>
     <string name="wallet_remove">移除</string>
     <string name="wallet_remove_confirm">移除此錢包？</string>
     <string name="wallet_remove_confirm_description">這將移除錢包連線。您隨時可以重新新增。</string>
@@ -3760,4 +3758,23 @@
     </plurals>
     <string name="wot_house_default_body">所有還沒有自己信任網絡的人看到的都是這同一個檢視，依 Brainstorm 初始帳戶的視角排名。設定你的 Brainstorm 帳戶，即可依你追蹤的人來排名。</string>
     <string name="wot_turn_off">關閉信任網絡</string>
+    <string name="wallet_how_amethyst_pays">Amethyst 如何付款</string>
+    <string name="pay_order_summary_first">%1$s 優先付款</string>
+    <string name="pay_order_summary_then">先 %1$s，再 %2$s</string>
+    <string name="pay_order_summary_app">由此裝置上的錢包應用程式付款</string>
+    <string name="pay_order_summary_nothing">尚未設定任何付款方式</string>
+    <string name="pay_order_explainer">Amethyst 會依序嘗試這些方式，並使用第一個能付款的。若某個方式在任何資金移動前就拒絕（餘額不足、超出預算、無法支付的發票），下一個方式會支付同一張發票。若無法確定付款是否完成，Amethyst 會停下來告訴您，以免任何人被重複付款。</string>
+    <string name="pay_order_empty">新增錢包，即可在 Amethyst 內付款。</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">當收款方接受您持有餘額的鑄幣廠的 ecash 時，免費且即時</string>
+    <string name="pay_order_route_melt">透過 Lightning 的 Ecash</string>
+    <string name="pay_order_route_melt_desc">以您的 ecash 支付任何 Lightning 發票，另加鑄幣廠手續費</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK 扣款</string>
+    <string name="pay_order_move_up">將 %1$s 上移</string>
+    <string name="pay_order_move_down">將 %1$s 下移</string>
+    <string name="pay_order_use">使用 %1$s</string>
+    <string name="pay_order_app_title">接著是錢包應用程式</string>
+    <string name="pay_order_app_desc">若以上皆無法付款，在此裝置上的錢包應用程式中開啟發票</string>
+    <string name="pay_order_onchain_note">鏈上比特幣絕不會自動為您選擇：它需要礦工費，且從公開地址付款，因此請在 zap 時自行選擇。</string>
 </resources>

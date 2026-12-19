@@ -1065,8 +1065,6 @@
     <string name="wallet_refresh">Rafraîchir</string>
     <string name="wallet_filter_all">Tout</string>
     <string name="wallet_filter_non_zaps">Non Zaps</string>
-    <string name="wallet_default">Défaut</string>
-    <string name="wallet_set_default">Définir comme défaut</string>
     <string name="wallet_remove">Supprimer</string>
     <string name="wallet_remove_confirm">Supprimer ce portefeuille ?</string>
     <string name="wallet_remove_confirm_description">Cela supprimera la connexion au portefeuille. Vous pourrez toujours la rajouter ultérieurement.</string>
@@ -11239,4 +11237,23 @@
         <item quantity="one">%1$d en échec</item>
         <item quantity="other">%1$d en échec</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Comment Amethyst paie</string>
+    <string name="pay_order_summary_first">%1$s paie en premier</string>
+    <string name="pay_order_summary_then">%1$s d'abord, puis %2$s</string>
+    <string name="pay_order_summary_app">Une application de portefeuille sur cet appareil paie</string>
+    <string name="pay_order_summary_nothing">Rien n'est configuré pour payer</string>
+    <string name="pay_order_explainer">Amethyst les essaie dans l'ordre et utilise le premier qui peut payer. Quand l'un refuse avant tout mouvement d'argent (solde insuffisant, budget dépassé, facture qu'il ne peut pas payer), le suivant paie la même facture. Quand on ne sait pas si un paiement est passé, Amethyst s'arrête et vous prévient, pour que personne ne soit payé deux fois.</string>
+    <string name="pay_order_empty">Ajoutez un portefeuille pour payer depuis Amethyst.</string>
+    <string name="pay_order_route_nutzap">Nutzap ecash</string>
+    <string name="pay_order_route_nutzap_desc">Gratuit et instantané, quand le destinataire accepte l'ecash d'un mint où vous en détenez</string>
+    <string name="pay_order_route_melt">Ecash via Lightning</string>
+    <string name="pay_order_route_melt_desc">Paie n'importe quelle facture Lightning avec votre ecash, plus les frais du mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Prélèvement CLINK</string>
+    <string name="pay_order_move_up">Monter %1$s</string>
+    <string name="pay_order_move_down">Descendre %1$s</string>
+    <string name="pay_order_use">Utiliser %1$s</string>
+    <string name="pay_order_app_title">Puis une application de portefeuille</string>
+    <string name="pay_order_app_desc">Si rien au-dessus ne paie, ouvrir la facture dans une application de portefeuille sur cet appareil</string>
+    <string name="pay_order_onchain_note">Le bitcoin on-chain n'est jamais choisi à votre place : il coûte des frais de minage et paie depuis une adresse publique, c'est donc vous qui le choisissez lors du zap.</string>
 </resources>
