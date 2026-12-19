@@ -825,11 +825,34 @@ Natively on Wayland the app draws on the CPU, since Skiko's GPU surfaces need X1
 Settings › App › "Draw through XWayland" moves it to XWayland, where it can use the
 graphics card, from the next start (saved in `display.properties` in the data
 directory; offered only where an X display is reachable). `AMETHYST_X11=1` does the
-same and wins over the setting (the Flatpak also needs `--socket=x11` for either). `./gradlew :desktopApp:run` on a stock JDK runs
+same and wins over the setting (both work in the Flatpak too). `./gradlew :desktopApp:run` on a stock JDK runs
 on X11/XWayland; run it on JBR to try the Wayland path.
 `scripts/wayland-smoke-test.sh <launcher>` starts a packaged app on a headless
 sway with Xwayland turned off and passes only if it opens a native Wayland
 window (needs `sway`).
+
+---
+
+## Linux phones and tablets
+
+Release CI builds the aarch64 packages on every tag (`linux-portable` / `arm64` leg):
+
+- `amethyst-desktop-<version>-linux-arm64.flatpak` runs on any distribution, musl ones
+  (postmarketOS, Alpine) included: `flatpak install --user ./amethyst-desktop-*-linux-arm64.flatpak`.
+- `amethyst-desktop-<version>-aarch64.AppImage` needs glibc (Mobian, Debian, Fedora, Arch Linux ARM).
+
+The window follows the screen, so a phone gets the bottom-bar layout. The desktop entries
+(`X-Purism-FormFactor`, `X-KDE-FormFactors`) and the metainfo (`touch`, `display_length`) tell phone
+launchers and software centers that it fits.
+
+**Touch needs XWayland.** JBR's `WLToolkit` never binds `wl_touch`, so natively on Wayland a
+finger does nothing. Where the only pointing device is a touchscreen (`InputDevices.kt`, read from
+`/sys/class/input`) the app starts through XWayland, where JBR reports touch as mouse events;
+`TouchEventQueue.kt` corrects the ones Compose misreads, so taps click and a list follows the finger.
+A swipe has no inertia and a long press does nothing: JBR reports neither.
+The choice in Settings › App still wins. Without an X display the app stays native and logs a warning:
+install the distribution's `xwayland` package. Once JBR reads `wl_touch`, drop this and return the Flatpak to
+`--socket=fallback-x11`.
 
 ---
 

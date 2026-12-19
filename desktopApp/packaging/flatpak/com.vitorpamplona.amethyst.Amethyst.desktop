@@ -10,4 +10,7 @@ MimeType=x-scheme-handler/nostr;x-scheme-handler/amethyst;x-scheme-handler/nostr
 Icon=com.vitorpamplona.amethyst.Amethyst
 Terminal=false
 StartupWMClass=Amethyst
+# Phone launchers (Phosh, Plasma Mobile) hide apps that don't declare they fit the screen.
+X-Purism-FormFactor=Workstation;Mobile;
+X-KDE-FormFactors=desktop;tablet;handset;
 X-Flatpak-RenamedFrom=com.vitorpamplona.amethyst.desktop;com.vitorpamplona.amethyst.Desktop.desktop;

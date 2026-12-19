@@ -20,11 +20,12 @@ finish-args:
   - --share=ipc
   # Native Wayland: the bundled runtime is the JetBrains Runtime, whose AWT
   # speaks Wayland (WLToolkit), and the app picks it whenever it finds a
-  # Wayland socket (desktopApp/.../platform/WaylandDisplay.kt). X11 is only
-  # the fallback for X11 sessions: fallback-x11 grants it when there is no
-  # Wayland, so a Wayland session never exposes the X server to the app.
+  # Wayland socket (desktopApp/.../platform/WaylandDisplay.kt).
   - --socket=wayland
-  - --socket=fallback-x11
+  # X11 in every session, not fallback-x11: a phone or tablet draws through
+  # XWayland, since JBR's Wayland toolkit has no touch input (InputDevices.kt).
+  # Elsewhere a Wayland session still draws natively, unless settings say not to.
+  - --socket=x11
   - --socket=pulseaudio
   - --device=dri
   # No --filesystem: every file dialog, and the in-app browser's downloads, go
