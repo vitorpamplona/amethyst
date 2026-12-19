@@ -60,15 +60,34 @@ actual fun marmotHistoryBlobsOf(
 class BlossomHistoryBlobs(
     /** The servers to upload to, the account's own list (kind 10063), in its order. */
     private val servers: suspend () -> List<String>,
+    /** The account's signer, for a history upload no server takes from a one-time key. */
     private val signer: NostrSigner,
     private val clientFor: (url: String) -> OkHttpClient,
 ) : MarmotHistoryBlobs,
     RatchetTreeBlobs {
+    /**
+     * A history bundle, authorized first by a fresh key for this bundle alone, as MDK does since
+     * #4493: the host cannot tie the upload to the account or to the other bundles of the same
+     * history, and an account on a remote or external signer is not asked to sign in the background
+     * for it. Nothing deletes a history blob (`account-sync.md`, "Blobs are not deleted"), so
+     * the key is not kept. Only when no server takes it (one that admits listed keys only) does the
+     * account sign, so such a server still carries the history.
+     */
     override suspend fun upload(ciphertext: ByteArray): List<String>? {
         val targets = servers().distinct().take(MAX_SERVERS)
         if (targets.isEmpty()) return null
         val hash = sha256(ciphertext).toHexKey()
-        val auth = BlossomAuth.createUploadAuth(hash, ciphertext.size.toLong(), "Uploading $hash", signer)
+        val oneTime = KeyPair().privKey?.let { uploadAll(targets, ciphertext, hash, keySigner(it)) }
+        return oneTime ?: uploadAll(targets, ciphertext, hash, signer)
+    }
+
+    private suspend fun uploadAll(
+        targets: List<String>,
+        ciphertext: ByteArray,
+        hash: String,
+        by: NostrSigner,
+    ): List<String>? {
+        val auth = BlossomAuth.createUploadAuth(hash, ciphertext.size.toLong(), "Uploading $hash", by)
         val held =
             coroutineScope {
                 targets

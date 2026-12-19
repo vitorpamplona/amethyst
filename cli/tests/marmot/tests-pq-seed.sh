@@ -49,9 +49,14 @@ seed_sync() {
   for r in $(seq 1 "${2:-1}"); do amy_p "$1" marmot devices sync --timeout 4 >/dev/null 2>>"$LOG_FILE"; done
 }
 
+# SEED_WAIT_SCALE=N stretches every wait of tests 127-139 N times. wn refreshes its leaf after it
+# takes a key on its own maintenance schedule (MDK's Periodic leaf-refresh obligation: 0 to 15
+# minutes of jitter, rechecked every 10), which the default waits do not always cover.
+seed_secs() { printf '%s' $(( $1 * ${SEED_WAIT_SCALE:-1} )); }
+
 # seed_wait SECONDS CMD...: polls CMD (after a PD sync) until it succeeds.
 seed_wait() {
-  local secs="$1"; shift
+  local secs; secs=$(seed_secs "$1"); shift
   local deadline=$(( $(date +%s) + secs ))
   while [[ $(date +%s) -lt $deadline ]]; do
     seed_sync PD 1
@@ -137,7 +142,7 @@ test_129_seed_chain_converges() {
   banner "Test 129 — every leaf and every KeyPackage slot of P proves the founder's key"
   local id="129 one account key on every device"
   local why; why=$(seed_ready) || { record_result "$id" skip "$why"; return; }
-  local hashes founder kps distinct deadline=$(( $(date +%s) + 120 ))
+  local hashes founder kps distinct deadline=$(( $(date +%s) + $(seed_secs 120) ))
   founder=$(seed_founder_hash PD)
   while :; do
     hashes=$(seed_leaf_hashes PD | tr '\n' ' ')
@@ -351,7 +356,7 @@ test_135_seed_wn_lost_seed() {
   find "$PW2_DIR" -type d -name '.pq-identity-mldsa44' -prune -exec rm -rf {} + 2>/dev/null || true
   WN_KEEP_DATA=1 start_daemon PW2 "$PW2_DIR" "$PW2_SOCKET" || { record_result "$id" fail "PW2 did not restart"; return; }
   wn_pw2 keys rotate >>"$LOG_FILE" 2>&1 || true
-  local deadline=$(( $(date +%s) + 300 )) h changed=0
+  local deadline=$(( $(date +%s) + $(seed_secs 300) )) h changed=0
   while [[ $(date +%s) -lt $deadline ]]; do
     seed_pw2_refresh
     seed_sync PD 1
@@ -377,7 +382,7 @@ test_136_seed_founder_lost_seed() {
   find "$PW_DIR" -type d -name '.pq-identity-mldsa44' -prune -exec rm -rf {} + 2>/dev/null || true
   WN_KEEP_DATA=1 start_daemon PW "$PW_DIR" "$PW_SOCKET" || { record_result "$id" fail "PW did not restart"; return; }
   wn_pw keys rotate >>"$LOG_FILE" 2>&1 || true
-  local deadline=$(( $(date +%s) + 600 ))  # two wn self-updates on the way: PW's, then PW2's
+  local deadline=$(( $(date +%s) + $(seed_secs 600) ))  # two wn self-updates on the way: PW's, then PW2's
   while [[ $(date +%s) -lt $deadline ]]; do
     seed_wn_refresh wn_pw
     seed_sync PD 1
@@ -391,7 +396,7 @@ test_136_seed_founder_lost_seed() {
   # A, in a chat with P (130), sees the change once P's leaves there are refreshed.
   local gid; gid=$(load_state GROUP_130 2>/dev/null)
   if [[ -n "$gid" ]]; then
-    local alerts deadline2=$(( $(date +%s) + 120 ))
+    local alerts deadline2=$(( $(date +%s) + $(seed_secs 120) ))
     while [[ $(date +%s) -lt $deadline2 ]]; do
       seed_sync PD 1
       alerts=$(amy_json marmot pq-key alerts 2>/dev/null | jq -c --arg p "$P_HEX" '[.alerts[]? | select(.pubkey == $p)]')
@@ -400,7 +405,7 @@ test_136_seed_founder_lost_seed() {
     done
     printf 'test 136 A alerts for P: %s\n' "$alerts" >>"$LOG_FILE"
     [[ "$(printf '%s' "$alerts" | jq '[.[].observed_hash] | unique | length')" == 1 ]] || { record_result "$id" fail "A's alerts for P: $alerts (want one key change)"; return; }
-    amy_json marmot pq-key confirm "$P_HEX" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "A's pq-key confirm failed"; return; }
+    amy_json marmot pq-key confirm "$P_HEX" "$(printf '%s' "$alerts" | jq -r '.[0].observed_hash')" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "A's pq-key confirm failed"; return; }
     [[ "$(amy_json marmot pq-key alerts 2>/dev/null | jq --arg p "$P_HEX" '[.alerts[]? | select(.pubkey == $p)] | length')" == 0 ]] || { record_result "$id" fail "the alert stayed after pq-key confirm"; return; }
   fi
   record_result "$id" pass "PW ${old:0:12}.. -> ${new:0:12}..; PD and PW2 followed${gid:+; A saw one key change and confirmed it}"
@@ -479,7 +484,7 @@ test_139_seed_wn_state() {
     record_result "$id" gap "wn's CLI shows no account post-quantum key or seed state (wn devices status is MDK #4304): every wn-side check reads wn's leaves through amy"
     return
   fi
-  local key who st suite pq keys amy_keys wn_keys slots deadline=$(( $(date +%s) + 240 ))
+  local key who st suite pq keys amy_keys wn_keys slots deadline=$(( $(date +%s) + $(seed_secs 240) ))
   key=$(seed_own_hash PD)
   [[ -n "$key" ]] || { record_result "$id" fail "PD shows no key of its own"; return; }
   amy_keys=$(seed_list PD | jq -c '[.devices[]? | {slot, h: (.pq_pubkey_hash // "none")}] | sort_by(.slot)')

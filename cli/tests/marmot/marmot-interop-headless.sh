@@ -43,7 +43,7 @@ WN_REPO="${WN_REPO:-$SCRIPT_DIR/state/mdk}"
 # WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead. MDK_PIN picks the commit;
 # AMY_MARMOT_CIPHERSUITES=0x0001 plays a classical-only amy.
 if [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
-  export MDK_PIN="${MDK_PIN:-fbe0dcaf4e908560975c039605dba6047c8b6f72}"
+  export MDK_PIN="${MDK_PIN:-073d7a32d339da9728af47c6c1059fd097a41af0}"
 fi
 WN_PQ_PATCH="$SCRIPT_DIR/patches/mdk-wn-ciphersuites-env.patch"
 WN_BIN="$WN_REPO/target/release/wn"
