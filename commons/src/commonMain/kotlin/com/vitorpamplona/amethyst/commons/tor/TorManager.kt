@@ -53,6 +53,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicLong
@@ -826,13 +828,64 @@ class TorManager(
     /** Wall-clock of the last [TorBackend.rotateCircuits] from [onTorCircuitsDead]; 0 when none is pending. */
     @Volatile private var lastRotationAtMs: Long = 0L
 
+    private val manualRotationMutex = Mutex()
+
+    /** Separate from automatic recovery: a manual click must not make the next failure escalate to a reset. */
+    @Volatile private var lastManualRotationAtMs: Long = 0L
+
+    /**
+     * Rotates the isolation handle used by future embedded-Tor streams. Existing WebSockets, HTTP
+     * calls and other open streams stay where they are. The platform's [circuitRotations] collector
+     * evicts idle pools where supported and retries Tor relays that are currently down; it does not
+     * disconnect healthy relays.
+     *
+     * Manual rotations have their own short cooldown and do not claim the automatic self-heal
+     * cooldown or advance its reset-escalation window. Concurrent clicks therefore rotate at most
+     * once per window without fabricating a circuit-health failure.
+     */
+    suspend fun rotateCircuitsManually(): ManualTorRotationResult =
+        manualRotationMutex.withLock {
+            when {
+                torPrefs.torType.value == TorType.OFF -> {
+                    ManualTorRotationResult.TorOff
+                }
+
+                torPrefs.torType.value == TorType.EXTERNAL -> {
+                    ManualTorRotationResult.ExternalTor
+                }
+
+                sessionBypass.value -> {
+                    ManualTorRotationResult.Bypassed
+                }
+
+                !status.value.isFullyBootstrapped -> {
+                    ManualTorRotationResult.NotReady
+                }
+
+                else -> {
+                    val now = nowMs()
+                    val elapsed = (now - lastManualRotationAtMs).coerceAtLeast(0L)
+                    if (lastManualRotationAtMs > 0L && elapsed < MANUAL_ROTATION_COOLDOWN_MS) {
+                        ManualTorRotationResult.Cooldown(MANUAL_ROTATION_COOLDOWN_MS - elapsed)
+                    } else if (!service.rotateCircuits()) {
+                        ManualTorRotationResult.Failed
+                    } else {
+                        lastManualRotationAtMs = nowMs()
+                        _circuitRotations.update { it + 1 }
+                        Log.i("TorManager") { "User requested fresh circuits for future Tor streams" }
+                        ManualTorRotationResult.Success
+                    }
+                }
+            }
+        }
+
     private val _circuitRotations = MutableStateFlow(0)
 
     /**
-     * How many times [onTorCircuitsDead] rotated the circuits instead of resetting. The status does
-     * not move on a rotation (the port and the client are the same), so this is the cue a platform
-     * acts on: drop pooled connections that rode the dead circuits, and re-dial the Tor-routed relays
-     * that failed on them now rather than after their backoff.
+     * How many times automatic recovery or [rotateCircuitsManually] rotated circuits instead of
+     * resetting. The status does not move on a rotation (the port and the client are the same), so
+     * this is the cue a platform acts on: drop pooled connections that rode the old circuits, and
+     * re-dial the Tor-routed relays that are down now rather than after their backoff.
      */
     val circuitRotations: StateFlow<Int> = _circuitRotations.asStateFlow()
 
@@ -910,7 +963,10 @@ class TorManager(
          */
         const val ROTATION_RECHECK_MS: Long = 60_000L
 
-        /** A "circuits dead" report within this long of a rotation escalates to a reset. */
+        /** A "circuits dead" report within this long of an automatic rotation escalates to a reset. */
         const val ROTATION_ESCALATE_MS: Long = 15L * 60L * 1000L
+
+        /** Minimum spacing between successful user-requested rotations. */
+        const val MANUAL_ROTATION_COOLDOWN_MS: Long = 10_000L
     }
 }
