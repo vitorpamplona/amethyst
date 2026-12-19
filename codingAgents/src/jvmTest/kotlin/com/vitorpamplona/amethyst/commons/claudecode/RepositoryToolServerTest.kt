@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import java.util.Collections
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -35,7 +36,7 @@ import kotlin.test.assertTrue
 /** What an agent may do to a GitHub repository with the user's yes, with a stand-in for `gh`. */
 class RepositoryToolServerTest {
     private val realGh = GitHubPullRequests.runGh
-    private val calls = mutableListOf<List<String>>()
+    private val calls = Collections.synchronizedList(mutableListOf<List<String>>())
     private val cards = mutableListOf<ApprovalCard>()
     private val closed = mutableListOf<PullRequestInfo>()
     private var whileAsking: () -> Boolean = { true }
@@ -201,7 +202,17 @@ class RepositoryToolServerTest {
             assertContains(delete("old").text, pull)
         }
         assertTrue(cards.isEmpty())
+        // Opened while the user was deciding.
         pullsOf = emptyMap()
+        whileAsking = {
+            pullsOf = mapOf("--head" to "$pull\n")
+            true
+        }
+        assertContains(delete("old").text, pull)
+        assertTrue(changes().isEmpty())
+        cards.clear()
+        pullsOf = emptyMap()
+        whileAsking = { true }
         assertFalse(delete("old").isError)
         assertEquals(phrase(CardKey.REPOSITORY_UNMERGED, verbatim("main"), verbatim("3")), cards.single().lines[1])
     }

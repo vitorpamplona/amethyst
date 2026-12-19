@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode.containers
 
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -62,6 +64,32 @@ class GitHubApiRulesTest {
         )
     }
 
+    @Test
+    fun everyMutationOfARequestIsRead() {
+        fun graphQl(query: String) = refusal("POST", "/graphql", buildJsonObject { put("query", query) }.toString())
+        val merge = "mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId }"
+        listOf(
+            "mutation { a: addComment(input: {body: \"hi\"}) { clientMutationId } b: $merge }",
+            "query Q { viewer { login } } mutation M { $merge }",
+            "fragment F on User { login } mutation M { $merge }",
+            "mutation query { $merge }",
+            "mutation M(\$i: In = {a: 1}) @d(x: \"{\") { $merge }",
+            "mutation M { ...F } fragment F on Mutation { $merge }",
+            "mutation { addComment(input: {body: \"#\"}) { id } $merge }",
+            "mutation { addComment(input: {body: \"\"\"}) { \"\"\"}) { id } $merge }",
+        ).forEach { assertNotNull(graphQl(it), it) }
+        // Words in a text, and the fields of the answer, are not mutations.
+        assertNull(graphQl("mutation { addComment(input: {body: \"} mutation { mergePullRequest\"}) { commentEdge { node { url } } } } # mergePullRequest"))
+        assertNull(graphQl("query mutation { viewer { login } }"))
+    }
+
+    @Test
+    fun aPathSpelledAnotherWayIsStillTheUsers() {
+        listOf("/repos/o/app/pulls/3/merge/", "/repos/o/app/pulls/3/%6derge", "/repos/o/app/pulls//3/merge", "/repos/o/app/pulls/3/x/../merge/.").forEach {
+            assertNotNull(refusal("PUT", it), it)
+        }
+    }
+
     /** A review carries the user's name: it goes out with their yes, through review_pull_request. */
     @Test
     fun submittingAReviewIsTheUsers() {
@@ -70,6 +98,11 @@ class GitHubApiRulesTest {
         listOf("addPullRequestReview(input: {pullRequestId: \\\"x\\\", event: APPROVE})", "submitPullRequestReview(input: {pullRequestId: \\\"x\\\", event: APPROVE})").forEach {
             assertNotNull(refusal("POST", "/graphql", """{"query":"mutation { $it { clientMutationId } }"}"""), it)
         }
+        // However the JSON spells it.
+        assertNotNull(refusal("POST", "/repos/o/app/pulls/3/reviews", """{"\u0065vent":"APPROVE"}"""))
+        assertNotNull(refusal("POST", "/graphql", """{"query":"mutation M(${'$'}in: In!) { addPullRequestReview(input: ${'$'}in) { clientMutationId } }","variables":{"in":{"\u0065vent":"APPROVE"}}}"""))
+        // A draft, which only the user sees.
+        assertNull(refusal("POST", "/repos/o/app/pulls/3/reviews", """{"body":"the event: Friday"}"""))
         // A reply in a thread is a comment like any other.
         assertNull(refusal("POST", "/repos/o/app/pulls/3/comments/5/replies", """{"body":"done"}"""))
     }

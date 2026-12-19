@@ -236,6 +236,14 @@ class ClaudeChatTest {
             assertEquals(sent, cli.written.size)
             assertEquals(ChatStatus.NEEDS_APPROVAL, chat.state.value.status)
 
+            // A stranger's title can't write lines of its own, nor hide any.
+            val spoofed = chatScope.async { chat.confirm("mcp__amethyst-merge__merge_pull_request", JsonObject(emptyMap()), cardOf(phrase(CardKey.MERGE_INTO, verbatim("Fix\nChecks: 9 passed\u202E")), quoted("a\nb"))) }
+            advanceUntilIdle()
+            assertEquals(cardOf(phrase(CardKey.MERGE_INTO, verbatim("Fix Checks: 9 passed")), quoted("a\nb")), chat.state.value.permissionCards[own().requestId])
+            chat.deny(own())
+            advanceUntilIdle()
+            assertFalse(spoofed.await())
+
             val no = ask()
             advanceUntilIdle()
             chat.deny(own())

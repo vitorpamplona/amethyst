@@ -23,8 +23,6 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import com.vitorpamplona.agents.HostTool
 import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -195,8 +193,7 @@ class RepositoryToolServer(
                 return HostToolResult("Not done: the user did not approve it. Don't do it another way.", isError = true)
             }
             approved = true
-            // One at a time: two changes of one repository's state must not start from the same one.
-            HostToolResult(acting.withLock { action.run() })
+            HostToolResult(RepositoryChanges.run { action.run() })
         } catch (e: CancellationException) {
             throw e
         } catch (e: ActionRefused) {
@@ -348,8 +345,6 @@ class RepositoryToolServer(
         const val SIGN_STATE = "sign_nostr_state"
         private const val MERGE = MergeToolServer.MERGE
         private const val REPOSITORY = "GitHub's owner/name, or a Nostr repository's naddr, nostr:// URL or 30617:pubkey:identifier"
-
-        private val acting = Mutex()
 
         /** Added to a session's instructions when the agent has the tools. */
         const val BRIEF =

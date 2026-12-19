@@ -23,8 +23,6 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import com.vitorpamplona.agents.HostTool
 import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -122,8 +120,7 @@ class MergeToolServer(
                     if (!confirm(qualifiedName(MERGE), arguments, plan.card)) {
                         return HostToolResult("Not merged: the user did not approve it. Don't merge it another way.", isError = true)
                     }
-                    // One at a time: a second merge into the same branch must see the first.
-                    when (val outcome = merging.withLock { plan.merge() }) {
+                    when (val outcome = RepositoryChanges.run { plan.merge() }) {
                         is MergeOutcome.Merged -> HostToolResult(outcome.summary)
                         is MergeOutcome.Failed -> HostToolResult("Not merged: ${outcome.reason}", isError = true)
                     }
@@ -140,8 +137,6 @@ class MergeToolServer(
         const val NAME = "amethyst-merge"
         const val MERGE = "merge_pull_request"
         private val METHODS = listOf("merge", "squash", "rebase")
-
-        private val merging = Mutex()
 
         /** Added to a guarded session's instructions when the agent has the tool. */
         const val BRIEF =

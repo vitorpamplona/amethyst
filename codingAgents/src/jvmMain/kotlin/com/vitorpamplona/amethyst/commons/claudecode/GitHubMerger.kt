@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -42,42 +44,49 @@ class GitHubMerger(
     override suspend fun plan(
         reference: String,
         method: String?,
-    ): MergePlan {
-        val match = PULL_URL.matchEntire(reference) ?: return MergePlan.Refused("$reference is not a GitHub pull request's URL.")
-        val repo = match.groupValues[1]
-        // Rebuilt from its parts: nothing else of what the agent wrote reaches gh.
-        val url = "https://github.com/$repo/pull/${match.groupValues[2]}"
-        val program = gh() ?: return MergePlan.Refused("the GitHub CLI (gh) is not installed on this computer.")
-        val viewed = Gh.run(program, "pr", "view", url, "--json", FIELDS)
-        val pr = Gh.objectIn(viewed) ?: return MergePlan.Refused("gh could not read $url: ${Gh.reason(viewed)}")
+    ): MergePlan =
+        coroutineScope {
+            val match = PULL_URL.matchEntire(reference) ?: return@coroutineScope MergePlan.Refused("$reference is not a GitHub pull request's URL.")
+            val repo = match.groupValues[1]
+            // Rebuilt from its parts: nothing else of what the agent wrote reaches gh.
+            val url = "https://github.com/$repo/pull/${match.groupValues[2]}"
+            val program = gh() ?: return@coroutineScope MergePlan.Refused("the GitHub CLI (gh) is not installed on this computer.")
+            // Both wait on the network, and the second seldom goes unused.
+            val usual = if (method == null) async { defaultMethod(program, repo) } else null
+            val viewed = Gh.run(program, "pr", "view", url, "--json", FIELDS)
+            val pr = Gh.objectIn(viewed) ?: return@coroutineScope MergePlan.Refused("gh could not read $url: ${Gh.reason(viewed)}")
 
-        val state = pr.text("state")
-        if (state != "OPEN") return MergePlan.Refused("$url is ${state?.lowercase() ?: "not open"}.")
-        if ((pr["isDraft"] as? JsonPrimitive)?.booleanOrNull == true) return MergePlan.Refused("$url is a draft. The user marks it ready first.")
-        val base = pr.text("baseRefName").orEmpty()
-        if (pr.text("mergeable") == "CONFLICTING") return MergePlan.Refused("$url has conflicts with $base. Resolve them on its branch, push, and ask again.")
-        val head = pr.text("headRefOid")?.takeIf { it.isNotBlank() } ?: return MergePlan.Refused("gh did not say which commit $url is at.")
+            val state = pr.text("state")
+            if (state != "OPEN") return@coroutineScope MergePlan.Refused("$url is ${state?.lowercase() ?: "not open"}.")
+            if ((pr["isDraft"] as? JsonPrimitive)?.booleanOrNull == true) return@coroutineScope MergePlan.Refused("$url is a draft. The user marks it ready first.")
+            val base = pr.text("baseRefName").orEmpty()
+            if (pr.text("mergeable") == "CONFLICTING") return@coroutineScope MergePlan.Refused("$url has conflicts with $base. Resolve them on its branch, push, and ask again.")
+            val head = pr.text("headRefOid")?.takeIf { it.isNotBlank() } ?: return@coroutineScope MergePlan.Refused("gh did not say which commit $url is at.")
 
-        val chosen = method ?: defaultMethod(program, repo)
-        val checks = Checks.of(pr["statusCheckRollup"] as? JsonArray)
-        val author = (pr["author"] as? JsonObject)?.text("login").orEmpty()
-        val card =
-            cardOf(
-                phrase(CardKey.MERGE_INTO, verbatim(pr.text("title").orEmpty()), verbatim(base), verbatim("$repo #${match.groupValues[2]}")),
-                phrase(CardKey.MERGE_BY, verbatim(author), verbatim(head.take(SHORT_SHA))),
-                phrase(CardKey.MERGE_METHOD, verbatim(chosen)),
-                if (checks.total > 0) phrase(CardKey.MERGE_CHECKS, verbatim("${checks.passed}"), verbatim("${checks.failed}"), verbatim("${checks.running}")) else null,
-                if (pr.text("reviewDecision") == "CHANGES_REQUESTED") phrase(CardKey.MERGE_CHANGES_REQUESTED) else null,
-            )
-        return MergePlan.Ready(card) { merge(program, url, chosen, head) }
-    }
+            val chosen = method ?: usual?.await() ?: "merge"
+            val checks = Checks.of(pr["statusCheckRollup"] as? JsonArray)
+            val author = (pr["author"] as? JsonObject)?.text("login").orEmpty()
+            val card =
+                cardOf(
+                    phrase(CardKey.MERGE_INTO, verbatim(pr.text("title").orEmpty()), verbatim(base), verbatim("$repo #${match.groupValues[2]}")),
+                    phrase(CardKey.MERGE_BY, verbatim(author), verbatim(head.take(SHORT_SHA))),
+                    phrase(CardKey.MERGE_METHOD, verbatim(chosen)),
+                    if (checks.total > 0) phrase(CardKey.MERGE_CHECKS, verbatim("${checks.passed}"), verbatim("${checks.failed}"), verbatim("${checks.running}")) else null,
+                    if (pr.text("reviewDecision") == "CHANGES_REQUESTED") phrase(CardKey.MERGE_CHANGES_REQUESTED) else null,
+                )
+            MergePlan.Ready(card) { merge(program, url, chosen, head, base) }
+        }
 
     private suspend fun merge(
         program: File,
         url: String,
         method: String,
         head: String,
+        base: String,
     ): MergeOutcome {
+        // --match-head-commit pins the commit, not where it goes.
+        val into = Gh.objectIn(Gh.run(program, "pr", "view", url, "--json", "baseRefName"))?.text("baseRefName")
+        if (into != base) return MergeOutcome.Failed("$url ${if (into == null) "could not be read again" else "now merges into $into, not $base"}. Ask again.")
         val merged = Gh.run(program, "pr", "merge", url, "--$method", "--match-head-commit", head)
         // Asked again rather than read off gh's words: a repository with a merge queue only queues it.
         val now = Gh.objectIn(Gh.run(program, "pr", "view", url, "--json", "url,state,title,number,isDraft,mergeCommit"))

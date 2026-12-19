@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -206,8 +208,13 @@ class GitHubActions(
     ): RepositoryAction {
         val repo = repoOf(repository)
         val name = RepositoryToolServer.refName(tag)
-        tagCommit(repo, name)?.let { throw ActionRefused("the tag $name exists already, at ${short(it)}.") }
-        val commit = commitOf(repo, target)
+        val (existing, commit) =
+            coroutineScope {
+                val existing = async { tagCommit(repo, name) }
+                val commit = async { commitOf(repo, target) }
+                existing.await() to commit.await()
+            }
+        if (existing != null) throw ActionRefused("the tag $name exists already, at ${short(existing)}.")
         return RepositoryAction(cardOf(phrase(CardKey.REPOSITORY_TAG, verbatim(name), verbatim(repo), verbatim(short(commit))))) {
             act("api", "-X", "POST", "repos/$repo/git/refs", "-f", "ref=refs/tags/$name", "-f", "sha=$commit")
             "Created the tag $name of $repo at $commit."
@@ -220,11 +227,15 @@ class GitHubActions(
     ): RepositoryAction {
         val repo = repoOf(repository)
         val name = RepositoryToolServer.refName(branch)
-        val default = defaultBranch(repo)
+        val (default, tip, closed) =
+            coroutineScope {
+                val default = async { defaultBranch(repo) }
+                val tip = async { branchCommit(repo, name) }
+                val closed = async { closedWith(repo, name) }
+                Triple(default.await(), tip.await(), closed.await())
+            }
         if (name == default) throw ActionRefused("$name is the default branch of $repo.")
-        val tip = branchCommit(repo, name) ?: throw ActionRefused("$repo has no branch $name.")
-        // GitHub closes both with the branch; a fork's branch of the same name is another one.
-        val closed = openPulls(repo, "--head", name, "select(.isCrossRepository | not) | ") + openPulls(repo, "--base", name)
+        if (tip == null) throw ActionRefused("$repo has no branch $name.")
         if (closed.isNotEmpty()) throw ActionRefused("deleting $name would close ${closed.joinToString()}. Merge or close that first.")
         val ahead = (Gh.objectIn(Gh.run(program(), "api", "repos/$repo/compare/$default...$tip", "--jq", "{ahead_by}"))?.get("ahead_by") as? JsonPrimitive)?.intOrNull
         val card =
@@ -234,6 +245,7 @@ class GitHubActions(
             )
         return RepositoryAction(card) {
             if (branchCommit(repo, name) != tip) throw ActionRefused("$name moved while the user was deciding. Ask again.")
+            closedWith(repo, name).firstOrNull()?.let { throw ActionRefused("deleting $name would close $it, opened while the user was deciding.") }
             act("api", "-X", "DELETE", "repos/$repo/git/refs/heads/$name")
             "Deleted the branch $name of $repo. It was at $tip: a branch made there brings it back."
         }
@@ -287,6 +299,16 @@ class GitHubActions(
         if (repo == null || repo.substringAfter('/').all { it == '.' }) throw ActionRefused("$reference is not a GitHub repository: give owner/name.")
         return repo
     }
+
+    /** The open pull requests GitHub closes with [branch]: from it and into it, but not a fork's of the same name. */
+    private suspend fun closedWith(
+        repo: String,
+        branch: String,
+    ): List<String> =
+        coroutineScope {
+            val from = async { openPulls(repo, "--head", branch, "select(.isCrossRepository | not) | ") }
+            openPulls(repo, "--base", branch) + from.await()
+        }
 
     private suspend fun openPulls(
         repo: String,

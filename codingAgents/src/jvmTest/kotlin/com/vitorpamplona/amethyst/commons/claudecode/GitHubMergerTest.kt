@@ -20,10 +20,17 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
+import java.util.Collections
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -34,11 +41,13 @@ import kotlin.test.assertTrue
 /** An agent's merge of a GitHub pull request, with a stand-in for `gh`. */
 class GitHubMergerTest {
     private val realGh = GitHubPullRequests.runGh
-    private val calls = mutableListOf<List<String>>()
+    private val calls = Collections.synchronizedList(mutableListOf<List<String>>())
     private val cards = mutableListOf<ApprovalCard>()
     private val recorded = mutableListOf<PullRequestInfo>()
     private var answer = true
     private var merged = false
+    private var whileAsking: () -> Unit = {}
+    private var whileMerging: () -> Unit = {}
 
     private val head = "a".repeat(40)
     private var view = """{"state":"OPEN","isDraft":false,"title":"Fix it","baseRefName":"main","headRefOid":"$head","mergeable":"MERGEABLE","reviewDecision":"","author":{"login":"alice"},
@@ -50,6 +59,7 @@ class GitHubMergerTest {
             mergers = { listOf(GitHubMerger(gh = { File("gh") }, onMerged = { recorded.add(it) }), NostrMerger { null }) },
             confirm = { _, _, card ->
                 cards.add(card)
+                whileAsking()
                 answer
             },
         )
@@ -64,6 +74,7 @@ class GitHubMergerTest {
                 }
 
                 args[1] == "merge" -> {
+                    whileMerging()
                     if (mergeResult.code == 0) merged = true
                     mergeResult
                 }
@@ -111,6 +122,50 @@ class GitHubMergerTest {
         assertTrue(declined.isError)
         assertContains(declined.text, "did not approve")
         assertTrue(mergeCalls().isEmpty())
+    }
+
+    /** --match-head-commit doesn't cover it: the same commit, merged somewhere else. */
+    @Test
+    fun aBaseThatChangedWhileTheUserDecidedIsNotMergedInto() {
+        whileAsking = { view = view.replace("\"main\"", "\"production\"") }
+        val refused = merge("https://github.com/o/app/pull/7")
+        assertTrue(refused.isError, refused.text)
+        assertContains(refused.text, "production")
+        assertTrue(mergeCalls().isEmpty())
+    }
+
+    /** The agent's program can end at any moment: what was approved is still finished, and recorded. */
+    @Test
+    fun anApprovedMergeIsFinishedWhenTheCallIsCancelled() {
+        runBlocking {
+            lateinit var call: Job
+            whileMerging = { call.cancel() }
+            call = launch(start = CoroutineStart.LAZY) { tool.call(MergeToolServer.MERGE, JsonObject(mapOf("pull_request" to JsonPrimitive("https://github.com/o/app/pull/7")))) }
+            call.start()
+            call.join()
+        }
+        assertEquals("MERGED", recorded.single().state)
+    }
+
+    /** On Nostr both sign on top of the same state: the later one would undo the earlier. */
+    @Test
+    fun aMergeAndAnotherChangeNeverRunTogether() {
+        val merging = AtomicBoolean()
+        var together = false
+        whileMerging = {
+            merging.set(true)
+            Thread.sleep(300)
+            merging.set(false)
+        }
+        val repository = RepositoryToolServer(GitHubActions(gh = { File("gh") }, onClosed = { if (merging.get()) together = true }), NostrActions({ null })) { _, _, _ -> true }
+        val pull = JsonObject(mapOf("pull_request" to JsonPrimitive("https://github.com/o/app/pull/7")))
+        runBlocking(Dispatchers.Default) {
+            val merge = launch { tool.call(MergeToolServer.MERGE, pull) }
+            while (!merging.get() && merge.isActive) delay(5)
+            repository.call(RepositoryToolServer.CLOSE, pull)
+            merge.join()
+        }
+        assertFalse(together)
     }
 
     @Test

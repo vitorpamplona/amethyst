@@ -2564,7 +2564,7 @@ internal fun sentImagesToView(
     return viewable.filterNotNull().toImmutableList() to shown
 }
 
-/** How the agent names the assistant's account tools: `mcp__amethyst-account__…`. */
+/** How the agent names the app's own tools: `mcp__amethyst-account__…`. */
 private val MERGE_TOOLS_PREFIX = "mcp__${MergeToolServer.NAME}__"
 private val REPOSITORY_TOOLS_PREFIX = "mcp__${RepositoryToolServer.NAME}__"
 private val WORKSTREAM_TOOLS_PREFIX = "mcp__${WorkstreamToolServer.NAME}__"

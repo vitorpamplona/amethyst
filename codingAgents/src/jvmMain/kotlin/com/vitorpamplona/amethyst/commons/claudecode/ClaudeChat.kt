@@ -765,7 +765,7 @@ class ClaudeChat internal constructor(
                 agentId = null,
             )
         try {
-            publish { it.copy(pendingPermissions = it.pendingPermissions + request, status = ChatStatus.NEEDS_APPROVAL, permissionCards = it.permissionCards + (id to card)) }
+            publish { it.copy(pendingPermissions = it.pendingPermissions + request, status = ChatStatus.NEEDS_APPROVAL, permissionCards = it.permissionCards + (id to card.tidied())) }
             // Whatever ends the question takes it off the list: an answer, Stop, the turn's or the process's end.
             _state.first { state -> state.pendingPermissions.none { it.requestId == id } }
             return confirmed.remove(id)

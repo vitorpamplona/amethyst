@@ -341,7 +341,7 @@ object SessionCommandGuard : CommandGuard {
     }
 
     private fun amyRefusal(args: List<String>): String? {
-        val words = commandWords(args, setOf("--account", "--relay"))
+        val words = commandWords(args, setOf("--account", "--relay", "--secret-backend", "--passphrase-file"))
         if (words.getOrNull(0) != "git") return null
         return when (val sub = words.getOrNull(1)) {
             "merge" -> USE_MERGE_TOOL

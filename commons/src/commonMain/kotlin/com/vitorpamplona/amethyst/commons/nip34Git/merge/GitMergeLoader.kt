@@ -132,10 +132,11 @@ class GitMergeLoader(
                         ?.confirmedAnnouncements
                         .orEmpty()
                         .flatMap { it.relaysNorm() }
-            val all = wanted.flatMapTo(HashSet()) { address -> relays.map { address to it } }
-            if (asked.containsAll(all)) return
-            asked = asked + all
-            consume(relays, listOf(Filter(kinds = listOf(GitRepositoryEvent.KIND), authors = wanted.map { it.pubKeyHex }.distinct(), tags = mapOf("d" to listOf(repository.dTag)))))
+            val new = wanted.flatMapTo(HashSet()) { address -> relays.map { address to it } } - asked
+            if (new.isEmpty()) return
+            asked = asked + new
+            // Only those with something new to answer: a dead relay is waited for once, not every round.
+            consume(new.mapTo(HashSet()) { it.second }, listOf(Filter(kinds = listOf(GitRepositoryEvent.KIND), authors = wanted.map { it.pubKeyHex }.distinct(), tags = mapOf("d" to listOf(repository.dTag)))))
         }
     }
 
