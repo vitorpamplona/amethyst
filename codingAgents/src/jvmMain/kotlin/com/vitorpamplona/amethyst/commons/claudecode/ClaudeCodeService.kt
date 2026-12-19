@@ -68,6 +68,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
@@ -1399,9 +1400,13 @@ class ClaudeCodeService(
     ): ClaudeChat {
         // In a workstream, an agent that takes the app's tools can ask the user to publish its work.
         val publish = if (agent.capabilities.hostTools && agentWorkspaces.isInWorkstreams(cwd)) publishTool(key, cwd) else null
-        // ...and ask for another repository, which the user approves each time (never pre-approved).
+        // ...and ask for another repository, which the app asks the user about each time.
         val workstreamTools =
-            if (publish != null) WorkstreamToolServer(cwd, { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) }, ::addRepository) else null
+            if (publish != null) WorkstreamToolServer(cwd, { dir -> workspaceOf(dir.path) ?: agentWorkspaces.of(dir) }, confirmIn(key), ::addRepository) else null
+        // Merging is blocked in guarded sessions' own commands: the app does it, and asks the user itself.
+        val merge = if (kind == ChatKind.CODE && agent.capabilities.hostTools) mergeTool(key) else null
+        // So are closing, releasing, deleting a branch and the like: the same way, each with the user's yes.
+        val repository = if (merge != null) repositoryTool(key) else null
         // With an Android SDK or Xcode here, a coding agent can drive the device panel's emulator, phone or simulator.
         val device =
             if (kind == ChatKind.CODE && agent.capabilities.hostTools && deviceTools) {
@@ -1409,7 +1414,13 @@ class ClaudeCodeService(
             } else {
                 null
             }
-        val preApproved = listOfNotNull(publish?.qualifiedName(PublishToolServer.REQUEST), publish?.qualifiedName(PublishToolServer.OPEN)) + device?.let { DeviceToolServer.PRE_APPROVED.map(it::qualifiedName) }.orEmpty()
+        val preApproved =
+            listOfNotNull(
+                publish?.qualifiedName(PublishToolServer.REQUEST),
+                publish?.qualifiedName(PublishToolServer.OPEN),
+                workstreamTools?.qualifiedName(WorkstreamToolServer.ADD_REPOSITORY),
+                merge?.qualifiedName(MergeToolServer.MERGE),
+            ) + repository?.preApproved.orEmpty() + device?.let { DeviceToolServer.PRE_APPROVED.map(it::qualifiedName) }.orEmpty()
         val chat =
             ClaudeChat(
                 key,
@@ -1423,12 +1434,13 @@ class ClaudeCodeService(
                 onSessionChanged = { refreshInBackground() },
                 fork = fork,
                 heldElsewhere = ::isHeldElsewhere,
-                mcpServers = mcpServers + listOfNotNull(publish, workstreamTools, device),
+                mcpServers = mcpServers + listOfNotNull(publish, workstreamTools, merge, repository, device),
                 launchOptions =
                     if (preApproved.isEmpty()) {
                         launchOptions
                     } else {
                         // Publishing runs only when the user asked for it in the chat (the brief says so): asking again adds nothing.
+                        // Merging and the other repository actions ask in the app itself ([ClaudeChat.confirm]), whatever the mode: the agent's program need not.
                         // The device's looking and touching need no asking either: the user gave the chat that device.
                         { options -> launchOptions(options).let { it.copy(preApprovedTools = it.preApprovedTools + preApproved) } }
                     },
@@ -1452,7 +1464,7 @@ class ClaudeCodeService(
                                 workstreamTools?.let { WorkstreamToolServer.BRIEF },
                             ).joinToString("\n")
                         }
-                    listOfNotNull(workspace, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }
+                    listOfNotNull(workspace, merge?.let { MergeToolServer.BRIEF }, repository?.let { RepositoryToolServer.BRIEF }, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }
                 },
                 folderKnown = folderKnown,
             )
@@ -1532,6 +1544,39 @@ class ClaudeCodeService(
         open = { workspace, repo, request -> openPullRequest(workspace, repo, request) },
         update = { workspace, repo, url -> updatePullRequest(workspace, repo, url) },
     )
+
+    /** The Nostr account merges are signed with: the one on screen, bound by the desktop's shell. */
+    @Volatile
+    private var nostrSession: NostrMerger.Session? = null
+
+    /** Signs Nostr merges with [session]'s account from now on. */
+    fun bindNostr(session: NostrMerger.Session) {
+        nostrSession = session
+    }
+
+    /** [session]'s account left the screen; another one bound since stays. */
+    fun unbindNostr(session: NostrMerger.Session) {
+        if (nostrSession === session) nostrSession = null
+    }
+
+    /** The merge tool of the chat [key]: the user is asked there. */
+    private fun mergeTool(key: String) =
+        MergeToolServer(
+            mergers = { listOf(GitHubMerger(onMerged = ::recordState), NostrMerger { nostrSession }) },
+            confirm = confirmIn(key),
+        )
+
+    private fun repositoryTool(key: String) = RepositoryToolServer(GitHubActions(onClosed = ::recordState), NostrActions({ nostrSession }), confirmIn(key))
+
+    /** Asks the user in the chat [key]; no chat, no yes. */
+    private fun confirmIn(key: String): suspend (String, JsonObject, ApprovalCard) -> Boolean = { tool, arguments, card -> chats.value[key]?.confirm(tool, arguments, card) ?: false }
+
+    /** A pull request a workstream opened was merged or closed here: its row says so now, not at the next check. */
+    private fun recordState(pr: PullRequestInfo) {
+        workspacesState.value.forEach { workspace ->
+            workspace.pullRequests.forEach { (repo, saved) -> if (saved.url.equals(pr.url, ignoreCase = true)) recordPullRequest(workspace.id, repo, pr) }
+        }
+    }
 
     /** One publish at a time per clone, whoever starts it: the agent's tool or the Pull requests screen. */
     private val publishLocks = ConcurrentHashMap<String, Mutex>()

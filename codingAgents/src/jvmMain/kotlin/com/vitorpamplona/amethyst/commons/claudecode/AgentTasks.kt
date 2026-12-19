@@ -121,7 +121,8 @@ private val lenient = Json { ignoreUnknownKeys = true }
 
 internal fun parseToolInput(input: String): JsonObject? = runCatching { lenient.parseToJsonElement(input) as? JsonObject }.getOrNull()
 
-private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+/** The non-blank string under [key]. */
+internal fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
 
 private fun statusOf(value: String?): AgentTask.Status? =
     when (value) {

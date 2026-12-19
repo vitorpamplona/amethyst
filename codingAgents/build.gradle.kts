@@ -75,6 +75,8 @@ dependencies {
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp)
+    // A real GRASP server for the Nostr merge tests.
+    testImplementation(project(":geode"))
     // Tests that sign events with a real key.
     testImplementation(libs.secp256k1.kmp.jni.jvm)
 }

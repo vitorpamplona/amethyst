@@ -55,8 +55,8 @@ data class PullRequestInfo(
 /**
  * GitHub pull requests through the user's own `gh` (GitHub CLI), signed in as them: run on the
  * user's click, or for a workstream's agent the user asked to open one ([PublishToolServer.OPEN]).
- * An agent may push its branch and open a pull request itself, but never merge one
- * ([ClaudeChat.NO_MERGING]).
+ * An agent may push its branch and open a pull request itself, but not merge one
+ * ([ClaudeChat.NO_MERGING]): the app does, on the user's yes ([GitHubMerger]).
  */
 object GitHubPullRequests {
     /** How [open] says the fork it needed couldn't be made. */
