@@ -4489,4 +4489,10 @@
     <string name="assistant_card_repository_state">توقيع فروع مستودع Nostr %1$s</string>
     <string name="assistant_card_repository_details">التفاصيل: %1$s</string>
     <string name="assistant_card_repository_signed_as">يُوقَّع باسم %1$s</string>
+    <string name="delete_stranger_chats">حذف المحادثات من خارج شبكتك</string>
+    <string name="delete_stranger_chats_title">حذف هذه المحادثات؟</string>
+    <string name="delete_stranger_chats_text">يطلب من مرحّلات الرسائل الخاصة حذف الرسائل التي أرسلها إليك أشخاص من خارج شبكة الثقة الخاصة بك. تبقى رسائل NIP-04 القديمة والرسائل التي تعذّر فك تشفيرها.</string>
+    <string name="delete_conversation">حذف المحادثة</string>
+    <string name="delete_conversation_title">حذف هذه المحادثة؟</string>
+    <string name="delete_conversation_text">يطلب من مرحّلات الرسائل الخاصة حذف الرسائل التي تلقيتها في هذه المحادثة. لا يمكن التراجع عن ذلك.</string>
 </resources>

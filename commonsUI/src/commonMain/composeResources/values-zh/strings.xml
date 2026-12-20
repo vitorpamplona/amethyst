@@ -10850,4 +10850,10 @@
     <string name="assistant_card_repository_state">签名 Nostr 仓库 %1$s 的分支</string>
     <string name="assistant_card_repository_details">详情：%1$s</string>
     <string name="assistant_card_repository_signed_as">以 %1$s 的身份签名</string>
+    <string name="delete_stranger_chats">删除来自你的网络之外的聊天</string>
+    <string name="delete_stranger_chats_title">删除这些聊天？</string>
+    <string name="delete_stranger_chats_text">请求你的私信中继删除信任网络之外的人发给你的消息。旧的 NIP-04 消息和无法解密的消息会保留。</string>
+    <string name="delete_conversation">删除对话</string>
+    <string name="delete_conversation_title">删除此对话？</string>
+    <string name="delete_conversation_text">请求你的私信中继删除你在此对话中收到的消息。此操作无法撤销。</string>
 </resources>

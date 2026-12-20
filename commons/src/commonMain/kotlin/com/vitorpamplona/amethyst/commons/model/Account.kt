@@ -2448,6 +2448,71 @@ class Account(
         return true
     }
 
+    /**
+     * Deletes received private messages from the relays that hold them, with a kind 5 of the gift
+     * wraps that delivered [notes]: a wrap belongs to its recipient (NIP-59), so this account may
+     * delete the ones addressed to it, whoever sent them. The kind 5 names only the wrap ids, never
+     * the messages inside, and goes to the DM inbox relays and those the wraps were seen on. NIP-04
+     * messages and wraps that never decrypted have no wrap here to name, and stay.
+     *
+     * Returns how many wraps it asked to delete.
+     */
+    suspend fun deleteReceivedPrivateMessages(notes: Collection<Note>): Int {
+        if (!isWriteable()) return 0
+        val wraps =
+            notes
+                .mapNotNull { note -> note.rumorHost?.takeIf { it.kind == GiftWrapEvent.KIND && it.owner == signer.pubKey } }
+                .distinctBy { it.id }
+        if (wraps.isEmpty()) return 0
+
+        // Before the consume, which removes the wrap notes and the relays they were seen on.
+        val relays = dmRelays.flow.value + wraps.flatMap { cache.getNoteIfExists(it.id)?.relays.orEmpty() }
+        wraps.chunked(DeletionActions.MAX_TARGETS_PER_EVENT).forEach { chunk ->
+            val deletion = signer.sign(DeletionRequestEvent.buildForReceivedGiftWraps(chunk.map { it.id }))
+            cache.justConsumeMyOwnEvent(deletion)
+            client.publish(deletion, relays)
+        }
+        return wraps.size
+    }
+
+    /**
+     * The private rooms this account may delete wholesale: in New Requests ([isKnownChatroom] is
+     * false) while a complete trust network decides who is outside it. Empty with no network, so a
+     * missing or half-loaded network never sweeps a friend's messages away.
+     */
+    fun deletableStrangerChatrooms(): List<ChatroomKey> {
+        if (!currentTrustVerdicts().isActive) return emptyList()
+        val follows = followingKeySet()
+        val keys = ArrayList<ChatroomKey>()
+        chatroomList.rooms.forEach { key, room ->
+            if (room.messages.isNotEmpty() && !isKnownChatroom(key, room, follows)) keys.add(key)
+        }
+        return keys
+    }
+
+    /** Deletes the received messages of [key], when it is one of [deletableStrangerChatrooms]. */
+    suspend fun deleteStrangerChatroom(key: ChatroomKey): Int {
+        if (key !in deletableStrangerChatrooms()) return 0
+        return deleteReceivedPrivateMessages(
+            chatroomList.rooms
+                .get(key)
+                ?.messages
+                .orEmpty(),
+        )
+    }
+
+    /** Deletes the received messages of every room in [deletableStrangerChatrooms]. */
+    suspend fun deleteAllStrangerChatrooms(): Int {
+        val notes =
+            deletableStrangerChatrooms().flatMap {
+                chatroomList.rooms
+                    .get(it)
+                    ?.messages
+                    .orEmpty()
+            }
+        return deleteReceivedPrivateMessages(notes)
+    }
+
     suspend fun delete(
         event: Event,
         additionalRelays: Set<NormalizedRelayUrl>,

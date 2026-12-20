@@ -2491,6 +2491,18 @@ open class BaseAccountViewModel(
             account.toggleChatroomPin(room)
         }
 
+    /** Whether [room] may be deleted from the relays: see [Account.deletableStrangerChatrooms]. */
+    fun canDeleteStrangerChatroom(room: ChatroomKey): Boolean = room in account.deletableStrangerChatrooms()
+
+    /** How many rooms "Delete all from outside my network" would delete. */
+    fun deletableStrangerChatroomCount(): Int = account.deletableStrangerChatrooms().size
+
+    /** Deletes [room]'s received messages from the relays ([Account.deleteStrangerChatroom]). */
+    fun deleteStrangerChatroom(room: ChatroomKey) = launchSigner { account.deleteStrangerChatroom(room) }
+
+    /** Deletes every room in [Account.deletableStrangerChatrooms] from the relays. */
+    fun deleteAllStrangerChatrooms() = launchSigner { account.deleteAllStrangerChatrooms() }
+
     fun mutedPublicChatsFlow(): StateFlow<Set<String>> = account.settings.mutedPublicChats
 
     /** Pin, mute and archive of this account's Marmot chats. */

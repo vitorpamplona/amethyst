@@ -3906,4 +3906,10 @@
     <string name="assistant_card_repository_state">ลงนามแบรนช์ของรีโพซิทอรี Nostr %1$s</string>
     <string name="assistant_card_repository_details">รายละเอียด: %1$s</string>
     <string name="assistant_card_repository_signed_as">ลงนามในชื่อ %1$s</string>
+    <string name="delete_stranger_chats">ลบแชทจากนอกเครือข่ายของคุณ</string>
+    <string name="delete_stranger_chats_title">ลบแชทเหล่านี้?</string>
+    <string name="delete_stranger_chats_text">ขอให้รีเลย์ DM ของคุณลบข้อความที่คนนอกเครือข่ายความไว้วางใจของคุณส่งมา ข้อความ NIP-04 เก่าและข้อความที่ถอดรหัสไม่ได้จะยังอยู่</string>
+    <string name="delete_conversation">ลบการสนทนา</string>
+    <string name="delete_conversation_title">ลบการสนทนานี้?</string>
+    <string name="delete_conversation_text">ขอให้รีเลย์ DM ของคุณลบข้อความที่คุณได้รับในการสนทนานี้ ย้อนกลับไม่ได้</string>
 </resources>

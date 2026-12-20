@@ -10813,4 +10813,10 @@
     <string name="assistant_card_repository_state">Nostr リポジトリ %1$s のブランチに署名</string>
     <string name="assistant_card_repository_details">詳細: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s として署名</string>
+    <string name="delete_stranger_chats">ネットワーク外からのチャットを削除</string>
+    <string name="delete_stranger_chats_title">これらのチャットを削除しますか？</string>
+    <string name="delete_stranger_chats_text">信頼のネットワーク外の人から届いたメッセージを削除するよう DM relay に依頼します。古い NIP-04 メッセージと復号できなかったメッセージは残ります。</string>
+    <string name="delete_conversation">会話を削除</string>
+    <string name="delete_conversation_title">この会話を削除しますか？</string>
+    <string name="delete_conversation_text">この会話で受け取ったメッセージを削除するよう DM relay に依頼します。元に戻せません。</string>
 </resources>

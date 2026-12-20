@@ -12437,4 +12437,10 @@
     <string name="assistant_card_repository_state">Branches des Nostr-Repositorys %1$s signieren</string>
     <string name="assistant_card_repository_details">Details: %1$s</string>
     <string name="assistant_card_repository_signed_as">Signiert als %1$s</string>
+    <string name="delete_stranger_chats">Chats von außerhalb deines Netzwerks löschen</string>
+    <string name="delete_stranger_chats_title">Diese Chats löschen?</string>
+    <string name="delete_stranger_chats_text">Bittet deine DM-Relays, die Nachrichten zu löschen, die dir Personen außerhalb deines Web of Trust geschickt haben. Ältere NIP-04-Nachrichten und Nachrichten, die sich nicht entschlüsseln ließen, bleiben.</string>
+    <string name="delete_conversation">Unterhaltung löschen</string>
+    <string name="delete_conversation_title">Diese Unterhaltung löschen?</string>
+    <string name="delete_conversation_text">Bittet deine DM-Relays, die Nachrichten zu löschen, die du in dieser Unterhaltung erhalten hast. Das lässt sich nicht rückgängig machen.</string>
 </resources>

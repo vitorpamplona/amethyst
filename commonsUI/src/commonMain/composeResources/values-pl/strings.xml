@@ -12198,4 +12198,10 @@
     <string name="assistant_card_repository_state">Podpisz gałęzie repozytorium Nostr %1$s</string>
     <string name="assistant_card_repository_details">Szczegóły: %1$s</string>
     <string name="assistant_card_repository_signed_as">Podpis jako %1$s</string>
+    <string name="delete_stranger_chats">Usuń czaty spoza twojej sieci</string>
+    <string name="delete_stranger_chats_title">Usunąć te czaty?</string>
+    <string name="delete_stranger_chats_text">Prosi twoje transmitery DM o usunięcie wiadomości, które wysłały ci osoby spoza twojej sieci zaufania. Starsze wiadomości NIP-04 i te, których nie udało się odszyfrować, zostają.</string>
+    <string name="delete_conversation">Usuń rozmowę</string>
+    <string name="delete_conversation_title">Usunąć tę rozmowę?</string>
+    <string name="delete_conversation_text">Prosi twoje transmitery DM o usunięcie wiadomości otrzymanych w tej rozmowie. Tego nie można cofnąć.</string>
 </resources>

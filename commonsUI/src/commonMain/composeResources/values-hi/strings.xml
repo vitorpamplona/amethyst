@@ -11274,4 +11274,10 @@
     <string name="assistant_card_repository_state">Nostr रिपॉज़िटरी %1$s की ब्रांच पर हस्ताक्षर करें</string>
     <string name="assistant_card_repository_details">विवरण: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s के रूप में हस्ताक्षरित</string>
+    <string name="delete_stranger_chats">अपने नेटवर्क के बाहर की चैट मिटाएँ</string>
+    <string name="delete_stranger_chats_title">ये चैट मिटाएँ?</string>
+    <string name="delete_stranger_chats_text">आपके सीधासन्देश पुनःप्रसारकों से उन सन्देशों को मिटाने को कहता है जो आपके भरोसे के नेटवर्क के बाहर के लोगों ने भेजे। पुराने NIP-04 सन्देश और जो सन्देश डिक्रिप्ट नहीं हुए, वे बने रहते हैं।</string>
+    <string name="delete_conversation">बातचीत मिटाएँ</string>
+    <string name="delete_conversation_title">यह बातचीत मिटाएँ?</string>
+    <string name="delete_conversation_text">आपके सीधासन्देश पुनःप्रसारकों से इस बातचीत में मिले सन्देश मिटाने को कहता है। इसे पलटा नहीं जा सकता।</string>
 </resources>

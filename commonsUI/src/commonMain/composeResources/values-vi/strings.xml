@@ -3861,4 +3861,10 @@
     <string name="assistant_card_repository_state">Ký các nhánh của kho Nostr %1$s</string>
     <string name="assistant_card_repository_details">Chi tiết: %1$s</string>
     <string name="assistant_card_repository_signed_as">Ký bằng tên %1$s</string>
+    <string name="delete_stranger_chats">Xóa các cuộc trò chuyện từ ngoài mạng lưới của bạn</string>
+    <string name="delete_stranger_chats_title">Xóa các cuộc trò chuyện này?</string>
+    <string name="delete_stranger_chats_text">Yêu cầu các relay DM của bạn xóa tin nhắn mà những người ngoài mạng lưới tin cậy của bạn đã gửi. Tin nhắn NIP-04 cũ và tin nhắn không giải mã được vẫn giữ lại.</string>
+    <string name="delete_conversation">Xóa cuộc trò chuyện</string>
+    <string name="delete_conversation_title">Xóa cuộc trò chuyện này?</string>
+    <string name="delete_conversation_text">Yêu cầu các relay DM của bạn xóa tin nhắn bạn đã nhận trong cuộc trò chuyện này. Không thể hoàn tác.</string>
 </resources>

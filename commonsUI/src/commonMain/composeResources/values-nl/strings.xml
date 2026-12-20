@@ -11274,4 +11274,10 @@
     <string name="assistant_card_repository_state">Branches van de Nostr-repository %1$s ondertekenen</string>
     <string name="assistant_card_repository_details">Details: %1$s</string>
     <string name="assistant_card_repository_signed_as">Ondertekend als %1$s</string>
+    <string name="delete_stranger_chats">Chats van buiten je netwerk verwijderen</string>
+    <string name="delete_stranger_chats_title">Deze chats verwijderen?</string>
+    <string name="delete_stranger_chats_text">Vraagt je DM-relays de berichten te verwijderen die mensen buiten je vertrouwensnetwerk je stuurden. Oudere NIP-04-berichten en berichten die niet ontsleuteld konden worden blijven.</string>
+    <string name="delete_conversation">Gesprek verwijderen</string>
+    <string name="delete_conversation_title">Dit gesprek verwijderen?</string>
+    <string name="delete_conversation_text">Vraagt je DM-relays de berichten te verwijderen die je in dit gesprek ontving. Dit kan niet ongedaan worden gemaakt.</string>
 </resources>

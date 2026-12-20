@@ -83,6 +83,7 @@ fun MessagesSinglePane(
                     tabs,
                     { accountViewModel.markAllChatNotesAsRead(knownFeedContentState.visibleNotes()) },
                     { accountViewModel.markAllChatNotesAsRead(newFeedContentState.visibleNotes()) },
+                    accountViewModel,
                 )
             }
         },

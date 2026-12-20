@@ -3915,4 +3915,10 @@
     <string name="assistant_card_repository_state">Firma i rami del repository Nostr %1$s</string>
     <string name="assistant_card_repository_details">Dettagli: %1$s</string>
     <string name="assistant_card_repository_signed_as">Firmato come %1$s</string>
+    <string name="delete_stranger_chats">Elimina le chat da fuori la tua rete</string>
+    <string name="delete_stranger_chats_title">Eliminare queste chat?</string>
+    <string name="delete_stranger_chats_text">Chiede ai tuoi relay DM di eliminare i messaggi che ti hanno inviato persone fuori dalla tua rete di fiducia. I vecchi messaggi NIP-04 e quelli che non è stato possibile decifrare restano.</string>
+    <string name="delete_conversation">Elimina conversazione</string>
+    <string name="delete_conversation_title">Eliminare questa conversazione?</string>
+    <string name="delete_conversation_text">Chiede ai tuoi relay DM di eliminare i messaggi ricevuti in questa conversazione. Non si può annullare.</string>
 </resources>

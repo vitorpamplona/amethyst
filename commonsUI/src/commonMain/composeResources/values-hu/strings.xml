@@ -11274,4 +11274,10 @@
     <string name="assistant_card_repository_state">A(z) %1$s Nostr-tároló ágainak aláírása</string>
     <string name="assistant_card_repository_details">Részletek: %1$s</string>
     <string name="assistant_card_repository_signed_as">Aláírás mint %1$s</string>
+    <string name="delete_stranger_chats">Hálózatodon kívüli csevegések törlése</string>
+    <string name="delete_stranger_chats_title">Törlöd ezeket a csevegéseket?</string>
+    <string name="delete_stranger_chats_text">Megkéri a közvetlenüzenet-átjátszóidat, hogy töröljék a bizalmi hálózatodon kívüli emberektől kapott üzeneteket. A régebbi NIP-04 üzenetek és a vissza nem fejthető üzenetek megmaradnak.</string>
+    <string name="delete_conversation">Beszélgetés törlése</string>
+    <string name="delete_conversation_title">Törlöd ezt a beszélgetést?</string>
+    <string name="delete_conversation_text">Megkéri a közvetlenüzenet-átjátszóidat, hogy töröljék az ebben a beszélgetésben kapott üzeneteket. Nem vonható vissza.</string>
 </resources>

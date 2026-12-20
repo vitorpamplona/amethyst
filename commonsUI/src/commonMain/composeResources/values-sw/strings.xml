@@ -3945,4 +3945,10 @@
     <string name="assistant_card_repository_state">Tia sahihi matawi ya hazina ya Nostr %1$s</string>
     <string name="assistant_card_repository_details">Maelezo: %1$s</string>
     <string name="assistant_card_repository_signed_as">Imetiwa sahihi kama %1$s</string>
+    <string name="delete_stranger_chats">Futa gumzo kutoka nje ya mtandao wako</string>
+    <string name="delete_stranger_chats_title">Futa gumzo hizi?</string>
+    <string name="delete_stranger_chats_text">Inaomba relay zako za DM zifute ujumbe uliotumwa na watu walio nje ya mtandao wako wa kuaminiana. Ujumbe wa zamani wa NIP-04 na ule ambao haukuweza kufumbuliwa unabaki.</string>
+    <string name="delete_conversation">Futa mazungumzo</string>
+    <string name="delete_conversation_title">Futa mazungumzo haya?</string>
+    <string name="delete_conversation_text">Inaomba relay zako za DM zifute ujumbe uliopokea katika mazungumzo haya. Haiwezi kutenduliwa.</string>
 </resources>

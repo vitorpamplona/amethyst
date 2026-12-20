@@ -4040,4 +4040,10 @@
     <string name="assistant_card_repository_state">امضای شاخه‌های مخزن Nostr به نام %1$s</string>
     <string name="assistant_card_repository_details">جزئیات: %1$s</string>
     <string name="assistant_card_repository_signed_as">با امضای %1$s</string>
+    <string name="delete_stranger_chats">حذف گفتگوهای خارج از شبکهٔ شما</string>
+    <string name="delete_stranger_chats_title">این گفتگوها حذف شوند؟</string>
+    <string name="delete_stranger_chats_text">از رله\u200Cهای پیام خصوصی شما می\u200Cخواهد پیام\u200Cهایی را که افراد خارج از شبکهٔ اعتماد شما فرستاده\u200Cاند حذف کنند. پیام\u200Cهای قدیمی NIP-04 و پیام\u200Cهایی که رمزگشایی نشدند می\u200Cمانند.</string>
+    <string name="delete_conversation">حذف گفتگو</string>
+    <string name="delete_conversation_title">این گفتگو حذف شود؟</string>
+    <string name="delete_conversation_text">از رله\u200Cهای پیام خصوصی شما می\u200Cخواهد پیام\u200Cهایی را که در این گفتگو دریافت کرده\u200Cاید حذف کنند. این کار برگشت\u200Cپذیر نیست.</string>
 </resources>

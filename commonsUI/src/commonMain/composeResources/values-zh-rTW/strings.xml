@@ -3834,4 +3834,10 @@
     <string name="assistant_card_repository_state">簽署 Nostr 儲存庫 %1$s 的分支</string>
     <string name="assistant_card_repository_details">詳細資料：%1$s</string>
     <string name="assistant_card_repository_signed_as">以 %1$s 的身分簽名</string>
+    <string name="delete_stranger_chats">刪除來自你的網路以外的聊天</string>
+    <string name="delete_stranger_chats_title">刪除這些聊天？</string>
+    <string name="delete_stranger_chats_text">要求你的私信中繼刪除信任網路以外的人傳給你的訊息。舊的 NIP-04 訊息和無法解密的訊息會保留。</string>
+    <string name="delete_conversation">刪除對話</string>
+    <string name="delete_conversation_title">刪除此對話？</string>
+    <string name="delete_conversation_text">要求你的私信中繼刪除你在此對話中收到的訊息。此操作無法復原。</string>
 </resources>

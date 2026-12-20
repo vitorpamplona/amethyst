@@ -3906,4 +3906,10 @@
     <string name="assistant_card_repository_state">Υπογραφή των κλάδων του αποθετηρίου Nostr %1$s</string>
     <string name="assistant_card_repository_details">Λεπτομέρειες: %1$s</string>
     <string name="assistant_card_repository_signed_as">Υπογραφή ως %1$s</string>
+    <string name="delete_stranger_chats">Διαγραφή συνομιλιών εκτός του δικτύου σας</string>
+    <string name="delete_stranger_chats_title">Διαγραφή αυτών των συνομιλιών;</string>
+    <string name="delete_stranger_chats_text">Ζητά από τα relay για DM να διαγράψουν τα μηνύματα που σας έστειλαν άτομα εκτός του δικτύου εμπιστοσύνης σας. Τα παλαιότερα μηνύματα NIP-04 και όσα δεν αποκρυπτογραφήθηκαν παραμένουν.</string>
+    <string name="delete_conversation">Διαγραφή συνομιλίας</string>
+    <string name="delete_conversation_title">Διαγραφή αυτής της συνομιλίας;</string>
+    <string name="delete_conversation_text">Ζητά από τα relay για DM να διαγράψουν τα μηνύματα που λάβατε σε αυτή τη συνομιλία. Δεν μπορεί να αναιρεθεί.</string>
 </resources>

@@ -290,6 +290,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.FilterIndex
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
+import com.vitorpamplona.quartz.nip01Core.store.owner
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.taggedAddresses
 import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
@@ -2112,6 +2113,7 @@ open class EventCache :
                     }
 
                 deleteCurrentVersionsWhoseNoteWasCollected(event, event.deleteEventIds())
+                deleteReceivedGiftWraps(event)
 
                 val addressList = event.deleteAddressIds()
                 val addressSet = addressList.toSet()
@@ -2152,6 +2154,30 @@ open class EventCache :
         } else {
             false
         }
+    }
+
+    /**
+     * A recipient's kind 5 of gift wraps addressed to them (`Event.owner()`): removes the messages
+     * those wraps delivered, and the wraps still cached. The wrap note is usually collected long
+     * before, so the messages are found by their [Note.rumorHost], whose owner must be the deletion's
+     * signer: a wrap's id is public, so anyone can name it. A full pass over the cache, so only for
+     * deletions that say they name wraps (a `k` 1059 tag) or name one still cached.
+     */
+    private fun deleteReceivedGiftWraps(deletion: DeletionRequestEvent) {
+        val ids = deletion.deleteEventIds()
+        if (ids.isEmpty()) return
+        val cachedWraps = ids.mapNotNull { id -> getNoteIfExists(id)?.takeIf { (it.event as? GiftWrapEvent)?.owner() == deletion.pubKey } }
+        if (cachedWraps.isEmpty() && GiftWrapEvent.KIND !in deletion.kinds()) return
+
+        val idSet = ids.toHashSet()
+        val messages = ArrayList<Note>()
+        notes.forEach { _, note ->
+            val host = note.rumorHost
+            if (host != null && host.id in idSet && host.owner == deletion.pubKey) messages.add(note)
+        }
+        // The messages first: removing one removes its envelopes, which it finds through its host.
+        messages.forEach { deleteNote(it) }
+        cachedWraps.forEach { if (getNoteIfExists(it.idHex) != null) deleteNote(it) }
     }
 
     /**

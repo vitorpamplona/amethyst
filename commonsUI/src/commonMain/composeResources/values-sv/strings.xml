@@ -12398,4 +12398,10 @@
     <string name="assistant_card_repository_state">Signera grenarna i Nostr-repositoryt %1$s</string>
     <string name="assistant_card_repository_details">Detaljer: %1$s</string>
     <string name="assistant_card_repository_signed_as">Signeras som %1$s</string>
+    <string name="delete_stranger_chats">Radera chattar utanför ditt nätverk</string>
+    <string name="delete_stranger_chats_title">Radera de här chattarna?</string>
+    <string name="delete_stranger_chats_text">Ber dina DM-reläer att radera meddelanden som personer utanför ditt förtroendenät har skickat dig. Äldre NIP-04-meddelanden och meddelanden som inte gick att dekryptera blir kvar.</string>
+    <string name="delete_conversation">Radera konversation</string>
+    <string name="delete_conversation_title">Radera den här konversationen?</string>
+    <string name="delete_conversation_text">Ber dina DM-reläer att radera meddelanden du har fått i den här konversationen. Det går inte att ångra.</string>
 </resources>

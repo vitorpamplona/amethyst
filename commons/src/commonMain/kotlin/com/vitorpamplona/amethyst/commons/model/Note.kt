@@ -148,7 +148,7 @@ open class Note(
 
     /** Records the envelope that delivered this rumor. */
     fun recordRumorHost(envelope: Event) {
-        rumorHost = HostStub(envelope.id, envelope.pubKey, envelope.kind, envelope.createdAt)
+        rumorHost = HostStub.of(envelope)
     }
 
     var inGatherers: List<NotesGatherer>? = null

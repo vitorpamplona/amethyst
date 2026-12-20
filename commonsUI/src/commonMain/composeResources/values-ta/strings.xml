@@ -4040,4 +4040,10 @@
     <string name="assistant_card_repository_state">Nostr களஞ்சியம் %1$s-இன் கிளைகளில் கையொப்பமிடு</string>
     <string name="assistant_card_repository_details">விவரங்கள்: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s எனக் கையொப்பமிடப்படும்</string>
+    <string name="delete_stranger_chats">உங்கள் வலையமைப்புக்கு வெளியே உள்ள அரட்டைகளை அழி</string>
+    <string name="delete_stranger_chats_title">இந்த அரட்டைகளை அழிக்கவா?</string>
+    <string name="delete_stranger_chats_text">உங்கள் நம்பிக்கை வலையமைப்புக்கு வெளியே உள்ளவர்கள் அனுப்பிய செய்திகளை அழிக்குமாறு உங்கள் DM ரிலேக்களைக் கேட்கிறது. பழைய NIP-04 செய்திகளும் மறைவிலக்க முடியாத செய்திகளும் இருக்கும்.</string>
+    <string name="delete_conversation">உரையாடலை அழி</string>
+    <string name="delete_conversation_title">இந்த உரையாடலை அழிக்கவா?</string>
+    <string name="delete_conversation_text">இந்த உரையாடலில் நீங்கள் பெற்ற செய்திகளை அழிக்குமாறு உங்கள் DM ரிலேக்களைக் கேட்கிறது. இதைத் திரும்பப் பெற முடியாது.</string>
 </resources>

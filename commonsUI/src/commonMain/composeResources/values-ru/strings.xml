@@ -12198,4 +12198,10 @@
     <string name="assistant_card_repository_state">Подписать ветки Nostr-репозитория %1$s</string>
     <string name="assistant_card_repository_details">Подробности: %1$s</string>
     <string name="assistant_card_repository_signed_as">Подпись от имени %1$s</string>
+    <string name="delete_stranger_chats">Удалить чаты вне вашей сети</string>
+    <string name="delete_stranger_chats_title">Удалить эти чаты?</string>
+    <string name="delete_stranger_chats_text">Просит ваши relay для ЛС удалить сообщения, которые прислали люди вне вашей сети доверия. Старые сообщения NIP-04 и сообщения, которые не удалось расшифровать, останутся.</string>
+    <string name="delete_conversation">Удалить беседу</string>
+    <string name="delete_conversation_title">Удалить эту беседу?</string>
+    <string name="delete_conversation_text">Просит ваши relay для ЛС удалить сообщения, полученные в этой беседе. Это нельзя отменить.</string>
 </resources>

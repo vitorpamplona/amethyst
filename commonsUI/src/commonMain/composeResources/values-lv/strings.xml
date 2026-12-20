@@ -4090,4 +4090,10 @@
     <string name="assistant_card_repository_state">Parakstīt Nostr repozitorija %1$s zarus</string>
     <string name="assistant_card_repository_details">Informācija: %1$s</string>
     <string name="assistant_card_repository_signed_as">Parakstīts kā %1$s</string>
+    <string name="delete_stranger_chats">Dzēst tērzēšanas no ārpus jūsu tīkla</string>
+    <string name="delete_stranger_chats_title">Dzēst šīs tērzēšanas?</string>
+    <string name="delete_stranger_chats_text">Lūdz jūsu DM relay dzēst ziņas, ko jums sūtīja cilvēki ārpus jūsu uzticības tīkla. Vecākās NIP-04 ziņas un ziņas, kuras neizdevās atšifrēt, paliek.</string>
+    <string name="delete_conversation">Dzēst sarunu</string>
+    <string name="delete_conversation_title">Dzēst šo sarunu?</string>
+    <string name="delete_conversation_text">Lūdz jūsu DM relay dzēst ziņas, ko saņēmāt šajā sarunā. To nevar atsaukt.</string>
 </resources>

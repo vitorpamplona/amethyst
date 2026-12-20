@@ -11492,4 +11492,10 @@
     <string name="assistant_card_repository_state">Firmar las ramas del repositorio de Nostr %1$s</string>
     <string name="assistant_card_repository_details">Detalles: %1$s</string>
     <string name="assistant_card_repository_signed_as">Firmado como %1$s</string>
+    <string name="delete_stranger_chats">Eliminar chats de fuera de tu red</string>
+    <string name="delete_stranger_chats_title">¿Eliminar estos chats?</string>
+    <string name="delete_stranger_chats_text">Pide a tus relés de DM que eliminen los mensajes que te enviaron personas fuera de tu red de confianza. Los mensajes NIP-04 antiguos y los que no se pudieron descifrar se quedan.</string>
+    <string name="delete_conversation">Eliminar conversación</string>
+    <string name="delete_conversation_title">¿Eliminar esta conversación?</string>
+    <string name="delete_conversation_text">Pide a tus relés de DM que eliminen los mensajes que recibiste en esta conversación. No se puede deshacer.</string>
 </resources>

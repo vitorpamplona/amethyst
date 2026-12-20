@@ -3952,4 +3952,10 @@
     <string name="assistant_card_repository_state">Nostr repozitoriysi %1$s tarmoqlarini imzolash</string>
     <string name="assistant_card_repository_details">Tafsilotlar: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s nomidan imzolanadi</string>
+    <string name="delete_stranger_chats">Tarmog'ingizdan tashqaridagi suhbatlarni o'chirish</string>
+    <string name="delete_stranger_chats_title">Bu suhbatlar o'chirilsinmi?</string>
+    <string name="delete_stranger_chats_text">DM relaylaringizdan ishonch tarmog'ingizdan tashqaridagi odamlar yuborgan xabarlarni o'chirishni so'raydi. Eski NIP-04 xabarlari va shifri ochilmagan xabarlar qoladi.</string>
+    <string name="delete_conversation">Suhbatni o'chirish</string>
+    <string name="delete_conversation_title">Bu suhbat o'chirilsinmi?</string>
+    <string name="delete_conversation_text">DM relaylaringizdan bu suhbatda olgan xabarlaringizni o'chirishni so'raydi. Buni qaytarib bo'lmaydi.</string>
 </resources>

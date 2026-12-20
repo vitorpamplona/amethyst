@@ -11274,4 +11274,10 @@
     <string name="assistant_card_repository_state">Signer les branches du dépôt Nostr %1$s</string>
     <string name="assistant_card_repository_details">Détails : %1$s</string>
     <string name="assistant_card_repository_signed_as">Signé en tant que %1$s</string>
+    <string name="delete_stranger_chats">Supprimer les discussions hors de votre réseau</string>
+    <string name="delete_stranger_chats_title">Supprimer ces discussions ?</string>
+    <string name="delete_stranger_chats_text">Demande à vos relais MP de supprimer les messages que des personnes hors de votre réseau de confiance vous ont envoyés. Les anciens messages NIP-04 et ceux qui n'ont pas pu être déchiffrés restent.</string>
+    <string name="delete_conversation">Supprimer la conversation</string>
+    <string name="delete_conversation_title">Supprimer cette conversation ?</string>
+    <string name="delete_conversation_text">Demande à vos relais MP de supprimer les messages reçus dans cette conversation. C'est irréversible.</string>
 </resources>

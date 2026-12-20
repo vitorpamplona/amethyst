@@ -12531,4 +12531,10 @@
     <string name="assistant_card_repository_state">Sign the branches of the Nostr repository %1$s</string>
     <string name="assistant_card_repository_details">Details: %1$s</string>
     <string name="assistant_card_repository_signed_as">Signed as %1$s</string>
+    <string name="delete_stranger_chats">Delete chats from outside your network</string>
+    <string name="delete_stranger_chats_title">Delete these chats?</string>
+    <string name="delete_stranger_chats_text">Asks your DM relays to delete the messages that people outside your web of trust sent you. Older NIP-04 messages and messages that never decrypted stay.</string>
+    <string name="delete_conversation">Delete conversation</string>
+    <string name="delete_conversation_title">Delete this conversation?</string>
+    <string name="delete_conversation_text">Asks your DM relays to delete the messages you received in this conversation. It can't be undone.</string>
 </resources>

@@ -3963,4 +3963,10 @@
     <string name="assistant_card_repository_state">Nostr রিপোজিটরি %1$s-এর ব্রাঞ্চগুলো স্বাক্ষর করুন</string>
     <string name="assistant_card_repository_details">বিস্তারিত: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s হিসেবে স্বাক্ষরিত</string>
+    <string name="delete_stranger_chats">আপনার নেটওয়ার্কের বাইরের চ্যাট মুছুন</string>
+    <string name="delete_stranger_chats_title">এই চ্যাটগুলো মুছবেন?</string>
+    <string name="delete_stranger_chats_text">আপনার বিশ্বাসের নেটওয়ার্কের বাইরের লোকেরা যে বার্তা পাঠিয়েছে, সেগুলো মুছতে আপনার DM relay-কে অনুরোধ করে। পুরোনো NIP-04 বার্তা এবং যে বার্তা ডিক্রিপ্ট হয়নি সেগুলো থেকে যায়।</string>
+    <string name="delete_conversation">কথোপকথন মুছুন</string>
+    <string name="delete_conversation_title">এই কথোপকথন মুছবেন?</string>
+    <string name="delete_conversation_text">এই কথোপকথনে আপনি যে বার্তা পেয়েছেন, সেগুলো মুছতে আপনার DM relay-কে অনুরোধ করে। এটি আর ফেরানো যাবে না।</string>
 </resources>

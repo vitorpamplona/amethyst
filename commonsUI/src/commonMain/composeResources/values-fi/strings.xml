@@ -3945,4 +3945,10 @@
     <string name="assistant_card_repository_state">Allekirjoita Nostr-repositorion %1$s haarat</string>
     <string name="assistant_card_repository_details">Tiedot: %1$s</string>
     <string name="assistant_card_repository_signed_as">Allekirjoitetaan nimellä %1$s</string>
+    <string name="delete_stranger_chats">Poista keskustelut verkostosi ulkopuolelta</string>
+    <string name="delete_stranger_chats_title">Poistetaanko nämä keskustelut?</string>
+    <string name="delete_stranger_chats_text">Pyytää DM-relayitasi poistamaan viestit, jotka luottamusverkostosi ulkopuoliset ihmiset lähettivät sinulle. Vanhemmat NIP-04-viestit ja viestit, joita ei saatu purettua, jäävät.</string>
+    <string name="delete_conversation">Poista keskustelu</string>
+    <string name="delete_conversation_title">Poistetaanko tämä keskustelu?</string>
+    <string name="delete_conversation_text">Pyytää DM-relayitasi poistamaan viestit, jotka sait tässä keskustelussa. Tätä ei voi perua.</string>
 </resources>

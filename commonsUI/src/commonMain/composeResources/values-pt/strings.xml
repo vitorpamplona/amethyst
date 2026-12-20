@@ -12398,4 +12398,10 @@
     <string name="assistant_card_repository_state">Assinar os branches do repositório Nostr %1$s</string>
     <string name="assistant_card_repository_details">Detalhes: %1$s</string>
     <string name="assistant_card_repository_signed_as">Assinado como %1$s</string>
+    <string name="delete_stranger_chats">Excluir conversas de fora da sua rede</string>
+    <string name="delete_stranger_chats_title">Excluir estas conversas?</string>
+    <string name="delete_stranger_chats_text">Pede aos seus relays de DM que excluam as mensagens que pessoas fora da sua rede de confiança enviaram. Mensagens NIP-04 antigas e as que não puderam ser descriptografadas ficam.</string>
+    <string name="delete_conversation">Excluir conversa</string>
+    <string name="delete_conversation_title">Excluir esta conversa?</string>
+    <string name="delete_conversation_text">Pede aos seus relays de DM que excluam as mensagens que você recebeu nesta conversa. Não pode ser desfeito.</string>
 </resources>

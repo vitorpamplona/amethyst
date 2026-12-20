@@ -3906,4 +3906,10 @@
     <string name="assistant_card_repository_state">Tanda tangani branch repositori Nostr %1$s</string>
     <string name="assistant_card_repository_details">Detail: %1$s</string>
     <string name="assistant_card_repository_signed_as">Ditandatangani sebagai %1$s</string>
+    <string name="delete_stranger_chats">Hapus obrolan dari luar jaringan Anda</string>
+    <string name="delete_stranger_chats_title">Hapus obrolan ini?</string>
+    <string name="delete_stranger_chats_text">Meminta relay DM Anda menghapus pesan yang dikirim orang di luar jaringan kepercayaan Anda. Pesan NIP-04 lama dan pesan yang tidak bisa didekripsi tetap ada.</string>
+    <string name="delete_conversation">Hapus percakapan</string>
+    <string name="delete_conversation_title">Hapus percakapan ini?</string>
+    <string name="delete_conversation_text">Meminta relay DM Anda menghapus pesan yang Anda terima di percakapan ini. Tindakan ini tidak bisa dibatalkan.</string>
 </resources>

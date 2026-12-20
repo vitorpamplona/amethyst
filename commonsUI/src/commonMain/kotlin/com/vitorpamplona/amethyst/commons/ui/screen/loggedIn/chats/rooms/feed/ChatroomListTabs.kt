@@ -26,10 +26,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +49,10 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.archived_chats_tab
+import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.delete_stranger_chats
+import com.vitorpamplona.amethyst.commons.resources.delete_stranger_chats_text
+import com.vitorpamplona.amethyst.commons.resources.delete_stranger_chats_title
 import com.vitorpamplona.amethyst.commons.resources.known
 import com.vitorpamplona.amethyst.commons.resources.mark_all_as_read
 import com.vitorpamplona.amethyst.commons.resources.mark_all_known_as_read
@@ -53,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.resources.mark_all_new_as_read
 import com.vitorpamplona.amethyst.commons.resources.mark_as_read_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.new_requests
+import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
@@ -110,8 +118,10 @@ fun MessagesTabHeader(
     tabs: ImmutableList<MessagesTabItem>,
     onMarkKnownAsRead: () -> Unit,
     onMarkNewAsRead: () -> Unit,
+    accountViewModel: AccountViewModel,
 ) {
     var moreActionsExpanded by remember { mutableStateOf(false) }
+    var confirmDeleteStrangers by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     // The Archived tab goes away when the last chat is unarchived, maybe while it is the one shown.
     val lastTab = tabs.size - 1
@@ -156,10 +166,22 @@ fun MessagesTabHeader(
         }
 
         if (moreActionsExpanded) {
+            // Read when the menu opens: the rooms change as messages arrive, and only then is it shown.
+            val canDeleteStrangers = remember { accountViewModel.deletableStrangerChatroomCount() > 0 }
             MessagesMarkAsReadDialog(
                 onDismiss = { moreActionsExpanded = false },
                 onMarkKnownAsRead = onMarkKnownAsRead,
                 onMarkNewAsRead = onMarkNewAsRead,
+                onDeleteStrangers = if (canDeleteStrangers) ({ confirmDeleteStrangers = true }) else null,
+            )
+        }
+
+        if (confirmDeleteStrangers) {
+            ConfirmDeleteChatsDialog(
+                title = stringRes(Res.string.delete_stranger_chats_title),
+                text = stringRes(Res.string.delete_stranger_chats_text),
+                onConfirm = { accountViewModel.deleteAllStrangerChatrooms() },
+                onDismiss = { confirmDeleteStrangers = false },
             )
         }
     }
@@ -193,6 +215,7 @@ fun MessagesMarkAsReadDialog(
     onDismiss: () -> Unit,
     onMarkKnownAsRead: () -> Unit,
     onMarkNewAsRead: () -> Unit,
+    onDeleteStrangers: (() -> Unit)? = null,
 ) {
     M3ActionDialog(
         title = stringRes(Res.string.mark_as_read_dialog_title),
@@ -222,5 +245,46 @@ fun MessagesMarkAsReadDialog(
                 onDismiss()
             }
         }
+        if (onDeleteStrangers != null) {
+            M3ActionSection {
+                M3ActionRow(
+                    icon = MaterialSymbols.DeleteSweep,
+                    text = stringRes(Res.string.delete_stranger_chats),
+                    isDestructive = true,
+                ) {
+                    onDeleteStrangers()
+                    onDismiss()
+                }
+            }
+        }
     }
+}
+
+/** Asks before deleting received chats from the relays, which can't be taken back. */
+@Composable
+fun ConfirmDeleteChatsDialog(
+    title: String,
+    text: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm()
+                    onDismiss()
+                },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(stringRes(Res.string.quick_action_delete))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) }
+        },
+    )
 }

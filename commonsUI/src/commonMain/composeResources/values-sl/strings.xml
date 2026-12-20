@@ -12198,4 +12198,10 @@
     <string name="assistant_card_repository_state">Podpiši veje repozitorija Nostr %1$s</string>
     <string name="assistant_card_repository_details">Podrobnosti: %1$s</string>
     <string name="assistant_card_repository_signed_as">Podpisano kot %1$s</string>
+    <string name="delete_stranger_chats">Izbriši klepete izven vašega omrežja</string>
+    <string name="delete_stranger_chats_title">Izbrišem te klepete?</string>
+    <string name="delete_stranger_chats_text">Prosi vaše releje za zasebna sporočila, naj izbrišejo sporočila, ki so vam jih poslali ljudje zunaj vašega omrežja zaupanja. Starejša sporočila NIP-04 in sporočila, ki jih ni bilo mogoče dešifrirati, ostanejo.</string>
+    <string name="delete_conversation">Izbriši pogovor</string>
+    <string name="delete_conversation_title">Izbrišem ta pogovor?</string>
+    <string name="delete_conversation_text">Prosi vaše releje za zasebna sporočila, naj izbrišejo sporočila, prejeta v tem pogovoru. Tega ni mogoče razveljaviti.</string>
 </resources>

@@ -118,6 +118,9 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_preview_photo
 import com.vitorpamplona.amethyst.commons.resources.cordn_preview_video
 import com.vitorpamplona.amethyst.commons.resources.cordn_preview_voice_note
 import com.vitorpamplona.amethyst.commons.resources.could_not_decrypt_the_message
+import com.vitorpamplona.amethyst.commons.resources.delete_conversation
+import com.vitorpamplona.amethyst.commons.resources.delete_conversation_text
+import com.vitorpamplona.amethyst.commons.resources.delete_conversation_title
 import com.vitorpamplona.amethyst.commons.resources.ephemeral_relay_chat
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat
 import com.vitorpamplona.amethyst.commons.resources.leave
@@ -168,6 +171,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionsMenuItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberConcordInboxDialogState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.LoadEphemeralChatChannel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.feed.ConfirmDeleteChatsDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.coordinatorDisplayName
 import com.vitorpamplona.amethyst.commons.ui.screen.rememberHiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -1426,6 +1430,7 @@ private fun UserRoomCompose(
     nav: INav,
 ) {
     var popupExpanded by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     // Kept as a State (no `by`) so `.value` is only read inside the firstRow and
     // menu-text slots, confining pin-toggle invalidations to those scopes.
     val pinnedRooms = accountViewModel.pinnedChatroomsFlow().collectAsStateWithLifecycle()
@@ -1499,6 +1504,29 @@ private fun UserRoomCompose(
                 modifier = RoundedMenuItemModifier,
             )
         }
+        // Only a New Requests room, while a complete trust network says who is outside it.
+        val canDelete = remember(room) { accountViewModel.canDeleteStrangerChatroom(room) }
+        if (canDelete) {
+            RoundedMenuSection {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.delete_conversation), color = MaterialTheme.colorScheme.error) },
+                    onClick = {
+                        confirmDelete = true
+                        popupExpanded = false
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
+        }
+    }
+
+    if (confirmDelete) {
+        ConfirmDeleteChatsDialog(
+            title = stringRes(Res.string.delete_conversation_title),
+            text = stringRes(Res.string.delete_conversation_text),
+            onConfirm = { accountViewModel.deleteStrangerChatroom(room) },
+            onDismiss = { confirmDelete = false },
+        )
     }
 }
 

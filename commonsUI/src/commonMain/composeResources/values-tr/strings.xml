@@ -4040,4 +4040,10 @@
     <string name="assistant_card_repository_state">Nostr deposu %1$s dalları imzalansın</string>
     <string name="assistant_card_repository_details">Ayrıntılar: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s olarak imzalanır</string>
+    <string name="delete_stranger_chats">Ağınızın dışından gelen sohbetleri sil</string>
+    <string name="delete_stranger_chats_title">Bu sohbetler silinsin mi?</string>
+    <string name="delete_stranger_chats_text">DM relay'lerinizden, güven ağınızın dışındaki kişilerin size gönderdiği mesajları silmelerini ister. Eski NIP-04 mesajları ve şifresi çözülemeyen mesajlar kalır.</string>
+    <string name="delete_conversation">Sohbeti sil</string>
+    <string name="delete_conversation_title">Bu sohbet silinsin mi?</string>
+    <string name="delete_conversation_text">DM relay'lerinizden bu sohbette aldığınız mesajları silmelerini ister. Geri alınamaz.</string>
 </resources>

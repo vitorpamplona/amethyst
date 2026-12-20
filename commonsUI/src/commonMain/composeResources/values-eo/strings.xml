@@ -4040,4 +4040,10 @@
     <string name="assistant_card_repository_state">Subskribi la branĉojn de la Nostr-deponejo %1$s</string>
     <string name="assistant_card_repository_details">Detaloj: %1$s</string>
     <string name="assistant_card_repository_signed_as">Subskribita kiel %1$s</string>
+    <string name="delete_stranger_chats">Forigi babilojn de ekster via reto</string>
+    <string name="delete_stranger_chats_title">Ĉu forigi ĉi tiujn babilojn?</string>
+    <string name="delete_stranger_chats_text">Petas viajn DM-relay-ojn forigi la mesaĝojn, kiujn sendis al vi homoj ekster via reto de fido. Pli malnovaj NIP-04-mesaĝoj kaj mesaĝoj neniam malĉifritaj restas.</string>
+    <string name="delete_conversation">Forigi konversacion</string>
+    <string name="delete_conversation_title">Ĉu forigi ĉi tiun konversacion?</string>
+    <string name="delete_conversation_text">Petas viajn DM-relay-ojn forigi la mesaĝojn, kiujn vi ricevis en ĉi tiu konversacio. Ĝi ne estas malfarebla.</string>
 </resources>

@@ -4070,4 +4070,10 @@
     <string name="assistant_card_repository_state">Potpiši grane Nostr repozitorijuma %1$s</string>
     <string name="assistant_card_repository_details">Detalji: %1$s</string>
     <string name="assistant_card_repository_signed_as">Potpisano kao %1$s</string>
+    <string name="delete_stranger_chats">Obriši četove izvan tvoje mreže</string>
+    <string name="delete_stranger_chats_title">Obrisati ove četove?</string>
+    <string name="delete_stranger_chats_text">Traži od tvojih DM relay-a da obrišu poruke koje su ti poslali ljudi izvan tvoje mreže poverenja. Starije NIP-04 poruke i poruke koje nisu dešifrovane ostaju.</string>
+    <string name="delete_conversation">Obriši razgovor</string>
+    <string name="delete_conversation_title">Obrisati ovaj razgovor?</string>
+    <string name="delete_conversation_text">Traži od tvojih DM relay-a da obrišu poruke koje si primio u ovom razgovoru. Ovo se ne može poništiti.</string>
 </resources>

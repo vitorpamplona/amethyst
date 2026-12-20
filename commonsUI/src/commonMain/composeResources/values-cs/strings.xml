@@ -13408,4 +13408,10 @@
     <string name="assistant_card_repository_state">Podepsat větve Nostr repozitáře %1$s</string>
     <string name="assistant_card_repository_details">Podrobnosti: %1$s</string>
     <string name="assistant_card_repository_signed_as">Podepíše se jako %1$s</string>
+    <string name="delete_stranger_chats">Smazat chaty od lidí mimo vaši síť</string>
+    <string name="delete_stranger_chats_title">Smazat tyto chaty?</string>
+    <string name="delete_stranger_chats_text">Požádá vaše relé pro DM o smazání zpráv, které vám poslali lidé mimo váš Web of Trust. Starší zprávy NIP-04 a zprávy, které nešly dešifrovat, zůstanou.</string>
+    <string name="delete_conversation">Smazat konverzaci</string>
+    <string name="delete_conversation_title">Smazat tuto konverzaci?</string>
+    <string name="delete_conversation_text">Požádá vaše relé pro DM o smazání zpráv, které jste v této konverzaci přijali. Nelze to vrátit zpět.</string>
 </resources>

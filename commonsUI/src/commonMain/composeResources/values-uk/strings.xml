@@ -4308,4 +4308,10 @@
     <string name="assistant_card_repository_state">Підписати гілки Nostr-репозиторію %1$s</string>
     <string name="assistant_card_repository_details">Подробиці: %1$s</string>
     <string name="assistant_card_repository_signed_as">Підпис від імені %1$s</string>
+    <string name="delete_stranger_chats">Видалити чати поза вашою мережею</string>
+    <string name="delete_stranger_chats_title">Видалити ці чати?</string>
+    <string name="delete_stranger_chats_text">Просить ваші relay-сервери для DM видалити повідомлення, які надіслали люди поза вашою мережею довіри. Старі повідомлення NIP-04 і ті, які не вдалося розшифрувати, залишаться.</string>
+    <string name="delete_conversation">Видалити розмову</string>
+    <string name="delete_conversation_title">Видалити цю розмову?</string>
+    <string name="delete_conversation_text">Просить ваші relay-сервери для DM видалити повідомлення, отримані в цій розмові. Це не можна скасувати.</string>
 </resources>
