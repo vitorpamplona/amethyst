@@ -56,6 +56,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import java.io.File
+import java.net.Proxy
 import java.net.UnknownHostException
 import java.nio.file.Files
 import java.util.UUID
@@ -75,9 +76,16 @@ abstract class GraspRepositoryTest {
 
     /**
      * Reaches the server above, whose address needs no lookup, and nothing else: an account with no
-     * relay list falls back to public relays, which must never get what a test signs.
+     * relay list falls back to public relays, which must never get what a test signs. No proxy
+     * either: a JVM-wide one (`https.proxyHost`) is reached by its address, with no lookup, and
+     * would reach those relays for the test.
      */
-    private val http = OkHttpClient.Builder().dns { throw UnknownHostException("$it: no network in this test") }.build()
+    private val http =
+        OkHttpClient
+            .Builder()
+            .proxy(Proxy.NO_PROXY)
+            .dns { throw UnknownHostException("$it: no network in this test") }
+            .build()
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private val client = NostrClient(BasicOkHttpWebSocket.Builder { _ -> http }, scope)
 
