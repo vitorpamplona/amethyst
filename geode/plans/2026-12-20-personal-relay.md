@@ -1,0 +1,119 @@
+# Personal mode: one user's relays and Blossom server in one geode
+
+**Date:** 2026-12-20
+**Status:** Proposed, not started
+**Modules:** quartz (policies, Blossom server logic), geode (hosting several relays, config, routes)
+**Companion:** [`commons/plans/2026-12-20-personal-server-hosting.md`](../../commons/plans/2026-12-20-personal-server-hosting.md)
+(deploying and updating it from Amethyst, deleting spam DMs)
+
+## Goal
+
+One container that is a user's Home, Inbox, DM and private relay plus their Blossom server. The
+owner can always write. Others reach the owner only through the owner's NIP-85 web of trust.
+
+## Addresses
+
+One process, one port, one hostname, one data directory.
+
+| Address | Accepts | Serves |
+|---|---|---|
+| `wss://host/` (Home, Inbox) | Anything by the owner; events that p-tag the owner from authors in the WoT. No gift wraps | Everyone |
+| `wss://host/dm` | Gift wraps (1059, 21059) that p-tag the owner, from anyone; the owner's kind 5 | The owner, after NIP-42 AUTH |
+| `wss://host/private` | The owner, after AUTH | The owner, after AUTH |
+| `https://host/` (Blossom) | Uploads and deletes signed by the owner (kind 24242) | Everyone, by hash |
+
+Each relay has its own database. DMs get their own address, not a filter on the public relay:
+every read there needs the owner's key, so REQ, COUNT, NIP-77 and live events are covered by one
+rule (`canSendToSession` only screens events, not counts or reconciled ids). It also matches
+Amethyst's relay roles, which are assigned by URL: `OUTBOX` + `INBOX`, `DM_INBOX`, `PRIVATE_HOME`.
+
+## Decisions
+
+- **Only WoT decides who gets in.** No rate, size or storage limits as policy, and none that
+  differ between DMs and other events. geode's `[rate_limits]` already default to off.
+- **`/dm` is open to any sender.** A gift wrap is signed by a throwaway key, so there is nobody
+  to rank. Requiring senders to AUTH would expose who writes to the owner and lose DMs from apps
+  that don't. Amethyst ranks the real sender after decrypting and deletes the spam.
+- **geode, not another relay.** HAVEN has this shape but is archived, has no NIP-85, and lets
+  anyone in the WoT query the owner's gift wraps. vespa-relay filters by trust on reads and needs
+  a Vespa server. Any non-Quartz base means rewriting the NIP-85 sync.
+
+### The one ceiling that stays
+
+`KtorRelay.maxFrameSize` (1 MB) is crash protection: Ktor allocates a frame's buffer from the
+length its header claims, so a fake 2 GB header costs 2 GB. Make it configurable and, in personal
+mode, derive it from the container's memory. `[http].max_body_bytes` (512 KB), its concurrency
+caps and `[negentropy].max_sync_events` need the same review: raise them to what memory allows.
+
+## The write rule on `/`
+
+First match wins:
+
+1. Signed by the owner: accept.
+2. Gift wrap: refuse, naming `/dm`.
+3. Kind 5: accept if the signer wrote an event stored here that it names. People must be able to
+   delete what they sent, and a kind 5 often has no p-tag.
+4. Doesn't p-tag the owner: refuse.
+5. Author is followed by the owner, or ranked at or above the minimum: accept.
+6. Otherwise refuse (`restricted:`).
+
+**Zap receipts (9735)** are signed by a wallet provider, not the person who paid, so step 5 ranks
+the sender of the embedded zap request, after checking its signature.
+
+**Until the scores are complete**, only follows pass step 5. A partial download is never used.
+
+Events that arrive by `[[mirror]]` or import must go through this same rule; the mirror delivers
+to the store without a client session, so the rule has to be callable outside the policy stack.
+
+## Where the scores come from
+
+`downloadTrustNetwork` and `TrustNetworkIndex` in quartz
+(`nip85TrustedAssertions/users/index/`) already sync one provider's kind 30382 cards into a
+sorted index of 38 bytes per person, about 11 MB for 300k. geode needs a worker that runs the
+first download, keeps it current, stores it with `TrustNetworkCodec` in the data directory and
+swaps it into the policy.
+
+The provider's pubkey and relay come from **config that Amethyst writes**, not from the owner's
+kind 10040: that entry may be NIP-44 encrypted, and the server never holds the owner's key. The
+minimum rank comes the same way.
+
+## Work
+
+1. **quartz: policies.** `OwnerInboxPolicy` (the rule above, over a follow set and a rank lookup),
+   `OwnerDmPolicy` and `OwnerOnlyPolicy` (both on `FullAuthPolicy`). Tests on the in-process relay
+   for each row of the table and each step of the rule, including COUNT, NEG-OPEN, live events and
+   NIP-FE over `/dm` as a stranger.
+2. **geode: several relays per process.** `KtorRelay` serves one `RelayEngine` at one path. Let it
+   mount a list, each with its own URL (NIP-42 and NIP-98 bind to it), store, policy, NIP-11 and
+   NIP-86. The single-relay constructor and config keep working.
+3. **geode: `[personal]`.** Owner, public host, trust provider, trust relay, minimum rank, data
+   directory, as TOML or environment variables (hosts set variables, not files). Everything else
+   is derived.
+4. **geode: the score worker**, plus the owner's kind 3 read from the `/` store, falling back to
+   the owner's other relays on first boot.
+5. **Memory test, before any hosting work.** The image in a 512 MB container, with a 300k index
+   synced, 100k events and a hundred live subscriptions. Record the peak during the first sync.
+   If it doesn't fit, tune the JVM or move the smallest plan to 1 GB, and say what that costs.
+6. **Blossom server.** Hash, auth and descriptor rules in quartz; storage and routes in geode as a
+   `RelayHttpExtension`: GET/HEAD with ranges, upload, list, delete, mirror. Uploads stream to
+   disk and are renamed into place once the hash matches. Never in memory. Storage sits behind an
+   interface so S3 can follow.
+7. **Pull mentions.** Follow the owner's other inbox relays with a `#p` filter, so people who
+   never write here still arrive. Import of the owner's old posts uses the same path.
+8. **Owner-only status**: version, database and blob sizes, free disk, score sync state. Amethyst
+   shows it and warns before the disk fills.
+9. **An arm64 image.** Only amd64 is published today.
+
+## Risks
+
+- **Disk.** With no limits, anyone can fill the volume through `/dm`. Spam leaves only when
+  Amethyst runs and deletes it. Status and early warnings are the mitigation.
+- **The host can read the disk**, including `/private`. Drafts and app data are encrypted by the
+  client; anything stored there in the clear is visible to the hosting company.
+- **Others' posts are served publicly** from `/`, as on any inbox relay.
+
+## Open questions
+
+- Should a zap from outside the WoT be kept? The app never hides zaps, because they cost money,
+  but a receipt alone doesn't prove a payment. Proposal: also accept receipts signed by the
+  owner's own wallet provider, whose key Amethyst can put in the config.
