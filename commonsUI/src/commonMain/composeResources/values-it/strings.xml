@@ -3103,13 +3103,6 @@
     <string name="buzz_members_managed_by">Membri gestiti da %1$s</string>
     <string name="buzz_members_managed_by_detail">Entrate, uscite e modifiche ai membri sono richieste che decide lui.</string>
     <string name="buzz_group_takes_no_posts">Questo è un gruppo, un elenco di persone. Non accetta messaggi.</string>
-    <string name="kc_buzz_send_later_posts_at">Pubblicato il</string>
-    <string name="kc_buzz_send_later_message">Messaggio</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Programmato</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Annullato</string>
-    <string name="kc_buzz_send_later_pill_sent">Inviato</string>
-    <string name="kc_buzz_send_later_pill_missed">Mancato</string>
-    <string name="kc_buzz_send_later_pill_failed">Non riuscito</string>
     <string name="relay_group_section_groups">Gruppi</string>
     <string name="buzz_channel_flag_unlisted_desc">Nascosto dall'elenco dei canali di chi non è membro. Chiunque abbia il link può comunque aprirlo e unirsi.</string>
     <string name="buzz_reports_show_resolved">Mostra risolte</string>
@@ -3211,15 +3204,6 @@
     <string name="relay_members_maintainer">Manutentore</string>
     <string name="relay_members_make_maintainer">Rendi manutentore</string>
     <string name="relay_members_remove_maintainer">Rimuovi manutentore</string>
-    <string name="kc_agent_grant_title">Concessione di ruolo dell'agente</string>
-    <string name="kc_agent_grant_role">Ruolo</string>
-    <string name="kc_agent_grant_role_admin">Admin: il gruppo può aggiungerlo ai canali</string>
-    <string name="kc_agent_grant_role_use">Uso: il gruppo può lavorarci</string>
-    <string name="kc_agent_grant_group">Gruppo</string>
-    <string name="kc_agent_grant_active">Attiva</string>
-    <string name="kc_agent_grant_retired">Ritirata</string>
-    <string name="kc_buzz_relay_grant_given">Permesso della community concesso</string>
-    <string name="kc_buzz_relay_grant_removed">Permesso della community revocato</string>
     <string name="relay_checkup_title">Controllo relay</string>
     <string name="relay_checkup_search_keywords">relay, controllo, verifica, salute, test, diagnosi, outbox, inbox, dm, messaggi, indicizzatore, ricerca, trasmissione, privato, trova, sposta, copia, sincronizza, backup, relays, checkup, check, health, search</string>
     <string name="relay_checkup_run_again">Ripeti</string>
@@ -4038,4 +4022,10 @@
     <string name="assistant_card_repository_state">Firma i rami del repository Nostr %1$s</string>
     <string name="assistant_card_repository_details">Dettagli: %1$s</string>
     <string name="assistant_card_repository_signed_as">Firmato come %1$s</string>
+    <string name="spam_flagged_title">Segnalato come spam</string>
+    <string name="spam_flagged_explainer">Amethyst ha nascosto questo utente perché lo stesso post è stato ripetuto 5 o più volte negli ultimi 3 mesi. Se lo sblocchi, il filtro antispam non lo segnalerà più.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Visto %1$d volta</item>
+        <item quantity="other">Visto %1$d volte</item>
+    </plurals>
 </resources>

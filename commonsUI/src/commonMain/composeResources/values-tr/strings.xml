@@ -3228,13 +3228,6 @@
     <string name="buzz_members_managed_by">Üyeleri %1$s yönetiyor</string>
     <string name="buzz_members_managed_by_detail">Katılma, ayrılma ve üye değişiklikleri, onun karar verdiği isteklerdir.</string>
     <string name="buzz_group_takes_no_posts">Bu bir grup, yani bir kişi listesi. Mesaj kabul etmez.</string>
-    <string name="kc_buzz_send_later_posts_at">Yayın zamanı</string>
-    <string name="kc_buzz_send_later_message">Mesaj</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Zamanlandı</string>
-    <string name="kc_buzz_send_later_pill_cancelled">İptal edildi</string>
-    <string name="kc_buzz_send_later_pill_sent">Gönderildi</string>
-    <string name="kc_buzz_send_later_pill_missed">Kaçırıldı</string>
-    <string name="kc_buzz_send_later_pill_failed">Başarısız</string>
     <string name="relay_group_section_groups">Gruplar</string>
     <string name="buzz_channel_flag_unlisted_desc">Üye olmayanların kanal listesinde gizlenir. Bağlantıya sahip olan herkes yine de açıp katılabilir.</string>
     <string name="buzz_reports_show_resolved">Çözülenleri göster</string>
@@ -3336,15 +3329,6 @@
     <string name="relay_members_maintainer">Bakımcı</string>
     <string name="relay_members_make_maintainer">Bakımcı yap</string>
     <string name="relay_members_remove_maintainer">Bakımcılığı kaldır</string>
-    <string name="kc_agent_grant_title">Ajan rolü verme</string>
-    <string name="kc_agent_grant_role">Rol</string>
-    <string name="kc_agent_grant_role_admin">Yönetici: grup onu kanallara ekleyebilir</string>
-    <string name="kc_agent_grant_role_use">Kullanım: grup onunla çalışabilir</string>
-    <string name="kc_agent_grant_group">Grup</string>
-    <string name="kc_agent_grant_active">Etkin</string>
-    <string name="kc_agent_grant_retired">Geri çekildi</string>
-    <string name="kc_buzz_relay_grant_given">Topluluk yetkisi verildi</string>
-    <string name="kc_buzz_relay_grant_removed">Topluluk yetkisi kaldırıldı</string>
     <string name="relay_checkup_title">Relay Kontrolü</string>
     <string name="relay_checkup_search_keywords">relay, relay'ler, kontrol, denetim, sağlık, test, teşhis, giden kutusu, gelen kutusu, dm, indeksleyici, arama, yayın, özel, bul, taşı, kopyala, eşitle, yedek, relays, checkup, check, health, outbox, inbox, indexer, search, broadcast, sync, backup</string>
     <string name="relay_checkup_run_again">Yeniden çalıştır</string>
@@ -4163,4 +4147,10 @@
     <string name="assistant_card_repository_state">Nostr deposu %1$s dalları imzalansın</string>
     <string name="assistant_card_repository_details">Ayrıntılar: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s olarak imzalanır</string>
+    <string name="spam_flagged_title">Spam olarak işaretlendi</string>
+    <string name="spam_flagged_explainer">Amethyst, aynı gönderi son 3 ayda 5 veya daha fazla kez tekrarlandığı için bu kullanıcıyı gizledi. Engelini kaldırırsanız spam filtresi onu bir daha işaretlemez.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d kez görüldü</item>
+        <item quantity="other">%1$d kez görüldü</item>
+    </plurals>
 </resources>

@@ -3151,13 +3151,6 @@
     <string name="buzz_members_managed_by">সদস্যদের পরিচালনা করেন %1$s</string>
     <string name="buzz_members_managed_by_detail">যোগ দেওয়া, ছেড়ে যাওয়া ও সদস্য পরিবর্তন সবই অনুরোধ, যার সিদ্ধান্ত তিনিই নেন।</string>
     <string name="buzz_group_takes_no_posts">এটি একটি গ্রুপ, মানুষের একটি তালিকা। এতে কোনো বার্তা পাঠানো যায় না।</string>
-    <string name="kc_buzz_send_later_posts_at">প্রকাশের সময়</string>
-    <string name="kc_buzz_send_later_message">বার্তা</string>
-    <string name="kc_buzz_send_later_pill_scheduled">নির্ধারিত</string>
-    <string name="kc_buzz_send_later_pill_cancelled">বাতিল</string>
-    <string name="kc_buzz_send_later_pill_sent">পাঠানো হয়েছে</string>
-    <string name="kc_buzz_send_later_pill_missed">সময় পেরিয়ে গেছে</string>
-    <string name="kc_buzz_send_later_pill_failed">ব্যর্থ</string>
     <string name="relay_group_section_groups">গ্রুপ</string>
     <string name="buzz_channel_flag_unlisted_desc">যারা সদস্য নন তাদের চ্যানেল তালিকা থেকে লুকানো থাকে। লিংক থাকলে যে কেউ এখনও এটি খুলে যোগ দিতে পারেন।</string>
     <string name="buzz_reports_show_resolved">সমাধান হওয়াগুলো দেখান</string>
@@ -3259,15 +3252,6 @@
     <string name="relay_members_maintainer">রক্ষণাবেক্ষণকারী</string>
     <string name="relay_members_make_maintainer">রক্ষণাবেক্ষণকারী করুন</string>
     <string name="relay_members_remove_maintainer">রক্ষণাবেক্ষণকারী থেকে সরান</string>
-    <string name="kc_agent_grant_title">এজেন্টের ভূমিকা প্রদান</string>
-    <string name="kc_agent_grant_role">ভূমিকা</string>
-    <string name="kc_agent_grant_role_admin">অ্যাডমিন: গ্রুপ এটিকে চ্যানেলে যোগ করতে পারে</string>
-    <string name="kc_agent_grant_role_use">ব্যবহার: গ্রুপ এটির সাথে কাজ করতে পারে</string>
-    <string name="kc_agent_grant_group">গ্রুপ</string>
-    <string name="kc_agent_grant_active">সক্রিয়</string>
-    <string name="kc_agent_grant_retired">অবসরপ্রাপ্ত</string>
-    <string name="kc_buzz_relay_grant_given">কমিউনিটি অনুমতি দেওয়া হয়েছে</string>
-    <string name="kc_buzz_relay_grant_removed">কমিউনিটি অনুমতি সরানো হয়েছে</string>
     <string name="relay_checkup_title">Relay চেকআপ</string>
     <string name="relay_checkup_search_keywords">relay, রিলে, চেকআপ, পরীক্ষা, স্বাস্থ্য, টেস্ট, সমস্যা নির্ণয়, আউটবক্স, ইনবক্স, dm, ইন্ডেক্সার, সার্চ, ব্রডকাস্ট, প্রাইভেট, খুঁজুন, সরান, কপি, সিঙ্ক, ব্যাকআপ, relays, checkup, check, health, test, diagnose, outbox, inbox, indexer, search, broadcast, private, find, move, copy, sync, backup</string>
     <string name="relay_checkup_run_again">আবার চালান</string>
@@ -4086,4 +4070,10 @@
     <string name="assistant_card_repository_state">Nostr রিপোজিটরি %1$s-এর ব্রাঞ্চগুলো স্বাক্ষর করুন</string>
     <string name="assistant_card_repository_details">বিস্তারিত: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s হিসেবে স্বাক্ষরিত</string>
+    <string name="spam_flagged_title">স্প্যাম হিসেবে চিহ্নিত</string>
+    <string name="spam_flagged_explainer">গত ৩ মাসে একই পোস্ট ৫ বা তার বেশি বার পুনরাবৃত্তি হওয়ায় Amethyst এই ব্যবহারকারীকে লুকিয়েছে। আপনি আনব্লক করলে স্প্যাম ফিল্টার তাকে আর চিহ্নিত করবে না।</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d বার দেখা গেছে</item>
+        <item quantity="other">%1$d বার দেখা গেছে</item>
+    </plurals>
 </resources>

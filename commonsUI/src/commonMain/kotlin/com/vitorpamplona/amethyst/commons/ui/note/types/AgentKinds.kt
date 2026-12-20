@@ -69,13 +69,6 @@ import com.vitorpamplona.amethyst.commons.resources.kc_agent_ext_payout
 import com.vitorpamplona.amethyst.commons.resources.kc_agent_ext_published
 import com.vitorpamplona.amethyst.commons.resources.kc_agent_ext_release_title
 import com.vitorpamplona.amethyst.commons.resources.kc_agent_ext_version
-import com.vitorpamplona.amethyst.commons.resources.kc_agent_grant_active
-import com.vitorpamplona.amethyst.commons.resources.kc_agent_grant_group
-import com.vitorpamplona.amethyst.commons.resources.kc_agent_grant_retired
-import com.vitorpamplona.amethyst.commons.resources.kc_agent_grant_role
-import com.vitorpamplona.amethyst.commons.resources.kc_agent_grant_role_admin
-import com.vitorpamplona.amethyst.commons.resources.kc_agent_grant_role_use
-import com.vitorpamplona.amethyst.commons.resources.kc_agent_grant_title
 import com.vitorpamplona.amethyst.commons.resources.kc_agent_instructions
 import com.vitorpamplona.amethyst.commons.resources.kc_agent_managed_title
 import com.vitorpamplona.amethyst.commons.resources.kc_agent_parallel_sessions
@@ -140,9 +133,6 @@ import com.vitorpamplona.quartz.buzz.managedAgents.ManagedAgentEvent
 import com.vitorpamplona.quartz.buzz.managedAgents.RespondTo
 import com.vitorpamplona.quartz.buzz.mpProjects.ProjectEvent
 import com.vitorpamplona.quartz.buzz.mpProjects.tags.ProjectVisibility
-import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentGrantState
-import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRole
-import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.teamCatalog.TeamCatalogEvent
 import com.vitorpamplona.quartz.buzz.teams.TeamEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
@@ -241,49 +231,6 @@ fun RenderManagedAgent(
         KindCardField(stringRes(Res.string.kc_agent_respond_to), respondToLabel(agent.respondTo))
         KindCardProse(stringRes(Res.string.buzz_persona_system_prompt), baseNote, agent.systemPrompt, backgroundColor, accountViewModel, nav)
         personaAddress?.let { KindCardQuoteAddress(it, quotesLeft, backgroundColor, accountViewModel, nav) }
-    }
-}
-
-/**
- * A Buzz agent role grant (kind 30181, NIP-OA delegation): the owner hands one of its agents'
- * roles to a group, `admin` (the group's members may add the agent to its channels) or `use`.
- * Shows the agent, the role, the group and whether the grant is active or retired.
- */
-@Composable
-fun RenderAgentRoleGrant(
-    baseNote: Note,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val event = baseNote.event as? AgentRoleGrantEvent ?: return
-    val agentKey = remember(event) { event.agent()?.let { hex64OrNull(it) } }
-    val state = remember(event) { event.state() }
-    val roleLabel =
-        when (event.role()) {
-            AgentRole.ADMIN -> stringRes(Res.string.kc_agent_grant_role_admin)
-            AgentRole.USE -> stringRes(Res.string.kc_agent_grant_role_use)
-            null -> event.roleName()
-        }
-
-    KindCard(
-        icon = MaterialSymbols.Assistant,
-        title = stringRes(Res.string.kc_agent_grant_title),
-        status =
-            when (state) {
-                AgentGrantState.ACTIVE -> stringRes(Res.string.kc_agent_grant_active)
-                AgentGrantState.RETIRED -> stringRes(Res.string.kc_agent_grant_retired)
-                null -> null
-            },
-        statusTone =
-            when (state) {
-                AgentGrantState.ACTIVE -> KindTone.Positive
-                AgentGrantState.RETIRED -> KindTone.Neutral
-                null -> null
-            },
-    ) {
-        agentKey?.let { KindCardPerson(it, accountViewModel, nav) }
-        KindCardField(stringRes(Res.string.kc_agent_grant_role), roleLabel)
-        KindCardField(stringRes(Res.string.kc_agent_grant_group), event.groupId(), monospace = true)
     }
 }
 

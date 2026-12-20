@@ -3195,13 +3195,6 @@
     <string name="buzz_members_managed_by">Чланове управља %1$s</string>
     <string name="buzz_members_managed_by_detail">Приступање, напуштање и промене чланова су захтеви о којима он одлучује.</string>
     <string name="buzz_group_takes_no_posts">Ово је група, списак људи. Не прима поруке.</string>
-    <string name="kc_buzz_send_later_posts_at">Објављује се</string>
-    <string name="kc_buzz_send_later_message">Порука</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Заказано</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Отказано</string>
-    <string name="kc_buzz_send_later_pill_sent">Послато</string>
-    <string name="kc_buzz_send_later_pill_missed">Пропуштено</string>
-    <string name="kc_buzz_send_later_pill_failed">Неуспешно</string>
     <string name="relay_group_section_groups">Групе</string>
     <string name="buzz_channel_flag_unlisted_desc">Скривен са листе канала онима који нису чланови. Свако ко има линк и даље може да га отвори и придружи се.</string>
     <string name="buzz_reports_show_resolved">Прикажи решене</string>
@@ -3307,15 +3300,6 @@
     <string name="relay_members_maintainer">Одржавалац</string>
     <string name="relay_members_make_maintainer">Постави за одржаваоца</string>
     <string name="relay_members_remove_maintainer">Уклони одржаваоца</string>
-    <string name="kc_agent_grant_title">Додела улоге агента</string>
-    <string name="kc_agent_grant_role">Улога</string>
-    <string name="kc_agent_grant_role_admin">Админ: група може да га додаје у канале</string>
-    <string name="kc_agent_grant_role_use">Употреба: група може да ради са њим</string>
-    <string name="kc_agent_grant_group">Група</string>
-    <string name="kc_agent_grant_active">Активна</string>
-    <string name="kc_agent_grant_retired">Повучена</string>
-    <string name="kc_buzz_relay_grant_given">Додељено право заједнице</string>
-    <string name="kc_buzz_relay_grant_removed">Уклоњено право заједнице</string>
     <string name="relay_checkup_title">Provera relay-a</string>
     <string name="relay_checkup_search_keywords">relay, relay-i, provera, proveri, zdravlje, test, dijagnoza, outbox, inbox, dm, indekser, pretraga, broadcast, privatno, pronađi, premesti, kopiraj, sinhronizacija, rezervna kopija</string>
     <string name="relay_checkup_run_again">Pokreni ponovo</string>
@@ -4197,4 +4181,11 @@
     <string name="assistant_card_repository_state">Potpiši grane Nostr repozitorijuma %1$s</string>
     <string name="assistant_card_repository_details">Detalji: %1$s</string>
     <string name="assistant_card_repository_signed_as">Potpisano kao %1$s</string>
+    <string name="spam_flagged_title">Označeno kao spam</string>
+    <string name="spam_flagged_explainer">Amethyst je sakrio ovog korisnika jer je ista objava ponovljena 5 ili više puta u poslednja 3 meseca. Ako ga odblokirate, filter za spam ga više neće označiti.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Viđeno %1$d put</item>
+        <item quantity="few">Viđeno %1$d puta</item>
+        <item quantity="other">Viđeno %1$d puta</item>
+    </plurals>
 </resources>

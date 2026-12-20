@@ -3066,13 +3066,6 @@
     <string name="buzz_members_managed_by">%1$s님이 멤버를 관리합니다</string>
     <string name="buzz_members_managed_by_detail">참여, 나가기, 멤버 변경은 요청이며 이 관리자가 결정합니다.</string>
     <string name="buzz_group_takes_no_posts">이것은 그룹, 즉 사람 목록입니다. 메시지를 받지 않습니다.</string>
-    <string name="kc_buzz_send_later_posts_at">게시 시각</string>
-    <string name="kc_buzz_send_later_message">메시지</string>
-    <string name="kc_buzz_send_later_pill_scheduled">예약됨</string>
-    <string name="kc_buzz_send_later_pill_cancelled">취소됨</string>
-    <string name="kc_buzz_send_later_pill_sent">전송됨</string>
-    <string name="kc_buzz_send_later_pill_missed">놓침</string>
-    <string name="kc_buzz_send_later_pill_failed">실패</string>
     <string name="relay_group_section_groups">그룹</string>
     <string name="buzz_channel_flag_unlisted_desc">멤버가 아닌 사람의 채널 목록에서 숨겨집니다. 링크가 있는 사람은 여전히 열고 참여할 수 있습니다.</string>
     <string name="buzz_reports_show_resolved">해결된 항목 보기</string>
@@ -3170,15 +3163,6 @@
     <string name="relay_members_maintainer">관리자</string>
     <string name="relay_members_make_maintainer">관리자로 지정</string>
     <string name="relay_members_remove_maintainer">관리자 해제</string>
-    <string name="kc_agent_grant_title">에이전트 역할 부여</string>
-    <string name="kc_agent_grant_role">역할</string>
-    <string name="kc_agent_grant_role_admin">관리: 그룹이 채널에 추가할 수 있음</string>
-    <string name="kc_agent_grant_role_use">사용: 그룹이 함께 작업할 수 있음</string>
-    <string name="kc_agent_grant_group">그룹</string>
-    <string name="kc_agent_grant_active">활성</string>
-    <string name="kc_agent_grant_retired">철회됨</string>
-    <string name="kc_buzz_relay_grant_given">커뮤니티 권한 부여</string>
-    <string name="kc_buzz_relay_grant_removed">커뮤니티 권한 해제</string>
     <string name="relay_checkup_title">Relay 점검</string>
     <string name="relay_checkup_search_keywords">릴레이, relay 점검, 점검, 확인, 상태, 테스트, 진단, 아웃박스, 인박스, DM, 인덱서, 검색, 브로드캐스트, 비공개, 찾기, 이동, 복사, 동기화, 백업, relay, outbox, inbox, dm</string>
     <string name="relay_checkup_run_again">다시 실행</string>
@@ -3934,4 +3918,9 @@
     <string name="assistant_card_repository_state">Nostr 저장소 %1$s의 브랜치에 서명</string>
     <string name="assistant_card_repository_details">세부 정보: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s(으)로 서명</string>
+    <string name="spam_flagged_title">스팸으로 표시됨</string>
+    <string name="spam_flagged_explainer">지난 3개월 동안 같은 게시물이 5번 이상 반복되어 Amethyst가 이 사용자를 숨겼습니다. 차단을 해제하면 스팸 필터가 다시 표시하지 않습니다.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="other">%1$d번 표시됨</item>
+    </plurals>
 </resources>

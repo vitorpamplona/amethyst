@@ -7787,15 +7787,6 @@
     <string name="kc_agent_policy_owner_only">仅限其所有者</string>
     <string name="kc_agent_policy_nobody">没有人</string>
     <string name="kc_agent_managed_title">托管代理</string>
-    <string name="kc_agent_grant_title">智能体角色授权</string>
-    <string name="kc_agent_grant_role">角色</string>
-    <string name="kc_agent_grant_role_admin">管理：群组可将其添加到频道</string>
-    <string name="kc_agent_grant_role_use">使用：群组可与其协作</string>
-    <string name="kc_agent_grant_group">群组</string>
-    <string name="kc_agent_grant_active">有效</string>
-    <string name="kc_agent_grant_retired">已撤销</string>
-    <string name="kc_buzz_relay_grant_given">已授予社区权限</string>
-    <string name="kc_buzz_relay_grant_removed">已移除社区权限</string>
     <string name="kc_agent_persona_title">代理角色设定</string>
     <string name="kc_agent_team_title">代理团队</string>
     <string name="kc_agent_team_catalog_title">代理团队模板</string>
@@ -10123,13 +10114,6 @@
     <string name="buzz_members_managed_by">成员由 %1$s 管理</string>
     <string name="buzz_members_managed_by_detail">加入、退出和成员变更都是请求，由其决定。</string>
     <string name="buzz_group_takes_no_posts">这是一个群组，即一份人员名单。它不接收消息。</string>
-    <string name="kc_buzz_send_later_posts_at">发布时间</string>
-    <string name="kc_buzz_send_later_message">消息</string>
-    <string name="kc_buzz_send_later_pill_scheduled">已定时</string>
-    <string name="kc_buzz_send_later_pill_cancelled">已取消</string>
-    <string name="kc_buzz_send_later_pill_sent">已发送</string>
-    <string name="kc_buzz_send_later_pill_missed">已错过</string>
-    <string name="kc_buzz_send_later_pill_failed">失败</string>
     <string name="relay_group_section_groups">群组</string>
     <string name="buzz_channel_flag_unlisted_desc">在非成员的频道列表中隐藏。拥有链接的任何人仍可打开并加入。</string>
     <string name="buzz_reports_show_resolved">显示已处理</string>
@@ -10969,4 +10953,9 @@
     <string name="assistant_card_repository_state">签名 Nostr 仓库 %1$s 的分支</string>
     <string name="assistant_card_repository_details">详情：%1$s</string>
     <string name="assistant_card_repository_signed_as">以 %1$s 的身份签名</string>
+    <string name="spam_flagged_title">已标记为垃圾信息</string>
+    <string name="spam_flagged_explainer">由于同一帖子在过去 3 个月内重复了 5 次或更多，Amethyst 隐藏了此用户。如果您取消屏蔽，垃圾信息过滤器不会再次标记他们。</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="other">出现 %1$d 次</item>
+    </plurals>
 </resources>

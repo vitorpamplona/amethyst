@@ -132,6 +132,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.OldBookmarkListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.PinListState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.SpamFlagsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.blockPeopleList.BlockPeopleListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.blockedRelays.BlockedRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.blockedRelays.BlockedRelayListState
@@ -1165,6 +1166,8 @@ class Account(
     // needs `emoji` above: nickname edits resolve :shortcodes: against the account's packs
     val userAssertionDecryptionCache = UserAssertionDecryptionCache(signer)
     val userAssertions = UserAssertionsState(signer, cache, userAssertionDecryptionCache, emoji)
+
+    private val spamFlags = SpamFlagsState(signer.pubKey, cache, hiddenUsers, userAssertions, kind3FollowList.flow.map { it.authors }, ::followingKeySet, scope)
 
     val vanish = VanishRequestsState(signer, cache, client, scope)
 
@@ -4604,7 +4607,13 @@ class Account(
         pubkeyHex: HexKey,
         petName: String?,
         summary: String?,
-    ) = sendMyPublicAndPrivateOutbox(userAssertions.updatePetNameAndSummary(pubkeyHex, petName, summary))
+    ) = editContactCard(pubkeyHex) { userAssertions.updatePetNameAndSummary(pubkeyHex, petName, summary) }
+
+    /** A nickname and a spam mark share one card, so their edits take turns like a list's. */
+    private suspend fun editContactCard(
+        pubkeyHex: HexKey,
+        build: suspend () -> Event?,
+    ) = editList(userAssertions.createCardAddress(pubkeyHex), build)
 
     suspend fun showUser(pubkeyHex: HexKey) {
         // Optimistic: shown now, not after both lists are decrypted, edited, encrypted and signed.
@@ -4612,7 +4621,7 @@ class Account(
         hiddenUsers.endHide(pubkeyHex)
         hiddenUsers.beginShow(pubkeyHex)
         val wasFlaggedAsSpam = hiddenUsers.isHidden(pubkeyHex)
-        hiddenUsers.showUser(pubkeyHex)
+        if (wasFlaggedAsSpam) spamFlags.clear(pubkeyHex)
         try {
             coroutineScope {
                 launch { editList(blockPeopleList) { blockPeopleList.showUser(pubkeyHex) } }
@@ -4620,20 +4629,46 @@ class Account(
             }
         } catch (e: Throwable) {
             hiddenUsers.endShow(pubkeyHex)
-            if (wasFlaggedAsSpam) hiddenUsers.hideUser(pubkeyHex)
             throw e
         }
         scope.launch {
             withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitShown(pubkeyHex) }
             hiddenUsers.endShow(pubkeyHex)
         }
+        if (wasFlaggedAsSpam) publishNotSpam(pubkeyHex)
+    }
+
+    /**
+     * Saves that the user cleared [pubkeyHex] of spam on their contact card, encrypted, so the
+     * filter skips them after a restart and on other devices. Without a key to sign it, or if this
+     * fails, they stay cleared for this session.
+     */
+    private suspend fun publishNotSpam(pubkeyHex: HexKey) {
+        if (!isWriteable()) return
+        editContactCard(pubkeyHex) { userAssertions.markNotSpam(pubkeyHex) }
     }
 
     suspend fun showUsers(pubkeys: List<HexKey>) {
         if (pubkeys.isEmpty()) return
+        // Before the lists, as in [showUser]: clearing a flag needs no key, so an account that
+        // can't sign the lists still clears it for this session.
+        val flagged = pubkeys.filter { hiddenUsers.isHidden(it) }
+        flagged.forEach { spamFlags.clear(it) }
+
         editList(blockPeopleList) { blockPeopleList.showUsers(pubkeys) }
         editList(muteList) { muteList.showUsers(pubkeys) }
-        pubkeys.forEach { hiddenUsers.showUser(it) }
+
+        // One refused signature doesn't cost the others their mark.
+        var failure: Exception? = null
+        flagged.forEach {
+            try {
+                publishNotSpam(it)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                failure = failure ?: e
+            }
+        }
+        failure?.let { throw it }
     }
 
     suspend fun showWords(words: List<String>) {
@@ -5519,19 +5554,7 @@ class Account(
             }
         }
 
-        scope.launch {
-            cache.antiSpam.flowSpam.collect {
-                it.cache.spamMessages.snapshot().values.forEach { spammer ->
-                    if (!hiddenUsers.isHidden(spammer.pubkeyHex) &&
-                        spammer.shouldHide() &&
-                        spammer.pubkeyHex != userProfile().pubkeyHex &&
-                        spammer.pubkeyHex !in followingKeySet()
-                    ) {
-                        hiddenUsers.hideUser(spammer.pubkeyHex)
-                    }
-                }
-            }
-        }
+        spamFlags.start()
 
         chatFeedToggles.start(scope)
 

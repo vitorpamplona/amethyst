@@ -3370,13 +3370,6 @@
     <string name="buzz_members_managed_by">Учасниками керує %1$s</string>
     <string name="buzz_members_managed_by_detail">Приєднання, вихід і зміни складу — це запити, які вирішує він.</string>
     <string name="buzz_group_takes_no_posts">Це група — список людей. Повідомлення в неї не надсилаються.</string>
-    <string name="kc_buzz_send_later_posts_at">Публікація</string>
-    <string name="kc_buzz_send_later_message">Повідомлення</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Заплановано</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Скасовано</string>
-    <string name="kc_buzz_send_later_pill_sent">Надіслано</string>
-    <string name="kc_buzz_send_later_pill_missed">Пропущено</string>
-    <string name="kc_buzz_send_later_pill_failed">Не вдалося</string>
     <string name="relay_group_section_groups">Групи</string>
     <string name="buzz_channel_flag_unlisted_desc">Прихований зі списку каналів для тих, хто не є учасником. Будь-хто з посиланням усе ще може відкрити його та приєднатися.</string>
     <string name="buzz_reports_show_resolved">Показати розглянуті</string>
@@ -3486,15 +3479,6 @@
     <string name="relay_members_maintainer">Мейнтейнер</string>
     <string name="relay_members_make_maintainer">Зробити мейнтейнером</string>
     <string name="relay_members_remove_maintainer">Зняти мейнтейнера</string>
-    <string name="kc_agent_grant_title">Надання ролі агента</string>
-    <string name="kc_agent_grant_role">Роль</string>
-    <string name="kc_agent_grant_role_admin">Адмін: група може додавати його до каналів</string>
-    <string name="kc_agent_grant_role_use">Використання: група може з ним працювати</string>
-    <string name="kc_agent_grant_group">Група</string>
-    <string name="kc_agent_grant_active">Активне</string>
-    <string name="kc_agent_grant_retired">Відкликане</string>
-    <string name="kc_buzz_relay_grant_given">Надано право спільноти</string>
-    <string name="kc_buzz_relay_grant_removed">Знято право спільноти</string>
     <string name="relay_checkup_title">Перевірка relay-серверів</string>
     <string name="relay_checkup_search_keywords">relay, relay-сервер, перевірка, стан, здоров'я, тест, діагностика, outbox, inbox, вхідні, вихідні, dm, повідомлення, індексатор, пошук, розсилка, приватні, знайти, перенести, копіювати, синхронізація, резервна копія, relays, checkup, check, health, test, indexer, search, broadcast, sync, backup</string>
     <string name="relay_checkup_run_again">Запустити знову</string>
@@ -4439,4 +4423,12 @@
     <string name="assistant_card_repository_state">Підписати гілки Nostr-репозиторію %1$s</string>
     <string name="assistant_card_repository_details">Подробиці: %1$s</string>
     <string name="assistant_card_repository_signed_as">Підпис від імені %1$s</string>
+    <string name="spam_flagged_title">Позначено як спам</string>
+    <string name="spam_flagged_explainer">Amethyst приховав цього користувача, бо той самий допис повторився 5 або більше разів за останні 3 місяці. Якщо ви його розблокуєте, спам-фільтр більше його не позначатиме.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Помічено %1$d раз</item>
+        <item quantity="few">Помічено %1$d рази</item>
+        <item quantity="many">Помічено %1$d разів</item>
+        <item quantity="other">Помічено %1$d раза</item>
+    </plurals>
 </resources>

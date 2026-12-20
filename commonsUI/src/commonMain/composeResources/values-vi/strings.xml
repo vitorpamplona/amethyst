@@ -3053,13 +3053,6 @@
     <string name="buzz_members_managed_by">Thành viên do %1$s quản lý</string>
     <string name="buzz_members_managed_by_detail">Tham gia, rời đi và thay đổi thành viên đều là yêu cầu do người này quyết định.</string>
     <string name="buzz_group_takes_no_posts">Đây là một nhóm, tức là danh sách người. Nhóm không nhận tin nhắn.</string>
-    <string name="kc_buzz_send_later_posts_at">Đăng lúc</string>
-    <string name="kc_buzz_send_later_message">Tin nhắn</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Đã lên lịch</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Đã hủy</string>
-    <string name="kc_buzz_send_later_pill_sent">Đã gửi</string>
-    <string name="kc_buzz_send_later_pill_missed">Đã lỡ</string>
-    <string name="kc_buzz_send_later_pill_failed">Thất bại</string>
     <string name="relay_group_section_groups">Nhóm</string>
     <string name="buzz_channel_flag_unlisted_desc">Ẩn khỏi danh sách kênh của những người không phải thành viên. Bất kỳ ai có liên kết vẫn có thể mở và tham gia.</string>
     <string name="buzz_reports_show_resolved">Hiện báo cáo đã xử lý</string>
@@ -3161,15 +3154,6 @@
     <string name="relay_members_maintainer">Người bảo trì</string>
     <string name="relay_members_make_maintainer">Đặt làm người bảo trì</string>
     <string name="relay_members_remove_maintainer">Gỡ người bảo trì</string>
-    <string name="kc_agent_grant_title">Cấp vai trò tác tử</string>
-    <string name="kc_agent_grant_role">Vai trò</string>
-    <string name="kc_agent_grant_role_admin">Quản trị: nhóm có thể thêm nó vào kênh</string>
-    <string name="kc_agent_grant_role_use">Sử dụng: nhóm có thể làm việc với nó</string>
-    <string name="kc_agent_grant_group">Nhóm</string>
-    <string name="kc_agent_grant_active">Đang hiệu lực</string>
-    <string name="kc_agent_grant_retired">Đã thu hồi</string>
-    <string name="kc_buzz_relay_grant_given">Đã cấp quyền cộng đồng</string>
-    <string name="kc_buzz_relay_grant_removed">Đã gỡ quyền cộng đồng</string>
     <string name="relay_checkup_title">Kiểm tra relay</string>
     <string name="relay_checkup_search_keywords">relay, kiểm tra, sức khỏe, thử nghiệm, chẩn đoán, outbox, inbox, hộp thư, dm, tin nhắn riêng, chỉ mục, tìm kiếm, phát sóng, riêng tư, tìm, chuyển, sao chép, đồng bộ, sao lưu, relays, checkup, check, health, test, indexer, search, broadcast, sync, backup</string>
     <string name="relay_checkup_run_again">Kiểm tra lại</string>
@@ -3984,4 +3968,10 @@
     <string name="assistant_card_repository_state">Ký các nhánh của kho Nostr %1$s</string>
     <string name="assistant_card_repository_details">Chi tiết: %1$s</string>
     <string name="assistant_card_repository_signed_as">Ký bằng tên %1$s</string>
+    <string name="spam_flagged_title">Bị gắn cờ là spam</string>
+    <string name="spam_flagged_explainer">Amethyst đã ẩn người dùng này vì cùng một bài đăng lặp lại từ 5 lần trở lên trong 3 tháng qua. Nếu bạn bỏ chặn, bộ lọc spam sẽ không gắn cờ họ nữa.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Đã thấy %1$d lần</item>
+        <item quantity="other">Đã thấy %1$d lần</item>
+    </plurals>
 </resources>

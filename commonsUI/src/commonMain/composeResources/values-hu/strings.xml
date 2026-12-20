@@ -7582,15 +7582,6 @@
     <string name="kc_agent_policy_owner_only">Csak a tulajdonosa</string>
     <string name="kc_agent_policy_nobody">Senki</string>
     <string name="kc_agent_managed_title">Kezelt ügynök</string>
-    <string name="kc_agent_grant_title">Ügynökszerep kiosztása</string>
-    <string name="kc_agent_grant_role">Szerep</string>
-    <string name="kc_agent_grant_role_admin">Admin: a csoport csatornákhoz adhatja</string>
-    <string name="kc_agent_grant_role_use">Használat: a csoport dolgozhat vele</string>
-    <string name="kc_agent_grant_group">Csoport</string>
-    <string name="kc_agent_grant_active">Aktív</string>
-    <string name="kc_agent_grant_retired">Visszavonva</string>
-    <string name="kc_buzz_relay_grant_given">Közösségi jogosultság megadva</string>
-    <string name="kc_buzz_relay_grant_removed">Közösségi jogosultság visszavonva</string>
     <string name="kc_agent_persona_title">Ügynök személyisége</string>
     <string name="kc_agent_team_title">Ügynökcsapat</string>
     <string name="kc_agent_team_catalog_title">Ügynökcsapat-sablon</string>
@@ -10485,13 +10476,6 @@
     <string name="buzz_members_managed_by">A tagokat %1$s kezeli</string>
     <string name="buzz_members_managed_by_detail">A csatlakozás, a kilépés és a tagság módosítása kérés, amelyről ő dönt.</string>
     <string name="buzz_group_takes_no_posts">Ez egy csoport, emberek listája. Nem fogad üzeneteket.</string>
-    <string name="kc_buzz_send_later_posts_at">Megjelenik</string>
-    <string name="kc_buzz_send_later_message">Üzenet</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Ütemezve</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Visszavonva</string>
-    <string name="kc_buzz_send_later_pill_sent">Elküldve</string>
-    <string name="kc_buzz_send_later_pill_missed">Elmaradt</string>
-    <string name="kc_buzz_send_later_pill_failed">Sikertelen</string>
     <string name="relay_group_section_groups">Csoportok</string>
     <string name="buzz_channel_flag_unlisted_desc">Rejtve a nem tagok csatornalistájából. Aki ismeri a hivatkozást, továbbra is megnyithatja és csatlakozhat.</string>
     <string name="buzz_reports_show_resolved">Lezártak mutatása</string>
@@ -11397,4 +11381,10 @@
     <string name="assistant_card_repository_state">A(z) %1$s Nostr-tároló ágainak aláírása</string>
     <string name="assistant_card_repository_details">Részletek: %1$s</string>
     <string name="assistant_card_repository_signed_as">Aláírás mint %1$s</string>
+    <string name="spam_flagged_title">Spamként megjelölve</string>
+    <string name="spam_flagged_explainer">Az Amethyst elrejtette ezt a felhasználót, mert ugyanaz a bejegyzés legalább 5 alkalommal ismétlődött az elmúlt 3 hónapban. Ha feloldja a tiltását, a spamszűrő nem jelöli meg újra.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d alkalommal látva</item>
+        <item quantity="other">%1$d alkalommal látva</item>
+    </plurals>
 </resources>

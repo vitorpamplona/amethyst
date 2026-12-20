@@ -3215,13 +3215,6 @@
     <string name="buzz_members_managed_by">Dalībniekus pārvalda %1$s</string>
     <string name="buzz_members_managed_by_detail">Pievienošanās, aiziešana un dalībnieku izmaiņas ir pieprasījumi, par kuriem lemj viņš.</string>
     <string name="buzz_group_takes_no_posts">Šī ir grupa — cilvēku saraksts. Tajā nevar sūtīt ziņas.</string>
-    <string name="kc_buzz_send_later_posts_at">Publicēs</string>
-    <string name="kc_buzz_send_later_message">Ziņa</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Ieplānots</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Atcelts</string>
-    <string name="kc_buzz_send_later_pill_sent">Nosūtīts</string>
-    <string name="kc_buzz_send_later_pill_missed">Nokavēts</string>
-    <string name="kc_buzz_send_later_pill_failed">Neizdevās</string>
     <string name="relay_group_section_groups">Grupas</string>
     <string name="buzz_channel_flag_unlisted_desc">Paslēpts no kanālu saraksta tiem, kas nav dalībnieki. Ikviens ar saiti joprojām var to atvērt un pievienoties.</string>
     <string name="buzz_reports_show_resolved">Rādīt atrisinātos</string>
@@ -3327,15 +3320,6 @@
     <string name="relay_members_maintainer">Uzturētājs</string>
     <string name="relay_members_make_maintainer">Padarīt par uzturētāju</string>
     <string name="relay_members_remove_maintainer">Noņemt uzturētāju</string>
-    <string name="kc_agent_grant_title">Aģenta lomas piešķiršana</string>
-    <string name="kc_agent_grant_role">Loma</string>
-    <string name="kc_agent_grant_role_admin">Administrators: grupa var to pievienot kanāliem</string>
-    <string name="kc_agent_grant_role_use">Lietošana: grupa var ar to strādāt</string>
-    <string name="kc_agent_grant_group">Grupa</string>
-    <string name="kc_agent_grant_active">Aktīva</string>
-    <string name="kc_agent_grant_retired">Atsaukta</string>
-    <string name="kc_buzz_relay_grant_given">Kopienas tiesības piešķirtas</string>
-    <string name="kc_buzz_relay_grant_removed">Kopienas tiesības noņemtas</string>
     <string name="relay_checkup_title">Relay pārbaude</string>
     <string name="relay_checkup_search_keywords">relay, releji, pārbaude, pārbaudīt, veselība, tests, diagnostika, outbox, inbox, iesūtne, izsūtne, dm, indeksētājs, meklēšana, apraide, privāts, atrast, pārvietot, kopēt, sinhronizēt, dublējums</string>
     <string name="relay_checkup_run_again">Palaist vēlreiz</string>
@@ -4217,4 +4201,11 @@
     <string name="assistant_card_repository_state">Parakstīt Nostr repozitorija %1$s zarus</string>
     <string name="assistant_card_repository_details">Informācija: %1$s</string>
     <string name="assistant_card_repository_signed_as">Parakstīts kā %1$s</string>
+    <string name="spam_flagged_title">Atzīmēts kā surogātpasts</string>
+    <string name="spam_flagged_explainer">Amethyst paslēpa šo lietotāju, jo pēdējo 3 mēnešu laikā viens un tas pats ieraksts atkārtojās 5 vai vairāk reižu. Ja to atbloķēsiet, surogātpasta filtrs to vairs neatzīmēs.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="zero">Redzēts %1$d reižu</item>
+        <item quantity="one">Redzēts %1$d reizi</item>
+        <item quantity="other">Redzēts %1$d reizes</item>
+    </plurals>
 </resources>

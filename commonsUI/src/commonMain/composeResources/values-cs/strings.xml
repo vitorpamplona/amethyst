@@ -8077,15 +8077,6 @@
     <string name="kc_agent_policy_owner_only">Pouze jeho vlastník</string>
     <string name="kc_agent_policy_nobody">Nikdo</string>
     <string name="kc_agent_managed_title">Spravovaný agent</string>
-    <string name="kc_agent_grant_title">Udělení role agenta</string>
-    <string name="kc_agent_grant_role">Role</string>
-    <string name="kc_agent_grant_role_admin">Admin: skupina ho může přidávat do kanálů</string>
-    <string name="kc_agent_grant_role_use">Použití: skupina s ním může pracovat</string>
-    <string name="kc_agent_grant_group">Skupina</string>
-    <string name="kc_agent_grant_active">Aktivní</string>
-    <string name="kc_agent_grant_retired">Zrušeno</string>
-    <string name="kc_buzz_relay_grant_given">Udělené oprávnění komunity</string>
-    <string name="kc_buzz_relay_grant_removed">Odebrané oprávnění komunity</string>
     <string name="kc_agent_persona_title">Persona agenta</string>
     <string name="kc_agent_team_title">Tým agentů</string>
     <string name="kc_agent_team_catalog_title">Šablona týmu agentů</string>
@@ -12531,13 +12522,6 @@
     <string name="buzz_members_managed_by">Členy spravuje %1$s</string>
     <string name="buzz_members_managed_by_detail">Připojení, odchody a změny členů jsou žádosti, o kterých rozhoduje on.</string>
     <string name="buzz_group_takes_no_posts">Toto je skupina, seznam lidí. Nepřijímá žádné zprávy.</string>
-    <string name="kc_buzz_send_later_posts_at">Zveřejní se</string>
-    <string name="kc_buzz_send_later_message">Zpráva</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Naplánováno</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Zrušeno</string>
-    <string name="kc_buzz_send_later_pill_sent">Odesláno</string>
-    <string name="kc_buzz_send_later_pill_missed">Zmeškáno</string>
-    <string name="kc_buzz_send_later_pill_failed">Selhalo</string>
     <string name="relay_group_section_groups">Skupiny</string>
     <string name="buzz_channel_flag_unlisted_desc">Skryto ze seznamu kanálů lidí, kteří nejsou členy. Kdokoli s odkazem jej stále může otevřít a připojit se.</string>
     <string name="buzz_reports_show_resolved">Zobrazit vyřešená</string>
@@ -13539,4 +13523,12 @@
     <string name="assistant_card_repository_state">Podepsat větve Nostr repozitáře %1$s</string>
     <string name="assistant_card_repository_details">Podrobnosti: %1$s</string>
     <string name="assistant_card_repository_signed_as">Podepíše se jako %1$s</string>
+    <string name="spam_flagged_title">Označeno jako spam</string>
+    <string name="spam_flagged_explainer">Amethyst tohoto uživatele skryl, protože se stejný příspěvek za poslední 3 měsíce opakoval 5krát nebo vícekrát. Pokud ho odblokujete, filtr spamu ho už znovu neoznačí.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Zobrazeno %1$d krát</item>
+        <item quantity="few">Zobrazeno %1$d krát</item>
+        <item quantity="many">Zobrazeno %1$d krát</item>
+        <item quantity="other">Zobrazeno %1$d krát</item>
+    </plurals>
 </resources>

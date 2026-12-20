@@ -833,6 +833,36 @@ window (needs `sway`).
 
 ---
 
+## Linux phones and tablets
+
+Release CI builds the aarch64 packages on every tag (`linux-portable` / `arm64` leg):
+
+- `amethyst-desktop-<version>-linux-arm64.flatpak` runs on any distribution, musl ones
+  (postmarketOS, Alpine) included: `flatpak install --user ./amethyst-desktop-*-linux-arm64.flatpak`.
+- `amethyst-desktop-<version>-aarch64.AppImage` needs glibc (Mobian, Debian, Fedora, Arch Linux ARM).
+
+The window follows the screen, so a phone gets the bottom-bar layout. The desktop entries
+(`X-Purism-FormFactor`, `X-KDE-FormFactors`) and the metainfo (`touch`, `display_length`) tell phone
+launchers and software centers that it fits.
+
+**Touch.** JBR's `WLToolkit` never binds `wl_touch`, so left to it a finger does nothing natively on
+Wayland. Where the kernel lists a touchscreen (`InputDevices.kt`, from `/sys/class/input`), the app
+reads it itself: `WaylandTouchscreen.kt` asks the compositor for touch on JBR's own connection, through
+JNA and an event queue of its own, and `WaylandTouch.kt` hands each finger to the Compose scene under
+it, or to the title bar as a click. Both sides are private: JBR's needs
+`--add-opens java.desktop/sun.awt.wl` (set in `desktopApp/build.gradle.kts`), Compose's is read by
+reflection, and `ComposeScenesTest` fails if an update of Compose moves it. Once JBR reads `wl_touch`,
+drop these.
+
+On X11 and XWayland JBR does report touch, as mouse events Compose misreads; `TouchEventQueue.kt`
+corrects them. There a swipe has no inertia and nothing can be dragged.
+
+The in-app browser and napplets need an X display even natively on Wayland, because JCEF opens an X
+window of its own: install the distribution's `xwayland` package. The Flatpak's sandbox has none
+(`desktopApp/packaging/flatpak/README.md`, "Sandbox notes").
+
+---
+
 ## Startup archives
 
 A cold JVM spends most of the desktop app's start loading, verifying and linking

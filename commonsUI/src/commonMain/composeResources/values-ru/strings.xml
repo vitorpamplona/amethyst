@@ -8584,15 +8584,6 @@
     <string name="kc_agent_policy_owner_only">Только владелец</string>
     <string name="kc_agent_policy_nobody">Никто</string>
     <string name="kc_agent_managed_title">Управляемый агент</string>
-    <string name="kc_agent_grant_title">Выдача роли агента</string>
-    <string name="kc_agent_grant_role">Роль</string>
-    <string name="kc_agent_grant_role_admin">Админ: группа может добавлять его в каналы</string>
-    <string name="kc_agent_grant_role_use">Использование: группа может с ним работать</string>
-    <string name="kc_agent_grant_group">Группа</string>
-    <string name="kc_agent_grant_active">Активна</string>
-    <string name="kc_agent_grant_retired">Отозвана</string>
-    <string name="kc_buzz_relay_grant_given">Выдано право сообщества</string>
-    <string name="kc_buzz_relay_grant_removed">Снято право сообщества</string>
     <string name="kc_agent_persona_title">Персона агента</string>
     <string name="kc_agent_team_title">Команда агентов</string>
     <string name="kc_agent_team_catalog_title">Шаблон команды агентов</string>
@@ -11285,13 +11276,6 @@
     <string name="buzz_members_managed_by">Участниками управляет %1$s</string>
     <string name="buzz_members_managed_by_detail">Вступление, выход и изменения состава — это запросы, которые решает он.</string>
     <string name="buzz_group_takes_no_posts">Это группа — список людей. Сообщения в неё не публикуются.</string>
-    <string name="kc_buzz_send_later_posts_at">Публикация</string>
-    <string name="kc_buzz_send_later_message">Сообщение</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Запланировано</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Отменено</string>
-    <string name="kc_buzz_send_later_pill_sent">Отправлено</string>
-    <string name="kc_buzz_send_later_pill_missed">Пропущено</string>
-    <string name="kc_buzz_send_later_pill_failed">Не удалось</string>
     <string name="relay_group_section_groups">Группы</string>
     <string name="buzz_channel_flag_unlisted_desc">Скрыт из списка каналов у тех, кто не участник. Любой, у кого есть ссылка, по-прежнему может открыть его и вступить.</string>
     <string name="buzz_reports_show_resolved">Показать решённые</string>
@@ -12329,4 +12313,12 @@
     <string name="assistant_card_repository_state">Подписать ветки Nostr-репозитория %1$s</string>
     <string name="assistant_card_repository_details">Подробности: %1$s</string>
     <string name="assistant_card_repository_signed_as">Подпись от имени %1$s</string>
+    <string name="spam_flagged_title">Отмечен как спам</string>
+    <string name="spam_flagged_explainer">Amethyst скрыл этого пользователя, потому что один и тот же пост повторился 5 или более раз за последние 3 месяца. Если вы его разблокируете, спам-фильтр больше не будет его отмечать.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Замечено %1$d раз</item>
+        <item quantity="few">Замечено %1$d раза</item>
+        <item quantity="many">Замечено %1$d раз</item>
+        <item quantity="other">Замечено %1$d раза</item>
+    </plurals>
 </resources>

@@ -177,7 +177,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAgentAuditEntry
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAgentPairing
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAgentProfile
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAgentProject
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAgentRoleGrant
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAgentTeam
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAgentTeamCatalog
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAgentTurnMetric
@@ -202,6 +201,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12OfferList
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12Zap
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12ZapIntent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBookshelfDirectory
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzAgentRoleGrant
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzArchiveRequest
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzArchivedIdentitiesList
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzCanvas
@@ -249,6 +249,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminChan
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminRemoveMember
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminSetGrant
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzReminder
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzScheduledSend
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzScheduledSendStatus
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzSetWorkspaceProfile
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzSystemMessageCard
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzThreadSummary
@@ -445,8 +447,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderRoadEventConfirmat
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderRoadEventReport
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderRoboSatsCoordinatorRating
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderRoutstrNode
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderScheduledSend
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderScheduledSendStatus
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderSeederRequest
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderSiteSnapshot
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderSnoAvatar
@@ -633,7 +633,6 @@ import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
-import com.vitorpamplona.quartz.concord.cord03Channels.ConcordSealPageEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordTimerNoticeEvent
 import com.vitorpamplona.quartz.concord.cord04Roles.control.ControlEditionEvent
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteListEvent
@@ -3353,12 +3352,24 @@ internal fun RenderNoteRow(
                 RenderBuzzRelayAdminRemoveMember(baseNote, accountViewModel, nav)
             }
 
-            is RelayAdminChangeRoleEvent -> {
-                RenderBuzzRelayAdminChangeRole(baseNote, accountViewModel, nav)
-            }
-
             is RelayAdminSetGrantEvent -> {
                 RenderBuzzRelayAdminSetGrant(baseNote, accountViewModel, nav)
+            }
+
+            is AgentRoleGrantEvent -> {
+                RenderBuzzAgentRoleGrant(baseNote, accountViewModel, nav)
+            }
+
+            is ScheduledSendEvent -> {
+                RenderBuzzScheduledSend(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
+            }
+
+            is ScheduledSendStatusEvent -> {
+                RenderBuzzScheduledSendStatus(baseNote)
+            }
+
+            is RelayAdminChangeRoleEvent -> {
+                RenderBuzzRelayAdminChangeRole(baseNote, accountViewModel, nav)
             }
 
             is SetWorkspaceProfileEvent -> {
@@ -3503,11 +3514,6 @@ internal fun RenderNoteRow(
             }
 
             is ConcordInviteListEvent -> {
-                RenderPrivateKindCard(baseNote)
-            }
-
-            // A Locked Channel's sealed-history page: wrap ids on one read plane, not a message.
-            is ConcordSealPageEvent -> {
                 RenderPrivateKindCard(baseNote)
             }
 
@@ -3802,10 +3808,6 @@ internal fun RenderNoteRow(
                 RenderManagedAgent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
-            is AgentRoleGrantEvent -> {
-                RenderAgentRoleGrant(baseNote, accountViewModel, nav)
-            }
-
             is PersonaEvent -> {
                 RenderPersona(baseNote, backgroundColor, accountViewModel, nav)
             }
@@ -3876,14 +3878,6 @@ internal fun RenderNoteRow(
 
             is EventReminderEvent -> {
                 RenderEventReminder(baseNote)
-            }
-
-            is ScheduledSendEvent -> {
-                RenderScheduledSend(baseNote)
-            }
-
-            is ScheduledSendStatusEvent -> {
-                RenderScheduledSendStatus(baseNote)
             }
 
             is AgentTurnMetricEvent -> {

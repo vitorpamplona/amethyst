@@ -530,6 +530,12 @@
     <string name="copy_user_id">Copy User ID</string>
     <string name="unblock_user">Unblock User</string>
     <string name="user_is_blocked_hidden">This user is blocked/muted. Their posts are hidden.</string>
+    <string name="spam_flagged_title">Flagged as spam</string>
+    <string name="spam_flagged_explainer">Amethyst hid this user because the same post was repeated 5 or more times in the last 3 months. If you unblock them, the spam filter won't flag them again.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Seen %1$d time</item>
+        <item quantity="other">Seen %1$d times</item>
+    </plurals>
     <string name="npub_hex_username">npub, username, text</string>
     <string name="clear">Clear</string>
     <string name="app_logo">App Logo</string>
@@ -9148,15 +9154,6 @@
     <string name="kc_agent_policy_owner_only">Only its owner</string>
     <string name="kc_agent_policy_nobody">Nobody</string>
     <string name="kc_agent_managed_title">Managed agent</string>
-    <string name="kc_agent_grant_title">Agent role grant</string>
-    <string name="kc_agent_grant_role">Role</string>
-    <string name="kc_agent_grant_role_admin">Admin: the group may add it to channels</string>
-    <string name="kc_agent_grant_role_use">Use: the group may work with it</string>
-    <string name="kc_agent_grant_group">Group</string>
-    <string name="kc_agent_grant_active">Active</string>
-    <string name="kc_agent_grant_retired">Retired</string>
-    <string name="kc_buzz_relay_grant_given">Community grant given</string>
-    <string name="kc_buzz_relay_grant_removed">Community grant removed</string>
     <string name="kc_agent_persona_title">Agent persona</string>
     <string name="kc_agent_team_title">Agent team</string>
     <string name="kc_agent_team_catalog_title">Agent team template</string>
@@ -12416,13 +12413,6 @@
     <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
     <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
     <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
-    <string name="kc_buzz_send_later_posts_at">Posts at</string>
-    <string name="kc_buzz_send_later_message">Message</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Scheduled</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Cancelled</string>
-    <string name="kc_buzz_send_later_pill_sent">Sent</string>
-    <string name="kc_buzz_send_later_pill_missed">Missed</string>
-    <string name="kc_buzz_send_later_pill_failed">Failed</string>
     <string name="relay_group_section_groups">Groups</string>
     <string name="buzz_channel_flag_unlisted_desc">Hidden from the channel list of people who are not members. Anyone with the link can still open and join it.</string>
     <string name="buzz_reports_show_resolved">Show resolved</string>

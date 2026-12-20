@@ -20,8 +20,8 @@
  */
 package com.vitorpamplona.amethyst.desktop.ui.media
 
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -121,11 +121,18 @@ fun ZoomableImage(
                         }
                     }
                 }.pointerInput(Unit) {
-                    detectDragGestures { _, dragAmount ->
-                        if (scale > 1f) {
-                            offsetX += dragAmount.x
-                            offsetY += dragAmount.y
+                    // Dragged by the mouse or a finger, and zoomed by two.
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        val newScale = (scale * zoom).coerceIn(0.5f, 10f)
+                        if (newScale <= 1f) {
+                            offsetX = 0f
+                            offsetY = 0f
+                        } else {
+                            // The point that was between the fingers stays between them.
+                            offsetX = offsetKeepingPoint(centroid.x - pan.x - size.width / 2f, offsetX, scale, newScale) + pan.x
+                            offsetY = offsetKeepingPoint(centroid.y - pan.y - size.height / 2f, offsetY, scale, newScale) + pan.y
                         }
+                        scale = newScale
                     }
                 },
         contentAlignment = Alignment.Center,

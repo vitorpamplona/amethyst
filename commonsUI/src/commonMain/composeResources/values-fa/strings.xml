@@ -3228,13 +3228,6 @@
     <string name="buzz_members_managed_by">اعضا توسط %1$s مدیریت می‌شوند</string>
     <string name="buzz_members_managed_by_detail">پیوستن، ترک کردن و تغییر اعضا درخواست‌هایی هستند که او درباره‌شان تصمیم می‌گیرد.</string>
     <string name="buzz_group_takes_no_posts">این یک گروه است، فهرستی از افراد. پیامی در آن پذیرفته نمی‌شود.</string>
-    <string name="kc_buzz_send_later_posts_at">زمان انتشار</string>
-    <string name="kc_buzz_send_later_message">پیام</string>
-    <string name="kc_buzz_send_later_pill_scheduled">زمان‌بندی‌شده</string>
-    <string name="kc_buzz_send_later_pill_cancelled">لغوشده</string>
-    <string name="kc_buzz_send_later_pill_sent">ارسال‌شده</string>
-    <string name="kc_buzz_send_later_pill_missed">ازدست‌رفته</string>
-    <string name="kc_buzz_send_later_pill_failed">ناموفق</string>
     <string name="relay_group_section_groups">گروه‌ها</string>
     <string name="buzz_channel_flag_unlisted_desc">از فهرست کانال‌های کسانی که عضو نیستند پنهان است. هر کسی که پیوند را دارد همچنان می‌تواند آن را باز کند و بپیوندد.</string>
     <string name="buzz_reports_show_resolved">نمایش رسیدگی‌شده‌ها</string>
@@ -3336,15 +3329,6 @@
     <string name="relay_members_maintainer">نگهدارنده</string>
     <string name="relay_members_make_maintainer">تبدیل به نگهدارنده</string>
     <string name="relay_members_remove_maintainer">حذف نگهدارنده</string>
-    <string name="kc_agent_grant_title">اعطای نقش عامل</string>
-    <string name="kc_agent_grant_role">نقش</string>
-    <string name="kc_agent_grant_role_admin">مدیر: گروه می‌تواند آن را به کانال‌ها اضافه کند</string>
-    <string name="kc_agent_grant_role_use">استفاده: گروه می‌تواند با آن کار کند</string>
-    <string name="kc_agent_grant_group">گروه</string>
-    <string name="kc_agent_grant_active">فعال</string>
-    <string name="kc_agent_grant_retired">بازنشسته</string>
-    <string name="kc_buzz_relay_grant_given">مجوز انجمن داده شد</string>
-    <string name="kc_buzz_relay_grant_removed">مجوز انجمن برداشته شد</string>
     <string name="relay_checkup_title">بررسی رله\u200Cها</string>
     <string name="relay_checkup_search_keywords">رله, رله\u200Cها, بررسی, سلامت, آزمایش, عیب\u200Cیابی, خروجی, صندوق ورودی, پیام خصوصی, ایندکسر, جستجو, انتشار, خصوصی, یافتن, انتقال, کپی, همگام\u200Cسازی, پشتیبان, relay, relays, checkup, check, health, test, diagnose, outbox, inbox, dm, indexer, search, broadcast, private, find, move, copy, sync, backup</string>
     <string name="relay_checkup_run_again">اجرای دوباره</string>
@@ -4163,4 +4147,10 @@
     <string name="assistant_card_repository_state">امضای شاخه‌های مخزن Nostr به نام %1$s</string>
     <string name="assistant_card_repository_details">جزئیات: %1$s</string>
     <string name="assistant_card_repository_signed_as">با امضای %1$s</string>
+    <string name="spam_flagged_title">به‌عنوان هرزنامه علامت‌گذاری شد</string>
+    <string name="spam_flagged_explainer">Amethyst این کاربر را پنهان کرد، چون یک پست یکسان در ۳ ماه گذشته ۵ بار یا بیشتر تکرار شده است. اگر او را رفع انسداد کنید، فیلتر هرزنامه دیگر او را علامت‌گذاری نمی‌کند.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d بار دیده شده</item>
+        <item quantity="other">%1$d بار دیده شده</item>
+    </plurals>
 </resources>

@@ -7554,15 +7554,6 @@
     <string name="kc_agent_policy_owner_only">Somente o dono</string>
     <string name="kc_agent_policy_nobody">Ninguém</string>
     <string name="kc_agent_managed_title">Agente gerenciado</string>
-    <string name="kc_agent_grant_title">Concessão de papel de agente</string>
-    <string name="kc_agent_grant_role">Papel</string>
-    <string name="kc_agent_grant_role_admin">Admin: o grupo pode adicioná-lo a canais</string>
-    <string name="kc_agent_grant_role_use">Uso: o grupo pode trabalhar com ele</string>
-    <string name="kc_agent_grant_group">Grupo</string>
-    <string name="kc_agent_grant_active">Ativa</string>
-    <string name="kc_agent_grant_retired">Retirada</string>
-    <string name="kc_buzz_relay_grant_given">Permissão da comunidade concedida</string>
-    <string name="kc_buzz_relay_grant_removed">Permissão da comunidade removida</string>
     <string name="kc_agent_persona_title">Persona do agente</string>
     <string name="kc_agent_team_title">Equipe de agentes</string>
     <string name="kc_agent_team_catalog_title">Modelo de equipe de agentes</string>
@@ -11639,13 +11630,6 @@
     <string name="buzz_members_managed_by">Membros gerenciados por %1$s</string>
     <string name="buzz_members_managed_by_detail">Entrar, sair e mudar membros são pedidos que essa conta decide.</string>
     <string name="buzz_group_takes_no_posts">Este é um grupo, uma lista de pessoas. Ele não recebe mensagens.</string>
-    <string name="kc_buzz_send_later_posts_at">Publica em</string>
-    <string name="kc_buzz_send_later_message">Mensagem</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Agendada</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Cancelada</string>
-    <string name="kc_buzz_send_later_pill_sent">Enviada</string>
-    <string name="kc_buzz_send_later_pill_missed">Perdida</string>
-    <string name="kc_buzz_send_later_pill_failed">Falhou</string>
     <string name="relay_group_section_groups">Grupos</string>
     <string name="buzz_channel_flag_unlisted_desc">Oculto da lista de canais de quem não é membro. Qualquer pessoa com o link ainda pode abri-lo e entrar.</string>
     <string name="buzz_reports_show_resolved">Mostrar resolvidas</string>
@@ -12521,4 +12505,10 @@
     <string name="assistant_card_repository_state">Assinar os branches do repositório Nostr %1$s</string>
     <string name="assistant_card_repository_details">Detalhes: %1$s</string>
     <string name="assistant_card_repository_signed_as">Assinado como %1$s</string>
+    <string name="spam_flagged_title">Marcado como spam</string>
+    <string name="spam_flagged_explainer">O Amethyst ocultou este usuário porque a mesma publicação se repetiu 5 vezes ou mais nos últimos 3 meses. Se você o desbloquear, o filtro de spam não o marcará novamente.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Vista %1$d vez</item>
+        <item quantity="other">Vista %1$d vezes</item>
+    </plurals>
 </resources>

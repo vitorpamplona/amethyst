@@ -112,8 +112,6 @@ import com.vitorpamplona.amethyst.commons.resources.kc_buzz_purpose
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_reason
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_add_member
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_change_role
-import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_grant_given
-import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_grant_removed
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_remove_member
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_reminder
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_reminder_for
@@ -136,6 +134,8 @@ import com.vitorpamplona.amethyst.commons.resources.kc_buzz_until
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_untimeout
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_workspace_icon_cleared
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_workspace_icon_set
+import com.vitorpamplona.amethyst.commons.resources.kc_dev_revoked
+import com.vitorpamplona.amethyst.commons.resources.kc_dvm_param_group
 import com.vitorpamplona.amethyst.commons.resources.kind_card_private_pill
 import com.vitorpamplona.amethyst.commons.resources.media_server_status_offline
 import com.vitorpamplona.amethyst.commons.resources.media_server_status_online
@@ -143,12 +143,15 @@ import com.vitorpamplona.amethyst.commons.resources.owner
 import com.vitorpamplona.amethyst.commons.resources.relay_group_member_count
 import com.vitorpamplona.amethyst.commons.resources.relay_group_role_admin
 import com.vitorpamplona.amethyst.commons.resources.relay_group_role_member
-import com.vitorpamplona.amethyst.commons.resources.relay_members_maintainer
+import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_status_cancelled
+import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_status_failed
+import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_status_sent
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.timeAbsoluteNoDot
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.buzzSystemMessageText
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.kindName
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -190,6 +193,7 @@ import com.vitorpamplona.quartz.buzz.moderation.tags.ActionTag
 import com.vitorpamplona.quartz.buzz.moderation.tags.CategoryTag
 import com.vitorpamplona.quartz.buzz.moderation.tags.StatusTag
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
+import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.PinMessageEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.UnpinMessageEvent
 import com.vitorpamplona.quartz.buzz.presence.PresenceStatus
@@ -199,8 +203,9 @@ import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
-import com.vitorpamplona.quartz.buzz.relayAdmin.tags.CommunityGrant
 import com.vitorpamplona.quartz.buzz.relayAdmin.tags.RoleTag
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendStatusEvent
 import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageDiffEvent
@@ -1358,7 +1363,7 @@ fun RenderBuzzRelayAdminChangeRole(
     }
 }
 
-/** kind 9034: an owner or admin gives a community member a grant (today `maintainer`) or takes it away. */
+/** kind 9034: an owner or admin gives a member an area of authority ("maintainer"), or takes it back. */
 @Composable
 fun RenderBuzzRelayAdminSetGrant(
     baseNote: Note,
@@ -1368,20 +1373,92 @@ fun RenderBuzzRelayAdminSetGrant(
     val event = baseNote.event as? RelayAdminSetGrantEvent ?: return
     val target = remember(event) { listOfNotNull(event.target()) }
     val change = remember(event) { event.grantChange() }
-    val enabled = change?.enabled != false
+    val revoked = change?.enabled == false
     KindCard(
         icon = MaterialSymbols.Shield,
-        title = stringRes(if (enabled) Res.string.kc_buzz_relay_grant_given else Res.string.kc_buzz_relay_grant_removed),
-        tone = if (enabled) KindTone.Primary else KindTone.Neutral,
-        status =
-            when (val grant = change?.grant) {
-                null -> null
-                CommunityGrant.MAINTAINER -> stringRes(Res.string.relay_members_maintainer)
-                else -> readableToken(grant)
-            },
+        title = stringRes(Res.string.kc_buzz_relay_change_role),
+        subtitle = if (revoked) stringRes(Res.string.kc_dev_revoked) else null,
+        tone = if (revoked) KindTone.Negative else KindTone.Positive,
+        status = buzzStatusWord(change?.grant),
     ) {
         KindCardUsers(target, accountViewModel, nav)
     }
+}
+
+/** kind 30181: an agent's owner gives a group a role on the agent, or takes it back. The role is the pill. */
+@Composable
+fun RenderBuzzAgentRoleGrant(
+    baseNote: Note,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val event = baseNote.event as? AgentRoleGrantEvent ?: return
+    val agent = remember(event) { listOfNotNull(event.agent()) }
+    val groupId = remember(event) { event.groupId() }
+    val retired = remember(event) { event.isRetired() }
+    KindCard(
+        icon = MaterialSymbols.Shield,
+        title = kindName(event.kind),
+        subtitle = if (retired) stringRes(Res.string.kc_dev_revoked) else null,
+        tone = if (retired) KindTone.Negative else KindTone.Positive,
+        status = buzzRoleLabel(event.roleName()),
+    ) {
+        KindCardUsers(agent, accountViewModel, nav)
+        KindCardField(stringRes(Res.string.kc_dvm_param_group), groupId?.toShortDisplay(), monospace = true, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Send later
+// ---------------------------------------------------------------------------------------------
+
+/** kind 30360: a signed message its author asked the relay to post later, or the cancel of one. */
+@Composable
+fun RenderBuzzScheduledSend(
+    baseNote: Note,
+    quotesLeft: Int,
+    backgroundColor: MutableState<Color>,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val event = baseNote.event as? ScheduledSendEvent ?: return
+    val notBefore = remember(event) { event.notBefore() }
+    val message = remember(event) { event.message()?.content }
+    val cancelled = remember(event) { event.isCancel() }
+    KindCard(
+        icon = MaterialSymbols.Schedule,
+        title = stringRes(Res.string.kc_buzz_scheduled),
+        subtitle = notBefore?.let { timeAbsoluteNoDot(it) },
+        tone = if (cancelled) KindTone.Neutral else KindTone.Warning,
+        status = if (cancelled) stringRes(Res.string.scheduled_posts_status_cancelled) else null,
+    ) {
+        message?.let { KindCardText(baseNote, it, backgroundColor, accountViewModel, nav, quotesLeft) }
+    }
+}
+
+/** kind 30361: the relay's word on how a scheduled message ended. */
+@Composable
+fun RenderBuzzScheduledSendStatus(baseNote: Note) {
+    val event = baseNote.event as? ScheduledSendStatusEvent ?: return
+    val status = remember(event) { event.status() }
+    KindCard(
+        icon = MaterialSymbols.Schedule,
+        title = stringRes(Res.string.kc_buzz_scheduled),
+        subtitle = remember(event) { buzzStatusWord(event.reason()) },
+        tone =
+            when (status) {
+                ScheduledSendStatusEvent.STATUS_SENT -> KindTone.Positive
+                ScheduledSendStatusEvent.STATUS_CANCELLED -> KindTone.Neutral
+                else -> KindTone.Negative
+            },
+        status =
+            when (status) {
+                ScheduledSendStatusEvent.STATUS_SENT -> stringRes(Res.string.scheduled_posts_status_sent)
+                ScheduledSendStatusEvent.STATUS_CANCELLED -> stringRes(Res.string.scheduled_posts_status_cancelled)
+                ScheduledSendStatusEvent.STATUS_FAILED -> stringRes(Res.string.scheduled_posts_status_failed)
+                else -> buzzStatusWord(status)
+            },
+    )
 }
 
 /** kind 9033: an admin sets or clears the workspace icon. */

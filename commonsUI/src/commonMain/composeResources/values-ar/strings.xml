@@ -3413,13 +3413,6 @@
     <string name="buzz_members_managed_by">الأعضاء يديرهم %1$s</string>
     <string name="buzz_members_managed_by_detail">الانضمام والمغادرة وتغييرات الأعضاء طلبات يقرّرها هو.</string>
     <string name="buzz_group_takes_no_posts">هذه مجموعة، أي قائمة من الأشخاص. لا تقبل الرسائل.</string>
-    <string name="kc_buzz_send_later_posts_at">يُنشر في</string>
-    <string name="kc_buzz_send_later_message">الرسالة</string>
-    <string name="kc_buzz_send_later_pill_scheduled">مجدولة</string>
-    <string name="kc_buzz_send_later_pill_cancelled">أُلغيت</string>
-    <string name="kc_buzz_send_later_pill_sent">أُرسلت</string>
-    <string name="kc_buzz_send_later_pill_missed">فاتت</string>
-    <string name="kc_buzz_send_later_pill_failed">فشلت</string>
     <string name="relay_group_section_groups">المجموعات</string>
     <string name="buzz_channel_flag_unlisted_desc">تُخفى عن قائمة القنوات لدى غير الأعضاء. يظل بإمكان أي شخص لديه الرابط فتحها والانضمام إليها.</string>
     <string name="buzz_reports_show_resolved">إظهار المحلولة</string>
@@ -3537,15 +3530,6 @@
     <string name="relay_members_maintainer">مشرف صيانة</string>
     <string name="relay_members_make_maintainer">تعيين كمشرف صيانة</string>
     <string name="relay_members_remove_maintainer">إزالة إشراف الصيانة</string>
-    <string name="kc_agent_grant_title">منح دور الوكيل</string>
-    <string name="kc_agent_grant_role">الدور</string>
-    <string name="kc_agent_grant_role_admin">مسؤول: يمكن للمجموعة إضافته إلى القنوات</string>
-    <string name="kc_agent_grant_role_use">استخدام: يمكن للمجموعة العمل معه</string>
-    <string name="kc_agent_grant_group">المجموعة</string>
-    <string name="kc_agent_grant_active">نشط</string>
-    <string name="kc_agent_grant_retired">متقاعد</string>
-    <string name="kc_buzz_relay_grant_given">منح صلاحية في المجتمع</string>
-    <string name="kc_buzz_relay_grant_removed">إزالة صلاحية في المجتمع</string>
     <string name="relay_checkup_title">فحص المرحّلات</string>
     <string name="relay_checkup_search_keywords">مرحل, مرحلات, فحص, تحقق, صحة, اختبار, تشخيص, صادر, وارد, رسائل خاصة, فهرسة, بحث, بث, خاص, عثور, نقل, نسخ, مزامنة, نسخ احتياطي, relay, relays, checkup, check, health, test, diagnose, outbox, inbox, dm, indexer, search, broadcast, private, find, move, copy, sync, backup</string>
     <string name="relay_checkup_run_again">إعادة الفحص</string>
@@ -4628,4 +4612,14 @@
     <string name="assistant_card_repository_state">توقيع فروع مستودع Nostr %1$s</string>
     <string name="assistant_card_repository_details">التفاصيل: %1$s</string>
     <string name="assistant_card_repository_signed_as">يُوقَّع باسم %1$s</string>
+    <string name="spam_flagged_title">تم تصنيفه كمزعج</string>
+    <string name="spam_flagged_explainer">أخفى Amethyst هذا المستخدم لأن المنشور نفسه تكرر 5 مرات أو أكثر خلال آخر 3 أشهر. إذا ألغيت حظره، فلن يصنفه مرشح الرسائل المزعجة كمزعج مرة أخرى.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="zero">لم يظهر أي مرة (%1$d)</item>
+        <item quantity="one">ظهر مرة واحدة (%1$d)</item>
+        <item quantity="two">ظهر مرتين (%1$d)</item>
+        <item quantity="few">ظهر %1$d مرات</item>
+        <item quantity="many">ظهر %1$d مرة</item>
+        <item quantity="other">ظهر %1$d مرة</item>
+    </plurals>
 </resources>

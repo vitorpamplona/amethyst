@@ -7555,15 +7555,6 @@
     <string name="kc_agent_policy_owner_only">Nur sein Besitzer</string>
     <string name="kc_agent_policy_nobody">Niemand</string>
     <string name="kc_agent_managed_title">Verwalteter Agent</string>
-    <string name="kc_agent_grant_title">Agentenrolle vergeben</string>
-    <string name="kc_agent_grant_role">Rolle</string>
-    <string name="kc_agent_grant_role_admin">Admin: Die Gruppe darf ihn zu Kanälen hinzufügen</string>
-    <string name="kc_agent_grant_role_use">Nutzung: Die Gruppe darf mit ihm arbeiten</string>
-    <string name="kc_agent_grant_group">Gruppe</string>
-    <string name="kc_agent_grant_active">Aktiv</string>
-    <string name="kc_agent_grant_retired">Zurückgezogen</string>
-    <string name="kc_buzz_relay_grant_given">Community-Berechtigung vergeben</string>
-    <string name="kc_buzz_relay_grant_removed">Community-Berechtigung entzogen</string>
     <string name="kc_agent_persona_title">Agenten-Persona</string>
     <string name="kc_agent_team_title">Agententeam</string>
     <string name="kc_agent_team_catalog_title">Agententeam-Vorlage</string>
@@ -11678,13 +11669,6 @@
     <string name="buzz_members_managed_by">Mitglieder verwaltet von %1$s</string>
     <string name="buzz_members_managed_by_detail">Beitritte, Austritte und Mitgliederänderungen sind Anfragen, über die diese Stelle entscheidet.</string>
     <string name="buzz_group_takes_no_posts">Das ist eine Gruppe, eine Liste von Personen. Sie nimmt keine Nachrichten an.</string>
-    <string name="kc_buzz_send_later_posts_at">Erscheint am</string>
-    <string name="kc_buzz_send_later_message">Nachricht</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Geplant</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Abgebrochen</string>
-    <string name="kc_buzz_send_later_pill_sent">Gesendet</string>
-    <string name="kc_buzz_send_later_pill_missed">Verpasst</string>
-    <string name="kc_buzz_send_later_pill_failed">Fehlgeschlagen</string>
     <string name="relay_group_section_groups">Gruppen</string>
     <string name="buzz_channel_flag_unlisted_desc">In der Kanalliste von Nicht-Mitgliedern ausgeblendet. Wer den Link hat, kann ihn trotzdem öffnen und beitreten.</string>
     <string name="buzz_reports_show_resolved">Erledigte anzeigen</string>
@@ -12560,4 +12544,10 @@
     <string name="assistant_card_repository_state">Branches des Nostr-Repositorys %1$s signieren</string>
     <string name="assistant_card_repository_details">Details: %1$s</string>
     <string name="assistant_card_repository_signed_as">Signiert als %1$s</string>
+    <string name="spam_flagged_title">Als Spam markiert</string>
+    <string name="spam_flagged_explainer">Amethyst hat diesen Nutzer ausgeblendet, weil derselbe Beitrag in den letzten 3 Monaten 5-mal oder öfter wiederholt wurde. Wenn du die Blockierung aufhebst, markiert der Spamfilter ihn nicht noch einmal.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d Mal gesehen</item>
+        <item quantity="other">%1$d Mal gesehen</item>
+    </plurals>
 </resources>

@@ -84,33 +84,27 @@ class RegexContentBenchmark {
             return sb.toString()
         }
 
-        private const val HT_SPACE = " \\t\\n\\x0B\\f\\r"
-        private const val HT_QUOTES = "\u00AB\u00BB\u2039\u203A\u2018\u2019\u201A\u201C\u201D\u201E"
-        private const val HT_OPENER = "[(\\[{<>\\}\\]),.;:/|!?'\"$HT_QUOTES]*"
-        private const val HT_TAG = "#([^$HT_SPACE!@#\$%^&*()=+./,\\[\\{\\]\\};:'\"?><$HT_QUOTES]+)"
+        private const val SPACE = " \\t\\n\\x0B\\f\\r"
+        private const val QUOTES = "\u00AB\u00BB\u2039\u203A\u2018\u2019\u201A\u201C\u201D\u201E"
+        private const val OPENER = "[(\\[{<>\\}\\]),.;:/|!?'\"$QUOTES]*"
+        private const val HASHTAG = "#([^$SPACE!@#\$%^&*()=+./,\\[\\{\\]\\};:'\"?><$QUOTES]+)"
 
-        /** A word's opening punctuation and the hashtags that follow it, each after punctuation alone. */
-        private val hashtagWord = Regex("(?:[$HT_SPACE]|^)$HT_OPENER((?:$HT_TAG$HT_OPENER)+)")
-        private val eachHashtag = Regex(HT_TAG)
+        /** A word that opens with hashtags, each alone, behind punctuation or right after another. */
+        private val hashtagWord = Regex("(?:[$SPACE]|^)$OPENER((?:$HASHTAG$OPENER)+)")
+        private val eachHashtag = Regex(HASHTAG)
 
         /**
-         * REFERENCE: `findHashtags`'s rule as a regex, the specification quartz's
-         * `ContentScanRegexEquivalenceTest` holds its scanner to since quartz 2.38.0 (903b0ccf:
-         * hashtags behind punctuation and other hashtags count too). Production is compared
-         * against this so the guard can never become a tautology. It cannot tell hashtags that
-         * follow a link, so the fuzz alphabet has no `.`, `:` or `/`.
+         * REFERENCE: quartz's `findHashtags` rule as a regex, so the guard can never become a
+         * tautology. Without the hashtags that follow a link (`nos.lol,#nostr`), which no regex
+         * here can tell: the text compared with it must hold no link.
          */
-        fun referenceFindHashtags(content: String): List<String> {
-            if (content.isBlank()) return emptyList()
-            val output = mutableSetOf<String>()
-            hashtagWord.findAll(content).forEach { word ->
-                eachHashtag.findAll(word.groups[1]!!.value).forEach { m ->
-                    val tag = m.groups[1]?.value
-                    if (tag != null && tag.isNotBlank()) output.add(tag)
-                }
-            }
-            return output.toList()
-        }
+        fun referenceFindHashtags(content: String): List<String> =
+            hashtagWord
+                .findAll(content)
+                .flatMap { word -> eachHashtag.findAll(word.groupValues[1]).map { it.groupValues[1] } }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .toList()
 
         /** REFERENCE: pre-optimization nip19 scan (findAll), resolved via the public uriToRoute. */
         fun referenceNip19(content: String): List<String> =
@@ -315,19 +309,18 @@ class RegexContentBenchmark {
     }
 
     /**
-     * Fuzz `findHashtags` against its rule written as a regex ([referenceFindHashtags]).
+     * Fuzz `findHashtags` against a regex of the same rule.
      *
      * The explicit behavioural cases live in quartz's `ContentScanTest` (commonTest,
      * so they run on every target). What is kept here is the randomised half: text
      * peppered with `#` in awkward positions, which is where an anchored scan can
-     * disagree with the original `findAll`.
+     * disagree with a `findAll`.
      */
     @Test
     fun hashtagsMatchReferenceUnderFuzz() {
         val rnd = kotlin.random.Random(20260813)
-        // No dot, colon or slash: those can make a link, whose trailing hashtags the reference
-        // cannot tell (quartz's ContentScanTest covers them).
-        val alphabet = " \n\t#abcXYZ,!@\u00a0-_0123"
+        // No dot, colon or slash: those can make a link, which the reference cannot see.
+        val alphabet = " \n\t#abcXYZ,!?()@\u00a0\u201c-_0123"
         repeat(3_000) {
             val c = (1..rnd.nextInt(0, 80)).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
             val ref = referenceFindHashtags(c).sorted()

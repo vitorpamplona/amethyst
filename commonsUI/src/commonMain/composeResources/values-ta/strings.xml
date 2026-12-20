@@ -3228,13 +3228,6 @@
     <string name="buzz_members_managed_by">உறுப்பினர்களை நிர்வகிப்பவர் %1$s</string>
     <string name="buzz_members_managed_by_detail">சேர்தல், வெளியேறுதல், உறுப்பினர் மாற்றங்கள் அனைத்தும் கோரிக்கைகள்; அவற்றை அவரே முடிவு செய்வார்.</string>
     <string name="buzz_group_takes_no_posts">இது ஒரு குழு, நபர்களின் பட்டியல். இதில் செய்திகளை அனுப்ப முடியாது.</string>
-    <string name="kc_buzz_send_later_posts_at">வெளியாகும் நேரம்</string>
-    <string name="kc_buzz_send_later_message">செய்தி</string>
-    <string name="kc_buzz_send_later_pill_scheduled">திட்டமிடப்பட்டது</string>
-    <string name="kc_buzz_send_later_pill_cancelled">ரத்து செய்யப்பட்டது</string>
-    <string name="kc_buzz_send_later_pill_sent">அனுப்பப்பட்டது</string>
-    <string name="kc_buzz_send_later_pill_missed">தவறியது</string>
-    <string name="kc_buzz_send_later_pill_failed">தோல்வி</string>
     <string name="relay_group_section_groups">குழுக்கள்</string>
     <string name="buzz_channel_flag_unlisted_desc">உறுப்பினர் அல்லாதவர்களின் சேனல் பட்டியலில் மறைக்கப்படும். இணைப்பு உள்ள எவரும் இன்னும் இதைத் திறந்து சேரலாம்.</string>
     <string name="buzz_reports_show_resolved">தீர்க்கப்பட்டவற்றைக் காட்டு</string>
@@ -3336,15 +3329,6 @@
     <string name="relay_members_maintainer">பராமரிப்பாளர்</string>
     <string name="relay_members_make_maintainer">பராமரிப்பாளராக்கு</string>
     <string name="relay_members_remove_maintainer">பராமரிப்பாளரை நீக்கு</string>
-    <string name="kc_agent_grant_title">முகவர் பங்கு வழங்கல்</string>
-    <string name="kc_agent_grant_role">பங்கு</string>
-    <string name="kc_agent_grant_role_admin">நிர்வாகம்: குழு இதைச் சேனல்களில் சேர்க்கலாம்</string>
-    <string name="kc_agent_grant_role_use">பயன்பாடு: குழு இதனுடன் வேலை செய்யலாம்</string>
-    <string name="kc_agent_grant_group">குழு</string>
-    <string name="kc_agent_grant_active">செயலில்</string>
-    <string name="kc_agent_grant_retired">திரும்பப் பெறப்பட்டது</string>
-    <string name="kc_buzz_relay_grant_given">சமூக அனுமதி வழங்கப்பட்டது</string>
-    <string name="kc_buzz_relay_grant_removed">சமூக அனுமதி நீக்கப்பட்டது</string>
     <string name="relay_checkup_title">ரிலே பரிசோதனை</string>
     <string name="relay_checkup_search_keywords">ரிலே, ரிலேக்கள், பரிசோதனை, சோதனை, நிலை, ஆரோக்கியம், கண்டறிதல், அவுட்பாக்ஸ், இன்பாக்ஸ், dm, செய்தி, குறியீட்டாளர், தேடல், ஒளிபரப்பு, தனிப்பட்ட, கண்டுபிடி, நகர்த்து, நகலெடு, ஒத்திசை, காப்புப்பிரதி, relay, relays, checkup, check, health, test, outbox, inbox, indexer, search, broadcast, sync, backup</string>
     <string name="relay_checkup_run_again">மீண்டும் இயக்கு</string>
@@ -4163,4 +4147,10 @@
     <string name="assistant_card_repository_state">Nostr களஞ்சியம் %1$s-இன் கிளைகளில் கையொப்பமிடு</string>
     <string name="assistant_card_repository_details">விவரங்கள்: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s எனக் கையொப்பமிடப்படும்</string>
+    <string name="spam_flagged_title">ஸ்பேம் எனக் குறிக்கப்பட்டது</string>
+    <string name="spam_flagged_explainer">கடந்த 3 மாதங்களில் ஒரே இடுகை 5 அல்லது அதற்கு மேற்பட்ட முறை மீண்டும் வந்ததால் Amethyst இந்தப் பயனரை மறைத்தது. நீங்கள் தடையை நீக்கினால், ஸ்பேம் வடிகட்டி அவரை மீண்டும் குறிக்காது.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d முறை காணப்பட்டது</item>
+        <item quantity="other">%1$d முறை காணப்பட்டது</item>
+    </plurals>
 </resources>

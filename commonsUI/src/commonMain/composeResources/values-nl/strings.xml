@@ -7582,15 +7582,6 @@
     <string name="kc_agent_policy_owner_only">Alleen de eigenaar</string>
     <string name="kc_agent_policy_nobody">Niemand</string>
     <string name="kc_agent_managed_title">Beheerde agent</string>
-    <string name="kc_agent_grant_title">Agentrol toekennen</string>
-    <string name="kc_agent_grant_role">Rol</string>
-    <string name="kc_agent_grant_role_admin">Admin: de groep mag hem aan kanalen toevoegen</string>
-    <string name="kc_agent_grant_role_use">Gebruik: de groep mag met hem werken</string>
-    <string name="kc_agent_grant_group">Groep</string>
-    <string name="kc_agent_grant_active">Actief</string>
-    <string name="kc_agent_grant_retired">Ingetrokken</string>
-    <string name="kc_buzz_relay_grant_given">Communityrecht toegekend</string>
-    <string name="kc_buzz_relay_grant_removed">Communityrecht ingetrokken</string>
     <string name="kc_agent_persona_title">Agentpersona</string>
     <string name="kc_agent_team_title">Agentteam</string>
     <string name="kc_agent_team_catalog_title">Sjabloon voor agentteam</string>
@@ -10485,13 +10476,6 @@
     <string name="buzz_members_managed_by">Leden beheerd door %1$s</string>
     <string name="buzz_members_managed_by_detail">Toetreden, vertrekken en ledenwijzigingen zijn verzoeken waarover die beheerder beslist.</string>
     <string name="buzz_group_takes_no_posts">Dit is een groep, een lijst met mensen. Er kunnen geen berichten in.</string>
-    <string name="kc_buzz_send_later_posts_at">Wordt geplaatst op</string>
-    <string name="kc_buzz_send_later_message">Bericht</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Ingepland</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Geannuleerd</string>
-    <string name="kc_buzz_send_later_pill_sent">Verzonden</string>
-    <string name="kc_buzz_send_later_pill_missed">Gemist</string>
-    <string name="kc_buzz_send_later_pill_failed">Mislukt</string>
     <string name="relay_group_section_groups">Groepen</string>
     <string name="buzz_channel_flag_unlisted_desc">Verborgen in de kanaallijst van wie geen lid is. Iedereen met de link kan het nog steeds openen en lid worden.</string>
     <string name="buzz_reports_show_resolved">Afgehandelde tonen</string>
@@ -11397,4 +11381,10 @@
     <string name="assistant_card_repository_state">Branches van de Nostr-repository %1$s ondertekenen</string>
     <string name="assistant_card_repository_details">Details: %1$s</string>
     <string name="assistant_card_repository_signed_as">Ondertekend als %1$s</string>
+    <string name="spam_flagged_title">Gemarkeerd als spam</string>
+    <string name="spam_flagged_explainer">Amethyst heeft deze gebruiker verborgen omdat hetzelfde bericht in de afgelopen 3 maanden 5 keer of vaker is herhaald. Als je de blokkering opheft, markeert het spamfilter deze gebruiker niet opnieuw.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d keer gezien</item>
+        <item quantity="other">%1$d keer gezien</item>
+    </plurals>
 </resources>

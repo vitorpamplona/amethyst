@@ -3157,13 +3157,6 @@
     <string name="buzz_members_managed_by">Anggota dikelola oleh %1$s</string>
     <string name="buzz_members_managed_by_detail">Bergabung, keluar, dan perubahan anggota adalah permintaan yang diputuskan olehnya.</string>
     <string name="buzz_group_takes_no_posts">Ini adalah grup, daftar orang. Grup ini tidak menerima pesan.</string>
-    <string name="kc_buzz_send_later_posts_at">Terbit pada</string>
-    <string name="kc_buzz_send_later_message">Pesan</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Terjadwal</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Dibatalkan</string>
-    <string name="kc_buzz_send_later_pill_sent">Terkirim</string>
-    <string name="kc_buzz_send_later_pill_missed">Terlewat</string>
-    <string name="kc_buzz_send_later_pill_failed">Gagal</string>
     <string name="relay_group_section_groups">Grup</string>
     <string name="buzz_channel_flag_unlisted_desc">Disembunyikan dari daftar kanal orang yang bukan anggota. Siapa pun yang punya tautannya tetap bisa membuka dan bergabung.</string>
     <string name="buzz_reports_show_resolved">Tampilkan yang selesai</string>
@@ -3261,15 +3254,6 @@
     <string name="relay_members_maintainer">Pemelihara</string>
     <string name="relay_members_make_maintainer">Jadikan pemelihara</string>
     <string name="relay_members_remove_maintainer">Hapus pemelihara</string>
-    <string name="kc_agent_grant_title">Pemberian peran agen</string>
-    <string name="kc_agent_grant_role">Peran</string>
-    <string name="kc_agent_grant_role_admin">Admin: grup dapat menambahkannya ke saluran</string>
-    <string name="kc_agent_grant_role_use">Pakai: grup dapat bekerja dengannya</string>
-    <string name="kc_agent_grant_group">Grup</string>
-    <string name="kc_agent_grant_active">Aktif</string>
-    <string name="kc_agent_grant_retired">Dicabut</string>
-    <string name="kc_buzz_relay_grant_given">Izin komunitas diberikan</string>
-    <string name="kc_buzz_relay_grant_removed">Izin komunitas dicabut</string>
     <string name="relay_checkup_title">Pemeriksaan Relay</string>
     <string name="relay_checkup_search_keywords">relay, periksa, pemeriksaan, cek, kesehatan, uji, diagnosis, kotak masuk, pesan, pengindeks, cari, siaran, privat, temukan, pindah, salin, sinkron, cadangan, checkup, outbox, inbox, dm</string>
     <string name="relay_checkup_run_again">Jalankan lagi</string>
@@ -4025,4 +4009,9 @@
     <string name="assistant_card_repository_state">Tanda tangani branch repositori Nostr %1$s</string>
     <string name="assistant_card_repository_details">Detail: %1$s</string>
     <string name="assistant_card_repository_signed_as">Ditandatangani sebagai %1$s</string>
+    <string name="spam_flagged_title">Ditandai sebagai spam</string>
+    <string name="spam_flagged_explainer">Amethyst menyembunyikan pengguna ini karena postingan yang sama diulang 5 kali atau lebih dalam 3 bulan terakhir. Jika Anda membuka blokirnya, filter spam tidak akan menandainya lagi.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="other">Terlihat %1$d kali</item>
+    </plurals>
 </resources>

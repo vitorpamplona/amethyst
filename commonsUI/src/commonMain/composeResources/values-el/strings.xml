@@ -3094,13 +3094,6 @@
     <string name="buzz_members_managed_by">Τα μέλη τα διαχειρίζεται ο/η %1$s</string>
     <string name="buzz_members_managed_by_detail">Η συμμετοχή, η αποχώρηση και οι αλλαγές μελών είναι αιτήματα που αποφασίζει αυτός.</string>
     <string name="buzz_group_takes_no_posts">Αυτή είναι μια ομάδα, μια λίστα ατόμων. Δεν δέχεται μηνύματα.</string>
-    <string name="kc_buzz_send_later_posts_at">Δημοσιεύεται στις</string>
-    <string name="kc_buzz_send_later_message">Μήνυμα</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Προγραμματισμένο</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Ακυρώθηκε</string>
-    <string name="kc_buzz_send_later_pill_sent">Στάλθηκε</string>
-    <string name="kc_buzz_send_later_pill_missed">Χάθηκε</string>
-    <string name="kc_buzz_send_later_pill_failed">Απέτυχε</string>
     <string name="relay_group_section_groups">Ομάδες</string>
     <string name="buzz_channel_flag_unlisted_desc">Κρυφό από τη λίστα καναλιών όσων δεν είναι μέλη. Όποιος έχει τον σύνδεσμο μπορεί ακόμα να το ανοίξει και να μπει.</string>
     <string name="buzz_reports_show_resolved">Εμφάνιση επιλυμένων</string>
@@ -3202,15 +3195,6 @@
     <string name="relay_members_maintainer">Συντηρητής</string>
     <string name="relay_members_make_maintainer">Ορισμός ως συντηρητή</string>
     <string name="relay_members_remove_maintainer">Αφαίρεση συντηρητή</string>
-    <string name="kc_agent_grant_title">Ανάθεση ρόλου πράκτορα</string>
-    <string name="kc_agent_grant_role">Ρόλος</string>
-    <string name="kc_agent_grant_role_admin">Διαχειριστής: η ομάδα μπορεί να τον προσθέτει σε κανάλια</string>
-    <string name="kc_agent_grant_role_use">Χρήση: η ομάδα μπορεί να συνεργάζεται μαζί του</string>
-    <string name="kc_agent_grant_group">Ομάδα</string>
-    <string name="kc_agent_grant_active">Ενεργή</string>
-    <string name="kc_agent_grant_retired">Αποσύρθηκε</string>
-    <string name="kc_buzz_relay_grant_given">Δόθηκε δικαίωμα κοινότητας</string>
-    <string name="kc_buzz_relay_grant_removed">Αφαιρέθηκε δικαίωμα κοινότητας</string>
     <string name="relay_checkup_title">Έλεγχος relay</string>
     <string name="relay_checkup_search_keywords">relay, έλεγχος, υγεία, δοκιμή, διάγνωση, εξερχόμενα, εισερχόμενα, dm, ευρετήριο, αναζήτηση, μετάδοση, ιδιωτικό, εύρεση, μετακίνηση, αντιγραφή, συγχρονισμός, αντίγραφο ασφαλείας, relays, checkup, check, health, test, diagnose, outbox, inbox, indexer, search, broadcast, private, find, move, copy, sync, backup</string>
     <string name="relay_checkup_run_again">Εκτέλεση ξανά</string>
@@ -4029,4 +4013,10 @@
     <string name="assistant_card_repository_state">Υπογραφή των κλάδων του αποθετηρίου Nostr %1$s</string>
     <string name="assistant_card_repository_details">Λεπτομέρειες: %1$s</string>
     <string name="assistant_card_repository_signed_as">Υπογραφή ως %1$s</string>
+    <string name="spam_flagged_title">Επισημάνθηκε ως ανεπιθύμητο</string>
+    <string name="spam_flagged_explainer">Το Amethyst έκρυψε αυτόν τον χρήστη επειδή η ίδια ανάρτηση επαναλήφθηκε 5 ή περισσότερες φορές τους τελευταίους 3 μήνες. Αν καταργήσετε τον αποκλεισμό, το φίλτρο ανεπιθύμητων δεν θα τον επισημάνει ξανά.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Εμφανίστηκε %1$d φορά</item>
+        <item quantity="other">Εμφανίστηκε %1$d φορές</item>
+    </plurals>
 </resources>

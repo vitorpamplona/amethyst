@@ -3085,13 +3085,6 @@
     <string name="buzz_members_managed_by">成員由 %1$s 管理</string>
     <string name="buzz_members_managed_by_detail">加入、離開和成員變更都是請求，由其決定。</string>
     <string name="buzz_group_takes_no_posts">這是一個群組，也就是一份人員名單。它不接收訊息。</string>
-    <string name="kc_buzz_send_later_posts_at">發布時間</string>
-    <string name="kc_buzz_send_later_message">訊息</string>
-    <string name="kc_buzz_send_later_pill_scheduled">已排程</string>
-    <string name="kc_buzz_send_later_pill_cancelled">已取消</string>
-    <string name="kc_buzz_send_later_pill_sent">已傳送</string>
-    <string name="kc_buzz_send_later_pill_missed">已錯過</string>
-    <string name="kc_buzz_send_later_pill_failed">失敗</string>
     <string name="relay_group_section_groups">群組</string>
     <string name="buzz_channel_flag_unlisted_desc">在非成員的頻道列表中隱藏。擁有連結的任何人仍可開啟並加入。</string>
     <string name="buzz_reports_show_resolved">顯示已處理</string>
@@ -3189,15 +3182,6 @@
     <string name="relay_members_maintainer">維護者</string>
     <string name="relay_members_make_maintainer">設為維護者</string>
     <string name="relay_members_remove_maintainer">移除維護者</string>
-    <string name="kc_agent_grant_title">代理角色授權</string>
-    <string name="kc_agent_grant_role">角色</string>
-    <string name="kc_agent_grant_role_admin">管理：群組可將其加入頻道</string>
-    <string name="kc_agent_grant_role_use">使用：群組可與其協作</string>
-    <string name="kc_agent_grant_group">群組</string>
-    <string name="kc_agent_grant_active">有效</string>
-    <string name="kc_agent_grant_retired">已撤銷</string>
-    <string name="kc_buzz_relay_grant_given">已授予社群權限</string>
-    <string name="kc_buzz_relay_grant_removed">已移除社群權限</string>
     <string name="relay_checkup_title">中繼體檢</string>
     <string name="relay_checkup_search_keywords">中繼, 體檢, 檢查, 健康, 測試, 診斷, 發件箱, 收件箱, 私信, 索引器, 搜尋, 廣播, 私密, 尋找, 遷移, 複製, 同步, 備份, relay, relays, checkup, check, health, test, outbox, inbox, dm, indexer, search, broadcast, sync, backup</string>
     <string name="relay_checkup_run_again">再次檢查</string>
@@ -3953,4 +3937,9 @@
     <string name="assistant_card_repository_state">簽署 Nostr 儲存庫 %1$s 的分支</string>
     <string name="assistant_card_repository_details">詳細資料：%1$s</string>
     <string name="assistant_card_repository_signed_as">以 %1$s 的身分簽名</string>
+    <string name="spam_flagged_title">已標記為垃圾訊息</string>
+    <string name="spam_flagged_explainer">由於同一則貼文在過去 3 個月內重複了 5 次或更多，Amethyst 隱藏了此使用者。如果您解除封鎖，垃圾訊息過濾器不會再次標記他們。</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="other">出現 %1$d 次</item>
+    </plurals>
 </resources>

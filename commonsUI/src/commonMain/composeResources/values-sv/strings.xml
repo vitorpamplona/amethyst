@@ -7553,15 +7553,6 @@
     <string name="kc_agent_policy_owner_only">Endast ägaren</string>
     <string name="kc_agent_policy_nobody">Ingen</string>
     <string name="kc_agent_managed_title">Hanterad agent</string>
-    <string name="kc_agent_grant_title">Tilldelning av agentroll</string>
-    <string name="kc_agent_grant_role">Roll</string>
-    <string name="kc_agent_grant_role_admin">Admin: gruppen får lägga till den i kanaler</string>
-    <string name="kc_agent_grant_role_use">Användning: gruppen får arbeta med den</string>
-    <string name="kc_agent_grant_group">Grupp</string>
-    <string name="kc_agent_grant_active">Aktiv</string>
-    <string name="kc_agent_grant_retired">Återkallad</string>
-    <string name="kc_buzz_relay_grant_given">Gemenskapsbehörighet tilldelad</string>
-    <string name="kc_buzz_relay_grant_removed">Gemenskapsbehörighet borttagen</string>
     <string name="kc_agent_persona_title">Agentpersona</string>
     <string name="kc_agent_team_title">Agentteam</string>
     <string name="kc_agent_team_catalog_title">Mall för agentteam</string>
@@ -11639,13 +11630,6 @@
     <string name="buzz_members_managed_by">Medlemmar hanteras av %1$s</string>
     <string name="buzz_members_managed_by_detail">Att gå med, lämna och ändra medlemmar är förfrågningar som den avgör.</string>
     <string name="buzz_group_takes_no_posts">Det här är en grupp, en lista med personer. Den tar inte emot meddelanden.</string>
-    <string name="kc_buzz_send_later_posts_at">Publiceras</string>
-    <string name="kc_buzz_send_later_message">Meddelande</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Schemalagt</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Avbrutet</string>
-    <string name="kc_buzz_send_later_pill_sent">Skickat</string>
-    <string name="kc_buzz_send_later_pill_missed">Missat</string>
-    <string name="kc_buzz_send_later_pill_failed">Misslyckades</string>
     <string name="relay_group_section_groups">Grupper</string>
     <string name="buzz_channel_flag_unlisted_desc">Dold i kanallistan för den som inte är medlem. Alla med länken kan ändå öppna den och gå med.</string>
     <string name="buzz_reports_show_resolved">Visa hanterade</string>
@@ -12521,4 +12505,10 @@
     <string name="assistant_card_repository_state">Signera grenarna i Nostr-repositoryt %1$s</string>
     <string name="assistant_card_repository_details">Detaljer: %1$s</string>
     <string name="assistant_card_repository_signed_as">Signeras som %1$s</string>
+    <string name="spam_flagged_title">Flaggad som spam</string>
+    <string name="spam_flagged_explainer">Amethyst dolde den här användaren eftersom samma inlägg upprepades 5 gånger eller fler under de senaste 3 månaderna. Om du avblockerar användaren flaggar spamfiltret inte kontot igen.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Sett %1$d gång</item>
+        <item quantity="other">Sett %1$d gånger</item>
+    </plurals>
 </resources>

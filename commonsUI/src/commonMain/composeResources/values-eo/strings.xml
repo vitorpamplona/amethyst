@@ -3228,13 +3228,6 @@
     <string name="buzz_members_managed_by">Membrojn administras %1$s</string>
     <string name="buzz_members_managed_by_detail">Aliĝoj, foriroj kaj ŝanĝoj de membroj estas petoj, pri kiuj ĝi decidas.</string>
     <string name="buzz_group_takes_no_posts">Ĉi tio estas grupo, listo de homoj. Ĝi ne akceptas mesaĝojn.</string>
-    <string name="kc_buzz_send_later_posts_at">Afiŝiĝos je</string>
-    <string name="kc_buzz_send_later_message">Mesaĝo</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Planita</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Nuligita</string>
-    <string name="kc_buzz_send_later_pill_sent">Sendita</string>
-    <string name="kc_buzz_send_later_pill_missed">Maltrafita</string>
-    <string name="kc_buzz_send_later_pill_failed">Malsukcesis</string>
     <string name="relay_group_section_groups">Grupoj</string>
     <string name="buzz_channel_flag_unlisted_desc">Kaŝita el la kanallisto de nemembroj. Ĉiu kun la ligilo ankoraŭ povas malfermi ĝin kaj aliĝi.</string>
     <string name="buzz_reports_show_resolved">Montri solvitajn</string>
@@ -3336,15 +3329,6 @@
     <string name="relay_members_maintainer">Prizorganto</string>
     <string name="relay_members_make_maintainer">Fari prizorganto</string>
     <string name="relay_members_remove_maintainer">Forigi prizorganton</string>
-    <string name="kc_agent_grant_title">Donado de agenta rolo</string>
-    <string name="kc_agent_grant_role">Rolo</string>
-    <string name="kc_agent_grant_role_admin">Administranto: la grupo povas aldoni ĝin al kanaloj</string>
-    <string name="kc_agent_grant_role_use">Uzo: la grupo povas labori kun ĝi</string>
-    <string name="kc_agent_grant_group">Grupo</string>
-    <string name="kc_agent_grant_active">Aktiva</string>
-    <string name="kc_agent_grant_retired">Retirita</string>
-    <string name="kc_buzz_relay_grant_given">Komunuma rajto donita</string>
-    <string name="kc_buzz_relay_grant_removed">Komunuma rajto forigita</string>
     <string name="relay_checkup_title">Kontrolo de relay-oj</string>
     <string name="relay_checkup_search_keywords">relay-o, relay-oj, kontrolo, kontroli, sano, testo, diagnozo, elira, enskatola, dm, indeksilo, serĉo, elsendo, privata, trovi, movi, kopii, sinkronigi, savkopio, relay, relays, checkup, check, health, test, diagnose, outbox, inbox, indexer, search, broadcast, private, find, move, copy, sync, backup</string>
     <string name="relay_checkup_run_again">Kontroli denove</string>
@@ -4163,4 +4147,10 @@
     <string name="assistant_card_repository_state">Subskribi la branĉojn de la Nostr-deponejo %1$s</string>
     <string name="assistant_card_repository_details">Detaloj: %1$s</string>
     <string name="assistant_card_repository_signed_as">Subskribita kiel %1$s</string>
+    <string name="spam_flagged_title">Markita kiel spamo</string>
+    <string name="spam_flagged_explainer">Amethyst kaŝis ĉi tiun uzanton, ĉar la sama afiŝo ripetiĝis 5 aŭ pli da fojoj en la lastaj 3 monatoj. Se vi malblokos ĝin, la spamfiltrilo ne markos ĝin denove.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Vidita %1$d fojon</item>
+        <item quantity="other">Vidita %1$d fojojn</item>
+    </plurals>
 </resources>

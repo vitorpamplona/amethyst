@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.ui.components.mediaClip
@@ -394,10 +396,22 @@ val defaultTweenDuration = 100
 val defaultTweenFloatSpec = tween<Float>(durationMillis = defaultTweenDuration)
 val defaultTweenIntOffsetSpec = tween<IntOffset>(durationMillis = defaultTweenDuration)
 
+/**
+ * The live stream player above its chat: up to half the height there is, so a portrait stream is
+ * large enough to watch and the chat keeps the rest. A short window (landscape, the keyboard up)
+ * still gives it 300 dp. The sides of a stream narrower than the screen are black.
+ */
 val StreamingHeaderModifier =
     Modifier
         .fillMaxWidth()
-        .heightIn(min = 50.dp, max = 300.dp)
+        .background(Color.Black)
+        .layout { measurable, constraints ->
+            val half = if (constraints.hasBoundedHeight) constraints.maxHeight / 2 else 0
+            val maxHeight = constraints.constrainHeight(maxOf(300.dp.roundToPx(), half))
+            val minHeight = constraints.constrainHeight(50.dp.roundToPx())
+            val placeable = measurable.measure(constraints.copy(minHeight = minHeight, maxHeight = maxHeight))
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
 
 val PostKeyboard =
     KeyboardOptions.Default.copy(

@@ -3133,13 +3133,6 @@
     <string name="buzz_members_managed_by">Wanachama wanasimamiwa na %1$s</string>
     <string name="buzz_members_managed_by_detail">Kujiunga, kuondoka na mabadiliko ya wanachama ni maombi anayoyaamua yeye.</string>
     <string name="buzz_group_takes_no_posts">Hiki ni kikundi, orodha ya watu. Hakipokei ujumbe.</string>
-    <string name="kc_buzz_send_later_posts_at">Itachapishwa</string>
-    <string name="kc_buzz_send_later_message">Ujumbe</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Imeratibiwa</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Imeghairiwa</string>
-    <string name="kc_buzz_send_later_pill_sent">Imetumwa</string>
-    <string name="kc_buzz_send_later_pill_missed">Imekosa muda</string>
-    <string name="kc_buzz_send_later_pill_failed">Imeshindwa</string>
     <string name="relay_group_section_groups">Vikundi</string>
     <string name="buzz_channel_flag_unlisted_desc">Imefichwa kwenye orodha ya chaneli ya wasio wanachama. Yeyote aliye na kiungo bado anaweza kuifungua na kujiunga.</string>
     <string name="buzz_reports_show_resolved">Onyesha zilizotatuliwa</string>
@@ -3241,15 +3234,6 @@
     <string name="relay_members_maintainer">Mtunzaji</string>
     <string name="relay_members_make_maintainer">Fanya mtunzaji</string>
     <string name="relay_members_remove_maintainer">Ondoa mtunzaji</string>
-    <string name="kc_agent_grant_title">Utoaji wa jukumu la wakala</string>
-    <string name="kc_agent_grant_role">Jukumu</string>
-    <string name="kc_agent_grant_role_admin">Msimamizi: kikundi kinaweza kukiongeza kwenye chaneli</string>
-    <string name="kc_agent_grant_role_use">Matumizi: kikundi kinaweza kufanya kazi nacho</string>
-    <string name="kc_agent_grant_group">Kikundi</string>
-    <string name="kc_agent_grant_active">Hai</string>
-    <string name="kc_agent_grant_retired">Imestaafu</string>
-    <string name="kc_buzz_relay_grant_given">Ruhusa ya jumuiya imetolewa</string>
-    <string name="kc_buzz_relay_grant_removed">Ruhusa ya jumuiya imeondolewa</string>
     <string name="relay_checkup_title">Ukaguzi wa Relay</string>
     <string name="relay_checkup_search_keywords">relay, ukaguzi, kagua, afya, jaribio, tambua, sanduku la nje, sanduku la ndani, dm, ujumbe, kielezo, utafutaji, utangazaji, faragha, tafuta, hamisha, nakili, sawazisha, hifadhi, relays, checkup, check, health, test, outbox, inbox, indexer, search, broadcast, sync, backup</string>
     <string name="relay_checkup_run_again">Kagua tena</string>
@@ -4068,4 +4052,10 @@
     <string name="assistant_card_repository_state">Tia sahihi matawi ya hazina ya Nostr %1$s</string>
     <string name="assistant_card_repository_details">Maelezo: %1$s</string>
     <string name="assistant_card_repository_signed_as">Imetiwa sahihi kama %1$s</string>
+    <string name="spam_flagged_title">Imetiwa alama kuwa taka</string>
+    <string name="spam_flagged_explainer">Amethyst ilimficha mtumiaji huyu kwa sababu chapisho lilelile lilirudiwa mara 5 au zaidi katika miezi 3 iliyopita. Ukimfungulia, kichujio cha taka hakitamtia alama tena.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Limeonekana mara %1$d</item>
+        <item quantity="other">Limeonekana mara %1$d</item>
+    </plurals>
 </resources>

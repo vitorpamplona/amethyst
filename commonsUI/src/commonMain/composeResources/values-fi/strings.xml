@@ -3133,13 +3133,6 @@
     <string name="buzz_members_managed_by">Jäseniä hallinnoi %1$s</string>
     <string name="buzz_members_managed_by_detail">Liittymiset, poistumiset ja jäsenmuutokset ovat pyyntöjä, jotka se ratkaisee.</string>
     <string name="buzz_group_takes_no_posts">Tämä on ryhmä, luettelo ihmisistä. Siihen ei voi lähettää viestejä.</string>
-    <string name="kc_buzz_send_later_posts_at">Julkaistaan</string>
-    <string name="kc_buzz_send_later_message">Viesti</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Ajastettu</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Peruttu</string>
-    <string name="kc_buzz_send_later_pill_sent">Lähetetty</string>
-    <string name="kc_buzz_send_later_pill_missed">Myöhästyi</string>
-    <string name="kc_buzz_send_later_pill_failed">Epäonnistui</string>
     <string name="relay_group_section_groups">Ryhmät</string>
     <string name="buzz_channel_flag_unlisted_desc">Piilotettu muiden kuin jäsenten kanavaluettelosta. Kuka tahansa, jolla on linkki, voi silti avata sen ja liittyä.</string>
     <string name="buzz_reports_show_resolved">Näytä ratkaistut</string>
@@ -3241,15 +3234,6 @@
     <string name="relay_members_maintainer">Ylläpitäjä</string>
     <string name="relay_members_make_maintainer">Tee ylläpitäjäksi</string>
     <string name="relay_members_remove_maintainer">Poista ylläpitäjä</string>
-    <string name="kc_agent_grant_title">Agentin roolin myöntäminen</string>
-    <string name="kc_agent_grant_role">Rooli</string>
-    <string name="kc_agent_grant_role_admin">Ylläpito: ryhmä voi lisätä sen kanaville</string>
-    <string name="kc_agent_grant_role_use">Käyttö: ryhmä voi työskennellä sen kanssa</string>
-    <string name="kc_agent_grant_group">Ryhmä</string>
-    <string name="kc_agent_grant_active">Voimassa</string>
-    <string name="kc_agent_grant_retired">Peruttu</string>
-    <string name="kc_buzz_relay_grant_given">Yhteisöoikeus myönnetty</string>
-    <string name="kc_buzz_relay_grant_removed">Yhteisöoikeus poistettu</string>
     <string name="relay_checkup_title">Relay-tarkistus</string>
     <string name="relay_checkup_search_keywords">relay, relayt, tarkistus, tarkista, kunto, testi, vianmääritys, lähtevät, saapuvat, yksityisviesti, hakemisto, haku, lähetys, yksityinen, etsi, siirrä, kopioi, synkronoi, varmuuskopio, relay, outbox, inbox, dm</string>
     <string name="relay_checkup_run_again">Tarkista uudelleen</string>
@@ -4068,4 +4052,10 @@
     <string name="assistant_card_repository_state">Allekirjoita Nostr-repositorion %1$s haarat</string>
     <string name="assistant_card_repository_details">Tiedot: %1$s</string>
     <string name="assistant_card_repository_signed_as">Allekirjoitetaan nimellä %1$s</string>
+    <string name="spam_flagged_title">Merkitty roskapostiksi</string>
+    <string name="spam_flagged_explainer">Amethyst piilotti tämän käyttäjän, koska sama julkaisu toistui vähintään 5 kertaa viimeisen 3 kuukauden aikana. Jos poistat eston, roskapostisuodatin ei merkitse käyttäjää uudelleen.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Nähty %1$d kerran</item>
+        <item quantity="other">Nähty %1$d kertaa</item>
+    </plurals>
 </resources>

@@ -3140,13 +3140,6 @@
     <string name="buzz_members_managed_by">A'zolarni %1$s boshqaradi</string>
     <string name="buzz_members_managed_by_detail">Qo'shilish, chiqish va a'zolardagi o'zgarishlar u hal qiladigan so'rovlardir.</string>
     <string name="buzz_group_takes_no_posts">Bu guruh, ya'ni odamlar ro'yxati. Unga xabar yuborilmaydi.</string>
-    <string name="kc_buzz_send_later_posts_at">Chop etiladi</string>
-    <string name="kc_buzz_send_later_message">Xabar</string>
-    <string name="kc_buzz_send_later_pill_scheduled">Rejalashtirilgan</string>
-    <string name="kc_buzz_send_later_pill_cancelled">Bekor qilingan</string>
-    <string name="kc_buzz_send_later_pill_sent">Yuborilgan</string>
-    <string name="kc_buzz_send_later_pill_missed">O'tkazib yuborilgan</string>
-    <string name="kc_buzz_send_later_pill_failed">Muvaffaqiyatsiz</string>
     <string name="relay_group_section_groups">Guruhlar</string>
     <string name="buzz_channel_flag_unlisted_desc">A'zo bo'lmaganlarning kanallar ro'yxatida yashiriladi. Havolasi bor har kim baribir uni ochib, qo'shila oladi.</string>
     <string name="buzz_reports_show_resolved">Hal qilinganlarni ko'rsatish</string>
@@ -3248,15 +3241,6 @@
     <string name="relay_members_maintainer">Qo'llab-quvvatlovchi</string>
     <string name="relay_members_make_maintainer">Qo'llab-quvvatlovchi qilish</string>
     <string name="relay_members_remove_maintainer">Qo'llab-quvvatlovchini olib tashlash</string>
-    <string name="kc_agent_grant_title">Agent rolini berish</string>
-    <string name="kc_agent_grant_role">Rol</string>
-    <string name="kc_agent_grant_role_admin">Admin: guruh uni kanallarga qo'sha oladi</string>
-    <string name="kc_agent_grant_role_use">Foydalanish: guruh u bilan ishlay oladi</string>
-    <string name="kc_agent_grant_group">Guruh</string>
-    <string name="kc_agent_grant_active">Faol</string>
-    <string name="kc_agent_grant_retired">Bekor qilingan</string>
-    <string name="kc_buzz_relay_grant_given">Hamjamiyat huquqi berildi</string>
-    <string name="kc_buzz_relay_grant_removed">Hamjamiyat huquqi olib tashlandi</string>
     <string name="relay_checkup_title">Relay tekshiruvi</string>
     <string name="relay_checkup_search_keywords">relay, relaylar, tekshiruv, tekshirish, holat, sinov, tashxis, chiquvchi, kiruvchi, dm, xabar, indeksator, qidiruv, translyatsiya, shaxsiy, topish, ko'chirish, nusxalash, sinxronlash, zaxira, relays, checkup, check, health, test, outbox, inbox, indexer, search, broadcast, sync, backup</string>
     <string name="relay_checkup_run_again">Qayta tekshirish</string>
@@ -4075,4 +4059,10 @@
     <string name="assistant_card_repository_state">Nostr repozitoriysi %1$s tarmoqlarini imzolash</string>
     <string name="assistant_card_repository_details">Tafsilotlar: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s nomidan imzolanadi</string>
+    <string name="spam_flagged_title">Spam deb belgilangan</string>
+    <string name="spam_flagged_explainer">Amethyst bu foydalanuvchini yashirdi, chunki oxirgi 3 oyda bir xil post 5 yoki undan ko‘p marta takrorlangan. Blokdan chiqarsangiz, spam filtri uni qayta belgilamaydi.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d marta ko‘rilgan</item>
+        <item quantity="other">%1$d marta ko‘rilgan</item>
+    </plurals>
 </resources>

@@ -24,6 +24,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.WindowInfo
 import kotlinx.coroutines.coroutineScope
@@ -44,6 +45,9 @@ import java.awt.Window
  * Sits before every child in the [PointerEventPass.Initial] pass: the press, and the rest of its
  * gesture, are consumed, which the app's click and drag handlers skip. Only one click per stay in
  * the background is taken, and scrolling an inactive window still works, as the OS allows it.
+ *
+ * A finger always acts. Nobody taps a window only to bring it forward, and on a phone with no keyboard
+ * the window never counts as focused, so each tap would have been the one that activates it.
  */
 fun Modifier.clickToActivate(
     window: Window,
@@ -59,6 +63,7 @@ fun Modifier.clickToActivate(
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     if (event.type != PointerEventType.Press || seenFocused) continue
+                    if (event.changes.all { it.type == PointerType.Touch }) continue
 
                     seenFocused = true
                     event.changes.forEach { it.consume() }
