@@ -71,6 +71,9 @@ import com.vitorpamplona.amethyst.commons.resources.error_dialog_pay_invoice_err
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.note_to_receiver
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_tier_label_rate_eta
+import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_app
+import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_first
+import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_then
 import com.vitorpamplona.amethyst.commons.resources.send_payment_building_tx
 import com.vitorpamplona.amethyst.commons.resources.send_payment_cashu_balance
 import com.vitorpamplona.amethyst.commons.resources.send_payment_cashu_insufficient
@@ -252,7 +255,8 @@ private fun SendPaymentLoaded(
             paymentRoutes.mapNotNull { (it.route as? PaymentRoute.Lightning)?.source }
         }
     val orderedPayers = remember(paymentRoutes) { PaymentOrder.lightningPayers(paymentRoutes) }
-    val firstPayerName = orderedPayers.firstOrNull()?.let { if (it is PaymentSource.Cashu) cashuMeltSourceLabel else it.name }
+    val payerNames = orderedPayers.map { if (it is PaymentSource.Cashu) cashuMeltSourceLabel else it.name }
+    val firstPayerName = payerNames.firstOrNull()
     val orderLabel = firstPayerName?.let { stringRes(Res.string.send_payment_source_order, it) }
     val bolt11Sources =
         remember(bolt11PaymentSources, orderLabel, externalWalletLabel, cashuMeltSourceLabel) {
@@ -655,6 +659,21 @@ private fun SendPaymentLoaded(
                 null
             }
         }
+    // While the order picks the wallet, "Pay from" is one line naming who pays, with the
+    // individual wallets behind a Change link.
+    val orderSummary =
+        when {
+            payerNames.size >= 2 -> stringRes(Res.string.pay_order_summary_then, payerNames[0], payerNames[1])
+            payerNames.size == 1 -> stringRes(Res.string.pay_order_summary_first, payerNames[0])
+            else -> stringRes(Res.string.pay_order_summary_app)
+        }
+    val fromSummary =
+        when {
+            selectedMethod != ProfilePaymentMethod.LIGHTNING && selectedMethod != ProfilePaymentMethod.CLINK -> null
+            selectedBolt11SourceId == PAYMENT_ORDER_ID -> orderSummary
+            selectedBolt11SourceId == EXTERNAL_WALLET_APP_ID && orderedPayers.isEmpty() -> orderSummary
+            else -> null
+        }
     val selectedFromId =
         when (selectedMethod) {
             ProfilePaymentMethod.LIGHTNING, ProfilePaymentMethod.CLINK -> selectedBolt11SourceId
@@ -728,6 +747,7 @@ private fun SendPaymentLoaded(
         },
         fromSources = fromSources,
         selectedFromId = selectedFromId,
+        fromSummary = fromSummary,
         onSelectFrom = { id ->
             // Only the BOLT-11 rails have a real choice; the fixed on-chain /
             // cashu entries are disabled chips and never call back, but guard

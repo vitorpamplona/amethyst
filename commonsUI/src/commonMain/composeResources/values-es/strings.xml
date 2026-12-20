@@ -134,6 +134,7 @@
     <string name="send_payment_from">Pagar desde</string>
     <string name="send_payment_source_external">Otra app de billetera</string>
     <string name="send_payment_source_order">Automático: primero %1$s</string>
+    <string name="send_payment_from_change">Cambiar</string>
     <string name="send_payment_source_onchain_wallet">Billetera en cadena</string>
     <string name="send_payment_source_cashu_wallet">Billetera Cashu</string>
     <string name="send_payment_method_clink">Oferta CLINK</string>

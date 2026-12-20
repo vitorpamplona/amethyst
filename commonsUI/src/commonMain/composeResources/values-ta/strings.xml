@@ -135,6 +135,7 @@
     <string name="send_payment_from">இதிலிருந்து செலுத்து</string>
     <string name="send_payment_source_external">வேறொரு பணப்பை செயலி</string>
     <string name="send_payment_source_order">தானியங்கி: முதலில் %1$s</string>
+    <string name="send_payment_from_change">மாற்று</string>
     <string name="send_payment_source_onchain_wallet">ஆன்-செயின் பணப்பை</string>
     <string name="send_payment_source_cashu_wallet">Cashu பணப்பை</string>
     <string name="send_payment_method_clink">CLINK சலுகை</string>

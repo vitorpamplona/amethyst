@@ -133,6 +133,7 @@
     <string name="send_payment_from">Maksa lähteestä</string>
     <string name="send_payment_source_external">Toinen lompakkosovellus</string>
     <string name="send_payment_source_order">Automaattinen: ensin %1$s</string>
+    <string name="send_payment_from_change">Vaihda</string>
     <string name="send_payment_source_onchain_wallet">On-chain-lompakko</string>
     <string name="send_payment_source_cashu_wallet">Cashu-lompakko</string>
     <string name="send_payment_amount">Summa</string>

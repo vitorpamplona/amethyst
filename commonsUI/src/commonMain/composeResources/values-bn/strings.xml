@@ -135,6 +135,7 @@
     <string name="send_payment_from">থেকে পরিশোধ করুন</string>
     <string name="send_payment_source_external">অন্য একটি ওয়ালেট অ্যাপ</string>
     <string name="send_payment_source_order">স্বয়ংক্রিয়: প্রথমে %1$s</string>
+    <string name="send_payment_from_change">বদলান</string>
     <string name="send_payment_source_onchain_wallet">অন-চেইন ওয়ালেট</string>
     <string name="send_payment_source_cashu_wallet">Cashu ওয়ালেট</string>
     <string name="send_payment_method_clink">CLINK অফার</string>

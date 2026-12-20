@@ -134,6 +134,7 @@
     <string name="send_payment_from">支払い元</string>
     <string name="send_payment_source_external">別のウォレットアプリ</string>
     <string name="send_payment_source_order">自動：まず%1$s</string>
+    <string name="send_payment_from_change">変更</string>
     <string name="send_payment_source_onchain_wallet">オンチェーンウォレット</string>
     <string name="send_payment_source_cashu_wallet">Cashu ウォレット</string>
     <string name="send_payment_method_clink">CLINK オファー</string>

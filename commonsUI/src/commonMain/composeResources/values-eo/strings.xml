@@ -135,6 +135,7 @@
     <string name="send_payment_from">Pagi de</string>
     <string name="send_payment_source_external">Alia monujo-app</string>
     <string name="send_payment_source_order">Aŭtomate: unue %1$s</string>
+    <string name="send_payment_from_change">Ŝanĝi</string>
     <string name="send_payment_source_onchain_wallet">Ĉen-surmonujo</string>
     <string name="send_payment_source_cashu_wallet">Cashu-monujo</string>
     <string name="send_payment_method_clink">CLINK-Oferto</string>

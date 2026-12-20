@@ -134,6 +134,7 @@
     <string name="send_payment_from">Lipa kutoka</string>
     <string name="send_payment_source_external">Programu nyingine ya pochi</string>
     <string name="send_payment_source_order">Kiotomatiki: %1$s kwanza</string>
+    <string name="send_payment_from_change">Badilisha</string>
     <string name="send_payment_source_onchain_wallet">Pochi ya on-chain</string>
     <string name="send_payment_source_cashu_wallet">Pochi ya Cashu</string>
     <string name="send_payment_method_clink">Ofa ya CLINK</string>

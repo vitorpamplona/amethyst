@@ -407,6 +407,7 @@
     <string name="send_payment_from">Pagar de</string>
     <string name="send_payment_source_external">Outro app de carteira</string>
     <string name="send_payment_source_order">Automático: primeiro %1$s</string>
+    <string name="send_payment_from_change">Alterar</string>
     <string name="send_payment_source_onchain_wallet">Carteira on-chain</string>
     <string name="send_payment_source_cashu_wallet">Carteira Cashu</string>
     <string name="send_payment_method_lightning">Lightning</string>

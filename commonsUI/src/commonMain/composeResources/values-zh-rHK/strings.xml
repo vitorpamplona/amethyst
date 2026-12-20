@@ -119,6 +119,7 @@
     <string name="send_payment_from">付款來源</string>
     <string name="send_payment_source_external">其他錢包應用程式</string>
     <string name="send_payment_source_order">自動：先用 %1$s</string>
+    <string name="send_payment_from_change">更改</string>
     <string name="send_payment_source_onchain_wallet">鏈上錢包</string>
     <string name="send_payment_source_cashu_wallet">Cashu 錢包</string>
     <string name="send_payment_method_onchain">鏈上</string>

@@ -133,6 +133,7 @@
     <string name="send_payment_from">ชำระจาก</string>
     <string name="send_payment_source_external">แอปกระเป๋าเงินอื่น</string>
     <string name="send_payment_source_order">อัตโนมัติ: %1$s ก่อน</string>
+    <string name="send_payment_from_change">เปลี่ยน</string>
     <string name="send_payment_source_onchain_wallet">กระเป๋าเงิน On-chain</string>
     <string name="send_payment_source_cashu_wallet">กระเป๋าเงิน Cashu</string>
     <string name="send_payment_method_clink">ข้อเสนอ CLINK</string>

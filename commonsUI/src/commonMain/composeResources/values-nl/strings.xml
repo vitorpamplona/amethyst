@@ -409,6 +409,7 @@
     <string name="send_payment_from">Betalen vanuit</string>
     <string name="send_payment_source_external">Andere wallet-app</string>
     <string name="send_payment_source_order">Automatisch: eerst %1$s</string>
+    <string name="send_payment_from_change">Wijzigen</string>
     <string name="send_payment_source_onchain_wallet">On-chain portemonnee</string>
     <string name="send_payment_source_cashu_wallet">Cashu-wallet</string>
     <string name="send_payment_method_lightning">Lightning</string>

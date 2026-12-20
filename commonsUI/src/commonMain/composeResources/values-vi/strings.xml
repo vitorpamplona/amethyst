@@ -132,6 +132,7 @@
     <string name="send_payment_from">Thanh toán từ</string>
     <string name="send_payment_source_external">Ứng dụng ví khác</string>
     <string name="send_payment_source_order">Tự động: %1$s trước</string>
+    <string name="send_payment_from_change">Thay đổi</string>
     <string name="send_payment_source_onchain_wallet">Ví on-chain</string>
     <string name="send_payment_source_cashu_wallet">Ví Cashu</string>
     <string name="send_payment_method_clink">Ưu đãi CLINK</string>

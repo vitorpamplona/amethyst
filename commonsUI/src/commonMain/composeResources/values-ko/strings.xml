@@ -130,6 +130,7 @@
     <string name="send_payment_from">결제 출처</string>
     <string name="send_payment_source_external">다른 지갑 앱</string>
     <string name="send_payment_source_order">자동: %1$s 먼저</string>
+    <string name="send_payment_from_change">변경</string>
     <string name="send_payment_source_onchain_wallet">온체인 지갑</string>
     <string name="send_payment_source_cashu_wallet">Cashu 지갑</string>
     <string name="send_payment_method_onchain">온체인</string>
