@@ -27,7 +27,6 @@ import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
 import com.vitorpamplona.quartz.nip10Notes.content.findIndexTagsWithEventsOrAddresses
 import com.vitorpamplona.quartz.nip10Notes.content.findIndexTagsWithPeople
 import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
-import com.vitorpamplona.quartz.nip10Notes.content.hashtagSearch
 import com.vitorpamplona.quartz.nip10Notes.content.tagSearch
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import kotlin.test.Test
@@ -85,18 +84,29 @@ class RegexContentBenchmark {
             return sb.toString()
         }
 
+        private const val HT_SPACE = " \\t\\n\\x0B\\f\\r"
+        private const val HT_QUOTES = "\u00AB\u00BB\u2039\u203A\u2018\u2019\u201A\u201C\u201D\u201E"
+        private const val HT_OPENER = "[(\\[{<>\\}\\]),.;:/|!?'\"$HT_QUOTES]*"
+        private const val HT_TAG = "#([^$HT_SPACE!@#\$%^&*()=+./,\\[\\{\\]\\};:'\"?><$HT_QUOTES]+)"
+
+        /** A word's opening punctuation and the hashtags that follow it, each after punctuation alone. */
+        private val hashtagWord = Regex("(?:[$HT_SPACE]|^)$HT_OPENER((?:$HT_TAG$HT_OPENER)+)")
+        private val eachHashtag = Regex(HT_TAG)
+
         /**
-         * REFERENCE: the pre-optimization `findHashtags`, verbatim. Production is
-         * compared against this so the guard can never become a tautology.
+         * REFERENCE: `findHashtags`'s rule as a regex, the specification quartz's
+         * `ContentScanRegexEquivalenceTest` holds its scanner to since quartz 2.38.0 (903b0ccf:
+         * hashtags behind punctuation and other hashtags count too). Production is compared
+         * against this so the guard can never become a tautology. It cannot tell hashtags that
+         * follow a link, so the fuzz alphabet has no `.`, `:` or `/`.
          */
         fun referenceFindHashtags(content: String): List<String> {
             if (content.isBlank()) return emptyList()
             val output = mutableSetOf<String>()
-            hashtagSearch.findAll(content).forEach {
-                try {
-                    val tag = it.groups[1]?.value
+            hashtagWord.findAll(content).forEach { word ->
+                eachHashtag.findAll(word.groups[1]!!.value).forEach { m ->
+                    val tag = m.groups[1]?.value
                     if (tag != null && tag.isNotBlank()) output.add(tag)
-                } catch (e: Exception) {
                 }
             }
             return output.toList()
@@ -236,7 +246,7 @@ class RegexContentBenchmark {
             bench("nip19 m=$m", note(n, m), r) { findNostrUris(it).size }
         }
 
-        println("\n=== findHashtags (ContentHashTags.hashtagSearch) ===")
+        println("\n=== findHashtags ===")
         corpus.forEach { (n, m, r) ->
             bench("hashtags m=$m", note(n, m), r) { findHashtags(it).size }
         }
@@ -305,7 +315,7 @@ class RegexContentBenchmark {
     }
 
     /**
-     * Fuzz `findHashtags` against a verbatim copy of the implementation it replaced.
+     * Fuzz `findHashtags` against its rule written as a regex ([referenceFindHashtags]).
      *
      * The explicit behavioural cases live in quartz's `ContentScanTest` (commonTest,
      * so they run on every target). What is kept here is the randomised half: text
@@ -315,7 +325,9 @@ class RegexContentBenchmark {
     @Test
     fun hashtagsMatchReferenceUnderFuzz() {
         val rnd = kotlin.random.Random(20260813)
-        val alphabet = " \n\t#abcXYZ.,!@\u00a0-_0123"
+        // No dot, colon or slash: those can make a link, whose trailing hashtags the reference
+        // cannot tell (quartz's ContentScanTest covers them).
+        val alphabet = " \n\t#abcXYZ,!@\u00a0-_0123"
         repeat(3_000) {
             val c = (1..rnd.nextInt(0, 80)).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
             val ref = referenceFindHashtags(c).sorted()
