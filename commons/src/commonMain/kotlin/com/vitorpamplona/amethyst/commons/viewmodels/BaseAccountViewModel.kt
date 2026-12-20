@@ -1429,16 +1429,22 @@ open class BaseAccountViewModel(
     fun canPayBolt12ViaNwc(): Boolean = account.zaps.canZapViaBolt12()
 
     /**
-     * Pays a recipient's BOLT12 [offer] over the default NWC wallet using the nwc#2
-     * `pay` method, wrapping it as a BIP321 `bitcoin:?lno=` instruction. This is a
-     * plain payment, not a NIP-B1 zap (no Nostr receipt); the outcome is surfaced as
-     * a toast. Callers should gate on [hasNwcWallet].
+     * Pays a recipient's BOLT12 [offer] using the nwc#2 `pay` method, wrapping it as a
+     * BIP321 `bitcoin:?lno=` instruction, from the first wallet in the payment order that
+     * advertises `pay` (an offer is all this dialog has). This is a plain payment, not a
+     * NIP-B1 zap (no Nostr receipt); the outcome is surfaced as a toast. Callers should
+     * gate on [canPayBolt12ViaNwc].
      */
     fun payBolt12OfferViaNwc(
         offer: String,
         amountMillisats: Long,
     ) = launchSigner {
-        account.zaps.sendNwcRequest(PayMethod.create("bitcoin:?lno=$offer", amountMillisats)) { response ->
+        val wallet = account.zaps.bolt12Wallet(recipientTakesBolt11 = false)
+        if (wallet == null) {
+            notices.notify(Bolt12OfferNotice.PaymentFailed(""))
+            return@launchSigner
+        }
+        account.zaps.sendNwcRequestToWallet(wallet, PayMethod.create("bitcoin:?lno=$offer", amountMillisats)) { response ->
             when (response) {
                 is PaySuccessResponse -> notices.notify(Bolt12OfferNotice.PaymentSent)
                 is IErrorResponseLike -> notices.notify(Bolt12OfferNotice.PaymentFailed(response.errorMessage() ?: ""))

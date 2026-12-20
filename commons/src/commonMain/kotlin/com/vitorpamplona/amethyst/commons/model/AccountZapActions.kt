@@ -25,7 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.model.payments.nwcErrorCode
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendError
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult
@@ -183,32 +183,29 @@ class AccountZapActions(
     }
 
     /**
-     * The NWC wallet a BOLT12 zap pays from: the first Lightning payer of the payment order,
-     * when it is an NWC wallet that advertises the nwc#2 `pay` method, the rail a BOLT12 zap
-     * needs to obtain a payer proof. Null otherwise, so the zap goes over BOLT11 through the
-     * order, as the user ranked it, instead of jumping to a lower-ranked wallet. Read from the
-     * wallet's cached kind:13194 info event; a missing one reads as no `pay`.
+     * The NWC wallet that pays a BOLT12 offer ([PaymentOrder.bolt12Payer]): the first
+     * Lightning payer when it can, so a recipient who also takes BOLT11 is paid as the user
+     * ranked the order; when the offer is the recipient's only Lightning route
+     * ([recipientTakesBolt11] false), the first wallet in the order that can. A wallet can
+     * when it advertises the nwc#2 `pay` method, the rail a BOLT12 zap needs to obtain a
+     * payer proof, read from its cached kind:13194 info event; a missing one reads as no `pay`.
      */
-    fun bolt12Wallet(): Nip47WalletConnect.Nip47URINorm? {
-        val wallet = (account.settings.firstPayer() as? PaymentSource.Nwc)?.wallet ?: return null
-        val supportsPay =
-            account.nip47SignerState.infoCache
-                ?.current(wallet.uri)
-                ?.supportsMethod(NwcMethod.PAY) == true
-        return if (supportsPay) wallet.uri else null
-    }
+    fun bolt12Wallet(recipientTakesBolt11: Boolean): Nip47WalletConnect.Nip47URINorm? = PaymentOrder.bolt12Payer(account.settings.paymentRoutes(), recipientTakesBolt11) { paysOffers(it.uri) }?.uri
 
-    /** True when the first Lightning payer can settle a BOLT12 zap; see [bolt12Wallet]. */
-    fun defaultWalletSupportsBolt12Pay(): Boolean = bolt12Wallet() != null
+    private fun paysOffers(uri: Nip47WalletConnect.Nip47URINorm): Boolean =
+        account.nip47SignerState.infoCache
+            ?.current(uri)
+            ?.supportsMethod(NwcMethod.PAY) == true
 
     /**
-     * True when this account can settle a BOLT12 zap at all: the sender-side half of the
-     * BOLT12 route; the recipient-side half is a published kind:10058 offer.
+     * True when this account can pay a BOLT12 offer at all, from any wallet in the order: the
+     * sender-side half of the BOLT12 route; the recipient-side half is a published kind:10058
+     * offer. Which wallet pays a given recipient is [bolt12Wallet]'s call.
      */
-    fun canZapViaBolt12(): Boolean = bolt12Wallet() != null
+    fun canZapViaBolt12(): Boolean = bolt12Wallet(recipientTakesBolt11 = false) != null
 
     /**
-     * Sends a NIP-B1 BOLT12 zap to [recipientPubKey] over the first Lightning payer's NWC wallet ([bolt12Wallet]).
+     * Sends a NIP-B1 BOLT12 zap to [recipientPubKey] over the NWC [wallet] ([bolt12Wallet] picks it).
      *
      * Signs a kind 9737 intent, pays [offer] via the nwc#2 `pay` method with the
      * intent-bound `payer_note`, then — only if the wallet returns a payer proof that
@@ -234,6 +231,7 @@ class AccountZapActions(
         amountMillisats: Long,
         message: String,
         zapType: ZapReceiptEvent.ZapType,
+        wallet: Nip47WalletConnect.Nip47URINorm,
         // Paid, but no receipt came of it; the caller words it.
         onError: (Bolt12ZapFailure) -> Unit,
         // (code, detail) — the wallet refused or failed the payment; no funds moved.
@@ -243,8 +241,6 @@ class AccountZapActions(
     ) {
         // NONZAP means "pay, but publish no receipt" — settle the offer without binding
         // a zap intent or emitting a 9736, matching the privacy of a bolt11 NONZAP.
-        val wallet = bolt12Wallet() ?: throw IllegalStateException("No NWC wallet that pays BOLT12 offers")
-
         if (zapType == ZapReceiptEvent.ZapType.NONZAP) {
             sendNwcRequestToWallet(wallet, PayMethod.create("bitcoin:?lno=$offer", amountMillisats), onTimeout) { response ->
                 account.scope.launch {

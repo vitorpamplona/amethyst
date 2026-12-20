@@ -163,6 +163,30 @@ object PaymentOrder {
     fun firstNwcPayer(entries: List<PaymentRouteEntry>): NwcWalletEntryNorm? = lightningPayers(entries).firstNotNullOfOrNull { (it as? PaymentSource.Nwc)?.wallet }
 
     /**
+     * The NWC wallet that pays a BOLT12 offer, or null when the offer should not be used.
+     * [paysOffers] says whether a wallet advertises the nwc#2 `pay` method, which a BOLT12
+     * zap needs for its payer proof.
+     *
+     * When the recipient also takes BOLT11 ([recipientTakesBolt11]), the offer is used only
+     * if the first Lightning payer can pay it, so the zap follows the order as ranked: a
+     * lower-ranked wallet never jumps ahead just because the recipient publishes an offer.
+     * When the offer is the recipient's only Lightning route, the first wallet in the order
+     * that can pay it does.
+     */
+    fun bolt12Payer(
+        entries: List<PaymentRouteEntry>,
+        recipientTakesBolt11: Boolean,
+        paysOffers: (NwcWalletEntryNorm) -> Boolean,
+    ): NwcWalletEntryNorm? {
+        val payers = lightningPayers(entries)
+        return if (recipientTakesBolt11) {
+            (payers.firstOrNull() as? PaymentSource.Nwc)?.wallet?.takeIf(paysOffers)
+        } else {
+            payers.firstNotNullOfOrNull { (it as? PaymentSource.Nwc)?.wallet?.takeIf(paysOffers) }
+        }
+    }
+
+    /**
      * Whether a zap should go as a nutzap when the recipient can take one: the nutzap route
      * is on and ranks above every Lightning payer that is on.
      */

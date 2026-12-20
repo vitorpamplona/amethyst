@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentAttempt
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentRoute
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.notices.ClinkDebitFailed
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
@@ -40,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorCode
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcTransactionMetadata
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
@@ -103,13 +105,15 @@ class ZapPaymentHandler(
     )
 
     /**
-     * A recipient routed over BOLT12 (NIP-B1): they publish a kind:10058 [offer] and we
-     * hold an NWC wallet. [lnAddress] is their BOLT11 route, kept so a refused offer can
-     * fall back to a regular zap (see [payViaBolt12]); null when they publish none.
+     * A recipient routed over BOLT12 (NIP-B1): they publish a kind:10058 [offer] and the
+     * NWC [wallet] pays it (the account's `bolt12Wallet`). [lnAddress] is their BOLT11
+     * route, kept so a refused offer can fall back to a regular zap (see [payViaBolt12]);
+     * null when they publish none.
      */
     data class Bolt12Recipient(
         val user: User,
         val offer: String,
+        val wallet: Nip47WalletConnect.Nip47URINorm,
         val weight: Double = 1.0,
         val lnAddress: String? = null,
         val relay: NormalizedRelayUrl? = null,
@@ -187,21 +191,22 @@ class ZapPaymentHandler(
                 }
             }
 
-        // BOLT12-first: a recipient who publishes a kind:10058 offer is zapped over
-        // BOLT12 when our default NWC wallet advertises the nwc#2 `pay` method (needed for
-        // the payer proof). Otherwise — no wallet, or a wallet without `pay` — the recipient
-        // stays on lightning, so an unsupported wallet degrades gracefully instead of erroring.
-        // A BOLT12 zap publishes a kind 9736 that e-tags the note: never for a private one.
-        val canBolt12 = account.zaps.canZapViaBolt12() && !note.isPrivateRumor()
+        // BOLT12: a recipient who publishes a kind:10058 offer is zapped over BOLT12 when an
+        // NWC wallet that advertises the nwc#2 `pay` method (needed for the payer proof) can
+        // take it: the first Lightning payer for a recipient who also takes BOLT11, so the zap
+        // follows the order as ranked, else the first such wallet in the order. Otherwise the
+        // recipient stays on BOLT11, so an unsupported wallet degrades gracefully instead of
+        // erroring. A BOLT12 zap publishes a kind 9736 that e-tags the note: never for a
+        // private one.
+        val bolt12Allowed = !note.isPrivateRumor()
 
         val bolt12Recipients =
             unverifiedZapsToSend.mapNotNull {
-                val user = it.user
-                if (canBolt12 && it.bolt12Offer != null && user != null) {
-                    Bolt12Recipient(user, it.bolt12Offer, it.weight, it.lnAddress, it.relay)
-                } else {
-                    null
-                }
+                val user = it.user ?: return@mapNotNull null
+                val offer = it.bolt12Offer ?: return@mapNotNull null
+                if (!bolt12Allowed) return@mapNotNull null
+                val wallet = account.zaps.bolt12Wallet(recipientTakesBolt11 = it.lnAddress != null) ?: return@mapNotNull null
+                Bolt12Recipient(user, offer, wallet, it.weight, it.lnAddress, it.relay)
             }
         val bolt12Users = bolt12Recipients.mapTo(HashSet()) { it.user }
 
@@ -270,7 +275,7 @@ class ZapPaymentHandler(
             // Only a recipient with neither a BOLT12 route nor an lnAddress is unpayable.
             val errors =
                 unverifiedZapsToSend.filter {
-                    val routedBolt12 = canBolt12 && it.bolt12Offer != null && it.user != null
+                    val routedBolt12 = it.user != null && it.user in bolt12Users
                     !routedBolt12 && it.lnAddress.isNullOrBlank()
                 }
             errors.forEach {
@@ -319,6 +324,9 @@ class ZapPaymentHandler(
                 onError = onError,
                 onProgress = { onProgress(it * 0.25f + 0.75f) },
                 onPayViaIntent = onPayViaIntent,
+                // Not tried yet when the order ranks it below Lightning: it may pay an offer
+                // the wallet refused.
+                nutzapRecipient = nutzapRecipient?.takeIf { !PaymentOrder.prefersNutzap(enabledRoutes) },
             )
         }
 
@@ -344,6 +352,7 @@ class ZapPaymentHandler(
         onProgress: (percent: Float) -> Unit,
         onPayViaIntent: (ImmutableList<Payable>) -> Unit,
         nutzapRecipient: User? = null,
+        skipWallet: Nip47WalletConnect.Nip47URINorm? = null,
     ) {
         val splitZapRequests = signAllZapRequests(note, pollOption, message, zapType, zapsToSend, totalAmountMilliSats, totalWeight)
         if (splitZapRequests.isEmpty()) return
@@ -368,7 +377,7 @@ class ZapPaymentHandler(
         // money moved goes to the next one. With [nutzapRecipient], the nutzap route pays at its
         // rank in the order. With no payer on, or every payer refusing, the invoices go to a
         // wallet app when the user allows it.
-        val payers = orderedPayers(note, message, nutzapRecipient)
+        val payers = orderedPayers(note, message, nutzapRecipient, skipWallet)
         if (payers.isEmpty()) {
             onPayViaIntent(payables.toImmutableList())
             return
@@ -392,12 +401,14 @@ class ZapPaymentHandler(
     /**
      * The payers of the payment order for a zap's invoices, in order. The nutzap route is one
      * of them only for [nutzapRecipient]: it pays that recipient's share, the zap's whole
-     * amount, as ecash, and passes on every other.
+     * amount, as ecash, and passes on every other. [skipWallet], an NWC wallet that already
+     * refused this zap for want of balance or budget, is left out.
      */
     private fun orderedPayers(
         note: Note,
         message: String,
         nutzapRecipient: User?,
+        skipWallet: Nip47WalletConnect.Nip47URINorm? = null,
     ): List<InvoicePayer<Payable>> {
         val items = zapItems(note)
         val payers = AccountInvoicePayers(account, moneyOpRelays)
@@ -405,6 +416,7 @@ class ZapPaymentHandler(
             if (!entry.enabled) return@mapNotNull null
             when (val route = entry.route) {
                 is PaymentRoute.Lightning -> {
+                    if (skipWallet != null && (route.source as? PaymentSource.Nwc)?.wallet?.uri == skipWallet) return@mapNotNull null
                     payers.payerFor(route.source, items)
                 }
 
@@ -559,13 +571,14 @@ class ZapPaymentHandler(
      * and settlement/errors surface later through the async NWC response.
      *
      * When the wallet refuses the offer before attempting a payment — it resolves the
-     * offer itself, so a stale, expired or unsupported offer fails there — and the
-     * recipient also publishes a lightning address, the same share is re-sent as a
-     * regular BOLT11 zap through [zapOverLightning], silently. The BOLT12 error is
-     * shown when there is no BOLT11 route or when the refusal does not qualify
-     * ([Bolt12LightningFallback]: a failed payment attempt may still settle, and a
-     * refusal about our own wallet would repeat on BOLT11). A paid-but-no-receipt
-     * outcome and a wallet that never answers are never retried either.
+     * offer itself, so a stale, expired or unsupported offer fails there, and a wallet
+     * short of balance or budget refuses there too — the same share is re-sent, silently:
+     * as a regular BOLT11 zap through the payment order ([zapOverLightning]) when the
+     * recipient publishes a lightning address, else as a nutzap when [nutzapRecipient] is
+     * this recipient. A refusal about our own wallet skips that wallet on the retry. The
+     * BOLT12 error is shown when there is no other route or when the refusal does not
+     * qualify ([Bolt12LightningFallback]: a failed payment attempt may still settle). A
+     * paid-but-no-receipt outcome and a wallet that never answers are never retried either.
      */
     suspend fun payViaBolt12(
         recipients: List<Bolt12Recipient>,
@@ -579,6 +592,7 @@ class ZapPaymentHandler(
         onError: (String, String, User?) -> Unit,
         onProgress: (percent: Float) -> Unit,
         onPayViaIntent: (ImmutableList<Payable>) -> Unit,
+        nutzapRecipient: User? = null,
     ) {
         val progress = PaymentProgress(recipients.size, onProgress)
 
@@ -592,10 +606,17 @@ class ZapPaymentHandler(
                 amountMillisats = calculateZapValue(totalAmountMilliSats, recipient.weight, totalWeight),
                 message = message,
                 zapType = zapType,
+                wallet = recipient.wallet,
                 onError = { failure -> account.scope.launch { reportBolt12Error(ZapNotice.Bolt12ReceiptFailed(failure)) } },
                 onNotPaid = { code, detail ->
                     val lnAddress = recipient.lnAddress
-                    if (lnAddress != null && Bolt12LightningFallback.shouldRetry(code)) {
+                    val nutzapTo = nutzapRecipient?.takeIf { it == recipient.user }
+                    // Who else may pay: a nutzap, or a Lightning payer besides this wallet.
+                    val anotherPayer =
+                        nutzapTo != null ||
+                            account.settings.lightningPayers().any { (it as? PaymentSource.Nwc)?.wallet?.uri != recipient.wallet }
+                    val retry = Bolt12LightningFallback.shouldRetry(code, anotherPayer)
+                    if (retry && lnAddress != null) {
                         Log.i("ZapPaymentHandler") { "BOLT12 offer refused ($code: $detail); re-sending over BOLT11 to $lnAddress" }
                         try {
                             zapOverLightning(
@@ -612,6 +633,8 @@ class ZapPaymentHandler(
                                 // dispatched; the retry settles in the background like NWC does.
                                 onProgress = {},
                                 onPayViaIntent = onPayViaIntent,
+                                nutzapRecipient = nutzapTo,
+                                skipWallet = recipient.wallet.takeIf { Bolt12LightningFallback.isAboutOurWallet(code) },
                             )
                         } catch (e: CancellationException) {
                             throw e
@@ -620,6 +643,29 @@ class ZapPaymentHandler(
                             // is, rather than letting [sendBolt12Zap]'s catch call it "paid, no receipt".
                             Log.w("ZapPaymentHandler", "BOLT11 fallback failed after a refused BOLT12 offer", e)
                             reportBolt12Error(ZapNotice.FallbackFailed(e.message ?: e.toString()))
+                        }
+                    } else if (retry && nutzapTo != null) {
+                        Log.i("ZapPaymentHandler") { "BOLT12 offer refused ($code: $detail); re-sending as a nutzap" }
+                        val amountSats = calculateZapValue(totalAmountMilliSats, recipient.weight, totalWeight) / 1000
+                        when (val attempt = nutzapRail.pay(note, nutzapTo, amountSats, message)) {
+                            is PaymentAttempt.Paid -> {}
+
+                            // Nothing sent: the offer's refusal is the reason that stands.
+                            PaymentAttempt.NotApplicable -> {
+                                reportBolt12Error(ZapNotice.Bolt12PaymentFailed(detail ?: (code ?: NwcErrorCode.OTHER).name))
+                            }
+
+                            is PaymentAttempt.PaidWithNotice -> {
+                                reportBolt12Error(attempt.failure.toZapNotice())
+                            }
+
+                            is PaymentAttempt.Refused -> {
+                                reportBolt12Error(attempt.failure.toZapNotice())
+                            }
+
+                            is PaymentAttempt.Unclear -> {
+                                reportBolt12Error(attempt.failure.toZapNotice())
+                            }
                         }
                     } else {
                         // bolt12_payment_failed always formats a detail; a wallet may send neither

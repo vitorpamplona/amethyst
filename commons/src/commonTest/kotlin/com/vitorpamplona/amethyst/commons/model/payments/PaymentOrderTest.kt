@@ -155,6 +155,39 @@ class PaymentOrderTest {
     }
 
     @Test
+    fun aRecipientWhoTakesBolt11GetsTheOfferOnlyFromTheFirstPayer() {
+        // "a" ranks first but has no nwc#2 `pay`; "b" has it.
+        val entries = PaymentOrder.resolve(none, listOf(nwc("a"), nwc("b")), emptyList(), cashuWalletConfigured = false)
+        val paysOffers: (NwcWalletEntryNorm) -> Boolean = { it.id == "b" }
+        // The offer would let "b" jump ahead of "a": BOLT11 through the order instead.
+        assertNull(PaymentOrder.bolt12Payer(entries, recipientTakesBolt11 = true, paysOffers))
+        // The offer is the recipient's only route: the first wallet that can pays it.
+        assertEquals("b", PaymentOrder.bolt12Payer(entries, recipientTakesBolt11 = false, paysOffers)?.id)
+    }
+
+    @Test
+    fun theFirstPayerPaysTheOfferWhenItCan() {
+        val entries = PaymentOrder.resolve(none, listOf(nwc("a"), nwc("b")), emptyList(), cashuWalletConfigured = false)
+        assertEquals("a", PaymentOrder.bolt12Payer(entries, recipientTakesBolt11 = true) { true }?.id)
+        assertEquals("a", PaymentOrder.bolt12Payer(entries, recipientTakesBolt11 = false) { true }?.id)
+    }
+
+    @Test
+    fun aDebitRankedFirstKeepsBolt11RecipientsOnBolt11() {
+        val stored = StoredPaymentOrder(listOf("d", "a"), emptySet())
+        val entries = PaymentOrder.resolve(stored, listOf(nwc("a")), listOf(debit("d")), cashuWalletConfigured = false)
+        assertNull(PaymentOrder.bolt12Payer(entries, recipientTakesBolt11 = true) { true })
+        assertEquals("a", PaymentOrder.bolt12Payer(entries, recipientTakesBolt11 = false) { true }?.id)
+    }
+
+    @Test
+    fun aWalletTurnedOffNeverPaysAnOffer() {
+        val stored = StoredPaymentOrder(listOf("a", "b"), setOf("b"))
+        val entries = PaymentOrder.resolve(stored, listOf(nwc("a"), nwc("b")), emptyList(), cashuWalletConfigured = false)
+        assertNull(PaymentOrder.bolt12Payer(entries, recipientTakesBolt11 = false) { it.id == "b" })
+    }
+
+    @Test
     fun theCodecRoundTrips() {
         val stored = StoredPaymentOrder(listOf(PaymentRoute.Nutzap.ID, "a-b-c", PaymentSource.Cashu.ID), setOf(PaymentSource.Cashu.ID), walletAppFallback = false)
         assertEquals(stored, PaymentOrderCodec.decode(PaymentOrderCodec.encode(stored)))
