@@ -53,9 +53,17 @@ later opt-in.
 
 ### Pieces, in `commons/hosting/`
 
-- **`HostingProvider`**, one per host: sign in, list regions and sizes with prices, create, status,
-  logs, update, back up, restore, resize, destroy. Every step can be resumed, because a phone can
-  die halfway; a failed create cleans up or says what is left and still billed.
+The servers are plain VPSes, not container platforms: the app rents a small Linux machine on the
+user's account and the machine runs a setup script the app writes. So the work splits in two:
+
+- **`HostingProvider`**, one small adapter per host, because no two hosts share an API and no
+  multi-cloud library runs on a phone: sign in, list regions and sizes with prices, create a
+  machine with a setup script (cloud-init `user_data`), status, resize, snapshot, firewall,
+  destroy, and where the bill is. Every step can be resumed, because a phone can die halfway; a
+  failed create cleans up or says what is left and still billed.
+- **Everything inside the machine is shared** by every host: the setup script, updates, health,
+  backups, logs, the Checkup and moving. It talks to the server, not the host, so a new host costs
+  one adapter and a sign-up guide.
 - **`ServerRecipe`**: a server the app knows how to run. Image pinned by **digest**, version,
   settings form, variables, ports, volume, minimum memory, the roles each address serves and how to
   check health. The first is geode in personal mode. The catalog ships with the app; publishing it
@@ -65,31 +73,48 @@ later opt-in.
 - **Provider tokens** stay in the device's secure storage. They are never synced, logged, or shown
   to the assistant. The user's nsec never reaches the server.
 
+### The machine
+
+The setup script installs Docker, runs the recipe's image by digest with its data on a volume,
+turns on unattended OS security updates and the firewall (80, 443, SSH from nowhere by default),
+and gets a certificate. The server's own management endpoint (geode plan, step 8), signed with
+the owner's key over NIP-98, is how the app reads health and logs and changes the image later, so
+updates need no SSH and no provider token.
+
+HTTPS needs a name or an address:
+
+- **By default, a Let's Encrypt certificate for the machine's IP address** (generally available
+  since 2026-01-15; short-lived, about 6 days, renewed by the server). No domain, nothing to buy.
+- **The host's own hostname where it is usable**: Linode's `*.ip.linodeusercontent.com` and
+  Scaleway's `*.pub.instances.scw.cloud` resolve and are on the Public Suffix List, so each user
+  gets their own certificate limit. Hetzner's and Vultr's are not usable (not on the list, or
+  resolving to 127.0.0.1). sslip.io and nip.io are not on the list, so every user would share one
+  limit: not used.
+- **An optional custom domain**, the user's, pointed at the address. It also makes a move between
+  hosts invisible.
+
 ### Providers
 
-Checked 2026-12-20.
+Checked 2026-12-20. Monthly prices for the smallest size that fits (1 GB).
 
-| | Sign-in | Image and update | Disk | Cost |
-|---|---|---|---|---|
-| **Railway** | OAuth with PKCE, no secret | `serviceCreate` and `serviceInstanceUpdate` both take `source.image` (read from its live schema) | 5 GB on Hobby, 50 GB on Pro (up to 1 TB) | From $5/month, $5 usage included; RAM $10/GB |
-| **Fly.io** | Pasted token; no OAuth found | Documented REST for both | Priced per GB ($0.15/month) | 512 MB $3.69/month |
-| **DigitalOcean** (later) | OAuth with PKCE, no secret | A bare server: we would own OS updates, TLS and the hostname | | Not checked |
+| | Sign-in | Price | Why |
+|---|---|---|---|
+| **DigitalOcean** (first) | OAuth with PKCE for public clients, scoped tokens | $6, 25 GB, 1 TB traffic | Best sign-in, worldwide regions |
+| **Hetzner** (second) | One pasted token per project | €5.49, 20 GB, 20 TB; arm64 4 GB €6.49 | Cheapest real capacity; may ask for ID; was out of stock in some regions |
+| **LNVPS** or **LunaNode** (Bitcoin) | LNVPS: NIP-98, the user's Nostr key. LunaNode: pasted key | LunaNode $3.50, 15 GB | Paid in Lightning; LNVPS first if it takes a setup script, else LunaNode |
+| **Linode**, **Vultr** (later) | Linode: scoped pasted token (its public OAuth gives 2-hour tokens with no refresh). Vultr: one unscoped key | $5 | Linode's hostname works; Vultr has 33 regions and BitPay |
+| **Bring your own server** | SSH key the app makes | The user's | For any host without a create API: the app runs the same setup script over SSH |
 
-**Which goes first is decided by a trial**, not here. Railway has the easier sign-in but its 5 GB
-plan works against "no storage limits". Fly.io has the disk but its docs only show tokens created
-from a command line, which a phone user doesn't have. The trial must answer, for each:
+Ruled out: netcup, 1984, Njalla, IONOS's consumer VPS, Bluehost and VPSDime (no API to create a
+machine, or every order reviewed by hand); Netlify and Heroku (no long-running server or no disk
+that survives); Contabo, OVHcloud, AWS Lightsail, IONOS Cloud (password grants, app secrets, IAM,
+or business-only sale). Oracle's free tier reclaims idle machines.
 
-- Sign-in: does Railway's OAuth redirect back to a mobile app, and may it create projects? Can a
-  Fly.io token be made on its website?
-- Do WebSockets and HTTPS work on the generated hostname?
-- Does an image update keep the volume, and how long is the server down?
-- Can it pull `ghcr.io/vitorpamplona/geode` by digest?
-- What does sign-up ask for (email, card, phone, ID check), and does any of it need a desktop
-  browser?
-- Can the smallest plan that fits the server be chosen during sign-up, or only afterwards?
-
-The trial is run by a person on a fresh account, created by following the app's own sign-up guide
-(below). That tests the guide at the same time. An agent can't sign up or enter payment details.
+The first adapter is tested by a person on a fresh account, created by following the app's own
+sign-up guide (below), which tests the guide at the same time. An agent can't sign up or pay. The
+test answers: what sign-up asks for (email, card, phone, ID), whether any of it needs a desktop
+browser, whether OAuth returns to the mobile app, how long create takes until the certificate is
+issued, and whether an image update keeps the volume.
 
 ### Creating the provider account
 
@@ -131,13 +156,13 @@ know which addresses are WoT-gated.
 
 ### Updates
 
-Amethyst offers the version in its catalog and the user confirms. Back up, change the image, wait
-for health, run the Checkup. If it fails, restore the previous image, and the backup too if the
+Amethyst offers the version in its catalog and the user confirms. Take a provider snapshot, tell
+the server to switch image (management endpoint), wait for health, run the Checkup. If it fails, restore the previous image, and the backup too if the
 database was migrated. Security updates are flagged.
 
 ### Moving and leaving
 
-Changing provider changes the hostname. Create the new server, copy with NIP-77, swap the lists
+Changing provider changes the address, unless the user has a domain. Create the new server, copy with NIP-77, swap the lists
 with the existing relay Move tool, then destroy the old one. Destroy asks twice, names what is
 lost and offers an export. A custom domain, optional, makes a move invisible.
 
@@ -152,6 +177,7 @@ money, restarts the server or deletes data shows an approval card every time.
 1. Part A.
 2. The server: steps 1 to 5 of the geode plan, ending with the memory test. Can run beside Part A.
 3. Blossom server (geode plan, step 6).
-4. The provider trial, on a fresh account made with the sign-up guide, which is written first.
-5. First adapter, then setup, status and update screens, checked on Android, iOS and Desktop.
-6. Second adapter, then the assistant's tools.
+4. The setup script, tested on a bare VPS over SSH (it is also the bring-your-own-server path).
+5. DigitalOcean's adapter and sign-up guide, tested on a fresh account; then setup, status and
+   update screens, checked on Android, iOS and Desktop.
+6. Hetzner, then the Bitcoin host, then the assistant's tools.
