@@ -37,6 +37,7 @@ import org.jetbrains.skia.ImageInfo
 import java.awt.Canvas
 import java.awt.Cursor
 import java.awt.Rectangle
+import java.awt.event.InputEvent
 import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
@@ -246,6 +247,31 @@ class OffscreenNappletView : OffscreenCefBrowser.Listener {
         val delta = -(source.touchScrollDistance() ?: (source.preciseWheelRotation * UNIT_PIXELS)).roundToInt()
         if (delta == 0) return
         browser.forwardWheel(wheelEvent(source.`when`, source.modifiersEx, x, y, delta))
+    }
+
+    /** A finger's tap at [x], [y] on the page, as a click: JCEF has no touch input to forward it as. */
+    fun tap(
+        time: Long,
+        x: Int,
+        y: Int,
+    ) {
+        val browser = browser ?: return
+        // Moved there first, as a mouse would have: pages act on the element under the pointer.
+        browser.forwardMouse(MouseEvent(EVENT_SOURCE, MouseEvent.MOUSE_MOVED, time, 0, x, y, 0, false, MouseEvent.NOBUTTON))
+        browser.forwardMouse(MouseEvent(EVENT_SOURCE, MouseEvent.MOUSE_PRESSED, time, InputEvent.BUTTON1_DOWN_MASK, x, y, 1, false, MouseEvent.BUTTON1))
+        browser.forwardMouse(MouseEvent(EVENT_SOURCE, MouseEvent.MOUSE_RELEASED, time, 0, x, y, 1, false, MouseEvent.BUTTON1))
+    }
+
+    /** Moves what is under [x], [y] on the page along with a finger, by [delta] pixels: down or right when positive. */
+    fun drag(
+        time: Long,
+        x: Int,
+        y: Int,
+        delta: Int,
+        sideways: Boolean,
+    ) {
+        if (delta == 0) return
+        browser?.forwardWheel(wheelEvent(time, if (sideways) InputEvent.SHIFT_DOWN_MASK else 0, x, y, delta))
     }
 
     /** A wheel turn of [delta] in Chromium's terms (pixels, positive up), as a block scroll JCEF passes as it is. */

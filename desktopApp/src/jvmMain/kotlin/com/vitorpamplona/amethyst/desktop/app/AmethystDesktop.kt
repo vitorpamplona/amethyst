@@ -102,6 +102,7 @@ import com.vitorpamplona.amethyst.desktop.platform.TouchEventQueue
 import com.vitorpamplona.amethyst.desktop.platform.TrayGlyph
 import com.vitorpamplona.amethyst.desktop.platform.TrayIconFiles
 import com.vitorpamplona.amethyst.desktop.platform.WaylandDisplay
+import com.vitorpamplona.amethyst.desktop.platform.WaylandTouch
 import com.vitorpamplona.amethyst.desktop.platform.applyNativeWindowChrome
 import com.vitorpamplona.amethyst.desktop.platform.boundsToSave
 import com.vitorpamplona.amethyst.desktop.platform.clickToActivate
@@ -194,6 +195,8 @@ fun main(args: Array<String>) {
     DesktopUiScale.readXResources()
     // X11 with a touchscreen: taps and swipes as Compose expects them.
     TouchEventQueue.installIfNeeded()
+    // Wayland with a touchscreen: reads it for the runtime, which doesn't.
+    WaylandTouch.installIfNeeded()
 
     // macOS: the menu bar goes to the top of the screen, under the app's own name. Both must be set
     // before AWT starts.

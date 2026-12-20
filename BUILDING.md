@@ -825,7 +825,7 @@ Natively on Wayland the app draws on the CPU, since Skiko's GPU surfaces need X1
 Settings › App › "Draw through XWayland" moves it to XWayland, where it can use the
 graphics card, from the next start (saved in `display.properties` in the data
 directory; offered only where an X display is reachable). `AMETHYST_X11=1` does the
-same and wins over the setting (both work in the Flatpak too). `./gradlew :desktopApp:run` on a stock JDK runs
+same and wins over the setting (the Flatpak also needs `--socket=x11` for either). `./gradlew :desktopApp:run` on a stock JDK runs
 on X11/XWayland; run it on JBR to try the Wayland path.
 `scripts/wayland-smoke-test.sh <launcher>` starts a packaged app on a headless
 sway with Xwayland turned off and passes only if it opens a native Wayland
@@ -845,16 +845,21 @@ The window follows the screen, so a phone gets the bottom-bar layout. The deskto
 (`X-Purism-FormFactor`, `X-KDE-FormFactors`) and the metainfo (`touch`, `display_length`) tell phone
 launchers and software centers that it fits.
 
-**Touch needs XWayland.** JBR's `WLToolkit` never binds `wl_touch`, so natively on Wayland a
-finger does nothing. Where the only pointing device is a touchscreen (`InputDevices.kt`, read from
-`/sys/class/input`) the app starts through XWayland, where JBR reports touch as mouse events;
-`TouchEventQueue.kt` corrects the ones Compose misreads, so taps click and a list follows the finger.
-The setting is hidden there: natively, no finger could switch it back.
-A swipe has no inertia, a long press does nothing and nothing can be dragged (a slider, a map):
-JBR reports only taps and scrolls. Phosh also draws XWayland at 1x and stretches it, so text is
-softer than a native app's. Without an X display the app stays native and logs a warning:
-install the distribution's `xwayland` package. Once JBR reads `wl_touch`, drop this and return the Flatpak to
-`--socket=fallback-x11`.
+**Touch.** JBR's `WLToolkit` never binds `wl_touch`, so left to it a finger does nothing natively on
+Wayland. Where the kernel lists a touchscreen (`InputDevices.kt`, from `/sys/class/input`), the app
+reads it itself: `WaylandTouchscreen.kt` asks the compositor for touch on JBR's own connection, through
+JNA and an event queue of its own, and `WaylandTouch.kt` hands each finger to the Compose scene under
+it, or to the title bar as a click. Both sides are private: JBR's needs
+`--add-opens java.desktop/sun.awt.wl` (set in `desktopApp/build.gradle.kts`), Compose's is read by
+reflection, and `ComposeScenesTest` fails if an update of Compose moves it. Once JBR reads `wl_touch`,
+drop these.
+
+On X11 and XWayland JBR does report touch, as mouse events Compose misreads; `TouchEventQueue.kt`
+corrects them. There a swipe has no inertia and nothing can be dragged.
+
+The in-app browser and napplets need an X display even natively on Wayland, because JCEF opens an X
+window of its own: install the distribution's `xwayland` package. The Flatpak's sandbox has none
+(`desktopApp/packaging/flatpak/README.md`, "Sandbox notes").
 
 ---
 

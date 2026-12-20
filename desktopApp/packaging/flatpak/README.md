@@ -105,18 +105,22 @@ lists the codecs-extra plugin directory, and overriding it hides those plugins.
 
 ## Sandbox notes
 
-- `--socket=wayland` + `--socket=x11`: the app draws natively on Wayland, and through
-  X11 on X11 sessions. This needs the bundled runtime to be the JetBrains Runtime
-  (its AWT has a Wayland toolkit, `WLToolkit`; stock OpenJDK's AWT is X11-only),
-  which release CI builds the Linux legs on. Skiko's window surface needs X11, so on
-  Wayland the app draws through Swing with Skiko's CPU renderer
-  (`desktopApp/.../platform/WaylandDisplay.kt`, `AppWindow.kt`).
-  It is `x11` and not `fallback-x11`, which hides XWayland from a Wayland session,
-  because phones and tablets need XWayland for touch (`BUILDING.md` § Linux phones and
-  tablets). The cost: in a Wayland session the sandbox can reach the XWayland server, and so
-  the other X11 apps on it. `flatpak override --user --nosocket=x11
-  com.vitorpamplona.amethyst.Amethyst` takes that away on a Wayland desktop. With the socket, the
-  in-app "Draw through XWayland" setting shows in the Flatpak too.
+- `--socket=wayland` + `--socket=fallback-x11`: the app draws natively on
+  Wayland and gets X11 only on X11 sessions. This needs the bundled runtime to
+  be the JetBrains Runtime (its AWT has a Wayland toolkit, `WLToolkit`; stock
+  OpenJDK's AWT is X11-only), which release CI builds the Linux legs on. Skiko's
+  window surface needs X11, so on Wayland the app draws through Swing with
+  Skiko's CPU renderer (`desktopApp/.../platform/WaylandDisplay.kt`,
+  `AppWindow.kt`). `flatpak run --env=AMETHYST_X11=1 --socket=x11
+  com.vitorpamplona.amethyst.Amethyst` puts it back on XWayland. The in-app
+  "Draw through XWayland" setting stays hidden without `--socket=x11`, since
+  `fallback-x11` gives a Wayland session no X display.
+  Touch works without it: the app reads the touchscreen from the compositor itself
+  (`BUILDING.md` § Linux phones and tablets).
+- The in-app browser and napplets don't start in a Wayland session: JCEF opens an X
+  window of its own as Chromium starts, and `fallback-x11` leaves it no X display.
+  `flatpak override --user --socket=x11 com.vitorpamplona.amethyst.Amethyst` brings them
+  back, and lets the sandbox reach the other X11 apps on the XWayland server.
 - No `--filesystem` access. Inside the sandbox (`FLATPAK_ID` or
   `/.flatpak-info`), every open and save dialog is the file chooser portal's
   (`org.freedesktop.portal.FileChooser`, `commons/.../service/portal/`), which

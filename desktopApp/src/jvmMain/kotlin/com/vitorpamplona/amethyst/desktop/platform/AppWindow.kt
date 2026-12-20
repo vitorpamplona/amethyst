@@ -316,8 +316,13 @@ private fun WaylandWindow(
             }
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keyDispatcher)
 
+        // As if the frame had reported what it opens with. A phone's compositor, or a tiling one, gives
+        // the window another size at once, and applying the saved size and placement again after that
+        // shrank it back, leaving the rest of the screen black.
+        frame.reportedSize = state.size
+        frame.reportedPlacement = state.placement
         frame.isVisible = visible
-        frame.applyPlacement(state.placement)
+        if (state.placement != WindowPlacement.Floating) frame.applyPlacement(state.placement)
         // Swing-drawn: Skia renders every frame on the CPU.
         SoftwareDrawing.report(frame, software = true)
 
@@ -351,7 +356,7 @@ private fun WaylandWindow(
  * builder is internal to Compose (its own conversion is `internal`), hence the opt-in.
  */
 @OptIn(InternalComposeUiApi::class)
-private fun AwtKeyEvent.toComposeKeyEvent(): KeyEvent =
+internal fun AwtKeyEvent.toComposeKeyEvent(): KeyEvent =
     KeyEvent(
         key = Key(keyCode, keyLocation),
         type =

@@ -36,50 +36,36 @@ class InputDevicesTest {
     }
 
     @Test
-    fun aPhoneIsTouchOnly() {
-        touchscreen()
+    fun aPhoneHasOne() {
         powerKey()
-        assertTrue(InputDevices.isTouchOnly(root))
-    }
-
-    @Test
-    fun aDockedPhoneWithAMouseIsNot() {
         touchscreen()
-        mouse()
-        assertFalse(InputDevices.isTouchOnly(root))
-    }
-
-    @Test
-    fun aTouchscreenLaptopIsNot() {
-        touchscreen()
-        touchpad()
-        assertFalse(InputDevices.isTouchOnly(root))
         assertTrue(InputDevices.hasTouchscreen(root))
     }
 
     @Test
     fun aTouchscreenWhoseDriverSetsNoPropertyCounts() {
         touchscreen(properties = "0")
-        assertTrue(InputDevices.isTouchOnly(root))
+        assertTrue(InputDevices.hasTouchscreen(root))
     }
 
     @Test
-    fun aTouchpadWhoseDriverSetsNoPropertyIsAPointer() {
-        touchscreen()
-        touchpad(properties = "0")
-        assertFalse(InputDevices.isTouchOnly(root))
-    }
-
-    @Test
-    fun noTouchscreenIsNot() {
+    fun aMouseIsNotOne() {
+        mouse()
         powerKey()
-        assertFalse(InputDevices.isTouchOnly(root))
         assertFalse(InputDevices.hasTouchscreen(root))
     }
 
     @Test
-    fun noInputFolderIsNot() {
-        assertFalse(InputDevices.isTouchOnly(File(root, "missing")))
+    fun aTouchpadIsNotOneEvenWhenItsDriverSetsNoProperty() {
+        touchpad()
+        assertFalse(InputDevices.hasTouchscreen(root))
+        touchpad(properties = "0")
+        assertFalse(InputDevices.hasTouchscreen(root))
+    }
+
+    @Test
+    fun noInputFolderHasNone() {
+        assertFalse(InputDevices.hasTouchscreen(File(root, "missing")))
     }
 
     // As /sys prints them, from real devices.
@@ -100,7 +86,7 @@ class InputDevicesTest {
     ) {
         val device = File(root, "$name/device")
         val capabilities = File(device, "capabilities")
-        check(capabilities.mkdirs())
+        check(capabilities.isDirectory || capabilities.mkdirs())
         File(device, "properties").writeText("$properties\n")
         File(capabilities, "rel").writeText("$rel\n")
         File(capabilities, "key").writeText("$key\n")

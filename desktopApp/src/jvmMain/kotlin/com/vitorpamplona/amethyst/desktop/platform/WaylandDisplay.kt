@@ -46,9 +46,7 @@ import java.util.Properties
  *
  * XWayland is still there for those who want the graphics card back: Settings › App › "Draw through
  * XWayland" ([preferXWayland], read here at the next start), or `AMETHYST_X11=1`, which wins and
- * hides the setting. It is also the only way on a phone or tablet ([InputDevices.isTouchOnly]):
- * `WLToolkit` never asks the compositor for touch events, so natively on Wayland a finger does
- * nothing. The setting is hidden there, since switching it off would leave no way to switch it back.
+ * hides the setting.
  */
 object WaylandDisplay {
     /**
@@ -101,13 +99,8 @@ object WaylandDisplay {
         if (!hasWaylandSocket()) return
         if (!runtimeHasWaylandToolkit()) return
 
-        // No X display (XWayland not installed, or a sandbox without the socket): there is no choice to offer.
-        val touchOnly = InputDevices.isTouchOnly()
+        // A Flatpak on Wayland has no X11 socket (fallback-x11): there, XWayland is no choice at all.
         if (hasX11Display()) {
-            if (touchOnly) {
-                Log.i("WaylandDisplay", "Drawing through XWayland, for the touchscreen")
-                return
-            }
             val preference = DisplayPreference(File(dataDir, DISPLAY_PREFERENCE_FILE))
             val preferXWayland = preference.preferXWayland()
             choice = DesktopDisplayServerChoice(preference, usingXWayland = preferXWayland)
@@ -115,8 +108,6 @@ object WaylandDisplay {
                 Log.i("WaylandDisplay", "Drawing through XWayland, as picked in settings")
                 return
             }
-        } else if (touchOnly) {
-            Log.w("WaylandDisplay", "No X display: the touchscreen won't work, since the runtime reads touch only through XWayland")
         }
 
         System.setProperty("awt.toolkit.name", "WLToolkit")
