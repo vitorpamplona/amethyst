@@ -4040,4 +4040,10 @@
     <string name="assistant_card_repository_state">Nostr deposu %1$s dalları imzalansın</string>
     <string name="assistant_card_repository_details">Ayrıntılar: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s olarak imzalanır</string>
+    <string name="spam_flagged_title">Spam olarak işaretlendi</string>
+    <string name="spam_flagged_explainer">Amethyst, aynı gönderi son 3 ayda 5 veya daha fazla kez tekrarlandığı için bu kullanıcıyı gizledi. Engelini kaldırırsanız spam filtresi onu bir daha işaretlemez.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d kez görüldü</item>
+        <item quantity="other">%1$d kez görüldü</item>
+    </plurals>
 </resources>

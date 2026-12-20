@@ -3963,4 +3963,10 @@
     <string name="assistant_card_repository_state">Nostr রিপোজিটরি %1$s-এর ব্রাঞ্চগুলো স্বাক্ষর করুন</string>
     <string name="assistant_card_repository_details">বিস্তারিত: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s হিসেবে স্বাক্ষরিত</string>
+    <string name="spam_flagged_title">স্প্যাম হিসেবে চিহ্নিত</string>
+    <string name="spam_flagged_explainer">গত ৩ মাসে একই পোস্ট ৫ বা তার বেশি বার পুনরাবৃত্তি হওয়ায় Amethyst এই ব্যবহারকারীকে লুকিয়েছে। আপনি আনব্লক করলে স্প্যাম ফিল্টার তাকে আর চিহ্নিত করবে না।</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d বার দেখা গেছে</item>
+        <item quantity="other">%1$d বার দেখা গেছে</item>
+    </plurals>
 </resources>

@@ -10850,4 +10850,9 @@
     <string name="assistant_card_repository_state">签名 Nostr 仓库 %1$s 的分支</string>
     <string name="assistant_card_repository_details">详情：%1$s</string>
     <string name="assistant_card_repository_signed_as">以 %1$s 的身份签名</string>
+    <string name="spam_flagged_title">已标记为垃圾信息</string>
+    <string name="spam_flagged_explainer">由于同一帖子在过去 3 个月内重复了 5 次或更多，Amethyst 隐藏了此用户。如果您取消屏蔽，垃圾信息过滤器不会再次标记他们。</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="other">出现 %1$d 次</item>
+    </plurals>
 </resources>

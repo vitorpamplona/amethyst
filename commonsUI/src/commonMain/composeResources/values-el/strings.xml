@@ -3906,4 +3906,10 @@
     <string name="assistant_card_repository_state">Υπογραφή των κλάδων του αποθετηρίου Nostr %1$s</string>
     <string name="assistant_card_repository_details">Λεπτομέρειες: %1$s</string>
     <string name="assistant_card_repository_signed_as">Υπογραφή ως %1$s</string>
+    <string name="spam_flagged_title">Επισημάνθηκε ως ανεπιθύμητο</string>
+    <string name="spam_flagged_explainer">Το Amethyst έκρυψε αυτόν τον χρήστη επειδή η ίδια ανάρτηση επαναλήφθηκε 5 ή περισσότερες φορές τους τελευταίους 3 μήνες. Αν καταργήσετε τον αποκλεισμό, το φίλτρο ανεπιθύμητων δεν θα τον επισημάνει ξανά.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Εμφανίστηκε %1$d φορά</item>
+        <item quantity="other">Εμφανίστηκε %1$d φορές</item>
+    </plurals>
 </resources>

@@ -3945,4 +3945,10 @@
     <string name="assistant_card_repository_state">Tia sahihi matawi ya hazina ya Nostr %1$s</string>
     <string name="assistant_card_repository_details">Maelezo: %1$s</string>
     <string name="assistant_card_repository_signed_as">Imetiwa sahihi kama %1$s</string>
+    <string name="spam_flagged_title">Imetiwa alama kuwa taka</string>
+    <string name="spam_flagged_explainer">Amethyst ilimficha mtumiaji huyu kwa sababu chapisho lilelile lilirudiwa mara 5 au zaidi katika miezi 3 iliyopita. Ukimfungulia, kichujio cha taka hakitamtia alama tena.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Limeonekana mara %1$d</item>
+        <item quantity="other">Limeonekana mara %1$d</item>
+    </plurals>
 </resources>

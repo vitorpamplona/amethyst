@@ -12198,4 +12198,12 @@
     <string name="assistant_card_repository_state">Podpiši veje repozitorija Nostr %1$s</string>
     <string name="assistant_card_repository_details">Podrobnosti: %1$s</string>
     <string name="assistant_card_repository_signed_as">Podpisano kot %1$s</string>
+    <string name="spam_flagged_title">Označeno kot neželena vsebina</string>
+    <string name="spam_flagged_explainer">Amethyst je skril tega uporabnika, ker se je ista objava v zadnjih 3 mesecih ponovila 5-krat ali večkrat. Če ga odblokirate, ga filter neželene vsebine ne bo več označil.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Videno %1$d-krat</item>
+        <item quantity="two">Videno %1$d-krat</item>
+        <item quantity="few">Videno %1$d-krat</item>
+        <item quantity="other">Videno %1$d-krat</item>
+    </plurals>
 </resources>

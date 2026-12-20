@@ -4090,4 +4090,11 @@
     <string name="assistant_card_repository_state">Parakstīt Nostr repozitorija %1$s zarus</string>
     <string name="assistant_card_repository_details">Informācija: %1$s</string>
     <string name="assistant_card_repository_signed_as">Parakstīts kā %1$s</string>
+    <string name="spam_flagged_title">Atzīmēts kā surogātpasts</string>
+    <string name="spam_flagged_explainer">Amethyst paslēpa šo lietotāju, jo pēdējo 3 mēnešu laikā viens un tas pats ieraksts atkārtojās 5 vai vairāk reižu. Ja to atbloķēsiet, surogātpasta filtrs to vairs neatzīmēs.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="zero">Redzēts %1$d reižu</item>
+        <item quantity="one">Redzēts %1$d reizi</item>
+        <item quantity="other">Redzēts %1$d reizes</item>
+    </plurals>
 </resources>

@@ -10813,4 +10813,9 @@
     <string name="assistant_card_repository_state">Nostr リポジトリ %1$s のブランチに署名</string>
     <string name="assistant_card_repository_details">詳細: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s として署名</string>
+    <string name="spam_flagged_title">スパムと判定されました</string>
+    <string name="spam_flagged_explainer">過去3か月間に同じ投稿が5回以上繰り返されたため、Amethystはこのユーザーを非表示にしました。ブロックを解除すると、スパムフィルターが再び判定することはありません。</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="other">%1$d回表示</item>
+    </plurals>
 </resources>

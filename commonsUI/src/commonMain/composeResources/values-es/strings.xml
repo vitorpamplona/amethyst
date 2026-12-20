@@ -11492,4 +11492,10 @@
     <string name="assistant_card_repository_state">Firmar las ramas del repositorio de Nostr %1$s</string>
     <string name="assistant_card_repository_details">Detalles: %1$s</string>
     <string name="assistant_card_repository_signed_as">Firmado como %1$s</string>
+    <string name="spam_flagged_title">Marcado como spam</string>
+    <string name="spam_flagged_explainer">Amethyst ocultó a este usuario porque la misma publicación se repitió 5 veces o más en los últimos 3 meses. Si lo desbloqueas, el filtro de spam no volverá a marcarlo.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Vista %1$d vez</item>
+        <item quantity="other">Vista %1$d veces</item>
+    </plurals>
 </resources>

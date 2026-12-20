@@ -12198,4 +12198,12 @@
     <string name="assistant_card_repository_state">Podpisz gałęzie repozytorium Nostr %1$s</string>
     <string name="assistant_card_repository_details">Szczegóły: %1$s</string>
     <string name="assistant_card_repository_signed_as">Podpis jako %1$s</string>
+    <string name="spam_flagged_title">Oznaczono jako spam</string>
+    <string name="spam_flagged_explainer">Amethyst ukrył tego użytkownika, ponieważ ten sam post powtórzył się co najmniej 5 razy w ciągu ostatnich 3 miesięcy. Jeśli go odblokujesz, filtr spamu nie oznaczy go ponownie.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Widziano %1$d raz</item>
+        <item quantity="few">Widziano %1$d razy</item>
+        <item quantity="many">Widziano %1$d razy</item>
+        <item quantity="other">Widziano %1$d razy</item>
+    </plurals>
 </resources>

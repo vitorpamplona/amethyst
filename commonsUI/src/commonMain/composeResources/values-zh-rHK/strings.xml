@@ -3795,4 +3795,9 @@
     <string name="assistant_card_repository_state">簽署 Nostr 儲存庫 %1$s 的分支</string>
     <string name="assistant_card_repository_details">詳細資料：%1$s</string>
     <string name="assistant_card_repository_signed_as">以 %1$s 的身份簽名</string>
+    <string name="spam_flagged_title">已標記為垃圾訊息</string>
+    <string name="spam_flagged_explainer">由於同一則貼文在過去 3 個月內重複了 5 次或更多，Amethyst 隱藏了此使用者。如果您解除封鎖，垃圾訊息過濾器不會再次標記他們。</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="other">出現 %1$d 次</item>
+    </plurals>
 </resources>

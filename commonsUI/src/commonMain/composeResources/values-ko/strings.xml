@@ -3815,4 +3815,9 @@
     <string name="assistant_card_repository_state">Nostr 저장소 %1$s의 브랜치에 서명</string>
     <string name="assistant_card_repository_details">세부 정보: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s(으)로 서명</string>
+    <string name="spam_flagged_title">스팸으로 표시됨</string>
+    <string name="spam_flagged_explainer">지난 3개월 동안 같은 게시물이 5번 이상 반복되어 Amethyst가 이 사용자를 숨겼습니다. 차단을 해제하면 스팸 필터가 다시 표시하지 않습니다.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="other">%1$d번 표시됨</item>
+    </plurals>
 </resources>

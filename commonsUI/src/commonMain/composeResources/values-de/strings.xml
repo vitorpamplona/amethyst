@@ -12437,4 +12437,10 @@
     <string name="assistant_card_repository_state">Branches des Nostr-Repositorys %1$s signieren</string>
     <string name="assistant_card_repository_details">Details: %1$s</string>
     <string name="assistant_card_repository_signed_as">Signiert als %1$s</string>
+    <string name="spam_flagged_title">Als Spam markiert</string>
+    <string name="spam_flagged_explainer">Amethyst hat diesen Nutzer ausgeblendet, weil derselbe Beitrag in den letzten 3 Monaten 5-mal oder öfter wiederholt wurde. Wenn du die Blockierung aufhebst, markiert der Spamfilter ihn nicht noch einmal.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d Mal gesehen</item>
+        <item quantity="other">%1$d Mal gesehen</item>
+    </plurals>
 </resources>

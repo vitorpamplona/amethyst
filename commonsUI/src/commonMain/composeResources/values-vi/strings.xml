@@ -3861,4 +3861,10 @@
     <string name="assistant_card_repository_state">Ký các nhánh của kho Nostr %1$s</string>
     <string name="assistant_card_repository_details">Chi tiết: %1$s</string>
     <string name="assistant_card_repository_signed_as">Ký bằng tên %1$s</string>
+    <string name="spam_flagged_title">Bị gắn cờ là spam</string>
+    <string name="spam_flagged_explainer">Amethyst đã ẩn người dùng này vì cùng một bài đăng lặp lại từ 5 lần trở lên trong 3 tháng qua. Nếu bạn bỏ chặn, bộ lọc spam sẽ không gắn cờ họ nữa.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Đã thấy %1$d lần</item>
+        <item quantity="other">Đã thấy %1$d lần</item>
+    </plurals>
 </resources>

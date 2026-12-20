@@ -11274,4 +11274,10 @@
     <string name="assistant_card_repository_state">Branches van de Nostr-repository %1$s ondertekenen</string>
     <string name="assistant_card_repository_details">Details: %1$s</string>
     <string name="assistant_card_repository_signed_as">Ondertekend als %1$s</string>
+    <string name="spam_flagged_title">Gemarkeerd als spam</string>
+    <string name="spam_flagged_explainer">Amethyst heeft deze gebruiker verborgen omdat hetzelfde bericht in de afgelopen 3 maanden 5 keer of vaker is herhaald. Als je de blokkering opheft, markeert het spamfilter deze gebruiker niet opnieuw.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d keer gezien</item>
+        <item quantity="other">%1$d keer gezien</item>
+    </plurals>
 </resources>

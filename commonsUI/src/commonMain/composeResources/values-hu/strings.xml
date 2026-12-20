@@ -11274,4 +11274,10 @@
     <string name="assistant_card_repository_state">A(z) %1$s Nostr-tároló ágainak aláírása</string>
     <string name="assistant_card_repository_details">Részletek: %1$s</string>
     <string name="assistant_card_repository_signed_as">Aláírás mint %1$s</string>
+    <string name="spam_flagged_title">Spamként megjelölve</string>
+    <string name="spam_flagged_explainer">Az Amethyst elrejtette ezt a felhasználót, mert ugyanaz a bejegyzés legalább 5 alkalommal ismétlődött az elmúlt 3 hónapban. Ha feloldja a tiltását, a spamszűrő nem jelöli meg újra.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d alkalommal látva</item>
+        <item quantity="other">%1$d alkalommal látva</item>
+    </plurals>
 </resources>

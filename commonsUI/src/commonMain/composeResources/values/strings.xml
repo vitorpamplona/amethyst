@@ -530,6 +530,12 @@
     <string name="copy_user_id">Copy User ID</string>
     <string name="unblock_user">Unblock User</string>
     <string name="user_is_blocked_hidden">This user is blocked/muted. Their posts are hidden.</string>
+    <string name="spam_flagged_title">Flagged as spam</string>
+    <string name="spam_flagged_explainer">Amethyst hid this user because the same post was repeated 5 or more times in the last 3 months. If you unblock them, the spam filter won't flag them again.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Seen %1$d time</item>
+        <item quantity="other">Seen %1$d times</item>
+    </plurals>
     <string name="npub_hex_username">npub, username, text</string>
     <string name="clear">Clear</string>
     <string name="app_logo">App Logo</string>

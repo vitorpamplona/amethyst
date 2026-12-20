@@ -119,6 +119,7 @@ import com.vitorpamplona.quartz.buzz.moderation.ProductFeedbackEvent
 import com.vitorpamplona.quartz.buzz.mpProjects.ProjectEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
+import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.pairing.PairingEvent
 import com.vitorpamplona.quartz.buzz.plPushLease.PushLeaseEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
@@ -129,6 +130,9 @@ import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendStatusEvent
 import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageDiffEvent
@@ -1480,20 +1484,22 @@ open class EventCache :
         // Already processed this event.
         if (note.event?.id == event.id) return wasVerified
 
+        // Verify before the spam check, as in [consumeRegularEvent]: a forged event must neither count
+        // as a copy nor get the real one dropped as its duplicate.
+        if (!isVerified && !justVerify(event)) return false
+
         if (antiSpam.isSpam(event, relay)) {
             return false
         }
 
-        if (isVerified || justVerify(event)) {
+        if (supersedesCurrent(event, note)) {
             val replyTo = computeReplyTo(event)
 
-            if (supersedesCurrent(event, note)) {
-                note.loadEvent(event, author, replyTo)
+            note.loadEvent(event, author, replyTo)
 
-                refreshNewNoteObservers(note)
+            refreshNewNoteObservers(note)
 
-                return true
-            }
+            return true
         }
 
         return false
@@ -1525,20 +1531,22 @@ open class EventCache :
         // Already processed this event.
         if (note.event?.id == event.id) return wasVerified
 
+        // Verify before the spam check, as in [consumeRegularEvent]: a forged event must neither count
+        // as a copy nor get the real one dropped as its duplicate.
+        if (!isVerified && !justVerify(event)) return false
+
         if (antiSpam.isSpam(event, relay)) {
             return false
         }
 
-        if (isVerified || justVerify(event)) {
+        if (supersedesCurrent(event, note)) {
             val replyTo = computeReplyTo(event)
 
-            if (supersedesCurrent(event, note)) {
-                note.loadEvent(event, author, replyTo)
+            note.loadEvent(event, author, replyTo)
 
-                refreshNewNoteObservers(note)
+            refreshNewNoteObservers(note)
 
-                return true
-            }
+            return true
         }
 
         return false
@@ -1570,11 +1578,15 @@ open class EventCache :
         // Already processed this event.
         if (note.event?.id == event.id) return wasVerified
 
+        // Verify before the spam check, as in [consumeRegularEvent]: a forged event must neither count
+        // as a copy nor get the real one dropped as its duplicate.
+        if (!isVerified && !justVerify(event)) return false
+
         if (antiSpam.isSpam(event, relay)) {
             return false
         }
 
-        if ((isVerified || justVerify(event)) && supersedesCurrent(event, note)) {
+        if (supersedesCurrent(event, note)) {
             val replyTo = computeReplyTo(event)
 
             note.loadEvent(event, author, replyTo)
@@ -1613,11 +1625,15 @@ open class EventCache :
         // Already processed this event.
         if (note.event?.id == event.id) return wasVerified
 
+        // Verify before the spam check, as in [consumeRegularEvent]: a forged event must neither count
+        // as a copy nor get the real one dropped as its duplicate.
+        if (!isVerified && !justVerify(event)) return false
+
         if (antiSpam.isSpam(event, relay)) {
             return false
         }
 
-        if ((isVerified || justVerify(event)) && supersedesCurrent(event, note)) {
+        if (supersedesCurrent(event, note)) {
             val replyTo = computeReplyTo(event)
 
             note.loadEvent(event, author, replyTo)
@@ -1629,6 +1645,16 @@ open class EventCache :
 
         return false
     }
+
+    /**
+     * Stops dropping [pubkeyHex]'s repeated posts and loads the ones the spam filter kept out, for
+     * an account that cleared them. Relays may not send those again: their cursors are past them.
+     */
+    fun releaseFromSpam(pubkeyHex: HexKey) =
+        antiSpam.release(pubkeyHex).forEach {
+            // Only verified events reach the filter.
+            justConsume(it.event, it.relay, wasVerified = true)
+        }
 
     /**
      * Points [note]'s reply links at [targets] alone, unlinking it from every other note it was
@@ -4466,6 +4492,7 @@ open class EventCache :
                 is RelayAdminAddMemberEvent,
                 is RelayAdminRemoveMemberEvent,
                 is RelayAdminChangeRoleEvent,
+                is RelayAdminSetGrantEvent,
                 is SetWorkspaceProfileEvent,
                 is ArchiveRequestEvent,
                 is UnarchiveRequestEvent,
@@ -4722,6 +4749,9 @@ open class EventCache :
                 is WorkflowDefEvent,
                 is EventReminderEvent,
                 is PushLeaseEvent,
+                is AgentRoleGrantEvent,
+                is ScheduledSendEvent,
+                is ScheduledSendStatusEvent,
                 is WindowBoundsEvent,
                 is ThreadWindowBoundsEvent,
                 // The thread summary sidecar shares kind 39005 with NIP-29 pins; EventFactory picks
