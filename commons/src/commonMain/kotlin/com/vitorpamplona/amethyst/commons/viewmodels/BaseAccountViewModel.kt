@@ -28,6 +28,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.actions.ConcordPinOutcome
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
+import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapSendAbortedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.toNutzapNotice
 import com.vitorpamplona.amethyst.commons.chats.rooms.markRoomNoteAsRead
 import com.vitorpamplona.amethyst.commons.chats.rooms.rowHasUnread
@@ -1535,7 +1536,9 @@ open class BaseAccountViewModel(
      * recipient accepts (via their kind:10019) that we also have proofs at,
      * swaps proofs to P2PK-locked outputs, and publishes a kind:9321
      * referencing [note]. Errors are surfaced to [onError]; success is
-     * indicated by the resulting kind:9321 landing in the cache.
+     * indicated by the resulting kind:9321 landing in the cache. With [onNotSent], a failure
+     * before the mint swapped any ecash (no kind:9321 exists, nothing reached the recipient)
+     * calls it instead of [onError], so the caller can pay the same zap another way.
      */
     fun sendNutzap(
         baseNote: Note,
@@ -1543,6 +1546,7 @@ open class BaseAccountViewModel(
         message: String,
         onError: (String, String, User?) -> Unit,
         onProgress: (Float) -> Unit = {},
+        onNotSent: (() -> Unit)? = null,
     ) = launchSigner {
         // Nutzap events (kind 9321) are public and e-tag the zapped note —
         // on a private rumor that would leak the rumor id to public relays.
@@ -1576,6 +1580,13 @@ open class BaseAccountViewModel(
         } catch (e: Exception) {
             // A cancelled send (the screen left, the scope closed) is not a mint failure.
             if (e is CancellationException) throw e
+            // A NutzapSendAbortedException comes after the swap: the recipient's proofs were
+            // minted, and may have been sent. Anything else failed before the mint took a proof.
+            if (onNotSent != null && e !is NutzapSendAbortedException) {
+                Log.w("BaseAccountViewModel", "Nutzap failed before the swap; paying another way", e)
+                onNotSent()
+                return@launchSigner
+            }
             onError.report(noticeResolver, e.toNutzapNotice(), baseNote.author)
         }
     }

@@ -101,6 +101,16 @@ class PaymentOrderTest {
     }
 
     @Test
+    fun anUpgradeKeepsOneTapZapsOnThePickedWallet() {
+        val wallets = listOf(nwc("a"), nwc("b"))
+        val stored = PaymentOrder.migrate("b", wallets, emptyList(), cashuWalletConfigured = true)
+        val entries = PaymentOrder.resolve(stored, wallets, emptyList(), cashuWalletConfigured = true)
+        assertEquals("b", entries.first().route.id)
+        assertFalse(PaymentOrder.prefersNutzap(entries))
+        assertTrue(PaymentOrder.nutzapEnabled(entries))
+    }
+
+    @Test
     fun anUpgradeThatPickedTheCashuWalletKeepsMelting() {
         val stored = PaymentOrder.migrate(PaymentSource.Cashu.ID, listOf(nwc("a")), emptyList(), cashuWalletConfigured = true)
         val entries = PaymentOrder.resolve(stored, listOf(nwc("a")), emptyList(), cashuWalletConfigured = true)

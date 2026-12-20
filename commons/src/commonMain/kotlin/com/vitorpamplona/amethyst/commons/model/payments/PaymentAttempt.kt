@@ -76,15 +76,17 @@ sealed interface PaymentAttempt {
 /**
  * Sorts each payer's answer into [PaymentAttempt]. An allowlist: only answers a payer gives
  * before it tries to pay count as refusals, the rule `Bolt12LightningFallback` follows for a
- * refused offer. Anything that may come after an attempt (NIP-47's `PAYMENT_FAILED`, which
- * covers timeouts with an HTLC still in flight, the catch-all codes, no answer at all) is
- * unclear, and ends the payment there.
+ * refused offer, plus NIP-47's `PAYMENT_FAILED`: the wallet says the payment failed, and the
+ * next payer pays the same invoice, so even if the first attempt's HTLC were still in flight
+ * the recipient settles that payment hash once and fails the other back. The catch-all codes
+ * and no answer at all are unclear, and end the payment there.
  */
 object PaymentAttempts {
     /**
-     * NIP-47 codes a wallet returns before it attempts a payment: its own limits (balance,
-     * budget, rate, permissions), what it does not support, or an invoice it would not take.
-     * Through another wallet the same invoice may well go through.
+     * NIP-47 codes after which another wallet may pay the same invoice: the wallet's own limits
+     * (balance, budget, rate, permissions), what it does not support, an invoice it would not
+     * take, or a payment it says failed (no route, no capacity). Through another wallet the
+     * same invoice may well go through.
      */
     val NWC_REFUSED_CODES: Set<NwcErrorCode> =
         setOf(
@@ -100,6 +102,7 @@ object PaymentAttempts {
             NwcErrorCode.NOT_FOUND,
             NwcErrorCode.UNSUPPORTED_NETWORK,
             NwcErrorCode.UNSUPPORTED_PAYMENT_INSTRUCTION,
+            NwcErrorCode.PAYMENT_FAILED,
         )
 
     /** CLINK GFY codes the service sends before it pays: denied, expired, rate limited, out of range, malformed. */

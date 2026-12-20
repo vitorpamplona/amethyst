@@ -617,6 +617,12 @@ class AccountSettings(
             paymentRoutes(cashuOffered)
         }
 
+    /** The NWC wallet the payment order lets pay first; see [PaymentOrder.firstNwcPayer]. */
+    fun payingNwcWallet(): NwcWalletEntryNorm? = PaymentOrder.firstNwcPayer(paymentRoutes(cashuOffered = true))
+
+    /** [payingNwcWallet], as a flow. */
+    fun payingNwcWalletFlow(): Flow<NwcWalletEntryNorm?> = paymentRoutesFlow(cashuOffered = true).map { PaymentOrder.firstNwcPayer(it) }
+
     /** [walletAppFallback], as a flow. */
     fun walletAppFallbackFlow(): Flow<Boolean> = combine(paymentOrder, defaultPaymentSourceId) { _, _ -> walletAppFallback() }
 
@@ -745,6 +751,7 @@ class AccountSettings(
             if (defaultPaymentSourceId.value == null) {
                 defaultPaymentSourceId.tryEmit(payload.defaultId ?: newWallets.first().id)
             }
+            syncDefaultMirror()
         }
         backedUpNwcWalletIds.tryEmit(backedUpNwcWalletIds.value + inBackup)
         saveAccountSettings()

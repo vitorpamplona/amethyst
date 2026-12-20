@@ -171,6 +171,13 @@ object PaymentOrder {
     fun lightningPayers(entries: List<PaymentRouteEntry>): List<PaymentSource> = entries.mapNotNull { if (it.enabled) (it.route as? PaymentRoute.Lightning)?.source else null }
 
     /**
+     * The NWC wallet that pays first among the Lightning payers that are on, or null when
+     * every NWC wallet is off: the wallet the NWC-only payments (BOLT12 offers, keysend,
+     * napplets, Routstr) use.
+     */
+    fun firstNwcPayer(entries: List<PaymentRouteEntry>): NwcWalletEntryNorm? = lightningPayers(entries).firstNotNullOfOrNull { (it as? PaymentSource.Nwc)?.wallet }
+
+    /**
      * Whether a zap should go as a nutzap when the recipient can take one: the nutzap route
      * is on and ranks above every Lightning payer that is on.
      */
@@ -181,8 +188,8 @@ object PaymentOrder {
 
     /**
      * The stored order for an account that only kept a default wallet
-     * ([legacyDefaultId], the id the previous version stored). That wallet pays first among
-     * the Lightning payers, so an upgrade pays as it did; "another wallet app" turns every
+     * ([legacyDefaultId], the id the previous version stored). That wallet ranks first, above
+     * the nutzap route, so an upgrade pays and one-tap zaps as it did; "another wallet app" turns every
      * in-app route off, so the invoice still goes to a wallet app; a picked cashu wallet keeps
      * paying invoices with ecash. Every upgrade keeps sending an invoice no in-app payer paid
      * to a wallet app, as before.
@@ -205,11 +212,12 @@ object PaymentOrder {
             }
 
             else -> {
-                val nutzap = ids.filter { it == PaymentRoute.Nutzap.ID }
-                val rest = ids.filter { it != PaymentRoute.Nutzap.ID && it != legacyDefaultId }
-                // A picked cashu wallet is named even while it is still loading from relays.
-                // Melting stays off unless it was the pick.
-                StoredPaymentOrder(nutzap + legacyDefaultId + rest, OFF_UNTIL_TURNED_ON - legacyDefaultId)
+                // The pick ranks above the nutzap route: the previous version's one-tap zap
+                // paid Lightning only, so an upgrade keeps zapping through the picked wallet
+                // until the user drags ecash up. A picked cashu wallet is named even while it
+                // is still loading from relays. Melting stays off unless it was the pick.
+                val rest = ids.filter { it != legacyDefaultId }
+                StoredPaymentOrder(listOf(legacyDefaultId) + rest, OFF_UNTIL_TURNED_ON - legacyDefaultId)
             }
         }
     }

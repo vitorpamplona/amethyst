@@ -1513,6 +1513,17 @@ fun zapClick(
                     // A nutzap pays the author alone: a zap split goes over Lightning.
                     baseNote.event?.zapSplitSetup().isNullOrEmpty() &&
                     caps.cashuStatus(amountSats) == CashuRailStatus.FUNDED
+            val zapOverLightning: () -> Unit = {
+                accountViewModel.zap(
+                    baseNote,
+                    amountSats * 1000,
+                    null,
+                    "",
+                    onError = onError,
+                    onProgress = { onZappingProgress(it) },
+                    onPayViaIntent = onPayViaIntent,
+                )
+            }
             if (nutzapFirst) {
                 onZapStarts()
                 onZappingProgress(0.05f)
@@ -1522,18 +1533,13 @@ fun zapClick(
                     message = "",
                     onError = onError,
                     onProgress = { onZappingProgress(it) },
+                    // The mint failed before taking any ecash: the order's Lightning payers
+                    // are next, as they are when a wallet refuses an invoice.
+                    onNotSent = if (caps.hasLightning) zapOverLightning else null,
                 )
             } else if (caps.hasLightning) {
                 onZapStarts()
-                accountViewModel.zap(
-                    baseNote,
-                    choices.first() * 1000,
-                    null,
-                    "",
-                    onError = onError,
-                    onProgress = { onZappingProgress(it) },
-                    onPayViaIntent = onPayViaIntent,
-                )
+                zapOverLightning()
             } else {
                 onMultipleChoices()
             }

@@ -64,8 +64,12 @@ class PaymentAttemptsTest {
     }
 
     @Test
-    fun aFailedPaymentMayStillSettle() {
-        assertIs<PaymentAttempt.Unclear>(PaymentAttempts.nwc(payInvoiceError(NwcErrorCode.PAYMENT_FAILED)))
+    fun aFailedPaymentGoesToTheNextWallet() {
+        assertIs<PaymentAttempt.Refused>(PaymentAttempts.nwc(payInvoiceError(NwcErrorCode.PAYMENT_FAILED)))
+    }
+
+    @Test
+    fun theCatchAllCodesMayStillSettle() {
         assertIs<PaymentAttempt.Unclear>(PaymentAttempts.nwc(payInvoiceError(NwcErrorCode.INTERNAL)))
         assertIs<PaymentAttempt.Unclear>(PaymentAttempts.nwc(payInvoiceError(NwcErrorCode.OTHER)))
         assertIs<PaymentAttempt.Unclear>(PaymentAttempts.nwc(payInvoiceError(null)))

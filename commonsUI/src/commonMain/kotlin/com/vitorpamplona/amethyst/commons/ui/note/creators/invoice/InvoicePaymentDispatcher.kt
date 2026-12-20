@@ -25,11 +25,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.notices.ui.loadText
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -38,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.resources.clink_confirm_amount_sats
 import com.vitorpamplona.amethyst.commons.resources.clink_confirm_pay_amount_via_source
 import com.vitorpamplona.amethyst.commons.resources.clink_confirm_pay_via_source
 import com.vitorpamplona.amethyst.commons.resources.clink_confirm_payment_title
+import com.vitorpamplona.amethyst.commons.resources.error_dialog_pay_invoice_error
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.pay
 import com.vitorpamplona.amethyst.commons.resources.send_payment_source_cashu_wallet
@@ -50,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 /**
  * Pays a single BOLT-11 from an in-post card (offer card, invoice card) through the
@@ -71,16 +74,20 @@ fun InvoicePaymentDispatcher(
     onSuccess: () -> Unit = {},
 ) {
     val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
-    // The NIP-47 callbacks below are invoked by the relay dispatcher, not by
-    // composition, so their bodies run in this scope to read their messages.
-    // Remembered before the early return: confirming clears [bolt11], and a scope
-    // remembered after the return would leave composition then, cancelled, and drop
-    // the payment's result.
-    val scope = rememberCoroutineScope()
+    val payErrorTitle = stringRes(Res.string.error_dialog_pay_invoice_error)
     // The wallet answers after composition has moved on; it reaches the caller's latest
     // callbacks, not the ones captured when the payment was confirmed.
     val currentOnSuccess by rememberUpdatedState(onSuccess)
     val currentOnError by rememberUpdatedState(onError)
+    // Remembered before the early return, like everything the result reads: confirming
+    // clears [bolt11]. The outcome itself runs in the view model's scope, since the screen
+    // that asked may be gone by the time the last payer answers, and an error then goes to
+    // a toast instead of a caller that is no longer shown.
+    val shown = remember { ShownFlag() }
+    DisposableEffect(shown) { onDispose { shown.value = false } }
+    val reportError: (String) -> Unit = { message ->
+        if (shown.value) currentOnError(message) else accountViewModel.toastManager.toast(payErrorTitle, message)
+    }
     // Before the return too: a payment every in-app payer refused reaches a wallet app
     // after [bolt11] was cleared.
     val walletLauncher = rememberWalletAppLauncher()
@@ -123,14 +130,14 @@ fun InvoicePaymentDispatcher(
             // before any money moved the next one pays, then a wallet app if the user allows.
             val fallbackToApp = accountViewModel.account.settings.walletAppFallback()
             accountViewModel.payInvoiceThroughOrder(bolt11) { routing ->
-                scope.launch {
+                accountViewModel.viewModelScope.launch {
                     when {
                         routing.paid.isNotEmpty() || routing.paidWithNotice.isNotEmpty() -> {
                             currentOnSuccess()
                         }
 
                         routing.unclear.isNotEmpty() -> {
-                            currentOnError(
+                            reportError(
                                 routing.unclear
                                     .first()
                                     .second
@@ -139,11 +146,11 @@ fun InvoicePaymentDispatcher(
                         }
 
                         fallbackToApp -> {
-                            walletLauncher.payInvoice(bolt11, noWalletFoundStr, { currentOnSuccess() }, { currentOnError(it) })
+                            walletLauncher.payInvoice(bolt11, noWalletFoundStr, { currentOnSuccess() }, { reportError(it) })
                         }
 
                         else -> {
-                            currentOnError(
+                            reportError(
                                 routing.refused
                                     .firstOrNull()
                                     ?.second
@@ -185,4 +192,10 @@ private fun ConfirmPaymentDialog(
             TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) }
         },
     )
+}
+
+/** Whether the dispatcher is still in composition; read from the payment's callbacks. */
+private class ShownFlag {
+    @Volatile
+    var value = true
 }

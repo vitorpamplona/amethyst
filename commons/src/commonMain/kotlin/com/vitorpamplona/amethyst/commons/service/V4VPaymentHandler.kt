@@ -104,9 +104,9 @@ class V4VPaymentHandler(
 
         onProgress(0.05f)
 
-        // Keysend (node) recipients can only be paid over NWC.
+        // Keysend (node) recipients can only be paid over NWC, by a wallet the payment order has on.
         if (nodeShares.isNotEmpty()) {
-            if (account.nip47SignerState.hasWalletConnectSetup()) {
+            if (account.nip47SignerState.defaultWalletUri.value != null) {
                 if (defaultWalletMayKeysend()) {
                     payNodeSharesViaKeysend(nodeShares, boostagram, onError)
                 } else {

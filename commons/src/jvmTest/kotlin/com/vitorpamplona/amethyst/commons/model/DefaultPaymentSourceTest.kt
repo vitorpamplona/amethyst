@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.clink.ClinkDebitWalletEntryNorm
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupPayload
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.payments.EXTERNAL_WALLET_APP_ID
 import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
@@ -236,5 +237,38 @@ class DefaultPaymentSourceTest {
         settings.updatePaymentOrder(settings.paymentRoutes())
         settings.addClinkDebitWallet(debit("b"))
         assertEquals(listOf("a", "b"), settings.lightningPayers().map { it.id })
+    }
+
+    /** Wallets restored from a backup join the order like added ones, and the mirror follows. */
+    @Test
+    fun restoredWalletsMoveTheMirror() {
+        val settings = AccountSettings(keyPair = keyPair)
+        settings.addClinkDebitWallet(debit("b"))
+        settings.updatePaymentOrder(settings.paymentRoutes().map { it.copy(enabled = false) })
+        assertEquals(EXTERNAL_WALLET_APP_ID, settings.defaultPaymentSourceId.value)
+
+        val restored = nwc("a")
+        assertEquals(1, settings.mergeRestoredNwcWallets(NwcBackupPayload(wallets = listOf(restored.denormalize()!!))))
+        assertEquals(listOf("a"), settings.lightningPayers().map { it.id })
+        assertEquals("a", settings.defaultPaymentSourceId.value)
+    }
+
+    /** The wallet NWC-only payments use is the first NWC wallet the order has on, and none when all are off. */
+    @Test
+    fun nwcOnlyPaymentsUseTheFirstNwcWalletThatIsOn() {
+        val settings = AccountSettings(keyPair = keyPair)
+        val a = nwc("a")
+        // Another connection: one with the same URI is refused as a duplicate.
+        val c = NwcWalletEntryNorm("c", "nwc-c", Nip47WalletConnect.Nip47URINorm(pubKey, relay, secret = "cd".repeat(32)))
+        settings.addClinkDebitWallet(debit("b"))
+        settings.addNwcWallet(a)
+        settings.addNwcWallet(c)
+        assertEquals(a, settings.payingNwcWallet())
+
+        settings.updatePaymentOrder(settings.paymentRoutes().map { if (it.route.id == a.id) it.copy(enabled = false) else it })
+        assertEquals(c, settings.payingNwcWallet())
+
+        settings.updatePaymentOrder(settings.paymentRoutes().map { it.copy(enabled = false) })
+        assertNull(settings.payingNwcWallet())
     }
 }
