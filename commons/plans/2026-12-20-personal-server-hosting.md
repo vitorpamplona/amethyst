@@ -9,8 +9,9 @@
 ## Goal
 
 The user picks a hosting provider, signs in, and Amethyst creates their server, adds it to their
-relay and media lists, and keeps it updated. The account and its billing belong to the user and
-the provider. Everything else happens in the app, with no Amethyst backend.
+relay and media lists, and keeps it updated. Every user has their own account with the provider,
+and pays the provider directly. Amethyst holds no account, takes no payment and runs no backend.
+Most users won't have an account yet, so the app guides them through creating one.
 
 The model is [Shakespeare](https://gitlab.com/soapbox-pub/shakespeare)'s: one adapter per
 provider, calling its API straight from the app. It is AGPL-3.0 and Amethyst is MIT, so **take the
@@ -83,10 +84,40 @@ from a command line, which a phone user doesn't have. The trial must answer, for
 - Do WebSockets and HTTPS work on the generated hostname?
 - Does an image update keep the volume, and how long is the server down?
 - Can it pull `ghcr.io/vitorpamplona/geode` by digest?
+- What does sign-up ask for (email, card, phone, ID check), and does any of it need a desktop
+  browser?
+- Can the smallest plan that fits the server be chosen during sign-up, or only afterwards?
+
+The trial is run by a person on a fresh account, created by following the app's own sign-up guide
+(below). That tests the guide at the same time. An agent can't sign up or enter payment details.
+
+### Creating the provider account
+
+Each `HostingProvider` comes with a guide, as data beside the adapter, so it can be updated
+without new code:
+
+- **Before**: what the user will need (an email, a payment card, any phone or ID check), the
+  plan to choose and its monthly price, and what the free allowance covers. Prices carry the date
+  they were last checked.
+- **Sign-up**: opens the provider's sign-up page in the system browser (Custom Tabs, the iOS auth
+  session, the desktop's default browser), never in an in-app WebView, which providers block for
+  sign-in and which would let the app see the password.
+- **Back in the app**: the app notices the return (the OAuth redirect, or the app regaining focus
+  for a pasted token) and continues where it stopped. Leaving halfway loses nothing.
+- **Tokens, where there is no OAuth**: numbered steps to the page that makes one, which scopes to
+  pick, and a paste field that checks the token with one read call before going on.
+- **Billing**: the guide names the provider's own spending-limit or alert setting and asks the
+  user to set one. The bill comes from the provider, not from Amethyst.
+- **Already have an account**: skip straight to sign-in.
+
+Every step, link and price in a guide is re-checked against the provider before each release
+that changes it.
+
+Every guide string is in `commonsUI` and translated into every locale like any other string.
 
 ### Setup
 
-1. Pick a provider and sign in.
+1. Pick a provider, create an account with the guide if needed, and sign in.
 2. Pick a size and region, with the monthly price shown.
 3. Confirm the settings the app already knows: owner, trust provider, minimum score. With no
    provider, run the existing Brainstorm onboarding first.
@@ -121,6 +152,6 @@ money, restarts the server or deletes data shows an approval card every time.
 1. Part A.
 2. The server: steps 1 to 5 of the geode plan, ending with the memory test. Can run beside Part A.
 3. Blossom server (geode plan, step 6).
-4. The provider trial, on a real account the maintainer supplies.
+4. The provider trial, on a fresh account made with the sign-up guide, which is written first.
 5. First adapter, then setup, status and update screens, checked on Android, iOS and Desktop.
 6. Second adapter, then the assistant's tools.
