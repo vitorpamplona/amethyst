@@ -43,14 +43,19 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +67,10 @@ import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentRoute
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentRouteEntry
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
+import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
+import com.vitorpamplona.amethyst.commons.relays.ui.draggableRelayItem
+import com.vitorpamplona.amethyst.commons.relays.ui.relayDragHandle
+import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.pay_order_app_desc
@@ -87,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.CardSurfaces
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
@@ -107,6 +117,21 @@ fun PaymentOrderScreen(
     val routes by routesFlow.collectAsState(settings.paymentRoutes())
     val fallbackFlow = remember(settings) { settings.walletAppFallbackFlow() }
     val walletAppFallback by fallbackFlow.collectAsState(settings.walletAppFallback())
+
+    // Dragging reorders this working copy; the order is stored once, when the drag ends, as
+    // the relay and media server lists do.
+    var draft by remember { mutableStateOf(routes) }
+    val dragState =
+        rememberRelayDragState(
+            onMove = { from, to -> draft = draft.toMutableList().apply { add(to, removeAt(from)) } },
+            itemCount = { draft.size },
+        )
+    LaunchedEffect(routes) {
+        if (!dragState.isDragging) draft = routes
+    }
+    LaunchedEffect(dragState.isDragging) {
+        if (!dragState.isDragging && draft != routes) settings.updatePaymentOrder(draft)
+    }
 
     Scaffold(
         topBar = {
@@ -134,6 +159,7 @@ fun PaymentOrderScreen(
                     .padding(padding)
                     .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            userScrollEnabled = !dragState.isDragging,
         ) {
             item(key = "explainer") {
                 Text(
@@ -144,7 +170,7 @@ fun PaymentOrderScreen(
                 )
             }
 
-            if (routes.isEmpty()) {
+            if (draft.isEmpty()) {
                 item(key = "empty") {
                     Text(
                         text = stringRes(Res.string.pay_order_empty),
@@ -154,16 +180,18 @@ fun PaymentOrderScreen(
                 }
             }
 
-            itemsIndexed(routes, key = { _, entry -> entry.route.id }) { index, entry ->
+            itemsIndexed(draft, key = { _, entry -> entry.route.id }) { index, entry ->
                 PaymentRouteRow(
+                    index = index,
+                    dragState = dragState,
                     // The place it is tried in: a route that is off is skipped, so it has none.
-                    rank = if (entry.enabled) routes.take(index).count { it.enabled } + 1 else null,
+                    rank = if (entry.enabled) draft.take(index).count { it.enabled } + 1 else null,
                     entry = entry,
                     canMoveUp = index > 0,
-                    canMoveDown = index < routes.lastIndex,
-                    onMove = { by -> settings.updatePaymentOrder(PaymentOrder.move(routes, entry.route.id, by)) },
+                    canMoveDown = index < draft.lastIndex,
+                    onMove = { by -> settings.updatePaymentOrder(PaymentOrder.move(draft, entry.route.id, by)) },
                     onEnabledChange = { enabled ->
-                        settings.updatePaymentOrder(routes.map { if (it.route.id == entry.route.id) it.copy(enabled = enabled) else it })
+                        settings.updatePaymentOrder(draft.map { if (it.route.id == entry.route.id) it.copy(enabled = enabled) else it })
                     },
                 )
             }
@@ -200,6 +228,8 @@ fun PaymentOrderScreen(
 
 @Composable
 private fun PaymentRouteRow(
+    index: Int,
+    dragState: RelayDragState,
     rank: Int?,
     entry: PaymentRouteEntry,
     canMoveUp: Boolean,
@@ -209,16 +239,50 @@ private fun PaymentRouteRow(
 ) {
     val name = entry.route.displayName()
     val useDescription = stringRes(Res.string.pay_order_use, name)
+    val moveUpLabel = stringRes(Res.string.pay_order_move_up, name)
+    val moveDownLabel = stringRes(Res.string.pay_order_move_down, name)
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .draggableRelayItem(index, dragState)
+                .semantics {
+                    // Screen readers reorder through these actions; the handle is for touch and mouse.
+                    customActions =
+                        buildList {
+                            if (canMoveUp) {
+                                add(
+                                    CustomAccessibilityAction(moveUpLabel) {
+                                        onMove(-1)
+                                        true
+                                    },
+                                )
+                            }
+                            if (canMoveDown) {
+                                add(
+                                    CustomAccessibilityAction(moveDownLabel) {
+                                        onMove(1)
+                                        true
+                                    },
+                                )
+                            }
+                        }
+                },
         shape = RoundedCornerShape(16.dp),
         border = CardSurfaces.border,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                symbol = MaterialSymbols.DragIndicator,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp).relayDragHandle(index, dragState),
+                tint = MaterialTheme.colorScheme.grayText,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = rank?.toString() ?: "",
                 style = MaterialTheme.typography.titleMedium,
@@ -254,22 +318,6 @@ private fun PaymentRouteRow(
                 onCheckedChange = onEnabledChange,
                 modifier = Modifier.semantics { contentDescription = useDescription },
             )
-            Column {
-                IconButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        symbol = MaterialSymbols.KeyboardArrowUp,
-                        contentDescription = stringRes(Res.string.pay_order_move_up, name),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                IconButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        symbol = MaterialSymbols.KeyboardArrowDown,
-                        contentDescription = stringRes(Res.string.pay_order_move_down, name),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
         }
     }
 }
