@@ -187,6 +187,7 @@
     <string name="send_payment_method">接收于</string>
     <string name="send_payment_from">付款自</string>
     <string name="send_payment_source_external">另一个钱包应用</string>
+    <string name="send_payment_source_order">自动：先用 %1$s</string>
     <string name="send_payment_source_onchain_wallet">链上钱包</string>
     <string name="send_payment_source_cashu_wallet">Cashu 钱包</string>
     <string name="send_payment_method_lightning">闪电</string>

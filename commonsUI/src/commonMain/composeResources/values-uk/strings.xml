@@ -136,6 +136,7 @@
     <string name="send_payment_method">Отримати на</string>
     <string name="send_payment_from">Сплатити з</string>
     <string name="send_payment_source_external">Інший гаманець</string>
+    <string name="send_payment_source_order">Автоматично: спершу %1$s</string>
     <string name="send_payment_source_onchain_wallet">Гаманець на блокчейні</string>
     <string name="send_payment_source_cashu_wallet">Cashu гаманець</string>
     <string name="send_payment_method_onchain">На блокчейні</string>

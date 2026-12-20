@@ -406,6 +406,7 @@
     <string name="send_payment_method">Ta emot via</string>
     <string name="send_payment_from">Betala från</string>
     <string name="send_payment_source_external">En annan plånboksapp</string>
+    <string name="send_payment_source_order">Automatiskt: %1$s först</string>
     <string name="send_payment_source_onchain_wallet">On-chain-plånbok</string>
     <string name="send_payment_source_cashu_wallet">Cashu-plånbok</string>
     <string name="send_payment_method_lightning">Lightning</string>

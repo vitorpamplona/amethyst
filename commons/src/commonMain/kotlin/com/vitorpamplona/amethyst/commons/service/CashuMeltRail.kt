@@ -130,7 +130,7 @@ internal class CashuMeltRail<T>(
                 val melt = wallet.settle(mintUrl, invoiceOf(item))
                 Log.i(TAG) { "Cashu melt settled ${melt.paidAmount} sat (fee ${melt.fees})" }
                 onSettled(item, melt.preimage, melt.paidAmount)
-                onLane(index, PaymentAttempt.Paid)
+                onLane(index, PaymentAttempt.Paid(melt.preimage))
                 tick()
             } catch (e: CancellationException) {
                 throw e
@@ -153,7 +153,7 @@ internal class CashuMeltRail<T>(
 
     private fun PaymentAttempt.meltNotice(): CashuMeltNotice? =
         when (this) {
-            is PaymentAttempt.Paid -> null
+            is PaymentAttempt.Paid, PaymentAttempt.NotApplicable -> null
             is PaymentAttempt.PaidWithNotice -> (failure as? PayerFailure.CashuMelt)?.notice
             is PaymentAttempt.Refused -> (failure as? PayerFailure.CashuMelt)?.notice
             is PaymentAttempt.Unclear -> (failure as? PayerFailure.CashuMelt)?.notice

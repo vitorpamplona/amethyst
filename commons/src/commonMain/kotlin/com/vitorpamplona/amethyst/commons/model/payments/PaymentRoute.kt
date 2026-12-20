@@ -124,16 +124,10 @@ object PaymentOrder {
         }
 
     /**
-     * Routes a new account, or one upgraded with nothing picked, may not use until the user
-     * turns them on: melting ecash pays an invoice with no step in between to confirm, and
-     * many cashu wallets were set up only to receive nutzaps.
-     */
-    val OFF_UNTIL_TURNED_ON: Set<String> = setOf(PaymentSource.Cashu.ID)
-
-    /**
      * Every route that exists, in the user's [stored] order. A route the stored order does not
-     * name yet (a wallet added since) goes at the end, enabled unless it is in
-     * [OFF_UNTIL_TURNED_ON]; ids of wallets that are gone are dropped. With [cashuOffered]
+     * name yet (a wallet added since) goes at the end, enabled; ids of wallets that are gone
+     * are dropped. Ecash melted over Lightning ranks last, so it pays only what the Lightning
+     * wallets above it would not. With [cashuOffered]
      * false (a front end that shows no in-app ecash wallet) neither ecash route is listed,
      * and the stored order keeps them for the front ends that do.
      */
@@ -153,18 +147,9 @@ object PaymentOrder {
 
         val ordered = LinkedHashSet<String>()
         stored.order.forEach { if (it in routes) ordered.add(it) }
-        val named = stored.order.toSet()
         defaultIds(nwcWallets, debitWallets, hasCashu).forEach { ordered.add(it) }
 
-        return ordered.map { id ->
-            val enabled =
-                if (id in named) {
-                    id !in stored.off
-                } else {
-                    id !in stored.off && id !in OFF_UNTIL_TURNED_ON
-                }
-            PaymentRouteEntry(routes.getValue(id), enabled)
-        }
+        return ordered.map { id -> PaymentRouteEntry(routes.getValue(id), id !in stored.off) }
     }
 
     /** The Lightning payers Amethyst may use, in order: who pays an invoice, and who pays next when one refuses. */
@@ -190,8 +175,8 @@ object PaymentOrder {
      * The stored order for an account that only kept a default wallet
      * ([legacyDefaultId], the id the previous version stored). That wallet ranks first, above
      * the nutzap route, so an upgrade pays and one-tap zaps as it did; "another wallet app" turns every
-     * in-app route off, so the invoice still goes to a wallet app; a picked cashu wallet keeps
-     * paying invoices with ecash. Every upgrade keeps sending an invoice no in-app payer paid
+     * in-app route off, so the invoice still goes to a wallet app. Ecash melted over Lightning
+     * joins last, after the wallets, so it pays only what they refuse. Every upgrade keeps sending an invoice no in-app payer paid
      * to a wallet app, as before.
      */
     fun migrate(
@@ -215,9 +200,9 @@ object PaymentOrder {
                 // The pick ranks above the nutzap route: the previous version's one-tap zap
                 // paid Lightning only, so an upgrade keeps zapping through the picked wallet
                 // until the user drags ecash up. A picked cashu wallet is named even while it
-                // is still loading from relays. Melting stays off unless it was the pick.
+                // is still loading from relays.
                 val rest = ids.filter { it != legacyDefaultId }
-                StoredPaymentOrder(listOf(legacyDefaultId) + rest, OFF_UNTIL_TURNED_ON - legacyDefaultId)
+                StoredPaymentOrder(listOf(legacyDefaultId) + rest, emptySet())
             }
         }
     }

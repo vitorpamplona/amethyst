@@ -28,7 +28,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.actions.ConcordPinOutcome
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
-import com.vitorpamplona.amethyst.commons.cashu.ops.NutzapSendAbortedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.toNutzapNotice
 import com.vitorpamplona.amethyst.commons.chats.rooms.markRoomNoteAsRead
 import com.vitorpamplona.amethyst.commons.chats.rooms.rowHasUnread
@@ -37,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceGroupAttentionState
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.CombinedZap
 import com.vitorpamplona.amethyst.commons.model.Dao
@@ -73,13 +73,13 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChann
 import com.vitorpamplona.amethyst.commons.model.nip56Reports.UserReportWarningState
 import com.vitorpamplona.amethyst.commons.model.nip56Reports.dmReportWarningFor
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtComparator
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.rooms.reactionsOfAuthorLike
 import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.model.unwrapToNote
 import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
-import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
@@ -102,17 +102,14 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
-import com.vitorpamplona.amethyst.commons.service.AccountInvoicePayers
-import com.vitorpamplona.amethyst.commons.service.ClinkDebitPayer
-import com.vitorpamplona.amethyst.commons.service.InvoiceItems
-import com.vitorpamplona.amethyst.commons.service.PaymentRouter
-import com.vitorpamplona.amethyst.commons.service.PaymentRouting
+import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.V4VPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.broadcast.BroadcastTracker
 import com.vitorpamplona.amethyst.commons.service.cashu.melt.MeltProcessor
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.amethyst.commons.service.notice
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.NoticingMediaUploader
@@ -144,11 +141,8 @@ import com.vitorpamplona.marmot.client.MediaUploadKey
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.groups.MarmotEpochMovedException
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
-import com.vitorpamplona.quartz.experimental.clink.debits.DebitResponse
-import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryReadingStateEvent
-import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -185,7 +179,6 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.IErrorResponseLike
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PaySuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 import com.vitorpamplona.quartz.nip51Lists.PinListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.OldBookmarkListEvent
@@ -209,7 +202,6 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.mapNotNullAsync
 import com.vitorpamplona.quartz.utils.plus
-import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -1380,6 +1372,9 @@ open class BaseAccountViewModel(
         onProgress: (percent: Float) -> Unit,
         onPayViaIntent: (ImmutableList<ZapPaymentHandler.Payable>) -> Unit,
         zapType: ZapReceiptEvent.ZapType? = null,
+        // False when the user picked Lightning on purpose: the nutzap route of the payment
+        // order then does not take the zap.
+        allowNutzap: Boolean = true,
     ) = launchSigner {
         // A podcast note (episode or show) can carry a Podcasting-2.0 value-for-value block. When it
         // does, "zapping" it means paying that split — lnaddress recipients go out as real zaps (with
@@ -1421,6 +1416,7 @@ open class BaseAccountViewModel(
             onProgress = onProgress,
             onPayViaIntent = onPayViaIntent,
             zapType = effectiveType,
+            allowNutzap = allowNutzap,
         )
     }
 
@@ -1536,9 +1532,8 @@ open class BaseAccountViewModel(
      * recipient accepts (via their kind:10019) that we also have proofs at,
      * swaps proofs to P2PK-locked outputs, and publishes a kind:9321
      * referencing [note]. Errors are surfaced to [onError]; success is
-     * indicated by the resulting kind:9321 landing in the cache. With [onNotSent], a failure
-     * before the mint swapped any ecash (no kind:9321 exists, nothing reached the recipient)
-     * calls it instead of [onError], so the caller can pay the same zap another way.
+     * indicated by the resulting kind:9321 landing in the cache. For the nutzap the user
+     * picked by hand; a zap that follows the payment order goes through [zap].
      */
     fun sendNutzap(
         baseNote: Note,
@@ -1546,7 +1541,6 @@ open class BaseAccountViewModel(
         message: String,
         onError: (String, String, User?) -> Unit,
         onProgress: (Float) -> Unit = {},
-        onNotSent: (() -> Unit)? = null,
     ) = launchSigner {
         // Nutzap events (kind 9321) are public and e-tag the zapped note —
         // on a private rumor that would leak the rumor id to public relays.
@@ -1580,13 +1574,6 @@ open class BaseAccountViewModel(
         } catch (e: Exception) {
             // A cancelled send (the screen left, the scope closed) is not a mint failure.
             if (e is CancellationException) throw e
-            // A NutzapSendAbortedException comes after the swap: the recipient's proofs were
-            // minted, and may have been sent. Anything else failed before the mint took a proof.
-            if (onNotSent != null && e !is NutzapSendAbortedException) {
-                Log.w("BaseAccountViewModel", "Nutzap failed before the swap; paying another way", e)
-                onNotSent()
-                return@launchSigner
-            }
             onError.report(noticeResolver, e.toNutzapNotice(), baseNote.author)
         }
     }
@@ -3459,68 +3446,41 @@ open class BaseAccountViewModel(
             }
         }
 
-    fun sendZapPaymentRequestFor(
+    /**
+     * Pays [bolt11] through the payment order ([InvoicePayments]), or through [only] alone when
+     * the user picked one payer, and hands [onOutcome] what became of it on the main
+     * dispatcher, for a screen that shows the outcome itself.
+     */
+    fun payInvoice(
         bolt11: String,
-        zappedNote: Note?,
-        onSent: () -> Unit = {},
-        onTimeout: () -> Unit = {},
-        metadata: Map<String, Any?>? = null,
-        onResponse: (Response?) -> Unit,
+        only: PaymentSource? = null,
+        onOutcome: (InvoiceOutcome) -> Unit,
     ) = launchSigner {
-        account.zaps.sendZapPaymentRequestFor(bolt11, zappedNote, onTimeout, metadata, onResponse = onResponse)
-        onSent()
+        val outcome = account.invoicePayments.pay(bolt11, only)
+        withContext(Dispatchers.Main) { onOutcome(outcome) }
     }
 
     /**
-     * Pays a single BOLT-11 through a CLINK debit pointer (kind 21002) — the debit-rail
-     * counterpart of [sendZapPaymentRequestFor]. [onResult] receives the decrypted
-     * response (`isOk()` with optional preimage, or a GFY failure), or null on timeout,
-     * delivered on the main dispatcher so UI callbacks (toasts, dialogs) are safe.
-     * Untested end-to-end.
+     * Pays [bolt11] through the payment order and tells the user through [notices] whatever
+     * did not settle cleanly. An invoice no in-app payer paid goes to [onWalletApp] when the
+     * user lets one ([AccountSettings.walletAppFallback]); the default opens a wallet app on
+     * the device. [onPaid] gets the preimage, when the payer returned one. Both run on the
+     * main dispatcher.
      */
-    fun payInvoiceViaClinkDebit(
-        pointer: NDebit,
+    fun payInvoiceAndReport(
         bolt11: String,
-        onResult: (DebitResponse?) -> Unit,
+        onWalletApp: () -> Unit = { if (!host.openLightningWallet(bolt11)) notices.notify(NoWalletFound) },
+        onPaid: (preimage: String?) -> Unit = {},
     ) = launchSigner {
-        val response = ClinkDebitPayer.payInvoice(account, host.moneyOpRelays, pointer, bolt11)
-        withContext(Dispatchers.Main) { onResult(response) }
-    }
-
-    /**
-     * Pays a single BOLT-11 by melting NIP-60 ecash — the cashu-rail counterpart of
-     * [payInvoiceViaClinkDebit] / [sendZapPaymentRequestFor]. Synchronous settlement:
-     * [onResult] receives a [CashuMeltOutcome] on the main dispatcher.
-     */
-    fun payInvoiceViaCashuMelt(
-        bolt11: String,
-        onResult: (CashuMeltOutcome) -> Unit,
-    ) = launchSigner {
-        val outcome = account.cashuWalletState.payInvoice(bolt11)
-        withContext(Dispatchers.Main) { onResult(outcome) }
-    }
-
-    /**
-     * Pays a single BOLT-11 through the payment order: the first Lightning payer, then the
-     * next when one refuses before any money moved. [onResult] receives what became of it on
-     * the main dispatcher; an invoice every payer refused is left for the caller to hand to a
-     * wallet app.
-     */
-    fun payInvoiceThroughOrder(
-        bolt11: String,
-        onResult: (PaymentRouting<String>) -> Unit,
-    ) = launchSigner {
-        val sats =
-            try {
-                LnInvoiceUtil.getAmountInSats(bolt11).toLongValue()
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                0L
+        val outcome = account.invoicePayments.pay(bolt11)
+        val toWalletApp = outcome is InvoiceOutcome.Refused && account.settings.walletAppFallback()
+        if (!toWalletApp) outcome.notice()?.let { notices.notify(it) }
+        withContext(Dispatchers.Main) {
+            when {
+                outcome is InvoiceOutcome.Paid -> onPaid(outcome.preimage)
+                toWalletApp -> onWalletApp()
             }
-        val items = InvoiceItems<String>(invoiceOf = { it }, amountSatsOf = { sats })
-        val payers = AccountInvoicePayers(account, host.moneyOpRelays).orderedPayers(items)
-        val routing = PaymentRouter.route(listOf(bolt11), payers)
-        withContext(Dispatchers.Main) { onResult(routing) }
+        }
     }
 
     fun getInteractiveStoryReadingState(dATag: String): AddressableNote = LocalCache.getOrCreateAddressableNote(InteractiveStoryReadingStateEvent.createAddress(account.signer.pubKey, dATag))

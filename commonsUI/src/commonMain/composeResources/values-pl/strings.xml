@@ -424,6 +424,7 @@
     <string name="send_payment_method">Odbierz poprzez</string>
     <string name="send_payment_from">Zapłać z</string>
     <string name="send_payment_source_external">Inna aplikacja portfela</string>
+    <string name="send_payment_source_order">Automatycznie: najpierw %1$s</string>
     <string name="send_payment_source_onchain_wallet">Portfel on-chain</string>
     <string name="send_payment_source_cashu_wallet">Portfel Cashu</string>
     <string name="send_payment_method_lightning">Lightning</string>

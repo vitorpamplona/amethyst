@@ -107,7 +107,7 @@ fun PodcastStreamingControl(
 
     // The device's media volume, where the platform can read it.
     val deviceLevels = LocalPlaybackPlatform.current.rememberDeviceLevels()
-    val hasInAppWallet = remember { accountViewModel.account.settings.defaultPaymentSource() != null }
+    val hasInAppWallet = remember { accountViewModel.account.invoicePayments.canPay() }
 
     // Deliberately plain remember (not rememberSaveable): streaming must never silently resume after
     // a rotation or process death. Any fresh creation of this control starts OFF; the user re-opts in.

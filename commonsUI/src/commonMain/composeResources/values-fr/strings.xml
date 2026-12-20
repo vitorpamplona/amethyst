@@ -130,6 +130,7 @@
     <string name="send_payment_method">Recevoir sur</string>
     <string name="send_payment_from">Payer depuis</string>
     <string name="send_payment_source_external">Autre application de portefeuille</string>
+    <string name="send_payment_source_order">Automatique : %1$s d’abord</string>
     <string name="send_payment_source_onchain_wallet">Portefeuille On-chain</string>
     <string name="send_payment_source_cashu_wallet">Portefeuille Cashu</string>
     <string name="send_payment_method_clink">Offre CLINK</string>

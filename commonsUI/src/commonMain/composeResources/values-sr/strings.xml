@@ -135,6 +135,7 @@
     <string name="send_payment_method">Primite na</string>
     <string name="send_payment_from">Plati iz</string>
     <string name="send_payment_source_external">Druga aplikacija za novčanik</string>
+    <string name="send_payment_source_order">Automatski: prvo %1$s</string>
     <string name="send_payment_source_onchain_wallet">On-chain novčanik</string>
     <string name="send_payment_source_cashu_wallet">Cashu novčanik</string>
     <string name="send_payment_method_clink">CLINK ponuda</string>

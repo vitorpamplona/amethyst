@@ -52,9 +52,9 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
 import com.vitorpamplona.amethyst.commons.model.payments.EXTERNAL_WALLET_APP_ID
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentRoute
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentSourceResolver
-import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
 import com.vitorpamplona.amethyst.commons.notices.ui.loadText
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult
 import com.vitorpamplona.amethyst.commons.onchain.ui.technicalDetail
@@ -62,7 +62,6 @@ import com.vitorpamplona.amethyst.commons.onchain.ui.userMessage
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.clink_debit_no_response
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_amount_range
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_invalid_amount
 import com.vitorpamplona.amethyst.commons.resources.custom_zaps_add_a_message
@@ -92,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.resources.send_payment_sent_to_wallet
 import com.vitorpamplona.amethyst.commons.resources.send_payment_source_cashu_wallet
 import com.vitorpamplona.amethyst.commons.resources.send_payment_source_external
 import com.vitorpamplona.amethyst.commons.resources.send_payment_source_onchain_wallet
+import com.vitorpamplona.amethyst.commons.resources.send_payment_source_order
 import com.vitorpamplona.amethyst.commons.resources.send_payment_success
 import com.vitorpamplona.amethyst.commons.resources.send_payment_title
 import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous
@@ -103,8 +103,7 @@ import com.vitorpamplona.amethyst.commons.resources.zap_type_private_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public_explainer
 import com.vitorpamplona.amethyst.commons.service.ClinkOfferPayer
-import com.vitorpamplona.amethyst.commons.service.nwc.nwcFailureDetail
-import com.vitorpamplona.amethyst.commons.service.nwc.nwcTimeoutMessage
+import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -231,9 +230,9 @@ private fun SendPaymentLoaded(
         }
 
     // ---- "Pay from" sources -------------------------------------------------
-    // The BOLT-11 rails (Lightning, CLINK offer) can be paid from any
-    // configured NWC wallet or CLINK debit, or handed off to another wallet
-    // app. On-chain and cashu are intrinsically tied to their own wallets,
+    // The BOLT-11 rails (Lightning, CLINK offer) pay through the payment order by default,
+    // the way every other invoice in the app does, or from one wallet the user picks, or
+    // in another wallet app. On-chain and cashu are intrinsically tied to their own wallets,
     // so they expose a single fixed entry that just states the source.
     val nwcWallets by accountViewModel.account.settings.nwcWallets
         .collectAsStateWithLifecycle()
@@ -244,41 +243,41 @@ private fun SendPaymentLoaded(
         .collectAsStateWithLifecycle()
     val externalWalletLabel = stringRes(Res.string.send_payment_source_external)
     val cashuMeltSourceLabel = stringRes(Res.string.send_payment_source_cashu_wallet)
-    // The picker is resolved against this same list when it pays: a source listed here must
-    // also be payable here. A build that offers no cashu wallet does not pay from it either.
+    // Every in-app payer, on or off in the order: a pick here is the user's call for this
+    // payment. A build that offers no cashu wallet lists no ecash payer.
+    val paymentRoutes by remember(accountViewModel) { accountViewModel.account.settings.paymentRoutesFlow() }
+        .collectAsStateWithLifecycle(remember(accountViewModel) { accountViewModel.account.settings.paymentRoutes() })
     val bolt11PaymentSources =
-        remember(nwcWallets, clinkDebitWallets, cashuWalletConfigured, offersInAppWallets) {
-            PaymentSourceResolver.all(nwcWallets, clinkDebitWallets, cashuWalletConfigured = offersInAppWallets && cashuWalletConfigured)
+        remember(paymentRoutes) {
+            paymentRoutes.mapNotNull { (it.route as? PaymentRoute.Lightning)?.source }
         }
+    val orderedPayers = remember(paymentRoutes) { PaymentOrder.lightningPayers(paymentRoutes) }
+    val firstPayerName = orderedPayers.firstOrNull()?.let { if (it is PaymentSource.Cashu) cashuMeltSourceLabel else it.name }
+    val orderLabel = firstPayerName?.let { stringRes(Res.string.send_payment_source_order, it) }
     val bolt11Sources =
-        remember(bolt11PaymentSources, externalWalletLabel, cashuMeltSourceLabel) {
+        remember(bolt11PaymentSources, orderLabel, externalWalletLabel, cashuMeltSourceLabel) {
             (
-                bolt11PaymentSources
-                    .map { source ->
-                        // The cashu source's label is localized; NWC/CLINK names are user-set.
-                        if (source is PaymentSource.Cashu) {
-                            PaymentFromUi(source.id, cashuMeltSourceLabel)
-                        } else {
-                            PaymentFromUi(source.id, source.name)
-                        }
-                    } + PaymentFromUi(EXTERNAL_WALLET_APP_ID, externalWalletLabel, isExternal = true)
+                listOfNotNull(orderLabel?.let { PaymentFromUi(PAYMENT_ORDER_ID, it) }) +
+                    bolt11PaymentSources
+                        .map { source ->
+                            // The cashu source's label is localized; NWC/CLINK names are user-set.
+                            if (source is PaymentSource.Cashu) {
+                                PaymentFromUi(source.id, cashuMeltSourceLabel)
+                            } else {
+                                PaymentFromUi(source.id, source.name)
+                            }
+                        } + PaymentFromUi(EXTERNAL_WALLET_APP_ID, externalWalletLabel, isExternal = true)
             ).toImmutableList()
         }
+    // The order pays unless the user picks otherwise; with no in-app payer on, a wallet app.
     var selectedBolt11SourceId by remember {
-        mutableStateOf(
-            accountViewModel.account.settings
-                .defaultPaymentSource()
-                ?.id ?: EXTERNAL_WALLET_APP_ID,
-        )
+        mutableStateOf(if (accountViewModel.account.invoicePayments.canPay()) PAYMENT_ORDER_ID else EXTERNAL_WALLET_APP_ID)
     }
     // Re-resolve if the selected wallet disappears (e.g. removed in Settings
     // while this screen is open).
     LaunchedEffect(bolt11Sources) {
         if (bolt11Sources.none { it.id == selectedBolt11SourceId }) {
-            selectedBolt11SourceId =
-                accountViewModel.account.settings
-                    .defaultPaymentSource()
-                    ?.id ?: EXTERNAL_WALLET_APP_ID
+            selectedBolt11SourceId = if (orderLabel != null) PAYMENT_ORDER_ID else EXTERNAL_WALLET_APP_ID
         }
     }
 
@@ -439,7 +438,6 @@ private fun SendPaymentLoaded(
     val buildingTxLabel = stringRes(Res.string.send_payment_building_tx)
     val successTitle = stringRes(Res.string.send_payment_success)
     val sentToWalletLabel = stringRes(Res.string.send_payment_sent_to_wallet)
-    val clinkNoResponseLabel = stringRes(Res.string.clink_debit_no_response)
     val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
     val invoiceErrorLabel = stringRes(Res.string.error_dialog_pay_invoice_error)
 
@@ -450,79 +448,55 @@ private fun SendPaymentLoaded(
         scope.launch { stage = newStage }
     }
 
+    /** Hands [invoice] to a wallet app on the device, which confirms on its own. */
+    fun payInWalletApp(invoice: String) {
+        walletLauncher.payInvoice(
+            invoice,
+            noWalletFoundStr,
+            onPaid = { scope.launch { postStage(PaymentFlowStage.Success(successTitle, sentToWalletLabel)) } },
+            onError = { scope.launch { postStage(PaymentFlowStage.Failure(it)) } },
+        )
+    }
+
     /**
-     * Pays a BOLT-11 through the wallet picked in the "Pay from" selector
-     * without an extra confirmation dialog — this screen already collected
-     * the explicit amount + Pay tap, so it IS the confirmation. The external
-     * entry hands off to another wallet app (which confirms on its own).
+     * Pays a BOLT-11 the way the "Pay from" selector says, without an extra confirmation
+     * dialog: this screen already collected the explicit amount and the Pay tap, so it IS
+     * the confirmation. "Automatic" walks the payment order, falling back as every other
+     * payment does; a picked wallet pays alone; the external entry hands off to another
+     * wallet app.
      */
-    suspend fun payBolt11(invoice: String) {
-        val pickedSource =
-            if (selectedBolt11SourceId == EXTERNAL_WALLET_APP_ID) {
-                null
-            } else {
-                bolt11PaymentSources.firstOrNull { it.id == selectedBolt11SourceId }
+    fun payBolt11(invoice: String) {
+        val picked = selectedBolt11SourceId
+        if (picked == EXTERNAL_WALLET_APP_ID) {
+            // startActivity belongs on Main.
+            scope.launch { payInWalletApp(invoice) }
+            return
+        }
+        val only = if (picked == PAYMENT_ORDER_ID) null else bolt11PaymentSources.firstOrNull { it.id == picked }
+        val payingName =
+            when {
+                only is PaymentSource.Cashu -> cashuMeltSourceLabel
+                only != null -> only.name
+                else -> firstPayerName
             }
-        when (val source = pickedSource) {
-            is PaymentSource.Nwc -> {
-                postStage(PaymentFlowStage.InProgress(loadStringRes(Res.string.send_payment_paying_via, source.name)))
-                accountViewModel.sendZapPaymentRequestFor(
-                    bolt11 = invoice,
-                    zappedNote = null,
-                    onTimeout = { scope.launch { postStage(PaymentFlowStage.Failure(nwcTimeoutMessage())) } },
-                    onResponse = { response ->
-                        scope.launch {
-                            val failure = response.nwcFailureDetail()
-                            postStage(
-                                if (failure == null) PaymentFlowStage.Success(successTitle) else PaymentFlowStage.Failure(failure),
-                            )
-                        }
-                    },
-                )
-            }
+        scope.launch {
+            postStage(
+                PaymentFlowStage.InProgress(
+                    if (payingName != null) loadStringRes(Res.string.send_payment_paying_via, payingName) else requestingInvoiceLabel,
+                ),
+            )
+        }
+        val walletAppFallback = only == null && accountViewModel.account.settings.walletAppFallback()
+        accountViewModel.payInvoice(invoice, only) { outcome ->
+            scope.launch {
+                when (outcome) {
+                    // One that paid but could not be recorded is a success too, so the flow
+                    // never invites a double payment.
+                    is InvoiceOutcome.Paid -> postStage(PaymentFlowStage.Success(successTitle, outcome.notice?.loadText()))
 
-            is PaymentSource.ClinkDebit -> {
-                postStage(PaymentFlowStage.InProgress(loadStringRes(Res.string.send_payment_paying_via, source.name)))
-                accountViewModel.payInvoiceViaClinkDebit(source.wallet.pointer, invoice) { response ->
-                    scope.launch {
-                        postStage(
-                            if (response?.isOk() == true) {
-                                PaymentFlowStage.Success(successTitle)
-                            } else {
-                                PaymentFlowStage.Failure(response?.failureDetail() ?: clinkNoResponseLabel)
-                            },
-                        )
-                    }
-                }
-            }
+                    is InvoiceOutcome.Unclear -> postStage(PaymentFlowStage.NotConfirmed(outcome.failure.loadText()))
 
-            is PaymentSource.Cashu -> {
-                postStage(PaymentFlowStage.InProgress(loadStringRes(Res.string.send_payment_paying_via, cashuMeltSourceLabel)))
-                // Synchronous melt; one that paid but could not be recorded is a
-                // success too, so the flow never invites a double payment.
-                accountViewModel.payInvoiceViaCashuMelt(invoice) { outcome ->
-                    scope.launch {
-                        postStage(
-                            when (outcome) {
-                                is CashuMeltOutcome.Paid, is CashuMeltOutcome.PaidUnrecorded -> PaymentFlowStage.Success(successTitle)
-                                is CashuMeltOutcome.NotPaid -> PaymentFlowStage.Failure(outcome.failure.loadText())
-                                is CashuMeltOutcome.Unconfirmed -> PaymentFlowStage.NotConfirmed(outcome.failure.loadText())
-                            },
-                        )
-                    }
-                }
-            }
-
-            null -> {
-                // startActivity belongs on Main. sendSats now delivers onNewInvoice
-                // there already; the hop also covers any other caller of payBolt11.
-                scope.launch {
-                    walletLauncher.payInvoice(
-                        invoice,
-                        noWalletFoundStr,
-                        onPaid = { scope.launch { postStage(PaymentFlowStage.Success(successTitle, sentToWalletLabel)) } },
-                        onError = { scope.launch { postStage(PaymentFlowStage.Failure(it)) } },
-                    )
+                    is InvoiceOutcome.Refused -> if (walletAppFallback) payInWalletApp(invoice) else postStage(PaymentFlowStage.Failure(outcome.failure?.loadText() ?: noWalletFoundStr))
                 }
             }
         }
@@ -845,6 +819,9 @@ private fun String.shortenMiddle(): String = if (length > 20) take(12) + "…" +
 /** Fixed "Pay from" ids for the rails that are bound to their own wallet. */
 private const val ONCHAIN_WALLET_SOURCE_ID = "onchain-wallet"
 private const val CASHU_WALLET_SOURCE_ID = "cashu-wallet"
+
+/** The "Pay from" entry that pays through the payment order; no wallet has this id. */
+private const val PAYMENT_ORDER_ID = "payment-order"
 
 /**
  * The NIP-57 zap-type choices for the Lightning rail. Memoized because the

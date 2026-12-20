@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaym
 import com.vitorpamplona.amethyst.commons.relayauth.DataStoreRelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
+import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
@@ -157,6 +158,8 @@ class AccountCacheState(
     val marmotHistoryBlobs: ((Account) -> MarmotHistoryBlobs?)?,
     /** Where the pages NIP-46 signers send with `auth_url` challenges wait for the user. */
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts? = null,
+    /** The money-operations Tor routing every account's payments go through; [MoneyOpRelayRouting.None] without Tor. */
+    val moneyOpRelays: MoneyOpRelayRouting = MoneyOpRelayRouting.None,
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
     private val fileSystem: FileSystem = platformFileSystem,
@@ -500,6 +503,7 @@ class AccountCacheState(
             relayAuthPermissionStore = relayAuthPermissionStore,
             signerPermissionStore = signerPermissionStore,
             nip46ClientStore = nip46ClientStore,
+            moneyOpRelays = moneyOpRelays,
         ).also { newAccount ->
             // Per account, not per device: the joined set makes a relay first-party for NIP-42, so a
             // shared one hands every other logged-in account an automatic login on a workspace it

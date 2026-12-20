@@ -189,8 +189,9 @@ class WalletViewModel : ViewModel() {
     private val _debitWallets = MutableStateFlow<List<ClinkDebitWalletEntryNorm>>(emptyList())
     val debitWallets = _debitWallets.asStateFlow()
 
-    private val _defaultWalletId = MutableStateFlow<String?>(null)
-    val defaultWalletId = _defaultWalletId.asStateFlow()
+    // The NWC wallet the payment order pays from first: what the per-wallet actions use when
+    // no wallet is selected.
+    private val payingNwcWalletId = MutableStateFlow<String?>(null)
 
     private val _backupEnabled = MutableStateFlow(false)
     val backupEnabled = _backupEnabled.asStateFlow()
@@ -353,7 +354,7 @@ class WalletViewModel : ViewModel() {
         val acc = account ?: return
         _wallets.value = acc.settings.nwcWallets.value
         _debitWallets.value = acc.settings.clinkDebitWallets.value
-        _defaultWalletId.value = acc.settings.defaultPaymentSourceId.value
+        payingNwcWalletId.value = acc.settings.payingNwcWallet()?.id
         _hasWalletSetup.value = _wallets.value.isNotEmpty() || _debitWallets.value.isNotEmpty()
     }
 
@@ -757,7 +758,7 @@ class WalletViewModel : ViewModel() {
     // --- Methods below operate on the selected wallet ---
 
     suspend fun fetchBalance() {
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         // The screen opens on the last balance while the wallet is asked again.
@@ -802,7 +803,7 @@ class WalletViewModel : ViewModel() {
     }
 
     suspend fun fetchInfo() {
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {
@@ -826,7 +827,7 @@ class WalletViewModel : ViewModel() {
     }
 
     fun fetchTransactions() {
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
 
@@ -895,7 +896,7 @@ class WalletViewModel : ViewModel() {
 
     suspend fun loadMoreTransactions() {
         if (_isLoadingMore.value || !_hasMoreTransactions.value) return
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         val currentOffset = allTransactions.value.size
@@ -951,7 +952,7 @@ class WalletViewModel : ViewModel() {
     }
 
     /** The wallet a send pays from: the selected one, else the default, else the first. */
-    private fun payingWalletId(): String? = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id
+    private fun payingWalletId(): String? = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id
 
     fun sendPayment(bolt11: String) {
         val acc = account ?: return
@@ -1058,7 +1059,7 @@ class WalletViewModel : ViewModel() {
         amountSats: Long,
         description: String? = null,
     ) {
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {

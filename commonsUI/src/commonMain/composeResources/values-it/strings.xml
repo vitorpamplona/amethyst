@@ -131,6 +131,7 @@
     <string name="send_payment_method">Ricevi su</string>
     <string name="send_payment_from">Paga da</string>
     <string name="send_payment_source_external">Un'altra app portafoglio</string>
+    <string name="send_payment_source_order">Automatico: prima %1$s</string>
     <string name="send_payment_source_onchain_wallet">Portafoglio on-chain</string>
     <string name="send_payment_source_cashu_wallet">Portafoglio Cashu</string>
     <string name="send_payment_method_clink">Offerta CLINK</string>

@@ -46,12 +46,13 @@ class PaymentOrderTest {
     private fun enabledIds(entries: List<PaymentRouteEntry>) = entries.filter { it.enabled }.map { it.route.id }
 
     @Test
-    fun aNewOrderPutsTheNutzapFirstAndKeepsMeltingOff() {
+    fun aNewOrderPutsTheNutzapFirstAndMeltingLast() {
         val entries = PaymentOrder.resolve(none, listOf(nwc("a")), listOf(debit("b")), cashuWalletConfigured = true)
         assertEquals(listOf(PaymentRoute.Nutzap.ID, "a", "b", PaymentSource.Cashu.ID), ids(entries))
-        assertEquals(listOf(PaymentRoute.Nutzap.ID, "a", "b"), enabledIds(entries))
+        // Every route is on: ecash pays the invoices the Lightning wallets refuse.
+        assertEquals(ids(entries), enabledIds(entries))
         assertTrue(PaymentOrder.prefersNutzap(entries))
-        assertEquals(listOf("a", "b"), PaymentOrder.lightningPayers(entries).map { it.id })
+        assertEquals(listOf("a", "b", PaymentSource.Cashu.ID), PaymentOrder.lightningPayers(entries).map { it.id })
     }
 
     @Test
@@ -91,12 +92,18 @@ class PaymentOrderTest {
     }
 
     @Test
+    fun meltingTheUserTurnedOffStaysOff() {
+        val stored = StoredPaymentOrder(listOf("a", PaymentSource.Cashu.ID), setOf(PaymentSource.Cashu.ID))
+        val entries = PaymentOrder.resolve(stored, listOf(nwc("a")), emptyList(), cashuWalletConfigured = true)
+        assertEquals(listOf("a"), PaymentOrder.lightningPayers(entries).map { it.id })
+    }
+
+    @Test
     fun anUpgradeKeepsTheOldDefaultPayingFirst() {
         val wallets = listOf(nwc("a"), nwc("b"))
         val stored = PaymentOrder.migrate("b", wallets, emptyList(), cashuWalletConfigured = true)
         val entries = PaymentOrder.resolve(stored, wallets, emptyList(), cashuWalletConfigured = true)
-        assertEquals(listOf("b", "a"), PaymentOrder.lightningPayers(entries).map { it.id })
-        assertFalse(entries.first { it.route.id == PaymentSource.Cashu.ID }.enabled)
+        assertEquals(listOf("b", "a", PaymentSource.Cashu.ID), PaymentOrder.lightningPayers(entries).map { it.id })
         assertTrue(stored.walletAppFallback)
     }
 

@@ -429,6 +429,7 @@
     <string name="send_payment_method">Receive on</string>
     <string name="send_payment_from">Pay from</string>
     <string name="send_payment_source_external">Another wallet app</string>
+    <string name="send_payment_source_order">Automatic: %1$s first</string>
     <string name="send_payment_source_onchain_wallet">On-chain wallet</string>
     <string name="send_payment_source_cashu_wallet">Cashu wallet</string>
     <string name="send_payment_method_lightning">Lightning</string>

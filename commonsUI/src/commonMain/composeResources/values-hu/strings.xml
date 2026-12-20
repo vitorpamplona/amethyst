@@ -408,6 +408,7 @@
     <string name="send_payment_method">Fogadás itt</string>
     <string name="send_payment_from">Fizetés innen</string>
     <string name="send_payment_source_external">Másik pénztárca-alkalmazás</string>
+    <string name="send_payment_source_order">Automatikus: először %1$s</string>
     <string name="send_payment_source_onchain_wallet">Láncon belüli pénztárca</string>
     <string name="send_payment_source_cashu_wallet">Cashu pénztárca</string>
     <string name="send_payment_method_lightning">Lightning</string>

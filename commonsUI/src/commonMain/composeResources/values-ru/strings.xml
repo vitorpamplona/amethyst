@@ -137,6 +137,7 @@
     <string name="send_payment_method">Получить на</string>
     <string name="send_payment_from">Оплатить из</string>
     <string name="send_payment_source_external">Другое приложение-кошелёк</string>
+    <string name="send_payment_source_order">Автоматически: сначала %1$s</string>
     <string name="send_payment_source_onchain_wallet">Кошелёк на блокчейне</string>
     <string name="send_payment_source_cashu_wallet">Cashu-кошелёк</string>
     <string name="send_payment_method_onchain">На блокчейне</string>

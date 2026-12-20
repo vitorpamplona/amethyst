@@ -130,6 +130,7 @@
     <string name="send_payment_method">Terima di</string>
     <string name="send_payment_from">Bayar dari</string>
     <string name="send_payment_source_external">Aplikasi dompet lain</string>
+    <string name="send_payment_source_order">Otomatis: %1$s dulu</string>
     <string name="send_payment_source_onchain_wallet">Dompet on-chain</string>
     <string name="send_payment_source_cashu_wallet">Dompet Cashu</string>
     <string name="send_payment_method_clink">Penawaran CLINK</string>

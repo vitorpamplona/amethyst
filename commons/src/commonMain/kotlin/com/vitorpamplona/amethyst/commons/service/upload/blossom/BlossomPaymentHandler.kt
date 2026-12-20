@@ -21,21 +21,19 @@
 package com.vitorpamplona.amethyst.commons.service.upload.blossom
 
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
+import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceSuccessResponse
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomPaymentProof
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomPaymentRequired
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.toLongValue
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Settles a BUD-07 [BlossomPaymentRequired] challenge so a blocked upload/mirror can
- * be retried. Reuses the account's existing NIP-47 (Nostr Wallet Connect) lightning
- * path — this handler never touches keys or moves funds itself, it only asks the
- * user's connected wallet to pay the invoice and returns the resulting preimage as
- * the [BlossomPaymentProof].
+ * be retried. Pays through the account's payment order ([InvoicePayments]) — this
+ * handler never touches keys or moves funds itself, it only asks the user's wallets to
+ * pay the invoice and returns the resulting preimage as the [BlossomPaymentProof].
  *
  * Cashu-only servers (`X-Cashu`, no `X-Lightning`) are not yet supported here; the
  * caller should surface that a lightning wallet is required.
@@ -66,10 +64,10 @@ object BlossomPaymentHandler {
             val reason: String,
         ) : PayResult
 
-        /** No invoice, no wallet, or the wallet request could not be sent. */
+        /** No invoice, no wallet, every wallet refused, or one paid without a preimage to prove it. */
         data object Unavailable : PayResult
 
-        /** The wallet never answered. The invoice stays blocked — see [InFlightInvoices]. */
+        /** A wallet never answered, or left the payment unknown. The invoice stays blocked — see [InFlightInvoices]. */
         data object TimedOut : PayResult
     }
 
@@ -134,7 +132,7 @@ object BlossomPaymentHandler {
     fun canPay(
         account: Account,
         payment: BlossomPaymentRequired,
-    ): Boolean = payment.lightning != null && account.nip47SignerState.hasWalletConnectSetup()
+    ): Boolean = payment.lightning != null && account.invoicePayments.canPay()
 
     /**
      * The invoice amount in sats for display in a confirmation prompt, or null when it is absent or
@@ -148,11 +146,11 @@ object BlossomPaymentHandler {
         }
 
     /**
-     * Pays the challenge's BOLT-11 invoice via NWC and returns the proof.
+     * Pays the challenge's BOLT-11 invoice through the payment order and returns the proof.
      *
      * [shownSats] is what the confirmation dialog displayed; the invoice is
      * re-read here and must match it and sit under [MAX_PAYMENT_SATS], otherwise
-     * nothing is sent to the wallet at all.
+     * nothing is sent to any wallet at all.
      */
     suspend fun pay(
         account: Account,
@@ -160,7 +158,7 @@ object BlossomPaymentHandler {
         shownSats: Long?,
     ): PayResult {
         val invoice = payment.lightning ?: return PayResult.Unavailable
-        if (!account.nip47SignerState.hasWalletConnectSetup()) return PayResult.Unavailable
+        if (!account.invoicePayments.canPay()) return PayResult.Unavailable
 
         val check = checkAmount(payment, shownSats)
         if (check !is AmountCheck.Ok) {
@@ -176,34 +174,25 @@ object BlossomPaymentHandler {
             )
         }
 
-        val preimageResult = CompletableDeferred<String?>()
-        try {
-            account.zaps.sendZapPaymentRequestFor(invoice, null) { response ->
-                // CompletableDeferred.complete is idempotent, so extra callbacks are harmless.
-                preimageResult.complete((response as? PayInvoiceSuccessResponse)?.result?.preimage)
+        return when (val outcome = account.invoicePayments.pay(invoice)) {
+            is InvoiceOutcome.Paid -> {
+                // Paid: the claim stays when there is no preimage, since paying again would pay twice.
+                val preimage = outcome.preimage ?: return PayResult.Unavailable
+                InFlightInvoices.release(invoice)
+                PayResult.Paid(BlossomPaymentProof(lightningPreimage = preimage))
             }
-        } catch (e: Exception) {
-            Log.w("BlossomPayment", "Failed to send NWC payment request", e)
-            // The request never left, so the invoice is definitively not in flight.
-            InFlightInvoices.release(invoice)
-            return PayResult.Unavailable
+
+            // No payer can cancel an outstanding payment, so the claim stays: it can only stop
+            // us from sending it again.
+            is InvoiceOutcome.Unclear -> {
+                PayResult.TimedOut
+            }
+
+            // Nothing moved: the invoice is definitively not in flight.
+            is InvoiceOutcome.Refused -> {
+                InFlightInvoices.release(invoice)
+                PayResult.Unavailable
+            }
         }
-
-        // NIP-47 offers no cancel for an outstanding pay_invoice, so a timeout
-        // cannot stop the payment — it can only stop us from sending it again.
-        // Deliberately do NOT release the claim on the timeout path.
-        val answered = withTimeoutOrNull(PAYMENT_TIMEOUT_MS) { preimageResult.await() }
-        if (answered == null && !preimageResult.isCompleted) return PayResult.TimedOut
-
-        InFlightInvoices.release(invoice)
-        val preimage = answered ?: return PayResult.Unavailable
-        return PayResult.Paid(BlossomPaymentProof(lightningPreimage = preimage))
     }
-
-    /**
-     * How long we wait for the wallet. Matches the previous behaviour; note the
-     * NIP-47 filter itself is dropped after 60s, so a reply past 90s cannot reach
-     * us anyway — which is exactly why the invoice stays blocked afterwards.
-     */
-    private const val PAYMENT_TIMEOUT_MS = 90_000L
 }

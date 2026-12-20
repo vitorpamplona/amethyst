@@ -38,7 +38,8 @@ class PaymentAttemptsTest {
 
     @Test
     fun aPaidInvoiceIsPaid() {
-        assertEquals(PaymentAttempt.Paid, PaymentAttempts.nwc(PayInvoiceSuccessResponse(PayInvoiceSuccessResponse.PayInvoiceResultParams("00".repeat(32)))))
+        // The preimage proves the payment, for the callers that hand it on (a napplet, a media server).
+        assertEquals(PaymentAttempt.Paid("00".repeat(32)), PaymentAttempts.nwc(PayInvoiceSuccessResponse(PayInvoiceSuccessResponse.PayInvoiceResultParams("00".repeat(32)))))
     }
 
     @Test
@@ -84,7 +85,7 @@ class PaymentAttemptsTest {
 
     @Test
     fun clinkRefusalsAreTheCodesSentBeforePaying() {
-        assertEquals(PaymentAttempt.Paid, PaymentAttempts.clinkDebit(DebitResponse(res = "ok")))
+        assertEquals(PaymentAttempt.Paid(), PaymentAttempts.clinkDebit(DebitResponse(res = "ok")))
         listOf(GfyErrorCode.REQUEST_DENIED, GfyErrorCode.EXPIRED_REQUEST, GfyErrorCode.RATE_LIMITED, GfyErrorCode.INVALID_AMOUNT, GfyErrorCode.INVALID_REQUEST)
             .forEach { assertIs<PaymentAttempt.Refused>(PaymentAttempts.clinkDebit(DebitResponse(res = "GFY", code = it, error = "no")), "code $it") }
         assertIs<PaymentAttempt.Unclear>(PaymentAttempts.clinkDebit(DebitResponse(res = "GFY", code = GfyErrorCode.TEMPORARY_FAILURE, error = "later")))

@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.notices.ClinkDebitFailed
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
+import com.vitorpamplona.amethyst.commons.notices.InvoicePaymentNotice
 import com.vitorpamplona.amethyst.commons.notices.LnurlFailureDetail
 import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
@@ -551,6 +552,18 @@ fun UserNotice.text(): NoticeText =
             text(Res.string.error_dialog_zap_error, Res.string.no_wallet_found)
         }
 
+        is InvoicePaymentNotice.NotPaid -> {
+            NoticeText(Res.string.error_dialog_pay_invoice_error, failure?.txt() ?: str(Res.string.no_wallet_found))
+        }
+
+        is InvoicePaymentNotice.Unclear -> {
+            NoticeText(Res.string.payment_not_confirmed, failure.txt())
+        }
+
+        is InvoicePaymentNotice.PaidWithNotice -> {
+            NoticeText(PAID_BUT_NOT_RECORDED, failure.txt())
+        }
+
         is ZapNotice.MissingLnAddress -> {
             NoticeText(
                 Res.string.missing_lud16,
@@ -818,14 +831,18 @@ fun CashuMeltNotice.txt(): NoticeTxt =
 /** The same message for a screen that shows it under a title of its own. */
 suspend fun CashuMeltNotice.loadText(): String = txt().loadText()
 
-/** Why a payer of the payment order did not pay, in words. */
-suspend fun PayerFailure.loadText(): String =
+/** Why a payer of the payment order did not pay. */
+fun PayerFailure.txt(): NoticeTxt =
     when (this) {
-        is PayerFailure.Nwc -> failure.txt().loadText()
-        is PayerFailure.ClinkDebit -> detail ?: loadStringRes(Res.string.clink_debit_no_response)
-        is PayerFailure.CashuMelt -> notice.loadText()
-        is PayerFailure.Unexpected -> detail
+        is PayerFailure.Nwc -> failure.txt()
+        is PayerFailure.ClinkDebit -> detail?.let { raw(it) } ?: str(Res.string.clink_debit_no_response)
+        is PayerFailure.CashuMelt -> notice.txt()
+        is PayerFailure.Nutzap -> notice.text().message
+        is PayerFailure.Unexpected -> raw(detail)
     }
+
+/** [txt], in words. */
+suspend fun PayerFailure.loadText(): String = txt().loadText()
 
 /** A nutzap the mint paid for but Nostr never carried, or carried without the wallet recording it. */
 private fun NutzapNotice.SendAborted.txt(): NoticeTxt =

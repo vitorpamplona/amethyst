@@ -1188,6 +1188,7 @@ class AppModules(
             canDownloadLargeFiles = { !connManager.isMeteredOrMobileNow() },
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
+            moneyOpRelays = torEvaluatorFlow,
         )
 
     val sessionManager =

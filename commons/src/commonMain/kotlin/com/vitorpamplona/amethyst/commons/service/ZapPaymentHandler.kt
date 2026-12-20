@@ -27,6 +27,9 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentAttempt
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentRoute
 import com.vitorpamplona.amethyst.commons.notices.ClinkDebitFailed
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
@@ -70,6 +73,8 @@ class ZapPaymentHandler(
     private val moneyOpRelays: MoneyOpRelayRouting,
     private val notices: UserNoticeResolver,
 ) {
+    private val nutzapRail = NutzapRail(account)
+
     @Immutable
     data class Payable(
         val info: MyZapSplitSetup,
@@ -121,6 +126,7 @@ class ZapPaymentHandler(
         onProgress: (percent: Float) -> Unit,
         onPayViaIntent: (ImmutableList<Payable>) -> Unit,
         zapType: ZapReceiptEvent.ZapType,
+        allowNutzap: Boolean = true,
     ) = withContext(Dispatchers.IO) {
         val noteEvent = note.event
         val zapSplitSetup = noteEvent?.zapSplitSetup()
@@ -211,6 +217,55 @@ class ZapPaymentHandler(
                 }
             }
 
+        // --- Nutzap -------------------------------------------------------------------
+        // A zap of one recipient who takes ecash can go as a nutzap, where the payment order
+        // puts that route. Ranked above every Lightning payer (or the recipient's only route),
+        // it goes first, before any zap request is signed or invoice fetched; ranked below
+        // one, it pays the invoice that wallet refused ([zapOverLightning]).
+        val enabledRoutes = account.settings.paymentRoutes().filter { it.enabled }
+        val nutzapRecipient =
+            unverifiedZapsToSend
+                .singleOrNull()
+                ?.user
+                ?.takeIf { allowNutzap && PaymentOrder.nutzapEnabled(enabledRoutes) && nutzapRail.canPay(note, it, amountMilliSats / 1000, zapType, pollOption) }
+        if (nutzapRecipient != null) {
+            val onlyRoute = zapsToSend.isEmpty() && bolt12Recipients.isEmpty()
+            if (PaymentOrder.prefersNutzap(enabledRoutes) || onlyRoute) {
+                onProgress(0.05f)
+                when (val attempt = nutzapRail.pay(note, nutzapRecipient, amountMilliSats / 1000, message, onProgress)) {
+                    is PaymentAttempt.Paid -> {
+                        onProgress(1f)
+                        return@withContext
+                    }
+
+                    PaymentAttempt.NotApplicable -> {
+                        // Nothing was sent: the Lightning payers are next, as after a refusal.
+                        if (onlyRoute) return@withContext
+                    }
+
+                    is PaymentAttempt.PaidWithNotice -> {
+                        onError.report(notices, attempt.failure.toZapNotice(), nutzapRecipient)
+                        return@withContext
+                    }
+
+                    is PaymentAttempt.Unclear -> {
+                        onError.report(notices, attempt.failure.toZapNotice(), nutzapRecipient)
+                        return@withContext
+                    }
+
+                    is PaymentAttempt.Refused -> {
+                        // Nothing reached the recipient: the Lightning payers are next.
+                        if (onlyRoute) {
+                            onError.report(notices, attempt.failure.toZapNotice(), nutzapRecipient)
+                            return@withContext
+                        }
+                    }
+                }
+            }
+        }
+        // Tried above, or not a nutzap at all: the Lightning lane does not offer it again.
+        val laterNutzap = nutzapRecipient?.takeIf { zapsToSend.isNotEmpty() && !PaymentOrder.prefersNutzap(enabledRoutes) }
+
         if (showErrorIfNoLnAddress) {
             // Only a recipient with neither a BOLT12 route nor an lnAddress is unpayable.
             val errors =
@@ -246,6 +301,7 @@ class ZapPaymentHandler(
                 onError = onError,
                 onProgress = onProgress,
                 onPayViaIntent = onPayViaIntent,
+                nutzapRecipient = laterNutzap,
             )
         }
 
@@ -287,6 +343,7 @@ class ZapPaymentHandler(
         onError: (String, String, User?) -> Unit,
         onProgress: (percent: Float) -> Unit,
         onPayViaIntent: (ImmutableList<Payable>) -> Unit,
+        nutzapRecipient: User? = null,
     ) {
         val splitZapRequests = signAllZapRequests(note, pollOption, message, zapType, zapsToSend, totalAmountMilliSats, totalWeight)
         if (splitZapRequests.isEmpty()) return
@@ -307,10 +364,11 @@ class ZapPaymentHandler(
 
         onProgress(0.75f)
 
-        // Through the payment order: the first Lightning payer pays, and an invoice it refuses
-        // before any money moved goes to the next one. With no payer on, or every payer
-        // refusing, the invoices go to a wallet app when the user allows it.
-        val payers = AccountInvoicePayers(account, moneyOpRelays).orderedPayers(zapItems(note))
+        // Through the payment order: the first payer pays, and an invoice it refuses before any
+        // money moved goes to the next one. With [nutzapRecipient], the nutzap route pays at its
+        // rank in the order. With no payer on, or every payer refusing, the invoices go to a
+        // wallet app when the user allows it.
+        val payers = orderedPayers(note, message, nutzapRecipient)
         if (payers.isEmpty()) {
             onPayViaIntent(payables.toImmutableList())
             return
@@ -326,6 +384,42 @@ class ZapPaymentHandler(
             } else {
                 routing.refused.forEach { (payable, failure) ->
                     failure?.let { onError.report(notices, it.toZapNotice(), payable.info.user) }
+                }
+            }
+        }
+    }
+
+    /**
+     * The payers of the payment order for a zap's invoices, in order. The nutzap route is one
+     * of them only for [nutzapRecipient]: it pays that recipient's share, the zap's whole
+     * amount, as ecash, and passes on every other.
+     */
+    private fun orderedPayers(
+        note: Note,
+        message: String,
+        nutzapRecipient: User?,
+    ): List<InvoicePayer<Payable>> {
+        val items = zapItems(note)
+        val payers = AccountInvoicePayers(account, moneyOpRelays)
+        return account.settings.paymentRoutes().mapNotNull { entry ->
+            if (!entry.enabled) return@mapNotNull null
+            when (val route = entry.route) {
+                is PaymentRoute.Lightning -> {
+                    payers.payerFor(route.source, items)
+                }
+
+                PaymentRoute.Nutzap -> {
+                    nutzapRecipient?.let { recipient ->
+                        InvoicePayer { batch ->
+                            batch.map { payable ->
+                                if (payable.info.user == recipient) {
+                                    nutzapRail.pay(note, recipient, payable.amountMilliSats / 1000, message)
+                                } else {
+                                    PaymentAttempt.NotApplicable
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -357,6 +451,7 @@ class ZapPaymentHandler(
             is PayerFailure.Nwc -> ZapNotice.PayInvoiceFailed(failure)
             is PayerFailure.ClinkDebit -> ClinkDebitFailed(detail)
             is PayerFailure.CashuMelt -> ZapNotice.CashuMeltFailed(notice)
+            is PayerFailure.Nutzap -> notice
             is PayerFailure.Unexpected -> InvoiceNotice.Unexpected(detail)
         }
 

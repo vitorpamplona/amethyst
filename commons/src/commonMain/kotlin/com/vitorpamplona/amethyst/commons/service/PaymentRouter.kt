@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.service
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.NwcReply
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentAttempt
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentAttempts
@@ -30,7 +31,6 @@ import com.vitorpamplona.amethyst.commons.notices.NwcFailure
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -47,6 +47,8 @@ fun interface InvoicePayer<T> {
 /** What became of each item once every payer in the order had its turn. */
 data class PaymentRouting<T>(
     val paid: List<T>,
+    /** The proof of payment of each paid item whose payer returned one. */
+    val preimages: Map<T, String> = emptyMap(),
     /** Paid, with something to tell the user (a melt that paid but could not be recorded). */
     val paidWithNotice: List<Pair<T, PayerFailure>>,
     /** May have paid, or may still: no other payer tried, and the user hears why. */
@@ -75,6 +77,7 @@ object PaymentRouter {
         onProgress: (percent: Float) -> Unit = {},
     ): PaymentRouting<T> {
         val paid = mutableListOf<T>()
+        val preimages = HashMap<T, String>()
         val paidWithNotice = mutableListOf<Pair<T, PayerFailure>>()
         val unclear = mutableListOf<Pair<T, PayerFailure>>()
         var pending: List<Pair<T, PayerFailure?>> = items.map { it to null }
@@ -94,17 +97,36 @@ object PaymentRouter {
                 }
 
             val next = mutableListOf<Pair<T, PayerFailure?>>()
-            batch.forEachIndexed { index, item ->
+            pending.forEachIndexed { index, (item, earlier) ->
                 when (val attempt = attempts.getOrNull(index)) {
-                    is PaymentAttempt.Paid -> paid += item
-                    is PaymentAttempt.PaidWithNotice -> paidWithNotice += item to attempt.failure
-                    is PaymentAttempt.Unclear -> unclear += item to attempt.failure
-                    is PaymentAttempt.Refused -> next += item to attempt.failure
-                    null -> unclear += item to PayerFailure.Unexpected("no answer")
+                    is PaymentAttempt.Paid -> {
+                        paid += item
+                        attempt.preimage?.let { preimages[item] = it }
+                    }
+
+                    is PaymentAttempt.PaidWithNotice -> {
+                        paidWithNotice += item to attempt.failure
+                    }
+
+                    is PaymentAttempt.Unclear -> {
+                        unclear += item to attempt.failure
+                    }
+
+                    is PaymentAttempt.Refused -> {
+                        next += item to attempt.failure
+                    }
+
+                    PaymentAttempt.NotApplicable -> {
+                        next += item to earlier
+                    }
+
+                    null -> {
+                        unclear += item to PayerFailure.Unexpected("no answer")
+                    }
                 }
             }
             if (next.isNotEmpty() && stage < payers.lastIndex) {
-                Log.i(TAG) { "${next.size} of ${batch.size} invoices refused by payer $stage; trying the next one" }
+                Log.i(TAG) { "${next.size} of ${batch.size} items not paid by payer $stage; trying the next one" }
             }
             pending = next
             onProgress((items.size - pending.size).toFloat() / items.size.coerceAtLeast(1))
@@ -112,6 +134,7 @@ object PaymentRouter {
 
         return PaymentRouting(
             paid = paid,
+            preimages = preimages,
             paidWithNotice = paidWithNotice,
             unclear = unclear,
             refused = pending,
@@ -158,24 +181,26 @@ class AccountInvoicePayers(
             batch
                 .map { item ->
                     async {
-                        val answer = CompletableDeferred<PaymentAttempt>()
                         try {
-                            account.zaps.sendZapPaymentRequestFor(
-                                bolt11 = items.invoiceOf(item),
-                                zappedNote = items.zappedNote,
-                                onTimeout = { answer.complete(PaymentAttempts.nwcTimeout) },
-                                metadata = items.nwcMetadataOf(item),
-                                walletUri = source.wallet.uri,
-                                onResponse = { answer.complete(PaymentAttempts.nwc(it)) },
-                            )
+                            when (
+                                val reply =
+                                    account.zaps.payInvoiceOverNwc(
+                                        bolt11 = items.invoiceOf(item),
+                                        walletUri = source.wallet.uri,
+                                        zappedNote = items.zappedNote,
+                                        metadata = items.nwcMetadataOf(item),
+                                    )
+                            ) {
+                                is NwcReply.Answered -> PaymentAttempts.nwc(reply.response)
+                                NwcReply.TimedOut -> PaymentAttempts.nwcTimeout
+                            }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            // Thrown while building or signing the request: nothing reached the wallet.
+                            // Thrown while building, signing or sending the request: nothing reached the wallet.
                             Log.w(TAG, "NWC request to ${source.wallet.name} not sent", e)
-                            answer.complete(PaymentAttempt.Refused(PayerFailure.Nwc(NwcFailure.Refused(e.message ?: e.toString()))))
+                            PaymentAttempt.Refused(PayerFailure.Nwc(NwcFailure.Refused(e.message ?: e.toString())))
                         }
-                        answer.await()
                     }
                 }.awaitAll()
         }

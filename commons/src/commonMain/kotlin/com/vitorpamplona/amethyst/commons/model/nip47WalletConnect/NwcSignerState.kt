@@ -62,10 +62,10 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.concurrent.Volatile
 
 /**
  * Manages NIP-47 (Nostr Wallet Connect) related signing operations and decryption caches for a given account.
@@ -109,26 +109,23 @@ class NwcSignerState(
         val responses = NostrWalletConnectResponseCache(signer)
     }
 
-    @Volatile
-    private var builtConnections: List<WalletConnection> = emptyList()
-
-    /** A connection per wallet in [wallets], reusing the ones already built so their caches survive edits to the list. */
-    private fun connectionsFor(wallets: List<NwcWalletEntryNorm>): List<WalletConnection> {
-        val previous = builtConnections
-        val next = wallets.map { wallet -> previous.firstOrNull { it.uri == wallet.uri } ?: WalletConnection(wallet.uri, buildSigner(wallet.uri) ?: signer) }
-        builtConnections = next
-        return next
-    }
+    /** A connection per wallet in [wallets], reusing those in [previous] so their caches survive edits to the list. */
+    private fun connectionsFor(
+        previous: List<WalletConnection>,
+        wallets: List<NwcWalletEntryNorm>,
+    ): List<WalletConnection> = wallets.map { wallet -> previous.firstOrNull { it.uri == wallet.uri } ?: WalletConnection(wallet.uri, buildSigner(wallet.uri) ?: signer) }
 
     /**
      * Every configured wallet's connection. A payment through any of them, the order's
      * fallbacks included, is read back as a pending zap, and none rebuilds its key per send.
      */
     val walletConnections: StateFlow<List<WalletConnection>> =
-        settings.nwcWallets
-            .map { connectionsFor(it) }
-            .flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, connectionsFor(settings.nwcWallets.value))
+        connectionsFor(emptyList(), settings.nwcWallets.value).let { initial ->
+            settings.nwcWallets
+                .runningFold(initial) { previous, wallets -> connectionsFor(previous, wallets) }
+                .flowOn(Dispatchers.IO)
+                .stateIn(scope, SharingStarted.Eagerly, initial)
+        }
 
     private fun connectionFor(uri: Nip47WalletConnect.Nip47URINorm): WalletConnection = walletConnections.value.firstOrNull { it.uri == uri } ?: WalletConnection(uri, buildSigner(uri) ?: signer)
 

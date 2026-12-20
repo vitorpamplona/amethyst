@@ -134,6 +134,7 @@
     <string name="send_payment_method">Qabul qilish</string>
     <string name="send_payment_from">Qayerdan to'lash</string>
     <string name="send_payment_source_external">Boshqa hamyon ilovasi</string>
+    <string name="send_payment_source_order">Avtomatik: avval %1$s</string>
     <string name="send_payment_source_onchain_wallet">Zanjirdagi hamyon</string>
     <string name="send_payment_source_cashu_wallet">Cashu hamyoni</string>
     <string name="send_payment_method_clink">CLINK taklifi</string>

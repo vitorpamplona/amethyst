@@ -134,6 +134,7 @@
     <string name="send_payment_method">Alım yöntemi</string>
     <string name="send_payment_from">Ödeme kaynağı</string>
     <string name="send_payment_source_external">Başka bir cüzdan uygulaması</string>
+    <string name="send_payment_source_order">Otomatik: önce %1$s</string>
     <string name="send_payment_source_onchain_wallet">Zincir üstü cüzdan</string>
     <string name="send_payment_source_cashu_wallet">Cashu cüzdanı</string>
     <string name="send_payment_method_clink">CLINK Teklifi</string>

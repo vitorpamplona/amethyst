@@ -137,6 +137,7 @@
     <string name="send_payment_method">Saņemt uz</string>
     <string name="send_payment_from">Maksāt no</string>
     <string name="send_payment_source_external">Cita maka lietotne</string>
+    <string name="send_payment_source_order">Automātiski: vispirms %1$s</string>
     <string name="send_payment_source_onchain_wallet">Ķēdes maks</string>
     <string name="send_payment_source_cashu_wallet">Cashu maks</string>
     <string name="send_payment_method_clink">CLINK piedāvājums</string>

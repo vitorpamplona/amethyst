@@ -293,6 +293,7 @@ class V4VPaymentHandler(
             is PayerFailure.Nwc -> V4VNotice.PaymentFailed(failure)
             is PayerFailure.ClinkDebit -> ClinkDebitFailed(detail)
             is PayerFailure.CashuMelt -> notice
+            is PayerFailure.Nutzap -> notice
             is PayerFailure.Unexpected -> InvoiceNotice.Unexpected(detail)
         }
 }

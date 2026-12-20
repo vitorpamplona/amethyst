@@ -725,6 +725,7 @@ class DesktopAppModules(
                 legacyCustomFeedImport.importInto(account.settings)
                 legacyDeckImport.importInto(account.settings, account.signer.pubKey)
             },
+            moneyOpRelays = torEvaluatorFlow,
         )
 
     val sessionManager =

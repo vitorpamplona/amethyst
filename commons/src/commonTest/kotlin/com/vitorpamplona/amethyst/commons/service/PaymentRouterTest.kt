@@ -47,8 +47,8 @@ class PaymentRouterTest {
     @Test
     fun theFirstPayerPaysAndTheRestAreNotAsked() =
         runTest {
-            val first = FakePayer { PaymentAttempt.Paid }
-            val second = FakePayer { PaymentAttempt.Paid }
+            val first = FakePayer { PaymentAttempt.Paid() }
+            val second = FakePayer { PaymentAttempt.Paid() }
             val routing = PaymentRouter.route(listOf("a", "b"), listOf(first, second))
             assertEquals(listOf("a", "b"), routing.paid)
             assertTrue(second.asked.isEmpty())
@@ -57,8 +57,8 @@ class PaymentRouterTest {
     @Test
     fun aRefusedInvoiceGoesToTheNextPayerAlone() =
         runTest {
-            val first = FakePayer { if (it == "b") PaymentAttempt.Refused(low) else PaymentAttempt.Paid }
-            val second = FakePayer { PaymentAttempt.Paid }
+            val first = FakePayer { if (it == "b") PaymentAttempt.Refused(low) else PaymentAttempt.Paid() }
+            val second = FakePayer { PaymentAttempt.Paid() }
             val routing = PaymentRouter.route(listOf("a", "b", "c"), listOf(first, second))
             assertEquals(listOf("b"), second.asked)
             assertEquals(setOf("a", "b", "c"), routing.paid.toSet())
@@ -69,7 +69,7 @@ class PaymentRouterTest {
     fun anUnclearAnswerIsNeverRetried() =
         runTest {
             val first = FakePayer { PaymentAttempt.Unclear(timeout) }
-            val second = FakePayer { PaymentAttempt.Paid }
+            val second = FakePayer { PaymentAttempt.Paid() }
             val routing = PaymentRouter.route(listOf("a"), listOf(first, second))
             assertTrue(second.asked.isEmpty())
             assertEquals(listOf("a" to timeout), routing.unclear)
@@ -80,7 +80,7 @@ class PaymentRouterTest {
     fun paidWithANoticeIsNeverRetried() =
         runTest {
             val first = FakePayer { PaymentAttempt.PaidWithNotice(low) }
-            val second = FakePayer { PaymentAttempt.Paid }
+            val second = FakePayer { PaymentAttempt.Paid() }
             val routing = PaymentRouter.route(listOf("a"), listOf(first, second))
             assertTrue(second.asked.isEmpty())
             assertEquals(listOf("a" to low), routing.paidWithNotice)
@@ -108,7 +108,7 @@ class PaymentRouterTest {
     @Test
     fun aPayerThatThrowsLeavesItsInvoicesUnclear() =
         runTest {
-            val second = FakePayer { PaymentAttempt.Paid }
+            val second = FakePayer { PaymentAttempt.Paid() }
             val routing = PaymentRouter.route(listOf("a"), listOf(InvoicePayer { error("boom") }, second))
             assertTrue(second.asked.isEmpty())
             assertEquals(1, routing.unclear.size)
@@ -120,8 +120,36 @@ class PaymentRouterTest {
             val steps = mutableListOf<Float>()
             PaymentRouter.route(
                 listOf("a", "b"),
-                listOf(FakePayer { if (it == "a") PaymentAttempt.Paid else PaymentAttempt.Refused(low) }, FakePayer { PaymentAttempt.Paid }),
+                listOf(FakePayer { if (it == "a") PaymentAttempt.Paid() else PaymentAttempt.Refused(low) }, FakePayer { PaymentAttempt.Paid() }),
             ) { steps += it }
             assertEquals(listOf(0.5f, 1f), steps)
+        }
+
+    /** A payer that cannot take an item (a nutzap to someone who takes no ecash) passes it on, and the earlier reason stands. */
+    @Test
+    fun aPayerThatDoesNotApplyPassesTheItemOnKeepingTheEarlierReason() =
+        runTest {
+            val nutzap = FakePayer { if (it == "a") PaymentAttempt.Refused(low) else PaymentAttempt.NotApplicable }
+            val notApplicable = FakePayer { PaymentAttempt.NotApplicable }
+            val routing = PaymentRouter.route(listOf("a", "b"), listOf(nutzap, notApplicable))
+            assertEquals(listOf<Pair<String, PayerFailure?>>("a" to low, "b" to null), routing.refused)
+            assertEquals(listOf("a", "b"), notApplicable.asked)
+        }
+
+    @Test
+    fun aPassedItemIsPaidByTheNextPayer() =
+        runTest {
+            val routing = PaymentRouter.route(listOf("a"), listOf(FakePayer { PaymentAttempt.NotApplicable }, FakePayer { PaymentAttempt.Paid("ff") }))
+            assertEquals(listOf("a"), routing.paid)
+            assertEquals(InvoiceOutcome.Paid("ff"), routing.outcomeOf("a"))
+        }
+
+    @Test
+    fun eachOutcomeOfOneInvoice() =
+        runTest {
+            assertEquals(InvoiceOutcome.Unclear(timeout), PaymentRouter.route(listOf("a"), listOf(FakePayer { PaymentAttempt.Unclear(timeout) })).outcomeOf("a"))
+            assertEquals(InvoiceOutcome.Refused(low), PaymentRouter.route(listOf("a"), listOf(FakePayer { PaymentAttempt.Refused(low) })).outcomeOf("a"))
+            assertEquals(InvoiceOutcome.Refused(null), PaymentRouter.route(listOf("a"), emptyList()).outcomeOf("a"))
+            assertEquals(InvoiceOutcome.Paid(null, low), PaymentRouter.route(listOf("a"), listOf(FakePayer { PaymentAttempt.PaidWithNotice(low) })).outcomeOf("a"))
         }
 }

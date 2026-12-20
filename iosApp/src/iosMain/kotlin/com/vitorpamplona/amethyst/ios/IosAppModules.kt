@@ -758,6 +758,7 @@ class IosAppModules(
             marmotHistoryBlobs = null,
             canDownloadLargeFiles = { !connectivity.isMeteredOrMobileNow() },
             accountSettingsStore = sharedSettingsStore,
+            moneyOpRelays = torRelayState,
         )
 
     val sessionManager =

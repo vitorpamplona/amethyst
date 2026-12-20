@@ -424,6 +424,7 @@
     <string name="send_payment_method">Příjem přes</string>
     <string name="send_payment_from">Zaplatit z</string>
     <string name="send_payment_source_external">Jiná peněženková aplikace</string>
+    <string name="send_payment_source_order">Automaticky: nejdřív %1$s</string>
     <string name="send_payment_source_onchain_wallet">On-chain peněženka</string>
     <string name="send_payment_source_cashu_wallet">Cashu peněženka</string>
     <string name="send_payment_method_lightning">Lightning</string>

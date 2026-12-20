@@ -245,6 +245,7 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
+import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
@@ -1497,10 +1498,11 @@ fun zapClick(
         }
 
         choices.size == 1 -> {
-            // One-tap fast path: a nutzap when the payment order ranks it first and the
-            // wallet can fund it, else Lightning. If the recipient can't receive Lightning (no lud16/lud06, and no BOLT12 offer our wallet
-            // can pay), firing a zap here would just fail — open the picker
-            // instead so the rail-aware chip can route to cashu / on-chain / reload.
+            // One-tap fast path, through the payment order: a nutzap where the order ranks it
+            // and the wallet can fund it, else Lightning, each falling back to the next. If the
+            // recipient can take neither (no lud16/lud06, no BOLT12 offer our wallet can pay, no
+            // funded nutzap), firing a zap here would just fail: open the picker instead so the
+            // rail-aware chip can route to cashu / on-chain / reload.
             val caps =
                 RailCapabilityResolver.peek(
                     baseNote,
@@ -1508,12 +1510,15 @@ fun zapClick(
                     bolt12Payable = accountViewModel.account.zaps.canZapViaBolt12(),
                 )
             val amountSats = choices.first()
-            val nutzapFirst =
-                PaymentOrder.prefersNutzap(accountViewModel.account.settings.paymentRoutes()) &&
+            val canNutzap =
+                PaymentOrder.nutzapEnabled(accountViewModel.account.settings.paymentRoutes()) &&
                     // A nutzap pays the author alone: a zap split goes over Lightning.
                     baseNote.event?.zapSplitSetup().isNullOrEmpty() &&
+                    // A kind:9321 is public: a private or anonymous zap never goes as one.
+                    accountViewModel.defaultZapType() == ZapReceiptEvent.ZapType.PUBLIC &&
                     caps.cashuStatus(amountSats) == CashuRailStatus.FUNDED
-            val zapOverLightning: () -> Unit = {
+            if (caps.hasLightning || canNutzap) {
+                onZapStarts()
                 accountViewModel.zap(
                     baseNote,
                     amountSats * 1000,
@@ -1523,23 +1528,6 @@ fun zapClick(
                     onProgress = { onZappingProgress(it) },
                     onPayViaIntent = onPayViaIntent,
                 )
-            }
-            if (nutzapFirst) {
-                onZapStarts()
-                onZappingProgress(0.05f)
-                accountViewModel.sendNutzap(
-                    baseNote = baseNote,
-                    amountSats = amountSats,
-                    message = "",
-                    onError = onError,
-                    onProgress = { onZappingProgress(it) },
-                    // The mint failed before taking any ecash: the order's Lightning payers
-                    // are next, as they are when a wallet refuses an invoice.
-                    onNotSent = if (caps.hasLightning) zapOverLightning else null,
-                )
-            } else if (caps.hasLightning) {
-                onZapStarts()
-                zapOverLightning()
             } else {
                 onMultipleChoices()
             }
@@ -2291,6 +2279,7 @@ fun ZapAmountChoicePopup(
                 railCapability = railCapability,
                 onLightningZap = { amountInSats ->
                     onZapStarts()
+                    // The user picked Lightning: the nutzap route does not take it.
                     accountViewModel.zap(
                         baseNote,
                         amountInSats * 1000,
@@ -2300,6 +2289,7 @@ fun ZapAmountChoicePopup(
                         onError,
                         onProgress,
                         onPayViaIntent,
+                        allowNutzap = false,
                     )
                     visibilityState.targetState = false
                 },

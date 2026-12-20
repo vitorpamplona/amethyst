@@ -408,6 +408,7 @@
     <string name="send_payment_method">पर प्राप्त करें</string>
     <string name="send_payment_from">से भुगतान करें</string>
     <string name="send_payment_source_external">अन्य धनकोष क्रमक</string>
+    <string name="send_payment_source_order">स्वचालित: पहले %1$s</string>
     <string name="send_payment_source_onchain_wallet">खण्डश्रृंखलाबद्ध धनकोष</string>
     <string name="send_payment_source_cashu_wallet">Cashu धनकोष</string>
     <string name="send_payment_method_lightning">Lightning</string>

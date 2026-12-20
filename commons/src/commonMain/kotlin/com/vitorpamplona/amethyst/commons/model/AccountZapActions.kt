@@ -53,6 +53,7 @@ import com.vitorpamplona.quartz.nipB1Bolt12Zaps.verify.Bolt12ZapValidation
 import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentAddress
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -158,6 +159,30 @@ class AccountZapActions(
     }
 
     /**
+     * Sends a `pay_invoice` for [bolt11] to the NWC wallet at [walletUri] and waits for its
+     * answer: the reply, or [NwcReply.TimedOut] once [NwcSignerState.NWC_RESPONSE_TIMEOUT_MS]
+     * passes without one. Throws only when the request could not be built, signed or sent, so
+     * nothing reached the wallet. Every payment that needs an NWC wallet's answer waits here.
+     */
+    suspend fun payInvoiceOverNwc(
+        bolt11: String,
+        walletUri: Nip47WalletConnect.Nip47URINorm,
+        zappedNote: Note? = null,
+        metadata: Map<String, Any?>? = null,
+    ): NwcReply {
+        val reply = CompletableDeferred<NwcReply>()
+        sendZapPaymentRequestFor(
+            bolt11 = bolt11,
+            zappedNote = zappedNote,
+            onTimeout = { reply.complete(NwcReply.TimedOut) },
+            metadata = metadata,
+            walletUri = walletUri,
+            onResponse = { reply.complete(NwcReply.Answered(it)) },
+        )
+        return reply.await()
+    }
+
+    /**
      * The NWC wallet a BOLT12 zap pays from: the first Lightning payer of the payment order,
      * when it is an NWC wallet that advertises the nwc#2 `pay` method, the rail a BOLT12 zap
      * needs to obtain a payer proof. Null otherwise, so the zap goes over BOLT11 through the
@@ -165,7 +190,7 @@ class AccountZapActions(
      * wallet's cached kind:13194 info event; a missing one reads as no `pay`.
      */
     fun bolt12Wallet(): Nip47WalletConnect.Nip47URINorm? {
-        val wallet = (account.settings.defaultPaymentSource() as? PaymentSource.Nwc)?.wallet ?: return null
+        val wallet = (account.settings.firstPayer() as? PaymentSource.Nwc)?.wallet ?: return null
         val supportsPay =
             account.nip47SignerState.infoCache
                 ?.current(wallet.uri)
@@ -458,4 +483,13 @@ class AccountZapActions(
         if (broadcast) account.onchainWalletState.invalidate()
         return this
     }
+}
+
+/** What came back from a NIP-47 request: a reply (null when it could not be read), or none in time. */
+sealed interface NwcReply {
+    data class Answered(
+        val response: Response?,
+    ) : NwcReply
+
+    data object TimedOut : NwcReply
 }

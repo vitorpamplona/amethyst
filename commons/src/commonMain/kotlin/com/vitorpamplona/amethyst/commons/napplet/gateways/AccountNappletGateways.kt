@@ -21,21 +21,18 @@
 package com.vitorpamplona.amethyst.commons.napplet.gateways
 
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.payments.describe
 import com.vitorpamplona.amethyst.commons.napplet.NappletOutboxGateway
 import com.vitorpamplona.amethyst.commons.napplet.NappletRelayGateway
 import com.vitorpamplona.amethyst.commons.napplet.NappletWalletGateway
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
+import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceErrorResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceSuccessResponse
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -105,30 +102,21 @@ class AccountNappletRelayGateway(
 class AccountNappletWalletGateway(
     private val account: Account,
 ) : NappletWalletGateway {
+    /**
+     * Pays through the payment order ([InvoicePayments]), so a napplet pays from the wallets
+     * the user ranked, falling back as a zap does. Answers the preimage when the payer gave one.
+     */
     override suspend fun payInvoice(invoice: String): String? {
-        if (account.nip47SignerState.defaultWalletUri.value == null) {
-            throw IllegalStateException("No Lightning wallet is connected.")
-        }
-        val result = CompletableDeferred<String?>()
-        account.zaps.sendZapPaymentRequestFor(invoice, null) { response ->
-            when (response) {
-                is PayInvoiceSuccessResponse -> result.complete(response.result?.preimage)
-                is PayInvoiceErrorResponse -> result.completeExceptionally(RuntimeException(response.error?.message ?: "Payment failed."))
-                is NwcErrorResponse -> result.completeExceptionally(RuntimeException(response.error?.message ?: "Wallet error."))
-                else -> result.completeExceptionally(RuntimeException("Unexpected wallet response."))
-            }
-        }
-        // A timeout is not a cancellation of the caller: it is "no answer", which may still pay.
-        val answer = withTimeoutOrNull(WALLET_TIMEOUT) { Answered(result.await()) } ?: throw WalletNoAnswerException()
-        return answer.preimage
-    }
+        val payments = account.invoicePayments
+        if (!payments.canPay()) throw IllegalStateException("No Lightning wallet is connected.")
+        return when (val outcome = payments.pay(invoice)) {
+            is InvoiceOutcome.Paid -> outcome.preimage
 
-    private class Answered(
-        val preimage: String?,
-    )
+            // No answer, or one that leaves the money unknown: it may still pay.
+            is InvoiceOutcome.Unclear -> throw WalletNoAnswerException()
 
-    private companion object {
-        val WALLET_TIMEOUT = 60.seconds
+            is InvoiceOutcome.Refused -> throw RuntimeException(outcome.failure?.describe() ?: "No Lightning wallet is connected.")
+        }
     }
 }
 

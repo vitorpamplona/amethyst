@@ -316,7 +316,7 @@ fun AccountSettings.toAccountSecrets() =
                 .map { it.denormalize() }
                 .takeIf { it.isNotEmpty() }
                 ?.let { JsonMapper.toJson(it) },
-        defaultPaymentSourceId = defaultPaymentSourceId.value,
+        defaultPaymentSourceId = legacyDefaultPaymentSourceId(),
         paymentOrder = paymentOrder.value?.let { PaymentOrderCodec.encode(it) },
         remoteSignerBunkerUri = remoteSignerBunkerUri,
         remoteSignerTransportKey = remoteSignerTransportKey,

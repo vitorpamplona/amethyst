@@ -144,6 +144,7 @@
     <string name="send_payment_method">الاستلام عبر</string>
     <string name="send_payment_from">الدفع من</string>
     <string name="send_payment_source_external">تطبيق محفظة آخر</string>
+    <string name="send_payment_source_order">تلقائي: %1$s أولاً</string>
     <string name="send_payment_source_onchain_wallet">محفظة on-chain</string>
     <string name="send_payment_source_cashu_wallet">محفظة Cashu</string>
     <string name="send_payment_method_clink">عرض CLINK</string>
