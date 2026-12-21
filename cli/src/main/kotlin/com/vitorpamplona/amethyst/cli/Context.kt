@@ -436,7 +436,7 @@ class Context(
             manager.pqKeyChangeRefreshWindowSecs = 0
             // The account's post-quantum identity (`0x8011`), on for every account that holds a key.
             // `AMY_MARMOT_PQ=off` plays a client without it. Classical groups it founds stay on {0x8009},
-            // as MDK's app founds them, until White Noise ships MDK 0.24 (`NewGroupPqSelection.DEFAULT`);
+            // as MDK 0.24's app founds them while push v1 lives (`NewGroupPqSelection.DEFAULT`);
             // `AMY_MARMOT_NEW_GROUP_PQ=require` founds them on {0x8011} when every invitee carries it,
             // `keep-v2` pins today's default (interop tests use all three).
             if (System.getenv("AMY_MARMOT_PQ") != "off" && dataDir.loadIdentityFileOrNull()?.secret != null) {

@@ -82,8 +82,8 @@ test_104_amy_group_requires_v3() {
   local id="104 amy-founded group requires 0x8011"
   local out gid b_ignore b_gid status v2 v3
   b_ignore=$(snapshot_invites B)
-  # The spec's SHOULD ("New group selection"). Off by default until White Noise ships MDK 0.24
-  # (NewGroupPqSelection.DEFAULT); test 106 checks the default.
+  # The spec's SHOULD ("New group selection"). Off by default, as in MDK 0.24's app, which keeps
+  # {0x8009} while push v1 lives (NewGroupPqSelection.DEFAULT); test 106 checks the default.
   out=$(AMY_MARMOT_NEW_GROUP_PQ=require amy_json marmot group create --name "Interop-104") || { record_result "$id" fail "amy create failed"; return; }
   gid=$(printf '%s' "$out" | jq -r '.group_id // empty')
   out=$(AMY_MARMOT_NEW_GROUP_PQ=require amy_json marmot group add "$gid" "$B_NPUB") || { record_result "$id" fail "amy could not add B"; return; }
@@ -140,8 +140,8 @@ test_106_enable_v3_in_existing_group() {
   local id="106 enable 0x8011 in an existing group"
   local out gid b_ignore b_gid err
   b_ignore=$(snapshot_invites B)
-  # The default founds a classical group on {0x8009}, as MDK's app does, until White Noise ships
-  # MDK 0.24 (NewGroupPqSelection.DEFAULT); a 0x0020 group takes {0x8011} (test 104's path).
+  # The default founds a classical group on {0x8009}, as MDK 0.24's app does while push v1 lives
+  # (NewGroupPqSelection.DEFAULT); a 0x0020 group takes {0x8011} (test 104's path).
   out=$(amy_json marmot group create --name "Interop-106") || { record_result "$id" fail "amy create failed"; return; }
   gid=$(printf '%s' "$out" | jq -r '.group_id // empty')
   amy_json marmot group add "$gid" "$B_NPUB" >/dev/null || { record_result "$id" fail "amy could not add B"; return; }

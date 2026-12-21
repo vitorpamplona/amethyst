@@ -87,8 +87,26 @@ preflight() {
   # compatible with tip"; testing against this answers "are we compatible with
   # what users are running", which is the question the harness exists to answer.
   #
-  # As of 2026-12-13 this pins the MDK v0.23.0 release (marmotkit-v0.23.0,
-  # `64d29df9`). The lockfiles disagree: whitenoise-ios master (its 2026.12.09
+  # As of 2026-12-21 this pins the MDK v0.24.0 release (marmotkit-v0.24.0,
+  # `17ed8861`), and the lockfiles agree: whitenoise-android `v2026.12.21`
+  # (build 32) and whitenoise-ios `v2026.12.18` both name `mdk-sha: 17ed8861`.
+  #
+  # What changed on the wire since v0.23.0 (`64d29df9`), 0.24:
+  # - post-quantum on by default: KeyPackages in `0x0001` and `0x0020`, and new
+  #   chats founded on `0x0020` when every invitee offers it (setup applies the
+  #   local patch, which sets wn's ciphersuites, so tests 120-141 run);
+  # - the v3 account proof `0x8011` in every KeyPackage and leaf, the account's
+  #   post-quantum key moved between its devices (kind 478), and peers' keys
+  #   pinned; classical chats still founded on `{0x8009}` while push v1 lives
+  #   (`MarmotAppConfig::require_push_v2_only`, off in both apps);
+  # - push v2 (`0xf2e3`) and `0x8013` on every leaf, so existing groups make one
+  #   leaf-refresh SelfUpdate after the upgrade;
+  # - the automatic ReInit upgrade to the strongest suite (kinds 462/463/461):
+  #   it waits for `0x8010` on every leaf, which amy does not advertise, so it
+  #   never starts in a group with amy.
+  #
+  # Before that, as of 2026-12-13, the MDK v0.23.0 release (marmotkit-v0.23.0,
+  # `64d29df9`). The lockfiles disagreed: whitenoise-ios master (its 2026.12.09
   # release) names `mdk-sha: 64d29df9` (v0.23.0), whitenoise-android master (its
   # 2026.12.7 release) still names v0.22.0 (`6ef5a348`), and both apps' develop
   # branches name 0.23.0-rc.2 (`f30da894`), which v0.23.0 promotes unchanged (the
@@ -129,7 +147,7 @@ preflight() {
   # Bump it deliberately, by reading those lockfiles again — not by drifting.
   # If they agree, that is the value; if they disagree, take the newer and say
   # so here.
-  MDK_PIN="${MDK_PIN:-64d29df981a28d20c9280ecf49edb779ec225d73}"
+  MDK_PIN="${MDK_PIN:-17ed88612429cab69d16886fd2660a4572bbfd75}"
   if [[ "$(git -C "$WN_REPO" rev-parse HEAD 2>/dev/null)" != "$MDK_PIN" ]]; then
     # The PQ patch of an earlier WN_PQ_SUITES run would block the checkout: take it out first.
     if [[ "$NO_BUILD" -ne 1 ]] && git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null; then
@@ -178,7 +196,8 @@ preflight() {
       fi
     fi
     # wn and amy both run 0x0020 beside 0x0001 (amy by default): tests 120-141 and ui_40-ui_46
-    # run. marmot-kmp does not follow a ReInit yet, so wn must not start one.
+    # run. marmot-kmp does not follow a ReInit yet, so wn starts none here (matrix cell H runs it
+    # as shipped, WN_REINIT_AUTO_UPGRADE=1: it never starts with amy, whose leaves lack 0x8010).
     export WN_SUPPORTED_CIPHERSUITES="${WN_SUPPORTED_CIPHERSUITES:-0x0001,0x0020}"
     export WN_REINIT_AUTO_UPGRADE="${WN_REINIT_AUTO_UPGRADE:-0}"
     info "wn runs 0x0020 ($([[ "$pq_default" -eq 1 ]] && echo "MDK's default" || echo "WN_PQ_SUITES=1, PQ feature"))"

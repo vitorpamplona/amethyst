@@ -38,8 +38,9 @@ WN_REPO="${WN_REPO:-$SCRIPT_DIR/state/mdk}"
 # The post-quantum suite 0x0020 (tests 120-141): amy runs it beside 0x0001 by default, as the
 # app does, and wn does when built from an MDK with #4310 (PQ on by default); preflight
 # (setup.sh) then applies the local patch patches/mdk-wn-ciphersuites-env.patch, since wn-cli
-# has no switch for the suite, and exports WN_SUPPORTED_CIPHERSUITES. Against the default pin
-# (v0.23.0, classical only) those tests skip and the rest show classical wn beside PQ amy.
+# has no switch for the suite, and exports WN_SUPPORTED_CIPHERSUITES. The default pin (v0.24.0)
+# has it; against v0.23.0 (classical only) those tests skip and the rest show classical wn beside
+# PQ amy.
 # WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead. MDK_PIN picks the commit;
 # AMY_MARMOT_CIPHERSUITES=0x0001 plays a classical-only amy.
 if [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
@@ -260,6 +261,8 @@ ALL_TESTS=(
   test_63_poll_amy_to_wn
   test_64_png_amy_to_wn
   test_65_multi_attachment_wn_to_amy
+  test_147_voice_note_amy_to_wn
+  test_148_voice_note_wn_to_amy
   test_66_offline_catch_up_amy_to_wn
   test_67_welcome_routed_to_inbox_relay
   test_70_tree_by_reference_amy_to_wn
