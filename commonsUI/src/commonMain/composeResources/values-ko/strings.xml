@@ -3784,6 +3784,7 @@
     <string name="pay_order_summary_first">먼저 결제: %1$s</string>
     <string name="pay_order_summary_then">먼저 %1$s, 그다음 %2$s</string>
     <string name="pay_order_summary_app">이 기기의 지갑 앱이 결제합니다</string>
+    <string name="pay_order_summary_app_named">%1$s에서 열기</string>
     <string name="pay_order_summary_nothing">결제하도록 설정된 것이 없습니다</string>
     <string name="pay_order_explainer">Amethyst는 이 순서대로 시도하여 결제할 수 있는 첫 번째 항목을 사용합니다. 돈이 이동하기 전에 하나가 거절하면(잔액 부족, 예산 초과, 결제할 수 없는 인보이스) 다음 항목이 같은 인보이스를 결제합니다. 결제가 완료되었는지 확실하지 않으면 Amethyst는 멈추고 알려 드리므로, 누구에게도 두 번 지급되지 않습니다.</string>
     <string name="pay_order_empty">Amethyst 안에서 결제하려면 지갑을 추가하세요.</string>
@@ -3798,5 +3799,7 @@
     <string name="pay_order_use">%1$s 사용</string>
     <string name="pay_order_app_title">그다음 지갑 앱</string>
     <string name="pay_order_app_desc">위의 어떤 것도 결제하지 못하면 이 기기의 지갑 앱에서 인보이스를 엽니다</string>
+    <string name="pay_order_app_title_named">그다음 %1$s</string>
+    <string name="pay_order_app_desc_none">이 기기에는 라이트닝 인보이스를 여는 앱이 없습니다. 위의 어떤 것도 결제할 수 없을 때 그곳에서 결제하려면 지갑 앱을 설치하세요.</string>
     <string name="pay_order_onchain_note">온체인 비트코인은 자동으로 선택되지 않습니다. 채굴자 수수료가 들고 공개 주소에서 결제되므로 zap할 때 직접 선택하세요.</string>
 </resources>

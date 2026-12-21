@@ -3884,6 +3884,7 @@
     <string name="pay_order_summary_first">%1$s paga per primo</string>
     <string name="pay_order_summary_then">Prima %1$s, poi %2$s</string>
     <string name="pay_order_summary_app">Paga un'app portafoglio su questo dispositivo</string>
+    <string name="pay_order_summary_app_named">Si apre in %1$s</string>
     <string name="pay_order_summary_nothing">Nessun metodo impostato per pagare</string>
     <string name="pay_order_explainer">Amethyst li prova in ordine e usa il primo che può pagare. Quando uno rifiuta prima che si muova denaro (saldo insufficiente, budget superato, una fattura che non può pagare), il successivo paga la stessa fattura. Quando non è chiaro se un pagamento è andato a buon fine, Amethyst si ferma e te lo dice, così nessuno viene pagato due volte.</string>
     <string name="pay_order_empty">Aggiungi un portafoglio per pagare direttamente da Amethyst.</string>
@@ -3898,5 +3899,7 @@
     <string name="pay_order_use">Usa %1$s</string>
     <string name="pay_order_app_title">Poi un'app portafoglio</string>
     <string name="pay_order_app_desc">Se nulla sopra paga, apri la fattura in un'app portafoglio su questo dispositivo</string>
+    <string name="pay_order_app_title_named">Poi %1$s</string>
+    <string name="pay_order_app_desc_none">Nessuna app su questo dispositivo apre le fatture Lightning. Installa un'app wallet per pagare lì quando nulla qui sopra può farlo.</string>
     <string name="pay_order_onchain_note">I bitcoin on-chain non vengono mai scelti al posto tuo: costano una commissione ai miner e pagano da un indirizzo pubblico, quindi li scegli tu quando fai uno zap.</string>
 </resources>

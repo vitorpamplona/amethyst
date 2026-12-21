@@ -3875,6 +3875,7 @@
     <string name="pay_order_summary_first">Πληρώνει πρώτα: %1$s</string>
     <string name="pay_order_summary_then">Πρώτα %1$s, μετά %2$s</string>
     <string name="pay_order_summary_app">Πληρώνει μια εφαρμογή πορτοφολιού σε αυτή τη συσκευή</string>
+    <string name="pay_order_summary_app_named">Ανοίγει στο %1$s</string>
     <string name="pay_order_summary_nothing">Δεν έχει οριστεί τίποτα για πληρωμή</string>
     <string name="pay_order_explainer">Το Amethyst τα δοκιμάζει με τη σειρά και χρησιμοποιεί το πρώτο που μπορεί να πληρώσει. Όταν κάποιο αρνηθεί πριν μετακινηθούν χρήματα (ανεπαρκές υπόλοιπο, υπέρβαση του προϋπολογισμού του, τιμολόγιο που δεν μπορεί να πληρώσει), το επόμενο πληρώνει το ίδιο τιμολόγιο. Όταν δεν είναι σαφές αν μια πληρωμή ολοκληρώθηκε, το Amethyst σταματά και σας ενημερώνει, ώστε κανείς να μην πληρωθεί δύο φορές.</string>
     <string name="pay_order_empty">Προσθέστε ένα πορτοφόλι για να πληρώνετε μέσα από το Amethyst.</string>
@@ -3889,5 +3890,7 @@
     <string name="pay_order_use">Χρήση %1$s</string>
     <string name="pay_order_app_title">Μετά μια εφαρμογή πορτοφολιού</string>
     <string name="pay_order_app_desc">Όταν τίποτα από τα παραπάνω δεν πληρώνει, άνοιγμα του τιμολογίου σε μια εφαρμογή πορτοφολιού σε αυτή τη συσκευή</string>
+    <string name="pay_order_app_title_named">Μετά %1$s</string>
+    <string name="pay_order_app_desc_none">Καμία εφαρμογή σε αυτή τη συσκευή δεν ανοίγει τιμολόγια Lightning. Εγκαταστήστε μια εφαρμογή πορτοφολιού για να πληρώνετε εκεί όταν τίποτα από τα παραπάνω δεν μπορεί.</string>
     <string name="pay_order_onchain_note">Το on-chain bitcoin δεν επιλέγεται ποτέ αυτόματα: κοστίζει προμήθεια στους miners και πληρώνει από δημόσια διεύθυνση, οπότε το επιλέγετε εσείς όταν κάνετε zap.</string>
 </resources>

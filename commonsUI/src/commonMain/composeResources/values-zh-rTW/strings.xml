@@ -3803,6 +3803,7 @@
     <string name="pay_order_summary_first">%1$s 優先付款</string>
     <string name="pay_order_summary_then">先 %1$s，再 %2$s</string>
     <string name="pay_order_summary_app">由此裝置上的錢包應用程式付款</string>
+    <string name="pay_order_summary_app_named">在%1$s中開啟</string>
     <string name="pay_order_summary_nothing">尚未設定任何付款方式</string>
     <string name="pay_order_explainer">Amethyst 會依序嘗試這些方式，並使用第一個能付款的。若某個方式在任何資金移動前就拒絕（餘額不足、超出預算、無法支付的發票），下一個方式會支付同一張發票。若無法確定付款是否完成，Amethyst 會停下來告訴您，以免任何人被重複付款。</string>
     <string name="pay_order_empty">新增錢包，即可在 Amethyst 內付款。</string>
@@ -3817,5 +3818,7 @@
     <string name="pay_order_use">使用 %1$s</string>
     <string name="pay_order_app_title">接著是錢包應用程式</string>
     <string name="pay_order_app_desc">若以上皆無法付款，在此裝置上的錢包應用程式中開啟發票</string>
+    <string name="pay_order_app_title_named">然後是%1$s</string>
+    <string name="pay_order_app_desc_none">此裝置上沒有能開啟閃電發票的應用程式。請安裝錢包應用程式，以便在上面都無法付款時在那裡付款。</string>
     <string name="pay_order_onchain_note">鏈上比特幣絕不會自動為您選擇：它需要礦工費，且從公開地址付款，因此請在 zap 時自行選擇。</string>
 </resources>

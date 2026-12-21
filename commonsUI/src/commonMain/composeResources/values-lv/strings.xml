@@ -4059,6 +4059,7 @@
     <string name="pay_order_summary_first">Vispirms maksā %1$s</string>
     <string name="pay_order_summary_then">Vispirms %1$s, pēc tam %2$s</string>
     <string name="pay_order_summary_app">Maksā maka lietotne šajā ierīcē</string>
+    <string name="pay_order_summary_app_named">Atveras lietotnē %1$s</string>
     <string name="pay_order_summary_nothing">Nekas nav iestatīts maksāšanai</string>
     <string name="pay_order_explainer">Amethyst tos izmēģina pēc kārtas un izmanto pirmo, kas var samaksāt. Ja kāds atsakās, pirms nauda ir kustējusies (nepietiek bilances, pārsniegts budžets, rēķins, ko tas nevar samaksāt), to pašu rēķinu samaksā nākamais. Ja nav skaidrs, vai maksājums ir izdevies, Amethyst apstājas un jums to pasaka, lai nevienam nesamaksātu divreiz.</string>
     <string name="pay_order_empty">Pievienojiet maku, lai maksātu tieši no Amethyst.</string>
@@ -4073,5 +4074,7 @@
     <string name="pay_order_use">Izmantot %1$s</string>
     <string name="pay_order_app_title">Pēc tam maka lietotne</string>
     <string name="pay_order_app_desc">Ja nekas augstāk nesamaksā, atvērt rēķinu maka lietotnē šajā ierīcē</string>
+    <string name="pay_order_app_title_named">Pēc tam %1$s</string>
+    <string name="pay_order_app_desc_none">Neviena lietotne šajā ierīcē neatver Lightning rēķinus. Instalējiet maka lietotni, lai maksātu tajā, kad nekas no iepriekš minētā nevar.</string>
     <string name="pay_order_onchain_note">Onchain bitcoin jums nekad netiek izvēlēts automātiski: tas maksā ieguvēja komisiju un maksā no publiskas adreses, tāpēc jūs to izvēlaties paši, sūtot zap.</string>
 </resources>

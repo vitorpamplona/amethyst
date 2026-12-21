@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.payment
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,7 +62,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -154,7 +158,8 @@ data class ZapTypeOption(
 /**
  * One "Pay from" choice: an in-app wallet (NWC, CLINK debit, on-chain, cashu)
  * or the hand-off to another wallet app on the system ([isExternal]).
- * [isCashu] swaps the generic wallet icon for the Cashu mark.
+ * [isCashu] swaps the generic wallet icon for the Cashu mark; [icon], when set, is the wallet
+ * app's own launcher icon.
  */
 @Immutable
 data class PaymentFromUi(
@@ -162,6 +167,7 @@ data class PaymentFromUi(
     val name: String,
     val isExternal: Boolean = false,
     val isCashu: Boolean = false,
+    val icon: ImageBitmap? = null,
 )
 
 /**
@@ -601,7 +607,14 @@ private fun FromSelector(
                     enabled = enabled && sources.size > 1,
                     onClick = { onSelect(source.id) },
                     leadingIcon = {
-                        if (source.isCashu) {
+                        val appIcon = source.icon
+                        if (appIcon != null) {
+                            Image(
+                                bitmap = appIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp).clip(CircleShape),
+                            )
+                        } else if (source.isCashu) {
                             Icon(
                                 imageVector = CustomHashTagIcons.Cashu,
                                 contentDescription = null,

@@ -12167,6 +12167,7 @@
     <string name="pay_order_summary_first">Najprej plača %1$s</string>
     <string name="pay_order_summary_then">Najprej %1$s, nato %2$s</string>
     <string name="pay_order_summary_app">Plača aplikacija za denarnico v tej napravi</string>
+    <string name="pay_order_summary_app_named">Odpre se v %1$s</string>
     <string name="pay_order_summary_nothing">Nič ni nastavljeno za plačevanje</string>
     <string name="pay_order_explainer">Amethyst jih poskusi po vrsti in uporabi prvo, ki lahko plača. Ko katera zavrne, preden se premakne kakršen koli denar (premalo sredstev, presežen proračun, račun, ki ga ne more plačati), isti račun plača naslednja. Ko ni jasno, ali je plačilo uspelo, se Amethyst ustavi in ti to pove, da nihče ne dobi plačila dvakrat.</string>
     <string name="pay_order_empty">Dodaj denarnico za plačevanje neposredno v aplikaciji Amethyst.</string>
@@ -12181,5 +12182,7 @@
     <string name="pay_order_use">Uporabi %1$s</string>
     <string name="pay_order_app_title">Nato aplikacija za denarnico</string>
     <string name="pay_order_app_desc">Ko nič zgoraj ne plača, odpri račun v aplikaciji za denarnico v tej napravi</string>
+    <string name="pay_order_app_title_named">Nato %1$s</string>
+    <string name="pay_order_app_desc_none">Nobena aplikacija v tej napravi ne odpira računov Lightning. Namestite aplikacijo denarnice, da boste plačali v njej, ko nič zgoraj ne more.</string>
     <string name="pay_order_onchain_note">On-chain bitcoin ni nikoli izbran namesto tebe: stane provizijo rudarjem in plača z javnega naslova, zato ga izbereš ti, ko zapaš.</string>
 </resources>

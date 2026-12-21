@@ -3914,6 +3914,7 @@
     <string name="pay_order_summary_first">%1$s inalipa kwanza</string>
     <string name="pay_order_summary_then">%1$s kwanza, kisha %2$s</string>
     <string name="pay_order_summary_app">Programu ya mkoba kwenye kifaa hiki inalipa</string>
+    <string name="pay_order_summary_app_named">Hufunguka katika %1$s</string>
     <string name="pay_order_summary_nothing">Hakuna kilichowekwa kulipa</string>
     <string name="pay_order_explainer">Amethyst hujaribu hizi kwa mpangilio na hutumia ya kwanza inayoweza kulipa. Moja ikikataa kabla pesa yoyote haijahamishwa (salio halitoshi, imezidi bajeti yake, ankara isiyoweza kuilipa), inayofuata hulipa ankara hiyo hiyo. Ikiwa haijulikani wazi kama malipo yamefanikiwa, Amethyst husimama na kukujulisha, ili hakuna mtu atakayelipwa mara mbili.</string>
     <string name="pay_order_empty">Ongeza mkoba ili kulipa kutoka ndani ya Amethyst.</string>
@@ -3928,5 +3929,7 @@
     <string name="pay_order_use">Tumia %1$s</string>
     <string name="pay_order_app_title">Kisha programu ya mkoba</string>
     <string name="pay_order_app_desc">Ikiwa hakuna kilicho juu kinacholipa, fungua ankara kwenye programu ya mkoba kwenye kifaa hiki</string>
+    <string name="pay_order_app_title_named">Kisha %1$s</string>
+    <string name="pay_order_app_desc_none">Hakuna programu kwenye kifaa hiki inayofungua ankara za Lightning. Sakinisha programu ya pochi ili ulipe humo wakati hakuna kilicho hapo juu kinachoweza.</string>
     <string name="pay_order_onchain_note">Bitcoin ya on-chain haichaguliwi kamwe kwa niaba yako: inagharimu ada ya mchimbaji na hulipa kutoka anwani ya umma, kwa hivyo wewe ndiye unayeichagua unapotuma zap.</string>
 </resources>

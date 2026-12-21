@@ -4009,6 +4009,7 @@
     <string name="pay_order_summary_first">Önce %1$s öder</string>
     <string name="pay_order_summary_then">Önce %1$s, sonra %2$s</string>
     <string name="pay_order_summary_app">Bu cihazdaki bir cüzdan uygulaması öder</string>
+    <string name="pay_order_summary_app_named">%1$s içinde açılır</string>
     <string name="pay_order_summary_nothing">Ödeme için hiçbir şey ayarlanmadı</string>
     <string name="pay_order_explainer">Amethyst bunları sırayla dener ve ödeme yapabilen ilkini kullanır. Biri herhangi bir para hareket etmeden önce reddederse (yetersiz bakiye, bütçesinin aşılması, ödeyemediği bir fatura), sıradaki aynı faturayı öder. Bir ödemenin gerçekleşip gerçekleşmediği belli değilse, Amethyst durur ve size bildirir; böylece kimseye iki kez ödeme yapılmaz.</string>
     <string name="pay_order_empty">Amethyst içinden ödeme yapmak için bir cüzdan ekleyin.</string>
@@ -4023,5 +4024,7 @@
     <string name="pay_order_use">%1$s kullan</string>
     <string name="pay_order_app_title">Sonra bir cüzdan uygulaması</string>
     <string name="pay_order_app_desc">Yukarıdakilerin hiçbiri ödemezse faturayı bu cihazdaki bir cüzdan uygulamasında aç</string>
+    <string name="pay_order_app_title_named">Sonra %1$s</string>
+    <string name="pay_order_app_desc_none">Bu cihazda hiçbir uygulama Lightning faturalarını açmıyor. Yukarıdakilerin hiçbiri ödeyemediğinde orada ödemek için bir cüzdan uygulaması yükleyin.</string>
     <string name="pay_order_onchain_note">Zincir üstü bitcoin asla sizin yerinize seçilmez: madenci ücreti gerektirir ve herkese açık bir adresten öder, bu yüzden zap yaparken onu siz seçersiniz.</string>
 </resources>

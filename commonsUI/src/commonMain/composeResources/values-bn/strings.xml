@@ -3932,6 +3932,7 @@
     <string name="pay_order_summary_first">প্রথমে %1$s পেমেন্ট করে</string>
     <string name="pay_order_summary_then">প্রথমে %1$s, তারপর %2$s</string>
     <string name="pay_order_summary_app">এই ডিভাইসের একটি ওয়ালেট অ্যাপ পেমেন্ট করে</string>
+    <string name="pay_order_summary_app_named">%1$s-এ খোলে</string>
     <string name="pay_order_summary_nothing">পেমেন্টের জন্য কিছুই সেট করা নেই</string>
     <string name="pay_order_explainer">Amethyst এগুলো ক্রমানুসারে চেষ্টা করে এবং প্রথম যেটি পেমেন্ট করতে পারে সেটি ব্যবহার করে। কোনো টাকা সরার আগেই যখন একটি প্রত্যাখ্যান করে (পর্যাপ্ত ব্যালেন্স নেই, বাজেট ছাড়িয়ে গেছে, এমন ইনভয়েস যা এটি পরিশোধ করতে পারে না), তখন পরেরটি একই ইনভয়েস পরিশোধ করে। পেমেন্ট সম্পন্ন হয়েছে কিনা তা স্পষ্ট না হলে Amethyst থেমে যায় এবং আপনাকে জানায়, যাতে কাউকে দুবার পেমেন্ট করা না হয়।</string>
     <string name="pay_order_empty">Amethyst-এর ভেতর থেকে পেমেন্ট করতে একটি ওয়ালেট যোগ করুন।</string>
@@ -3946,5 +3947,7 @@
     <string name="pay_order_use">%1$s ব্যবহার করুন</string>
     <string name="pay_order_app_title">তারপর একটি ওয়ালেট অ্যাপ</string>
     <string name="pay_order_app_desc">উপরের কোনোটি পেমেন্ট না করলে, এই ডিভাইসের একটি ওয়ালেট অ্যাপে ইনভয়েসটি খুলুন</string>
+    <string name="pay_order_app_title_named">তারপর %1$s</string>
+    <string name="pay_order_app_desc_none">এই ডিভাইসে কোনো অ্যাপ লাইটনিং ইনভয়েস খোলে না। উপরের কিছু দিয়ে পেমেন্ট না হলে সেখানে পেমেন্ট করতে একটি ওয়ালেট অ্যাপ ইনস্টল করুন।</string>
     <string name="pay_order_onchain_note">অন-চেইন বিটকয়েন কখনো আপনার হয়ে বেছে নেওয়া হয় না: এতে মাইনার ফি লাগে এবং এটি একটি পাবলিক ঠিকানা থেকে পেমেন্ট করে, তাই zap করার সময় আপনি নিজেই এটি বেছে নেন।</string>
 </resources>

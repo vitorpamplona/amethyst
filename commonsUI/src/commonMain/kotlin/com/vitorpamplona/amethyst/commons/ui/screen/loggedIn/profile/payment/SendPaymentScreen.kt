@@ -72,7 +72,9 @@ import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.note_to_receiver
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_tier_label_rate_eta
 import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_app
+import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_app_named
 import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_first
+import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_nothing
 import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_then
 import com.vitorpamplona.amethyst.commons.resources.send_payment_building_tx
 import com.vitorpamplona.amethyst.commons.resources.send_payment_cashu_balance
@@ -118,6 +120,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.FeeTier
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.rateFor
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.wallet.payInvoice
+import com.vitorpamplona.amethyst.commons.ui.wallet.rememberLightningWalletApp
 import com.vitorpamplona.amethyst.commons.ui.wallet.rememberWalletAppLauncher
 import com.vitorpamplona.amethyst.commons.util.DecimalPatternFormatter
 import com.vitorpamplona.amethyst.commons.util.showAmount
@@ -244,7 +247,11 @@ private fun SendPaymentLoaded(
     // One signal with the settings that resolve the default: whether a cashu wallet is configured.
     val cashuWalletConfigured by accountViewModel.account.settings.cashuWalletConfigured
         .collectAsStateWithLifecycle()
-    val externalWalletLabel = stringRes(Res.string.send_payment_source_external)
+    // Which app a hand-off would open: named, with its icon, where the platform can tell.
+    // Known to be missing, the hand-off is no option at all.
+    val walletApp = rememberLightningWalletApp()
+    val noWalletApp = walletApp?.installed == false
+    val externalWalletLabel = walletApp?.label ?: stringRes(Res.string.send_payment_source_external)
     val cashuMeltSourceLabel = stringRes(Res.string.send_payment_source_cashu_wallet)
     // Every in-app payer, on or off in the order: a pick here is the user's call for this
     // payment. A build that offers no cashu wallet lists no ecash payer.
@@ -259,7 +266,12 @@ private fun SendPaymentLoaded(
     val firstPayerName = payerNames.firstOrNull()
     val orderLabel = firstPayerName?.let { stringRes(Res.string.send_payment_source_order, it) }
     val bolt11Sources =
-        remember(bolt11PaymentSources, orderLabel, externalWalletLabel, cashuMeltSourceLabel) {
+        remember(bolt11PaymentSources, orderLabel, externalWalletLabel, walletApp, cashuMeltSourceLabel) {
+            // With no in-app payer either, the entry stays so the screen still has a "from";
+            // its summary then says that nothing pays.
+            val external =
+                PaymentFromUi(EXTERNAL_WALLET_APP_ID, externalWalletLabel, isExternal = true, icon = walletApp?.icon)
+                    .takeIf { !noWalletApp || bolt11PaymentSources.isEmpty() }
             (
                 listOfNotNull(orderLabel?.let { PaymentFromUi(PAYMENT_ORDER_ID, it) }) +
                     bolt11PaymentSources
@@ -270,7 +282,7 @@ private fun SendPaymentLoaded(
                             } else {
                                 PaymentFromUi(source.id, source.name)
                             }
-                        } + PaymentFromUi(EXTERNAL_WALLET_APP_ID, externalWalletLabel, isExternal = true)
+                        } + listOfNotNull(external)
             ).toImmutableList()
         }
     // The order pays unless the user picks otherwise; with no in-app payer on, a wallet app.
@@ -281,7 +293,12 @@ private fun SendPaymentLoaded(
     // while this screen is open).
     LaunchedEffect(bolt11Sources) {
         if (bolt11Sources.none { it.id == selectedBolt11SourceId }) {
-            selectedBolt11SourceId = if (orderLabel != null) PAYMENT_ORDER_ID else EXTERNAL_WALLET_APP_ID
+            selectedBolt11SourceId =
+                when {
+                    orderLabel != null -> PAYMENT_ORDER_ID
+                    bolt11Sources.any { it.id == EXTERNAL_WALLET_APP_ID } -> EXTERNAL_WALLET_APP_ID
+                    else -> bolt11Sources.firstOrNull()?.id ?: EXTERNAL_WALLET_APP_ID
+                }
         }
     }
 
@@ -490,7 +507,7 @@ private fun SendPaymentLoaded(
                 ),
             )
         }
-        val walletAppFallback = only == null && accountViewModel.account.settings.walletAppFallback()
+        val walletAppFallback = only == null && !noWalletApp && accountViewModel.account.settings.walletAppFallback()
         accountViewModel.payInvoice(invoice, only) { outcome ->
             scope.launch {
                 when (outcome) {
@@ -665,6 +682,8 @@ private fun SendPaymentLoaded(
         when {
             payerNames.size >= 2 -> stringRes(Res.string.pay_order_summary_then, payerNames[0], payerNames[1])
             payerNames.size == 1 -> stringRes(Res.string.pay_order_summary_first, payerNames[0])
+            noWalletApp -> stringRes(Res.string.pay_order_summary_nothing)
+            walletApp?.label != null -> stringRes(Res.string.pay_order_summary_app_named, walletApp.label)
             else -> stringRes(Res.string.pay_order_summary_app)
         }
     val fromSummary =

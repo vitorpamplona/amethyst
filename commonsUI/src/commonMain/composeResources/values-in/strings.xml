@@ -3875,6 +3875,7 @@
     <string name="pay_order_summary_first">%1$s membayar lebih dulu</string>
     <string name="pay_order_summary_then">%1$s lebih dulu, lalu %2$s</string>
     <string name="pay_order_summary_app">Aplikasi dompet di perangkat ini yang membayar</string>
+    <string name="pay_order_summary_app_named">Dibuka di %1$s</string>
     <string name="pay_order_summary_nothing">Belum ada yang diatur untuk membayar</string>
     <string name="pay_order_explainer">Amethyst mencoba ini secara berurutan dan memakai yang pertama yang bisa membayar. Jika salah satu menolak sebelum ada uang yang berpindah (saldo tidak cukup, melebihi anggarannya, invoice yang tidak bisa dibayarnya), yang berikutnya membayar invoice yang sama. Jika tidak jelas apakah pembayaran berhasil, Amethyst berhenti dan memberi tahu Anda, agar tidak ada yang dibayar dua kali.</string>
     <string name="pay_order_empty">Tambahkan dompet untuk membayar dari dalam Amethyst.</string>
@@ -3889,5 +3890,7 @@
     <string name="pay_order_use">Gunakan %1$s</string>
     <string name="pay_order_app_title">Lalu aplikasi dompet</string>
     <string name="pay_order_app_desc">Jika tidak ada yang di atas yang membayar, buka invoice di aplikasi dompet di perangkat ini</string>
+    <string name="pay_order_app_title_named">Lalu %1$s</string>
+    <string name="pay_order_app_desc_none">Tidak ada aplikasi di perangkat ini yang membuka invoice Lightning. Pasang aplikasi dompet untuk membayar di sana saat tidak ada yang di atas bisa.</string>
     <string name="pay_order_onchain_note">Bitcoin on-chain tidak pernah dipilihkan untuk Anda: ada biaya penambang dan pembayarannya dari alamat publik, jadi Anda sendiri yang memilihnya saat melakukan zap.</string>
 </resources>

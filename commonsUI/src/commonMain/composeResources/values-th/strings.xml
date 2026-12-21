@@ -3875,6 +3875,7 @@
     <string name="pay_order_summary_first">%1$s ชำระก่อน</string>
     <string name="pay_order_summary_then">%1$s ก่อน แล้วจึง %2$s</string>
     <string name="pay_order_summary_app">แอปกระเป๋าเงินในอุปกรณ์นี้เป็นผู้ชำระ</string>
+    <string name="pay_order_summary_app_named">เปิดใน %1$s</string>
     <string name="pay_order_summary_nothing">ยังไม่ได้ตั้งค่าใดสำหรับการชำระเงิน</string>
     <string name="pay_order_explainer">Amethyst จะลองตามลำดับนี้และใช้อันแรกที่ชำระได้ เมื่ออันหนึ่งปฏิเสธก่อนที่จะมีเงินเคลื่อนย้าย (ยอดคงเหลือไม่พอ เกินงบประมาณ หรือเป็นใบแจ้งหนี้ที่ชำระไม่ได้) อันถัดไปจะชำระใบแจ้งหนี้เดียวกัน เมื่อไม่แน่ชัดว่าการชำระเงินสำเร็จหรือไม่ Amethyst จะหยุดและแจ้งให้คุณทราบ เพื่อไม่ให้ใครได้รับเงินซ้ำสองครั้ง</string>
     <string name="pay_order_empty">เพิ่มกระเป๋าเงินเพื่อชำระเงินจากภายใน Amethyst</string>
@@ -3889,5 +3890,7 @@
     <string name="pay_order_use">ใช้ %1$s</string>
     <string name="pay_order_app_title">จากนั้นแอปกระเป๋าเงิน</string>
     <string name="pay_order_app_desc">เมื่อไม่มีรายการด้านบนชำระได้ ให้เปิดใบแจ้งหนี้ในแอปกระเป๋าเงินบนอุปกรณ์นี้</string>
+    <string name="pay_order_app_title_named">จากนั้น %1$s</string>
+    <string name="pay_order_app_desc_none">ไม่มีแอปในอุปกรณ์นี้ที่เปิดใบแจ้งหนี้ Lightning ได้ ติดตั้งแอปกระเป๋าเงินเพื่อจ่ายที่นั่นเมื่อไม่มีรายการด้านบนจ่ายได้</string>
     <string name="pay_order_onchain_note">บิตคอยน์ on-chain จะไม่ถูกเลือกให้คุณโดยอัตโนมัติ: มีค่าธรรมเนียม miner และชำระจากที่อยู่สาธารณะ คุณจึงเลือกเองตอนส่ง zap</string>
 </resources>

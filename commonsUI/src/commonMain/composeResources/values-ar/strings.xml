@@ -4458,6 +4458,7 @@
     <string name="pay_order_summary_first">%1$s يدفع أولًا</string>
     <string name="pay_order_summary_then">%1$s أولًا، ثم %2$s</string>
     <string name="pay_order_summary_app">يدفع تطبيق محفظة على هذا الجهاز</string>
+    <string name="pay_order_summary_app_named">يُفتح في %1$s</string>
     <string name="pay_order_summary_nothing">لم يُضبط أي شيء للدفع</string>
     <string name="pay_order_explainer">يجرّب Amethyst هذه الطرق بالترتيب ويستخدم أول طريقة قادرة على الدفع. عندما ترفض إحداها قبل أن تتحرك أي أموال (رصيد غير كافٍ، أو تجاوز ميزانيتها، أو فاتورة لا تستطيع دفعها)، تدفع الطريقة التالية الفاتورة نفسها. وعندما لا يكون واضحًا ما إذا كانت الدفعة قد تمت، يتوقف Amethyst ويخبرك، حتى لا يُدفع لأحد مرتين.</string>
     <string name="pay_order_empty">أضف محفظة للدفع من داخل Amethyst.</string>
@@ -4472,5 +4473,7 @@
     <string name="pay_order_use">استخدام %1$s</string>
     <string name="pay_order_app_title">ثم تطبيق محفظة</string>
     <string name="pay_order_app_desc">عندما لا يدفع أي مما سبق، افتح الفاتورة في تطبيق محفظة على هذا الجهاز</string>
+    <string name="pay_order_app_title_named">ثم %1$s</string>
+    <string name="pay_order_app_desc_none">لا يوجد تطبيق على هذا الجهاز يفتح فواتير لايتنينغ. ثبّت تطبيق محفظة للدفع منه عندما لا يستطيع أي مما سبق.</string>
     <string name="pay_order_onchain_note">لا يُختار بيتكوين on-chain نيابةً عنك أبدًا: فهو يكلّف رسوم المُعدِّن ويدفع من عنوان عام، لذا تختاره بنفسك عند إرسال zap.</string>
 </resources>

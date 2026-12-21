@@ -3830,6 +3830,7 @@
     <string name="pay_order_summary_first">%1$s thanh toán trước</string>
     <string name="pay_order_summary_then">%1$s trước, sau đó %2$s</string>
     <string name="pay_order_summary_app">Một ứng dụng ví trên thiết bị này thanh toán</string>
+    <string name="pay_order_summary_app_named">Mở trong %1$s</string>
     <string name="pay_order_summary_nothing">Chưa thiết lập gì để thanh toán</string>
     <string name="pay_order_explainer">Amethyst thử lần lượt theo thứ tự này và dùng cái đầu tiên có thể thanh toán. Khi một ví từ chối trước khi có tiền nào được chuyển (không đủ số dư, vượt ngân sách, một hóa đơn nó không thể trả), ví tiếp theo sẽ trả cùng hóa đơn đó. Khi không rõ một khoản thanh toán đã thành công hay chưa, Amethyst sẽ dừng lại và báo cho bạn, để không ai bị trả tiền hai lần.</string>
     <string name="pay_order_empty">Thêm một ví để thanh toán ngay trong Amethyst.</string>
@@ -3844,5 +3845,7 @@
     <string name="pay_order_use">Dùng %1$s</string>
     <string name="pay_order_app_title">Sau đó là một ứng dụng ví</string>
     <string name="pay_order_app_desc">Khi không có gì ở trên thanh toán được, mở hóa đơn trong một ứng dụng ví trên thiết bị này</string>
+    <string name="pay_order_app_title_named">Sau đó %1$s</string>
+    <string name="pay_order_app_desc_none">Không có ứng dụng nào trên thiết bị này mở được hóa đơn Lightning. Hãy cài một ứng dụng ví để thanh toán ở đó khi không mục nào ở trên trả được.</string>
     <string name="pay_order_onchain_note">Bitcoin on-chain không bao giờ được tự động chọn thay bạn: nó tốn phí miner và thanh toán từ một địa chỉ công khai, nên bạn tự chọn khi zap.</string>
 </resources>

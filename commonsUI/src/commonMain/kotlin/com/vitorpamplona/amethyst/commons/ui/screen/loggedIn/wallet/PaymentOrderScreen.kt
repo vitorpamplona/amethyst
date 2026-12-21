@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -74,7 +77,9 @@ import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.pay_order_app_desc
+import com.vitorpamplona.amethyst.commons.resources.pay_order_app_desc_none
 import com.vitorpamplona.amethyst.commons.resources.pay_order_app_title
+import com.vitorpamplona.amethyst.commons.resources.pay_order_app_title_named
 import com.vitorpamplona.amethyst.commons.resources.pay_order_empty
 import com.vitorpamplona.amethyst.commons.resources.pay_order_explainer
 import com.vitorpamplona.amethyst.commons.resources.pay_order_move_down
@@ -87,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.pay_order_route_nutzap
 import com.vitorpamplona.amethyst.commons.resources.pay_order_route_nutzap_desc
 import com.vitorpamplona.amethyst.commons.resources.pay_order_route_nwc_desc
 import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_app
+import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_app_named
 import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_first
 import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_nothing
 import com.vitorpamplona.amethyst.commons.resources.pay_order_summary_then
@@ -97,6 +103,8 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.CardSurfaces
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
+import com.vitorpamplona.amethyst.commons.ui.wallet.WalletAppInfo
+import com.vitorpamplona.amethyst.commons.ui.wallet.rememberLightningWalletApp
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
@@ -117,6 +125,7 @@ fun PaymentOrderScreen(
     val routes by routesFlow.collectAsState(settings.paymentRoutes())
     val fallbackFlow = remember(settings) { settings.walletAppFallbackFlow() }
     val walletAppFallback by fallbackFlow.collectAsState(settings.walletAppFallback())
+    val walletApp = rememberLightningWalletApp()
 
     // Dragging reorders this working copy; the order is stored once, when the drag ends, as
     // the relay and media server lists do.
@@ -198,6 +207,7 @@ fun PaymentOrderScreen(
 
             item(key = "walletApp") {
                 WalletAppFallbackRow(
+                    app = walletApp,
                     enabled = walletAppFallback,
                     onEnabledChange = { settings.changeWalletAppFallback(it) },
                 )
@@ -324,10 +334,19 @@ private fun PaymentRouteRow(
 
 @Composable
 private fun WalletAppFallbackRow(
+    app: WalletAppInfo?,
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
 ) {
-    val title = stringRes(Res.string.pay_order_app_title)
+    val title =
+        app?.label?.let { stringRes(Res.string.pay_order_app_title_named, it) }
+            ?: stringRes(Res.string.pay_order_app_title)
+    val description =
+        if (app?.installed == false) {
+            stringRes(Res.string.pay_order_app_desc_none)
+        } else {
+            stringRes(Res.string.pay_order_app_desc)
+        }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -339,17 +358,26 @@ private fun WalletAppFallbackRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Spacer(modifier = Modifier.width(20.dp))
-            Icon(
-                symbol = MaterialSymbols.AutoMirrored.OpenInNew,
-                contentDescription = null,
-                modifier = Modifier.size(28.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val icon = app?.icon
+            if (icon != null) {
+                Image(
+                    bitmap = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp).clip(CircleShape),
+                )
+            } else {
+                Icon(
+                    symbol = MaterialSymbols.AutoMirrored.OpenInNew,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = stringRes(Res.string.pay_order_app_desc),
+                    text = description,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -378,12 +406,15 @@ fun PaymentOrderSummaryRow(
     val routes by routesFlow.collectAsState(settings.paymentRoutes())
     val fallbackFlow = remember(settings) { settings.walletAppFallbackFlow() }
     val walletAppFallback by fallbackFlow.collectAsState(settings.walletAppFallback())
+    val walletApp = if (walletAppFallback) rememberLightningWalletApp() else null
 
     val on = routes.filter { it.enabled }
     val summary =
         when {
             on.size >= 2 -> stringRes(Res.string.pay_order_summary_then, on[0].route.displayName(), on[1].route.displayName())
             on.size == 1 -> stringRes(Res.string.pay_order_summary_first, on[0].route.displayName())
+            walletAppFallback && walletApp?.installed == false -> stringRes(Res.string.pay_order_summary_nothing)
+            walletAppFallback && walletApp?.label != null -> stringRes(Res.string.pay_order_summary_app_named, walletApp.label)
             walletAppFallback -> stringRes(Res.string.pay_order_summary_app)
             else -> stringRes(Res.string.pay_order_summary_nothing)
         }

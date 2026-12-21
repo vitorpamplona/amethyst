@@ -10819,6 +10819,7 @@
     <string name="pay_order_summary_first">%1$s 优先付款</string>
     <string name="pay_order_summary_then">先 %1$s，然后 %2$s</string>
     <string name="pay_order_summary_app">由此设备上的钱包应用付款</string>
+    <string name="pay_order_summary_app_named">在%1$s中打开</string>
     <string name="pay_order_summary_nothing">尚未设置任何付款方式</string>
     <string name="pay_order_explainer">Amethyst 会按顺序尝试这些方式，并使用第一个能够付款的。如果某个方式在任何资金转移之前拒绝（余额不足、超出预算、无法支付的发票），下一个方式会支付同一张发票。如果无法确定付款是否成功，Amethyst 会停下来告诉您，以免任何人被重复付款。</string>
     <string name="pay_order_empty">添加一个钱包，即可在 Amethyst 内付款。</string>
@@ -10833,5 +10834,7 @@
     <string name="pay_order_use">使用 %1$s</string>
     <string name="pay_order_app_title">然后是钱包应用</string>
     <string name="pay_order_app_desc">如果以上方式都无法付款，在此设备上的钱包应用中打开发票</string>
+    <string name="pay_order_app_title_named">然后是%1$s</string>
+    <string name="pay_order_app_desc_none">此设备上没有能打开闪电发票的应用。请安装一个钱包应用，以便在上面都无法支付时在那里支付。</string>
     <string name="pay_order_onchain_note">链上比特币绝不会自动为您选择：它需要支付矿工费，并且从公开地址付款，因此请在打闪时自行选择。</string>
 </resources>

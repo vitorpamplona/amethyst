@@ -11243,6 +11243,7 @@
     <string name="pay_order_summary_first">Először %1$s fizet</string>
     <string name="pay_order_summary_then">Először %1$s, aztán %2$s</string>
     <string name="pay_order_summary_app">Egy pénztárca-alkalmazás fizet ezen az eszközön</string>
+    <string name="pay_order_summary_app_named">Megnyílik itt: %1$s</string>
     <string name="pay_order_summary_nothing">Semmi sincs beállítva a fizetéshez</string>
     <string name="pay_order_explainer">Az Amethyst sorban kipróbálja ezeket, és az elsőt használja, amelyik tud fizetni. Ha valamelyik elutasítja a fizetést, mielőtt bármilyen pénz megmozdulna (nincs elég egyenleg, túllépné a keretét, olyan számla, amelyet nem tud kifizetni), a következő fizeti ki ugyanazt a számlát. Ha nem egyértelmű, hogy egy fizetés teljesült-e, az Amethyst megáll és szól Önnek, hogy senki ne kapjon kétszer fizetést.</string>
     <string name="pay_order_empty">Adjon hozzá egy pénztárcát, hogy közvetlenül az Amethystből fizethessen.</string>
@@ -11257,5 +11258,7 @@
     <string name="pay_order_use">%1$s használata</string>
     <string name="pay_order_app_title">Ezután egy pénztárca-alkalmazás</string>
     <string name="pay_order_app_desc">Ha a fentiek közül egyik sem fizet, a számla megnyitása egy pénztárca-alkalmazásban ezen az eszközön</string>
+    <string name="pay_order_app_title_named">Ezután %1$s</string>
+    <string name="pay_order_app_desc_none">Ezen az eszközön egyetlen alkalmazás sem nyit meg Lightning-számlát. Telepíts egy tárcaalkalmazást, hogy abban fizethess, ha a fentiek közül egyik sem tud.</string>
     <string name="pay_order_onchain_note">A láncon belüli bitcoint soha nem választjuk ki Ön helyett: bányászati díjba kerül, és nyilvános címről fizet, ezért Ön választja ki zappeléskor.</string>
 </resources>

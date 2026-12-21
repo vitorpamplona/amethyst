@@ -3921,6 +3921,7 @@
     <string name="pay_order_summary_first">Avval %1$s to'laydi</string>
     <string name="pay_order_summary_then">Avval %1$s, keyin %2$s</string>
     <string name="pay_order_summary_app">Ushbu qurilmadagi hamyon ilovasi to'laydi</string>
+    <string name="pay_order_summary_app_named">%1$s ilovasida ochiladi</string>
     <string name="pay_order_summary_nothing">To'lash uchun hech narsa sozlanmagan</string>
     <string name="pay_order_explainer">Amethyst ularni tartib bilan sinab ko'radi va to'lay oladigan birinchisini ishlatadi. Biror pul harakatlanishidan oldin ulardan biri rad etsa (balans yetarli emas, byudjetidan oshib ketgan, u to'lay olmaydigan hisob-faktura), keyingisi xuddi shu hisob-fakturani to'laydi. To'lov o'tgan-o'tmagani aniq bo'lmasa, Amethyst to'xtaydi va sizga xabar beradi, shunda hech kimga ikki marta to'lanmaydi.</string>
     <string name="pay_order_empty">Amethyst ichidan to'lash uchun hamyon qo'shing.</string>
@@ -3935,5 +3936,7 @@
     <string name="pay_order_use">%1$s dan foydalanish</string>
     <string name="pay_order_app_title">Keyin hamyon ilovasi</string>
     <string name="pay_order_app_desc">Yuqoridagilarning hech biri to'lamasa, hisob-fakturani ushbu qurilmadagi hamyon ilovasida oching</string>
+    <string name="pay_order_app_title_named">Keyin %1$s</string>
+    <string name="pay_order_app_desc_none">Bu qurilmada hech bir ilova Lightning hisob-fakturalarini ochmaydi. Yuqoridagilarning hech biri to'lay olmaganda u yerda to'lash uchun hamyon ilovasini o'rnating.</string>
     <string name="pay_order_onchain_note">Zanjirdagi bitcoin hech qachon siz uchun avtomatik tanlanmaydi: u konchi to'lovini talab qiladi va ochiq manzildan to'laydi, shuning uchun uni zap yuborayotganda o'zingiz tanlaysiz.</string>
 </resources>

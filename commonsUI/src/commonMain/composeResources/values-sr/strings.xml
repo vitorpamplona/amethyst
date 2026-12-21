@@ -4039,6 +4039,7 @@
     <string name="pay_order_summary_first">Prvo plaća %1$s</string>
     <string name="pay_order_summary_then">Prvo %1$s, zatim %2$s</string>
     <string name="pay_order_summary_app">Plaća aplikacija novčanika na ovom uređaju</string>
+    <string name="pay_order_summary_app_named">Otvara se u %1$s</string>
     <string name="pay_order_summary_nothing">Ništa nije podešeno za plaćanje</string>
     <string name="pay_order_explainer">Amethyst ih isprobava redom i koristi prvi koji može da plati. Kada neki odbije pre nego što se bilo koji novac pomeri (nedovoljno stanja, prekoračen budžet, faktura koju ne može da plati), istu fakturu plaća sledeći. Kada nije jasno da li je plaćanje prošlo, Amethyst se zaustavlja i obaveštava vas, kako niko ne bi bio plaćen dvaput.</string>
     <string name="pay_order_empty">Dodajte novčanik da biste plaćali direktno iz aplikacije Amethyst.</string>
@@ -4053,5 +4054,7 @@
     <string name="pay_order_use">Koristi %1$s</string>
     <string name="pay_order_app_title">Zatim aplikacija novčanika</string>
     <string name="pay_order_app_desc">Kada ništa iznad ne plati, otvori fakturu u aplikaciji novčanika na ovom uređaju</string>
+    <string name="pay_order_app_title_named">Zatim %1$s</string>
+    <string name="pay_order_app_desc_none">Nijedna aplikacija na ovom uređaju ne otvara Lightning fakture. Instalirajte aplikaciju novčanika da biste plaćali u njoj kada ništa iznad ne može.</string>
     <string name="pay_order_onchain_note">On-chain bitcoin se nikada ne bira umesto vas: košta naknadu rudaru i plaća sa javne adrese, pa ga birate sami kada šaljete zap.</string>
 </resources>

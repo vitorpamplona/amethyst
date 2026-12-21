@@ -12367,6 +12367,7 @@
     <string name="pay_order_summary_first">%1$s betalar först</string>
     <string name="pay_order_summary_then">%1$s först, sedan %2$s</string>
     <string name="pay_order_summary_app">En plånboksapp på den här enheten betalar</string>
+    <string name="pay_order_summary_app_named">Öppnas i %1$s</string>
     <string name="pay_order_summary_nothing">Inget är inställt för att betala</string>
     <string name="pay_order_explainer">Amethyst provar dessa i ordning och använder den första som kan betala. När en vägrar innan några pengar har flyttats (för lite saldo, över sin budget, en faktura den inte kan betala), betalar nästa samma faktura. När det är oklart om en betalning gick igenom stannar Amethyst och säger till, så att ingen får betalt två gånger.</string>
     <string name="pay_order_empty">Lägg till en plånbok för att betala inifrån Amethyst.</string>
@@ -12381,5 +12382,7 @@
     <string name="pay_order_use">Använd %1$s</string>
     <string name="pay_order_app_title">Sedan en plånboksapp</string>
     <string name="pay_order_app_desc">När inget ovan betalar, öppna fakturan i en plånboksapp på den här enheten</string>
+    <string name="pay_order_app_title_named">Sedan %1$s</string>
+    <string name="pay_order_app_desc_none">Ingen app på den här enheten öppnar Lightning-fakturor. Installera en plånboksapp för att betala där när inget ovan kan.</string>
     <string name="pay_order_onchain_note">On-chain-bitcoin väljs aldrig åt dig: det kostar en brytaravgift och betalar från en offentlig adress, så du väljer det själv när du zappar.</string>
 </resources>

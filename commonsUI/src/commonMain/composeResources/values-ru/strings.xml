@@ -12167,6 +12167,7 @@
     <string name="pay_order_summary_first">Сначала платит %1$s</string>
     <string name="pay_order_summary_then">Сначала %1$s, затем %2$s</string>
     <string name="pay_order_summary_app">Платит приложение-кошелёк на этом устройстве</string>
+    <string name="pay_order_summary_app_named">Открывается в %1$s</string>
     <string name="pay_order_summary_nothing">Ничего не настроено для оплаты</string>
     <string name="pay_order_explainer">Amethyst пробует их по порядку и использует первый, который может заплатить. Если какой-то отказывает до того, как деньги сдвинулись с места (недостаточно средств, превышен бюджет, счёт, который он не может оплатить), тот же счёт оплачивает следующий. Если неясно, прошёл ли платёж, Amethyst останавливается и сообщает вам, чтобы никому не заплатили дважды.</string>
     <string name="pay_order_empty">Добавьте кошелёк, чтобы платить прямо из Amethyst.</string>
@@ -12181,5 +12182,7 @@
     <string name="pay_order_use">Использовать %1$s</string>
     <string name="pay_order_app_title">Затем приложение-кошелёк</string>
     <string name="pay_order_app_desc">Если ничего выше не заплатило, открыть счёт в приложении-кошельке на этом устройстве</string>
+    <string name="pay_order_app_title_named">Затем %1$s</string>
+    <string name="pay_order_app_desc_none">Ни одно приложение на этом устройстве не открывает Lightning-счета. Установите приложение-кошелёк, чтобы платить в нём, когда ничто выше не может.</string>
     <string name="pay_order_onchain_note">On-chain биткоин никогда не выбирается за вас: он стоит комиссию майнеру и платит с публичного адреса, поэтому вы выбираете его сами при отправке zap.</string>
 </resources>

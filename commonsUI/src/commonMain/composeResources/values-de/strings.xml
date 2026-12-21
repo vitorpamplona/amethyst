@@ -12406,6 +12406,7 @@
     <string name="pay_order_summary_first">%1$s zahlt zuerst</string>
     <string name="pay_order_summary_then">Zuerst %1$s, dann %2$s</string>
     <string name="pay_order_summary_app">Eine Wallet-App auf diesem Gerät zahlt</string>
+    <string name="pay_order_summary_app_named">Öffnet in %1$s</string>
     <string name="pay_order_summary_nothing">Nichts ist zum Bezahlen eingerichtet</string>
     <string name="pay_order_explainer">Amethyst probiert diese der Reihe nach und nutzt die erste, die zahlen kann. Lehnt eine ab, bevor Geld fließt (zu wenig Guthaben, Budget überschritten, eine Rechnung, die sie nicht bezahlen kann), bezahlt die nächste dieselbe Rechnung. Ist unklar, ob eine Zahlung durchgegangen ist, hält Amethyst an und sagt es dir, damit niemand doppelt bezahlt wird.</string>
     <string name="pay_order_empty">Füge eine Wallet hinzu, um direkt in Amethyst zu bezahlen.</string>
@@ -12420,5 +12421,7 @@
     <string name="pay_order_use">%1$s verwenden</string>
     <string name="pay_order_app_title">Danach eine Wallet-App</string>
     <string name="pay_order_app_desc">Wenn oben nichts zahlt, die Rechnung in einer Wallet-App auf diesem Gerät öffnen</string>
+    <string name="pay_order_app_title_named">Danach %1$s</string>
+    <string name="pay_order_app_desc_none">Keine App auf diesem Gerät öffnet Lightning-Rechnungen. Installiere eine Wallet-App, um dort zu zahlen, wenn oben nichts zahlen kann.</string>
     <string name="pay_order_onchain_note">On-Chain-Bitcoin wird nie automatisch gewählt: Es kostet eine Miner-Gebühr und zahlt von einer öffentlichen Adresse, deshalb wählst du es beim Zappen selbst.</string>
 </resources>

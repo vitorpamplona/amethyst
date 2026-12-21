@@ -11243,6 +11243,7 @@
     <string name="pay_order_summary_first">पहले %1$s भुगतान करता है</string>
     <string name="pay_order_summary_then">पहले %1$s, फिर %2$s</string>
     <string name="pay_order_summary_app">इस यन्त्र पर एक धनकोष क्रमक भुगतान करता है</string>
+    <string name="pay_order_summary_app_named">%1$s में खुलता है</string>
     <string name="pay_order_summary_nothing">भुगतान के लिए कुछ भी निर्धारित नहीं</string>
     <string name="pay_order_explainer">Amethyst इन्हें क्रम से आज़माता है और पहले उसका प्रयोग करता है जो भुगतान कर सके। जब कोई धन के हिलने से पहले ही अस्वीकार कर देता है (अपर्याप्त शेष, अपनी व्यय सीमा से अधिक, ऐसा चालान जिसका वह भुगतान नहीं कर सकता), तो अगला वही चालान भुगतान करता है। जब स्पष्ट न हो कि भुगतान हुआ या नहीं, तो Amethyst रुक जाता है और आपको बताता है, ताकि किसी को दो बार भुगतान न हो।</string>
     <string name="pay_order_empty">Amethyst के भीतर से भुगतान करने के लिए एक धनकोष जोड़ें।</string>
@@ -11257,5 +11258,7 @@
     <string name="pay_order_use">%1$s का प्रयोग करें</string>
     <string name="pay_order_app_title">फिर एक धनकोष क्रमक</string>
     <string name="pay_order_app_desc">जब ऊपर का कोई भुगतान न करे, तो इस यन्त्र पर एक धनकोष क्रमक में चालान खोलें</string>
+    <string name="pay_order_app_title_named">फिर %1$s</string>
+    <string name="pay_order_app_desc_none">इस डिवाइस पर कोई ऐप लाइटनिंग इनवॉइस नहीं खोलता। जब ऊपर से कुछ भी भुगतान न कर सके, तो वहाँ भुगतान करने के लिए कोई वॉलेट ऐप इंस्टॉल करें।</string>
     <string name="pay_order_onchain_note">खण्डश्रृंखलाबद्ध बिटकॉइन आपके लिए कभी स्वतः नहीं चुना जाता: इसमें खनिक शुल्क लगता है और यह सार्वजनिक पते से भुगतान करता है, अतः ज्साप करते समय आप इसे स्वयं चुनते हैं।</string>
 </resources>

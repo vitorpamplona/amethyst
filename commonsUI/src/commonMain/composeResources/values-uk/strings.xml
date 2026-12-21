@@ -4277,6 +4277,7 @@
     <string name="pay_order_summary_first">Спочатку платить %1$s</string>
     <string name="pay_order_summary_then">Спочатку %1$s, потім %2$s</string>
     <string name="pay_order_summary_app">Платить застосунок-гаманець на цьому пристрої</string>
+    <string name="pay_order_summary_app_named">Відкривається в %1$s</string>
     <string name="pay_order_summary_nothing">Нічого не налаштовано для оплати</string>
     <string name="pay_order_explainer">Amethyst пробує їх по черзі й використовує перший, який може заплатити. Якщо якийсь відмовляє до того, як гроші зрушили з місця (недостатньо коштів, перевищено бюджет, інвойс, який він не може оплатити), той самий інвойс оплачує наступний. Якщо незрозуміло, чи пройшов платіж, Amethyst зупиняється й повідомляє вам, щоб нікому не заплатили двічі.</string>
     <string name="pay_order_empty">Додайте гаманець, щоб платити прямо з Amethyst.</string>
@@ -4291,5 +4292,7 @@
     <string name="pay_order_use">Використовувати %1$s</string>
     <string name="pay_order_app_title">Потім застосунок-гаманець</string>
     <string name="pay_order_app_desc">Якщо ніщо вище не заплатило, відкрити інвойс у застосунку-гаманці на цьому пристрої</string>
+    <string name="pay_order_app_title_named">Потім %1$s</string>
+    <string name="pay_order_app_desc_none">Жоден застосунок на цьому пристрої не відкриває Lightning-рахунки. Установіть застосунок-гаманець, щоб платити в ньому, коли ніщо вище не може.</string>
     <string name="pay_order_onchain_note">On-chain біткоїн ніколи не обирається за вас: він коштує комісію майнеру й платить з публічної адреси, тому ви обираєте його самі, коли надсилаєте zap.</string>
 </resources>

@@ -11243,6 +11243,7 @@
     <string name="pay_order_summary_first">%1$s betaalt eerst</string>
     <string name="pay_order_summary_then">Eerst %1$s, dan %2$s</string>
     <string name="pay_order_summary_app">Een wallet-app op dit apparaat betaalt</string>
+    <string name="pay_order_summary_app_named">Opent in %1$s</string>
     <string name="pay_order_summary_nothing">Er is niets ingesteld om te betalen</string>
     <string name="pay_order_explainer">Amethyst probeert deze op volgorde en gebruikt de eerste die kan betalen. Weigert er een voordat er geld beweegt (te weinig saldo, boven het budget, een invoice die hij niet kan betalen), dan betaalt de volgende dezelfde invoice. Als niet duidelijk is of een betaling is gelukt, stopt Amethyst en laat het je weten, zodat niemand twee keer wordt betaald.</string>
     <string name="pay_order_empty">Voeg een wallet toe om vanuit Amethyst te betalen.</string>
@@ -11257,5 +11258,7 @@
     <string name="pay_order_use">%1$s gebruiken</string>
     <string name="pay_order_app_title">Daarna een wallet-app</string>
     <string name="pay_order_app_desc">Als niets hierboven betaalt, open de invoice in een wallet-app op dit apparaat</string>
+    <string name="pay_order_app_title_named">Daarna %1$s</string>
+    <string name="pay_order_app_desc_none">Geen app op dit apparaat opent Lightning-facturen. Installeer een wallet-app om daar te betalen wanneer niets hierboven kan.</string>
     <string name="pay_order_onchain_note">On-chain bitcoin wordt nooit voor je gekozen: het kost miner-kosten en betaalt vanaf een openbaar adres, dus kies je het zelf bij het zappen.</string>
 </resources>

@@ -2618,6 +2618,7 @@
     <string name="pay_order_summary_first">%1$s pays first</string>
     <string name="pay_order_summary_then">%1$s first, then %2$s</string>
     <string name="pay_order_summary_app">A wallet app on this device pays</string>
+    <string name="pay_order_summary_app_named">Opens in %1$s</string>
     <string name="pay_order_summary_nothing">Nothing is set to pay</string>
     <string name="pay_order_explainer">Amethyst tries these in order and uses the first one that can pay. When one refuses before any money moves (not enough balance, over its budget, an invoice it cannot pay), the next one pays the same invoice. When it is not clear whether a payment went through, Amethyst stops and tells you, so nobody is paid twice.</string>
     <string name="pay_order_empty">Add a wallet to pay from inside Amethyst.</string>
@@ -2632,6 +2633,8 @@
     <string name="pay_order_use">Use %1$s</string>
     <string name="pay_order_app_title">Then a wallet app</string>
     <string name="pay_order_app_desc">When nothing above pays, open the invoice in a wallet app on this device</string>
+    <string name="pay_order_app_title_named">Then %1$s</string>
+    <string name="pay_order_app_desc_none">No app on this device opens Lightning invoices. Install a wallet app to pay there when nothing above can.</string>
     <string name="pay_order_onchain_note">On-chain bitcoin is never picked for you: it costs a miner fee and pays from a public address, so you choose it when you zap.</string>
     <string name="wallet_remove">Remove</string>
     <string name="wallet_remove_confirm">Remove this wallet?</string>

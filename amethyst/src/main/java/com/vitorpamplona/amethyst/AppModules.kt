@@ -181,6 +181,7 @@ import com.vitorpamplona.amethyst.service.notifications.PokeyReceiver
 import com.vitorpamplona.amethyst.service.nowPlaying.NowPlayingStatusCoordinator
 import com.vitorpamplona.amethyst.service.nowPlaying.OtherAppsNowPlayingService
 import com.vitorpamplona.amethyst.service.payments.PayToAppAvailability
+import com.vitorpamplona.amethyst.service.payments.WalletAppAvailability
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoCache
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoCacheFactory
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoPrefetcher
@@ -1134,6 +1135,9 @@ class AppModules(
 
     /** Which installed apps open a `payto` hand-off; cached across zap pickers for the app's life. */
     val payToApps by lazy { PayToAppAvailability(appContext) }
+
+    /** Which installed wallet app a `lightning:` hand-off would open; asked again as screens resume. */
+    val walletApps by lazy { WalletAppAvailability(appContext) }
 
     /** App-level BUD-04 mirror sweep, so "sync all" keeps running as the user navigates. */
     val blossomMirrorQueue by lazy {

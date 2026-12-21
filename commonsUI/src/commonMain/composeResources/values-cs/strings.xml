@@ -13377,6 +13377,7 @@
     <string name="pay_order_summary_first">Nejprve platí %1$s</string>
     <string name="pay_order_summary_then">Nejprve %1$s, potom %2$s</string>
     <string name="pay_order_summary_app">Platí peněženková aplikace v tomto zařízení</string>
+    <string name="pay_order_summary_app_named">Otevře se v %1$s</string>
     <string name="pay_order_summary_nothing">Nic není nastaveno k placení</string>
     <string name="pay_order_explainer">Amethyst je zkouší popořadě a použije první, která může zaplatit. Když některá odmítne dřív, než se pohnou jakékoli peníze (nedostatečný zůstatek, překročený rozpočet, faktura, kterou zaplatit nemůže), stejnou fakturu zaplatí další. Když není jasné, zda platba prošla, Amethyst se zastaví a řekne vám to, aby nikdo nedostal zaplaceno dvakrát.</string>
     <string name="pay_order_empty">Přidejte peněženku, abyste mohli platit přímo v aplikaci Amethyst.</string>
@@ -13391,5 +13392,7 @@
     <string name="pay_order_use">Použít %1$s</string>
     <string name="pay_order_app_title">Potom peněženková aplikace</string>
     <string name="pay_order_app_desc">Když nic výše nezaplatí, otevřít fakturu v peněženkové aplikaci v tomto zařízení</string>
+    <string name="pay_order_app_title_named">Potom %1$s</string>
+    <string name="pay_order_app_desc_none">Žádná aplikace v tomto zařízení neotevírá Lightning faktury. Nainstalujte peněženku, abyste v ní mohli platit, když nic výše nezaplatí.</string>
     <string name="pay_order_onchain_note">On-chain bitcoin se nikdy nevybírá za vás: stojí poplatek těžařům a platí z veřejné adresy, proto si ho vyberete sami při zapu.</string>
 </resources>

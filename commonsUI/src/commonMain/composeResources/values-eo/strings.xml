@@ -4009,6 +4009,7 @@
     <string name="pay_order_summary_first">%1$s pagas unue</string>
     <string name="pay_order_summary_then">Unue %1$s, poste %2$s</string>
     <string name="pay_order_summary_app">Monuja apo en ĉi tiu aparato pagas</string>
+    <string name="pay_order_summary_app_named">Malfermiĝas en %1$s</string>
     <string name="pay_order_summary_nothing">Nenio estas agordita por pagi</string>
     <string name="pay_order_explainer">Amethyst provas ilin laŭorde kaj uzas la unuan, kiu povas pagi. Kiam unu rifuzas antaŭ ol ia mono moviĝas (nesufiĉa saldo, super ĝia buĝeto, fakturo kiun ĝi ne povas pagi), la sekva pagas la saman fakturon. Kiam ne estas klare, ĉu pago sukcesis, Amethyst haltas kaj diras tion al vi, por ke neniu estu pagita dufoje.</string>
     <string name="pay_order_empty">Aldonu monujon por pagi ene de Amethyst.</string>
@@ -4023,5 +4024,7 @@
     <string name="pay_order_use">Uzi %1$s</string>
     <string name="pay_order_app_title">Poste monuja apo</string>
     <string name="pay_order_app_desc">Kiam nenio supre pagas, malfermi la fakturon en monuja apo en ĉi tiu aparato</string>
+    <string name="pay_order_app_title_named">Poste %1$s</string>
+    <string name="pay_order_app_desc_none">Neniu aplikaĵo en ĉi tiu aparato malfermas Lightning-fakturojn. Instalu monujan aplikaĵon por pagi tie, kiam nenio supre povas.</string>
     <string name="pay_order_onchain_note">Ĉen-sura bitcoin neniam estas elektita por vi: ĝi kostas ministo-kotizon kaj pagas el publika adreso, do vi mem elektas ĝin kiam vi zapas.</string>
 </resources>

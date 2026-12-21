@@ -10782,6 +10782,7 @@
     <string name="pay_order_summary_first">%1$s が最初に支払います</string>
     <string name="pay_order_summary_then">最初に %1$s、次に %2$s</string>
     <string name="pay_order_summary_app">この端末のウォレットアプリが支払います</string>
+    <string name="pay_order_summary_app_named">%1$sで開きます</string>
     <string name="pay_order_summary_nothing">支払いに使うものが設定されていません</string>
     <string name="pay_order_explainer">Amethyst はこれらを順番に試し、支払える最初のものを使います。お金が動く前にどれかが断った場合（残高不足、予算超過、支払えないインボイスなど）、次のものが同じインボイスを支払います。支払いが完了したかどうかはっきりしない場合、Amethyst は処理を止めてお知らせします。誰にも二重に支払わないためです。</string>
     <string name="pay_order_empty">Amethyst 内から支払うには、ウォレットを追加してください。</string>
@@ -10796,5 +10797,7 @@
     <string name="pay_order_use">%1$s を使用</string>
     <string name="pay_order_app_title">次にウォレットアプリ</string>
     <string name="pay_order_app_desc">上のどれも支払えない場合、この端末のウォレットアプリでインボイスを開きます</string>
+    <string name="pay_order_app_title_named">次に%1$s</string>
+    <string name="pay_order_app_desc_none">この端末にはLightningインボイスを開けるアプリがありません。上のどれも支払えないときにそこで支払うには、ウォレットアプリをインストールしてください。</string>
     <string name="pay_order_onchain_note">オンチェーンのビットコインが自動で選ばれることはありません。マイナー手数料がかかり、公開アドレスから支払われるため、zap するときにご自身で選んでください。</string>
 </resources>

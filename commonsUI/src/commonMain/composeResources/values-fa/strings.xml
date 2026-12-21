@@ -4009,6 +4009,7 @@
     <string name="pay_order_summary_first">اول %1$s پرداخت می‌کند</string>
     <string name="pay_order_summary_then">اول %1$s، سپس %2$s</string>
     <string name="pay_order_summary_app">یک اپلیکیشن کیف پول روی این دستگاه پرداخت می‌کند</string>
+    <string name="pay_order_summary_app_named">در %1$s باز می‌شود</string>
     <string name="pay_order_summary_nothing">هیچ چیزی برای پرداخت تنظیم نشده است</string>
     <string name="pay_order_explainer">Amethyst این روش‌ها را به ترتیب امتحان می‌کند و از اولین روشی که بتواند پرداخت کند استفاده می‌کند. اگر یکی پیش از جابه‌جا شدن هر پولی رد کند (موجودی ناکافی، فراتر از بودجه، صورتحسابی که نمی‌تواند بپردازد)، روش بعدی همان صورتحساب را می‌پردازد. وقتی معلوم نباشد که پرداختی انجام شده یا نه، Amethyst متوقف می‌شود و به شما اطلاع می‌دهد تا به هیچ کس دو بار پرداخت نشود.</string>
     <string name="pay_order_empty">یک کیف پول اضافه کنید تا از داخل Amethyst پرداخت کنید.</string>
@@ -4023,5 +4024,7 @@
     <string name="pay_order_use">استفاده از %1$s</string>
     <string name="pay_order_app_title">سپس یک اپلیکیشن کیف پول</string>
     <string name="pay_order_app_desc">وقتی هیچ کدام از موارد بالا پرداخت نکند، صورتحساب در یک اپلیکیشن کیف پول روی این دستگاه باز شود</string>
+    <string name="pay_order_app_title_named">سپس %1$s</string>
+    <string name="pay_order_app_desc_none">هیچ برنامه‌ای در این دستگاه فاکتورهای لایتنینگ را باز نمی‌کند. یک برنامهٔ کیف پول نصب کنید تا وقتی هیچ‌کدام از موارد بالا نتوانست، از آن پرداخت کنید.</string>
     <string name="pay_order_onchain_note">بیت‌کوین آنچین هرگز به جای شما انتخاب نمی‌شود: کارمزد ماینر دارد و از یک آدرس عمومی پرداخت می‌کند، پس خودتان هنگام zap آن را انتخاب می‌کنید.</string>
 </resources>
