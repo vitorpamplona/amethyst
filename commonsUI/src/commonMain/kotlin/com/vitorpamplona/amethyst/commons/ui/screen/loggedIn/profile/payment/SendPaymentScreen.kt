@@ -266,12 +266,13 @@ private fun SendPaymentLoaded(
     val firstPayerName = payerNames.firstOrNull()
     val orderLabel = firstPayerName?.let { stringRes(Res.string.send_payment_source_order, it) }
     val bolt11Sources =
-        remember(bolt11PaymentSources, orderLabel, externalWalletLabel, walletApp, cashuMeltSourceLabel) {
-            // With no in-app payer either, the entry stays so the screen still has a "from";
-            // its summary then says that nothing pays.
+        remember(bolt11PaymentSources, orderedPayers, orderLabel, externalWalletLabel, walletApp, cashuMeltSourceLabel) {
+            // With no payer on in the order the entry stays, so the screen never falls back to
+            // a wallet the user turned off: "Pay from" then says that nothing pays, and paying
+            // from an off wallet takes the user's own pick.
             val external =
                 PaymentFromUi(EXTERNAL_WALLET_APP_ID, externalWalletLabel, isExternal = true, icon = walletApp?.icon)
-                    .takeIf { !noWalletApp || bolt11PaymentSources.isEmpty() }
+                    .takeIf { !noWalletApp || orderedPayers.isEmpty() }
             (
                 listOfNotNull(orderLabel?.let { PaymentFromUi(PAYMENT_ORDER_ID, it) }) +
                     bolt11PaymentSources
@@ -294,11 +295,7 @@ private fun SendPaymentLoaded(
     LaunchedEffect(bolt11Sources) {
         if (bolt11Sources.none { it.id == selectedBolt11SourceId }) {
             selectedBolt11SourceId =
-                when {
-                    orderLabel != null -> PAYMENT_ORDER_ID
-                    bolt11Sources.any { it.id == EXTERNAL_WALLET_APP_ID } -> EXTERNAL_WALLET_APP_ID
-                    else -> bolt11Sources.firstOrNull()?.id ?: EXTERNAL_WALLET_APP_ID
-                }
+                if (orderLabel != null) PAYMENT_ORDER_ID else EXTERNAL_WALLET_APP_ID
         }
     }
 
@@ -441,6 +438,11 @@ private fun SendPaymentLoaded(
             }
         }
 
+    // The hand-off is picked and no app takes it: Pay would only fail.
+    val nothingPays =
+        noWalletApp &&
+            selectedBolt11SourceId == EXTERNAL_WALLET_APP_ID &&
+            (selectedMethod == ProfilePaymentMethod.LIGHTNING || selectedMethod == ProfilePaymentMethod.CLINK)
     val canSend =
         stage is PaymentFlowStage.Editing &&
             selectedMethod != null &&
@@ -449,6 +451,7 @@ private fun SendPaymentLoaded(
             !belowOnchainMin &&
             !cashuInsufficient &&
             !outsideClinkRange &&
+            !nothingPays &&
             (selectedMethod != ProfilePaymentMethod.ONCHAIN || fees != null)
 
     // Labels captured up front so payment callbacks (arbitrary dispatchers)

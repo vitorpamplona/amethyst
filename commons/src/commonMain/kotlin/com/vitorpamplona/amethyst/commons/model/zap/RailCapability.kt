@@ -156,7 +156,7 @@ object RailCapabilityResolver {
         cashuState: CashuWalletState,
         payToEnabled: Boolean = false,
         /**
-         * Whether our default NWC wallet can pay BOLT12 offers
+         * Whether any NWC wallet in the payment order can pay BOLT12 offers
          * (`AccountZapActions.canZapViaBolt12`). When true, a recipient's published
          * offer makes them payable on the Lightning rail even without an lnAddress.
          */

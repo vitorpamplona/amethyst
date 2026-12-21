@@ -77,7 +77,8 @@ interface WalletAppProbe {
 fun rememberLightningWalletApp(): WalletAppInfo? {
     val probe = LocalAppPlatform.current.walletApps
     val info by probe.lightning.collectAsStateWithLifecycle()
-    val iconPx = with(LocalDensity.current) { 24.dp.roundToPx() }
+    // The largest size a screen draws it at (the payment order's row); the chip scales it down.
+    val iconPx = with(LocalDensity.current) { 28.dp.roundToPx() }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(probe, iconPx) {
         val job = scope.launch { probe.refresh(iconPx) }
