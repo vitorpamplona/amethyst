@@ -32,6 +32,7 @@ import com.vitorpamplona.geode.mirror.MirrorUpstream
 import com.vitorpamplona.geode.mirror.MirrorWorker
 import com.vitorpamplona.geode.mirror.SyncCoverageFile
 import com.vitorpamplona.geode.personal.PersonalServer
+import com.vitorpamplona.geode.personal.httpBase
 import com.vitorpamplona.geode.server.ClientAddresses
 import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -566,6 +567,7 @@ private fun servePersonal(
             httpCommands = config.http.toSettings(),
             clientAddresses = ClientAddresses(config.http.trusted_proxies.toSet(), config.http.client_address_header),
             mounts = personal.mounts,
+            extensions = personal.extensions,
         ).start()
 
     Runtime.getRuntime().addShutdownHook(
@@ -579,6 +581,7 @@ private fun servePersonal(
     println("  inbox    ${personal.inboxUrl.url}")
     println("  DMs      ${personal.dmUrl.url}")
     println("  private  ${personal.privateUrl.url}")
+    if (personal.blossom != null) println("  files    ${personal.inboxUrl.httpBase()}/ (Blossom)")
     if (config.personal.trust_provider == null) println("  no [personal].trust_provider: only the owner's follows may write to the inbox")
     Thread.currentThread().join()
 }

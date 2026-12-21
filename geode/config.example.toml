@@ -300,3 +300,8 @@ req_burst = 0
 # trust_relay = "wss://scores.brainstorm.world"
 # min_rank = 5
 # trust_refresh_minutes = 60
+#
+# A Blossom server at the domain root (BUD-01, 02, 04, 06, 11, 12, 13),
+# files in <data_dir>/blobs. Only the owner uploads, mirrors, lists and
+# deletes; anyone downloads. On by default when data_dir is set.
+# blossom = true

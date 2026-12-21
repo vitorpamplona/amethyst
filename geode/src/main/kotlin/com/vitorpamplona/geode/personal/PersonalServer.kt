@@ -24,10 +24,14 @@ import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.OptionalSignInPolicy
 import com.vitorpamplona.geode.RelayEngine
 import com.vitorpamplona.geode.StoreFactory
+import com.vitorpamplona.geode.blossom.BlossomServer
+import com.vitorpamplona.geode.blossom.FileBlobStore
+import com.vitorpamplona.geode.blossom.OwnerBlossomPolicy
 import com.vitorpamplona.geode.config.RuntimeConfig
 import com.vitorpamplona.geode.config.RuntimeConfigData
 import com.vitorpamplona.geode.config.StaticConfig
 import com.vitorpamplona.geode.extraPragmas
+import com.vitorpamplona.geode.server.RelayHttpExtension
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
@@ -41,6 +45,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSoc
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
+import com.vitorpamplona.quartz.nipB7Blossom.server.BlossomAuthVerifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -140,6 +145,20 @@ class PersonalServer(
             KtorRelay.RelayMount(section.private_path, private),
         )
 
+    /** The Blossom server, at the domain root beside the inbox; needs `[personal].data_dir`. */
+    val blossom: BlossomServer? =
+        section.data_dir?.takeIf { section.blossom }?.let { dir ->
+            val base = inboxUrl.httpBase()
+            BlossomServer(
+                store = FileBlobStore(File(dir, "blobs")),
+                policy = OwnerBlossomPolicy(owner),
+                publicBase = { base },
+                verifier = BlossomAuthVerifier(URI(base).host?.lowercase()),
+            )
+        }
+
+    val extensions: List<RelayHttpExtension> = listOfNotNull(blossom)
+
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val trustClient: NostrClient? =
@@ -174,6 +193,13 @@ class PersonalServer(
 fun NormalizedRelayUrl.withPath(path: String): NormalizedRelayUrl {
     val uri = URI(url)
     return URI(uri.scheme, uri.rawAuthority, path, null, null).toString().normalizeRelayUrl()
+}
+
+/** `https://host[:port]` for a `wss://host[:port]/path` relay: where its HTTP files are served. */
+fun NormalizedRelayUrl.httpBase(): String {
+    val uri = URI(url)
+    val scheme = if (uri.scheme == "wss") "https" else "http"
+    return URI(scheme, uri.rawAuthority, null, null, null).toString()
 }
 
 /** Reader connections per personal store unless `[database].readers` is set. */

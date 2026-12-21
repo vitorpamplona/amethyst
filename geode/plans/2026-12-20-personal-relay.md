@@ -1,7 +1,7 @@
 # Personal mode: one user's relays and Blossom server in one geode
 
 **Date:** 2026-12-20
-**Status:** In progress. Steps 1 to 5 done (2026-12-21); next, the Blossom server
+**Status:** In progress. Steps 1 to 6 done (2026-12-21); next, pulling mentions
 **Modules:** quartz (policies, Blossom server logic), geode (hosting several relays, config, routes)
 **Companion:** [`commons/plans/2026-12-20-personal-server-hosting.md`](../../commons/plans/2026-12-20-personal-server-hosting.md)
 (deploying and updating it from Amethyst, deleting spam DMs)
@@ -110,7 +110,15 @@ minimum rank comes the same way.
 6. **Blossom server.** Hash, auth and descriptor rules in quartz; storage and routes in geode as a
    `RelayHttpExtension`: GET/HEAD with ranges, upload, list, delete, mirror. Uploads stream to
    disk and are renamed into place once the hash matches. Never in memory. Storage sits behind an
-   interface so S3 can follow.
+   interface so S3 can follow. *Done:* quartz `BlossomAuthVerifier` (BUD-11's checks in its order,
+   both base64 forms); geode `blossom/` (`FileBlobStore`, `BlossomServer`, `OwnerBlossomPolicy`,
+   `BlobFetcher`), on in `[personal]` when `data_dir` is set. Routes: `GET`/`HEAD /<sha256>[.ext]`
+   (one byte range), `PUT /<sha256>` and `PUT /upload`, `HEAD /upload`, `POST /<sha256>` and
+   `PUT /mirror`, `DELETE /<sha256>`, `GET /list/<pubkey>`, `OPTIONS` everywhere. Mirroring
+   fetches only from public addresses, after every redirect. Downloads are public, so a file the
+   owner uploads is readable by anyone with its hash: private files stay encrypted by the client.
+   Not done: BUD-05 `/media`, BUD-09 reports, S3. Tests: `PersonalBlossomTest`,
+   `BlossomMirrorTest`.
 7. **Pull mentions.** Follow the owner's other inbox relays with a `#p` filter, so people who
    never write here still arrive. Import of the owner's old posts uses the same path.
 8. **Owner-only status**: version, database and blob sizes, free disk, score sync state. Amethyst
@@ -145,8 +153,11 @@ Personal stores also default to 2 readers and an 8 MiB page cache per connection
 72 MiB instead of about 480 MiB. The test's stores were too small to fill either size, so the
 last row matches; the cap matters once the stores grow.
 
-So 512 MB is enough, with about 130 MiB of headroom at this load. Larger inboxes, or the Blossom server's uploads, need measuring again once
-step 6 lands.
+So 512 MB is enough, with about 130 MiB of headroom at this load.
+
+Blossom (step 6), same container and settings: a 300 MiB file uploaded with `PUT /<sha256>` in
+1.7 s and downloaded in 0.7 s. The peak was 220 MiB (`PersonalMemoryHarness.upload`), so files
+stream through and never sit in memory. A larger inbox needs measuring when one exists.
 
 ## Risks
 

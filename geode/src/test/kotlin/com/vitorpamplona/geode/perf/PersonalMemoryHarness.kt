@@ -30,11 +30,13 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
+import com.vitorpamplona.quartz.nipB7Blossom.BlossomAuthorizationEvent
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
@@ -44,8 +46,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import okhttp3.Dispatcher
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okio.BufferedSink
 import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.test.Test
@@ -150,4 +158,75 @@ class PersonalMemoryHarness {
             clients.forEach { it.disconnect() }
             scope.cancel()
         }
+
+    /** Streams [UPLOAD_BYTES] of seeded noise; the same seed gives the same bytes on every pass. */
+    private fun noise(sink: (ByteArray, Int) -> Unit) {
+        val random = Random(11)
+        val chunk = ByteArray(1 shl 20)
+        var left = UPLOAD_BYTES
+        while (left > 0) {
+            random.nextBytes(chunk)
+            val n = minOf(left, chunk.size.toLong()).toInt()
+            sink(chunk, n)
+            left -= n
+        }
+    }
+
+    @Test
+    fun upload() =
+        runBlocking {
+            if (phase != "upload") return@runBlocking
+            val url = requireNotNull(System.getProperty("personalMemUrl")).normalizeRelayUrl()
+            val base = url.url.replaceFirst("ws", "http").trimEnd('/')
+            val digest = MessageDigest.getInstance("SHA-256")
+            noise { b, n -> digest.update(b, 0, n) }
+            val hash = digest.digest().toHexKey()
+            val owner = NostrSignerInternal(ownerKeys())
+            val auth = BlossomAuthorizationEvent.createUploadAuth(hash, UPLOAD_BYTES, "memory test", owner, listOf(base)).toAuthorizationHeader()
+            val body =
+                object : RequestBody() {
+                    override fun contentType() = "application/octet-stream".toMediaType()
+
+                    override fun contentLength() = UPLOAD_BYTES
+
+                    override fun writeTo(sink: BufferedSink) = noise { b, n -> sink.write(b, 0, n) }
+                }
+            val http =
+                OkHttpClient
+                    .Builder()
+                    .readTimeout(5, TimeUnit.MINUTES)
+                    .writeTimeout(5, TimeUnit.MINUTES)
+                    .build()
+            val started = System.currentTimeMillis()
+            http
+                .newCall(
+                    Request
+                        .Builder()
+                        .url("$base/$hash")
+                        .put(body)
+                        .header("Authorization", auth)
+                        .build(),
+                ).execute()
+                .use {
+                    assertTrue(it.code == 201 || it.code == 200, "upload answered ${it.code}: ${it.header("X-Reason")}")
+                }
+            val uploaded = System.currentTimeMillis() - started
+            val back = MessageDigest.getInstance("SHA-256")
+            http.newCall(Request.Builder().url("$base/$hash").build()).execute().use { response ->
+                val buffer = ByteArray(1 shl 16)
+                response.body.byteStream().use { input ->
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        back.update(buffer, 0, n)
+                    }
+                }
+            }
+            assertTrue(back.digest().toHexKey() == hash, "download differs")
+            println("uploaded ${UPLOAD_BYTES shr 20} MiB in $uploaded ms; downloaded in ${System.currentTimeMillis() - started - uploaded} ms")
+        }
+
+    companion object {
+        private const val UPLOAD_BYTES = 300L shl 20
+    }
 }

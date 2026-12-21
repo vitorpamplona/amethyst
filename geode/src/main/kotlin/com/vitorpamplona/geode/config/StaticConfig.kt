@@ -442,6 +442,9 @@ data class StaticConfig(
      * score"), downloaded from [trust_relay] and refreshed every [trust_refresh_minutes]. Until the
      * provider's whole set has arrived only follows pass. Each relay keeps its own SQLite file in
      * [data_dir] (in memory when unset, for tests).
+     *
+     * [blossom] also serves a Blossom server at the domain root, files under `[data_dir]/blobs`:
+     * only the owner uploads, anyone downloads. It needs [data_dir].
      */
     data class PersonalSection(
         val owner: String? = null,
@@ -452,6 +455,7 @@ data class StaticConfig(
         val trust_relay: String? = null,
         val min_rank: Int = 5,
         val trust_refresh_minutes: Long = 60,
+        val blossom: Boolean = true,
     ) {
         val enabled: Boolean get() = owner != null
     }
