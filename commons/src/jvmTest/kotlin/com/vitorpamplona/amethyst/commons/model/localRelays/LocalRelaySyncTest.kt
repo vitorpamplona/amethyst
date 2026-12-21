@@ -37,6 +37,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -354,9 +355,11 @@ class LocalRelaySyncTest {
                         blockedRelays = { emptySet() },
                         clientBuilder = {
                             synchronized(this@LocalRelaySyncTest) { built++ }
-                            // Held until every caller has asked, then stopped: no relay work.
+                            // Held until every caller has asked, then stopped: no relay work. A
+                            // cancellation ends the run quietly; any other throw would escape the
+                            // sync's job and fail whichever test runs next.
                             allAsked.await(10, TimeUnit.SECONDS)
-                            throw IllegalStateException("stopped before connecting")
+                            throw CancellationException("stopped before connecting")
                         },
                         authenticate = null,
                         scope = scope,
