@@ -131,12 +131,14 @@ pq_wn_lose_seed() {
   "$WN_BIN" --socket "$socket" keys rotate >>"$LOG_FILE" 2>&1 || true
 }
 
-# Make wn NAME commit a self-update in GROUP (its leaf with the key it now has).
+# Make wn NAME commit a self-update in GROUP (its leaf with the key it now has). MDK v0.24.0 holds
+# a manual self-update for 60 s of quiet (MAINTENANCE_QUIET_SECS), then a random 0-30 s jitter
+# (POST_JOIN_CONTENTION_JITTER_MAX_MS), so the wait covers 90 s plus a minute of slack.
 pq_wn_self_update() {
-  local name="$1" group="$2" socket i m
+  local name="$1" group="$2" socket m deadline=$(( $(date +%s) + 150 ))
   if [[ "$name" == C ]]; then socket="$C_SOCKET"; else socket="$B_SOCKET"; fi
   "$WN_BIN" --socket "$socket" groups schedule-self-update "$group" >>"$LOG_FILE" 2>&1 || true
-  for i in $(seq 1 20); do
+  while [[ $(date +%s) -lt $deadline ]]; do
     m=$("$WN_BIN" --socket "$socket" groups run-maintenance 2>&1)
     [[ "$m" =~ published=[1-9] ]] && return 0
     sleep 3

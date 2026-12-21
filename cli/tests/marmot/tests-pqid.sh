@@ -252,9 +252,11 @@ test_110_peer_key_change_alerts() {
   wn_c sync >>"$LOG_FILE" 2>&1 || warn "wn sync returned nonzero"
   wn_c keys rotate >>"$LOG_FILE" 2>&1 || warn "wn keys rotate returned nonzero"
   wn_c groups schedule-self-update "$c_gid" >>"$LOG_FILE" 2>&1 || warn "wn schedule-self-update returned nonzero"
-  # The self-update is prepared on one maintenance pass and published on a later one.
-  local m i
-  for i in $(seq 1 20); do
+  # The self-update is prepared on one maintenance pass and published on a later one, after MDK
+  # v0.24.0's 60 s of quiet and a 0-30 s jitter: wait out 90 s plus a minute of slack.
+  local m i=0 until=$(( $(date +%s) + 150 ))
+  while [[ $(date +%s) -lt $until ]]; do
+    i=$((i + 1))
     m=$(wn_c groups run-maintenance 2>&1); printf 'test 110 maintenance %s: %s\n' "$i" "$m" >>"$LOG_FILE"
     [[ "$m" =~ published=[1-9] ]] && break
     sleep 3
