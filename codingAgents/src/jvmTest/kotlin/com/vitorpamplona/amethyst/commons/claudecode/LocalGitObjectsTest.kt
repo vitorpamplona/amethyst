@@ -103,6 +103,18 @@ class LocalGitObjectsTest {
         }
 
     @Test
+    fun workspaceDiffIgnoresExternalDiffConfig() =
+        runBlocking {
+            git("config", "--local", "diff.external", "false")
+            val tip = assertNotNull(LocalGitObjects.resolve(dir, "HEAD"))
+            File(dir, "a.txt").writeText("one\ntwo\nthree\n")
+
+            assertTrue(GitWorkspace.diff(dir).contains("+three"))
+            assertTrue(GitWorkspace.uncommittedDiff(dir).contains("+three"))
+            assertTrue(GitWorkspace.commitDiff(dir, tip).contains("+two"))
+        }
+
+    @Test
     fun reviewPromptQuotesTheCommentedLines() =
         runBlocking {
             GitWorkspace.link(dir, "pr/feat/x", base = "main")
