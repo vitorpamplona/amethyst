@@ -68,6 +68,11 @@ file = "/var/lib/geode/events.db"
 # Reader-connection pool size (file-backed stores only). Default 4.
 # readers = 4
 
+# SQLite page cache per connection, in KiB. Default 32000 (8192 in
+# [personal] mode, which also defaults to 2 readers). Each store holds
+# up to (readers + 1) of these.
+# cache_size_kib = 32000
+
 # PRAGMA mmap_size in bytes — maps the db file into memory so reads
 # skip the pread syscall. Off by default (SQLite default).
 # mmap_size = 268435456

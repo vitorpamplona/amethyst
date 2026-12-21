@@ -27,6 +27,7 @@ import com.vitorpamplona.geode.StoreFactory
 import com.vitorpamplona.geode.config.RuntimeConfig
 import com.vitorpamplona.geode.config.RuntimeConfigData
 import com.vitorpamplona.geode.config.StaticConfig
+import com.vitorpamplona.geode.extraPragmas
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
@@ -88,14 +89,26 @@ class PersonalServer(
 
     private fun stack(vararg policies: IRelayPolicy): IRelayPolicy = (listOfNotNull(verifyPolicy) + policies).reduce { acc, p -> acc + p }
 
-    // Never the operator's [database].file: three relays must not share one file.
-    private val storeConfig = config.copy(database = config.database.copy(file = null))
+    // Never the operator's [database].file: three relays must not share one file. Three stores
+    // share one small machine, so unless the operator says otherwise each keeps 2 readers and an
+    // 8 MiB page cache per connection (24 MiB a store) instead of quartz's 4 readers at 32 MiB.
+    private val storeConfig =
+        config.copy(
+            database = config.database.copy(file = null, readers = config.database.readers ?: PERSONAL_READERS),
+        )
+    private val pragmas = config.database.extraPragmas(config.database.cache_size_kib ?: PERSONAL_CACHE_KIB)
 
     private fun store(
         name: String,
         url: NormalizedRelayUrl,
         search: Boolean,
-    ) = StoreFactory.open(storeConfig, url, search, dbOverride = section.data_dir?.let { File(it, "$name.sqlite").path })
+    ) = StoreFactory.open(
+        storeConfig,
+        url,
+        search,
+        dbOverride = section.data_dir?.let { File(it, "$name.sqlite").path },
+        extraPragmas = pragmas,
+    )
 
     private fun engine(
         url: NormalizedRelayUrl,
@@ -162,3 +175,9 @@ fun NormalizedRelayUrl.withPath(path: String): NormalizedRelayUrl {
     val uri = URI(url)
     return URI(uri.scheme, uri.rawAuthority, path, null, null).toString().normalizeRelayUrl()
 }
+
+/** Reader connections per personal store unless `[database].readers` is set. */
+internal const val PERSONAL_READERS = 2
+
+/** Page cache per connection of a personal store, in KiB, unless `[database].cache_size_kib` is set. */
+internal const val PERSONAL_CACHE_KIB = 8 * 1024

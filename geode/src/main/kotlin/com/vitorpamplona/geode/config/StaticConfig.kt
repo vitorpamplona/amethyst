@@ -159,6 +159,12 @@ data class StaticConfig(
          */
         val mmap_size: Long? = null,
         /**
+         * SQLite's page cache per connection, in KiB (`PRAGMA cache_size = -N`). `null` keeps
+         * quartz's 32 MiB. Every reader and the writer hold one, so a store costs up to
+         * `(readers + 1) * cache_size_kib`; shrink it on small machines.
+         */
+        val cache_size_kib: Int? = null,
+        /**
          * `PRAGMA temp_store = MEMORY` — keeps sort/temp b-trees for
          * large queries in RAM instead of temp files.
          */

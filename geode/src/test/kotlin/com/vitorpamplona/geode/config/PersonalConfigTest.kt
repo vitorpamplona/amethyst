@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.geode.config
 
+import com.vitorpamplona.geode.extraPragmas
+import com.vitorpamplona.geode.personal.PERSONAL_CACHE_KIB
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import kotlin.test.Test
@@ -49,5 +51,13 @@ class PersonalConfigTest {
         fails("[personal]\nowner = \"$owner\"\ndm_path = \"/\"\n")
         fails("[personal]\nowner = \"$owner\"\nmin_rank = 101\n")
         fails("[personal]\nowner = \"$owner\"\n\n[[mirror]]\nurl = \"wss://relay.example.com\"\n")
+    }
+
+    @Test
+    fun databaseTuningBecomesPragmas() {
+        assertEquals(emptyList(), StaticConfig().database.extraPragmas())
+        val db = StaticConfig.fromToml("[database]\ncache_size_kib = 4096\nmmap_size = 1024\n").database
+        assertEquals(listOf("PRAGMA cache_size = -4096;", "PRAGMA mmap_size = 1024;"), db.extraPragmas())
+        assertEquals("PRAGMA cache_size = -8192;", StaticConfig().database.extraPragmas(PERSONAL_CACHE_KIB).single())
     }
 }

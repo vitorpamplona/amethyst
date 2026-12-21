@@ -95,7 +95,9 @@ HTTPS needs a name or an address:
 
 ### Providers
 
-Checked 2026-12-20. Monthly prices for the smallest size that fits (1 GB).
+Checked 2026-12-20. Monthly prices for a 1 GB size. The memory test (geode plan, "Memory") shows
+512 MB is enough, so where a host sells a 512 MB size the app can offer it too; check those
+prices before the guide quotes them.
 
 | | Sign-in | Price | Why |
 |---|---|---|---|

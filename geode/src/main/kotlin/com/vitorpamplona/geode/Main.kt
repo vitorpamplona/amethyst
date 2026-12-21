@@ -307,11 +307,7 @@ private fun serve(args: Array<String>) {
 
     // Deployment tuning from `[database]` — off by default; the quartz
     // library defaults stay tuned for the app-side stores.
-    val extraPragmas =
-        buildList {
-            config.database.mmap_size?.let { add("PRAGMA mmap_size = $it;") }
-            if (config.database.temp_store_memory) add("PRAGMA temp_store = MEMORY;")
-        }
+    val extraPragmas = config.database.extraPragmas()
     val store =
         StoreFactory.open(
             config = config,
@@ -705,3 +701,11 @@ private fun parseArgs(args: Array<String>): Args {
     }
     return Args(opts, flags, positionals)
 }
+
+/** The `[database]` tuning, as PRAGMAs run on every connection after quartz's defaults. */
+internal fun StaticConfig.DatabaseSection.extraPragmas(cacheSizeKib: Int? = cache_size_kib): List<String> =
+    buildList {
+        cacheSizeKib?.let { add("PRAGMA cache_size = -$it;") }
+        mmap_size?.let { add("PRAGMA mmap_size = $it;") }
+        if (temp_store_memory) add("PRAGMA temp_store = MEMORY;")
+    }

@@ -1,7 +1,7 @@
 # Personal mode: one user's relays and Blossom server in one geode
 
 **Date:** 2026-12-20
-**Status:** In progress. Steps 1 to 4 done (2026-12-21); next, the memory test
+**Status:** In progress. Steps 1 to 5 done (2026-12-21); next, the Blossom server
 **Modules:** quartz (policies, Blossom server logic), geode (hosting several relays, config, routes)
 **Companion:** [`commons/plans/2026-12-20-personal-server-hosting.md`](../../commons/plans/2026-12-20-personal-server-hosting.md)
 (deploying and updating it from Amethyst, deleting spam DMs)
@@ -105,6 +105,8 @@ minimum rank comes the same way.
 5. **Memory test, before any hosting work.** The image in a 512 MB container, with a 300k index
    synced, 100k events and a hundred live subscriptions. Record the peak during the first sync.
    If it doesn't fit, tune the JVM or move the smallest plan to 1 GB, and say what that costs.
+   *Done: it fits in 512 MB with two settings* (results below, "Memory"). The smallest plan stays
+   at 512 MB.
 6. **Blossom server.** Hash, auth and descriptor rules in quartz; storage and routes in geode as a
    `RelayHttpExtension`: GET/HEAD with ranges, upload, list, delete, mirror. Uploads stream to
    disk and are renamed into place once the hash matches. Never in memory. Storage sits behind an
@@ -114,6 +116,37 @@ minimum rank comes the same way.
 8. **Owner-only status**: version, database and blob sizes, free disk, score sync state. Amethyst
    shows it and warns before the disk fills.
 9. **An arm64 image.** Only amd64 is published today.
+
+## Memory
+
+Measured 2026-12-21 with `PersonalMemoryHarness` (`geode/src/test/.../perf/`). Setup: the
+installed geode in `eclipse-temurin:25-jre`, `docker run --memory=512m --memory-swap=512m`, on
+Docker Desktop (arm64 Linux VM). The test had 300,000 rank cards on a provider geode, a cold
+sync, 100,000 owner notes in `inbox.sqlite`, then 100 sockets with a live subscription each and
+2,000 published notes, which makes 200,000 live deliveries. Peaks come from `docker stats`
+sampled every second, so a short spike can fall between samples.
+
+| JVM (`JAVA_OPTS`) | `MALLOC_ARENA_MAX` | Cold sync peak | Under load |
+|---|---|---|---|
+| default (25 %, 128 MB heap) | unset | 333 MiB, heap OOM in OkHttp's dispatcher (sync still drained) | not run |
+| `MaxRAMPercentage=60` | unset | 477 MiB | killed by the kernel |
+| `MaxRAMPercentage=40` to `50`, also with direct memory, stacks, code cache and metaspace capped | unset | 360 to 430 MiB | killed by the kernel, no Java OOM |
+| `MaxRAMPercentage=45` | 2 | 350 MiB | 352 MiB, all delivered |
+| `MaxRAMPercentage=50` | 2 | 361 MiB | **378 MiB**, all delivered (2,000 notes in 8.4 s) |
+| same, quartz's SQLite defaults (4 readers, 32 MiB cache) | 2 | 360 MiB | 382 MiB |
+
+The kernel kills came from native memory outside every JVM pool: glibc's per-thread malloc arenas
+under Ktor, OkHttp and SQLite threads. `MALLOC_ARENA_MAX=2` is the fix. The geode image and the
+systemd unit now set it. A personal deployment also sets `JAVA_OPTS=-XX:MaxRAMPercentage=50`: the
+default 128 MB heap is too small for the cold sync.
+
+Personal stores also default to 2 readers and an 8 MiB page cache per connection
+(`[database].readers`, `[database].cache_size_kib`). That caps the three stores' caches near
+72 MiB instead of about 480 MiB. The test's stores were too small to fill either size, so the
+last row matches; the cap matters once the stores grow.
+
+So 512 MB is enough, with about 130 MiB of headroom at this load. Larger inboxes, or the Blossom server's uploads, need measuring again once
+step 6 lands.
 
 ## Risks
 

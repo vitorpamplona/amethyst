@@ -46,6 +46,10 @@ COPY --from=build /src/geode/build/install/geode /opt/geode
 # Ship the example config for reference inside the image.
 COPY --from=build /src/geode/config.example.toml /opt/geode/share/geode/config.example.toml
 ENV PATH="/opt/geode/bin:${PATH}"
+# glibc gives each busy thread its own malloc arena; with Ktor, OkHttp and SQLite threads that
+# native memory grew past a 512 MB container's limit under load and the kernel killed the JVM
+# (geode/plans/2026-12-20-personal-relay.md, "Memory"). Two arenas keep it bounded.
+ENV MALLOC_ARENA_MAX=2
 
 VOLUME /var/lib/geode
 EXPOSE 7447
