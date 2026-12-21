@@ -3817,6 +3817,20 @@
         <item quantity="one">%1$d thất bại</item>
         <item quantity="other">%1$d thất bại</item>
     </plurals>
+    <string name="settings_section_threads">Chuỗi</string>
+    <string name="thread_colors_enabled">Đường kẻ chuỗi màu</string>
+    <string name="thread_colors_enabled_description">Dùng màu phân biệt cho các thanh trả lời lồng nhau</string>
+    <string name="thread_line_gap">Khoảng cách đường chuỗi</string>
+    <string name="thread_line_gap_description">Khoảng cách tính bằng dp giữa các thanh trả lời lồng nhau</string>
+    <string name="thread_level_colors">Màu các cấp chuỗi</string>
+    <string name="thread_level_colors_description">Chạm vào vòng tròn để chọn màu. Lặp lại sau bảy cấp.</string>
+    <string name="thread_level_color_picker_title">Độ sâu chuỗi %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (độ sâu %1$d)</string>
+    <string name="thread_color_teal">Xanh mòng két</string>
+    <string name="thread_color_amber">Hổ phách</string>
+    <string name="thread_color_coral">San hô</string>
+    <string name="thread_color_cyan">Xanh lơ</string>
+    <string name="thread_color_gray">Xám</string>
     <string name="wot_setting_up_account_title">Tài khoản của bạn vẫn đang được thiết lập</string>
     <string name="wot_setting_up_account_body">Mạng lưới tin cậy của bạn vẫn đang tải. Cho đến khi sẵn sàng, một số tin nhắn và thông báo ở đây có thể là thư rác.</string>
     <string name="wot_house_default_title">Chế độ xem mặc định của Brainstorm</string>

@@ -11280,4 +11280,18 @@
         <item quantity="one">%1$d keer gezien</item>
         <item quantity="other">%1$d keer gezien</item>
     </plurals>
+    <string name="settings_section_threads">Discussies</string>
+    <string name="thread_colors_enabled">Gekleurde discussielijnen</string>
+    <string name="thread_colors_enabled_description">Onderscheidende kleuren gebruiken voor geneste reactielijnen</string>
+    <string name="thread_line_gap">Afstand tussen discussielijnen</string>
+    <string name="thread_line_gap_description">Ruimte in dp tussen geneste reactielijnen</string>
+    <string name="thread_level_colors">Kleuren per discussieniveau</string>
+    <string name="thread_level_colors_description">Tik op een cirkel om de kleur te kiezen. Herhaalt na zeven niveaus.</string>
+    <string name="thread_level_color_picker_title">Discussiediepte %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (diepte %1$d)</string>
+    <string name="thread_color_teal">Blauwgroen</string>
+    <string name="thread_color_amber">Amber</string>
+    <string name="thread_color_coral">Koraal</string>
+    <string name="thread_color_cyan">Cyaan</string>
+    <string name="thread_color_gray">Grijs</string>
 </resources>

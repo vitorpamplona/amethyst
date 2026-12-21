@@ -4044,6 +4044,20 @@
         <item quantity="one">%1$d neizdevās</item>
         <item quantity="other">%1$d neizdevās</item>
     </plurals>
+    <string name="settings_section_threads">Pavedieni</string>
+    <string name="thread_colors_enabled">Krāsainas pavediena līnijas</string>
+    <string name="thread_colors_enabled_description">Izmantot atšķirīgas krāsas ligzdotām atbilžu joslām</string>
+    <string name="thread_line_gap">Pavediena līniju atstarpe</string>
+    <string name="thread_line_gap_description">Atstarpe dp vienībās starp ligzdotām atbilžu joslām</string>
+    <string name="thread_level_colors">Pavediena līmeņu krāsas</string>
+    <string name="thread_level_colors_description">Pieskarieties aplim, lai izvēlētos krāsu. Atkārtojas pēc septiņiem līmeņiem.</string>
+    <string name="thread_level_color_picker_title">Pavediena dziļums %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (dziļums %1$d)</string>
+    <string name="thread_color_teal">Zilzaļa</string>
+    <string name="thread_color_amber">Dzintara</string>
+    <string name="thread_color_coral">Koraļļu</string>
+    <string name="thread_color_cyan">Ciāna</string>
+    <string name="thread_color_gray">Pelēka</string>
     <string name="wot_setting_up_account_title">Jūsu konts vēl tiek iestatīts</string>
     <string name="wot_setting_up_account_body">Jūsu uzticības tīkls vēl tiek ielādēts. Kamēr tas nav gatavs, daži ziņojumi un paziņojumi šeit var būt surogātpasts.</string>
     <string name="wot_house_default_title">Brainstorm noklusējuma skats</string>

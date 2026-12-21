@@ -4499,4 +4499,18 @@
         <item quantity="many">ظهر %1$d مرة</item>
         <item quantity="other">ظهر %1$d مرة</item>
     </plurals>
+    <string name="settings_section_threads">السلاسل</string>
+    <string name="thread_colors_enabled">خطوط ردود ملونة</string>
+    <string name="thread_colors_enabled_description">استخدام ألوان مميزة لأشرطة الردود المتداخلة</string>
+    <string name="thread_line_gap">تباعد خطوط الردود</string>
+    <string name="thread_line_gap_description">المسافة بوحدة dp بين أشرطة الردود المتداخلة</string>
+    <string name="thread_level_colors">ألوان مستويات الردود</string>
+    <string name="thread_level_colors_description">اضغط على دائرة لاختيار لونها. تتكرر بعد سبعة مستويات.</string>
+    <string name="thread_level_color_picker_title">عمق السلسلة %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (العمق %1$d)</string>
+    <string name="thread_color_teal">أزرق مخضر</string>
+    <string name="thread_color_amber">كهرماني</string>
+    <string name="thread_color_coral">مرجاني</string>
+    <string name="thread_color_cyan">سماوي</string>
+    <string name="thread_color_gray">رمادي</string>
 </resources>

@@ -3907,6 +3907,20 @@
         <item quantity="one">%1$d ta muvaffaqiyatsiz</item>
         <item quantity="other">%1$d ta muvaffaqiyatsiz</item>
     </plurals>
+    <string name="settings_section_threads">Tarmoqlar</string>
+    <string name="thread_colors_enabled">Rangli mavzu chiziqlari</string>
+    <string name="thread_colors_enabled_description">Ichma-ich javob chiziqlari uchun ajralib turadigan ranglardan foydalanish</string>
+    <string name="thread_line_gap">Mavzu chiziqlari oralig'i</string>
+    <string name="thread_line_gap_description">Ichma-ich javob chiziqlari orasidagi dp masofa</string>
+    <string name="thread_level_colors">Mavzu darajalari ranglari</string>
+    <string name="thread_level_colors_description">Rangini tanlash uchun doiraga bosing. Yetti darajadan keyin takrorlanadi.</string>
+    <string name="thread_level_color_picker_title">Mavzu chuqurligi %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (chuqurlik %1$d)</string>
+    <string name="thread_color_teal">Moviy-yashil</string>
+    <string name="thread_color_amber">Qahrabo</string>
+    <string name="thread_color_coral">Marjon</string>
+    <string name="thread_color_cyan">Firuza</string>
+    <string name="thread_color_gray">Kulrang</string>
     <string name="wot_setting_up_account_title">Hisobingiz hali sozlanmoqda</string>
     <string name="wot_setting_up_account_body">Ishonch tarmog'ingiz hali yuklanmoqda. U tayyor bo'lgunga qadar bu yerdagi ba'zi xabarlar va bildirishnomalar spam bo'lishi mumkin.</string>
     <string name="wot_house_default_title">Brainstorm'ning standart ko'rinishi</string>

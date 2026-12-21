@@ -3900,6 +3900,20 @@
         <item quantity="one">%1$d imeshindikana</item>
         <item quantity="other">%1$d zimeshindikana</item>
     </plurals>
+    <string name="settings_section_threads">Mijadala</string>
+    <string name="thread_colors_enabled">Mistari ya rangi ya uzi</string>
+    <string name="thread_colors_enabled_description">Tumia rangi tofauti kwa mistari ya majibu yaliyopangwa</string>
+    <string name="thread_line_gap">Nafasi ya mistari ya uzi</string>
+    <string name="thread_line_gap_description">Nafasi katika dp kati ya mistari ya majibu yaliyopangwa</string>
+    <string name="thread_level_colors">Rangi za viwango vya uzi</string>
+    <string name="thread_level_colors_description">Gusa duara kuchagua rangi yake. Hujirudia baada ya viwango saba.</string>
+    <string name="thread_level_color_picker_title">Kina cha uzi %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (kina %1$d)</string>
+    <string name="thread_color_teal">Samawati-kijani</string>
+    <string name="thread_color_amber">Kahawia-dhahabu</string>
+    <string name="thread_color_coral">Marijani</string>
+    <string name="thread_color_cyan">Siani</string>
+    <string name="thread_color_gray">Kijivu</string>
     <string name="wot_setting_up_account_title">Bado tunaandaa akaunti yako</string>
     <string name="wot_setting_up_account_body">Mtandao wako wa Uaminifu bado unapakia. Hadi utakapokuwa tayari, baadhi ya ujumbe na arifa hapa zinaweza kuwa barua taka.</string>
     <string name="wot_house_default_title">Mwonekano chaguo-msingi wa Brainstorm</string>

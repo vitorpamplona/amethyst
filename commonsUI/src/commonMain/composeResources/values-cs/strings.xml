@@ -13416,4 +13416,18 @@
         <item quantity="many">Zobrazeno %1$d krát</item>
         <item quantity="other">Zobrazeno %1$d krát</item>
     </plurals>
+    <string name="settings_section_threads">Vlákna</string>
+    <string name="thread_colors_enabled">Barevné čáry vláken</string>
+    <string name="thread_colors_enabled_description">Použít odlišné barvy pro vnořené čáry odpovědí</string>
+    <string name="thread_line_gap">Rozestup čar vláken</string>
+    <string name="thread_line_gap_description">Mezera v dp mezi vnořenými čarami odpovědí</string>
+    <string name="thread_level_colors">Barvy úrovní vlákna</string>
+    <string name="thread_level_colors_description">Klepnutím na kolečko vyberte barvu. Po sedmi úrovních se barvy opakují.</string>
+    <string name="thread_level_color_picker_title">Hloubka vlákna %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (hloubka %1$d)</string>
+    <string name="thread_color_teal">Modrozelená</string>
+    <string name="thread_color_amber">Jantarová</string>
+    <string name="thread_color_coral">Korálová</string>
+    <string name="thread_color_cyan">Azurová</string>
+    <string name="thread_color_gray">Šedá</string>
 </resources>

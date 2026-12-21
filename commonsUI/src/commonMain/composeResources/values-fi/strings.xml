@@ -3900,6 +3900,20 @@
         <item quantity="one">%1$d epäonnistui</item>
         <item quantity="other">%1$d epäonnistui</item>
     </plurals>
+    <string name="settings_section_threads">Ketjut</string>
+    <string name="thread_colors_enabled">Värilliset ketjuviivat</string>
+    <string name="thread_colors_enabled_description">Käytä eri värejä sisäkkäisille vastausviivoille</string>
+    <string name="thread_line_gap">Ketjuviivojen välistys</string>
+    <string name="thread_line_gap_description">Väli dp-yksiköissä sisäkkäisten vastausviivojen välillä</string>
+    <string name="thread_level_colors">Ketjutasojen värit</string>
+    <string name="thread_level_colors_description">Valitse väri napauttamalla ympyrää. Toistuu seitsemän tason jälkeen.</string>
+    <string name="thread_level_color_picker_title">Ketjun syvyys %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (syvyys %1$d)</string>
+    <string name="thread_color_teal">Sinivihreä</string>
+    <string name="thread_color_amber">Meripihka</string>
+    <string name="thread_color_coral">Koralli</string>
+    <string name="thread_color_cyan">Syaani</string>
+    <string name="thread_color_gray">Harmaa</string>
     <string name="wot_setting_up_account_title">Tiliäsi määritetään vielä</string>
     <string name="wot_setting_up_account_body">Luottamusverkostoasi ladataan vielä. Kunnes se on valmis, osa täällä näkyvistä viesteistä ja ilmoituksista voi olla roskapostia.</string>
     <string name="wot_house_default_title">Brainstormin oletusnäkymä</string>

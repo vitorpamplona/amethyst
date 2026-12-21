@@ -4316,4 +4316,18 @@
         <item quantity="many">Помічено %1$d разів</item>
         <item quantity="other">Помічено %1$d раза</item>
     </plurals>
+    <string name="settings_section_threads">Гілки</string>
+    <string name="thread_colors_enabled">Кольорові лінії тредів</string>
+    <string name="thread_colors_enabled_description">Використовувати окремі кольори для вкладених смуг відповідей</string>
+    <string name="thread_line_gap">Інтервал ліній треду</string>
+    <string name="thread_line_gap_description">Проміжок у dp між вкладеними смугами відповідей</string>
+    <string name="thread_level_colors">Кольори рівнів треду</string>
+    <string name="thread_level_colors_description">Торкніться кружечка, щоб вибрати колір. Повторюється після семи рівнів.</string>
+    <string name="thread_level_color_picker_title">Глибина треду %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (глибина %1$d)</string>
+    <string name="thread_color_teal">Бірюзовий</string>
+    <string name="thread_color_amber">Бурштиновий</string>
+    <string name="thread_color_coral">Кораловий</string>
+    <string name="thread_color_cyan">Блакитний</string>
+    <string name="thread_color_gray">Сірий</string>
 </resources>

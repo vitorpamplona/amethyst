@@ -3969,4 +3969,18 @@
         <item quantity="one">%1$d বার দেখা গেছে</item>
         <item quantity="other">%1$d বার দেখা গেছে</item>
     </plurals>
+    <string name="settings_section_threads">থ্রেড</string>
+    <string name="thread_colors_enabled">রঙিন থ্রেড লাইন</string>
+    <string name="thread_colors_enabled_description">নেস্টেড উত্তরের বারগুলোতে আলাদা রং ব্যবহার করুন</string>
+    <string name="thread_line_gap">থ্রেড লাইনের ব্যবধান</string>
+    <string name="thread_line_gap_description">নেস্টেড উত্তরের বারগুলোর মধ্যে dp ব্যবধান</string>
+    <string name="thread_level_colors">থ্রেড স্তরের রং</string>
+    <string name="thread_level_colors_description">রং বেছে নিতে একটি বৃত্তে ট্যাপ করুন। সাতটি স্তরের পর পুনরাবৃত্তি হয়।</string>
+    <string name="thread_level_color_picker_title">থ্রেড গভীরতা %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (গভীরতা %1$d)</string>
+    <string name="thread_color_teal">টিল</string>
+    <string name="thread_color_amber">অ্যাম্বার</string>
+    <string name="thread_color_coral">কোরাল</string>
+    <string name="thread_color_cyan">সায়ান</string>
+    <string name="thread_color_gray">ধূসর</string>
 </resources>

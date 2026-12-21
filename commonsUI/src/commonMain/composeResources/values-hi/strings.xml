@@ -11280,4 +11280,18 @@
         <item quantity="one">%1$d बार देखा गया</item>
         <item quantity="other">%1$d बार देखा गया</item>
     </plurals>
+    <string name="settings_section_threads">सूत्र</string>
+    <string name="thread_colors_enabled">रंगीन सूत्र रेखाएं</string>
+    <string name="thread_colors_enabled_description">नेस्टेड प्रतिवचन रेखाओं के लिए अलग-अलग रंग उपयोग करें</string>
+    <string name="thread_line_gap">सूत्र रेखा अंतराल</string>
+    <string name="thread_line_gap_description">नेस्टेड प्रतिवचन रेखाओं के बीच dp में अंतराल</string>
+    <string name="thread_level_colors">सूत्र स्तर रंग</string>
+    <string name="thread_level_colors_description">रंग चुनने के लिए गोले पर टैप करें। सात स्तरों के बाद दोहराया जाता है।</string>
+    <string name="thread_level_color_picker_title">सूत्र गहराई %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (गहराई %1$d)</string>
+    <string name="thread_color_teal">टील</string>
+    <string name="thread_color_amber">एम्बर</string>
+    <string name="thread_color_coral">कोरल</string>
+    <string name="thread_color_cyan">सियान</string>
+    <string name="thread_color_gray">स्लेटी</string>
 </resources>

@@ -11280,4 +11280,18 @@
         <item quantity="one">Vue %1$d fois</item>
         <item quantity="other">Vue %1$d fois</item>
     </plurals>
+    <string name="settings_section_threads">Fils</string>
+    <string name="thread_colors_enabled">Lignes de fil colorées</string>
+    <string name="thread_colors_enabled_description">Utiliser des couleurs distinctes pour les barres de réponses imbriquées</string>
+    <string name="thread_line_gap">Espacement des lignes de fil</string>
+    <string name="thread_line_gap_description">Écart en dp entre les barres de réponses imbriquées</string>
+    <string name="thread_level_colors">Couleurs des niveaux de fil</string>
+    <string name="thread_level_colors_description">Appuyez sur un cercle pour choisir sa couleur. Se répète après sept niveaux.</string>
+    <string name="thread_level_color_picker_title">Profondeur du fil %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (profondeur %1$d)</string>
+    <string name="thread_color_teal">Bleu sarcelle</string>
+    <string name="thread_color_amber">Ambre</string>
+    <string name="thread_color_coral">Corail</string>
+    <string name="thread_color_cyan">Cyan</string>
+    <string name="thread_color_gray">Gris</string>
 </resources>
