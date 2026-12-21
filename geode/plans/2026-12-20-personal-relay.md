@@ -79,6 +79,14 @@ quartz's `OwnerPayments` makes the first three checks without a network call; ge
 DLEQ proves the mint signed it, not that it is unspent. Proofs without a DLEQ, or before the
 settings load, fall back to step 6.
 
+**Who checks what** (decided 2026-12-21): clients always verify payments before they count or
+show them, since no relay's word proves anything to a client. The relay's checks are admission
+control only, like the web of trust: without them a fake zap would be a free way in. The relay
+keeps a check only when nothing an attacker sends makes it call the network: the Lightning,
+BOLT12 and nutzap checks fetch only the owner's own LNURL endpoint and mints, and cost per event
+about what signature checks already do. An on-chain check would query a chain backend for every
+txid an attacker makes up, so the relay makes none.
+
 **On-chain zaps are regular events** (decided 2026-12-21). The relay takes one from anyone with
 `OK true` and never looks it up, as any relay would; NIP-BC already asks clients to verify the
 transaction before they count a zap (Amethyst's `OnchainZapResolver` does). A relay that verified
