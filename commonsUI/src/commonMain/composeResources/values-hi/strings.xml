@@ -3539,6 +3539,7 @@
     <string name="app_notification_added_to_group">आप %1$s में जोडे गए हैं</string>
     <string name="app_notification_articles_channel_description">आपको सूचित करता है जब कोई आपका उल्लेख अथवा आपको उद्दीप्त करते हैं एक निबन्ध में</string>
     <string name="app_notification_articles_channel_message">%1$s ने आपका उल्लेख किया एक निबन्ध में</string>
+    <string name="app_notification_site_message">%1$s ने एक साइट प्रकाशित की जिसमें आपका उल्लेख है</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s ने आपके निबन्ध को उद्दीप्त किया</string>
     <string name="app_notification_articles_channel_name">निबन्ध तथा उद्दीप्तव्य</string>
     <string name="app_notification_articles_summary">नए निबन्ध</string>

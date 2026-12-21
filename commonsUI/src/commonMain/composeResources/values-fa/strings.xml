@@ -1885,6 +1885,7 @@
     <string name="app_notification_mark_read_label">علامت‌گذاری خوانده‌شده</string>
     <string name="app_notification_mentions_channel_description">وقتی کسی شما را در پستی اشاره یا نقل‌قول می‌کند اطلاع می‌دهد</string>
     <string name="app_notification_mentions_channel_message">%1$s شما را اشاره کرد</string>
+    <string name="app_notification_site_message">%1$s سایتی منتشر کرد که به شما اشاره دارد</string>
     <string name="app_notification_mentions_channel_name">اشاره‌ها</string>
     <string name="app_notification_mentions_summary">اشاره‌های جدید</string>
     <string name="app_notification_reactions_channel_description">وقتی کسی به پست شما واکنش نشان می‌دهد اطلاع می‌دهد</string>

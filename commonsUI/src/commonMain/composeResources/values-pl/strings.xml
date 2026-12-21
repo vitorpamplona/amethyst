@@ -3623,6 +3623,7 @@
     <string name="app_notification_added_to_group">Zostałeś dodany do %1$s</string>
     <string name="app_notification_articles_channel_description">Powiadamia Cię, gdy ktoś wspomni o Tobie lub wyróżni Cię w artykule</string>
     <string name="app_notification_articles_channel_message">%1$s wspomniał o tobie w artykule</string>
+    <string name="app_notification_site_message">%1$s opublikował stronę, która o tobie wspomina</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s wyróżnił Twój artykuł</string>
     <string name="app_notification_articles_channel_name">Artykuły &amp; Wyróżnienia</string>
     <string name="app_notification_articles_summary">Nowe artykuły</string>

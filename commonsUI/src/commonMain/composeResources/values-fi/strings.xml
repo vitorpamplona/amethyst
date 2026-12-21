@@ -1870,6 +1870,7 @@
     <string name="app_notification_mark_read_label">Merkitse luetuksi</string>
     <string name="app_notification_mentions_channel_description">Ilmoittaa kun joku mainitsee tai siteeraa sinua julkaisussa</string>
     <string name="app_notification_mentions_channel_message">%1$s mainitsi sinut</string>
+    <string name="app_notification_site_message">%1$s julkaisi sivuston, joka mainitsee sinut</string>
     <string name="app_notification_mentions_channel_name">Maininnat</string>
     <string name="app_notification_mentions_summary">Uusia mainintoja</string>
     <string name="app_notification_reactions_channel_description">Ilmoittaa kun joku reagoi julkaisuusi</string>

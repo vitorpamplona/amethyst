@@ -1871,6 +1871,7 @@
     <string name="app_notification_mark_read_label">পঠিত চিহ্নিত করুন</string>
     <string name="app_notification_mentions_channel_description">কেউ পোস্টে আপনাকে উল্লেখ বা উদ্ধৃত করলে আপনাকে জানায়</string>
     <string name="app_notification_mentions_channel_message">%1$s আপনাকে উল্লেখ করেছে</string>
+    <string name="app_notification_site_message">%1$s আপনাকে উল্লেখ করে একটি সাইট প্রকাশ করেছেন</string>
     <string name="app_notification_mentions_channel_name">উল্লেখ</string>
     <string name="app_notification_mentions_summary">নতুন উল্লেখ</string>
     <string name="app_notification_reactions_channel_description">কেউ আপনার পোস্টে প্রতিক্রিয়া জানালে আপনাকে জানায়</string>

@@ -5073,6 +5073,7 @@
     <string name="app_notification_added_to_group">Vous avez été ajouté à %1$s</string>
     <string name="app_notification_articles_channel_description">Vous avertit quand quelqu'un vous mentionne ou vous surligne dans un article</string>
     <string name="app_notification_articles_channel_message">%1$s vous a mentionné dans un article</string>
+    <string name="app_notification_site_message">%1$s a publié un site qui vous mentionne</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s a surligné votre article</string>
     <string name="app_notification_articles_channel_name">Articles et surlignages</string>
     <string name="app_notification_articles_summary">Nouveaux articles</string>

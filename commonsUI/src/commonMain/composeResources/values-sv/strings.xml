@@ -3517,6 +3517,7 @@
     <string name="app_notification_added_to_group">Du har lagts till i %1$s</string>
     <string name="app_notification_articles_channel_description">Meddelar dig när någon nämner eller markerar dig i en artikel</string>
     <string name="app_notification_articles_channel_message">%1$s nämnde dig i en artikel</string>
+    <string name="app_notification_site_message">%1$s publicerade en webbplats som nämner dig</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s markerade din artikel</string>
     <string name="app_notification_articles_channel_name">Artiklar &amp; markeringar</string>
     <string name="app_notification_articles_summary">Nya artiklar</string>

@@ -1884,6 +1884,7 @@
     <string name="app_notification_mark_read_label">Marki kiel Legita</string>
     <string name="app_notification_mentions_channel_description">Sciigos vin kiam iu menciigas aŭ citas vin en afiŝo</string>
     <string name="app_notification_mentions_channel_message">%1$s menciis vin</string>
+    <string name="app_notification_site_message">%1$s publikigis retejon, kiu mencias vin</string>
     <string name="app_notification_mentions_channel_name">Mencioj</string>
     <string name="app_notification_mentions_summary">Novaj mencioj</string>
     <string name="app_notification_reactions_channel_description">Sciigos vin kiam iu reagas al via afiŝo</string>

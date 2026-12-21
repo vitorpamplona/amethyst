@@ -1847,6 +1847,7 @@
     <string name="app_notification_mark_read_label">Segna come letto</string>
     <string name="app_notification_mentions_channel_description">Ti notifica quando qualcuno ti menziona o ti cita in un post</string>
     <string name="app_notification_mentions_channel_message">%1$s ti ha menzionato</string>
+    <string name="app_notification_site_message">%1$s ha pubblicato un sito che ti menziona</string>
     <string name="app_notification_mentions_channel_name">Menzioni</string>
     <string name="app_notification_mentions_summary">Nuove menzioni</string>
     <string name="app_notification_reactions_channel_description">Ti notifica quando qualcuno reagisce al tuo post</string>

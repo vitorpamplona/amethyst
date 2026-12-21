@@ -1868,6 +1868,7 @@
     <string name="app_notification_mark_read_label">O'qilgan deb belgilash</string>
     <string name="app_notification_mentions_channel_description">Kimdir postda sizni eslatsa yoki iqtibos keltirsa xabardor qiladi</string>
     <string name="app_notification_mentions_channel_message">%1$s sizni eslatdi</string>
+    <string name="app_notification_site_message">%1$s sizni eslatgan sayt e'lon qildi</string>
     <string name="app_notification_mentions_channel_name">Eslatmalar</string>
     <string name="app_notification_mentions_summary">Yangi eslatmalar</string>
     <string name="app_notification_reactions_channel_description">Kimdir postingizga reaktsiya bildirganda xabardor qiladi</string>

@@ -3541,6 +3541,7 @@
     <string name="app_notification_added_to_group">Je bent toegevoegd aan %1$s</string>
     <string name="app_notification_articles_channel_description">Brengt je op de hoogte wanneer iemand je vermeldt of highlight in een artikel</string>
     <string name="app_notification_articles_channel_message">%1$s heeft je vermeld in een artikel</string>
+    <string name="app_notification_site_message">%1$s heeft een site gepubliceerd waarin je wordt vermeld</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s heeft je artikel gehighlight</string>
     <string name="app_notification_articles_channel_name">Artikelen &amp; Highlights</string>
     <string name="app_notification_articles_summary">Nieuwe artikelen</string>

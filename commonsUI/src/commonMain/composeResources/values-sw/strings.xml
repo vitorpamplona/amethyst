@@ -1863,6 +1863,7 @@
     <string name="app_notification_mark_read_label">Weka Alama Imesomwa</string>
     <string name="app_notification_mentions_channel_description">Inakuarifu mtu anapokutaja au kukununulia kwenye chapisho</string>
     <string name="app_notification_mentions_channel_message">%1$s amekutaja</string>
+    <string name="app_notification_site_message">%1$s amechapisha tovuti inayokutaja</string>
     <string name="app_notification_mentions_channel_name">Kutajwa</string>
     <string name="app_notification_mentions_summary">Kutajwa mapya</string>
     <string name="app_notification_reactions_channel_description">Inakuarifu mtu anapojibu chapisho lako</string>

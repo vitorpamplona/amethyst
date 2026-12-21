@@ -5370,6 +5370,7 @@
     <string name="app_notification_added_to_group">您已被添加到 %1$s</string>
     <string name="app_notification_articles_channel_description">当有人在文章中提及或高亮您时通知您</string>
     <string name="app_notification_articles_channel_message">%1$s 在文章中提及了您</string>
+    <string name="app_notification_site_message">%1$s 发布了一个提及您的网站</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s 高亮了您的文章</string>
     <string name="app_notification_articles_channel_name">文章与高亮</string>
     <string name="app_notification_articles_summary">新文章</string>

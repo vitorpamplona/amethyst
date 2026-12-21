@@ -1822,6 +1822,7 @@
     <string name="app_notification_mark_read_label">ทำเครื่องหมายอ่านแล้ว</string>
     <string name="app_notification_mentions_channel_description">แจ้งเตือนเมื่อมีคนกล่าวถึงหรืออ้างอิงคุณในโพสต์</string>
     <string name="app_notification_mentions_channel_message">%1$s กล่าวถึงคุณ</string>
+    <string name="app_notification_site_message">%1$s เผยแพร่เว็บไซต์ที่กล่าวถึงคุณ</string>
     <string name="app_notification_mentions_channel_name">การกล่าวถึง</string>
     <string name="app_notification_mentions_summary">การกล่าวถึงใหม่</string>
     <string name="app_notification_reactions_channel_description">แจ้งเตือนเมื่อมีคนตอบสนองต่อโพสต์ของคุณ</string>

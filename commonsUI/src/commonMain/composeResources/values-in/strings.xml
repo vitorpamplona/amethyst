@@ -1823,6 +1823,7 @@
     <string name="app_notification_mark_read_label">Tandai Sudah Dibaca</string>
     <string name="app_notification_mentions_channel_description">Memberi tahu Anda saat seseorang menyebut atau mengutip Anda dalam postingan</string>
     <string name="app_notification_mentions_channel_message">%1$s menyebut Anda</string>
+    <string name="app_notification_site_message">%1$s menerbitkan situs yang menyebut Anda</string>
     <string name="app_notification_mentions_channel_name">Sebutan</string>
     <string name="app_notification_mentions_summary">Sebutan baru</string>
     <string name="app_notification_reactions_channel_description">Memberi tahu Anda saat seseorang bereaksi pada postingan Anda</string>

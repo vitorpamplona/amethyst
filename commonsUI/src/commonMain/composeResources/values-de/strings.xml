@@ -3517,6 +3517,7 @@
     <string name="app_notification_added_to_group">Du wurdest zu %1$s hinzugefügt</string>
     <string name="app_notification_articles_channel_description">Benachrichtigt dich, wenn dich jemand in einem Artikel erwähnt oder hervorhebt</string>
     <string name="app_notification_articles_channel_message">%1$s hat dich in einem Artikel erwähnt</string>
+    <string name="app_notification_site_message">%1$s hat eine Website veröffentlicht, die dich erwähnt</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s hat deinen Artikel hervorgehoben</string>
     <string name="app_notification_articles_channel_name">Artikel &amp; Hervorhebungen</string>
     <string name="app_notification_articles_summary">Neue Artikel</string>
