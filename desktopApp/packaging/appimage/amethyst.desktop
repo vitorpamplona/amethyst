@@ -10,4 +10,7 @@ Categories=Network;InstantMessaging;
 Terminal=false
 StartupNotify=true
 StartupWMClass=Amethyst
+# Phone launchers (Phosh, Plasma Mobile) hide apps that don't declare they fit the screen.
+X-Purism-FormFactor=Workstation;Mobile;
+X-KDE-FormFactors=desktop;tablet;handset;
 Keywords=nostr;client;social;chat;

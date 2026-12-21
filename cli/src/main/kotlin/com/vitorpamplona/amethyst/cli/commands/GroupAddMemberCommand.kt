@@ -25,7 +25,9 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.marmot.RecipientRelayFetcher
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyUnconfirmedException
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /**
@@ -103,17 +105,84 @@ object GroupAddMemberCommand {
                 val kpRelays = lookup.relays
                 val kpEvents = lookup.keyPackages
                 if (kpEvents.isEmpty()) {
+                    // A post-quantum chat takes only KeyPackages of its suite: say so when the invitee
+                    // has others, as the app does (`MarmotInviteeLacksChatSuiteException`).
+                    val suite =
+                        ctx.marmot.groupManager
+                            .getGroup(gid)
+                            ?.cipherSuite
+                            ?.id
+                            ?.let { MlsCiphersuite.fromId(it) }
+                    // A chat that requires the post-quantum account proof 0x8011 takes only
+                    // KeyPackages carrying it (`MarmotInviteeLacksPqIdentityException`).
+                    val pqIdentity =
+                        ctx.marmot
+                            .pqGroupStatus(gid)
+                            ?.required
+                            ?.v3 == true
+                    if ((suite != null && suite.isPostQuantum) || pqIdentity) {
+                        val any =
+                            KeyPackageFetcher.fetchForInvite(
+                                client = ctx.client,
+                                targetPubKey = pub,
+                                targetOutbox = recipient.nip65Write(),
+                                myOutbox = seed,
+                                targetKeyPackageRelays = recipient.keyPackage,
+                                idleTimeoutMs = 10_000,
+                                compatible = { true },
+                            )
+                        if (any.keyPackages.isNotEmpty()) {
+                            report.add(
+                                if (suite != null && suite.isPostQuantum) {
+                                    mapOf(
+                                        "pubkey" to pub,
+                                        "status" to "lacks_chat_suite",
+                                        "ciphersuite" to suite.code,
+                                        "explanation" to "this chat uses post-quantum protection (${suite.code}) and their app does not support it yet: ask them to update, or invite them to a chat on 0x0001",
+                                    )
+                                } else {
+                                    mapOf(
+                                        "pubkey" to pub,
+                                        "status" to "lacks_pq_identity",
+                                        "explanation" to "this chat requires the post-quantum account proof 0x8011 and their app does not support it yet: ask them to update",
+                                    )
+                                },
+                            )
+                            continue
+                        }
+                    }
                     report.add(mapOf("pubkey" to pub, "status" to "no_key_package"))
                     continue
                 }
 
                 // One commit adds every device; each gets its own Welcome.
+                // A KeyPackage whose post-quantum key differs from the one this device pinned for the
+                // account is held until the user confirms it (`marmot pq-key confirm`), MDK's
+                // `peer_pq_key_unconfirmed`.
                 val (commitEvent, welcomeDeliveries) =
-                    ctx.marmot.addMembers(
-                        nostrGroupId = gid,
-                        keyPackageEvents = kpEvents,
-                        relays = groupRelays.toList(),
-                    )
+                    try {
+                        ctx.marmot.addMembers(
+                            nostrGroupId = gid,
+                            keyPackageEvents = kpEvents,
+                            relays = groupRelays.toList(),
+                        )
+                    } catch (e: PeerPqKeyUnconfirmedException) {
+                        report.add(
+                            mapOf(
+                                "pubkey" to pub,
+                                "status" to "peer_pq_key_unconfirmed",
+                                "pinned_hash" to e.alerts.firstOrNull()?.pinnedHash,
+                                "observed_hash" to e.alerts.firstOrNull()?.observedHash,
+                                "alert" to
+                                    e.alerts
+                                        .firstOrNull()
+                                        ?.kind
+                                        ?.name
+                                        ?.lowercase(),
+                            ),
+                        )
+                        continue
+                    }
 
                 // Order matters: commit first (so invitee doesn't join at a future
                 // epoch), then welcome.
@@ -179,6 +248,8 @@ object GroupAddMemberCommand {
                         "founding_local_merge" to (commitEvent == null),
                         "welcome_event_id" to welcomeDeliveries.firstOrNull()?.giftWrapEvent?.id,
                         "welcome_event_ids" to welcomeDeliveries.map { it.giftWrapEvent.id },
+                        // 442 for a post-quantum Welcome (the KeyPackage carried a 0x8014 wrap key), else 444.
+                        "welcome_kinds" to welcomeDeliveries.map { it.welcomeKind },
                         "commit_accepted_by" to commitAck.filterValues { it.accepted }.keys.map { it.url },
                         "welcome_accepted_by" to welcomeAcks.flatMap { ack -> ack.filterValues { it.accepted }.keys.map { it.url } }.distinct(),
                         "welcome_targets" to welcomeTargets.map { it.url },
@@ -192,6 +263,13 @@ object GroupAddMemberCommand {
                 mapOf(
                     "group_id" to gid,
                     "epoch" to ctx.marmot.groupEpoch(gid),
+                    // A founding Add whose invitees all carry 0x8011 makes the group require it.
+                    "requires_0x8011" to (
+                        ctx.marmot
+                            .pqGroupStatus(gid)
+                            ?.required
+                            ?.v3 == true
+                    ),
                     "results" to report,
                 ),
             )

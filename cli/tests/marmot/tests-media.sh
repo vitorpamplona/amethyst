@@ -383,18 +383,38 @@ test_26_retention_amy_to_wn() {
   }
   wn_b groups accept "$b_gid" >/dev/null 2>&1 || true
 
-  # wn's CLI `group_json` does not surface the retention value — it is on the
-  # uniffi group struct the apps consume, not this surface — so the assertion
-  # is acceptance rather than read-back. That is still the encoding test: the
-  # group REQUIRES 0x8005, and a required component whose bytes wn cannot
-  # decode makes the group unreadable, so `groups show` returning it at all
-  # means our eight big-endian bytes parsed.
+  # A group that REQUIRES 0x8005 is one wn refuses to join if it cannot decode
+  # our eight big-endian bytes, so surfacing it at all is the first check.
   if ! wn_group_field_becomes "$mls_gid" '.group.group_id // empty' "$mls_gid" 120; then
     record_result "$id" fail "wn never surfaced a group that requires 0x8005"; return
   fi
+  # Then the value itself: `wn groups retention` reads the policy back.
+  local secs
+  secs=$(wn_b --json groups retention "$mls_gid" 2>>"$LOG_FILE" | jq -r '.result.disappearing_message_secs // empty')
+  if [[ "$secs" != "$want" ]]; then
+    record_result "$id" fail "wn reads disappearing_message_secs=${secs:-<none>}, want $want"; return
+  fi
 
-  # And the group still works: a required component that decodes but breaks
-  # messaging would pass the check above and still be useless.
+  # And messages under it: amy's carries wn's retention_expires_at, pinned to
+  # its own created_at, and wn's reaches amy.
+  local sent mid created exp row
+  sent=$(amy_json marmot message send "$gid" "retention from amy") || {
+    record_result "$id" fail "amy could not send into the retention group"; return
+  }
+  mid=$(printf '%s' "$sent" | jq -r '.inner_event_id // empty')
+  if ! wait_for_message B "$mls_gid" "retention from amy" 90; then
+    record_result "$id" fail "wn never received amy's message in the retention group"; return
+  fi
+  row=$(wn_b --json messages timeline list "$mls_gid" --limit 20 2>/dev/null | jq_list messages \
+        | jq -c --arg m "$mid" 'select(.message_id == $m)' | tail -n 1)
+  created=$(amy_a marmot message list "$gid" --limit 20 2>/dev/null | jq_list messages \
+        | jq -r --arg m "$mid" 'select(.event_id == $m) | .created_at' | tail -n 1)
+  exp=$(printf '%s' "$row" | jq -r '.retention_expires_at // empty')
+  if [[ "$(printf '%s' "$row" | jq -r '.retention_seconds // empty')" != "$want" || -z "$created" \
+        || "$exp" != "$(( created + want ))" ]]; then
+    record_result "$id" fail "wn's row for amy's message: retention_seconds/expires_at off (row: ${row:-<none>}, created_at ${created:-?})"; return
+  fi
+
   wn_b messages send "$mls_gid" "retention round trip" >/dev/null 2>&1 || {
     record_result "$id" fail "wn could not send into the retention group"; return
   }
@@ -481,7 +501,7 @@ test_27_deletion_wn_to_amy() {
 }
 
 # --- 28: retention, applied to what wn sends ----------------------------------
-# Test 26 proves MDK ACCEPTS a group that requires `0x8005` with our bytes. This
+# Test 26 proves MDK accepts and reads back our `0x8005` bytes. This
 # is the read side, and it is the half the epoch-pinning rule lives in: each
 # message keeps the retention of the epoch that DELIVERED it, so a later change
 # must not shorten, extend or restore an expiry that already exists.
@@ -489,9 +509,8 @@ test_27_deletion_wn_to_amy() {
 # Driving it from wn is the point. Our own sends pin at persist time from state
 # this client just wrote; an inbound message arrives under an epoch the group
 # may already have moved past, which is exactly where the fallback used to be
-# wrong. (`wn` itself has no retention setter — `wn groups` is list/create/show/
-# add-members/remove-members/members/admins/relays/leave/rename/set-avatar-url —
-# so amy owns the setting and wn owns the sending.)
+# wrong. Here amy owns the setting and wn the sending; test 56 is the reverse,
+# with `wn groups retention --set` (in `wn` since MDK's #1789).
 test_28_retention_wn_to_amy() {
   banner "Test 28 — amy re-times a group; wn's messages pin the epoch that delivered them"
   local id="28 retention wn->amy"

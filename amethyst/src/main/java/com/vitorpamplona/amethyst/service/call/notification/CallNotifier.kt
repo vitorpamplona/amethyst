@@ -31,6 +31,7 @@ import androidx.core.app.NotificationCompat
 import coil3.asDrawable
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
+import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.R
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -198,7 +199,9 @@ object CallNotifier {
                                 .data(pictureUrl)
                                 .allowHardware(false)
                                 .build()
-                        val result = coil3.ImageLoader(context).execute(request)
+                        // The app's loader, whose image client follows the Tor setting; a fresh
+                        // ImageLoader would fetch the caller's avatar directly, from this device's IP.
+                        val result = Amethyst.instance.imageLoader().execute(request)
                         (result.image?.asDrawable(context.resources) as? BitmapDrawable)?.bitmap
                     } catch (_: Exception) {
                         currentCoroutineContext().ensureActive()

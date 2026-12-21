@@ -94,6 +94,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_role_member
 import com.vitorpamplona.amethyst.commons.resources.relay_group_section_archived
 import com.vitorpamplona.amethyst.commons.resources.relay_group_section_channels
 import com.vitorpamplona.amethyst.commons.resources.relay_group_section_forums
+import com.vitorpamplona.amethyst.commons.resources.relay_group_section_groups
 import com.vitorpamplona.amethyst.commons.resources.relay_tor_clearnet_action
 import com.vitorpamplona.amethyst.commons.resources.relay_tor_clearnet_body
 import com.vitorpamplona.amethyst.commons.resources.relay_tor_clearnet_title
@@ -124,6 +125,7 @@ import com.vitorpamplona.amethyst.commons.util.sortedBySnapshot
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_DM
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_FORUM
+import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -280,6 +282,7 @@ fun RelayGroupChannelListScreen(
     val buzzChannels by buzzVm.channels.collectAsStateWithLifecycle()
     val buzzAdded by buzzVm.added.collectAsStateWithLifecycle()
     val buzzStatus by buzzVm.status.collectAsStateWithLifecycle()
+    val buzzRemoved by buzzVm.removed.collectAsStateWithLifecycle()
 
     // This community's recent Direct Messages, shown inline below the channels (like Buzz's own
     // sidebar) instead of behind a separate drawer entry. Only mounted for Buzz relays.
@@ -301,12 +304,15 @@ fun RelayGroupChannelListScreen(
     // ids so nothing the old flat list showed disappears.
     val channelsById = remember(allChannels) { allChannels.associateBy { it.groupId.id } }
     val buzzGroupIds =
-        remember(buzzChannels, channels, deletedChannels) {
+        remember(buzzChannels, channels, deletedChannels, buzzRemoved) {
             val seen = LinkedHashSet<String>()
             // `channels` is already delete-filtered; also drop deleted ids from the membership-scoped
-            // `buzzChannels` (kind-44100), which the relay can keep re-announcing after a delete.
+            // `buzzChannels` (kind-44100), which the relay can keep re-announcing after a delete. A
+            // channel I was removed from (its newest verdict a kind-44101) goes too, live, even though
+            // its cached 39000 would otherwise keep it in the directory half.
             (buzzChannels + channels.map { it.groupId })
                 .filterNot { it.toKey() in deletedChannels }
+                .filterNot { it.id in buzzRemoved }
                 .filter { seen.add(it.id) }
         }
 
@@ -333,13 +339,21 @@ fun RelayGroupChannelListScreen(
     val buzzChatChannels =
         remember(buzzGroupIds, channelsById, starred) {
             buzzGroupIds
-                .filter { buzzTypeOf(it).let { t -> t != BUZZ_CHANNEL_TYPE_FORUM && t != BUZZ_CHANNEL_TYPE_DM } && !isArchived(it) }
+                .filter { buzzTypeOf(it).let { t -> t != BUZZ_CHANNEL_TYPE_FORUM && t != BUZZ_CHANNEL_TYPE_DM && t != BUZZ_CHANNEL_TYPE_GROUP } && !isArchived(it) }
                 .sortedWith(compareByDescending<GroupId> { it.id in starred }.thenBy { buzzSortKey(it) })
         }
     val buzzForumChannels =
         remember(buzzGroupIds, channelsById, starred) {
             buzzGroupIds
                 .filter { buzzTypeOf(it) == BUZZ_CHANNEL_TYPE_FORUM && !isArchived(it) }
+                .sortedWith(compareByDescending<GroupId> { it.id in starred }.thenBy { buzzSortKey(it) })
+        }
+    // Buzz groups: named lists of people (no posts), used to add or mention many at once. Their 39000s
+    // come from the `#t:["group"]` read the directory subscription adds; a row opens the roster.
+    val buzzPeopleGroups =
+        remember(buzzGroupIds, channelsById, starred) {
+            buzzGroupIds
+                .filter { buzzTypeOf(it) == BUZZ_CHANNEL_TYPE_GROUP && !isArchived(it) }
                 .sortedWith(compareByDescending<GroupId> { it.id in starred }.thenBy { buzzSortKey(it) })
         }
     // Every archived non-DM channel (chat + forum together), newest section at the bottom.
@@ -434,6 +448,8 @@ fun RelayGroupChannelListScreen(
                             accountViewModel = accountViewModel,
                             onAddPeople = { showAddPeople = true },
                             onOpenAgentConsole = { nav.nav(Route.AgentConsole(relay.url)) },
+                            onOpenReports = { nav.nav(Route.BuzzReports(relay.url)) },
+                            onOpenMembers = { nav.nav(Route.RelayMembers(relay.url)) },
                             // Only offer "Add all" when some discovered channel isn't in the user's
                             // list yet — hidden once everything is already added.
                             onAddAll = if (buzzChatChannels.any { it.id !in buzzAdded }) ({ buzzVm.addAll() }) else null,
@@ -584,6 +600,31 @@ fun RelayGroupChannelListScreen(
                                     isStarred = groupId.id in starred,
                                     // Forum posts live in a separate thread store, not the chat notes the
                                     // activity preview reads — so don't warm a kind-9 sub that returns nothing.
+                                    showActivityPreview = false,
+                                )
+                            }
+                        }
+                    }
+
+                    // -- GROUPS -- Shown only when the workspace has any: a group has no timeline to
+                    // open, so its row goes to the member list.
+                    if (buzzPeopleGroups.isNotEmpty()) {
+                        val groupsCollapsed = "groups" in collapsedSections
+                        item(key = "sec-groups") {
+                            RelayGroupSectionHeader(
+                                title = stringRes(Res.string.relay_group_section_groups),
+                                collapsed = groupsCollapsed,
+                                onToggle = { toggleSection("groups") },
+                            )
+                        }
+                        if (!groupsCollapsed) {
+                            itemsIndexed(buzzPeopleGroups, key = { _, it -> "group-${it.id}" }) { index, groupId ->
+                                RowHairline(index)
+                                BuzzImportRow(
+                                    groupId = groupId,
+                                    accountViewModel = accountViewModel,
+                                    onOpen = { nav.nav(Route.RelayGroupMembers(groupId.id, relay.url)) },
+                                    isStarred = groupId.id in starred,
                                     showActivityPreview = false,
                                 )
                             }

@@ -30,12 +30,18 @@ import com.vitorpamplona.amethyst.commons.model.AccentColorType
 import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.ConnectivityType
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_COLORS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.FontSizeType
+import com.vitorpamplona.amethyst.commons.model.MAX_THREAD_LINE_GAP_DP
+import com.vitorpamplona.amethyst.commons.model.MIN_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 import com.vitorpamplona.amethyst.commons.model.NoteLayoutType
 import com.vitorpamplona.amethyst.commons.model.SpellCheckType
 import com.vitorpamplona.amethyst.commons.model.ThemeType
+import com.vitorpamplona.amethyst.commons.model.ThreadLevelColor
 import com.vitorpamplona.amethyst.commons.model.UiSettings
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toOkioPath
@@ -80,6 +86,9 @@ class UiSettingsStoreTest {
             assertEquals(NoteLayoutType.AUTHOR_COLUMN, settings.noteLayout)
             assertEquals(ChatLayoutType.BUBBLES, settings.chatLayout)
             assertEquals(ConnectivityType.WIFI_ONLY, settings.automaticallyDownloadTranslationModels)
+            assertEquals(DEFAULT_THREAD_COLORS_ENABLED, settings.threadColorsEnabled)
+            assertEquals(DEFAULT_THREAD_LINE_GAP_DP, settings.threadLineGapDp)
+            assertEquals(DEFAULT_THREAD_LEVEL_COLORS, settings.threadLevelColors)
 
             // Not a constant, and not the data class default either: UiSettings()
             // says ALWAYS, but a store with no feature set reads SIMPLIFIED, and
@@ -215,11 +224,51 @@ class UiSettingsStoreTest {
                     automaticallyDownloadTranslationModels = ConnectivityType.ALWAYS,
                     hideWalletBalances = true,
                     chatLayout = ChatLayoutType.COMPACT,
+                    threadColorsEnabled = false,
+                    threadLineGapDp = 6,
+                    threadLevelColors =
+                        listOf(
+                            ThreadLevelColor.CYAN,
+                            ThreadLevelColor.RED,
+                            ThreadLevelColor.GRAY,
+                            ThreadLevelColor.PINK,
+                            ThreadLevelColor.GREEN,
+                            ThreadLevelColor.BLUE,
+                            ThreadLevelColor.PURPLE,
+                        ),
                 )
 
             store.save(settings)
 
             assertEquals(settings, store.load())
+        }
+
+    @Test
+    fun corruptedThreadSettingsClampAndRecoverDefaults() =
+        runTest {
+            val raw = rawStore("thread-recovery")
+            raw.edit { prefs ->
+                prefs[UiSettingsStore.UI_THREAD_LINE_GAP_DP] = 99
+                prefs[UiSettingsStore.UI_THREAD_LEVEL_COLORS] = "CYAN,NOPE,RED"
+            }
+
+            val loaded = UiSettingsStore(raw).load()!!
+            assertEquals(MAX_THREAD_LINE_GAP_DP, loaded.threadLineGapDp)
+            assertEquals(
+                listOf(
+                    ThreadLevelColor.CYAN,
+                    DEFAULT_THREAD_LEVEL_COLORS[1],
+                    ThreadLevelColor.RED,
+                    DEFAULT_THREAD_LEVEL_COLORS[3],
+                    DEFAULT_THREAD_LEVEL_COLORS[4],
+                    DEFAULT_THREAD_LEVEL_COLORS[5],
+                    DEFAULT_THREAD_LEVEL_COLORS[6],
+                ),
+                loaded.threadLevelColors,
+            )
+
+            raw.edit { it[UiSettingsStore.UI_THREAD_LINE_GAP_DP] = -4 }
+            assertEquals(MIN_THREAD_LINE_GAP_DP, UiSettingsStore(raw).load()!!.threadLineGapDp)
         }
 
     /**

@@ -24,7 +24,6 @@ import android.content.Context
 import android.graphics.drawable.BitmapDrawable
 import android.os.PowerManager
 import android.os.SystemClock
-import coil3.ImageLoader
 import coil3.asDrawable
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -346,6 +345,14 @@ class EventNotificationConsumer(
         GroupMessageNotification.notifyWelcome(applicationContext, account, event)
     }
 
+    suspend fun notifyJoinedGroup(
+        nostrGroupId: String,
+        notificationId: String,
+        account: Account,
+    ) = withWakeLock {
+        GroupMessageNotification.notifyJoinedGroup(applicationContext, account, nostrGroupId, notificationId)
+    }
+
     suspend fun notifyGroupMessage(
         innerEvent: Event,
         nostrGroupId: String,
@@ -458,7 +465,9 @@ class EventNotificationConsumer(
                                 .data(pictureUrl)
                                 .allowHardware(false)
                                 .build()
-                        val result = ImageLoader(applicationContext).execute(request)
+                        // The app's loader, whose image client follows the Tor setting; a fresh
+                        // ImageLoader would fetch the caller's avatar directly, from this device's IP.
+                        val result = Amethyst.instance.imageLoader().execute(request)
                         (result.image?.asDrawable(applicationContext.resources) as? BitmapDrawable)?.bitmap
                     } catch (_: Exception) {
                         currentCoroutineContext().ensureActive()

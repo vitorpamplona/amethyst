@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
+import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import kotlinx.coroutines.Dispatchers
@@ -30,11 +33,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
@@ -42,7 +48,8 @@ class BlossomHistoryBlobsTest {
     private val server = ServerSocket(0)
     private val accepted = ArrayList<Socket>()
     private val client = OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS).build()
-    private val blobs = BlossomHistoryBlobs({ emptyList() }, NostrSignerInternal(KeyPair())) { client }
+    private val account = NostrSignerInternal(KeyPair())
+    private val blobs = BlossomHistoryBlobs({ emptyList() }, account) { client }
     private val url = "http://127.0.0.1:${server.localPort}/" + "ab".repeat(32)
 
     @After
@@ -83,5 +90,96 @@ class BlossomHistoryBlobsTest {
             assertArrayEquals(bytes, blobs.fetch(url, 100))
             serve(response(bytes))
             assertNull("longer than allowed", blobs.fetch(url, 99))
+        }
+
+    /**
+     * Answers one upload with a descriptor of [hash], or with 401 when [refuse], and returns the
+     * request's `Authorization` header.
+     */
+    private fun serveUpload(
+        hash: String,
+        refuse: Boolean = false,
+    ): () -> String? {
+        var header: String? = null
+        val t =
+            thread(isDaemon = true) {
+                val socket = server.accept()
+                synchronized(accepted) { accepted.add(socket) }
+                val head = StringBuilder()
+                val input = socket.getInputStream()
+                while (!head.endsWith("\r\n\r\n")) {
+                    val c = input.read()
+                    if (c < 0) break
+                    head.append(c.toChar())
+                }
+                header =
+                    head
+                        .lines()
+                        .firstOrNull { it.startsWith("Authorization:", ignoreCase = true) }
+                        ?.substringAfter(':')
+                        ?.trim()
+                val length =
+                    head
+                        .lines()
+                        .firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }
+                        ?.substringAfter(':')
+                        ?.trim()
+                        ?.toInt() ?: 0
+                input.readNBytes(length)
+                val body = """{"url":"http://127.0.0.1:${server.localPort}/$hash","sha256":"$hash","size":$length,"uploaded":1}""".encodeToByteArray()
+                // One request per connection, so the next upload comes to the next accept.
+                val answer =
+                    if (refuse) {
+                        "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encodeToByteArray()
+                    } else {
+                        "HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".encodeToByteArray() + body
+                    }
+                socket.getOutputStream().apply { write(answer) }.flush()
+                socket.close()
+            }
+        return {
+            t.join(10_000)
+            header
+        }
+    }
+
+    private fun authorPubKey(header: String?): String {
+        val event = Event.fromJson(Base64.getDecoder().decode(header!!.removePrefix("Nostr ")).decodeToString())
+        assertEquals(24242, event.kind)
+        return event.pubKey
+    }
+
+    @Test
+    fun eachHistoryUploadIsAuthorizedByItsOwnOneTimeKey() =
+        runBlocking {
+            val root = "http://127.0.0.1:${server.localPort}"
+            val uploads = BlossomHistoryBlobs({ listOf(root) }, account) { client }
+            val ciphertext = ByteArray(64) { it.toByte() }
+            val hash = sha256(ciphertext).toHexKey()
+            val first = serveUpload(hash)
+            assertEquals(listOf(root), uploads.upload(ciphertext))
+            val second = serveUpload(hash)
+            assertEquals(listOf(root), uploads.upload(ciphertext))
+            val one = authorPubKey(first())
+            val two = authorPubKey(second())
+            assertNotEquals("a new key for every bundle", one, two)
+            assertNotEquals("never the account's", account.pubKey, one)
+            assertNotEquals("never the account's", account.pubKey, two)
+        }
+
+    @Test
+    fun aServerThatRefusesTheOneTimeKeyGetsTheAccountsSignature() =
+        runBlocking {
+            val root = "http://127.0.0.1:${server.localPort}"
+            val uploads = BlossomHistoryBlobs({ listOf(root) }, account) { client }
+            val ciphertext = ByteArray(64) { (it * 3).toByte() }
+            val hash = sha256(ciphertext).toHexKey()
+            val refused = serveUpload(hash, refuse = true)
+            val upload = async(Dispatchers.Default) { uploads.upload(ciphertext) }
+            val oneTime = authorPubKey(refused())
+            val taken = serveUpload(hash)
+            assertEquals(listOf(root), upload.await())
+            assertNotEquals(account.pubKey, oneTime)
+            assertEquals(account.pubKey, authorPubKey(taken()))
         }
 }

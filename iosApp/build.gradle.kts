@@ -335,6 +335,8 @@ kotlin {
                     // The assistant on the user's AI key (its screen, dock panel and tools).
                     implementation(project(":assistantUI"))
                     implementation(libs.quartz)
+                    // The account post-quantum seed store the app module hands to commons is marmot-kmp's type.
+                    implementation(libs.marmot)
                     implementation(libs.jetbrains.compose.runtime)
                     implementation(libs.jetbrains.compose.ui)
                     implementation(libs.androidx.lifecycle.viewmodel)

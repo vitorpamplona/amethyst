@@ -197,6 +197,12 @@ sealed interface MarmotNotice : UserNotice {
      * sent: no member could open media encrypted under the old epoch's key. It has to be sent again.
      */
     data object MediaEpochMoved : MarmotNotice
+
+    /**
+     * The group took a ReInit, which ends it (`protocol-core/reinit.md`), and this client does not
+     * follow one into a successor group: the message was not sent and the chat is frozen.
+     */
+    data object GroupReInitialized : MarmotNotice
 }
 
 sealed interface Bolt12OfferNotice : UserNotice {

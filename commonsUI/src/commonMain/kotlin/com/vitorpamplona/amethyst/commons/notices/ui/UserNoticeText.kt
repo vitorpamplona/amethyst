@@ -135,6 +135,7 @@ import com.vitorpamplona.amethyst.commons.resources.lightning_amount_below_recei
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_boost_posts
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.marmot_emoji_upload_failed
+import com.vitorpamplona.amethyst.commons.resources.marmot_group_composer_reinitialized
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_default_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_media_epoch_moved
 import com.vitorpamplona.amethyst.commons.resources.missing_lud16
@@ -488,6 +489,10 @@ fun UserNotice.text(): NoticeText =
 
         MarmotNotice.MediaEpochMoved -> {
             text(Res.string.marmot_group_default_name, Res.string.marmot_media_epoch_moved)
+        }
+
+        MarmotNotice.GroupReInitialized -> {
+            text(Res.string.marmot_group_default_name, Res.string.marmot_group_composer_reinitialized)
         }
 
         is Bolt12OfferNotice.PaymentFailed -> {

@@ -133,6 +133,7 @@ import com.vitorpamplona.amethyst.commons.wot.sortedKeysByFollowsThenTrust
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaReferenceV2
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaV2Cipher
 import com.vitorpamplona.marmot.appComponents.GroupBlossomImageV1
+import com.vitorpamplona.marmot.appComponents.MessageRetentionV1
 import com.vitorpamplona.marmot.client.GroupMemberInfo
 import com.vitorpamplona.marmot.client.MarmotGroupIconChange
 import com.vitorpamplona.marmot.client.MarmotGroupIconUpload
@@ -140,6 +141,7 @@ import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MediaUploadKey
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.groups.MarmotEpochMovedException
+import com.vitorpamplona.marmot.groups.MarmotGroupReInitializedException
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryReadingStateEvent
@@ -2278,6 +2280,14 @@ open class BaseAccountViewModel(
         pubkey: HexKey,
     ) = launchSigner { account.relayGroups.removeCommunityMember(relay, pubkey) }
 
+    /** Appoint ([enabled]) or revoke a Buzz community grant such as maintainer (kind 9034). Owner/admin only. */
+    fun setCommunityGrant(
+        relay: NormalizedRelayUrl,
+        pubkey: HexKey,
+        grant: String,
+        enabled: Boolean,
+    ) = launchSigner { account.relayGroups.setCommunityGrant(relay, pubkey, grant, enabled) }
+
     fun follow(users: List<User>) = launchSigner { account.follow(users) }
 
     fun follow(user: User) = launchPending(PendingActions.Key.Follow(user.pubkeyHex), true) { account.follow(user) }
@@ -2908,6 +2918,9 @@ open class BaseAccountViewModel(
             } catch (e: MarmotEpochMovedException) {
                 // The group moved on while the media uploaded: what it carries opens in no later epoch.
                 notices.notify(MarmotNotice.MediaEpochMoved)
+            } catch (e: MarmotGroupReInitializedException) {
+                // A ReInit ended the group: the chat is frozen and says so above the composer.
+                notices.notify(MarmotNotice.GroupReInitialized)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // The bubble already carries the failure and its retry; this
@@ -3111,6 +3124,27 @@ open class BaseAccountViewModel(
     /** This group's disappearing-message duration in seconds; 0 is off. */
     fun marmotRetentionSeconds(nostrGroupId: String): Long = account.marmotManager?.retentionSeconds(nostrGroupId) ?: 0L
 
+    /**
+     * Whether the group requires `0x8005`, so one commit can change its retention. A group made
+     * without it would need two (install the state, then promote it), which nothing here makes.
+     */
+    fun marmotRetentionChangeable(nostrGroupId: String): Boolean = account.marmotManager?.groupState(nostrGroupId)?.requires(MessageRetentionV1.COMPONENT_ID) == true
+
+    /**
+     * Change the group's disappearing-message duration (`0x8005`), in seconds; 0 turns it off.
+     * Admin-only at every member, and not retroactive: each message keeps the retention of the
+     * epoch that delivered it. Throws when the commit cannot be made, so the screen can say why.
+     */
+    suspend fun setMarmotRetentionSeconds(
+        nostrGroupId: String,
+        seconds: Long,
+    ) {
+        val manager = account.marmotManager ?: return
+        if (!account.isWriteable()) return
+        manager.setMessageRetention(nostrGroupId, seconds.coerceAtLeast(0L).toULong(), account.marmot.marmotGroupRelays(nostrGroupId).toList())
+        account.marmot.syncAndNotify(nostrGroupId)
+    }
+
     suspend fun publishMarmotKeyPackage() {
         account.marmot.publishMarmotKeyPackage()
     }
@@ -3271,7 +3305,11 @@ open class BaseAccountViewModel(
             is MarmotGroupIconChange.Keep -> {}
 
             is MarmotGroupIconChange.Clear -> {
-                manager.setGroupImage(nostrGroupId, null, relays)
+                // Removing an image the group does not hold is a Commit every member refuses
+                // (marmot#563), and marmot-kmp no longer stages one.
+                if (manager.groupView(nostrGroupId)?.image != null) {
+                    manager.setGroupImage(nostrGroupId, null, relays)
+                }
             }
 
             is MarmotGroupIconChange.Set -> {

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.account
 
+import com.vitorpamplona.amethyst.commons.model.marmot.PostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupSwitch
@@ -50,6 +51,8 @@ class AccountStores(
     val marmotLocalBlobs: DeviceGroupBlobs? = null,
     /** The platform name this device writes in its device-group roster entry (`Android`, `macOS`, `iOS`...). */
     val marmotDevicePlatform: String = "",
+    /** This account's post-quantum suite setting; null runs the default ([com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites.DEFAULT]). */
+    val marmotPostQuantumSwitch: PostQuantumSuiteSwitch? = null,
 ) {
     /** The device-group stores, only while this account's switch is on. */
     fun marmotDeviceGroupStores(): DeviceGroupBlobStores? {

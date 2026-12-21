@@ -147,7 +147,7 @@ object ConcordSubscriptionPlanner {
             }
         val historical =
             state.channels.values.flatMap { channel ->
-                ConcordActions.historicalChannelPlanes(entry, channel.channelIdHex, channel.definition.private).map { plane ->
+                ConcordActions.historicalChannelPlanes(entry, channel.channelIdHex, channel.definition.private, channel.history).map { plane ->
                     ConcordPlaneSub(
                         channelId = ConcordChannelId(entry.id, plane.channelIdHex),
                         pubKeyHex = plane.key.publicKeyHex,
@@ -166,7 +166,13 @@ object ConcordSubscriptionPlanner {
             ConcordActions.accessPlanes(entry, state).map { (address, plane) ->
                 ConcordPlaneSub(channelId = ConcordChannelId(entry.id, plane.first), pubKeyHex = address, relays = relays)
             }
-        return current + historical + writers + access
+        // The rekey addresses of each Private Channel held without a key, where a conversion to
+        // Private delivers its first key (CORD-03 §2, CORD-06 §2).
+        val keylessRekeys =
+            ConcordPrivateChannels.keylessWatchKeys(entry, ConcordPrivateChannels.keylessPrivateChannels(entry, state)).keys.map {
+                ConcordPlaneSub(channelId = null, pubKeyHex = it, relays = relays)
+            }
+        return current + historical + writers + access + keylessRekeys
     }
 
     /**

@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageStatus
+import com.vitorpamplona.amethyst.commons.keystorage.SecureAccountPqSeedStore
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
 import com.vitorpamplona.amethyst.commons.localSigner.JvmLocalSignerPort
@@ -58,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.localRelays.keepLocalRelaysSynced
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -138,6 +140,7 @@ import com.vitorpamplona.amethyst.desktop.service.scheduledposts.OsScheduler
 import com.vitorpamplona.amethyst.desktop.tor.DesktopTor
 import com.vitorpamplona.amethyst.desktop.update.DesktopAppUpdates
 import com.vitorpamplona.amethyst.desktop.update.InstallChannel
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -718,6 +721,10 @@ class DesktopAppModules(
             marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
             // No metered networks to wait out on a desktop.
             canDownloadLargeFiles = { true },
+            // The Marmot post-quantum identity seed, beside the account keys in the keyring or vault.
+            marmotPqSeedStore = SecureAccountPqSeedStore.over(keyStorage),
+            // Post-quantum Marmot groups have no setting yet: a developer variable turns 0x0020 on (tests).
+            marmotCiphersuites = marmotCiphersuitesFromEnv(System.getenv(MARMOT_CIPHERSUITES_ENV)),
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
             // The legacy app's feeds and deck go to the first account that loads.
@@ -1120,3 +1127,31 @@ fun installDesktopCrashReporter(
 }
 
 private const val RELAY_HEALTH_FILE = "relay_health.json"
+
+/**
+ * A comma-separated list of MLS ciphersuite ids for Marmot (`0x0001` alone opts out of the
+ * post-quantum `0x0020`) that overrides every account's own post-quantum setting; developer and
+ * test use only. Unset, each account runs what its setting says ([MarmotCiphersuites.DEFAULT]
+ * unless the user turned it off).
+ */
+internal const val MARMOT_CIPHERSUITES_ENV = "AMETHYST_MARMOT_CIPHERSUITES"
+
+/**
+ * The ids [value] lists (`0x0020` or `32`), `0x0001` always first; null (each account's setting)
+ * when blank or unreadable.
+ */
+internal fun marmotCiphersuitesFromEnv(value: String?): List<Int>? {
+    val ids =
+        value
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.map { item -> if (item.startsWith("0x", ignoreCase = true)) item.drop(2).toIntOrNull(16) else item.toIntOrNull() }
+            .orEmpty()
+    if (ids.isEmpty()) return null
+    if (ids.any { it == null }) {
+        Log.w("DesktopAppModules") { "$MARMOT_CIPHERSUITES_ENV=$value is not a list of ciphersuite ids; each account runs its own post-quantum setting" }
+        return null
+    }
+    return (listOf(MlsCiphersuite.DEFAULT.id) + ids.filterNotNull()).distinct()
+}

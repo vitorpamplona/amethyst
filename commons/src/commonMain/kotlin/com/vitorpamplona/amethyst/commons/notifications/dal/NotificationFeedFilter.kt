@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.wot.curatedHidesByTrust
 import com.vitorpamplona.amethyst.commons.wot.notificationFeedAppliesTrust
+import com.vitorpamplona.quartz.buzz.audience.earnsAttention
 import com.vitorpamplona.quartz.buzz.jobs.JobErrorEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobResultEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
@@ -295,6 +296,9 @@ class NotificationFeedFilter(
         ): Boolean {
             val event = note.event
 
+            // A Buzz message for agents only (["audience","agents"]) is for no person.
+            if (event != null && !event.earnsAttention()) return false
+
             // Public chat replies into my messages, even without a p-tag.
             if (isNotifiablePublicChatReply(note, authorHex)) {
                 return true
@@ -428,6 +432,9 @@ class NotificationFeedFilter(
             if (event is JobResultEvent) return event.requester() == me
             if (event is JobErrorEvent) return event.requester() == me
             if (event.kind !in NOTIFICATION_KINDS) return false
+            // Buzz's ["audience","agents"]: a message for agents only earns nobody's attention, even
+            // one that tags me or answers my message. Buzz's relay and apps keep it quiet too.
+            if (!event.earnsAttention()) return false
             if (event is MemberAddedNotificationEvent) return true
             if (event is WorkflowApprovalRequestedEvent) return event.approver() == me
             // Buzz chat reaches me without a tag only inside a group channel (a DM, a thread reply to my

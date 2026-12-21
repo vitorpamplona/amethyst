@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.concord.cord04Roles.RoleEntity
 import com.vitorpamplona.quartz.concord.crypto.ConcordKeyDerivation
 import com.vitorpamplona.quartz.concord.envelope.ConcordStreamEnvelope
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import kotlinx.coroutines.test.runTest
@@ -41,12 +42,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * Writing to a Community on Roles v2 (CORD-04 §1, §2): once its owner publishes `@everyone`, every
- * edition we write is marked, and the legacy role, grant and plain private-channel editors, whose
- * shapes a v2 reader drops, are refused rather than published.
+ * edition we write is marked (Roles go out ranked, Grants marked), and the plain private-channel
+ * editor, whose shape a v2 reader drops, is refused rather than published.
  */
 class ConcordRolesV2WriteTest {
     private val owner = NostrSignerInternal(KeyPair())
@@ -119,13 +122,18 @@ class ConcordRolesV2WriteTest {
                     .permissions,
             )
 
-            // The legacy grant and plain private-channel editors are still refused, each with a
-            // notice the app words (not a generic signer failure).
-            val grant =
-                assertFailsWith<UserNoticeException> {
-                    ConcordModeration.grant(owner, cp, cid, member.pubKey, emptyList(), editions, createdAt = 5L, owner = community.ownerPubKey)
-                }
-            assertEquals(ConcordNotice.RolesV2Unsupported(ConcordNotice.RolesV2Editor.GRANTS), grant.notice)
+            // A Grant is the same content on both Rosters: it goes out marked, and the v2 fold honors it.
+            val modsId =
+                folded.roles.entries
+                    .single { it.value.name == "Mods" }
+                    .key
+            val grant = ConcordModeration.grant(owner, cp, cid, member.pubKey, listOf(modsId), editions, createdAt = 7L, owner = community.ownerPubKey)
+            assertTrue(ConcordActions.controlEditions(listOf(grant), cp).single().isMarked)
+            add(grant)
+            assertEquals(setOf(modsId), ConcordCommunityState.fold(editions, cid, community.ownerPubKey).authority.rolesOf(member.pubKey))
+
+            // The plain private-channel editor is still refused (a v2 Private Channel is sealed,
+            // CORD-03 §2), with a notice the app words (not a generic signer failure).
             val private =
                 assertFailsWith<UserNoticeException> {
                     ConcordModeration.defineChannel(owner, cp, cid, ByteArray(32) { 10 }, ChannelEntity(name = "vip", private = true), editions, createdAt = 5L, owner = community.ownerPubKey)
@@ -135,9 +143,57 @@ class ConcordRolesV2WriteTest {
             // launchSigner's reporting hands the user that notice.
             val heard = mutableListOf<UserNotice>()
             notifySignerErrors({ heard += it }) {
-                ConcordModeration.grant(owner, cp, cid, member.pubKey, emptyList(), editions, createdAt = 5L, owner = community.ownerPubKey)
+                ConcordModeration.defineChannel(owner, cp, cid, ByteArray(32) { 10 }, ChannelEntity(name = "vip", private = true), editions, createdAt = 5L, owner = community.ownerPubKey)
             }
-            assertEquals(listOf<UserNotice>(ConcordNotice.RolesV2Unsupported(ConcordNotice.RolesV2Editor.GRANTS)), heard)
+            assertEquals(listOf<UserNotice>(ConcordNotice.RolesV2Unsupported(ConcordNotice.RolesV2Editor.PRIVATE_CHANNEL)), heard)
+        }
+
+    @Test
+    fun aBanWritesTheTenureThatKeepsWhatTheBannedModDecided() =
+        runTest {
+            // CORD-04 §9: the owner's switch, a Mod Role, a Grant to the member, and the member's
+            // Channel. Banning them without a Tenure unmakes the Channel for every reader; the
+            // Tenure ConcordModeration writes first keeps it.
+            val community = ConcordCommunityFactory.create(owner, "Guild", createdAt = 1L, relays = listOf("wss://r.example"))
+            val cp = community.controlPlane
+            val cid = community.communityId
+            val o = community.ownerPubKey
+            val editions = ConcordActions.controlEditions(community.genesisWraps, cp).toMutableList()
+
+            fun add(wrap: Event) {
+                editions += ConcordActions.controlEditions(listOf(wrap), cp)
+            }
+
+            fun fold() = ConcordCommunityState.fold(editions, cid, o)
+
+            add(ConcordModeration.switchToRolesV2(owner, cp, cid, editions, createdAt = 2L, owner = o))
+            assertTrue(fold().isRolesV2)
+            val modsId = ByteArray(32) { 9 }
+            val bits = ConcordPermissions.of(ConcordPermissions.MANAGE_ROLES, ConcordPermissions.MANAGE_CHANNELS).toWire()
+            add(ConcordModeration.defineRole(owner, cp, cid, modsId, RoleEntity(name = "Mods", position = 1, permissions = bits), editions, createdAt = 3L, owner = o))
+            add(ConcordModeration.grant(owner, cp, cid, member.pubKey, listOf(modsId.toHexKey()), editions, createdAt = 4L, owner = o))
+            val lounge = ByteArray(32) { 12 }
+            add(ConcordModeration.defineChannel(member, cp, cid, lounge, ChannelEntity(name = "lounge"), editions, createdAt = 5L, owner = o))
+            assertTrue(lounge.toHexKey() in fold().channels, "the Mod's Channel stands")
+
+            // Nothing to seal for the owner, or for a member who holds no Role.
+            assertNull(ConcordModeration.tenure(owner, cp, cid, o, editions, createdAt = 6L, owner = o))
+            assertNull(ConcordModeration.tenure(owner, cp, cid, NostrSignerInternal(KeyPair()).pubKey, editions, createdAt = 6L, owner = o))
+
+            val unsealed = editions.toList() + ConcordActions.controlEditions(listOf(ConcordModeration.ban(owner, cp, cid, member.pubKey, editions, createdAt = 7L, owner = o)), cp)
+            assertFalse(lounge.toHexKey() in ConcordCommunityState.fold(unsealed, cid, o).channels, "a ban with no Tenure unmakes it")
+
+            val tenure = assertNotNull(ConcordModeration.tenure(owner, cp, cid, member.pubKey, editions, createdAt = 6L, owner = o))
+            val tenureEdition = ConcordActions.controlEditions(listOf(tenure), cp).single()
+            assertEquals(ControlEntityKind.TENURE, tenureEdition.entityKind)
+            assertTrue(tenureEdition.isMarked)
+            add(tenure)
+            // Sealing again adds nothing: the entry is already there.
+            assertNull(ConcordModeration.tenure(owner, cp, cid, member.pubKey, editions, createdAt = 7L, owner = o))
+            add(ConcordModeration.ban(owner, cp, cid, member.pubKey, editions, createdAt = 7L, owner = o))
+            val banned = fold()
+            assertTrue(banned.authority.isBanned(member.pubKey))
+            assertTrue(lounge.toHexKey() in banned.channels, "the Tenure keeps the banned Mod's Channel")
         }
 
     @Test

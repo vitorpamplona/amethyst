@@ -114,7 +114,7 @@ data class AgentWorkspace(
                 repos.forEach { appendLine("- ${it.name}/: ${it.url}, on branch ${it.branch} (from ${it.baseBranch})") }
                 appendLine(
                     "Commit your work on those branches. You may push them and open a pull request when the user asks. " +
-                        "Merging, tags, deleting branches and anything on the default branch are the user's.",
+                        "Tags, deleting branches and anything on the default branch are the user's, and so is merging: never by command, only with the app's tools, which ask them.",
                 )
                 append(VERIFY)
             }

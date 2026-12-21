@@ -134,11 +134,11 @@ class QuietFollowsViewModelTest {
             account.kind3FollowList.flow.awaitValue { it.authors.size == 3 }
             val restored = contactList(account)!!.follows().single { it.pubKey == quiet.hex }
             assertEquals("Old friend", restored.petname)
-            assertTrue(
-                viewModel.uiState.value.outcomes
-                    .isEmpty(),
-            )
-            assertEquals(2, viewModel.uiState.value.quietCount)
+            // The screen's state is derived on Dispatchers.Default from the ViewModel's own collector of
+            // the follow list, so it catches up after the account's flow: wait for it, not read it once.
+            val after = viewModel.uiState.awaitValue { it.outcomes.isEmpty() && it.quietCount == 2 }
+            assertTrue(after.outcomes.isEmpty())
+            assertEquals(2, after.quietCount)
         }
 
     @Test

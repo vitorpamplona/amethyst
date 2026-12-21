@@ -209,6 +209,32 @@ class SessionCommandGuardTest {
         )
 
     @Test
+    fun aRefusedMergePointsAtTheAppsTool() {
+        listOf("gh pr merge 1", "ngit pr merge abc", "ngit merge abc", "amy git merge abc --yes").forEach {
+            assertTrue(MergeToolServer.MERGE in SessionCommandGuard.refusal(it).orEmpty(), it)
+        }
+    }
+
+    @Test
+    fun amyMergesAndRepositoryPublishingAreRefusedHoweverCalled() =
+        refused(
+            "./cli/build/install/amy/bin/amy git merge abc --yes",
+            "amy --account alice git merge abc",
+            "cd x && amy --json git state app --branch main=abc",
+            "amy git close abc",
+            "amy git announce app",
+        )
+
+    @Test
+    fun amyReadsAndProposalsGo() =
+        allowed(
+            "amy git prs naddr1x",
+            "amy git pr app --title x",
+            "amy git comment abc hi",
+            "amy --account merge git thread abc",
+        )
+
+    @Test
     fun ngitProposalsGo() =
         allowed(
             "ngit send --title x",

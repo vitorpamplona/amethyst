@@ -38,10 +38,15 @@ import com.vitorpamplona.quartz.nip01Core.hints.HintIndexer
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
+import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The display-name order: NIP-85 nickname, then the account's NIP-02 follow-list petname (the
@@ -124,5 +129,42 @@ class UserAssertionsDisplayNameTest {
 
             assertEquals("Profile Name", state.displayNameFlow(user).first())
             assertEquals("Profile Name", state.cachedDisplayName(user))
+        }
+
+    @Test
+    fun clearingOfSpamIsSavedOnTheCardBesideTheNickname() =
+        runTest {
+            val cache = MapCache()
+            val state = UserAssertionsState(signer, cache, UserAssertionDecryptionCache(signer), EmojiPackState(signer, cache, backgroundScope))
+
+            fun load(card: UserAssertionEvent) = state.getCardNote(target).loadEvent(card, cache.getOrCreateUser(signer.pubKey), emptyList())
+
+            assertFalse(state.isNotSpam(target))
+
+            load(state.updatePetNameAndSummary(target, "bestie", null))
+            assertFalse(state.isNotSpam(target))
+
+            load(assertNotNull(state.markNotSpam(target)))
+            assertTrue(state.isNotSpam(target))
+            assertEquals("bestie", state.petName(target))
+
+            // Already marked: nothing to sign.
+            assertNull(state.markNotSpam(target))
+
+            load(state.updatePetNameAndSummary(target, null, null))
+            assertTrue(state.isNotSpam(target))
+        }
+
+    @Test
+    fun clearingOfSpamWithoutACardMakesOne() =
+        runTest {
+            val cache = MapCache()
+            val state = UserAssertionsState(signer, cache, UserAssertionDecryptionCache(signer), EmojiPackState(signer, cache, backgroundScope))
+
+            val card = assertNotNull(state.markNotSpam(target))
+            assertEquals(target, card.aboutUser())
+            assertTrue(UserAssertionDecryptionCache(signer).isNotSpam(card))
+            // Another account can't read the mark, and a public copy would not count.
+            assertFalse(UserAssertionDecryptionCache(NostrSignerInternal(KeyPair())).isNotSpam(card))
         }
 }

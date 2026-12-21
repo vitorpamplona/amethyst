@@ -115,6 +115,12 @@ lists the codecs-extra plugin directory, and overriding it hides those plugins.
   com.vitorpamplona.amethyst.Amethyst` puts it back on XWayland. The in-app
   "Draw through XWayland" setting stays hidden without `--socket=x11`, since
   `fallback-x11` gives a Wayland session no X display.
+  Touch works without it: the app reads the touchscreen from the compositor itself
+  (`BUILDING.md` § Linux phones and tablets).
+- The in-app browser and napplets don't start in a Wayland session: JCEF opens an X
+  window of its own as Chromium starts, and `fallback-x11` leaves it no X display.
+  `flatpak override --user --socket=x11 com.vitorpamplona.amethyst.Amethyst` brings them
+  back, and lets the sandbox reach the other X11 apps on the XWayland server.
 - No `--filesystem` access. Inside the sandbox (`FLATPAK_ID` or
   `/.flatpak-info`), every open and save dialog is the file chooser portal's
   (`org.freedesktop.portal.FileChooser`, `commons/.../service/portal/`), which

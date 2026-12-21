@@ -68,6 +68,8 @@ dependencies {
     // Quartz Nostr library (will use JVM target)
     implementation(libs.quartz)
     implementation(libs.cordn)
+    // The account post-quantum seed store the app module hands to commons is marmot-kmp's type.
+    implementation(libs.marmot)
 
     // Commons library (headless) + its Compose UI half
     implementation(project(":commons"))
@@ -163,9 +165,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.okhttp)
-    // The device-group screens' tests build roster and sign-in states out of marmot-kmp's types,
-    // already on the runtime classpath through commons.
-    testImplementation(libs.marmot)
 
     // Compose UI testing (createComposeRule / onNodeWithText / etc.)
     testImplementation(libs.jetbrains.compose.ui.test.junit4)
@@ -334,11 +333,12 @@ compose.desktop {
         // WaylandDisplay names the window through its app_id instead.
         jvmArgs += "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED"
         // Lets the app ask a Wayland compositor whether it draws the window's title bar
-        // (WaylandDisplay.preferServerSideDecorations). Only the JetBrains Runtime has the package,
+        // (WaylandDisplay.preferServerSideDecorations), and read the touchscreen, which the runtime
+        // doesn't (WaylandTouch, through members that are not public: hence opens). Only the JetBrains Runtime has the package,
         // and a JDK without it warns at every start, so only builds on JBR (the JDK Gradle runs on,
         // which is the one the packages bundle) get it.
         if (File(System.getProperty("java.home"), "lib/libawt_wlawt.so").isFile) {
-            jvmArgs += "--add-exports=java.desktop/sun.awt.wl=ALL-UNNAMED"
+            jvmArgs += "--add-opens=java.desktop/sun.awt.wl=ALL-UNNAMED"
         }
 
         // Chromium (JCEF) for napplets reads the AWT peer of the window it draws into: sun.awt
