@@ -26,6 +26,8 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.SystemClock
 import androidx.security.crypto.EncryptedSharedPreferences
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
@@ -234,6 +236,7 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraClient
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1471,8 +1474,33 @@ class AppModules(
         Nip11CachedRetriever(::okHttpClientForRelay)
     }
 
+    // Completes once [setImageLoader] has installed Coil's singleton. Until then
+    // SingletonImageLoader.get() hands out Coil's default loader, whose plain OkHttp client
+    // ignores the Tor setting.
+    private val imageLoaderInstalled = CompletableDeferred<Unit>()
+
+    /**
+     * Coil's app-wide loader, the one whose image client follows the Tor setting. Waits for startup
+     * to install it, so a fetch that runs first (a push that woke a cold process) cannot fall back to
+     * Coil's default, direct loader; throws if installing it failed.
+     */
+    suspend fun imageLoader(): ImageLoader {
+        imageLoaderInstalled.await()
+        return SingletonImageLoader.get(appContext)
+    }
+
     fun setImageLoader() {
         Log.d("AppModules", "ImageLoaderSetup Init")
+        try {
+            installImageLoader()
+            imageLoaderInstalled.complete(Unit)
+        } catch (e: Exception) {
+            imageLoaderInstalled.completeExceptionally(e)
+            throw e
+        }
+    }
+
+    private fun installImageLoader() {
         ImageLoaderSetup.setup(
             app = appContext,
             diskCache = { diskCache },
