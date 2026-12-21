@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.marmot.EncryptedMlsGroupStateStore
 import com.vitorpamplona.amethyst.commons.marmot.EncryptedPublishObligationStore
 import com.vitorpamplona.amethyst.commons.marmot.MarmotDeviceGroupSwitch
 import com.vitorpamplona.amethyst.commons.marmot.MarmotDevicePlatform
+import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.FileIngestDedupStore
 import com.vitorpamplona.amethyst.commons.model.marmot.FilePushStateStore
 import com.vitorpamplona.marmot.client.InMemoryMlsGroupStateStore
@@ -120,6 +121,8 @@ object EncryptedFileAccountStores : AccountStoreFactory {
             marmotDeviceGroupSwitch = MarmotDeviceGroupSwitch(accountDir, newAccount),
             marmotLocalBlobs = EncryptedDeviceGroupBlobs(accountDir),
             marmotDevicePlatform = MarmotDevicePlatform.name(),
+            // On unless the user turned it off for this account (a marker file beside the stores).
+            marmotPostQuantumSwitch = MarmotPostQuantumSuiteSwitch(accountDir),
         )
     }
 }

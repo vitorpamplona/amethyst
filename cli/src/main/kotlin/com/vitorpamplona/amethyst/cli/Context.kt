@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.cli
 
 import com.sun.management.UnixOperatingSystemMXBean
+import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
+import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
 import com.vitorpamplona.amethyst.cli.stores.FileDeviceGroupBlobs
 import com.vitorpamplona.amethyst.cli.stores.FileIngestDedupStore
 import com.vitorpamplona.amethyst.cli.stores.FileKeyPackageBundleStore
@@ -33,6 +35,11 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.marmot.MarmotDevicePlatform
+import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.BlossomHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
@@ -41,9 +48,14 @@ import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.marmot.RecipientRelayFetcher
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotSyncPolicy
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeSendPolicy
+import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
@@ -96,6 +108,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dispatcher
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.concurrent.Executors
@@ -413,11 +426,74 @@ class Context(
                 } else {
                     null
                 },
-        )
+        ).also { manager ->
+            // The MLS ciphersuites this run supports: the account's post-quantum setting, as the
+            // app's (`amy marmot pq-suite on|off`, on by default: [MarmotCiphersuites.DEFAULT]).
+            // `AMY_MARMOT_CIPHERSUITES` overrides it for a run; `0x0001` plays a client without it.
+            manager.supportedCiphersuites = ciphersuitesFor(System.getenv(CIPHERSUITES_ENV), postQuantumSwitch.isEnabled())
+            // A run per command keeps no timer: a leaf whose post-quantum key changed (kind 478, a lost
+            // seed) is refreshed in the run that sees it, not after the app's random 0 to 15 minutes.
+            manager.pqKeyChangeRefreshWindowSecs = 0
+            // The account's post-quantum identity (`0x8011`), on for every account that holds a key.
+            // `AMY_MARMOT_PQ=off` plays a client without it. Classical groups it founds stay on {0x8009},
+            // as MDK's app founds them, until White Noise ships MDK 0.24 (`NewGroupPqSelection.DEFAULT`);
+            // `AMY_MARMOT_NEW_GROUP_PQ=require` founds them on {0x8011} when every invitee carries it,
+            // `keep-v2` pins today's default (interop tests use all three).
+            if (System.getenv("AMY_MARMOT_PQ") != "off" && dataDir.loadIdentityFileOrNull()?.secret != null) {
+                manager.pqIdentity = AccountPqIdentity(AmyPqSeedStore(dataDir), signer.pubKey)
+            }
+            manager.peerPqKeyPins = PeerPqKeyPins(MarmotPqPinBlobStore(deviceGroupBlobs), signer.pubKey)
+            manager.heldWelcomeStore = MarmotHeldWelcomeBlobStore(deviceGroupBlobs)
+            when (System.getenv("AMY_MARMOT_NEW_GROUP_PQ")) {
+                "keep-v2" -> manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.KEEP_V2
+                "require" -> manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.REQUIRE_PQ_WHEN_ALL_CARRY
+            }
+            // Ratchet trees by reference go through the account's Blossom servers too, on [okhttp].
+            val mode = TreeReferenceMode.fromEnv()
+            if (mode != TreeReferenceMode.OFF) {
+                manager.ratchetTreeBlobs = BlossomHistoryBlobs({ accountBlossomServers() }, signer) { okhttp }
+                manager.ratchetTreeSendPolicy = mode.policy
+                manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(deviceGroupBlobs))
+            }
+        }
+    }
+
+    /**
+     * `AMY_MARMOT_TREE_REFERENCE`: how this run sends a Welcome's ratchet tree
+     * (`features/ratchet-tree-reference.md`). `large` (the default, as the app) sends it as a Blossom
+     * blob only when the inline Welcome would be too long, `always` whenever every invitee can join
+     * that way (what interop tests use), `inline` never; `off` also stops advertising that this
+     * device joins from one.
+     */
+    enum class TreeReferenceMode(
+        val policy: RatchetTreeSendPolicy,
+    ) {
+        LARGE(RatchetTreeSendPolicy.WHEN_LARGE),
+        ALWAYS(RatchetTreeSendPolicy.WHEN_SUPPORTED),
+        INLINE(RatchetTreeSendPolicy.INLINE),
+        OFF(RatchetTreeSendPolicy.INLINE),
+        ;
+
+        companion object {
+            const val ENV = "AMY_MARMOT_TREE_REFERENCE"
+
+            fun fromEnv(): TreeReferenceMode = parse(System.getenv(ENV))
+
+            fun parse(value: String?): TreeReferenceMode =
+                when (value?.trim()?.lowercase()) {
+                    "always" -> ALWAYS
+                    "inline" -> INLINE
+                    "off", "never" -> OFF
+                    else -> LARGE
+                }
+        }
     }
 
     /** Whether this account's device-group switch is on (`amy marmot devices enable`). */
     val deviceGroupsEnabled: Boolean get() = !anonymous && dataDir.deviceGroupSwitchFile.exists()
+
+    /** The account's post-quantum suite setting: the app's own marker file, in amy's Marmot directory. */
+    val postQuantumSwitch: MarmotPostQuantumSuiteSwitch get() = MarmotPostQuantumSuiteSwitch(dataDir.marmotDir.toOkioPath())
 
     /** Where a device group this device creates lives; resolved in [prepare], before [marmot] is built. */
     private var deviceGroupRelays: Set<NormalizedRelayUrl> = emptySet()
@@ -1107,6 +1183,22 @@ class Context(
     }
 
     /**
+     * Publishes a replacement for every KeyPackage that is stale (an older component set, or another
+     * post-quantum key than this device's: after a kind 478 transfer or a lost seed), each announced
+     * in the device group first. Returns the ids a relay took.
+     */
+    suspend fun replaceStaleKeyPackages(): List<HexKey> {
+        val relays = KeyPackageFetcher.publishRelaysFor(outboxRelays(), keyPackageRelays()).ifEmpty { anyRelays() }
+        return marmot.replaceStaleKeyPackages(relays.toList()).mapNotNull { event ->
+            marmotDevices?.beforeKeyPackagePublish(event)
+            val ack = publish(event, relays)
+            if (RawEventSupport.publishGuard(ack, event.id) != null) return@mapNotNull null
+            marmot.confirmKeyPackagePublished(event)
+            event.id
+        }
+    }
+
+    /**
      * Pull down everything needed to bring local Marmot state current —
      * kind:1059 gift wraps and kind:445 group events — advancing the `since`
      * cursors in [state] and rotating consumed KeyPackages. All policy
@@ -1203,6 +1295,36 @@ class Context(
 
         /** Replaces [bootstrapRelays]' seed set, comma-separated. */
         const val BOOTSTRAP_ENV = "AMY_BOOTSTRAP_RELAYS"
+
+        /** The MLS ciphersuites this run supports, comma-separated ([parseCiphersuites]). */
+        const val CIPHERSUITES_ENV = "AMY_MARMOT_CIPHERSUITES"
+
+        /**
+         * The suites a run supports: [CIPHERSUITES_ENV]'s [value] when set, else the account's
+         * post-quantum setting ([postQuantum], [MarmotCiphersuites.of]).
+         */
+        fun ciphersuitesFor(
+            value: String?,
+            postQuantum: Boolean = true,
+        ): List<Int> = parseCiphersuites(value) ?: MarmotCiphersuites.of(postQuantum)
+
+        /**
+         * The ciphersuite ids of a comma-separated list (`0x0020` or `32`), or null when [value] is
+         * blank. An id that is not a number fails, rather than silently running classical only.
+         */
+        fun parseCiphersuites(value: String?): List<Int>? {
+            val items =
+                value
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty()
+            if (items.isEmpty()) return null
+            return items.map { item ->
+                val id = if (item.startsWith("0x", ignoreCase = true)) item.drop(2).toIntOrNull(16) else item.toIntOrNull()
+                requireNotNull(id) { "$CIPHERSUITES_ENV: '$item' is not a ciphersuite id" }
+            }
+        }
 
         /** How often a bunker account asks its signer `switch_relays`: once a day. */
         private const val SWITCH_RELAYS_INTERVAL_SECONDS = 24 * 60 * 60L

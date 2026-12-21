@@ -346,6 +346,14 @@ class EventNotificationConsumer(
         GroupMessageNotification.notifyWelcome(applicationContext, account, event)
     }
 
+    suspend fun notifyJoinedGroup(
+        nostrGroupId: String,
+        notificationId: String,
+        account: Account,
+    ) = withWakeLock {
+        GroupMessageNotification.notifyJoinedGroup(applicationContext, account, nostrGroupId, notificationId)
+    }
+
     suspend fun notifyGroupMessage(
         innerEvent: Event,
         nostrGroupId: String,

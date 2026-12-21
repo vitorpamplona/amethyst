@@ -24,6 +24,8 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.quartz.buzz.membershipAuthority.MembershipAuthority
+import com.vitorpamplona.quartz.buzz.membershipAuthority.ParsedList
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
@@ -140,17 +142,29 @@ object RelayGroupReadCommands {
                     tags = mapOf("d" to listOf(groupId)),
                     limit = 10,
                 )
-            val relaySigned = relaySignedFilter(ctx.relayInfo(relay))
-            val events =
-                ctx
-                    .drain(mapOf(relay to listOf(filter)), timeoutSecs * 1000)
-                    .map { it.second }
-                    // Only trust relay-signed metadata/roster (39xxx author == the relay's `self`).
-                    .filter { relaySigned(it.pubKey) }
+            val info = ctx.relayInfo(relay)
+            val relaySigned = relaySignedFilter(info)
+            val drained = ctx.drain(mapOf(relay to listOf(filter)), timeoutSecs * 1000).map { it.second }
+            // Only trust relay-signed metadata/roster (39xxx author == the relay's `self`).
+            val events = drained.filter { relaySigned(it.pubKey) }
 
             val meta = events.filterIsInstance<GroupMetadataEvent>().maxByOrNull { it.createdAt }
             val admins = events.filterIsInstance<GroupAdminsEvent>().maxByOrNull { it.createdAt }?.admins() ?: emptyList()
-            val members = events.filterIsInstance<GroupMembersEvent>().maxByOrNull { it.createdAt }?.members() ?: emptyList()
+            // NIP-MA: on a relay that advertises it, the key the relay-signed 39000 names signs the
+            // member list instead, and only a well-formed list of that key's is the roster.
+            val authority = meta?.membershipAuthority()?.takeIf { info?.supportsExtension(MembershipAuthority.NIP11_EXTENSION) == true }
+            val community = meta?.buzzCommunity()
+            val channelType = meta?.buzzChannelType()
+            val membersEvent =
+                if (authority != null) {
+                    drained
+                        .filterIsInstance<GroupMembersEvent>()
+                        .filter { community != null && MembershipAuthority.parseList(it, authority, groupId, community, channelType) is ParsedList.Ok }
+                        .maxByOrNull { it.createdAt }
+                } else {
+                    events.filterIsInstance<GroupMembersEvent>().maxByOrNull { it.createdAt }
+                }
+            val members = membersEvent?.members() ?: emptyList()
             val roles = events.filterIsInstance<GroupRolesEvent>().maxByOrNull { it.createdAt }?.roles() ?: emptyList()
             val memberCount = (members + admins.map { it.pubKey }).distinct().size
 
@@ -171,7 +185,7 @@ object RelayGroupReadCommands {
                     "admins" to admins.map { mapOf("pubkey" to it.pubKey, "roles" to it.roles) },
                     "members" to members,
                     "roles" to roles.map { mapOf("name" to it.name, "description" to it.description) },
-                ),
+                ) + buzzSummary(meta, membersEvent),
             )
             return 0
         }
@@ -192,6 +206,31 @@ object RelayGroupReadCommands {
         }
     }
 
+    /**
+     * The Buzz channel settings of a 39000 and the Buzz roles of its 39002, when the relay is Buzz
+     * (its metadata names a channel type): the type (`stream`, `forum`, `dm`, `group`, …), `join_role`,
+     * admin-only adds, the labels, and who is a guest or a write-only writer. Empty elsewhere.
+     */
+    private fun buzzSummary(
+        meta: GroupMetadataEvent?,
+        members: GroupMembersEvent?,
+    ): Map<String, Any?> {
+        val type = meta?.buzzChannelType() ?: return emptyMap()
+        return mapOf(
+            "channel_type" to type,
+            "join_role" to meta.buzzJoinRole(),
+            "admin_adds" to meta.buzzAdminAdds(),
+            "unlisted" to meta.buzzUnlisted(),
+            "labels" to meta.buzzChannelLabels(),
+            "handle" to meta.buzzGroupHandle(),
+            "mentionable" to meta.isBuzzMentionableGroup(),
+            // NIP-MA: who signs the member list, as the relay-signed 39000 names it (discovery only).
+            "membership_authority" to meta.membershipAuthority(),
+            "guests" to (members?.buzzGuests()?.sorted() ?: emptyList()),
+            "writers" to (members?.buzzWriters()?.sorted() ?: emptyList()),
+        )
+    }
+
     private fun metaSummary(meta: GroupMetadataEvent) =
         mapOf(
             "group_id" to meta.groupId(),
@@ -199,5 +238,5 @@ object RelayGroupReadCommands {
             "about" to meta.about(),
             "private" to meta.isPrivate(),
             "closed" to meta.isClosed(),
-        )
+        ) + buzzSummary(meta, null).filterKeys { it == "channel_type" || it == "unlisted" }
 }

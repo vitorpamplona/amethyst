@@ -67,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzForumPostS
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzForumThreadScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzInviteScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzNewDmScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzReportsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.JobBoardScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.WorkflowRunBoardScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.CalendarCollectionsScreen
@@ -291,6 +292,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.Cord
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CordnMigrateScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDeviceLinkScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDevicesScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotPq.MarmotPqIdentityScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.nip46.Nip46ConnectedAppsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.nip46.Nip46SignerScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.routstr.RoutstrSetupScreen
@@ -425,6 +427,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.FollowPacks> { FollowPacksScreen(accountViewModel, nav) }
     composableFromEnd<Route.LiveStreams> { LiveStreamsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.AgentConsole> { AgentConsoleScreen(it.relayUrl, accountViewModel, nav) }
+    composableFromEndArgs<Route.BuzzReports> { BuzzReportsScreen(it.relayUrl, accountViewModel, nav) }
     composableFromEnd<Route.AgentAttestation> { AgentAttestationScreen(accountViewModel, nav) }
     composerArgs<Route.AgentPersonaEdit>(ComposerSize.FORM, NavFamily.END) { AgentPersonaEditScreen(it.slug, accountViewModel, nav) }
     composableFromEndArgs<Route.NestLobby> { NestLobbyScreen(it.addressValue, accountViewModel, nav) }
@@ -562,6 +565,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.CordnKeyPackages> { CordnKeyPackagesScreen(accountViewModel, nav) }
     composableFromEnd<Route.CordnHub> { CordnHubScreen(accountViewModel, nav) }
     composableFromEnd<Route.MarmotDevicesSettings> { MarmotDevicesScreen(accountViewModel, nav) }
+    composableFromEnd<Route.MarmotPqIdentitySettings> { MarmotPqIdentityScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.MarmotDeviceLink> { MarmotDeviceLinkScreen(it.asNewDevice, it.sessionId, accountViewModel, nav, move = it.move) }
     composableFromEnd<Route.CordnMigrate> { CordnMigrateScreen(accountViewModel, nav) }
     composableFromEnd<Route.EditFavoriteAlgoFeeds> { FavoriteAlgoFeedsListScreen(accountViewModel, nav) }

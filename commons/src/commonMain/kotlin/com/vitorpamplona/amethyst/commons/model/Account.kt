@@ -71,8 +71,13 @@ import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelaySync
 import com.vitorpamplona.amethyst.commons.model.localRelays.cachedUserInfo
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
+import com.vitorpamplona.amethyst.commons.model.marmot.PostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountMarmotDevicesTransport
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobs
@@ -253,9 +258,14 @@ import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.crypto.aes.AES_GCM_NAME
 import com.vitorpamplona.crypto.random.RandomInstance
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotPushCoordinator
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobs
 import com.vitorpamplona.marmot.groups.MlsGroupStateStore
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
 import com.vitorpamplona.quartz.buzz.threading.buzzThread
@@ -480,6 +490,9 @@ private const val DIRECT_INVITE_SWEEP_START_MS = 20_000L
 /** How often the Marmot device-group duties (heartbeats, private KeyPackages, gap fills, pairing expiry) run. */
 private const val MARMOT_DEVICE_GROUP_TICK_MS = 60_000L
 
+/** How often the ratchet tree blobs this device uploaded are checked, re-uploaded or deleted. */
+private const val MARMOT_TREE_BLOB_MAINTENANCE_MS = 6 * 60 * 60 * 1000L
+
 /** How often to sweep the stock relays for Direct Invites while the account is loaded. */
 private const val DIRECT_INVITE_SWEEP_EVERY_MS = 15 * 60_000L
 
@@ -575,6 +588,26 @@ class Account(
      * were theirs. Encrypted at rest by the app; null keeps them in memory only.
      */
     val marmotLocalBlobs: DeviceGroupBlobs? = null,
+    /**
+     * Where this account's post-quantum (ML-DSA-44) seed lives: the platform's secure key storage
+     * (`SecureAccountPqSeedStore`). Set, the post-quantum identity is on: every KeyPackage and leaf
+     * carries a `0x8011` proof, and peers' keys are pinned in [marmotLocalBlobs]. Null turns it off.
+     */
+    val marmotPqSeedStore: AccountPqSeedStore? = null,
+    /**
+     * The MLS ciphersuites Marmot runs (`MarmotManager.supportedCiphersuites`), set before the first
+     * KeyPackage: `0x0001` and the post-quantum `0x0020` by default ([MarmotCiphersuites]), which
+     * publishes a `0x0020` KeyPackage too, founds the device group (and chats started with linked
+     * devices) on it, and turns on the account key transfer (kind 478).
+     * [MarmotCiphersuites.CLASSICAL_ONLY] opts out. This is what the account starts on; the user's
+     * setting ([marmotPostQuantumSwitch]) can change what the manager runs later.
+     */
+    val marmotCiphersuites: List<Int> = MarmotCiphersuites.DEFAULT,
+    /**
+     * The account's post-quantum suite setting, or null where there is none to change (a test's
+     * override). `AccountMarmotActions.setMarmotPostQuantumSuite` changes it and the running manager.
+     */
+    val marmotPostQuantumSwitch: PostQuantumSuiteSwitch? = null,
     /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
     val marmotDevicePlatform: String = "",
     /**
@@ -1372,6 +1405,9 @@ class Account(
             )
         }
 
+    /** The Blossom side of Marmot: long device-group histories and ratchet trees sent by reference. */
+    private val marmotBlobs: MarmotHistoryBlobs? = marmotHistoryBlobs?.invoke(this)
+
     val marmotManager: MarmotManager? =
         mlsGroupStateStore?.let {
             MarmotManager(
@@ -1406,7 +1442,28 @@ class Account(
                         client = AMETHYST_CLIENT_TAG_NAME,
                         platform = marmotDevicePlatform,
                     ),
-            )
+            ).also { manager ->
+                // Before anything mints a KeyPackage: a suite the engine cannot run is refused (logged).
+                try {
+                    manager.supportedCiphersuites = marmotCiphersuites
+                } catch (e: IllegalArgumentException) {
+                    Log.w("Account", "Marmot ciphersuites $marmotCiphersuites refused; running 0x0001 only", e)
+                }
+                // Joins Welcomes whose tree is a blob (and advertises that it can), and sends a large
+                // group's tree that way; null where there is no Blossom client.
+                manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs
+                // The trees it uploads are kept available and then deleted with their own keys.
+                marmotLocalBlobs?.let { manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(it)) }
+                // The account's post-quantum identity (`account-identity-proof-v3.md`), on for every
+                // account that can sign: the seed in secure storage, peers' keys pinned beside the
+                // chat settings. Pins and held invites are restored by restoreAll.
+                marmotPqSeedStore?.takeIf { signer.isWriteable() }?.let { seeds ->
+                    manager.pqIdentity = AccountPqIdentity(seeds, signer.pubKey)
+                    manager.peerPqKeyPins = PeerPqKeyPins(marmotLocalBlobs?.let { MarmotPqPinBlobStore(it) }, signer.pubKey)
+                    // Invites held for a key confirmation outlive a restart (the relay cursor moves on).
+                    manager.heldWelcomeStore = marmotLocalBlobs?.let { MarmotHeldWelcomeBlobStore(it) }
+                }
+            }
         }
 
     /**
@@ -1447,7 +1504,7 @@ class Account(
                 onHistoryImported = { imports -> marmot.indexImportedMarmotHistory(imports) },
                 onChatsJoined = { chats -> marmot.onMarmotChatsJoinedBySibling(chats) },
                 importedReads = marmotImportedHistoryReads,
-                historyBlobs = marmotHistoryBlobs?.invoke(this),
+                historyBlobs = marmotBlobs,
             )
         }
 
@@ -5294,6 +5351,18 @@ class Account(
                             delay(MARMOT_DEVICE_GROUP_TICK_MS)
                             // One failed tick (a store read, the trust record) must not stop the timers.
                             runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
+                        }
+                    }
+                }
+
+                // The ratchet tree blobs this device uploaded: stored again where a host lost them,
+                // and deleted with their own keys once their 30 days are over.
+                if (marmotManager.ratchetTreeBlobLedger != null) {
+                    scope.launch(Dispatchers.IO) {
+                        while (isActive) {
+                            runCatchingCancellable { marmotManager.maintainRatchetTreeBlobs() }
+                                .onFailure { Log.w("Account", "Marmot tree blob maintenance failed", it) }
+                            delay(MARMOT_TREE_BLOB_MAINTENANCE_MS)
                         }
                     }
                 }

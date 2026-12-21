@@ -27,8 +27,13 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotMentionTags
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotPollRumors
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentItem
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentRequest
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentVersions
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotMessageReferences
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotReport
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotReportDismissal
 import com.vitorpamplona.quartz.nip01Core.core.Event
 
 object MessageCommands {
@@ -46,6 +51,16 @@ object MessageCommands {
         |  marmot message poll GID QUESTION OPTION OPTION… [--multiple] [--ends-at UNIX]
         |                                             publish a kind:1068 poll (2–10 options, ids "0".."9")
         |  marmot message vote GID POLL_ID OPTION_ID… publish a kind:1018 vote; replaces your earlier vote
+        |  marmot message report GID EVENT_ID REASON [--text EXPLANATION]
+        |                                             publish a kind:1984 report of a message (REASON: nudity,
+        |                                              malware, profanity, illegal, spam, impersonation, other)
+        |  marmot message dismiss-reports GID REPORT_ID… [--text EXPLANATION]
+        |                                             publish a kind:1985 dismissal of reports (admins only)
+        |  marmot message agent-item GID --tags JSON [--version-of EVENT_ID] CONTENT
+        |                                             publish an agent item (kind:1201), or with --version-of a
+        |                                              kind:1009 version of one; JSON is the item's tag array
+        |  marmot message agent-request GID AGENT_PUBKEY --details JSON [--item EVENT_ID] [--text CONTENT]
+        |                                             publish a kind:1202 answer or control for an agent
         """.trimMargin()
 
     suspend fun dispatch(
@@ -55,7 +70,7 @@ object MessageCommands {
         route(
             "message",
             tail,
-            "message <send|reply|list|edit|react|delete|poll|vote> …",
+            "message <send|reply|list|edit|react|delete|poll|vote|report|dismiss-reports|agent-item|agent-request> …",
             mapOf(
                 "send" to { rest -> send(dataDir, rest) },
                 "reply" to { rest -> reply(dataDir, rest) },
@@ -65,6 +80,10 @@ object MessageCommands {
                 "delete" to { rest -> delete(dataDir, rest) },
                 "poll" to { rest -> poll(dataDir, rest) },
                 "vote" to { rest -> vote(dataDir, rest) },
+                "report" to { rest -> report(dataDir, rest) },
+                "dismiss-reports" to { rest -> dismissReports(dataDir, rest) },
+                "agent-item" to { rest -> agentItem(dataDir, rest) },
+                "agent-request" to { rest -> agentRequest(dataDir, rest) },
             ),
             help = USAGE,
         )
@@ -133,6 +152,9 @@ object MessageCommands {
             // DELIVERED each message, so it is the message's own expiry and not
             // a recomputation against whatever the group's setting is now.
             val expiries = ctx.marmot.messageExpiries(gid)
+            // An agent item shows its current version in its first event's place: the
+            // version's content and tags replace the item's, and it is not an edit.
+            val agentVersions = ctx.marmot.agentItemVersions(parsed)
             val items =
                 raw
                     .map { line ->
@@ -144,11 +166,16 @@ object MessageCommands {
                             val retracted = id != null && id in deleted
                             val event = parsedById[id]
                             val poll = event?.let { MarmotPolls.parsePoll(it) }
+                            val agentVersion = agentVersions[id]
+                            val agentItem =
+                                event?.let { first ->
+                                    if (agentVersion != null) MarmotAgentVersions.versionItem(agentVersion) else MarmotAgentItem.fromFirstEvent(first)
+                                }
                             mapOf(
                                 "event_id" to obj["id"],
                                 "author" to obj["pubkey"],
                                 "kind" to obj["kind"],
-                                "content" to if (retracted) "" else (edited ?: obj["content"]),
+                                "content" to if (retracted) "" else (agentVersion?.content ?: edited ?: obj["content"]),
                                 "edited" to (edited != null && !retracted),
                                 "deleted" to retracted,
                                 "expires_at" to expiries[id],
@@ -156,7 +183,26 @@ object MessageCommands {
                             ) +
                                 listOfNotNull(
                                     event?.let(MarmotMessageReferences::replyTarget)?.let { "reply_to" to it },
+                                    event?.let(MarmotMessageReferences::reactionTarget)?.let { "reaction_to" to it },
+                                    // A NIP-22 thread message (kind 1111): the thread it answers in, and the message it answers.
+                                    event?.let(MarmotMessageReferences::threadRoot)?.let { "thread_root" to it },
+                                    event?.let(MarmotMessageReferences::threadParent)?.let { "thread_parent" to it },
                                     poll?.let { "poll" to pollFields(it) },
+                                    event?.let(MarmotReport::referenceOf)?.let {
+                                        "report" to mapOf("target" to it.target, "target_author" to it.author, "reason" to it.reason.code)
+                                    },
+                                    event?.let(MarmotReportDismissal::reportIdsOf)?.let { "dismisses" to it },
+                                    agentItem?.let { "agent_item" to agentItemFields(it, agentVersion?.id) },
+                                    event?.let(MarmotAgentRequest::fromEvent)?.let {
+                                        "agent_request" to
+                                            mapOf(
+                                                "agent" to it.agent,
+                                                "item" to it.item,
+                                                "action" to it.action,
+                                                "details" to it.detailsJson,
+                                                "settled" to MarmotAgentVersions.isSettled(event, parsed),
+                                            )
+                                    },
                                 )
                         } catch (_: Exception) {
                             mapOf("raw" to line)
@@ -436,6 +482,183 @@ object MessageCommands {
             )
             return 0
         }
+    }
+
+    /**
+     * Report another member's message to the group. `message report <gid> <event_id> <reason> [--text …]`
+     *
+     * A kind 1984 every member sees, with who sent it; it hides nothing by itself. The reasons are
+     * NIP-56's, the only ones MDK reads.
+     */
+    private suspend fun report(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest, valueFlags = setOf("text"))
+        val text = args.flag("text").orEmpty()
+        args.rejectUnknown()
+        val positional = args.positional
+        if (positional.size != 3) return Output.error("bad_args", "message report <gid> <event_id> <reason> [--text EXPLANATION]")
+        val reason =
+            MarmotReport.Reason.parse(positional[2])
+                ?: return Output.error("bad_args", "reason must be one of ${MarmotReport.Reason.entries.joinToString(",") { it.code }}")
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val gid = ctx.resolveGroupId(positional[0])
+            ctx.syncIncoming()
+            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
+            val target =
+                findStoredInnerEvent(ctx, gid, positional[1])
+                    ?: return Output.error("not_found", "no stored message ${positional[1]} in group $gid")
+            val rumor = ctx.marmot.buildReportRumor(target, reason, text)
+            return publishRumor(ctx, gid, rumor, "report" to mapOf("target" to target.id, "target_author" to target.pubKey, "reason" to reason.code))
+        }
+    }
+
+    /**
+     * Dismiss reports as an admin. `message dismiss-reports <gid> <report_id>… [--text …]`
+     *
+     * A kind 1985 receivers honour only from an admin of the epoch it is sent in.
+     */
+    private suspend fun dismissReports(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest, valueFlags = setOf("text"))
+        val text = args.flag("text").orEmpty()
+        args.rejectUnknown()
+        val positional = args.positional
+        if (positional.size < 2) return Output.error("bad_args", "message dismiss-reports <gid> <report_id>… [--text EXPLANATION]")
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val gid = ctx.resolveGroupId(positional[0])
+            ctx.syncIncoming()
+            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
+            if (!ctx.marmot.isGroupAdmin(gid)) return Output.error("not_admin", "only a group admin may dismiss reports")
+            val rumor =
+                ctx.marmot.buildReportDismissalRumor(positional.drop(1), text)
+                    ?: return Output.error("bad_args", "give 1 to ${MarmotReportDismissal.MAX_REPORTS} report event ids")
+            return publishRumor(ctx, gid, rumor, "dismisses" to positional.drop(1))
+        }
+    }
+
+    /**
+     * Send an agent item as this account. `message agent-item <gid> --tags JSON [--version-of ID] CONTENT`
+     *
+     * For a bot or harness acting as an agent: the first event is a kind 1201, and each later
+     * state a kind 1009 version of it with the whole item again and a higher `v`. Refused when
+     * receivers could not read it as an item, since they would show it as an unreadable row.
+     */
+    private suspend fun agentItem(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest, valueFlags = setOf("tags", "version-of"))
+        val tagsJson = args.flag("tags")
+        val versionOf = args.flag("version-of")
+        args.rejectUnknown()
+        val positional = args.positional
+        val usage = "message agent-item <gid> --tags JSON [--version-of EVENT_ID] CONTENT"
+        if (positional.isEmpty() || tagsJson == null) return Output.error("bad_args", usage)
+        val tags =
+            try {
+                CliJson.parseTagArray(tagsJson)
+            } catch (e: IllegalArgumentException) {
+                return Output.error("bad_args", "--tags is not a JSON array of string arrays: ${e.message}")
+            }
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val gid = ctx.resolveGroupId(positional[0])
+            ctx.syncIncoming()
+            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
+            if (versionOf != null) {
+                val first =
+                    findStoredInnerEvent(ctx, gid, versionOf)
+                        ?: return Output.error("not_found", "no stored message $versionOf in group $gid")
+                if (first.kind != MarmotAgentItem.KIND || first.pubKey != ctx.marmot.signer.pubKey) {
+                    return Output.error("bad_args", "--version-of must name an agent item this account sent")
+                }
+            }
+            val rumor =
+                ctx.marmot.buildAgentItemRumor(tags, positional.drop(1).joinToString(" "), versionOf)
+                    ?: return Output.error("bad_args", "the tags are not a readable agent item (agents-in-chats.md, \"Tags\")")
+            return publishRumor(ctx, gid, rumor, "version_of" to versionOf)
+        }
+    }
+
+    /**
+     * Answer or control an agent. `message agent-request <gid> <agent> --details JSON [--item ID] [--text …]`
+     *
+     * A kind 1202: not a chat row, and it changes nothing until the agent settles it.
+     */
+    private suspend fun agentRequest(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest, valueFlags = setOf("details", "item", "text"))
+        val details = args.flag("details")
+        val item = args.flag("item")
+        val text = args.flag("text").orEmpty()
+        args.rejectUnknown()
+        val positional = args.positional
+        if (positional.size != 2 || details == null) {
+            return Output.error("bad_args", "message agent-request <gid> <agent_pubkey> --details JSON [--item EVENT_ID] [--text CONTENT]")
+        }
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val gid = ctx.resolveGroupId(positional[0])
+            ctx.syncIncoming()
+            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
+            val agent = ctx.requireUserHex(positional[1])
+            val rumor =
+                ctx.marmot.buildAgentRequestRumor(agent, details, item, text)
+                    ?: return Output.error("bad_args", "an agent could not read it: --details must be a JSON object with an action")
+            return publishRumor(ctx, gid, rumor, "agent_request" to mapOf("agent" to agent, "item" to item))
+        }
+    }
+
+    private fun agentItemFields(
+        item: MarmotAgentItem,
+        currentVersionId: String?,
+    ): Map<String, Any?> =
+        mapOf(
+            "v" to item.version,
+            "state" to item.state.code,
+            "title" to item.title,
+            "type" to item.itemType,
+            "harness" to item.harness,
+            "item_id" to item.itemId,
+            "seq" to item.seq,
+            "session" to item.session,
+            "turn" to item.turn,
+            "started_by" to item.startedBy,
+            "settles" to item.settles,
+            "alerts" to item.alerts(),
+            "current_version" to currentVersionId,
+        )
+
+    /** Seal [rumor] into [gid], keep our own copy, publish it to the group's relays and print the result. */
+    private suspend fun publishRumor(
+        ctx: Context,
+        gid: String,
+        rumor: Event,
+        extra: Pair<String, Any?>,
+    ): Int {
+        val bundle = ctx.marmot.buildGroupMessage(gid, rumor)
+        ctx.marmot.persistDecryptedMessage(gid, rumor.toJson(), bundle.epoch)
+        val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
+        val ack = ctx.publish(bundle.signedEvent, targets)
+        RawEventSupport.publishGuard(ack, bundle.signedEvent.id)?.let { return it }
+        Output.emit(
+            mapOf(
+                "group_id" to gid,
+                "inner_event_id" to rumor.id,
+                "outer_event_id" to bundle.signedEvent.id,
+                "kind" to rumor.kind,
+                extra,
+            ) + RawEventSupport.ackFields(ack),
+        )
+        return 0
     }
 
     private fun pollErrorText(reason: MarmotPolls.BuildError?): String =

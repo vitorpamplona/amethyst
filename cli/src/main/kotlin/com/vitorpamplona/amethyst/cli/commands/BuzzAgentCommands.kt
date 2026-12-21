@@ -102,7 +102,7 @@ object BuzzAgentCommands {
         |    [--exec-timeout SECS]                       kill --exec after N seconds (default 1800; 0 = none)
         |    [--timeout SECS]                            per-fetch relay timeout (default 8)
         |    [--no-progress] [--dry-run] [--once]
-        """.trimMargin()
+        """.trimMargin() + "\n" + BuzzAgentGrantCommands.USAGE
 
     private val worktreeMutex = Mutex() // git worktree add/remove touch shared repo metadata
 
@@ -122,6 +122,9 @@ object BuzzAgentCommands {
                 "up" to { rest -> up(dataDir, rest) },
                 "doctor" to { rest -> doctor(dataDir, rest) },
                 "serve" to { rest -> serve(dataDir, rest) },
+                "grant" to { rest -> BuzzAgentGrantCommands.grant(dataDir, rest) },
+                "retire" to { rest -> BuzzAgentGrantCommands.retire(dataDir, rest) },
+                "grants" to { rest -> BuzzAgentGrantCommands.grants(dataDir, rest) },
             ),
         )
 

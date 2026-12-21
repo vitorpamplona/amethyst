@@ -26,12 +26,16 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.RelayEngine
+import com.vitorpamplona.geode.RelayInfo
+import com.vitorpamplona.geode.config.RuntimeConfig
+import com.vitorpamplona.geode.config.RuntimeConfigData
 import com.vitorpamplona.geode.grasp.GraspGitHost
 import com.vitorpamplona.quartz.buzz.relay.BuzzMembershipPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
 import kotlinx.coroutines.awaitCancellation
 import java.io.File
 
@@ -55,9 +59,12 @@ object ServeCommand {
         |        [--db FILE] [--admin NPUBS]            for a persistent SQLite store. The account's
         |        [--buzz [--members NPUBS]]             pubkey is always an admin; --admin adds more
         |        [--git-root DIR]                       also a dev GRASP server: git smart HTTP for
-        |                                               announced repositories on the relay's port
+        |        [--max-message-length N]               announced repositories on the relay's port
         |                                               (comma-separated npub/hex). Blocks until
         |                                               interrupted. Defaults: 127.0.0.1:7447/
+        |
+        |  --max-message-length advertises N as NIP-11 limitation.max_message_length, so a test
+        |  can show a client a relay that takes only small events.
         |
         |  --buzz turns this into a private Buzz workspace relay (NIP-42 required; only members
         |  and NIP-OA-attested agents may read/write). Members = admins + --members.
@@ -78,6 +85,10 @@ object ServeCommand {
         val dbFile = args.flag("db")
         // A dev GRASP server: git smart HTTP for announced repositories, on the relay's port.
         val gitRoot = args.flag("git-root")
+        val maxMessageLength =
+            args.flag("max-message-length")?.let {
+                it.toIntOrNull()?.takeIf { n -> n > 0 } ?: return Output.error("bad_args", "--max-message-length takes a positive number of bytes")
+            }
 
         fun csv(name: String) =
             args
@@ -123,12 +134,22 @@ object ServeCommand {
                 { VerifyPolicy }
             }
 
+        // The NIP-11 doc: geode's default, plus the advertised message cap when one is asked for.
+        val defaultInfo = RelayInfo.default(url).document
+        val info =
+            if (maxMessageLength == null) {
+                defaultInfo
+            } else {
+                defaultInfo.copy(limitation = (defaultInfo.limitation ?: RelayInformationLimitation()).copy(max_message_length = maxMessageLength))
+            }
+        val runtimeConfig = RuntimeConfig(file = null, seed = RuntimeConfigData(info = info))
+
         // In-memory is RelayEngine's default; only build a SQLite store for --db.
         val relay =
             if (dbFile != null) {
-                RelayEngine(url, store = EventStore(dbName = dbFile, relay = url), policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
+                RelayEngine(url, store = EventStore(dbName = dbFile, relay = url), runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
             } else {
-                RelayEngine(url, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
+                RelayEngine(url, runtimeConfig = runtimeConfig, policyBuilder = policyBuilder, adminPubkeys = adminPubkeys)
             }
         val extensions =
             gitRoot
@@ -156,6 +177,7 @@ object ServeCommand {
                 "path" to path,
                 "persistent" to (dbFile != null),
                 "git_root" to gitRoot?.let { File(it).absolutePath },
+                "max_message_length" to maxMessageLength,
                 "admin_pubkeys" to adminPubkeys.toList(),
                 "buzz" to buzz,
                 "members" to if (buzz) memberPubkeys.toList() else null,

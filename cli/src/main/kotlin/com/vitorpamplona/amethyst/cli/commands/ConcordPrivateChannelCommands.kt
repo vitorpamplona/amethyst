@@ -67,10 +67,13 @@ object ConcordPrivateChannelCommands {
         route(
             "concord channel",
             tail,
-            "concord channel <create|privatize|publicize|rekey>",
+            "concord channel <create|rename|delete|move|privatize|publicize|rekey>",
             routes =
                 mapOf(
                     "create" to { rest -> create(dataDir, rest) },
+                    "rename" to { rest -> ConcordStructureCommands.renameChannel(dataDir, rest) },
+                    "delete" to { rest -> ConcordStructureCommands.deleteChannel(dataDir, rest) },
+                    "move" to { rest -> ConcordStructureCommands.moveChannel(dataDir, rest) },
                     "privatize" to { rest -> privatize(dataDir, rest) },
                     "publicize" to { rest -> publicize(dataDir, rest) },
                     "rekey" to { rest -> rekey(dataDir, rest) },
@@ -226,11 +229,13 @@ object ConcordPrivateChannelCommands {
             val state = ConcordCommunityState.fold(editions, sc.communityId.hexToByteArray(), sc.owner)
             if (!canManageChannels(state.authority, ctx.signer.pubKey)) return forbidden()
             val standing = state.channels[channelId]?.definition ?: return Output.error("not_found", "channel '$channelRef' is not in the folded Control Plane")
+            // CORD-03 §2: while @everyone reads the history, publish the private era's planes.
+            val history = if (state.everyoneReadsHistory(channelId)) ConcordActions.privateEraHistory(ConcordCommands.entryFor(sc), channelId) else emptyList()
             val wrap =
-                ConcordPrivateChannels.publicize(ctx.signer, cp, sc.communityId.hexToByteArray(), channelId, standing, editions, sc.owner, TimeUtils.now())
+                ConcordPrivateChannels.publicize(ctx.signer, cp, sc.communityId.hexToByteArray(), channelId, standing, editions, sc.owner, TimeUtils.now(), history)
                     ?: return Output.error("already_public", "channel '$channelRef' is not private")
             publishAll(ctx, sc, listOf(wrap))?.let { return it }
-            Output.emit(mapOf("channel_id" to channelId, "private" to false))
+            Output.emit(mapOf("channel_id" to channelId, "private" to false, "history_planes" to history.map { it.epoch }))
             return 0
         }
     }
@@ -341,7 +346,9 @@ object ConcordPrivateChannelCommands {
         sc: StoredCommunity,
     ): List<Map<String, Any?>> {
         val entry = ConcordCommands.entryFor(sc)
-        val keys = ConcordPrivateChannels.watchKeys(entry)
+        // Private Channels folded without a held key: a conversion to Private hands one over by rotation.
+        val keyless = ConcordPrivateChannels.keylessPrivateChannels(entry, ConcordChannelCommands.foldState(ctx, sc))
+        val keys = ConcordPrivateChannels.watchKeys(entry, keyless)
         if (keys.isEmpty()) return emptyList()
         val relays = ConcordCommands.relaysFor(ctx, sc)
         ctx.registerConcordStreamKeys(relays, keys.values.map { it.secretKey })
@@ -349,7 +356,7 @@ object ConcordPrivateChannelCommands {
         if (wraps.isEmpty()) return emptyList()
         val loaded = ConcordModCommands.load(ctx, sc)
         val authority = AuthorityResolver.resolve(loaded.editions, sc.communityId.hexToByteArray(), sc.owner)
-        val outcomes = ConcordPrivateChannels.receive(entry, wraps, loaded.editions, authority, ctx.signer)
+        val outcomes = ConcordPrivateChannels.receive(entry, wraps, loaded.editions, authority, ctx.signer, keyless = keyless)
         if (outcomes.isEmpty()) return emptyList()
         val fresh = store.load().firstOrNull { it.communityId == sc.communityId } ?: sc
         val next = ConcordPrivateChannels.applyOutcome(ConcordCommands.entryFor(fresh), outcomes, entry.privateChannels.associate { it.channelId.lowercase() to it.epoch })

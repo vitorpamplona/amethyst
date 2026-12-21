@@ -46,9 +46,51 @@ cli/tests/
 │   ├── tests-extras.sh             # tests 09, 10, 12, 13
 │   ├── tests-media.sh              # tests 20-29 (avatar, edits, deletions,
 │   │                               #   media v2, retention, disband)
-├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-12:
-│   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave) vs embedded `amy serve`;
-│   └── armada-interop.sh   #   amy vs Armada (ARMADA_DIR), both on one loopback geode
+│   ├── tests-wn-origin.sh          # tests 55-67 (wn-started edit, retention, disband;
+│   │                               #   replies, unreact, description, demote, decline,
+│   │                               #   polls, real media, offline catch-up, routing)
+│   ├── marmot-ui.sh                # the DESKTOP app's real UI vs wn on a local relay
+│   ├── tests-tree-reference.sh     # tests 70-71: a Welcome's ratchet tree by
+│   │                               #   reference (Blossom blob), both ways
+│   ├── tests-mdk024.sh             # tests 72-80: two-invitee wn Welcome,
+│   │                               #   add-members --admin, description, wn
+│   │                               #   offline, polls amy->wn, gaps (77),
+│   │                               #   consumed KeyPackage rotation (78),
+│   │                               #   a group on two relays (79), a rejected
+│   │                               #   device link (80)
+│   ├── tests-gaps.sh               # tests 81-89, 100, 101: a leave reads as "left"
+│   │                               #   (81), a 20-member group both ways (82),
+│   │                               #   reports (83), retention sweep (84), a link
+│   │                               #   wn cancels (85), agent items (86), push and
+│   │                               #   group image gaps (87, 89), a tree blob
+│   │                               #   re-uploaded and deleted (88), invites split
+│   │                               #   by a relay's size limit (100, a wn gap),
+│   │                               #   wn's chosen name as amy reads it (101)
+│   ├── tests-pqid.sh               # tests 102-119: the account post-quantum
+│   │                               #   identity (0x8011): proofs in KeyPackages,
+│   │                               #   {0x8011} groups, enabling it in a group,
+│   │                               #   pins, key-change alerts, held adds and
+│   │                               #   Welcomes, confirm, a lost seed, wn gaps
+│   ├── tests-pq-suite.sh           # tests 120-126: the post-quantum ciphersuite
+│   │                               #   0x0020 both ways (KeyPackage slots, groups,
+│   │                               #   device groups); skip unless wn runs 0x0020
+│   ├── tests-pq-seed.sh            # tests 127-141: the account's post-quantum
+│   │                               #   key between its devices (kind 478): both
+│   │                               #   ways, the hold, a lost seed, #4237
+│   │                               #   refusals, wn gaps; skip unless wn runs 0x0020
+│   ├── patches/                    # the wn env patch applied when wn runs 0x0020
+│   └── marmot-ui-latest.sh         # the desktop app vs MDK master: joining
+│                                   #   from a referenced tree, through the UI
+├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-19:
+│   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave, `history` planes, Tenure,
+│   │                       #   timers) vs embedded `amy serve`;
+│   ├── concord-ui.sh       #   amy vs the desktop app on a local relay (setup/expect/stop)
+│   ├── armada-interop.sh   #   amy vs Armada (ARMADA_DIR) on one geode, Armada's hooks in vitest:
+│   ├── armada-driver.test.tsx #  the driver it runs inside the Armada checkout,
+│   ├── armadaCommands.tsx  #     and its command table (scenarios a–k)
+│   ├── slow-ok-relay.mjs   #     a relay front that holds kind 1059 OKs (scenario k)
+│   ├── armada-ui.sh        #   the desktop app vs Armada's REAL web UI (Vite + Playwright)
+│   └── armada-ui-driver.mjs #    the Playwright driver it runs (JSON over local HTTP)
 ├── emoji/                 # NIP-30 emoji packs: create/add/import (folder, zip,
 │   └── emoji-headless.sh  #   list) vs embedded `amy serve` + a throwaway Blossom server
 ├── muteset/               # mute sets: create/add/remove/edit/delete, subscribe and the
@@ -67,7 +109,9 @@ cli/tests/
 │   ├── cashu-mints-headless.sh #  fake Lightning, over `amy serve`
 │   └── setup-mints.sh     #   installs the pinned mints the harness runs against
 ├── buzz/                  # Buzz agent jobs/workflows vs `amy serve`, plus
-│   └── buzz-relay-interop.sh #  amy's Buzz + NIP-29 verbs vs a REAL block/buzz relay
+│   ├── buzz-relay-interop.sh #  amy's Buzz + NIP-29 verbs vs a REAL block/buzz relay
+│   ├── buzz-ui.sh         #   the desktop app + amy (+ Buzz's web invite page) on it
+│   └── buzz-ui-drive.sh   #   its OCR-driven click-through (sourced by buzz-ui.sh)
 ├── relaygroup/            # NIP-29 round-trip vs embedded `amy serve` (geode)
 │   ├── relaygroup-headless.sh
 │   ├── relaygroup-relay29.sh       # amy vs fiatjaf/relay29, a second NIP-29 relay
@@ -177,13 +221,60 @@ Suite notes:
   upstream block/buzz's `buzz-relay` (a checkout via `--buzz-src`, built with
   `cargo build --profile ci -j2 -p buzz-relay`, or `--relay-bin`) on Postgres, Redis
   and MinIO from `buzz/buzz-relay-compose.yml` (compose project `buzz-b-interop`,
-  ports 7500-7512). Five fresh amy identities, one `$HOME` each, drive channel
+  ports 7500-7512). Seven fresh amy identities, one `$HOME` each, drive channel
   create/edit/labels, join and the announce-channel guest role, posts, thread
   replies, edits, reactions and deletes, roles, Buzz DMs (history ask/include/exclude,
   the 9-people cap, an agent's untagged retry), jobs, pins, invite links and a
   community ban, plus a raw unauthenticated socket (`ws-probe.py`) for the AUTH
-  answers. Where amy has no verb the event goes out through `amy event` in the
-  app's shape and the missing verb is a GAP row.
+  answers. Thread replies, edits, reactions and 9005 deletes go through `amy buzz
+  reply|edit|react|delete`; the reports queue through `amy buzz report list|resolve`;
+  unlisted channels (`relaygroup create --unlisted`, `edit --unlisted`), live 44100/44101
+  membership notices (`amy buzz membership --live`), NIP-LM live mentions (`amy buzz
+  mentions --live`, the relay started with `BUZZ_LIVE_MENTIONS_ENABLED`), NIP-SL send later
+  (`amy buzz send-later`; the relay gets both the `BUZZ_SCHEDULED_SENDS_*` settings of
+  Buzz's settings registry and the older `BUZZ_FEATURE_FLAG_*` names, so pin and head both turn
+  it on), a members-only workspace (`communities.require_relay_membership`), and kind 0
+  profiles found by tag ahead of the limit plus the reserved all-zero channel id (section 29),
+  community maintainers (`amy buzz community members|add|role|grant`, kind 9034, section 30) and
+  agent role grants (`amy buzz agent grant|retire|grants`, kind 30181, the relay started with
+  `BUZZ_AGENT_BINDINGS`, section 31) and groups people join, group handles and group
+  mentions (`relaygroup create|edit --handle --mentionable`, `amy buzz post --mention-group`,
+  the relay started with `BUZZ_MENTIONABLE_GROUPS`, section 32) have sections of their own. Where amy still has no verb the event goes out through `amy event` in the
+  app's shape and the missing verb is a GAP row. Rows for features newer than the
+  `BUZZ_PIN` (writer role, admin-only adds, groups, agents added to a DM in place) run
+  only when the relay lists them in NIP-11 `supported_extensions`, so one script covers
+  the pin and upstream head. `BUZZ_PG_PORT` / `BUZZ_REDIS_PORT` / `BUZZ_MINIO_PORT`
+  move the backing services; `--serve-only` starts and seeds the relay and leaves it
+  running (state in `BUZZ_STATE_DIR/serve.env`); `--web-dir` serves Buzz's built `web/`
+  bundle (invite and `/open/` pages) from the relay. With `--cli-bin` (upstream's `buzz`
+  CLI, `-p buzz-cli`) Buzz's own client runs against amy both ways (sends, replies, replies shared in the
+  channel (`["broadcast","1"]`), edits, reactions, diffs, DMs, forum, canvas), agent G is registered through a NIP-OA
+  `BUZZ_AUTH_TAG`, and section 22 checks media (Blossom upload, imeta, private-channel
+  reads with `BUZZ_MEDIA_READ_MODE=enforce`, the default here). Refusal rows use
+  `refused`, which needs both a non-zero exit and the relay's reason.
+- **`buzz/buzz-ui.sh`** puts the **desktop app** on that real relay
+  (`start | drive | check | run | stop`): `--serve-only` on ports 7850-7855, amy seeds a
+  workspace (a chat channel with messages, an admin-only-adds channel, a group) and mints
+  an invite, and the app starts `--local-only --signup` with `AMETHYST_LOCAL_RELAYS` = the
+  relay. The app claims the invite through **its own invite screen**: Continue opens the
+  link in the app's browser (Chromium, when it could be set up) or the system browser, and
+  the system browser here is an `xdg-open` shim first on the app's `PATH`. The shim runs
+  `buzz-ui.sh claim-url`: with `--web-dir` (Buzz's `web/dist`) and `BUZZ_PW_MODULES` (a
+  `node_modules` with `playwright-core` and `nostr-tools`) `buzz-web-invite.mjs` redeems it
+  on Buzz's own invite page in headless Chrome with the app's key behind a NIP-07 shim and
+  checks the relay's `/open/channel/<id>` page; without them it claims over HTTP with the
+  app's key. `drive` (`buzz-ui-drive.sh`) first answers the app's "Set a password for your key"
+  dialog (no OS keyring here, so the new account's post-quantum seed goes to the password
+  file), then clicks through the app (paste the invite in
+  search, Continue, Open my workspaces; the Groups section and the unlisted channel with
+  its marker; a private channel that appears and goes as amy adds and removes the app; open
+  the channel, join, post with the send button; the admin-only channel; a mention in
+  Notifications; the Reports screen's Delete message and Dismiss). On a relay with the
+  members-only setting the workspace is members-only for the drive, and amy, signing with
+  the app's key, is refused before the claim and let in after it. It finds every button by OCR (`tesseract` and ImageMagick's
+  `convert`, apt `tesseract-ocr imagemagick`) rather than coordinates, and checks **amy → app** by reading amy's
+  messages off the app's screenshots (`state-buzz-ui/shots`), **app → amy** with amy on the
+  relay. Still read the screenshots yourself: OCR proves text, not layout.
 - **`sync/sync-deletions-headless.sh`** proves NIP-77 deletion propagation
   both directions (plus the `--no-sync-deletions` opt-out) against
   `amy serve`, with one `$HOME` per account so stores don't share.
@@ -215,30 +306,86 @@ The Marmot harnesses come in two flavours, same scenarios:
   Most features are covered in BOTH directions — founding (02/03), adding
   (04/05), removal (06/14), leaving (11/15), keypackage rotation (13/16),
   avatar URL (20/21), encrypted media v2 (24/25),
-  deletion (23/27), retention (26/28). Three gaps are the reference CLI's,
-  not ours, and cannot be closed from here:
+  deletion (23/27), retention (26/28), edits (22/55), disband (29/57),
+  replies (58), reactions with unreact and re-react (59), the group
+  description (60). Test 61 has amy demote B and wn refuse B's rename after;
+  test 62 has B decline amy's invite (`wn groups decline`) and amy commit it.
+  63 checks wn receives amy's poll and vote (wn cannot start one), 64 a real
+  PNG with its dimensions, 65 wn's three-attachment message (PNG, PDF, Ogg),
+  66 wn catching up after its daemon was down while amy sent, renamed and
+  added C, and 67 a second relay: C's inbox list names only it. amy
+  never dials a loopback or LAN relay that another user's list names, so on
+  loopback 67 checks that amy withholds that inbox and records a gap. Inside
+  the network namespace of `tools/interop-ci/netns-run.sh --addr 192.0.1.2/32`
+  (`NETNS_ISOLATED=1`) 67 routes for real: the second relay binds `0.0.0.0`, a
+  fresh wn account X names `ws://192.0.1.2:<port>/` as its kind 10050, amy's
+  Welcome goes there and X joins. Not a TEST-NET address: quartz's
+  `isDialableFromOthers` refuses the documentation and benchmarking blocks
+  (192.0.2/24, 198.51.100/24, 203.0.113/24, 198.18/15) in another user's list,
+  as it should in production, so the namespace puts an ordinary global-unicast
+  address on its loopback instead. The namespace has no route out (netns-run
+  checks), so that address is only another name for lo; no shipped rule is
+  relaxed, and only the test adds it to `AMY_ALLOW_HOSTS`. wn refuses plain
+  `ws://` off loopback, so X keeps its own relays on 127.0.0.x. A full run (no `--tests`) records a skip as a failure
+  (`INTEROP_SKIP_AS_FAIL`): every prerequisite is produced there, so a skip
+  hides one that broke.
+  Tests 55-57 (`tests-wn-origin.sh`) used to be listed here as gaps of the
+  reference CLI: `wn messages edit`, `wn groups retention --set` and
+  `wn groups enable-disbanding` / `disband --confirm` have been in `wn` since
+  MDK's #1789 (2026-09-14), so the White Noise side now starts each of them.
 
-  - **edits wn→amy.** `wn messages` has no `edit` verb, and MDK reserves
-    kind 1009 so `messages send-event` refuses to forge one. MDK's runtime
-    has `edit_message` and its uniffi surface exposes it; only the CLI
-    does not.
-  - **setting retention from wn.** `wn groups` has no retention verb and
-    `groups create` has no flag for it, so test 28 has amy own the setting
-    and wn own the sending — which is the half that was untested anyway,
-    since inbound messages are where the epoch-pinning rule lives.
-  - **disband wn→amy.** Same shape: `disband_group` exists on MDK's runtime
-    and uniffi surface (the apps call it) but has no `wn groups` verb, so
-    test 29 runs one way only.
+- **`marmot/marmot-ui.sh`** — the Amethyst **desktop app**, driven through
+  its real UI (`tools/desktop-run`: Xvfb, `Drive.java` clicks, screenshots),
+  against `wn`/`wnd` B and C on a geode relay it starts itself. The app signs
+  up a fresh account with `--local-only`, so nothing reaches public relays.
+  Seventeen scenarios: wn invites the app (it joins on the Welcome: Marmot has no
+  accept step) and its message shows; the app types a message; reactions,
+  replies, edits and deletions both ways from the bubble's action sheet; the
+  app creates a group and adds B and C by npub in Group Info; B sends an
+  encrypted picture (MIP-04, on a loopback Blossom store) and the app fetches
+  and draws it (ui_16); the app attaches a picture through the composer and
+  B decrypts it (ui_17; the app's kind 10063 names only that store); the app
+  makes B an admin (ui_12), B renames the group and the app shows it (ui_13),
+  the app takes the admin back and wn then refuses B's rename (ui_14), the app
+  renames it in Edit Group Info and B reads the name (ui_15); the app removes
+  C; B leaves; the app creates a 1-day disappearing group and changes it to a
+  week in Group Info; the app disbands it; the app leaves B's group. Each asserts on the wn side (`messages timeline list`:
+  `reactions.by_emoji`, `reply_to_message_id`, `edit.edit_count`, `deleted`;
+  `groups show .self_membership`) and on the app's log (what it decrypted),
+  and saves numbered screenshots to `marmot/state-ui/shots/` — read them:
+  they are the evidence of what the app showed. `start` leaves the app, relay
+  and daemons up for a human; `stop` tears them down.
 
-  **The daemon is not a way around this**, which is worth stating because it
-  is the obvious next idea. `wnd`'s socket protocol
-  (`crates/cli/src/daemon/protocol.rs`) carries `Ping`, `Status`, `Shutdown`,
-  four `*Subscribe` variants, and `Execute { cli: Box<Cli> }` — and that last
-  one takes the same clap command tree `wn` parses. The daemon is a persistent
-  host for the CLI's verbs, not a richer RPC, so a verb missing from `Cli` is
-  unreachable through the socket too. Closing these three needs either a verb
-  upstream in MDK or a driver linked against `marmot-uniffi`/`marmot-c`; both
-  are out of scope for a harness that deliberately builds MDK unpatched.
+  ```bash
+  WN_REPO=/path/to/mdk AMETHYST_DISPLAY=:92 AMETHYST_RUN_DIR=/tmp/amethyst-ui \
+    cli/tests/marmot/marmot-ui.sh run --no-build --port 7820
+  ```
+
+  Clicks are coordinates on the 1600x1000 wide shell: when a screen's layout
+  moves, read the new spots off a screenshot and update the `ui_*` helpers.
+  Status (2026-12-13, MDK v0.23.0): all 17 scenarios pass, and their
+  screenshots show what each asserts.
+  `marmot-ui-latest.sh` (MDK master) is green: the app joins from a
+  referenced tree, shows wn's sender under its chosen name, and B reads the
+  app's reply. The desktop runs with `-Dsun.awt.disableGtkFileDialogs=true`:
+  with no window manager the GTK chooser never takes the keyboard, so ui_17
+  stages its picture under `desktopApp/build/` and picks it with the mouse.
+  The White Noise apps themselves are not driven: the Android app needs an
+  emulator (KVM), the iOS app a Mac; `wn` runs the same MDK they embed.
+  When wn runs `0x0020` (an MDK with #4310, see below) the run adds ui_40-ui_48
+  (`marmot-ui-pqseed.sh`): wn daemons on the app's own key link the app and take or
+  send the account's post-quantum key (kind 478), and ui_48 shows a chat the app
+  founds with its linked wn device on `0x0020`, which wn B joins. ui_42 waits up to
+  17 minutes, the window the app refreshes its leaf in after taking the key.
+
+  Tests 70 and 71 send a Welcome's ratchet tree by reference
+  (`features/ratchet-tree-reference.md`, MDK 0.24+). amy does so for a large
+  Welcome only, unless `AMY_MARMOT_TREE_REFERENCE=always` (`inline` never,
+  `off` also stops advertising `0xf2e1`), which test 70 sets. MDK does so when
+  the inline Welcome would not fit the invitee's inbox relay, so test 71 gives
+  a fresh amy account a DM inbox of its own: a second `amy serve` that
+  advertises a small `max_message_length` (`--max-message-length`, port
+  `TREE_REF_RELAY_PORT`, default the relay port + 2).
 
 A third, slimmer harness covers the NIP-17 DM surface:
 
@@ -282,9 +429,43 @@ summary is printed at the end of the run.
 
 The MDK checkout is pinned (`MDK_PIN` in `marmot/setup.sh`) to the commit the
 shipping White Noise apps embed, read from their `MARMOT_VERSION` lockfiles;
-when Android and iOS disagree the newer one wins. As of 2026-09-27 that is
-`03b1809e` (White Noise Android; iOS is on the 0.10.4 release `fcc85edd`, an
-ancestor). Override with `MDK_PIN=<sha>` to test another MDK.
+when Android and iOS disagree the newer one wins. As of 2026-12-13 that is
+`64d29df9`, MDK v0.23.0 (White Noise iOS master; Android master is on v0.22.0
+`6ef5a348`, and both apps' develop branches on 0.23.0-rc.2 `f30da894`, which
+v0.23.0 promotes unchanged). Override with `MDK_PIN=<sha>` to test another MDK.
+White Noise Android 2026.12.7 still runs v0.22.0: matrix cell G below runs that engine.
+
+`marmot/marmot-matrix.sh --cell X` runs one cell of the suite matrix: A-D cross a post-quantum or
+classical amy with MDK v0.23.0 and MDK master, and E-H run wn/wnd at the MDK commit a White Noise
+release ships (its MarmotKit `MARMOT_VERSION` lock, `mdk-sha`), against a post-quantum amy:
+E the last tagged Android release, `android-v2026.11.17` (MarmotKit 0.17.0, `4df811ae`); F the
+last tagged iOS release, `v2026.11.23` (MarmotKit 0.19.0, `3fce9546`); G Android 2026.12.7, whose
+release branch is merged but untagged (MarmotKit 0.22.0, `6ef5a348`). iOS 2026.12.09, likewise
+untagged, ships v0.23.0, cell A's engine. E-G predate post-quantum by default, so the
+post-quantum tests skip there. H runs White Noise 2026.12.18 (Android build 31, iOS build 59, both
+merged and untagged), MarmotKit 0.24.0, MDK `v0.24.0` (`17ed8861`) with the local patch: the first
+release with post-quantum on by default and the account proof `0x8011` in every KeyPackage. Its
+automatic ReInit upgrade waits for `0x8010` on every leaf, which amy does not advertise, so it never
+starts in a group with amy. amy and the app found classical groups on `{0x8009}`, as MDK's app
+does, until White Noise 2026.12.18 reaches users, so an older White Noise can still be added later;
+under `AMY_MARMOT_NEW_GROUP_PQ=require` a group founded alone requires `0x8011`, and amy refuses one
+with `lacks_pq_identity` (test 82 then records it as a gap). Each cell keeps its own
+state dir and ports; the script's header lists them.
+
+amy and the app run the post-quantum ciphersuite `0x0020` beside `0x0001` by default
+(`AMY_MARMOT_CIPHERSUITES=0x0001` plays a classical-only amy). MDK does from #4310 (`95e961d1`,
+not in v0.23.0): against an MDK that contains it, preflight applies
+`marmot/patches/mdk-wn-ciphersuites-env.patch` and tests 120-141 run (127-141: the account key
+transfer, kind 478). The patch is local and not upstream: wn-cli has no switch for the suite, so it
+lets wn read `WN_SUPPORTED_CIPHERSUITES` (tests 133 and 137 start a classical wn with `0x0001`),
+and `WN_REINIT_AUTO_UPGRADE=0` turns off the automatic ReInit upgrade, which marmot-kmp does not
+follow yet. Against the default pin they skip, and the other tests show classical wn beside
+post-quantum amy; a run there takes a patch left from an earlier run out again. A device that
+runs `0x0020` links only into a `0x0020` device group (marmot#565, mdk#4237): amy refuses a
+classical wn's device group with `update_other_device`, so against a wn without `0x0020` the
+device-group amy accounts of tests 40-54 run `0x0001` only. `WN_REPO` may be a `git worktree`.
+`WN_PQ_SUITES=1` without `MDK_PIN` pins MDK master `073d7a32` (2026-12-18); with an older
+`MDK_PIN` it builds MDK's `pq-ciphersuites-experimental` feature too.
 
 > These harnesses previously targeted `marmot-protocol/whitenoise-rs`, which was
 > archived on 2026-08-05 pinned to `mdk-core 0.8.0`. Testing against it meant
@@ -309,7 +490,7 @@ ancestor). Override with `MDK_PIN=<sha>` to test another MDK.
 | 11 | Leave group | – |
 | 12 | Offline catch-up / replay | – |
 | 13 | KeyPackage rotation | – |
-| 14 | Push notifications (MIP-05) | opt-in via `--transponder` |
+| 14 | Push notifications (MIP-05) — a recorded gap, see Known gaps | – |
 
 ### DM (amy ↔ amy, NIP-17) — `dm/dm-interop-headless.sh`
 
@@ -357,6 +538,133 @@ failures), unless you pass `--no-build`. A run killed mid-way can leave
 (`dm send-file --file PATH --server URL`) needs a local Blossom server
 and isn't scripted here — the upload classes are unit-tested on desktop
 at `desktopApp/src/jvmTest/kotlin/.../service/upload/`.
+
+### Concord vs Armada — `concord/armada-interop.sh`, `concord/armada-ui.sh`
+
+Armada (soapbox.pub's Concord web client, AGPL-3.0) is never copied here: point
+`ARMADA_DIR` at a scratch checkout of the commit `tools/interop-ci/suites/concord.sh`
+pins (`ARMADA_PIN`), with `npm ci` done.
+
+**`armada-interop.sh`** (headless, CI) mounts Armada's own hooks in vitest's jsdom
+(`armada-driver.test.tsx`, commands in `armadaCommands.tsx`) against amy on one geode
+relay. Scenarios a–h: invites and links both ways, messages/edits/reactions/deletes,
+Roles v2 vs legacy roles, kicks/bans/Refoundings, private channels, pins, the
+disappearing timer, a member stranded by a Refounding that `recover --rejoin` brings back,
+dissolve, (g) channel conversions: Public → Private → Public → Private again off the
+community root (Armada v0.69.19's `convertsChannel`), and (h) inline and thread replies,
+invite-link revocation, leaving, one key signed in on both clients (Armada's kind 33302
+list imported by amy), a Locked channel, and a plain member's kick and hide that the other
+side must ignore (amy's `--unchecked` and Armada's ungated message Delete publish them),
+and Tenure both ways: banning a Mod who made a Channel leaves the Channel standing (h30–h35);
+amy refuses to post where it is no writer (h16b, `not_writer`) and drops a non-writer's post
+from its own read (h16c), and amy's `concord publish-list` reaches Armada on the same key
+(h12c). (i) runs in fresh communities with a throwaway Blossom server
+(`marmot/blossom-server.py`) on the relay's address: encrypted attachments both ways (AES-256-GCM,
+`ox` checked, bytes compared), community / channel / category edits both ways with another
+client's fields kept (Armada's `av_brokers` and a channel `topic` across amy's edits), Role
+edits that write Tenure and Role deletes both ways, wrap-owner scrubs (the deleter's kind 5
+retires the wrap on the relay; with one key on both clients each retires the other's wraps),
+Guestbook snapshots on a Refounding both ways, the role-revoke cut and live sealed pins. (j)
+puts one community on three relays (`relay2`/`relay3.concord-interop.test`, the driver's
+`RELAY_MAP`): both clients' wraps land on every relay, and they talk on with one stopped. (k)
+is NIP-17 DMs between amy and Armada's `useDm17Thread`: both ways on kind 10050 inbox relays, a
+peer with no 10050 (Armada's "without inbox" note, which ends once that peer answers; amy
+refuses that peer's own sends without `--allow-fallback` and then sends nothing), and inbox
+relays that answer an EVENT late: `slow-ok-relay.mjs` is a websocket front on the geode relay
+that holds the OK to a kind 1059. `relay4.concord-interop.test` holds it `SLOW_OK_MS` (95 s:
+past Armada's 8 s window and its 60 s retry of a silent inbox, inside its 120 s late-OK listen),
+so the row's miss notice goes up and the late OK must clear it (Armada `6a62142c`);
+`relay5` holds it `AMY_SLOW_OK_MS` (12 s), inside amy's 15 s wait, so amy's `dm send` counts it. A
+check that something is absent first sees it present, and only a whole read (or a specific
+refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: Timeouts,
+Nicknames, community pauses, polls / calendar / channel zaps, the approval gate), or one the
+Armada driver could not produce (h10: a Guestbook Leave that never reached the relay); it is
+not a failure. Armada re-folds a timeline only when a row
+arrives, not when one expires, so h29 posts a later message before it checks that an
+expired one is gone. Every Armada service must stay up
+(`z-armada-*`), and on the pinned CI channel quartz's `ConcordAppEventVectorTest` vectors
+must come from the pinned Armada commit (`harness-vectors-at-pin`).
+
+```bash
+ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-interop.sh [--only a,g,h,i,j]
+```
+
+**`armada-ui.sh`** drives both REAL user interfaces: Armada's web app served by its own
+Vite and driven in Chromium by `armada-ui-driver.mjs` (Playwright, JSON over a local
+HTTP port), and the Amethyst desktop app (`tools/desktop-run/run-headless.sh --local-only
+--signup`, driven with `Drive.java` at fixed coordinates of a 1600x1000 screen). Scenarios
+u1–u7: Armada's wizard creates a community and invites the app user, who accepts in
+Concord Channels; messages, a reaction and an edit both ways; the app creates a community
+and invites the Armada user, who accepts in Armada's message requests; the app owner bans
+the Armada member. Screenshots of both UIs land in `concord/state-armada-ui/shots/`,
+numbered in order: read them, as the app side is checked by its effects on Armada and on
+the relay (amy reads the app account's own state). The app is clicked at fixed coordinates
+of the wide shell, so the screen is 1600x1000. The first steps answer the app's key-password
+dialog (no OS keyring here) and switch the app's Tor off (Privacy options), because a relay with a
+dotted name is not "local" to the app's default Tor policy and `--local-only` leaves Tor no way
+out. `run-headless.sh --local-only` runs
+Gradle `--offline`: build the desktop app online once first.
+
+```bash
+ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-ui.sh [--keep] [--only u1,u2,u3]
+```
+
+Needs node ≥ 22, Playwright with its Chromium (`npm i -g playwright && npx playwright
+install chromium`), Xvfb and a JDK. Nothing leaves the machine: Chromium resolves only
+the relay's name (`--host-resolver-rules`, no proxy) and the driver aborts every request
+off the Vite origin and the relay; the app runs `--local-only` with a private hosts file.
+Chromium is started with `--proxy-server=direct://` and the pages with `bypassCSP`
+(Armada's CSP allows only `wss:`/`https:` relays). Both harnesses name the relay
+`relay.concord-interop.test` on a non-loopback address, for the reason in the DM
+section's relay binding note.
+
+### Concord (amy ↔ amy, amy ↔ the desktop app) — `concord/`
+
+`concord-headless.sh` runs amy against amy on one `amy serve`: tests 01–12 are the chat verbs
+(create and join, roles, send order, edits, reactions, deletes, moderator hides, leave); 13 and 14
+are a Public Channel's `history` (CORD-03 §2): making a Private Channel public publishes its
+private era's plane, and a Refounding publishes each Public Channel's pre-Refounding plane, so a
+member who joins later reads both with `amy concord read --history`. 15–18 run on a Roles v2
+community (`amy concord create --roles-v2`, CORD-04 §2): two Mods each make a Channel; banning one
+and kicking the other writes each Mod's Tenure first (CORD-04 §9) and strips their Grant, so both
+Channels still stand for a third member; lifting the ban writes the departure Kick dated at the Ban
+(CORD-04 §6), so the pre-ban Join doesn't count them again. 19 is disappearing messages (CORD-08): a
+5 s timer, its notice in `concord read`'s `timer_notices`, `expiration` on the rumor and the wrap
+(`concord send` prints both), and the message gone from readers once it expires. 20–26 are the
+structure verbs: Categories (create, file, sidebar order, rename, delete unfiles), a Channel rename
+that keeps its Category, a Role edit that writes the holders' Tenure first and a Role delete, one
+Grant of several Roles, a self-delete that retires the author's own wrap by its wrap-owner key
+(CORD-01 Deletions), a metadata rename, and the Guestbook snapshot (kind 3312) a Refounding writes.
+amy has no verb that Locks a Channel, so Locked Channels are covered by armada-interop (h13–h16c).
+
+`concord-ui.sh` is the real-UI check, modeled on `chess/chess-ui.sh`. `setup` starts the relay on
+a routable address named through a private hosts file (neither amy nor the app dials a private
+relay read from an invite), has Pat (amy, the owner) create "UI Hall" with #announcements and
+#lounge filed under a "Notices" Category (the sidebar's headers), a Moderator and a Keeper
+(MANAGE_METADATA: the app may set the disappearing timer) role, Quinn (amy) join and both post, then starts the desktop app through
+`tools/desktop-run/run-headless.sh start --fresh --local-only --signup` with
+`AMETHYST_LOCAL_RELAYS` on that relay, and sends the app user a Direct Invite. The relay's dotted
+name isn't local to the app, so its DM and untrusted relays wait for Tor, which never starts in a
+sandbox: set the Tor engine to Off first (the onion icon at the bottom of the drawer), or nothing
+loads (`Relays 0/N`). Drive the app with
+`tools/desktop-run/Drive.java`, act as the second party with `concord-ui.sh amy P|Q …`, and check
+what the app wrote with `concord-ui.sh expect WHO CHANNEL TEXT [--edited|--gone|--reaction E]`:
+
+```bash
+AMETHYST_DISPLAY=:93 AMETHYST_RUN_DIR=/tmp/desktop-concord cli/tests/concord/concord-ui.sh setup --port 7831
+# in the app: onion icon › Tor Off; Concord Channels › Pat's invite › Accept; #general, type "hi from the app"
+cli/tests/concord/concord-ui.sh expect P general "hi from the app"
+cli/tests/concord/concord-ui.sh amy P concord react '$C' general "$(cli/tests/concord/concord-ui.sh id P general 'hi from the app')" "+"
+cli/tests/concord/concord-ui.sh amy P concord grant '$C' '$APP' <MOD_ROLE from state-concord-ui/env>
+AMETHYST_DISPLAY=:93 AMETHYST_RUN_DIR=/tmp/desktop-concord cli/tests/concord/concord-ui.sh stop
+```
+
+`$C` (the community) and `$APP` (the app user's hex) expand inside `amy` arguments.
+Last run by hand (2026-12-13, 1600x1000): the Direct Invite card shows in Concord Channels and in
+Notifications, Accept opens UI Hall with #announcements and #general, the app's message reaches
+amy (`expect` passes), Pat's reply and his edit render live (marked "(edited)"), Quinn's `+`
+reaction shows as a heart on the app's message, and the app's own reaction from the long-press
+sheet reaches amy.
 
 ## Prerequisites
 
@@ -412,7 +720,7 @@ The script will, in order:
                   The only mode whose test traffic leaves the machine; the
                   public relays may reject kinds 444/445/30443.
 --port N          Port for the embedded relay (default 8080).
---transponder     Run Test 14 (push notifications via the transponder service).
+--transponder     Accepted for old scripts; Test 14 (MIP-05 push) is a recorded gap.
 --no-build        Fail instead of rebuilding wn/wnd. Useful when iterating.
 -h, --help        Show help.
 ```
@@ -549,9 +857,30 @@ for B/C if this matters to you.
 
 - **Test 10 (concurrent commits)** is inherently human-timing sensitive. It's
   a best-effort race; expect occasional flakes.
-- **Test 14 (push)** only exercises the harness side — full end-to-end
-  verification requires a running `transponder` instance and platform
-  registrations that are out of scope here.
+- **Test 14 (push, MIP-05)** is a recorded gap: `wn`/`wnd` cannot register a
+  push token, so no counterpart ever gossips a 447/448/449 and Amethyst never
+  sends one a 446. Polls (1068/1018) and reports (1984/1985) are gaps for the
+  same reason: MDK reserves the kinds and `wn` has no verb to send them.
+- **Group image wn→amy** is a gap: `wn groups set-image` uploads to White
+  Noise's public media server (the deployment's `group_image_endpoint`), which
+  a harness with no public network cannot reach.
+- **Test 100 (invites split by a relay's size limit)** is a gap: `wn groups
+  add-members` never runs MDK's durable invite plan, so 20 invites on an
+  8192-byte relay fail with `event_too_large`. amy splits them (one Commit per
+  invitee), which test 82 exercises the other way.
+- **wn->amy reports (83) and agent-item versions (86)** are gaps: kind 1984 is
+  MDK-reserved with no `wn` verb, and `wn messages edit` carries no item tags.
+  amy->wn works for both.
+- **Test 82 (b), an open amy bug, not a counterpart gap**: amy founds a group,
+  adds 20 amy accounts and then `wn` in one `group add` (one Commit each, 22
+  leaves), and `wn` accepts. Later, A and `wn` sit at epoch 22 and read each
+  other, and the last amy members (M19, M20) also report epoch 22 and read A's
+  messages, but A and `wn` never read theirs; on MDK v0.23.0 those members
+  sometimes stay at 21 instead. Reading A on "no canonical epoch or retained
+  candidate branch" points to two Commits for epoch 22, with the members on the
+  other branch than A and `wn`. amy alone passes the same shape (21 or 22
+  leaves, a Commit from the newest leaf, every leaf sending after it), so it
+  takes `wn` in the group. The test logs what A and the newest member ingest.
 - The harness assumes Amethyst exposes UI affordances for add-member,
   remove-member, rename, promote/demote, and leave. If any of those is missing
   from the current build, the corresponding test will fail with a clear note
@@ -561,6 +890,9 @@ for B/C if this matters to you.
 
 - `marmot-interop.sh` — main entry point; orchestrates preflight, daemons,
   identities, relays, and runs the 13 tests in sequence.
+- `marmot/marmot-ui.sh` — the desktop app's UI against wn; its scenarios and
+  coordinates are in its header. `marmot/state-ui/` (gitignored) holds its
+  wnd data, logs, results and `shots/`.
 - `lib.sh` — helpers (logging, prompts, polling, jq wrappers, result table and
   its JSON-lines twin).
 - `state/` — runtime directory, gitignored. Contains the `mdk/` source

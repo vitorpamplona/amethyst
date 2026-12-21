@@ -1284,6 +1284,12 @@ sealed class Route {
         val relayUrl: String,
     ) : Route()
 
+    // A Buzz workspace's moderation queue (owners and admins): its reports and their resolutions.
+    @Serializable
+    data class BuzzReports(
+        val relayUrl: String,
+    ) : Route()
+
     @Serializable object RelayGroupBrowse : Route()
 
     // Concord Channels (encrypted communities). Addressed by community id + channel id
@@ -1361,6 +1367,9 @@ sealed class Route {
 
     /** This account's Marmot devices: the roster, linking, and the device-group switch. */
     @Serializable object MarmotDevicesSettings : Route()
+
+    /** This account's post-quantum identity: its key, and the peer key changes to review. */
+    @Serializable object MarmotPqIdentitySettings : Route()
 
     /**
      * Linking a device with the seven-emoji comparison. [asNewDevice]: this device joins the

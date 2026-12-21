@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.model.navigation.uri.buzzOpenRoute
 import com.vitorpamplona.amethyst.commons.relayClient.search.SearchQueryState
 import com.vitorpamplona.amethyst.commons.search.AuthorNameRewrite
 import com.vitorpamplona.amethyst.commons.search.EmojiSearch
@@ -409,6 +410,9 @@ class SearchBarViewModel(
                 if (term.contains("/invite/") && BuzzInviteLink.parse(term) != null) {
                     return@mapLatest Route.BuzzInvite(term)
                 }
+
+                // A Buzz channel or message link (`…/open/channel/<id>`) opens that channel.
+                buzzOpenRoute(term)?.let { return@mapLatest it }
 
                 null
             }.flowOn(Dispatchers.IO)

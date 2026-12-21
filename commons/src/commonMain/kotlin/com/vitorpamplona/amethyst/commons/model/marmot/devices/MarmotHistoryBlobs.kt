@@ -28,7 +28,8 @@ import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuild
  * Blossom): the sender uploads each bundle's ciphertext with BUD-02 to Blossom servers of its own
  * choosing, the account's (kind 10063), and the receiver fetches it back by its hash with BUD-01.
  * The bytes are ChaCha20-Poly1305 ciphertext whose key travels sealed to the receiving device, so a
- * server sees an opaque blob, its size and who uploaded it.
+ * server sees an opaque blob and its size; the upload is signed by a key used for that bundle alone
+ * where the server takes one, so it does not learn whose it is.
  */
 interface MarmotHistoryBlobs {
     /**

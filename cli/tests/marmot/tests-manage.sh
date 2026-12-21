@@ -32,8 +32,10 @@ test_06_member_removal() {
     fi
     sleep 3
   done
+  # A hard requirement: the forward-secrecy check below is a negative wait,
+  # which a C that never applied the removal would pass for the wrong reason.
   if [[ "$removed" -ne 1 ]]; then
-    warn "C still appears as a member — continuing"
+    record_result "$id" fail "C never read itself removed"; return
   fi
 
   amy_json marmot message send "$gid" "after removing C" >/dev/null || {
@@ -146,15 +148,25 @@ test_08_admin_promote_demote() {
     record_result "$id" fail "A (now admin) could not rename"; return
   }
 
-  # B demotes A.
-  wn_b groups demote "$mls_gid" "$A_NPUB" >/dev/null 2>&1 || warn "demote returned nonzero"
-  sleep 5
+  # B applies A's rename: an admin's commit that wn must accept.
+  if ! wn_group_field_becomes "$mls_gid" '.group.profile.name // empty' "Interop-03-by-A" 90; then
+    record_result "$id" fail "wn never applied the rename A made as admin"; return
+  fi
 
-  local admins
-  admins=$(wn_b --json groups admins "$mls_gid" 2>/dev/null \
-             | jq_list admins | jq_member_ids | tr '\n' ' ')
-  if [[ "$admins" == *"$A_HEX"* ]]; then
-    record_result "$id" fail "A still admin after demote"
+  # B demotes A: both sides must read A gone from the admins, and a query
+  # that fails is not "gone".
+  wn_b groups demote "$mls_gid" "$A_NPUB" >/dev/null 2>&1 || warn "demote returned nonzero"
+  local deadline=$(( $(date +%s) + 90 )) rc=2 a_admins=""
+  while [[ $(date +%s) -lt $deadline ]]; do
+    wn_b_admin "$mls_gid" "$A_HEX" "$A_NPUB"; rc=$?
+    a_admins=$(amy_a marmot group admins "$a_gid" 2>/dev/null | jq -r '(.admins // []) | join(",")')
+    [[ $rc -eq 1 && -n "$a_admins" && "$a_admins" != *"$A_HEX"* ]] && break
+    sleep 3
+  done
+  if [[ $rc -ne 1 ]]; then
+    record_result "$id" fail "wn still lists A as admin after demote, or its query failed (rc $rc)"
+  elif [[ -z "$a_admins" || "$a_admins" == *"$A_HEX"* ]]; then
+    record_result "$id" fail "amy still reads itself as admin after B's demote (admins: ${a_admins:-<no answer>})"
   else
     record_result "$id" pass
   fi
@@ -175,19 +187,45 @@ test_11_leave_group() {
     record_result "$id" fail "amy leave failed"; return
   }
 
-  local deadline=$(( $(date +%s) + 120 )) gone=0
+  # The leave is done when B's roster (`groups members`, the `members` array) no
+  # longer lists A. Not the admin list: wn steps an admin down on Leave, so A
+  # off the admins says nothing about A out of the tree. rc 2 is "wn did not
+  # answer", which proves nothing either way.
+  local deadline=$(( $(date +%s) + 120 )) gone=0 rc=0 answered=0
   while [[ $(date +%s) -lt $deadline ]]; do
-    local rc=0
-    wn_lists b "$mls_gid" admins "$A_HEX" || rc=$?
+    rc=0
+    wn_lists b "$mls_gid" members "$A_HEX" || rc=$?
+    [[ "$rc" -ne 2 ]] && answered=1
     if [[ "$rc" -eq 1 ]]; then
       gone=1; break
     fi
     sleep 3
   done
-  if [[ "$gone" -eq 1 ]]; then
+  if [[ "$gone" -ne 1 ]]; then
+    if [[ "$answered" -eq 0 ]]; then
+      record_result "$id" fail "wn never answered groups members"
+    else
+      record_result "$id" fail "A still in B's member list after leave"
+    fi
+    return
+  fi
+  # And amy no longer holds the group: `group show` answers not_member once it
+  # has the Commit that took its leaf out.
+  local show out_of_it=0
+  deadline=$(( $(date +%s) + 60 ))
+  while [[ $(date +%s) -lt $deadline ]]; do
+    show=$(HOME="$STATE_DIR" "$AMY_BIN" --account A --secret-backend plaintext --json marmot group show "$gid" 2>&1)
+    rc=$?
+    printf '%s\n' "$show" >>"$LOG_FILE"
+    if [[ $rc -ne 0 ]] && printf '%s' "$show" | grep -qE '"error":[[:space:]]*"not_member"'; then
+      out_of_it=1; break
+    fi
+    sleep 3
+  done
+  if [[ "$out_of_it" -eq 1 ]]; then
     record_result "$id" pass
   else
-    record_result "$id" fail "A still in B's member list after leave"
+    record_result "$id" fail "B dropped A, but amy still shows the group"
   fi
 }
 

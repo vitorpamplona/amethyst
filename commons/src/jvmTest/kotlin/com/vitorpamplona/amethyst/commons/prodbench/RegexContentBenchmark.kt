@@ -240,7 +240,7 @@ class RegexContentBenchmark {
             bench("nip19 m=$m", note(n, m), r) { findNostrUris(it).size }
         }
 
-        println("\n=== findHashtags (ContentHashTags.hashtagSearch) ===")
+        println("\n=== findHashtags ===")
         corpus.forEach { (n, m, r) ->
             bench("hashtags m=$m", note(n, m), r) { findHashtags(it).size }
         }

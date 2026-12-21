@@ -58,11 +58,12 @@ enum class MarmotRetentionChoice(
 }
 
 /**
- * The picker, shown only at group creation.
+ * The picker, at group creation and in Group Info's change dialog.
  *
- * Retention is chosen once and not changed later, and that is a limitation
- * rather than a policy: making a component required after epoch 0 takes two
- * commits — install the state, then promote it — and this screen makes one.
+ * Group Info offers the change only for a group that already requires `0x8005`
+ * (one made with a duration, or by White Noise): making a component required
+ * after epoch 0 takes two commits — install the state, then promote it — and
+ * the app makes one.
  */
 @Composable
 fun MarmotRetentionPicker(

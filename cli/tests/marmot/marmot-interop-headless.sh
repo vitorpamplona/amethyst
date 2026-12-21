@@ -17,7 +17,8 @@ set -uo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
 TESTS_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-STATE_DIR="$SCRIPT_DIR/state-headless"
+# MARMOT_STATE_DIR gives a run its own state (marmot-matrix.sh: one per cell).
+STATE_DIR="${MARMOT_STATE_DIR:-$SCRIPT_DIR/state-headless}"
 LOG_DIR="$STATE_DIR/logs"
 # A is the amy account inside the fake $HOME=$STATE_DIR layout. B and
 # C are wnd (whitenoise) state dirs — different binary, separate
@@ -33,6 +34,18 @@ LOG_FILE="$LOG_DIR/run-$RUN_TS.log"
 RESULTS_FILE="$STATE_DIR/results-$RUN_TS.tsv"
 
 WN_REPO="${WN_REPO:-$SCRIPT_DIR/state/mdk}"
+
+# The post-quantum suite 0x0020 (tests 120-141): amy runs it beside 0x0001 by default, as the
+# app does, and wn does when built from an MDK with #4310 (PQ on by default); preflight
+# (setup.sh) then applies the local patch patches/mdk-wn-ciphersuites-env.patch, since wn-cli
+# has no switch for the suite, and exports WN_SUPPORTED_CIPHERSUITES. Against the default pin
+# (v0.23.0, classical only) those tests skip and the rest show classical wn beside PQ amy.
+# WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead. MDK_PIN picks the commit;
+# AMY_MARMOT_CIPHERSUITES=0x0001 plays a classical-only amy.
+if [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
+  export MDK_PIN="${MDK_PIN:-073d7a32d339da9728af47c6c1059fd097a41af0}"
+fi
+WN_PQ_PATCH="$SCRIPT_DIR/patches/mdk-wn-ciphersuites-env.patch"
 WN_BIN="$WN_REPO/target/release/wn"
 WND_BIN="$WN_REPO/target/release/wnd"
 AMY_BIN="$REPO_ROOT/cli/build/install/amy/bin/amy"
@@ -115,7 +128,9 @@ if [[ $RESET_STATE -eq 1 && -d "$STATE_DIR" ]]; then
   # ids. Leaving it behind a wipe leaves ids naming groups nobody is in any
   # more, and a later `--tests` subset that consumes without re-creating then
   # fails on "not a member" for a group id from a previous run.
-  rm -rf "$STATE_DIR/.amy" "$B_DIR" "$C_DIR" "$RELAY_DATA" "$STATE_DIR/run.env"
+  # Test 82's member accounts (M/) too: a member that kept an earlier run's group of the same
+  # name, holding the same message, joined that one instead and spoke where B is not.
+  rm -rf "$STATE_DIR/.amy" "$B_DIR" "$C_DIR" "$RELAY_DATA" "$STATE_DIR/run.env" "$STATE_DIR/M"
 fi
 
 mkdir -p "$STATE_DIR" "$LOG_DIR" "$B_DIR/logs" "$C_DIR/logs"
@@ -144,8 +159,26 @@ source "$SCRIPT_DIR/tests-media.sh"
 source "$SCRIPT_DIR/tests-mdk014.sh"
 # shellcheck source=tests-mdk018.sh
 source "$SCRIPT_DIR/tests-mdk018.sh"
+# shellcheck source=tests-tree-reference.sh
+source "$SCRIPT_DIR/tests-tree-reference.sh"
+# shellcheck source=tests-mdk024.sh
+source "$SCRIPT_DIR/tests-mdk024.sh"
 # shellcheck source=tests-devices.sh
 source "$SCRIPT_DIR/tests-devices.sh"
+# shellcheck source=tests-wn-origin.sh
+source "$SCRIPT_DIR/tests-wn-origin.sh"
+# shellcheck source=tests-pq.sh
+source "$SCRIPT_DIR/tests-pq.sh"
+# shellcheck source=tests-gaps.sh
+source "$SCRIPT_DIR/tests-gaps.sh"
+# shellcheck source=tests-pq-suite.sh
+source "$SCRIPT_DIR/tests-pq-suite.sh"
+# shellcheck source=tests-pqid.sh
+source "$SCRIPT_DIR/tests-pqid.sh"
+# shellcheck source=tests-pq-seed.sh
+source "$SCRIPT_DIR/tests-pq-seed.sh"
+# shellcheck source=tests-matrix.sh
+source "$SCRIPT_DIR/tests-matrix.sh"
 
 # Make sure Ctrl+C / SIGTERM / SIGHUP all run the full cleanup path —
 # otherwise wnd is nohup'd and keeps running after the script dies,
@@ -156,7 +189,9 @@ cleanup() {
   trap - EXIT INT TERM HUP
   stop_daemons
   stop_device_daemons
+  stop_pq_daemons
   stop_blossom
+  stop_tree_ref_relay
   stop_local_relay
   print_summary
   exit "$rc"
@@ -214,6 +249,44 @@ ALL_TESTS=(
   test_36_admin_deletion_amy_to_wn
   test_37_admin_deletion_wn_to_amy
   test_38_thread_message_wn_to_amy
+  test_55_message_edit_wn_to_amy
+  test_56_retention_set_by_wn
+  test_57_disband_wn_to_amy
+  test_58_reply_both_ways
+  test_59_reactions_and_unreact
+  test_60_description_both_ways
+  test_61_demote_amy_to_wn
+  test_62_invite_decline
+  test_63_poll_amy_to_wn
+  test_64_png_amy_to_wn
+  test_65_multi_attachment_wn_to_amy
+  test_66_offline_catch_up_amy_to_wn
+  test_67_welcome_routed_to_inbox_relay
+  test_70_tree_by_reference_amy_to_wn
+  test_71_tree_by_reference_wn_to_amy
+  test_72_wn_welcomes_two_invitees
+  test_73_wn_adds_amy_as_admin
+  test_74_description_both_ways
+  test_75_wn_offline_amy_commits
+  test_76_poll_amy_to_wn
+  test_77_mdk_features_amy_lacks
+  test_78_amy_rotates_a_consumed_keypackage
+  test_79_group_relays_two_relays
+  test_90_keypackages_carry_wrap_keys
+  test_91_pq_welcome_amy_to_wn
+  test_92_pq_welcome_wn_to_amy
+  test_93_pq_welcome_wn_adds_amy_existing
+  test_94_pq_welcomes_batched_amy_to_two
+  test_81_leave_reads_as_left
+  test_83_report_amy_to_wn
+  test_84_retention_expiry_both_sides
+  test_86_agent_items_both_ways
+  test_82_large_group_both_ways
+  test_100_invite_split_by_relay_limit
+  test_88_tree_blob_reupload_and_delete
+  test_87_push_gossip_gap
+  test_89_group_image_gap
+  test_101_wn_profile_name_reaches_amy
   test_40_link_amy_new_to_wn_existing
   test_41_prelink_chat_reaches_amy
   test_45_history_reaches_amy
@@ -229,13 +302,81 @@ ALL_TESTS=(
   test_52_move_amy_device
   test_53_rename_fork_recovers
   test_54_history_blossom_restart_attachment
+  test_80_link_rejected_on_amy
+  test_85_link_cancelled_by_wn
+  # Last: they change C's and amy's post-quantum keys, which peers that pinned
+  # the old ones then hold until confirmed.
+  test_102_keypackages_carry_pq_proofs
+  test_103_own_key_matches_keypackage
+  test_104_amy_group_requires_v3
+  test_105_wn_group_is_v2
+  test_106_enable_v3_in_existing_group
+  test_107_wn_commits_in_v3_group
+  test_108_amy_adds_c_to_v3_group
+  test_109_pins_list_peers
+  test_110_peer_key_change_alerts
+  test_111_add_with_changed_key_refused
+  test_112_welcome_with_changed_key_held
+  test_113_confirm_joins_held_group
+  test_114_amy_lost_seed_regenerates
+  test_115_wn_holds_amys_changed_key
+  test_116_wn_enable_v3_gap
+  test_117_wn_confirm_gap
+  test_118_wn_alerts_gap
+  test_119_require_pq_not_admin
 )
+# 120-141 need the post-quantum suite on both sides (tests-pq-suite.sh, tests-pq-seed.sh); a default run leaves them out.
+# 120-123 run before 102: wn B pins amy's post-quantum key, and 114 changes it, which B then
+# holds (115) with no CLI verb to confirm it, so a later wn->amy chat (122) never gets a Welcome.
+if pq_enabled; then
+  _PQ_CHAT_TESTS=(
+    test_120_pq_keypackage_slots
+    test_121_pq_group_amy_to_wn
+    test_122_pq_group_wn_to_amy
+    test_123_classical_group_with_pq_wn
+  )
+  _WITH_PQ_CHATS=()
+  for _t in "${ALL_TESTS[@]}"; do
+    [[ "$_t" == test_102_keypackages_carry_pq_proofs ]] && _WITH_PQ_CHATS+=("${_PQ_CHAT_TESTS[@]}")
+    _WITH_PQ_CHATS+=("$_t")
+  done
+  ALL_TESTS=("${_WITH_PQ_CHATS[@]}")
+  ALL_TESTS+=(
+    test_124_pq_link_wn_existing_amy_new
+    test_125_pq_link_amy_existing_wn_new
+    test_126_pq_link_amy_to_amy_and_chat
+    test_127_seed_wn_to_amy
+    test_128_seed_amy_to_wn
+    test_129_seed_chain_converges
+    test_130_seed_peer_sees_one_key
+    test_131_seed_history_keys_xwing
+    test_139_seed_wn_state  # before 132-136 freeze, restart and re-key devices
+    test_132_seed_hold
+    test_133_seed_classical_device_group
+    test_134_seed_amy_lost_seed
+    test_135_seed_wn_lost_seed
+    test_136_seed_founder_lost_seed
+    test_137_seed_link_refusals
+    test_138_seed_crafted_gap
+    test_140_seed_wn_remove_gap
+    test_141_seed_wn_signins_gap
+  )
+fi
+
+# 142-146: the links and chats the spec forbids between the two sides, where this run's sides
+# differ (tests-matrix.sh); a cell with both sides alike runs none.
+read -r -a _MX_TESTS <<<"$(matrix_tests | tr '\n' ' ')"
+ALL_TESTS+=("${_MX_TESTS[@]}")
 
 # --tests runs a subset in the order given. Most tests read state a previous
 # one saved (GROUP_02, GROUP_05, …), so a subset that skips a producer will
 # report `skip`, not a false failure.
 if [[ -n "$ONLY_TESTS" ]]; then
   read -r -a ALL_TESTS <<<"$ONLY_TESTS"
+else
+  # A full run produces every prerequisite, so a skip there is a failure that
+  # CI would otherwise report as "skipped" (lib.sh record_result).
+  export INTEROP_SKIP_AS_FAIL="${INTEROP_SKIP_AS_FAIL:-1}"
 fi
 
 for t in "${ALL_TESTS[@]}"; do

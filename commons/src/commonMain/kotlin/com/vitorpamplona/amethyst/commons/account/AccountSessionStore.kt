@@ -75,6 +75,12 @@ interface AccountCache {
 
     /** Deletes the account's on-disk directory, for a permanent deletion. */
     fun deleteAccountFiles(pubkey: HexKey)
+
+    /**
+     * Deletes the account's post-quantum (Marmot `0x8011`) seed from secure storage. A removed account
+     * leaves no key behind; logging in again generates a new one, which peers see as a key change.
+     */
+    suspend fun deleteMarmotPqSeed(pubkey: HexKey) {}
 }
 
 /** What the platform does around a session change, beyond the roster and the account cache. */
