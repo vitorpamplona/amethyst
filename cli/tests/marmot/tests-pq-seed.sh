@@ -49,10 +49,17 @@ seed_sync() {
   for r in $(seq 1 "${2:-1}"); do amy_p "$1" marmot devices sync --timeout 4 >/dev/null 2>>"$LOG_FILE"; done
 }
 
-# SEED_WAIT_SCALE=N stretches every wait of tests 127-139 N times. wn refreshes its leaf after it
-# takes a key on its own maintenance schedule (MDK's Periodic leaf-refresh obligation: 0 to 15
-# minutes of jitter, rechecked every 10), which the default waits do not always cover.
+# SEED_WAIT_SCALE=N stretches every wait of tests 127-139 N times.
 seed_secs() { printf '%s' $(( $1 * ${SEED_WAIT_SCALE:-1} )); }
+
+# How long a shipped wn may take to put a new key on its device-group leaf. MDK v0.24.0 queues the
+# self-update only when its runtime next rechecks the group's leaf (COMPONENT_MIGRATION_RECHECK,
+# 10 minutes), gives it a random 0-15 minute jitter that no timing knob shortens ("Periodic
+# rotations keep their own wide spread", marmot-session runtime.rs), then waits out 60 s of quiet
+# (MAINTENANCE_QUIET_SECS). 600 + 900 + 60, plus a minute of slack. A wait for a wn leaf ends as
+# soon as the leaf moves, so the bound costs time only when wn never moves it. The old 240 s
+# passed on some runs (PW2 moved in 197 s once) and failed 128, then 129-139 behind it, on others.
+SEED_WN_LEAF_SECS=1620
 
 # seed_wait SECONDS CMD...: polls CMD (after a PD sync) until it succeeds.
 seed_wait() {
@@ -131,7 +138,7 @@ test_128_seed_amy_to_wn() {
   local why; why=$(seed_ready) || { record_result "$id" skip "$why"; return; }
   seed_pd_on_founder || { record_result "$id" skip "PD does not hold the account key (test 127)"; return; }
   [[ "$(seed_list PD | jq -r '.pq_seed.holds_account_key')" == true ]] || { record_result "$id" fail "PD holds the founder's key but does not count as holding the account key"; return; }
-  seed_wait 240 seed_pw2_on_account_refreshing || { record_result "$id" fail "PW2's leaf never carried the account key: $(seed_list PD | jq -c '{pq_seed, devices: [.devices[]? | {label, linked_by: (.linked_by // "" | .[0:8]), pq_pubkey_hash: (.pq_pubkey_hash // "" | .[0:12])}]}'); PW2 itself: $(seed_wn_diag wn_pw2)"; return; }
+  seed_wait "$SEED_WN_LEAF_SECS" seed_pw2_on_account_refreshing || { record_result "$id" fail "PW2's leaf never carried the account key: $(seed_list PD | jq -c '{pq_seed, devices: [.devices[]? | {label, linked_by: (.linked_by // "" | .[0:8]), pq_pubkey_hash: (.pq_pubkey_hash // "" | .[0:12])}]}'); PW2 itself: $(seed_wn_diag wn_pw2)"; return; }
   local pending; pending=$(seed_list PD | jq -r '.pq_seed.pending_sends | length')
   [[ "$pending" == 0 ]] || { seed_sync PD 2; pending=$(seed_list PD | jq -r '.pq_seed.pending_sends | length'); }
   [[ "$pending" == 0 ]] || { record_result "$id" fail "PW2 carries the key but PD still repeats to $pending device(s)"; return; }
@@ -356,7 +363,7 @@ test_135_seed_wn_lost_seed() {
   find "$PW2_DIR" -type d -name '.pq-identity-mldsa44' -prune -exec rm -rf {} + 2>/dev/null || true
   WN_KEEP_DATA=1 start_daemon PW2 "$PW2_DIR" "$PW2_SOCKET" || { record_result "$id" fail "PW2 did not restart"; return; }
   wn_pw2 keys rotate >>"$LOG_FILE" 2>&1 || true
-  local deadline=$(( $(date +%s) + $(seed_secs 300) )) h changed=0
+  local deadline=$(( $(date +%s) + $(seed_secs "$SEED_WN_LEAF_SECS") )) h changed=0
   while [[ $(date +%s) -lt $deadline ]]; do
     seed_pw2_refresh
     seed_sync PD 1
@@ -382,7 +389,7 @@ test_136_seed_founder_lost_seed() {
   find "$PW_DIR" -type d -name '.pq-identity-mldsa44' -prune -exec rm -rf {} + 2>/dev/null || true
   WN_KEEP_DATA=1 start_daemon PW "$PW_DIR" "$PW_SOCKET" || { record_result "$id" fail "PW did not restart"; return; }
   wn_pw keys rotate >>"$LOG_FILE" 2>&1 || true
-  local deadline=$(( $(date +%s) + $(seed_secs 600) ))  # two wn self-updates on the way: PW's, then PW2's
+  local deadline=$(( $(date +%s) + $(seed_secs $(( 2 * SEED_WN_LEAF_SECS ))) ))  # two wn self-updates on the way: PW's, then PW2's
   while [[ $(date +%s) -lt $deadline ]]; do
     seed_wn_refresh wn_pw
     seed_sync PD 1
