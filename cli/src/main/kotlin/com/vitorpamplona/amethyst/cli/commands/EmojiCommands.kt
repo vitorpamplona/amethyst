@@ -37,6 +37,7 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.taggedEmojis
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * `amy emoji …` — NIP-30 custom emoji packs (kind:30030) and the user's emoji list
@@ -339,11 +340,14 @@ object EmojiCommands {
                 Output.emit(fields + mapOf("changed" to false))
                 return 0
             }
+            // Dated after the selection it replaces, so a second edit in the same second is not
+            // lost to the tie NIP-01 breaks by lower id.
+            val at = maxOf(TimeUtils.now(), (selection?.createdAt ?: 0) + 1)
             val event =
                 when {
-                    !add -> ctx.signer.sign(EmojiListEvent.remove(selection!!, pack))
-                    selection == null -> ctx.signer.sign(EmojiListEvent.build(listOf(EventHintBundle(pack))))
-                    else -> ctx.signer.sign(EmojiListEvent.add(selection, EventHintBundle(pack)))
+                    !add -> ctx.signer.sign(EmojiListEvent.remove(selection!!, pack, createdAt = at))
+                    selection == null -> ctx.signer.sign(EmojiListEvent.build(listOf(EventHintBundle(pack)), createdAt = at))
+                    else -> ctx.signer.sign(EmojiListEvent.add(selection, EventHintBundle(pack), createdAt = at))
                 }
             return RawEventSupport.publishAndEmit(ctx, event, outbox, fields + mapOf("changed" to true))
         }

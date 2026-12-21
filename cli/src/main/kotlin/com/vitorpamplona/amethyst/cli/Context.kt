@@ -1098,6 +1098,14 @@ class Context(
             .firstOrNull()
 
     /**
+     * The `created_at` for the next version of this account's replaceable [kind]: now, or a second
+     * after the version stored, whichever is later. Two edits in one second (a script running
+     * `relay add`, then `relay dm remove`) would otherwise sign two versions with one timestamp,
+     * and NIP-01 keeps the one with the lower id, as often the older list as the newer.
+     */
+    suspend fun nextReplaceableCreatedAt(kind: Int): Long = maxOf(TimeUtils.now(), (latestReplaceable(identity.pubKeyHex, kind)?.createdAt ?: 0) + 1)
+
+    /**
      * Assemble a [RecipientRelayFetcher.Lists] from the local store —
      * the same shape callers get from [RecipientRelayFetcher.fetchRelayLists]
      * after a network drain, but no network round-trip. Returns `null`
