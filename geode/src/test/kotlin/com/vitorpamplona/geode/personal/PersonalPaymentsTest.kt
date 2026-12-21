@@ -22,7 +22,6 @@ package com.vitorpamplona.geode.personal
 
 import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.config.StaticConfig
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -34,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerPayments
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpResponse
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
@@ -41,26 +41,18 @@ import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.tags.NutzapMintTag
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinAddressTx
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinTx
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinTxOutput
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
-import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
-import com.vitorpamplona.quartz.nipBCOnchainZaps.verify.OnchainZapVerifier
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import java.net.ServerSocket
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class PersonalPaymentsTest {
     private val owner = NostrSignerSync()
@@ -106,72 +98,21 @@ class PersonalPaymentsTest {
             inbox.close()
         }
 
-    /** A chain that knows the transactions it is given. */
-    private class FakeChain(
-        val txs: Map<String, BitcoinTx>,
-    ) : OnchainBackend {
-        override suspend fun getTx(txid: String) = txs[txid]
-
-        override suspend fun getUtxosForAddress(address: String) = emptyList<Utxo>()
-
-        override suspend fun getTxsForAddress(
-            address: String,
-            afterTxid: String?,
-        ) = emptyList<BitcoinAddressTx>()
-
-        override suspend fun broadcast(rawTxHex: String) = throw UnsupportedOperationException()
-
-        override suspend fun tipHeight() = 900_000L
-
-        override suspend fun feeEstimates() = throw UnsupportedOperationException()
-    }
-
     @Test
-    fun theQuarantinePublishesConfirmedZapsKeepsUnconfirmedOnesAndDropsTheRest() =
-        runBlocking {
-            val script = TaprootAddress.scriptPubKeyHexForRecipient(owner.pubKey)
-            val confirmed = "a".repeat(64)
-            val mempool = "b".repeat(64)
-            val elsewhere = "c".repeat(64)
-            val chain =
-                FakeChain(
-                    mapOf(
-                        confirmed to BitcoinTx(confirmed, listOf(BitcoinTxOutput(0, 5_000, script)), confirmations = 3, blockHeight = 899_998),
-                        mempool to BitcoinTx(mempool, listOf(BitcoinTxOutput(0, 5_000, script)), confirmations = 0),
-                        elsewhere to BitcoinTx(elsewhere, listOf(BitcoinTxOutput(0, 5_000, "5120" + "0".repeat(64))), confirmations = 3),
-                    ),
-                )
-            val pending = EventStore(null)
-            val published = mutableListOf<String>()
-            val quarantine =
-                OnchainQuarantine(pending, OnchainZapVerifier(chain), publish = {
-                    published += it.id
-                    true
-                })
-            val zaps = listOf(confirmed, mempool, elsewhere, "d".repeat(64)).map { stranger.sign(OnchainZapEvent.buildProfileZap(it, owner.pubKey, 5_000)) }
-            zaps.forEach { pending.insert(it) }
-
-            quarantine.sweep()
-            assertEquals(listOf(zaps[0].id), published)
-            assertEquals(listOf(zaps[1].id), pending.query<Event>(Filter()).map { it.id }, "only the unconfirmed one waits")
-            pending.close()
-        }
-
-    @Test
-    fun aStrangersOnchainZapIsHeldNotStored() =
+    fun aStrangersOnchainZapIsARegularEvent() =
         runBlocking {
             val port = ServerSocket(0).use { it.localPort }
             val url = "ws://127.0.0.1:$port/".normalizeRelayUrl()
             val personal = PersonalServer(StaticConfig(personal = StaticConfig.PersonalSection(owner = owner.pubKey)), url, verify = true, parallelVerify = false, fullTextSearch = false, Nip11RelayInformation(), NegentropySettings.Default)
             val server = KtorRelay(personal.inbox, host = "127.0.0.1", port = port, mounts = personal.mounts).start()
-            personal.start()
             val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
             val client = NostrClient(BasicOkHttpWebSocket.Builder { OkHttpClient() }, scope)
             try {
                 val zap = stranger.sign(OnchainZapEvent.buildProfileZap("e".repeat(64), owner.pubKey, 1_000))
-                assertFalse(client.publishAndConfirm(zap, setOf(url), timeoutInSeconds = 5))
-                withTimeout(5_000) { while (personal.pendingStore.count(Filter()) < 1) delay(50) }
-                assertEquals(0, personal.inbox.store.count(Filter()), "not in the inbox until verified")
+                assertTrue(client.publishAndConfirm(zap, setOf(url), timeoutInSeconds = 5), "OK true, unverified")
+                assertEquals(1, personal.inbox.store.count(Filter()))
+                val note = stranger.sign(TextNoteEvent.build("hi") { add(arrayOf("p", owner.pubKey)) })
+                assertFalse(client.publishAndConfirm(note, setOf(url), timeoutInSeconds = 5), "an unpaid note from a stranger")
             } finally {
                 client.disconnect()
                 scope.cancel()

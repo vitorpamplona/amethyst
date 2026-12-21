@@ -306,8 +306,6 @@ req_burst = 0
 # deletes; anyone downloads. On by default when data_dir is set.
 # blossom = true
 #
-# Payments to the owner get in from anyone (zaps, BOLT12 zaps, nutzaps),
-# proven against the owner's profile, kind 10058 and kind 10019.
-# On-chain zaps from outside the web of trust wait until this Esplora
-# API shows their transaction confirmed. It sees the txids looked up.
-# esplora_url = "https://mempool.space/api"
+# Payments to the owner get in from anyone: zaps, BOLT12 zaps and
+# nutzaps proven against the owner's profile, kind 10058 and kind 10019;
+# on-chain zaps as they come, once per transaction (clients verify them).

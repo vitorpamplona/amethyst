@@ -57,9 +57,8 @@ First match wins:
    since left the web of trust can't delete here yet. Looking the target up in the store would
    need a suspend hook.)
 4. Doesn't p-tag the owner: refuse.
-5. A payment to the owner, proven against what the owner published: accept, whoever paid. A
-   payment already counted: refuse (`duplicate:`). An on-chain zap from outside the web of trust:
-   hold it (below).
+5. A payment to the owner, proven against what the owner published (or, for an on-chain zap,
+   claimed): accept, whoever paid. A payment already counted: refuse (`duplicate:`).
 6. Author is followed by the owner, or ranked at or above the minimum: accept.
 7. Otherwise refuse (`restricted:`).
 
@@ -72,7 +71,7 @@ gets the pass (the owner's Lightning service can't post notes here):
 | Lightning zap (NIP-57) | 9735 | Signed by the `nostrPubkey` of the LNURL service in the owner's profile (`lud16`/`lud06`), invoice amount equal to the request's | Receipt |
 | BOLT12 zap (NIP-B1) | 9736 | Payer proof bound to an offer in the owner's kind 10058, crypto verified | Payment hash |
 | Nutzap (NIP-61) | 9321 | Mint in the owner's kind 10019, every proof P2PK-locked to its key with a DLEQ that checks against the mint's keys | Proof secret |
-| On-chain zap (NIP-BC) | 8333 | A confirmed transaction paying the owner's Taproot address, looked up on Esplora | Transaction |
+| On-chain zap (NIP-BC) | 8333 | Nothing on the relay: taken as a regular event; clients verify the transaction | Transaction |
 
 quartz's `OwnerPayments` makes the first three checks without a network call; geode's
 `PersonalPaymentsWorker` loads the owner's settings from the inbox (refetching when the profile,
@@ -80,12 +79,12 @@ quartz's `OwnerPayments` makes the first three checks without a network call; ge
 DLEQ proves the mint signed it, not that it is unspent. Proofs without a DLEQ, or before the
 settings load, fall back to step 6.
 
-**On-chain zaps are held** (decided 2026-12-21), since a policy can't wait for a chain lookup.
-From outside the web of trust one is refused for now (`restricted: held until its on-chain payment
-is verified`) and kept in `pending.sqlite`. Every minute `OnchainQuarantine` looks each up on
-`[personal].esplora_url` (mempool.space by default, which sees the transaction ids): confirmed,
-it goes into the inbox and out to live subscribers; unconfirmed, it waits up to 7 days; anything
-else is dropped.
+**On-chain zaps are regular events** (decided 2026-12-21). The relay takes one from anyone with
+`OK true` and never looks it up, as any relay would; NIP-BC already asks clients to verify the
+transaction before they count a zap (Amethyst's `OnchainZapResolver` does). A relay that verified
+would query a chain backend for every txid anyone made up, and holding them in an extra route
+would change how Nostr works. The cost: an on-chain zap event is free to forge, so this kind is
+open to anyone, bounded only by one event per transaction id.
 
 **Zap receipts (9735)** that aren't proven by step 5 (say, the owner zapping someone else, which
 tags the owner as `P`) go to step 6 with the sender of the embedded zap request, after checking

@@ -448,9 +448,8 @@ data class StaticConfig(
      *
      * Payments to the owner get in from anyone, proven against what the owner published: zap
      * receipts from their profile's LNURL service, BOLT12 zaps to their kind 10058 offers,
-     * nutzaps to their kind 10019 key and mints. On-chain zaps from outside the web of trust wait
-     * until [esplora_url] shows their transaction confirmed (a public Esplora API by default,
-     * which sees the transaction ids looked up).
+     * nutzaps to their kind 10019 key and mints, and on-chain zaps as they come (once per
+     * transaction; clients verify those, the relay doesn't).
      */
     data class PersonalSection(
         val owner: String? = null,
@@ -462,7 +461,6 @@ data class StaticConfig(
         val min_rank: Int = 5,
         val trust_refresh_minutes: Long = 60,
         val blossom: Boolean = true,
-        val esplora_url: String = "https://mempool.space/api",
     ) {
         val enabled: Boolean get() = owner != null
     }

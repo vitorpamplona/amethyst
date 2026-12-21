@@ -54,7 +54,7 @@ class PersonalServerRestartTest {
                     assertEquals(1, server.dm.store.count(Filter()), "dm")
                     assertEquals(1, server.private.store.count(Filter()), "private")
                 }
-                assertEquals(setOf("dm.sqlite", "inbox.sqlite", "pending.sqlite", "private.sqlite"), dir.list()!!.filter { it.endsWith(".sqlite") }.toSet())
+                assertEquals(setOf("dm.sqlite", "inbox.sqlite", "private.sqlite"), dir.list()!!.filter { it.endsWith(".sqlite") }.toSet())
             } finally {
                 dir.deleteRecursively()
             }
