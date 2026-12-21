@@ -4044,6 +4044,7 @@
         <item quantity="one">%1$d neizdevās</item>
         <item quantity="other">%1$d neizdevās</item>
     </plurals>
+    <string name="settings_section_threads">Pavedieni</string>
     <string name="thread_colors_enabled">Krāsainas pavediena līnijas</string>
     <string name="thread_colors_enabled_description">Izmantot atšķirīgas krāsas ligzdotām atbilžu joslām</string>
     <string name="thread_line_gap">Pavediena līniju atstarpe</string>

@@ -3995,6 +3995,7 @@
         <item quantity="one">%1$d malsukcesis</item>
         <item quantity="other">%1$d malsukcesis</item>
     </plurals>
+    <string name="settings_section_threads">Fadenoj</string>
     <string name="thread_colors_enabled">Kolorigitaj fadenaj linioj</string>
     <string name="thread_colors_enabled_description">Uzi apartajn kolorojn por ingitaj respondaj strioj</string>
     <string name="thread_line_gap">Interspaco de fadenaj linioj</string>

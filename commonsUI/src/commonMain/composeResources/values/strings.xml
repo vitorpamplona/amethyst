@@ -12245,6 +12245,7 @@
     <string name="assistant_card_zap_person_at">Zap %1$s to %2$s at %3$s, from your connected wallet</string>
     <string name="assistant_card_zap_poll_consensus">Consensus at %1$s.</string>
     <string name="assistant_card_zap_poll_range">Each vote: between %1$s and %2$s.</string>
+    <string name="settings_section_threads">Threads</string>
     <string name="thread_colors_enabled">Colored thread lines</string>
     <string name="thread_colors_enabled_description">Use distinct colors for nested reply bars</string>
     <string name="thread_line_gap">Thread line spacing</string>

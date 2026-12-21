@@ -4316,6 +4316,7 @@
         <item quantity="many">Помічено %1$d разів</item>
         <item quantity="other">Помічено %1$d раза</item>
     </plurals>
+    <string name="settings_section_threads">Гілки</string>
     <string name="thread_colors_enabled">Кольорові лінії тредів</string>
     <string name="thread_colors_enabled_description">Використовувати окремі кольори для вкладених смуг відповідей</string>
     <string name="thread_line_gap">Інтервал ліній треду</string>

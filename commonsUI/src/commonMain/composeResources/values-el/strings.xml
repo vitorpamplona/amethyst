@@ -3912,6 +3912,7 @@
         <item quantity="one">Εμφανίστηκε %1$d φορά</item>
         <item quantity="other">Εμφανίστηκε %1$d φορές</item>
     </plurals>
+    <string name="settings_section_threads">Νήματα</string>
     <string name="thread_colors_enabled">Χρωματιστές γραμμές νημάτων</string>
     <string name="thread_colors_enabled_description">Χρήση ξεχωριστών χρωμάτων για τις γραμμές απαντήσεων</string>
     <string name="thread_line_gap">Απόσταση γραμμών νήματος</string>

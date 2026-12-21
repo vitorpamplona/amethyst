@@ -3900,6 +3900,7 @@
         <item quantity="one">%1$d imeshindikana</item>
         <item quantity="other">%1$d zimeshindikana</item>
     </plurals>
+    <string name="settings_section_threads">Mijadala</string>
     <string name="thread_colors_enabled">Mistari ya rangi ya uzi</string>
     <string name="thread_colors_enabled_description">Tumia rangi tofauti kwa mistari ya majibu yaliyopangwa</string>
     <string name="thread_line_gap">Nafasi ya mistari ya uzi</string>

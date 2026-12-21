@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.settings
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -33,10 +34,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChildren
@@ -57,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.resources.accent_color_purple
 import com.vitorpamplona.amethyst.commons.resources.accent_color_red
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_restore_default
 import com.vitorpamplona.amethyst.commons.resources.thread_colors_enabled
+import com.vitorpamplona.amethyst.commons.resources.thread_level_colors
 import com.vitorpamplona.amethyst.commons.resources.thread_level_swatch_description
 import com.vitorpamplona.amethyst.commons.resources.thread_line_gap
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsScreen
@@ -67,6 +67,7 @@ import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ThreadAppearanceSettingsUiTest {
@@ -76,6 +77,7 @@ class ThreadAppearanceSettingsUiTest {
     private val restoreLabel = runBlocking { getString(Res.string.bottom_bar_settings_restore_default) }
     private val toggleTitle = runBlocking { getString(Res.string.thread_colors_enabled) }
     private val gapTitle = runBlocking { getString(Res.string.thread_line_gap) }
+    private val colorsTitle = runBlocking { getString(Res.string.thread_level_colors) }
     private val purpleLabel = runBlocking { getString(Res.string.accent_color_purple) }
     private val redLabel = runBlocking { getString(Res.string.accent_color_red) }
     private val depth1Purple = runBlocking { getString(Res.string.thread_level_swatch_description, 1, purpleLabel) }
@@ -90,12 +92,18 @@ class ThreadAppearanceSettingsUiTest {
     }
 
     private fun clickIncrementGap() {
-        compose
-            .onNode(
-                hasText(DEFAULT_THREAD_LINE_GAP_DP.toString()) and
-                    hasAnyAncestor(hasAnyDescendant(hasText(gapTitle))),
-            ).performScrollTo()
-            .onParent()
+        val siblings =
+            compose
+                .onNodeWithText(gapTitle)
+                .performScrollTo()
+                .onParent()
+                .onChildren()
+        val nodes = siblings.fetchSemanticsNodes()
+        val titleIdx = nodes.indexOfFirst { it.config.getOrNull(SemanticsProperties.Text)?.any { s -> s.text == gapTitle } == true }
+        val colorsIdx = nodes.indexOfFirst { it.config.getOrNull(SemanticsProperties.Text)?.any { s -> s.text == colorsTitle } == true }
+        assertTrue(titleIdx >= 0 && colorsIdx > titleIdx, "expected '$gapTitle' before '$colorsTitle' in same container")
+        val stepperIdx = (titleIdx + 1 until colorsIdx).single { nodes[it].children.size == 3 }
+        siblings[stepperIdx]
             .onChildren()
             .filter(hasClickAction())
             .onLast()

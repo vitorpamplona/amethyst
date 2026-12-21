@@ -3907,6 +3907,7 @@
         <item quantity="one">%1$d ta muvaffaqiyatsiz</item>
         <item quantity="other">%1$d ta muvaffaqiyatsiz</item>
     </plurals>
+    <string name="settings_section_threads">Tarmoqlar</string>
     <string name="thread_colors_enabled">Rangli mavzu chiziqlari</string>
     <string name="thread_colors_enabled_description">Ichma-ich javob chiziqlari uchun ajralib turadigan ranglardan foydalanish</string>
     <string name="thread_line_gap">Mavzu chiziqlari oralig'i</string>

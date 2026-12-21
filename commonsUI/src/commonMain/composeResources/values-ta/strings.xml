@@ -4046,6 +4046,7 @@
         <item quantity="one">%1$d முறை காணப்பட்டது</item>
         <item quantity="other">%1$d முறை காணப்பட்டது</item>
     </plurals>
+    <string name="settings_section_threads">இழைகள்</string>
     <string name="thread_colors_enabled">வண்ண இழைக் கோடுகள்</string>
     <string name="thread_colors_enabled_description">உள்ளமைந்த பதில் கோடுகளுக்குத் தனித்துவமான வண்ணங்களைப் பயன்படுத்தவும்</string>
     <string name="thread_line_gap">இழைக் கோடு இடைவெளி</string>

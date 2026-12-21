@@ -116,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.resources.note_layout_description
 import com.vitorpamplona.amethyst.commons.resources.settings_section_appearance
 import com.vitorpamplona.amethyst.commons.resources.settings_section_general
 import com.vitorpamplona.amethyst.commons.resources.settings_section_media
+import com.vitorpamplona.amethyst.commons.resources.settings_section_threads
 import com.vitorpamplona.amethyst.commons.resources.theme
 import com.vitorpamplona.amethyst.commons.resources.theme_description
 import com.vitorpamplona.amethyst.commons.resources.thread_colors_enabled
@@ -215,9 +216,9 @@ fun SettingsScreen(
             FontFamilyTile(sharedPrefs)
             SettingsDivider()
             FontSizeTile(sharedPrefs)
-            SettingsDivider()
-            ThreadAppearanceSettings(sharedPrefs)
         }
+
+        ThreadSettingsSection(sharedPrefs)
 
         SettingsSection(Res.string.settings_section_media) {
             ImagePreviewTile(sharedPrefs)
@@ -285,49 +286,53 @@ private fun BooleanSwitchTile(
 }
 
 @Composable
-private fun ThreadAppearanceSettings(sharedPrefs: UiSettingsFlow) {
+private fun ThreadSettingsSection(sharedPrefs: UiSettingsFlow) {
     val colorsEnabled by sharedPrefs.threadColorsEnabled.collectAsState()
     val gapDp by sharedPrefs.threadLineGapDp.collectAsState()
     val levelColors by sharedPrefs.threadLevelColors.collectAsState()
-
-    SettingsSwitchTile(
-        icon = MaterialSymbols.Forum,
-        title = Res.string.thread_colors_enabled,
-        description = Res.string.thread_colors_enabled_description,
-        checked = colorsEnabled,
-        onCheckedChange = { sharedPrefs.threadColorsEnabled.tryEmit(it) },
-    )
-    SettingsDivider()
-    ThreadLineGapTile(
-        gapDp = gapDp,
-        colorsEnabled = colorsEnabled,
-        levelColors = levelColors,
-        onGapChange = { sharedPrefs.threadLineGapDp.tryEmit(it) },
-    )
-    SettingsDivider()
-    ThreadLevelColorsTile(
-        colorsEnabled = colorsEnabled,
-        levelColors = levelColors,
-        onPaletteChange = { sharedPrefs.threadLevelColors.tryEmit(it) },
-    )
-
     val isDirty =
         colorsEnabled != DEFAULT_THREAD_COLORS_ENABLED ||
             gapDp != DEFAULT_THREAD_LINE_GAP_DP ||
             levelColors != DEFAULT_THREAD_LEVEL_COLORS
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.End,
-    ) {
-        TextButton(
-            enabled = isDirty,
-            onClick = {
-                sharedPrefs.threadColorsEnabled.tryEmit(DEFAULT_THREAD_COLORS_ENABLED)
-                sharedPrefs.threadLineGapDp.tryEmit(DEFAULT_THREAD_LINE_GAP_DP)
-                sharedPrefs.threadLevelColors.tryEmit(DEFAULT_THREAD_LEVEL_COLORS)
-            },
+
+    Column {
+        SettingsSection(Res.string.settings_section_threads) {
+            SettingsSwitchTile(
+                icon = MaterialSymbols.Forum,
+                title = Res.string.thread_colors_enabled,
+                description = Res.string.thread_colors_enabled_description,
+                checked = colorsEnabled,
+                onCheckedChange = { sharedPrefs.threadColorsEnabled.tryEmit(it) },
+            )
+            SettingsDivider()
+            ThreadLineGapTile(
+                gapDp = gapDp,
+                colorsEnabled = colorsEnabled,
+                levelColors = levelColors,
+                onGapChange = { sharedPrefs.threadLineGapDp.tryEmit(it) },
+            )
+            SettingsDivider()
+            ThreadLevelColorsTile(
+                colorsEnabled = colorsEnabled,
+                levelColors = levelColors,
+                onPaletteChange = { sharedPrefs.threadLevelColors.tryEmit(it) },
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.End,
         ) {
-            Text(stringRes(Res.string.bottom_bar_settings_restore_default))
+            TextButton(
+                enabled = isDirty,
+                onClick = {
+                    sharedPrefs.threadColorsEnabled.tryEmit(DEFAULT_THREAD_COLORS_ENABLED)
+                    sharedPrefs.threadLineGapDp.tryEmit(DEFAULT_THREAD_LINE_GAP_DP)
+                    sharedPrefs.threadLevelColors.tryEmit(DEFAULT_THREAD_LEVEL_COLORS)
+                },
+            ) {
+                Text(stringRes(Res.string.bottom_bar_settings_restore_default))
+            }
         }
     }
 }

@@ -3862,6 +3862,7 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d gagal</item>
     </plurals>
+    <string name="settings_section_threads">Utas</string>
     <string name="thread_colors_enabled">Garis utas berwarna</string>
     <string name="thread_colors_enabled_description">Gunakan warna berbeda untuk bilah balasan bertingkat</string>
     <string name="thread_line_gap">Jarak garis utas</string>

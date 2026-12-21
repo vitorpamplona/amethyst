@@ -4077,6 +4077,7 @@
         <item quantity="few">Viđeno %1$d puta</item>
         <item quantity="other">Viđeno %1$d puta</item>
     </plurals>
+    <string name="settings_section_threads">Niti</string>
     <string name="thread_colors_enabled">Obojene linije niti</string>
     <string name="thread_colors_enabled_description">Koristi različite boje za ugnježdene trake odgovora</string>
     <string name="thread_line_gap">Razmak linija niti</string>

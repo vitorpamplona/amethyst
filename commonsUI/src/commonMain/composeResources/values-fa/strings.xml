@@ -4046,6 +4046,7 @@
         <item quantity="one">%1$d بار دیده شده</item>
         <item quantity="other">%1$d بار دیده شده</item>
     </plurals>
+    <string name="settings_section_threads">رشته‌ها</string>
     <string name="thread_colors_enabled">خطوط رنگی رشته</string>
     <string name="thread_colors_enabled_description">استفاده از رنگ‌های متمایز برای نوارهای پاسخ تودرتو</string>
     <string name="thread_line_gap">فاصله خطوط رشته</string>

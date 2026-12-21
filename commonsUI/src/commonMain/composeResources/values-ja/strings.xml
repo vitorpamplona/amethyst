@@ -10818,6 +10818,7 @@
     <plurals name="spam_repeated_times">
         <item quantity="other">%1$d回表示</item>
     </plurals>
+    <string name="settings_section_threads">スレッド</string>
     <string name="thread_colors_enabled">スレッドラインの配色</string>
     <string name="thread_colors_enabled_description">ネストされた返信バーに階層ごとの色を使用する</string>
     <string name="thread_line_gap">スレッドラインの間隔</string>
