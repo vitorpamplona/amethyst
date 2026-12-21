@@ -290,6 +290,17 @@ class RelayEngine(
     }
 
     /**
+     * Stores [event] and fans it out to live subscribers like any publish, skipping the policy
+     * chain: for events the operator's own code has already judged (a payment verified after the
+     * fact). The signature is still checked.
+     */
+    suspend fun ingest(event: Event): Boolean {
+        val outcome = CompletableDeferred<IEventStore.InsertOutcome>()
+        server.ingest(event, skipVerify = false) { outcome.complete(it) }
+        return outcome.await() == IEventStore.InsertOutcome.Accepted
+    }
+
+    /**
      * Stores a relay-authored event: through the group-commit writer and
      * live fan-out like any publish, but skipping the policy chain (the
      * relay's own events aren't subject to its write rules) and signature

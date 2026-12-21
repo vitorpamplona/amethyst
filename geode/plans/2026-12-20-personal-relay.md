@@ -57,11 +57,39 @@ First match wins:
    since left the web of trust can't delete here yet. Looking the target up in the store would
    need a suspend hook.)
 4. Doesn't p-tag the owner: refuse.
-5. Author is followed by the owner, or ranked at or above the minimum: accept.
-6. Otherwise refuse (`restricted:`).
+5. A payment to the owner, proven against what the owner published: accept, whoever paid. A
+   payment already counted: refuse (`duplicate:`). An on-chain zap from outside the web of trust:
+   hold it (below).
+6. Author is followed by the owner, or ranked at or above the minimum: accept.
+7. Otherwise refuse (`restricted:`).
 
-**Zap receipts (9735)** are signed by a wallet provider, not the person who paid, so step 5 ranks
-the sender of the embedded zap request, after checking its signature.
+**Payments** (decided 2026-12-21): paying is the spam filter, so a stranger's payment gets in.
+Each proof leans on something the owner signed, never on the payer, and only that payment kind
+gets the pass (the owner's Lightning service can't post notes here):
+
+| Method | Kind | Proven by | Counted once per |
+|---|---|---|---|
+| Lightning zap (NIP-57) | 9735 | Signed by the `nostrPubkey` of the LNURL service in the owner's profile (`lud16`/`lud06`), invoice amount equal to the request's | Receipt |
+| BOLT12 zap (NIP-B1) | 9736 | Payer proof bound to an offer in the owner's kind 10058, crypto verified | Payment hash |
+| Nutzap (NIP-61) | 9321 | Mint in the owner's kind 10019, every proof P2PK-locked to its key with a DLEQ that checks against the mint's keys | Proof secret |
+| On-chain zap (NIP-BC) | 8333 | A confirmed transaction paying the owner's Taproot address, looked up on Esplora | Transaction |
+
+quartz's `OwnerPayments` makes the first three checks without a network call; geode's
+`PersonalPaymentsWorker` loads the owner's settings from the inbox (refetching when the profile,
+10058 or 10019 changes, and hourly for mint keys) and replays stored payments on start. A nutzap's
+DLEQ proves the mint signed it, not that it is unspent. Proofs without a DLEQ, or before the
+settings load, fall back to step 6.
+
+**On-chain zaps are held** (decided 2026-12-21), since a policy can't wait for a chain lookup.
+From outside the web of trust one is refused for now (`restricted: held until its on-chain payment
+is verified`) and kept in `pending.sqlite`. Every minute `OnchainQuarantine` looks each up on
+`[personal].esplora_url` (mempool.space by default, which sees the transaction ids): confirmed,
+it goes into the inbox and out to live subscribers; unconfirmed, it waits up to 7 days; anything
+else is dropped.
+
+**Zap receipts (9735)** that aren't proven by step 5 (say, the owner zapping someone else, which
+tags the owner as `P`) go to step 6 with the sender of the embedded zap request, after checking
+its signature.
 
 **Until the scores are complete**, only follows pass step 5. A partial download is never used.
 

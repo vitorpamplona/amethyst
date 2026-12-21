@@ -31,6 +31,7 @@ import com.vitorpamplona.geode.config.RuntimeConfig
 import com.vitorpamplona.geode.config.RuntimeConfigData
 import com.vitorpamplona.geode.config.StaticConfig
 import com.vitorpamplona.geode.extraPragmas
+import com.vitorpamplona.geode.server.PublicOnlyDns
 import com.vitorpamplona.geode.server.RelayHttpExtension
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -39,13 +40,18 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerDmPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerInboxPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerOnlyPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerPayments
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyAuthOnlyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
 import com.vitorpamplona.quartz.nipB7Blossom.server.BlossomAuthVerifier
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraClient
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
+import com.vitorpamplona.quartz.nipBCOnchainZaps.verify.OnchainZapVerifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -129,10 +135,35 @@ class PersonalServer(
         negentropySettings = negentropySettings,
     )
 
-    val inbox =
+    /** Payments to the owner, proven against what the owner published; shared by every connection. */
+    val payments = OwnerPayments(owner)
+
+    // Fetches URLs the owner's events name (their LNURL service, mints, Esplora): public addresses only.
+    private val publicHttp = OkHttpClient.Builder().dns(PublicOnlyDns).build()
+
+    internal val pendingStore = store("pending", inboxUrl, search = false)
+
+    val inbox: RelayEngine =
         engine(inboxUrl, "inbox", fullTextSearch) {
-            stack(OwnerInboxPolicy(owner, trust::isTrusted, acceptDeletion = { trust.isTrusted(it.pubKey) }))
+            stack(
+                OwnerInboxPolicy(
+                    owner,
+                    trust::isTrusted,
+                    acceptDeletion = { trust.isTrusted(it.pubKey) },
+                    payments = payments,
+                    onPending = { quarantine.hold(it) },
+                ),
+            )
         }
+
+    val quarantine: OnchainQuarantine =
+        OnchainQuarantine(
+            pending = pendingStore,
+            verifier = OnchainZapVerifier(EsploraClient({ section.esplora_url.trimEnd('/') }, OkHttpEsploraTransport { publicHttp })),
+            publish = { inbox.ingest(it) },
+        )
+
+    val paymentsWorker = PersonalPaymentsWorker(owner, payments, inbox.store, PersonalPaymentsWorker.httpFetcher(publicHttp), OkHttpMintTransport { publicHttp })
 
     // Wraps are ciphertext: nothing to search.
     val dm = engine(dmUrl, "dm", search = false) { stack(OptionalSignInPolicy(dmUrl), OwnerDmPolicy(owner)) }
@@ -180,12 +211,15 @@ class PersonalServer(
 
     fun start() {
         trustWorker.start(scope)
+        paymentsWorker.start(scope)
+        quarantine.start(scope)
     }
 
     override fun close() {
         scope.cancel()
         trustClient?.disconnect()
         listOf(inbox, dm, private).forEach { val _ = runCatching { it.close() } }
+        val _ = runCatching { pendingStore.close() }
     }
 }
 

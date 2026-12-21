@@ -22,6 +22,7 @@ package com.vitorpamplona.geode.blossom
 
 import com.vitorpamplona.geode.KtorRelay
 import com.vitorpamplona.geode.RelayEngine
+import com.vitorpamplona.geode.server.PublicOnlyDns
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
@@ -138,10 +139,10 @@ class BlossomMirrorTest {
     @Test
     fun onlyPublicAddressesAreFetched() {
         for (address in listOf("127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:127.0.0.1")) {
-            assertFalse(BlobFetcher.isPublic(InetAddress.getByName(address)), address)
+            assertFalse(PublicOnlyDns.isPublic(InetAddress.getByName(address)), address)
         }
         for (address in listOf("1.1.1.1", "8.8.8.8", "2606:4700:4700::1111")) {
-            assertTrue(BlobFetcher.isPublic(InetAddress.getByName(address)), address)
+            assertTrue(PublicOnlyDns.isPublic(InetAddress.getByName(address)), address)
         }
     }
 }
