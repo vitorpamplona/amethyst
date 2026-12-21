@@ -1,0 +1,164 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.geode.personal
+
+import com.vitorpamplona.geode.KtorRelay
+import com.vitorpamplona.geode.OptionalSignInPolicy
+import com.vitorpamplona.geode.RelayEngine
+import com.vitorpamplona.geode.StoreFactory
+import com.vitorpamplona.geode.config.RuntimeConfig
+import com.vitorpamplona.geode.config.RuntimeConfigData
+import com.vitorpamplona.geode.config.StaticConfig
+import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerDmPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerInboxPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerOnlyPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyAuthOnlyPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import okhttp3.OkHttpClient
+import java.io.File
+import java.net.URI
+
+/**
+ * One person's server ([StaticConfig.PersonalSection]): three relays on one port, each with its
+ * own store so nothing private can answer a public query.
+ *
+ *  - [inbox] at [inboxUrl]: [OwnerInboxPolicy], the web of trust from [trust]. A kind 5 from
+ *    someone in it is taken too, though it tags nobody: it is how a friend takes back a reply, and
+ *    the store applies a deletion only to its signer's own events.
+ *  - [dm] at `[personal].dm_path`: [OwnerDmPolicy], over optional NIP-42.
+ *  - [private] at `[personal].private_path`: [OwnerOnlyPolicy], over optional NIP-42.
+ *
+ * Signatures are checked like the plain relay's: [VerifyPolicy], or the ingest queue when
+ * [parallelVerify] (then [VerifyAuthOnlyPolicy] for AUTH alone).
+ */
+class PersonalServer(
+    config: StaticConfig,
+    val inboxUrl: NormalizedRelayUrl,
+    verify: Boolean,
+    private val parallelVerify: Boolean,
+    fullTextSearch: Boolean,
+    private val info: Nip11RelayInformation,
+    private val negentropySettings: NegentropySettings,
+) : AutoCloseable {
+    private val section = config.personal
+    val owner = requireNotNull(decodePublicKeyAsHexOrNull(requireNotNull(section.owner))) { "[personal].owner" }
+    val trust = PersonalTrust(owner, section.min_rank)
+
+    val dmUrl = inboxUrl.withPath(section.dm_path)
+    val privateUrl = inboxUrl.withPath(section.private_path)
+
+    private val verifyPolicy: IRelayPolicy? =
+        if (!verify) {
+            null
+        } else if (parallelVerify) {
+            VerifyAuthOnlyPolicy
+        } else {
+            VerifyPolicy
+        }
+
+    private fun stack(vararg policies: IRelayPolicy): IRelayPolicy = (listOfNotNull(verifyPolicy) + policies).reduce { acc, p -> acc + p }
+
+    // Never the operator's [database].file: three relays must not share one file.
+    private val storeConfig = config.copy(database = config.database.copy(file = null))
+
+    private fun store(
+        name: String,
+        url: NormalizedRelayUrl,
+        search: Boolean,
+    ) = StoreFactory.open(storeConfig, url, search, dbOverride = section.data_dir?.let { File(it, "$name.sqlite").path })
+
+    private fun engine(
+        url: NormalizedRelayUrl,
+        name: String,
+        search: Boolean,
+        policy: () -> IRelayPolicy,
+    ) = RelayEngine(
+        url = url,
+        store = store(name, url, search),
+        runtimeConfig = RuntimeConfig(file = null, seed = RuntimeConfigData(info = info)),
+        policyBuilder = policy,
+        parallelVerify = parallelVerify,
+        negentropySettings = negentropySettings,
+    )
+
+    val inbox =
+        engine(inboxUrl, "inbox", fullTextSearch) {
+            stack(OwnerInboxPolicy(owner, trust::isTrusted, acceptDeletion = { trust.isTrusted(it.pubKey) }))
+        }
+
+    // Wraps are ciphertext: nothing to search.
+    val dm = engine(dmUrl, "dm", search = false) { stack(OptionalSignInPolicy(dmUrl), OwnerDmPolicy(owner)) }
+
+    val private = engine(privateUrl, "private", fullTextSearch) { stack(OptionalSignInPolicy(privateUrl), OwnerOnlyPolicy(owner)) }
+
+    val mounts =
+        listOf(
+            KtorRelay.RelayMount(section.dm_path, dm),
+            KtorRelay.RelayMount(section.private_path, private),
+        )
+
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    private val trustClient: NostrClient? =
+        section.trust_relay?.let {
+            val http = OkHttpClient()
+            NostrClient(BasicOkHttpWebSocket.Builder { http }, scope)
+        }
+
+    val trustWorker =
+        PersonalTrustWorker(
+            trust = trust,
+            inbox = inbox.store,
+            client = trustClient,
+            provider = section.trust_provider?.let(::decodePublicKeyAsHexOrNull),
+            relay = section.trust_relay?.normalizeRelayUrl(),
+            cacheDir = section.data_dir?.let(::File),
+            refreshMs = section.trust_refresh_minutes * 60_000,
+        )
+
+    fun start() {
+        trustWorker.start(scope)
+    }
+
+    override fun close() {
+        scope.cancel()
+        trustClient?.disconnect()
+        listOf(inbox, dm, private).forEach { val _ = runCatching { it.close() } }
+    }
+}
+
+/** This relay's address with [path] in place of its own. */
+fun NormalizedRelayUrl.withPath(path: String): NormalizedRelayUrl {
+    val uri = URI(url)
+    return URI(uri.scheme, uri.rawAuthority, path, null, null).toString().normalizeRelayUrl()
+}

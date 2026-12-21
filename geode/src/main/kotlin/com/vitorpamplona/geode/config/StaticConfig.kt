@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RateLimiter
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
@@ -55,6 +56,8 @@ data class StaticConfig(
     val rate_limits: RateLimitsSection = RateLimitsSection(),
     /** `[[mirror]]` entries — upstream relays this relay streams from. */
     val mirror: List<MirrorSection> = emptyList(),
+    /** `[personal]`: one person's server (inbox at the path, DM and private relays beside it). */
+    val personal: PersonalSection = PersonalSection(),
 ) {
     fun resolveInfo(
         fullTextSearch: Boolean = true,
@@ -422,6 +425,32 @@ data class StaticConfig(
     )
 
     /**
+     * `[personal]`: one person's relays on one port, turned on by [owner] (hex or npub). The relay at
+     * `[network].path` is their public outbox and inbox (anyone reads; the owner writes; others write
+     * only events that tag the owner, from people in the owner's web of trust); [dm_path] takes gift
+     * wraps for the owner from anyone and only the owner reads it; [private_path] is the owner's
+     * alone. No size, rate or storage limits: the web of trust is the only filter.
+     *
+     * The web of trust is the owner's follow list (their latest kind 3 on the inbox) plus everyone
+     * a NIP-85 [trust_provider] ranks at [min_rank] or above (0–100, the app's "minimum trust
+     * score"), downloaded from [trust_relay] and refreshed every [trust_refresh_minutes]. Until the
+     * provider's whole set has arrived only follows pass. Each relay keeps its own SQLite file in
+     * [data_dir] (in memory when unset, for tests).
+     */
+    data class PersonalSection(
+        val owner: String? = null,
+        val dm_path: String = "/dm",
+        val private_path: String = "/private",
+        val data_dir: String? = null,
+        val trust_provider: String? = null,
+        val trust_relay: String? = null,
+        val min_rank: Int = 5,
+        val trust_refresh_minutes: Long = 60,
+    ) {
+        val enabled: Boolean get() = owner != null
+    }
+
+    /**
      * Boot-time sanity check for values the TOML types can't constrain.
      * Throws [IllegalArgumentException] (fail-loud at startup) rather
      * than letting a nonsensical knob degrade the running relay — a zero
@@ -445,6 +474,18 @@ data class StaticConfig(
         }
         require(membership.request_window_seconds > 0) {
             "[membership].request_window_seconds must be > 0 (got ${membership.request_window_seconds})"
+        }
+        if (personal.enabled) {
+            require(decodePublicKeyAsHexOrNull(personal.owner!!) != null) { "[personal].owner must be a hex pubkey or npub, got ${personal.owner}" }
+            require(personal.trust_provider == null || decodePublicKeyAsHexOrNull(personal.trust_provider) != null) {
+                "[personal].trust_provider must be a hex pubkey or npub, got ${personal.trust_provider}"
+            }
+            require((personal.trust_provider == null) == (personal.trust_relay == null)) { "[personal].trust_provider and trust_relay go together" }
+            require(personal.min_rank in 0..100) { "[personal].min_rank must be 0..100, got ${personal.min_rank}" }
+            require(personal.trust_refresh_minutes > 0) { "[personal].trust_refresh_minutes must be > 0" }
+            val paths = listOf(network.path, personal.dm_path, personal.private_path)
+            require(paths.toSet().size == 3) { "[network].path, [personal].dm_path and private_path must differ: $paths" }
+            require(mirror.isEmpty()) { "[[mirror]] is not supported with [personal] yet: mirrored events would skip the web-of-trust rule" }
         }
         database.optimize_interval_seconds?.let {
             require(it > 0) {

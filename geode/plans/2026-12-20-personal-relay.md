@@ -1,7 +1,7 @@
 # Personal mode: one user's relays and Blossom server in one geode
 
 **Date:** 2026-12-20
-**Status:** Proposed, not started
+**Status:** In progress. Steps 1 to 4 done (2026-12-21); next, the memory test
 **Modules:** quartz (policies, Blossom server logic), geode (hosting several relays, config, routes)
 **Companion:** [`commons/plans/2026-12-20-personal-server-hosting.md`](../../commons/plans/2026-12-20-personal-server-hosting.md)
 (deploying and updating it from Amethyst, deleting spam DMs)
@@ -51,8 +51,11 @@ First match wins:
 
 1. Signed by the owner: accept.
 2. Gift wrap: refuse, naming `/dm`.
-3. Kind 5: accept if the signer wrote an event stored here that it names. People must be able to
-   delete what they sent, and a kind 5 often has no p-tag.
+3. Kind 5 from someone in the web of trust: accept. People must be able to delete what they sent,
+   and a kind 5 often has no p-tag. The store applies a deletion only to its signer's own events,
+   so accepting it can't remove anyone else's. (Built as a hook, `acceptDeletion`; someone who has
+   since left the web of trust can't delete here yet. Looking the target up in the store would
+   need a suspend hook.)
 4. Doesn't p-tag the owner: refuse.
 5. Author is followed by the owner, or ranked at or above the minimum: accept.
 6. Otherwise refuse (`restricted:`).
@@ -64,6 +67,7 @@ the sender of the embedded zap request, after checking its signature.
 
 Events that arrive by `[[mirror]]` or import must go through this same rule; the mirror delivers
 to the store without a client session, so the rule has to be callable outside the policy stack.
+Until then `[personal]` refuses to boot with a `[[mirror]]` (step 7 needs this).
 
 ## Where the scores come from
 
@@ -82,15 +86,22 @@ minimum rank comes the same way.
 1. **quartz: policies.** `OwnerInboxPolicy` (the rule above, over a follow set and a rank lookup),
    `OwnerDmPolicy` and `OwnerOnlyPolicy` (both on `FullAuthPolicy`). Tests on the in-process relay
    for each row of the table and each step of the rule, including COUNT, NEG-OPEN, live events and
-   NIP-FE over `/dm` as a stranger.
+   NIP-FE over `/dm` as a stranger. *Done* (quartz `73b3a51f9`, `OwnerPoliciesTest`), the policies
+   on a stack with geode's optional sign-in rather than on `FullAuthPolicy`; NEG-OPEN and NIP-FE as
+   a stranger are not tested yet.
 2. **geode: several relays per process.** `KtorRelay` serves one `RelayEngine` at one path. Let it
    mount a list, each with its own URL (NIP-42 and NIP-98 bind to it), store, policy, NIP-11 and
    NIP-86. The single-relay constructor and config keep working.
-3. **geode: `[personal]`.** Owner, public host, trust provider, trust relay, minimum rank, data
-   directory, as TOML or environment variables (hosts set variables, not files). Everything else
-   is derived.
+3. **geode: `[personal]`.** Owner, trust provider, trust relay, minimum rank, data directory, the
+   `/dm` and `/private` paths. TOML only: a VPS's setup script writes the file, so environment
+   variables aren't needed. Each relay has its own SQLite file in the data directory. *Done:*
+   `PersonalServer`, `KtorRelay.mounts`, `PersonalServerTest` (the three relays over real sockets,
+   the owner and a stranger signing in).
 4. **geode: the score worker**, plus the owner's kind 3 read from the `/` store, falling back to
-   the owner's other relays on first boot.
+   the owner's other relays on first boot. *Done but the fallback:* `PersonalTrustWorker` (cold
+   download, hourly update, weekly reconcile, cached in the data directory) and
+   `PersonalTrustWorkerTest`. Until the owner's client publishes a kind 3 to `/`, only the provider's
+   ranks count.
 5. **Memory test, before any hosting work.** The image in a 512 MB container, with a 300k index
    synced, 100k events and a hundred live subscriptions. Record the peak during the first sync.
    If it doesn't fit, tune the JVM or move the smallest plan to 1 GB, and say what that costs.

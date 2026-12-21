@@ -270,3 +270,28 @@ req_burst = 0
 # enabled = false
 # How far a join/leave request's created_at may be from the relay's clock.
 # request_window_seconds = 300
+
+[personal]
+# One person's relays on one port (geode/plans/2026-12-20-personal-relay.md).
+# Setting `owner` turns it on:
+#  - [network].path is their public outbox and inbox: anyone reads; the
+#    owner writes; others write only events that tag the owner, from people
+#    in the owner's web of trust;
+#  - dm_path takes gift wraps (NIP-17) for the owner from anyone, and only
+#    the owner, signed in over NIP-42, reads them;
+#  - private_path is the owner's alone, reads and writes.
+# No size, rate or storage limits: the web of trust is the only filter.
+# [[mirror]] is refused while this is on.
+# owner = "npub1..."
+# dm_path = "/dm"
+# private_path = "/private"
+# Each relay's SQLite file, and the cached trust network, go here.
+# data_dir = "/var/lib/geode"
+# The web of trust: the owner's follows (their newest kind 3 on the inbox)
+# plus everyone this NIP-85 provider ranks at min_rank or above (0-100, the
+# app's minimum trust score), from trust_relay. Until the provider's whole
+# set has arrived, only follows count.
+# trust_provider = "npub1..."
+# trust_relay = "wss://scores.brainstorm.world"
+# min_rank = 5
+# trust_refresh_minutes = 60

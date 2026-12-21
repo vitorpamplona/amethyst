@@ -31,6 +31,7 @@ import com.vitorpamplona.geode.mirror.MirrorDirection
 import com.vitorpamplona.geode.mirror.MirrorUpstream
 import com.vitorpamplona.geode.mirror.MirrorWorker
 import com.vitorpamplona.geode.mirror.SyncCoverageFile
+import com.vitorpamplona.geode.personal.PersonalServer
 import com.vitorpamplona.geode.server.ClientAddresses
 import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -299,6 +300,11 @@ private fun serve(args: Array<String>) {
         cliInfoFile?.let { RelayInfo.fromFile(it) }
             ?: config.resolveInfo(fullTextSearch)
 
+    if (config.personal.enabled) {
+        servePersonal(config, host, port, path, advertisedUrl, verifySigs, parallelVerify, fullTextSearch, info)
+        return
+    }
+
     // Deployment tuning from `[database]` — off by default; the quartz
     // library defaults stay tuned for the app-side stores.
     val extraPragmas =
@@ -338,12 +344,7 @@ private fun serve(args: Array<String>) {
                     disallowedKinds = config.authorization.kind_blacklist,
                 ),
         )
-    val negentropySettings =
-        NegentropySettings(
-            frameSizeLimit = config.negentropy.frame_size_limit,
-            maxSyncEvents = config.negentropy.max_sync_events,
-            maxSessionsPerConnection = config.negentropy.max_sessions_per_connection,
-        )
+    val negentropySettings = config.negentropySettings()
     // The relay's own key (NIP-11 `self`): explicit config, else generated
     // next to the admin state file when NIP-43 membership needs one.
     val relayKey =
@@ -529,6 +530,60 @@ private fun serve(args: Array<String>) {
     }
 
     // Park the main thread; shutdown hook handles teardown.
+    Thread.currentThread().join()
+}
+
+private fun StaticConfig.negentropySettings() =
+    NegentropySettings(
+        frameSizeLimit = negentropy.frame_size_limit,
+        maxSyncEvents = negentropy.max_sync_events,
+        maxSessionsPerConnection = negentropy.max_sessions_per_connection,
+    )
+
+/**
+ * `[personal]`: the owner's inbox at [path], their DM and private relays beside it, on one port
+ * ([PersonalServer]). Rate limits, AUTH flags and `[[mirror]]` don't apply: the web of trust is the
+ * only filter, and `validate` refuses mirrors.
+ */
+private fun servePersonal(
+    config: StaticConfig,
+    host: String,
+    port: Int,
+    path: String,
+    advertisedUrl: NormalizedRelayUrl,
+    verifySigs: Boolean,
+    parallelVerify: Boolean,
+    fullTextSearch: Boolean,
+    info: RelayInfo,
+) {
+    val personal = PersonalServer(config, advertisedUrl, verifySigs, parallelVerify, fullTextSearch, info.document, config.negentropySettings())
+    personal.start()
+    val server =
+        KtorRelay(
+            personal.inbox,
+            host = host,
+            port = port,
+            path = path,
+            connectionGroupSize = config.network.connection_group_size,
+            workerGroupSize = config.network.worker_group_size,
+            callGroupSize = config.network.call_group_size,
+            httpCommands = config.http.toSettings(),
+            clientAddresses = ClientAddresses(config.http.trusted_proxies.toSet(), config.http.client_address_header),
+            mounts = personal.mounts,
+        ).start()
+
+    Runtime.getRuntime().addShutdownHook(
+        Thread {
+            val _ = runCatching { server.stop() }
+            val _ = runCatching { personal.close() }
+        },
+    )
+
+    println("geode personal server for ${personal.owner}")
+    println("  inbox    ${personal.inboxUrl.url}")
+    println("  DMs      ${personal.dmUrl.url}")
+    println("  private  ${personal.privateUrl.url}")
+    if (config.personal.trust_provider == null) println("  no [personal].trust_provider: only the owner's follows may write to the inbox")
     Thread.currentThread().join()
 }
 

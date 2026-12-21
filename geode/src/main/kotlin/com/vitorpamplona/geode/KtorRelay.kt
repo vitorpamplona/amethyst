@@ -38,6 +38,7 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.connector
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.routing.Routing
 import io.ktor.server.routing.get
 import io.ktor.server.routing.options
 import io.ktor.server.routing.post
@@ -106,52 +107,64 @@ class KtorRelay(
     val maxFrameSize: Long = DEFAULT_MAX_FRAME_SIZE,
     /** More routes on the relay's port, beside its own (a dev GRASP git host: [com.vitorpamplona.geode.grasp.GraspGitHost]). */
     val extensions: List<RelayHttpExtension> = emptyList(),
+    /**
+     * More relays on the same port, each at its own path with its own engine, store and policies
+     * (a personal server's `/dm` and `/private` beside its `/`). Each answers NIP-11, NIP-86,
+     * NIP-FE and websockets at its path exactly as [relay] does at [path].
+     */
+    val mounts: List<RelayMount> = emptyList(),
 ) {
+    /** A relay served at [path] on this port; see [mounts]. */
+    class RelayMount(
+        val path: String,
+        val relay: RelayEngine,
+    )
+
+    init {
+        val paths = listOf(path) + mounts.map { it.path }
+        require(paths.toSet().size == paths.size) { "two relays share a path: $paths" }
+    }
+
     companion object {
         /** Room for a large contact list or long-form article; far below what could exhaust the heap. */
         const val DEFAULT_MAX_FRAME_SIZE: Long = 1024 * 1024
     }
 
     /**
-     * NIP-86 HTTP adapter. Wraps the engine's [RelayEngine.nip86Server]
-     * with the NIP-98 HTTP flow ([Nip86HttpHandler]) and binds it to
-     * Ktor's request lifecycle. The admin pubkey allow-list lives on
-     * the engine, not here — turning admin on is a relay-level
-     * decision, not a transport-level one.
+     * The HTTP and websocket routes of one engine at one path.
      *
-     * The NIP-98 binding URL is derived from `relay.url` via [toHttp]
-     * because NIP-86 mandates it: admin requests target the same URI
-     * as the WebSocket endpoint, just with `http(s)://` instead of
-     * `ws(s)://`. This makes accidental misconfiguration impossible —
-     * the operator's configured `[info].relay_url` is the single
-     * source of truth.
+     * NIP-86: the engine's [RelayEngine.nip86Server] behind the NIP-98 HTTP flow
+     * ([Nip86HttpHandler]). NIP-86 has admin requests target the same URI as the websocket, read as
+     * http(s), so the NIP-98 binding URL is the engine's `url`. Always wired: with an empty admin
+     * allow-list every call fails the check with 403.
      *
-     * Always wired: when the engine's admin allow-list is empty, the
-     * handler runs the same flow and the allow-list check fails with
-     * [Nip86HttpHandler.Response.NotAdmin] → 403. No "admin enabled?"
-     * branch.
-     */
-    private val nip86Route =
-        Nip86HttpRoute(
-            handler = Nip86HttpHandler(server = relay.nip86Server, publicUrl = relay.url.toHttp()),
-        )
-
-    private val nip11Route = Nip11HttpRoute(liveJson = { relay.info.json })
-
-    /**
-     * NIP-FE. Each request runs on its own session of the same engine, so the websocket's policies
-     * and limits apply. A NIP-98 token must name `relay.url` read as http(s), or one of the
+     * NIP-FE: each request runs on its own session of the same engine, so the websocket's policies
+     * and limits apply. A NIP-98 token must name the engine's url read as http(s), or one of the
      * configured alternate URLs (a .onion).
      */
-    private val nipFERoute =
-        httpCommands?.let { settings ->
-            val origins = (listOf(relay.url) + settings.alternateUrls).map { it.toHttp() }
-            NipFEHttpRoute(
-                handler = HttpRelayHandler(relay.server, origins = { origins }, deadline = settings.deadline),
-                settings = settings,
-                clients = clientAddresses,
+    private inner class MountRoutes(
+        val path: String,
+        val relay: RelayEngine,
+    ) {
+        val nip86Route =
+            Nip86HttpRoute(
+                handler = Nip86HttpHandler(server = relay.nip86Server, publicUrl = relay.url.toHttp()),
             )
-        }
+
+        val nip11Route = Nip11HttpRoute(liveJson = { relay.info.json })
+
+        val nipFERoute =
+            httpCommands?.let { settings ->
+                val origins = (listOf(relay.url) + settings.alternateUrls).map { it.toHttp() }
+                NipFEHttpRoute(
+                    handler = HttpRelayHandler(relay.server, origins = { origins }, deadline = settings.deadline),
+                    settings = settings,
+                    clients = clientAddresses,
+                )
+            }
+    }
+
+    private val allRoutes = listOf(MountRoutes(path, relay)) + mounts.map { MountRoutes(it.path, it.relay) }
 
     private var engine: CIOApplicationEngine? = null
     private var resolvedPort: Int = -1
@@ -205,40 +218,8 @@ class KtorRelay(
                         module {
                             install(WebSockets) { maxFrameSize = this@KtorRelay.maxFrameSize }
                             routing {
-                                // NIP-11: GET on the relay URL with Accept:
-                                // application/nostr+json returns the relay info doc.
-                                // We mount this *before* the webSocket route so Ktor
-                                // serves NIP-11 for plain HTTP GETs and only upgrades
-                                // to a WebSocket when the request is a WS upgrade.
-                                get(path) {
-                                    nip11Route.handle(call)
-                                }
-                                // Two POSTs share the relay URL, told apart by Content-Type:
-                                //  - NIP-86: application/nostr+json+rpc with a NIP-98 signed
-                                //    Authorization header → JSON-RPC dispatch. Always mounted; an
-                                //    empty admin allow-list just means every call fails it (403).
-                                //  - NIP-FE: anything else is one REQ/COUNT/EVENT frame, answered
-                                //    as NDJSON in the socket's own frames.
-                                post(path) {
-                                    val commands = nipFERoute
-                                    if (commands != null && commands.isCommand(call)) commands.handle(call) else nip86Route.handle(call)
-                                }
-                                nipFERoute?.let { route ->
-                                    options(path) { route.preflight(call) }
-                                }
+                                allRoutes.forEach { mount -> mount.install(this) }
                                 extensions.forEach { it.install(this) }
-                                webSocket(path) {
-                                    if (shuttingDown) {
-                                        // Just return — Ktor closes the WS for us.
-                                        return@webSocket
-                                    }
-                                    WebSocketSessionPump(this).pump(
-                                        server = relay.server,
-                                        registerSession = activeSessions::add,
-                                        unregisterSession = activeSessions::remove,
-                                        clientAddress = clientAddresses.of(call),
-                                    )
-                                }
                             }
                         }
                     },
@@ -314,6 +295,34 @@ class KtorRelay(
         val notice = NoticeMessage("closing: relay is shutting down — please reconnect later")
         activeSessions.forEach { session ->
             val _ = runCatching { session.send(notice) }
+        }
+    }
+
+    /**
+     * NIP-11 on GET, NIP-86 or NIP-FE on POST (told apart by Content-Type: NIP-86 is
+     * application/nostr+json+rpc with a NIP-98 Authorization header, anything else is one NIP-FE
+     * frame), and the websocket. GET is mounted before the websocket so a plain HTTP GET gets the
+     * info doc and only an upgrade becomes a socket.
+     */
+    private fun MountRoutes.install(routing: Routing) {
+        val mount = this
+        routing.get(path) { mount.nip11Route.handle(call) }
+        routing.post(path) {
+            val commands = mount.nipFERoute
+            if (commands != null && commands.isCommand(call)) commands.handle(call) else mount.nip86Route.handle(call)
+        }
+        nipFERoute?.let { route -> routing.options(path) { route.preflight(call) } }
+        routing.webSocket(path) {
+            if (shuttingDown) {
+                // Just return — Ktor closes the WS for us.
+                return@webSocket
+            }
+            WebSocketSessionPump(this).pump(
+                server = mount.relay.server,
+                registerSession = activeSessions::add,
+                unregisterSession = activeSessions::remove,
+                clientAddress = clientAddresses.of(call),
+            )
         }
     }
 }
