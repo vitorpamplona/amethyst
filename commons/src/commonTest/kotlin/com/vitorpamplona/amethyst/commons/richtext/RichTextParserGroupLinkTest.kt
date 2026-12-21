@@ -37,7 +37,7 @@ class RichTextParserGroupLinkTest {
         RichTextParser()
             .parseText(text, EmptyTagList, null)
             .paragraphs
-            .flatMap { it.words }
+            .flatMap { it.words.unglued() }
             .filterIsInstance<RelayGroupLinkSegment>()
 
     @Test

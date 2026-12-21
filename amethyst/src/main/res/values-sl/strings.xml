@@ -236,4 +236,9 @@
     <string name="napplet_cap_fs">Datoteke</string>
     <string name="napplet_cap_common">Družabna dejanja</string>
     <string name="napplet_cap_intent">Odpiranje drugih aplikacij</string>
+    <string name="relay_move_channel_name">Selitev releja</string>
+    <string name="relay_move_channel_description">Ta zaslon lahko zapustiš. Kopiranje se nadaljuje.</string>
+    <string name="relay_move_notification_copying">Kopiranje na %1$s</string>
+    <string name="relay_move_notification_checking">Preverjanje %1$s…</string>
+    <string name="relay_move_notification_pause">Začasno ustavi</string>
 </resources>

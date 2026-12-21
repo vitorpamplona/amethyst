@@ -424,6 +424,10 @@ class AccountSecurityPreferences(
     val reportWarningThreshold: MutableStateFlow<Int> = MutableStateFlow(DefaultReportWarningThreshold),
     var filterSpamFromStrangers: MutableStateFlow<Boolean> = MutableStateFlow(true),
     val maxHashtagLimit: MutableStateFlow<Int> = MutableStateFlow(8),
+    /**
+     * Unused: local relays now receive every event the app sees (LocalRelayCopyClient). Kept so
+     * the synced settings still carry the value older versions read.
+     */
     var sendKind0EventsToLocalRelay: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val addClientTag: MutableStateFlow<Boolean> = MutableStateFlow(true),
     val minTrustScore: MutableStateFlow<Int> = MutableStateFlow(DefaultMinTrustScore),
@@ -485,14 +489,6 @@ class AccountSecurityPreferences(
     fun updateMaxHashtagLimit(limit: Int): Boolean =
         if (maxHashtagLimit.value != limit) {
             maxHashtagLimit.update { limit }
-            true
-        } else {
-            false
-        }
-
-    fun updateSendKind0EventsToLocalRelay(send: Boolean): Boolean =
-        if (send != sendKind0EventsToLocalRelay.value) {
-            sendKind0EventsToLocalRelay.tryEmit(send)
             true
         } else {
             false

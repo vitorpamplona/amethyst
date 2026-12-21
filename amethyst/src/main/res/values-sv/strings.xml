@@ -222,4 +222,9 @@
     <string name="front_page_print_step_fix">Rättar sidan</string>
     <string name="front_page_print_step_check">Kontrollerar citat, bilder och länkar</string>
     <string name="front_page_print_step_publish">Publicerar din The Observer</string>
+    <string name="relay_move_channel_name">Flytta relä</string>
+    <string name="relay_move_channel_description">Du kan lämna den här skärmen. Kopieringen fortsätter.</string>
+    <string name="relay_move_notification_copying">Kopierar till %1$s</string>
+    <string name="relay_move_notification_checking">Kontrollerar %1$s…</string>
+    <string name="relay_move_notification_pause">Pausa</string>
 </resources>

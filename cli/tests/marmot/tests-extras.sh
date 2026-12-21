@@ -258,16 +258,22 @@ test_14_wn_removes_a() {
   # wires this on both sides as of commit 3279c246.
 
   local out mls_gid
-  out=$(wn_b --json groups create "Interop-14" "$C_NPUB" 2>>"$LOG_FILE") || {
+  # Cell D: a chat wn founds without amy is 0x0020, which the classical amy cannot join; founded
+  # with amy in it, wn makes it 0x0001 (tests-matrix.sh).
+  local with_a=()
+  mx_wn_chat_excludes_amy && with_a=("$A_NPUB")
+  out=$(wn_b --json groups create "Interop-14" "$C_NPUB" "${with_a[@]}" 2>>"$LOG_FILE") || {
     record_result "$id" fail "wn create Interop-14 failed"; return
   }
   mls_gid=$(printf '%s' "$out" | jq_group_id)
   [[ -n "$mls_gid" ]] || { record_result "$id" fail "no group_id from create"; return; }
   wait_for_invite C 30 >/dev/null && wn_c groups accept "$mls_gid" >/dev/null 2>&1 || true
 
-  wn_b groups add-members "$mls_gid" "$A_NPUB" >/dev/null 2>&1 || {
-    record_result "$id" fail "wn add-members A failed"; return
-  }
+  if [[ ${#with_a[@]} -eq 0 ]]; then
+    wn_b groups add-members "$mls_gid" "$A_NPUB" >/dev/null 2>&1 || {
+      record_result "$id" fail "wn add-members A failed"; return
+    }
+  fi
   local a_gid
   a_gid=$(amy_json marmot await group --name "Interop-14" --timeout 30 | jq -r '.group_id // empty')
   [[ -n "$a_gid" ]] || { record_result "$id" fail "A never received Interop-14 invite"; return; }
@@ -320,16 +326,22 @@ test_15_wn_member_leaves() {
   # the group continues to function afterwards.
 
   local out mls_gid
-  out=$(wn_b --json groups create "Interop-15" "$C_NPUB" 2>>"$LOG_FILE") || {
+  # Cell D: a chat wn founds without amy is 0x0020, which the classical amy cannot join; founded
+  # with amy in it, wn makes it 0x0001 (tests-matrix.sh).
+  local with_a=()
+  mx_wn_chat_excludes_amy && with_a=("$A_NPUB")
+  out=$(wn_b --json groups create "Interop-15" "$C_NPUB" "${with_a[@]}" 2>>"$LOG_FILE") || {
     record_result "$id" fail "wn create Interop-15 failed"; return
   }
   mls_gid=$(printf '%s' "$out" | jq_group_id)
   [[ -n "$mls_gid" ]] || { record_result "$id" fail "no group_id from create"; return; }
   wait_for_invite C 30 >/dev/null && wn_c groups accept "$mls_gid" >/dev/null 2>&1 || true
 
-  wn_b groups add-members "$mls_gid" "$A_NPUB" >/dev/null 2>&1 || {
-    record_result "$id" fail "wn add-members A failed"; return
-  }
+  if [[ ${#with_a[@]} -eq 0 ]]; then
+    wn_b groups add-members "$mls_gid" "$A_NPUB" >/dev/null 2>&1 || {
+      record_result "$id" fail "wn add-members A failed"; return
+    }
+  fi
   local a_gid
   a_gid=$(amy_json marmot await group --name "Interop-15" --timeout 30 | jq -r '.group_id // empty')
   [[ -n "$a_gid" ]] || { record_result "$id" fail "A never received Interop-15 invite"; return; }

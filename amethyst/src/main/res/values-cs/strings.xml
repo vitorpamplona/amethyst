@@ -236,4 +236,9 @@
     <string name="front_page_print_step_fix">Oprava stránky</string>
     <string name="front_page_print_step_check">Kontrola citací, obrázků a odkazů</string>
     <string name="front_page_print_step_publish">Zveřejňování vydání The Observer</string>
+    <string name="relay_move_channel_name">Přesunout relé</string>
+    <string name="relay_move_channel_description">Tuto obrazovku můžete opustit. Kopírování pokračuje.</string>
+    <string name="relay_move_notification_copying">Kopíruje se na %1$s</string>
+    <string name="relay_move_notification_checking">Kontroluje se %1$s…</string>
+    <string name="relay_move_notification_pause">Pozastavit</string>
 </resources>

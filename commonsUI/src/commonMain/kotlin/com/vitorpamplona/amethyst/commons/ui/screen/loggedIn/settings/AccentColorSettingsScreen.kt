@@ -29,12 +29,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,8 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -125,8 +130,8 @@ internal fun AccentColorTile(
         // of scrolling the last ones off-edge with no affordance.
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             if (accountSettings != null) {
                 AccentColorApplicationSwatch(
@@ -162,36 +167,44 @@ private fun AccentColorApplicationSwatch(
     onClick: () -> Unit,
 ) {
     val contentColor = contentColorOnAccent(color)
-    Row(
+    Box(
         modifier =
             Modifier
-                .height(36.dp)
+                .defaultMinSize(minHeight = 48.dp)
                 .clip(CircleShape)
-                .background(color)
-                .then(
-                    if (selected) {
-                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                    } else {
-                        Modifier
-                    },
-                ).clickable(onClick = onClick)
-                .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        if (selected) {
-            Icon(
-                symbol = MaterialSymbols.Done,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(18.dp),
+        Row(
+            modifier =
+                Modifier
+                    .height(36.dp)
+                    .clip(CircleShape)
+                    .background(color)
+                    .then(
+                        if (selected) {
+                            Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    ).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (selected) {
+                Icon(
+                    symbol = MaterialSymbols.Done,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Text(
+                text = stringRes(Res.string.accent_color_application),
+                color = contentColor,
+                style = MaterialTheme.typography.labelLarge,
             )
         }
-        Text(
-            text = stringRes(Res.string.accent_color_application),
-            color = contentColor,
-            style = MaterialTheme.typography.labelLarge,
-        )
     }
 }
 
@@ -202,21 +215,13 @@ private fun AccentColorSwatch(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier =
-            Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(color)
-                .then(
-                    if (selected) {
-                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                    } else {
-                        Modifier
-                    },
-                ).clickable(onClick = onClick)
-                .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    ColorSwatchCircle(
+        visualSize = 36.dp,
+        color = color,
+        selected = selected,
+        description = label,
+        role = Role.RadioButton,
+        onClick = onClick,
     ) {
         if (selected) {
             Icon(
@@ -225,6 +230,61 @@ private fun AccentColorSwatch(
                 tint = contentColorOnAccent(color),
                 modifier = Modifier.size(20.dp),
             )
+        }
+    }
+}
+
+@Composable
+internal fun ColorSwatchCircle(
+    visualSize: Dp,
+    color: Color,
+    selected: Boolean,
+    description: String,
+    enabled: Boolean = true,
+    role: Role = Role.RadioButton,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val clickModifier =
+        if (role == Role.RadioButton) {
+            Modifier.selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+        } else {
+            Modifier.clickable(
+                enabled = enabled,
+                role = role,
+                onClick = onClick,
+            )
+        }
+    Box(
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .then(clickModifier)
+                .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(visualSize)
+                    .clip(CircleShape)
+                    .background(color)
+                    .then(
+                        if (selected) {
+                            Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    ).clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
         }
     }
 }

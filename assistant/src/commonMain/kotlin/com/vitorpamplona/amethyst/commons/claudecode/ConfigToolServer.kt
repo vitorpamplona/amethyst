@@ -28,17 +28,20 @@ import com.vitorpamplona.amethyst.commons.model.addRelayTo
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip65ListOf
 import com.vitorpamplona.amethyst.commons.model.relaysIn
+import com.vitorpamplona.amethyst.commons.relays.checkup.AccountCheckupSubject
+import com.vitorpamplona.amethyst.commons.relays.checkup.Nip11Answer
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckClassifier
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayProbes
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
+import com.vitorpamplona.amethyst.commons.relays.checkup.StrangerProbes
+import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_AUTH_REFUSED
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_EOSE
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -56,16 +59,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import kotlin.time.TimeSource
 
 /**
  * The account's configuration that lives on Nostr, as tools the assistant can call: every relay
@@ -408,7 +408,7 @@ class ConfigToolServer(
         val asked = tested.map { it.key }.filter { it !in skipped }.toSet()
         val event =
             try {
-                account.signer.sign(RelayProbeWriteTest.build(content = WRITE_TEST_CONTENT))
+                account.signer.sign(StrangerProbes.ownWrite())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -420,17 +420,9 @@ class ConfigToolServer(
         if (asked.isNotEmpty()) {
             val client = accountViewModel.buildCrawlClient()
             try {
-                results.putAll(client.publishAndCollectResults(event, asked, WRITE_TIMEOUT_S))
-                // The client answers the relay's AUTH challenge as it refuses: logged in, ask once more.
-                val loginFirst = results.filterValues { writeVerdictOf(it, null) == WriteVerdict.AUTH_REQUIRED }.keys
-                if (loginFirst.isNotEmpty()) {
-                    delay(AUTH_SETTLE_MS)
-                    client.publishAndCollectResults(event, loginFirst, WRITE_TIMEOUT_S).forEach { (relay, retry) ->
-                        if (retry.accepted) {
-                            results[relay] = retry
-                            afterLogin += relay
-                        }
-                    }
+                RelayProbes.writeThroughAuth(client, event, asked, WRITE_TIMEOUT_S).forEach { (relay, answer) ->
+                    results[relay] = answer.result
+                    if (answer.afterLogin) afterLogin += relay
                 }
             } finally {
                 client.close()
@@ -442,7 +434,7 @@ class ConfigToolServer(
                 results
                     .filterValues { !it.accepted && !it.isTransportFailure }
                     .keys
-                    .map { relay -> async { relay to nip11(relay).first?.limitation?.payment_required } }
+                    .map { relay -> async { relay to nip11(relay).info?.limitation?.payment_required } }
                     .awaitAll()
                     .toMap()
             }
@@ -550,68 +542,34 @@ class ConfigToolServer(
             val me = account.pubKey
             val newest = HashMap<Int, Long>()
             var count = 0
-            var error: String? = null
-            val start = TimeSource.Monotonic.markNow()
-            val result =
-                try {
-                    withTimeoutOrNull(RELAY_DEADLINE_MS) {
-                        client.fetchAllWithHooks(mapOf(relay to readFilters(me)), idleTimeoutMs = IDLE_MS) { _, event ->
-                            if (event.pubKey == me) {
-                                count++
-                                if (event.kind in TRACKED_KINDS) newest[event.kind] = maxOf(newest[event.kind] ?: 0, event.createdAt)
-                            }
-                            false
-                        }
+            val answer =
+                RelayProbes.read(client, relay, readFilters(me), IDLE_MS, RELAY_DEADLINE_MS) { event ->
+                    if (event.pubKey == me) {
+                        count++
+                        if (event.kind in TRACKED_KINDS) newest[event.kind] = maxOf(newest[event.kind] ?: 0, event.createdAt)
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    error = e.message ?: e::class.simpleName
-                    null
                 }
-            val readMs = start.elapsedNow().inWholeMilliseconds
-            val reason = result?.doneReasons?.get(relay)
-            val reach =
-                when {
-                    error != null -> Reach.OFFLINE
-                    reason == null -> if (count > 0) Reach.READ else Reach.TIMEOUT
-                    reason == DONE_REASON_EOSE -> Reach.READ
-                    reason.startsWith(DONE_REASON_AUTH_REFUSED) -> Reach.AUTH_REQUIRED
-                    reason.startsWith("closed") -> Reach.REFUSED
-                    else -> Reach.OFFLINE
-                }
-            val (doc, docError) = info.await()
+            // This report counts the user's own events only, as it always did.
+            val reach = reachOf(RelayCheckClassifier.reachOf(answer.error, answer.doneReason, count))
+            val doc = info.await()
             RelayTest(
                 url = relay.url,
                 roles = roles,
                 reach = reach,
                 connectMs = pingOf(relay),
-                readMs = readMs.takeIf { reach == Reach.READ },
-                message = error ?: reason?.substringAfter(':', "")?.ifBlank { null },
+                readMs = answer.elapsedMs.takeIf { reach == Reach.READ },
+                message = answer.message,
                 events = count,
                 found = newest,
                 known = known,
-                info = doc,
-                infoError = docError,
+                info = doc.info,
+                infoError = doc.error,
             )
         }
     }
 
     /** The relay's NIP-11 document, from the cache the relay info screen fills, or why it has none. */
-    private suspend fun nip11(relay: NormalizedRelayUrl): Pair<Nip11RelayInformation?, String?> {
-        var info: Nip11RelayInformation? = null
-        var error: String? = null
-        val done =
-            withTimeoutOrNull(NIP11_TIMEOUT_MS) {
-                account.cache.appHost.nip11Cache.loadRelayInfo(
-                    relay = relay,
-                    onInfo = { info = it },
-                    onError = { _, code, message -> error = message ?: code.name.lowercase().replace('_', ' ') },
-                )
-            }
-        if (done == null && info == null) error = "no answer in ${NIP11_TIMEOUT_MS / 1000} s"
-        return info to error
-    }
+    private suspend fun nip11(relay: NormalizedRelayUrl): Nip11Answer = AccountCheckupSubject(accountViewModel.relayToolsDeps).relayInfo(relay)
 
     // ---- Profile ----
 
@@ -913,34 +871,38 @@ class ConfigToolServer(
         /** What test_relay_write checks when given no list: where the user's own events go. */
         val DEFAULT_WRITE_LISTS = listOf(RelayList.OUTBOX, RelayList.PRIVATE)
 
-        private const val WRITE_TIMEOUT_S = 15L
-        private const val AUTH_SETTLE_MS = 1_500L
-        private const val WRITE_TEST_CONTENT = "Amethyst write test: checks that this relay accepts the user's events. Not stored (ephemeral)."
+        private const val WRITE_TIMEOUT_S = RelayProbes.WRITE_TIMEOUT_S
         private const val NESTS_SHAPE =
             "Give `servers`: the whole list, each as {\"relay\": the moq-relay URL like https://moq.example.com:4443, \"auth\": the moq-auth URL like https://moq-auth.example.com}. An empty list removes them all."
 
-        /** The relay's answer as a verdict; [paidRelay] is its NIP-11 `payment_required`, when read. */
+        /** The relay's answer as a verdict; [paidRelay] is its NIP-11 `payment_required`, when read. The rules are the Checkup's. */
         fun writeVerdictOf(
             result: PublishResult,
             paidRelay: Boolean?,
-        ): WriteVerdict {
-            if (result.accepted) return WriteVerdict.ACCEPTED
-            if (result.message == PublishResult.NO_RESPONSE) return WriteVerdict.NO_ANSWER
-            if (result.isTransportFailure) return WriteVerdict.UNREACHABLE
-            val message = result.message.trim().lowercase()
-            val prefix = message.substringBefore(':').trim()
-            return when {
-                prefix == "auth-required" -> WriteVerdict.AUTH_REQUIRED
-                prefix == "rate-limited" || result.retryAfterMs != null -> WriteVerdict.RATE_LIMITED
-                prefix == "pow" -> WriteVerdict.POW
-                PAYMENT_WORDS.any { it in message } -> WriteVerdict.PAYMENT_REQUIRED
-                (prefix == "restricted" || prefix == "blocked") && paidRelay == true -> WriteVerdict.PAYMENT_REQUIRED
-                prefix == "restricted" || prefix == "blocked" -> WriteVerdict.RESTRICTED
-                else -> WriteVerdict.REJECTED
+        ): WriteVerdict =
+            when (RelayCheckClassifier.writeOutcomeOf(result, paidRelay)) {
+                WriteOutcome.ACCEPTED -> WriteVerdict.ACCEPTED
+                WriteOutcome.AUTH_REQUIRED -> WriteVerdict.AUTH_REQUIRED
+                WriteOutcome.RATE_LIMITED -> WriteVerdict.RATE_LIMITED
+                WriteOutcome.PAYMENT_REQUIRED -> WriteVerdict.PAYMENT_REQUIRED
+                WriteOutcome.RESTRICTED -> WriteVerdict.RESTRICTED
+                WriteOutcome.POW -> WriteVerdict.POW
+                WriteOutcome.REJECTED -> WriteVerdict.REJECTED
+                WriteOutcome.NO_ANSWER, WriteOutcome.NOT_TESTED -> WriteVerdict.NO_ANSWER
+                WriteOutcome.UNREACHABLE -> WriteVerdict.UNREACHABLE
             }
-        }
 
-        private val PAYMENT_WORDS = listOf("payment", "paid", "pay ", "subscri", "invoice", "admission")
+        /** The Checkup's read outcome in this report's words. */
+        fun reachOf(reach: RelayReach): Reach =
+            when (reach) {
+                RelayReach.CONNECTED -> Reach.READ
+                RelayReach.AUTH_REQUIRED -> Reach.AUTH_REQUIRED
+                RelayReach.REFUSED -> Reach.REFUSED
+                RelayReach.OFFLINE -> Reach.OFFLINE
+                RelayReach.TIMEOUT -> Reach.TIMEOUT
+                RelayReach.BLOCKED -> Reach.BLOCKED
+                RelayReach.WAITING_FOR_TOR -> Reach.WAITING_FOR_TOR
+            }
 
         /** One relay's write result for the model, with what to do about it. */
         fun writeReport(test: WriteTest): String {
@@ -1031,13 +993,12 @@ class ConfigToolServer(
 
         private const val MAX_TEST_RELAYS = 30
         private const val PARALLEL_TESTS = 12
-        private const val IDLE_MS = 6_000L
-        private const val RELAY_DEADLINE_MS = 15_000L
-        private const val NIP11_TIMEOUT_MS = 8_000L
+        private const val IDLE_MS = RelayProbes.IDLE_MS
+        private const val RELAY_DEADLINE_MS = RelayProbes.READ_DEADLINE_MS
 
-        /** Above these a relay that works is called slow. */
-        const val SLOW_CONNECT_MS = 2_000
-        const val SLOW_READ_MS = 5_000L
+        /** Above these a relay that works is called slow (the Checkup's thresholds). */
+        const val SLOW_CONNECT_MS = RelayCheckClassifier.SLOW_CONNECT_MS
+        const val SLOW_READ_MS = RelayCheckClassifier.SLOW_READ_MS
 
         private const val SNIPPET = 80
 
@@ -1143,7 +1104,7 @@ class ConfigToolServer(
                 Reach.READ -> {
                     when {
                         RelayList.OUTBOX in test.roles && (test.missing.isNotEmpty() || test.stale.isNotEmpty()) -> Verdict.MISSING_DATA
-                        (test.connectMs ?: 0) > SLOW_CONNECT_MS || (test.readMs ?: 0) > SLOW_READ_MS -> Verdict.SLOW
+                        RelayCheckClassifier.isSlow(test.connectMs, test.readMs) -> Verdict.SLOW
                         else -> Verdict.GOOD
                     }
                 }

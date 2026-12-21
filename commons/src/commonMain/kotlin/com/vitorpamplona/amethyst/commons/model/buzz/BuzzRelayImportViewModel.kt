@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.util.logSignerErrors
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.stream.SystemMessageEvent
 import com.vitorpamplona.quartz.buzz.workspace.isBuzzDm
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -45,6 +46,8 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 
@@ -85,6 +88,13 @@ class BuzzRelayImportViewModel : ViewModel() {
     val channels: StateFlow<List<GroupId>> = _channels.asStateFlow()
 
     /**
+     * Channel ids on this relay whose newest membership verdict is a kind-44101 removal: the list
+     * leaves them out even where a cached directory entry would still name them.
+     */
+    private val _removed = MutableStateFlow<Set<String>>(emptySet())
+    val removed: StateFlow<Set<String>> = _removed.asStateFlow()
+
+    /**
      * Channel ids on this relay that are currently in the user's kind-10009 list. Mirrors the live
      * list rather than snapshotting it: it used to be seeded once at [bind] and only ever grow, so a
      * channel taken off Messages anywhere else still rendered as "Added" — with the Add action
@@ -123,6 +133,49 @@ class BuzzRelayImportViewModel : ViewModel() {
         }
 
         discover(account, normalized)
+        followLiveMembership(account, normalized)
+    }
+
+    /**
+     * Keeps [channels] in step with the membership verdicts that arrive while the screen is open: the
+     * always-on `#p`=me read ([com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.buzz.BuzzMembershipEoseManager])
+     * puts each new kind-44100 (added) or kind-44101 (removed) in the cache, and the newest verdict
+     * per channel decides ([BuzzChannelInvites.currentMemberships]). A channel I was just put in
+     * appears without a reload, its metadata fetched by id; one I was taken out of leaves the list.
+     */
+    private fun followLiveMembership(
+        account: Account,
+        relay: NormalizedRelayUrl,
+    ) {
+        val me = account.userProfile().pubkeyHex
+        viewModelScope.launch(Dispatchers.IO) {
+            // Re-run on every new verdict and once the one-shot discovery has its first answer.
+            combine(LocalCache.observeEvents<Event>(membershipNoticeFilter(me)), _status) { _, status -> status }.collectLatest { status ->
+                if (status !is Status.Ready) return@collectLatest
+                val notices = LocalCache.membershipNotices(me, account.buzzWorkspaces.flow.value + relay).filter { it.relay == relay }
+                if (notices.isEmpty()) return@collectLatest
+                val latest = BuzzChannelInvites.latestPerChannel(notices)
+                val removed = latest.values.filter { it.removed }.mapTo(HashSet()) { it.channelId }
+                if (removed != _removed.value) _removed.value = removed
+                val current = _channels.value
+                val known = current.mapTo(HashSet()) { it.id }
+                val fresh = latest.values.filter { !it.removed && it.channelId !in known }.map { it.channelId }
+                if (fresh.isNotEmpty()) {
+                    account.client.taggedAs(SubPurpose.RELAY_GROUPS).fetchAllWithHooks(
+                        filters = mapOf(relay to listOf(Filter(kinds = RELAY_GROUP_METADATA_KINDS, tags = mapOf("d" to fresh)))),
+                        idleTimeoutMs = 8_000,
+                        pendingOnAuthRequired = true,
+                    ) { _, _ -> false }
+                }
+                val added =
+                    fresh
+                        .map { GroupId(it, relay) }
+                        .filterNot { RelayGroupDeletions.isDeleted(it) }
+                        .filterNot { LocalCache.getOrCreateRelayGroupChannel(it).event?.isBuzzDm() == true }
+                val next = (current.filterNot { it.id in removed } + added).sortedBy { it.id }
+                if (next != current) _channels.value = next
+            }
+        }
     }
 
     private fun discover(

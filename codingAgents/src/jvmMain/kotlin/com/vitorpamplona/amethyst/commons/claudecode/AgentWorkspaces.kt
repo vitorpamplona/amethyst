@@ -24,6 +24,9 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.claudecode.containers.WorkstreamContainer
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -82,6 +85,12 @@ data class AgentWorkspace(
     val publishRequests: Map<String, PublishRequest> = emptyMap(),
     /** The container it runs in, whose volume holds its clones; null when they are on this computer. */
     val container: WorkstreamContainer? = null,
+    /**
+     * Since when every session in it is archived; null while one isn't. Kept on the record because
+     * the agent deletes old sessions (Claude Code after 30 days): with them gone, a workstream the
+     * user archived would come back in the list as one never opened.
+     */
+    val archivedAt: Long? = null,
 ) {
     /** Its clones are gone for now, kept as what brings them back. */
     val isFreed: Boolean get() = freedAt != null
@@ -105,7 +114,7 @@ data class AgentWorkspace(
                 repos.forEach { appendLine("- ${it.name}/: ${it.url}, on branch ${it.branch} (from ${it.baseBranch})") }
                 appendLine(
                     "Commit your work on those branches. You may push them and open a pull request when the user asks. " +
-                        "Merging, tags, deleting branches and anything on the default branch are the user's.",
+                        "Tags, deleting branches and anything on the default branch are the user's, and so is merging: never by command, only with the app's tools, which ask them.",
                 )
                 append(VERIFY)
             }
@@ -497,6 +506,24 @@ class AgentWorkspaces(
         update(id) { workspace ->
             val next = if (request == null) workspace.publishRequests - repo else workspace.publishRequests + (repo to request)
             if (next == workspace.publishRequests) workspace else workspace.copy(publishRequests = next)
+        }
+
+    /**
+     * Records that every session in the workspace [id] is archived, or that one no longer is, and
+     * returns the workspace as saved. An archive keeps its first date. Nothing happens to a
+     * workspace that is gone.
+     */
+    fun recordArchived(
+        id: String,
+        archived: Boolean,
+        now: Long = System.currentTimeMillis(),
+    ): AgentWorkspace? =
+        update(id) { workspace ->
+            when {
+                archived && workspace.archivedAt == null -> workspace.copy(archivedAt = now)
+                !archived && workspace.archivedAt != null -> workspace.copy(archivedAt = null)
+                else -> workspace
+            }
         }
 
     /** The workspace [id] as saved now, or null when it is gone. */
@@ -943,12 +970,21 @@ class AgentWorkspaces(
             emptyList()
         }
 
+    private val groupsState by lazy { MutableStateFlow(groups()) }
+
+    /**
+     * [groups] as they change: every save and removal here, the "Last used" one a workstream saves
+     * included, so a picker already open offers them without reading the file again.
+     */
+    val groupsFlow: StateFlow<List<RepoGroup>> get() = groupsState.asStateFlow()
+
     /** Saves [group], replacing one of the same name; the most recent first. */
     @Synchronized
     fun saveGroup(group: RepoGroup) {
         val groups = listOf(group) + groups().filter { it.name != group.name }
         if (!root.mkdirs() && !root.isDirectory) throw IOException("Could not create $root")
         groupsFile.writeText(json.encodeToString(groups))
+        groupsState.value = groups
     }
 
     /** How often each repository was cloned into a workspace, by URL. */
@@ -1103,7 +1139,9 @@ class AgentWorkspaces(
     fun deleteGroup(name: String) {
         val groups = groups()
         if (groups.none { it.name == name }) return
-        groupsFile.writeText(json.encodeToString(groups.filter { it.name != name }))
+        val kept = groups.filter { it.name != name }
+        groupsFile.writeText(json.encodeToString(kept))
+        groupsState.value = kept
     }
 
     private fun save(workspace: AgentWorkspace) {

@@ -96,7 +96,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopButton
 import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopState
 import com.vitorpamplona.amethyst.commons.ui.feeds.LocalBackToTop
-import com.vitorpamplona.amethyst.commons.ui.feeds.UserBlockedFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
@@ -679,7 +678,7 @@ private fun CreateAndRenderPages(
     when (tab) {
         ProfileTab.Notes -> {
             if (isHidden) {
-                UserBlockedFeed { accountViewModel.show(baseUser) }
+                HiddenUserFeed(baseUser, accountViewModel, nav)
             } else {
                 TabNotesNewThreads(threadsViewModel, pinnedNotesFeedViewModel, accountViewModel, nav)
             }
@@ -687,7 +686,7 @@ private fun CreateAndRenderPages(
 
         ProfileTab.Replies -> {
             if (isHidden) {
-                UserBlockedFeed { accountViewModel.show(baseUser) }
+                HiddenUserFeed(baseUser, accountViewModel, nav)
             } else {
                 TabNotesConversations(repliesViewModel, accountViewModel, nav)
             }

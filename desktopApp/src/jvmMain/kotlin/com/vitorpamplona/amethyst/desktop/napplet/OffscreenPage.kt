@@ -20,6 +20,13 @@
  */
 package com.vitorpamplona.amethyst.desktop.napplet
 
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.splineBasedDecay
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,12 +47,22 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -134,6 +151,15 @@ fun OffscreenPage(
                         }
                     }
                 }
+            }.pointerInput(view, density, wheelNeedsFocus) {
+                fingers(
+                    view = view,
+                    takesDrags = { focused || !wheelNeedsFocus },
+                    onTap = {
+                        focus.requestFocus()
+                        if (focused) view.refocus()
+                    },
+                )
             }.clipToBounds()
             .drawBehind {
                 // Pixel for pixel from the top left, never scaled: the page is told the box's size
@@ -144,4 +170,76 @@ fun OffscreenPage(
                 frame.value?.let { drawImage(it) }
             },
     )
+}
+
+/**
+ * A finger on the page, where the mouse's events above carry none: a tap clicks, and a drag scrolls the
+ * page along with the finger and lets it glide on when it lifts. A drag keeps to the way it set out, so
+ * one down a page doesn't also shift it sideways, and is left to what holds the page unless [takesDrags].
+ */
+private suspend fun PointerInputScope.fingers(
+    view: OffscreenNappletView,
+    takesDrags: () -> Boolean,
+    onTap: () -> Unit,
+) = coroutineScope {
+    val glides = this
+    val decay = splineBasedDecay<Float>(this@fingers)
+    var glide: Job? = null
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        if (down.type != PointerType.Touch) return@awaitEachGesture
+        glide?.cancel()
+        val x = (down.position.x / density).roundToInt()
+        val y = (down.position.y / density).roundToInt()
+
+        var sideways = false
+        val start =
+            awaitTouchSlopOrCancellation(down.id) { change, over ->
+                if (takesDrags()) {
+                    sideways = abs(over.x) > abs(over.y)
+                    change.consume()
+                }
+            }
+        if (start == null) {
+            // Lifted in place, and nothing around the page made it a scroll of its own.
+            val up = currentEvent.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            if (!up.changedToUp()) return@awaitEachGesture
+            up.consume()
+            onTap()
+            view.tap(up.uptimeMillis, x, y)
+            return@awaitEachGesture
+        }
+
+        val velocity = VelocityTracker()
+        // The page takes whole pixels of its own: what is left of one goes with the next move.
+        var left = 0f
+
+        fun scroll(
+            pixels: Float,
+            time: Long,
+        ) {
+            left += pixels / density
+            val whole = left.roundToInt()
+            left -= whole
+            view.drag(time, x, y, whole, sideways)
+        }
+        velocity.addPointerInputChange(start)
+        val lifted =
+            drag(start.id) { change ->
+                velocity.addPointerInputChange(change)
+                val moved = change.positionChange()
+                scroll(if (sideways) moved.x else moved.y, change.uptimeMillis)
+                change.consume()
+            }
+        if (!lifted) return@awaitEachGesture
+        val speed = velocity.calculateVelocity().let { if (sideways) it.x else it.y }
+        glide =
+            glides.launch {
+                var gone = 0f
+                AnimationState(initialValue = 0f, initialVelocity = speed).animateDecay(decay) {
+                    scroll(value - gone, System.currentTimeMillis())
+                    gone = value
+                }
+            }
+    }
 }

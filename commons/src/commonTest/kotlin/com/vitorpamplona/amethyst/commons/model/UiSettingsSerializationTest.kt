@@ -39,6 +39,18 @@ class UiSettingsSerializationTest {
                 automaticallyShowProfilePictures = ConnectivityType.WIFI_ONLY,
                 fontSize = FontSizeType.LARGE,
                 composeSignature = "sig",
+                threadColorsEnabled = false,
+                threadLineGapDp = 5,
+                threadLevelColors =
+                    listOf(
+                        ThreadLevelColor.RED,
+                        ThreadLevelColor.CYAN,
+                        ThreadLevelColor.GRAY,
+                        ThreadLevelColor.BLUE,
+                        ThreadLevelColor.CORAL,
+                        ThreadLevelColor.GREEN,
+                        ThreadLevelColor.PINK,
+                    ),
             )
 
         val json = JsonMapper.toJson(settings)

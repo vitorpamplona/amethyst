@@ -26,3 +26,8 @@ actual fun calendarYearAndDay(epochMillis: Long): Int {
     val calendar = Calendar.getInstance().apply { timeInMillis = epochMillis }
     return calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR)
 }
+
+actual fun calendarDate(epochMillis: Long): Int {
+    val calendar = Calendar.getInstance().apply { timeInMillis = epochMillis }
+    return calendar.get(Calendar.YEAR) * 10000 + (calendar.get(Calendar.MONTH) + 1) * 100 + calendar.get(Calendar.DAY_OF_MONTH)
+}

@@ -19,14 +19,18 @@ Code, Copilot, Cursor, Codex, etc.) wrote a large part of the diff.
 code is ready, stop. Give the human the branch, a summary of what
 changed, and a test plan they can follow on a device. Open the PR only
 when the human has done both steps above and asks you to; pushing your
-branch for them is fine. Never merge a PR. Drafting the PR description
+branch for them is fine. Never merge a PR with a command; when the human
+asks you to, use Amethyst's `merge_pull_request` tool, which merges only
+after they approve it in the app. The same goes for closing or reviewing a
+PR, releases, tags and deleting branches (the `amethyst-repository` tools).
+Drafting the PR description
 is fine. Do not write "tested on device" unless the human has told you
 they did it.
 
 PRs that skip these steps will be closed.
 
 Amethyst's own agent sessions (the desktop app's Claude Code and Codex
-screens) enforce part of this: they refuse merging, tags, deleting
+screens) enforce part of this: they refuse merge commands, tags, deleting
 branches, pushes to the default branch or to a `nostr://` remote, and
 pushes outside the session's own branches and remotes. Opening a
 proposal or posting stays allowed: `ngit send`, `amy git pr` and

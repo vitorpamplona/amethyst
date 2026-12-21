@@ -51,9 +51,11 @@ import com.vitorpamplona.amethyst.commons.resources.event_kind_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_existing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_new
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_title
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
 import com.vitorpamplona.amethyst.commons.resources.nip_catalog_title
 import com.vitorpamplona.amethyst.commons.resources.nip_number
+import com.vitorpamplona.amethyst.commons.resources.quiet_follows_title
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -149,6 +151,10 @@ fun routeTitle(
             return stringRes(Res.string.nip_catalog_title)
         }
 
+        is Route.QuietFollows -> {
+            return stringRes(Res.string.quiet_follows_title)
+        }
+
         is Route.EventKind -> {
             knownKindName(route.kind)?.let { return it }
             val definitions = rememberNipsDefining(route.kind, accountViewModel)
@@ -215,6 +221,10 @@ fun routeTitle(
         // The screens' own titles; spelled out, they read "Marmot devices settings".
         is Route.MarmotDevicesSettings -> {
             return stringRes(Res.string.marmot_devices_title)
+        }
+
+        is Route.MarmotPqIdentitySettings -> {
+            return stringRes(Res.string.marmot_pq_title)
         }
 
         is Route.MarmotDeviceLink -> {
@@ -334,6 +344,10 @@ fun routeIcon(
 
         is Route.ConcordCreate -> {
             MaterialSymbols.GroupAdd
+        }
+
+        is Route.QuietFollows -> {
+            MaterialSymbols.HourglassBottom
         }
 
         // A site's globe, a napplet's grid, read off the coordinate's kind.

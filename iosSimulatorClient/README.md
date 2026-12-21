@@ -16,6 +16,7 @@ panel and the agents' device tools drive a simulator the way they drive an emula
 | Find `xcrun` and `idb_companion` (Homebrew's folders too: the app has no shell PATH) | `XcodeTools` |
 | List simulators and runtimes; boot headless, shut down, clone, delete, erase | `simctl/Simctl` |
 | Install, uninstall, launch, terminate, open a URL, the pid of an app, the unified log | `simctl/Simctl` |
+| The pasteboard as text, and each copy as it happens | `simctl/SimulatorClipboard` |
 | Start a companion for one simulator, on a private Unix socket | `idb/IdbCompanion` |
 | Describe the screen, screenshots, the minicap screen stream, HID touches/buttons/keys/text, orientation, crash reports, the accessibility tree, the installed apps | `idb/IdbClient` over `GrpcChannel` |
 | The accessibility tree as numbered nodes in pixels, as text for an agent | `ax/AxTree` (→ `UiTree`) |
@@ -83,6 +84,12 @@ From `proto/idb.proto` in facebook/idb (service `idb.CompanionService`):
 - `simctl spawn <udid> launchctl list` names running apps as `UIKitApplication:<bundle id>[…]`
   with their pid; `simctl spawn <udid> log show --style compact --last <n>m --predicate …` is the
   log (`processID == <pid>` for one app's).
+- `simctl pbcopy` / `pbpaste` (about half a second each) use the locale's encoding: without
+  `LC_ALL=en_US.UTF-8`, as in an app opened from the Finder, "ü" arrives as Mac Roman. Copies are
+  noticed with `simctl spawn <udid> notifyutil -w com.apple.pasteboard.notify.changed`, not polled.
+- iOS asks "… would like to paste from CoreSimulatorBridge" for a Cmd+V sent through idb, but not for
+  its own Paste menu: the device panel types an npub or a hex key instead, and sends Cmd+V for
+  the rest. Words can't be typed: iOS corrects them ("gm" and a space became "Gmail").
 
 ## Checked
 

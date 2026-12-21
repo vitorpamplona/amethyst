@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.GeohashIdentityStore
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
@@ -53,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.cordn.client.CordnBlobCipher
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -142,13 +144,20 @@ class AccountCacheState(
     /** Who this app says it is when it asks a NIP-46 remote signer to sign (NIP-46 client metadata). */
     val remoteSignerMetadata: BunkerClientMetadata?,
     /**
-     * Builds a throwaway relay client for each Web of Trust sync, apart from [client]: the shared
-     * client files everything into [cache], and a sync downloads hundreds of thousands of cards.
-     * Null turns the Web of Trust download off: the screen then never leaves "not downloaded".
+     * Builds a throwaway relay client for each bulk sync (Web of Trust, local relay), apart from
+     * [client]: the shared client files everything into [cache], and a sync downloads hundreds of
+     * thousands of events. Null turns both off: the Web of Trust screen then never leaves "not
+     * downloaded".
      */
-    val trustNetworkClientBuilder: (() -> INostrClient)?,
+    val sideClientBuilder: (() -> INostrClient)?,
     /** False on a metered network: background Web of Trust downloads then wait. */
     val canDownloadLargeFiles: () -> Boolean,
+    /**
+     * Where each account's post-quantum (ML-DSA-44) seed lives: the platform's secure key storage
+     * (`SecureAccountPqSeedStore.over(keyStorage)`). Every front end passes one, so the identity is on
+     * for every account that can sign; null keeps it off (a front end without secure storage).
+     */
+    val marmotPqSeedStore: AccountPqSeedStore?,
     /**
      * Blossom for Marmot device-group history bundles, over the app's HTTP routes
      * (`marmotHistoryBlobsOf`); null where there is none.
@@ -156,6 +165,14 @@ class AccountCacheState(
     val marmotHistoryBlobs: ((Account) -> MarmotHistoryBlobs?)?,
     /** Where the pages NIP-46 signers send with `auth_url` challenges wait for the user. */
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts? = null,
+    /**
+     * The MLS ciphersuites Marmot runs for every account (`MarmotManager.supportedCiphersuites`),
+     * overriding each account's own setting; null (Android, iOS, the desktop) lets each account's
+     * post-quantum setting choose ([AccountStores.marmotPostQuantumSwitch]): `0x0001` and the
+     * post-quantum `0x0020` ([MarmotCiphersuites.DEFAULT]) unless the user turned it off. The desktop
+     * sets it from a developer variable (`AMETHYST_MARMOT_CIPHERSUITES`) for tests.
+     */
+    val marmotCiphersuites: List<Int>? = null,
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
     private val fileSystem: FileSystem = platformFileSystem,
@@ -267,6 +284,15 @@ class AccountCacheState(
      * account's conversations (decrypted NIP-17 messages included) stayed in memory until the
      * process died.
      */
+    override suspend fun deleteMarmotPqSeed(pubkey: HexKey) {
+        try {
+            marmotPqSeedStore?.delete(pubkey)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w("AccountCacheState", "Could not delete the post-quantum seed of $pubkey", e)
+        }
+    }
+
     override fun deleteAccountFiles(pubkey: HexKey) {
         cache.chatroomList.remove(pubkey)
         val dir = accountsRootDir() / pubkey
@@ -482,7 +508,7 @@ class AccountCacheState(
             cordnFilesDir = accountDir.takeIf { cordnBlobCipher != null },
             // The Web of Trust index lives with the account, so deleting the account deletes it.
             trustNetworkDir = accountDir / "wot",
-            trustNetworkClientBuilder = trustNetworkClientBuilder,
+            sideClientBuilder = sideClientBuilder,
             canDownloadLargeFiles = canDownloadLargeFiles,
             mlsGroupStateStore = stores.mlsGroupStateStore,
             marmotMessageStore = stores.marmotMessageStore,
@@ -495,6 +521,10 @@ class AccountCacheState(
             marmotLocalBlobs = stores.marmotLocalBlobs,
             marmotDevicePlatform = stores.marmotDevicePlatform,
             marmotHistoryBlobs = marmotHistoryBlobs,
+            marmotPqSeedStore = marmotPqSeedStore,
+            // An override (a test's) leaves no setting to change; otherwise the account's own choice.
+            marmotCiphersuites = marmotCiphersuites ?: MarmotCiphersuites.of(stores.marmotPostQuantumSwitch?.isEnabled() ?: true),
+            marmotPostQuantumSwitch = stores.marmotPostQuantumSwitch.takeIf { marmotCiphersuites == null },
             powQueue = powQueue,
             relayAuthPermissionStore = relayAuthPermissionStore,
             signerPermissionStore = signerPermissionStore,

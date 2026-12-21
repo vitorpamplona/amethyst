@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
 import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
+import com.vitorpamplona.marmot.appComponents.GroupProfileV1
 import com.vitorpamplona.marmot.client.InMemoryMlsGroupStateStore
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
@@ -602,6 +603,19 @@ class MarmotDevicesTest {
                 existing.devices.state.value.devices
                     .any { it.slot == slot },
             )
+        }
+
+    @Test
+    fun anUnlinkedDeviceCreatesAChatWithNoOneElseInIt() =
+        runBlocking<Unit> {
+            // The app's "Create group" with device groups on and no other device linked yet: a
+            // founding Add with no invitee and no sibling has nothing to add, and must not throw.
+            val (existing, _) = pair()
+            assertFalse(existing.devices.state.value.linked)
+            val chat = "a1".repeat(32)
+            val add = existing.devices.createChat(chat, listOf("wss://relay.invalid"), GroupProfileV1("alone", ""))
+            assertTrue("the creator is in the chat", existing.manager.groupManager.isMember(chat))
+            assertTrue(add.result.welcomes.isEmpty() && add.missing.isEmpty())
         }
 
     @Test

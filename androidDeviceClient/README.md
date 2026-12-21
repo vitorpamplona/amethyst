@@ -64,6 +64,9 @@ and its `-help`:
   `{success=3, err=4}`; `default_boot` is the quick-boot state.
 - `KeyboardEvent.text` types printable ASCII, `\n` and `\t` only: other text goes in through the
   clipboard and a paste key.
+- `streamClipboard` opens with the current text (with nothing when the clipboard is empty), then
+  sends each change, another connection's `setClipboard` included (`emulator/EmulatorClipboard`).
+  A phone's clipboard can't be read: Android 10 and later give it only to the app in front.
 
 ## Checked against a real emulator
 

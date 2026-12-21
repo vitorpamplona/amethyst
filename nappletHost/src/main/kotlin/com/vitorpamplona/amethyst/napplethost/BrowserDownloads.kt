@@ -191,6 +191,14 @@ object BrowserDownloads {
         cookie: String?,
         proxyPort: Int,
     ) {
+        // Decided now, when the fetch starts, not when the page offered it: the shared WebView route can
+        // have moved to Tor since, and a download must leave the way the page it came from did.
+        val routedPort = WebViewProxyPolicy.fetchProxyPort(proxyPort)
+        if (routedPort == null) {
+            Log.w(TAG) { "Download refused for $url: Tor is wanted and its port isn't known" }
+            toast(app, app.getString(CommonsR.string.browser_download_failed, name))
+            return
+        }
         toast(app, app.getString(CommonsR.string.browser_download_started, name))
         io.execute {
             val ok =
@@ -208,7 +216,7 @@ object BrowserDownloads {
                     // client's read timeout still ends a transfer that stalls completely.
                     val client =
                         NappletBlobHttp
-                            .client(proxyPort)
+                            .client(routedPort)
                             .newBuilder()
                             .callTimeout(0, TimeUnit.SECONDS)
                             .build()

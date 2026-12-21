@@ -26,6 +26,8 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.SystemClock
 import androidx.security.crypto.EncryptedSharedPreferences
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
@@ -49,6 +51,8 @@ import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduleWatcher
+import com.vitorpamplona.amethyst.commons.keystorage.SecureAccountPqSeedStore
+import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.UiSettings
@@ -79,6 +83,7 @@ import com.vitorpamplona.amethyst.commons.nests.room.activity.NestBridge
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.BootRelayDiagnostics
@@ -169,6 +174,7 @@ import com.vitorpamplona.amethyst.service.frontpage.FrontPagePrintingForegroundS
 import com.vitorpamplona.amethyst.service.images.ImageCacheFactory
 import com.vitorpamplona.amethyst.service.images.ImageLoaderSetup
 import com.vitorpamplona.amethyst.service.images.ThumbnailDiskCache
+import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorker
 import com.vitorpamplona.amethyst.service.location.LocationState
 import com.vitorpamplona.amethyst.service.notifications.AlwaysOnNotificationServiceManager
 import com.vitorpamplona.amethyst.service.notifications.ConversationShortcuts
@@ -230,6 +236,7 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraClient
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -830,8 +837,6 @@ class AppModules(
     // selection, via BitcoinExplorerEndpoint — onchain zaps must not silently
     // bypass the user's Tor preference.
     init {
-        // The money-tier client for the default explorer, picked once at startup.
-        val moneyClient = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL)
         cache.onchainBackend =
             CachingOnchainBackend(
                 EsploraClient(
@@ -844,7 +849,9 @@ class AppModules(
                                 ),
                         )
                     },
-                    transport = OkHttpEsploraTransport { moneyClient },
+                    // Picks the money-tier client per request, so the explorer follows the Tor
+                    // port and switches as they are now, not as they were at startup.
+                    transport = OkHttpEsploraTransport(roleBasedHttpClientBuilder::okHttpClientForMoney),
                 ),
             )
     }
@@ -859,20 +866,34 @@ class AppModules(
     // feed/loader/finder/broadcast sites, most of which don't subtract it).
     // The blocked set is read per-call from the logged-in account.
     //
+    // Then in LocalRelayCopyClient, so every publish also reaches the active account's local
+    // relays and every event new to the cache is copied to them (CacheClientConnector). The EOSE
+    // managers read its local relays and add them to the REQs they build, with their own cursors.
+    //
     // Debug builds also warn, once per producer, about any REQ/COUNT whose filters carry no
     // purpose: those keep relays connected that the always-on notification cannot explain.
     val client: INostrClient =
-        BlockedRelayFilteringClient(
-            NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()).let {
-                if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
-            },
-            blockedRelays = {
+        LocalRelayCopyClient(
+            BlockedRelayFilteringClient(
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()).let {
+                    if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
+                },
+                blockedRelays = {
+                    sessionManager
+                        .loggedInAccount()
+                        ?.blockedRelayList
+                        ?.flow
+                        ?.value ?: emptySet()
+                },
+            ),
+            provider = {
                 sessionManager
                     .loggedInAccount()
-                    ?.blockedRelayList
+                    ?.localRelayList
                     ?.flow
                     ?.value ?: emptySet()
             },
+            scope = applicationIOScope,
         )
 
     // Self-heals the "Tor Active but every circuit dead" state the lifecycle watchdogs can't
@@ -1163,13 +1184,15 @@ class AppModules(
             signerPermissionStore = signerPermissionStore,
             nip46ClientStore = nip46ClientStore,
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
-            trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
+            sideClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
             // Unknown (a cold start before the first callback) asks the system for the active
             // network; no network at all waits, like mobile data.
             canDownloadLargeFiles = { !connManager.isMeteredOrMobileNow() },
+            // The Marmot post-quantum identity seed, beside the account keys in secure storage.
+            marmotPqSeedStore = SecureAccountPqSeedStore.over(SecureKeyStorage.create(appContext)),
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
         )
@@ -1451,8 +1474,33 @@ class AppModules(
         Nip11CachedRetriever(::okHttpClientForRelay)
     }
 
+    // Completes once [setImageLoader] has installed Coil's singleton. Until then
+    // SingletonImageLoader.get() hands out Coil's default loader, whose plain OkHttp client
+    // ignores the Tor setting.
+    private val imageLoaderInstalled = CompletableDeferred<Unit>()
+
+    /**
+     * Coil's app-wide loader, the one whose image client follows the Tor setting. Waits for startup
+     * to install it, so a fetch that runs first (a push that woke a cold process) cannot fall back to
+     * Coil's default, direct loader; throws if installing it failed.
+     */
+    suspend fun imageLoader(): ImageLoader {
+        imageLoaderInstalled.await()
+        return SingletonImageLoader.get(appContext)
+    }
+
     fun setImageLoader() {
         Log.d("AppModules", "ImageLoaderSetup Init")
+        try {
+            installImageLoader()
+            imageLoaderInstalled.complete(Unit)
+        } catch (e: Exception) {
+            imageLoaderInstalled.completeExceptionally(e)
+            throw e
+        }
+    }
+
+    private fun installImageLoader() {
         ImageLoaderSetup.setup(
             app = appContext,
             diskCache = { diskCache },
@@ -1591,6 +1639,9 @@ class AppModules(
 
         // Daily Web of Trust upkeep (Wi-Fi only) for accounts that only get push notifications.
         TrustNetworkSyncWorker.schedule(appContext)
+
+        // Every few hours, catch the accounts' local relays up with their own relays.
+        LocalRelaySyncWorker.schedule(appContext)
 
         // "Starting soon" reminders for NIP-52 appointments the user RSVP'd to as
         // ACCEPTED. The 15-min periodic scanner is only scheduled while it can

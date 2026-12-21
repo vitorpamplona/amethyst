@@ -215,4 +215,9 @@
     <string name="napplet_cap_fs">ファイル</string>
     <string name="napplet_cap_common">ソーシャル操作</string>
     <string name="napplet_cap_intent">他のアプリを開く</string>
+    <string name="relay_move_channel_name">relay を移行</string>
+    <string name="relay_move_channel_description">この画面を離れても、コピーは続きます。</string>
+    <string name="relay_move_notification_copying">%1$s にコピー中</string>
+    <string name="relay_move_notification_checking">%1$s をチェック中…</string>
+    <string name="relay_move_notification_pause">一時停止</string>
 </resources>

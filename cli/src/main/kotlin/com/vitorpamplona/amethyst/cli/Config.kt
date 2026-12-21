@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli
 
+import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
 import com.vitorpamplona.amethyst.cli.secrets.BunkerFile
 import com.vitorpamplona.amethyst.cli.secrets.IdentityFile
 import com.vitorpamplona.amethyst.cli.secrets.IdentitySecret
@@ -256,6 +257,12 @@ class DataDir(
     val ingestDedupFile = File(marmotDir, "ingested.ids")
 
     /**
+     * Where the account's post-quantum (ML-DSA-44) seed is referenced: the seed itself sits in the same
+     * secret backend as the account key (keychain, NIP-49 blob or plaintext), see [AmyPqSeedStore].
+     */
+    val pqSeedFile = File(marmotDir, "pq-seed.json")
+
+    /**
      * cordn state. `CordnStorageLayout` lays out `<account>/<coordinator>/`
      * underneath, the same shape the Android app writes, so a directory can be
      * read by either without a migration.
@@ -407,6 +414,7 @@ class DataDir(
                 Log.w(TAG) { "Failed to delete identity file ${identityFile.absolutePath}" }
             }
         }
+        AmyPqSeedStore(this).deleteAll()
     }
 
     fun loadRunState(): RunState = if (stateFile.exists()) CliJson.files.decodeFromString<RunState>(stateFile.readText()) else RunState()

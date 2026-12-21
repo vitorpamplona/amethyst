@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.cli.stores.StoredCommunity
 import com.vitorpamplona.amethyst.cli.stores.StoredHeldRoot
 import com.vitorpamplona.amethyst.cli.stores.StoredPrivateChannel
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
+import com.vitorpamplona.amethyst.commons.actions.ConcordModeration
 import com.vitorpamplona.amethyst.commons.actions.ConcordReceive
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteDraft
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteSendResult
@@ -42,6 +43,7 @@ import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntr
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordDissolution
+import com.vitorpamplona.quartz.concord.cord02Community.ConcordEntryResidue
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordListFragmentSet
 import com.vitorpamplona.quartz.concord.cord02Community.Guestbook
 import com.vitorpamplona.quartz.concord.cord02Community.GuestbookEntry
@@ -79,28 +81,59 @@ object ConcordCommands {
         |Concord Channels (encrypted, serverless communities):
         |  concord create --name NAME [--about T]      create an encrypted Concord community
         |          [--relay wss://a,wss://b]            (--relays is accepted as an alias)
+        |          [--roles-v2]                         switch it to Roles v2 (ranked Roles, CORD-04 §2)
         |  concord list                                list joined Concord communities
         |  concord import                              fetch + decrypt this account's kind:33302
         |                                               community list (carries heldRoots, CORD-06)
+        |  concord publish-list [COMMUNITY…]           write this account's kind:33302 Community List
+        |                                               (CORD-02 §8): every stored community (or those
+        |                                               named) merged over the List on the relays, so
+        |                                               another client on this key sees what amy joined
         |  concord channels COMMUNITY                  list a community's channels
         |  concord channel create COMMUNITY NAME       create a channel (MANAGE_CHANNELS); --private
         |          [--private [--role NAME]]            gives it its own key at channel epoch 0 plus a
         |                                               bit-less access Role (default: the channel name);
         |                                               grant that Role to let members read it
+        |  concord channel rename COMMUNITY CHANNEL NAME
+        |                                               rename a channel (MANAGE_CHANNELS); every field
+        |                                               amy doesn't model rides through the edit
+        |  concord channel delete COMMUNITY CHANNEL    delete a channel (terminal, CORD-03 §2)
+        |  concord channel move COMMUNITY CHANNEL CATEGORY|none
+        |                                               file a channel under a Category (CORD-03 §4)
+        |  concord category create COMMUNITY NAME      create a Category (MANAGE_CHANNELS, CORD-03 §4);
+        |          [--position KEY]                     KEY is a rank key ordering Categories
+        |  concord category rename COMMUNITY CAT NAME  rename a Category (CAT = name|id|id prefix)
+        |  concord category delete COMMUNITY CAT       delete a Category (its channels unfile)
+        |  concord metadata COMMUNITY [--name N]       rename or re-describe the community
+        |          [--description D]                    (MANAGE_METADATA); unknown fields ride through
         |  concord channel privatize COMMUNITY CHANNEL convert a Public channel to Private: a fresh key
         |          [--role NAME]                        at the next channel epoch + an access Role
-        |  concord channel publicize COMMUNITY CHANNEL convert a Private channel back to Public (flag only)
+        |  concord channel publicize COMMUNITY CHANNEL convert a Private channel back to Public; its
+        |                                               private era rides the edition's `history`
         |  concord channel rekey COMMUNITY CHANNEL     rotate a Private channel's key to exactly the
         |                                               members its Roles entitle today (CORD-06)
-        |  concord send COMMUNITY CHANNEL TEXT         post a message (CHANNEL = general|name|id)
+        |  concord send COMMUNITY CHANNEL TEXT         post a message (CHANNEL = general|name|id);
+        |          [--unchecked]                        refuses a Locked channel this account cannot
+        |                                               write unless --unchecked (interop negatives)
+        |          [--file PATH --server URL]           --file posts an encrypted attachment (AES-256-GCM,
+        |          [--mime TYPE]                        CORD-03 §3) uploaded to that Blossom server; TEXT
+        |                                               is then an optional caption
+        |  concord media COMMUNITY CHANNEL RUMOR_ID    fetch + decrypt a message's encrypted attachment,
+        |          [--out PATH] [--index N]             checked against its ox; --out writes the file
         |  concord read COMMUNITY CHANNEL [--limit N]  read a channel as every client shows it (default
         |          [--epoch N] [--root HEX]             50): edits, deletes, moderator hides, reactions;
-        |                                               --epoch/--root read a prior epoch's plane
+        |          [--history]                          --epoch/--root read a prior epoch's plane;
+        |                                               --history also reads every earlier plane held
+        |                                               or published in the channel's `history`
         |  concord edit COMMUNITY CHANNEL ID TEXT      edit one of your messages (kind 3302)
         |  concord delete COMMUNITY CHANNEL ID[,ID…]   delete your own messages or reactions (kind 5)
         |  concord react COMMUNITY CHANNEL ID [EMOJI]  react to a message (default +)
+        |  concord reply COMMUNITY CHANNEL ID TEXT     reply to a message: an inline quote (kind 9
+        |          [--thread]                           with `q`), or a thread reply (kind 1111)
         |  concord hide COMMUNITY CHANNEL ID[,ID…]     hide other members' messages for everyone
-        |                                               (MANAGE_MESSAGES and a higher rank, CORD-03 §3)
+        |                                               (MANAGE_MESSAGES and a higher rank, CORD-03 §3);
+        |                                               --unchecked publishes one readers will refuse
+        |                                               (interop negatives)
         |  concord invite COMMUNITY [--base URL]       mint + publish a shareable invite link
         |  concord invite COMMUNITY --to USER          send a Direct Invite (CORD-05 §6): the bundle
         |          [--expires-in SECS] [--relay URL,…]  giftwrapped to USER (npub|hex|nprofile|nip05),
@@ -118,8 +151,9 @@ object ConcordCommands {
         |  concord leave COMMUNITY                     post a Guestbook Leave (CORD-02 §5) and forget it
         |  concord rekey [COMMUNITY]                   follow a Refounding we were re-keyed for:
         |                                               open our blob and adopt the new epoch; then
-        |                                               follow each held private channel's rotations
-        |                                               (adopt the new key, or drop it when cut)
+        |                                               follow each private channel's rotations
+        |                                               (adopt the new key, or drop it when cut; a
+        |                                               conversion to Private hands a first key)
         |  concord recover [COMMUNITY] [--rejoin]      re-resolve the joined-through invite link and
         |                                               report whether a Refounding left us behind;
         |                                               --rejoin re-accepts that link (a bundle never
@@ -130,13 +164,18 @@ object ConcordCommands {
         |  concord roles COMMUNITY                     list live roles + current banlist (CORD-04),
         |                                               and public: true/false + live invite links
         |                                               from the folded registries (CORD-05 §5)
-        |  concord role COMMUNITY NAME POSITION PERM…  define a role (perms by name, e.g. BAN KICK)
-        |  concord grant COMMUNITY USER ROLE-ID        grant a role to a member; the private channels it
+        |  concord role COMMUNITY NAME POSITION PERM…  define a role (perms by name, e.g. BAN KICK);
+        |          [--id ROLE-ID]                       --id edits that role instead; an edit that drops
+        |  concord role COMMUNITY --delete ROLE-ID      a bit, moves it down or deletes it writes each
+        |                                               holder's Tenure first (CORD-04 §9)
+        |  concord grant COMMUNITY USER ROLE-ID[,…]|none
+        |                                               set a member's whole Role set; the private channels it
         |                                               opens are vended by Direct Invite, the ones it
         |                                               closes are rotated (CORD-03/06)
         |  concord ban COMMUNITY USER                  ban a member
         |  concord kick COMMUNITY USER                 cooperative kick (CORD-04 §6): strip the member's
-        |                                               roles, then the Guestbook KICK; re-joinable
+        |          [--unchecked]                        roles, then the Guestbook KICK; re-joinable;
+        |                                               --unchecked skips the KICK check (interop negatives)
         |  concord pins COMMUNITY CHANNEL              the channel's verified Pin List (CORD-04 §7)
         |  concord pin COMMUNITY CHANNEL RUMOR_ID      pin a message (PIN_MESSAGES); proves it with
         |                                               its original seal, capped at 25 / 32 KiB
@@ -162,21 +201,26 @@ object ConcordCommands {
         route(
             "concord",
             tail,
-            "concord <create|list|import|members|channels|channel|send|read|edit|delete|react|hide|invite|invites|accept|decline|revoke|join|leave|recover|rekey|roles|role|grant|ban|kick|unban|pins|pin|unpin|refound|dissolve|timer>",
+            "concord <create|list|import|publish-list|metadata|members|channels|channel|category|media|send|read|edit|delete|react|hide|invite|invites|accept|decline|revoke|join|leave|recover|rekey|roles|role|grant|ban|kick|unban|pins|pin|unpin|refound|dissolve|timer>",
             help = USAGE,
             routes =
                 mapOf(
                     "create" to { rest -> create(dataDir, rest) },
                     "list" to { rest -> list(dataDir, rest) },
                     "import" to { rest -> import(dataDir, rest) },
+                    "publish-list" to { rest -> publishList(dataDir, rest) },
                     "members" to { rest -> members(dataDir, rest) },
+                    "metadata" to { rest -> ConcordStructureCommands.metadata(dataDir, rest) },
+                    "category" to { rest -> ConcordStructureCommands.category(dataDir, rest) },
                     "channels" to { rest -> ConcordChannelCommands.channels(dataDir, rest) },
                     "channel" to { rest -> ConcordPrivateChannelCommands.channel(dataDir, rest) },
                     "send" to { rest -> ConcordChannelCommands.send(dataDir, rest) },
                     "read" to { rest -> ConcordChannelCommands.read(dataDir, rest) },
+                    "media" to { rest -> ConcordChannelCommands.media(dataDir, rest) },
                     "edit" to { rest -> ConcordChatCommands.edit(dataDir, rest) },
                     "delete" to { rest -> ConcordChatCommands.delete(dataDir, rest) },
                     "react" to { rest -> ConcordChatCommands.react(dataDir, rest) },
+                    "reply" to { rest -> ConcordChatCommands.reply(dataDir, rest) },
                     "hide" to { rest -> ConcordChatCommands.hide(dataDir, rest) },
                     "invite" to { rest -> invite(dataDir, rest) },
                     "invites" to { rest -> invites(dataDir, rest) },
@@ -221,7 +265,7 @@ object ConcordCommands {
                     "members" to ConcordActions.joinedMembers(coalesced).sorted(),
                     "guestbook" to
                         coalesced.values.sortedBy { it.ms }.map {
-                            mapOf("member" to it.member, "action" to it.action.name.lowercase(), "created_at" to it.createdAt, "by" to it.author)
+                            mapOf("member" to it.member, "action" to it.action.name.lowercase(), "created_at" to it.createdAt, "by" to it.author, "snapshot" to it.fromSnapshot)
                         },
                 ),
             )
@@ -240,6 +284,7 @@ object ConcordCommands {
         // read eagerly so passing both spellings doesn't trip rejectUnknown().
         val relaysAlias = args.flag("relays")
         val relayArg = parseRelays(args.flag("relay") ?: relaysAlias)
+        val rolesV2 = args.bool("roles-v2")
         args.rejectUnknown()
         // CORD-02 §6 caps, which every reader also enforces at fold.
         if (!ConcordLimits.nameFits(name)) return Output.error("bad_args", "community name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes").let { 2 }
@@ -253,6 +298,13 @@ object ConcordCommands {
             val publishTo = normalize(relays).ifEmpty { ctx.outboxRelays() }
             val acked = mutableSetOf<NormalizedRelayUrl>()
             for (wrap in community.genesisWraps) acked += ctx.publish(wrap, publishTo).filterValues { it.accepted }.keys
+            // `--roles-v2`: the owner's `@everyone` right after genesis switches it to Roles v2
+            // (CORD-04 §2), so Roles are ranked and every later edition is marked.
+            if (rolesV2) {
+                val genesis = ConcordActions.controlEditions(community.genesisWraps, community.controlPlane)
+                val everyone = ConcordModeration.switchToRolesV2(ctx.signer, community.controlPlane, community.communityId, genesis, TimeUtils.now(), owner = community.ownerPubKey)
+                if (ctx.publish(everyone, publishTo).values.none { it.accepted }) return Output.error("publish_failed", "no relay accepted the Roles v2 switch (@everyone)")
+            }
 
             ConcordStore(dataDir.concordFile).upsert(
                 StoredCommunity(
@@ -277,6 +329,7 @@ object ConcordCommands {
                     "community_id" to community.communityIdHex,
                     "name" to name,
                     "general_channel_id" to community.generalChannelIdHex,
+                    "roles_v2" to rolesV2,
                     "published_to" to acked.map { it.url },
                 ),
             )
@@ -358,7 +411,7 @@ object ConcordCommands {
                             // Survives every merge: losing the anchor makes the NEXT exclusion
                             // unrecoverable, so a list entry without one must not clear ours.
                             inviteRef = e.inviteRef ?: prior?.inviteRef ?: "",
-                            privateChannels = e.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name) },
+                            privateChannels = e.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name, it.extras) },
                             addedAt = maxOf(e.addedAt, prior?.addedAt ?: 0),
                         ),
                     )
@@ -374,6 +427,82 @@ object ConcordCommands {
             Output.emit(mapOf("imported" to imported))
             return 0
         }
+    }
+
+    /**
+     * Writes this account's own Concord Community List (CORD-02 §8, kind 33302 fragments): the List
+     * on the relays (fragments plus the retired 13302) read, every stored community named (or all)
+     * laid over its entry by id, and the changed fragments published. An entry's anchor (`seed`), the
+     * fields amy doesn't model and the List's tombstones ride through untouched; a community the List
+     * tombstoned later than amy added it is re-added past the tombstone.
+     */
+    private suspend fun publishList(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val handles = args.positional
+        args.rejectUnknown()
+        val store = ConcordStore(dataDir.concordFile)
+        val chosen = if (handles.isEmpty()) store.load() else handles.map { store.find(it) ?: return notFound(it) }
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val relays = (ctx.outboxRelays() + ctx.bootstrapRelays())
+            val filter = Filter(kinds = listOf(ConcordCommunityListFragmentEvent.KIND, ConcordCommunityListEvent.KIND), authors = listOf(ctx.signer.pubKey))
+            val events = ctx.drain(relays.associateWith { listOf(filter) }).map { it.second }
+            val set = ConcordListFragmentSet.resolve(events.filterIsInstance<ConcordCommunityListFragmentEvent>(), ctx.signer)
+            val legacy = events.filterIsInstance<ConcordCommunityListEvent>().maxByOrNull { it.createdAt }?.decryptPlaintext(ctx.signer)
+            val doc = ConcordCommunityList.decodeDocument(ConcordCommunityList.readWithLegacy(set, legacy))
+            val byId = doc.entries.associateBy { it.id }
+            val now = TimeUtils.nowMillis()
+            val written =
+                chosen.map { sc ->
+                    val existing = byId[sc.communityId]
+                    val removedAt = doc.residue.removedAt(sc.communityId)
+                    var addedAt = existing?.addedAt?.takeIf { it > 0 } ?: sc.addedAt.takeIf { it > 0 } ?: now
+                    if (removedAt != null && addedAt <= removedAt) addedAt = maxOf(now, removedAt + 1)
+                    mergedListEntry(entryFor(sc), existing, addedAt)
+                }
+            val ids = written.mapTo(HashSet()) { it.id }
+            val entries = doc.entries.filterNot { it.id in ids } + written
+            val plan = set.planWrites(ConcordCommunityList.encodeInternal(entries, doc.residue), TimeUtils.now())
+            val fragments = plan.map { w -> ConcordCommunityListFragmentEvent.create(ctx.signer, w.index, w.plaintext, w.createdAt) }
+            val publishTo = ctx.outboxRelays()
+            val acked = mutableSetOf<String>()
+            for (f in fragments) {
+                val ack = ctx.publish(f, publishTo)
+                if (ack.values.none { it.accepted }) return Output.error("publish_failed", "no relay accepted List fragment ${f.id}")
+                acked += ack.filterValues { it.accepted }.keys.map { it.url }
+            }
+            Output.emit(mapOf("communities" to written.map { it.id }, "entries" to entries.size, "fragments" to fragments.size, "published_to" to acked.toList()))
+            return 0
+        }
+    }
+
+    /** amy's [stored] entry over the List's [existing] one: the stored keys win, the List's residue and the keys amy lacks ride through. */
+    private fun mergedListEntry(
+        stored: ConcordCommunityListEntry,
+        existing: ConcordCommunityListEntry?,
+        addedAt: Long,
+    ): ConcordCommunityListEntry {
+        val held = stored.privateChannels.mapTo(HashSet()) { it.channelId }
+        return ConcordCommunityListEntry(
+            id = stored.id,
+            owner = stored.owner,
+            ownerSalt = stored.ownerSalt,
+            root = stored.root,
+            rootEpoch = stored.rootEpoch,
+            controlPk = stored.controlPk ?: existing?.controlPk?.takeIf { existing.rootEpoch == stored.rootEpoch },
+            controlRoot = stored.controlRoot ?: existing?.controlRoot?.takeIf { existing.rootEpoch == stored.rootEpoch },
+            heldRoots = (stored.heldRoots + existing?.heldRoots.orEmpty()).distinctBy { it.epoch },
+            privateChannels = stored.privateChannels + existing?.privateChannels.orEmpty().filter { it.channelId !in held },
+            relays = stored.relays.ifEmpty { existing?.relays.orEmpty() },
+            name = stored.name.ifBlank { existing?.name ?: "" },
+            addedAt = addedAt,
+            inviteRef = stored.inviteRef ?: existing?.inviteRef,
+            excludedAtEpoch = existing?.excludedAtEpoch?.takeIf { it >= stored.rootEpoch },
+            residue = existing?.residue ?: ConcordEntryResidue.EMPTY,
+        )
     }
 
     private suspend fun invite(
@@ -1004,7 +1133,7 @@ object ConcordCommands {
             controlPk = sc.controlPk.ifBlank { null },
             controlRoot = sc.controlRoot.ifBlank { null },
             heldRoots = sc.heldRoots.map { HeldRoot(it.epoch, it.root, it.controlPk.ifBlank { null }, it.controlRoot.ifBlank { null }) },
-            privateChannels = sc.privateChannels.map { PrivateChannelKey(it.channelId, it.key, it.epoch, it.name) },
+            privateChannels = sc.privateChannels.map { PrivateChannelKey(it.channelId, it.key, it.epoch, it.name, it.extras) },
             relays = sc.relays,
             name = sc.name,
             inviteRef = sc.inviteRef.ifBlank { null },
@@ -1023,7 +1152,7 @@ object ConcordCommands {
         relays = entry.relays,
         name = entry.name.ifBlank { sc.name },
         inviteRef = entry.inviteRef ?: sc.inviteRef,
-        privateChannels = entry.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name) },
+        privateChannels = entry.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name, it.extras) },
         channelCuts = ConcordChannelKeyring.cutsOf(entry),
     )
 
@@ -1203,12 +1332,13 @@ object ConcordCommands {
                 store.upsert(storedFrom(sc, adopted).copy(pendingRefounding = null))
                 results += mapOf("community_id" to sc.communityId, "name" to sc.name, "rekeyed" to true, "from_epoch" to sc.rootEpoch, "root_epoch" to received.newEpoch, "rotator" to received.rotator)
             }
-            // Then every held Private Channel's own rotations (CORD-06 §2), off the records as stored
-            // now — a base adoption above may have moved the root they are sealed under.
+            // Then every Private Channel's own rotations (CORD-06 §2), off the records as stored now —
+            // a base adoption above may have moved the root they are sealed under. Not only the held
+            // ones: a conversion to Private hands a keyless member its first key the same way.
             val channelResults = mutableListOf<Map<String, Any?>>()
             for (id in targets.map { it.communityId }) {
                 val fresh = store.load().firstOrNull { it.communityId == id } ?: continue
-                if (fresh.privateChannels.isEmpty() || isDissolved(ctx, fresh)) continue
+                if (isDissolved(ctx, fresh)) continue
                 channelResults += ConcordPrivateChannelCommands.drainChannelRekeys(ctx, store, fresh)
             }
             Output.emit(mapOf("communities" to results, "channel_rekeys" to channelResults))
@@ -1275,7 +1405,7 @@ object ConcordCommands {
             ctx.registerConcordStreamKeys(relays, listOf(gb.secretKey))
             ctx
                 .drain(relays.associateWith { listOf(ConcordActions.planeFilter(gb.publicKeyHex)) }, pendingOnAuthRequired = true)
-                .mapNotNull { ConcordActions.guestbookEntry(it.second, gb) }
+                .flatMap { ConcordActions.guestbookEntries(it.second, gb) }
         }.getOrDefault(emptyList())
 
     /**

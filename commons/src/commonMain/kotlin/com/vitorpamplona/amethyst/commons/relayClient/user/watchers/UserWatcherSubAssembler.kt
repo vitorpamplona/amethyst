@@ -125,6 +125,7 @@ class UserWatcherSubAssembler(
                 failureTracker.cannotConnectRelays,
                 ::since,
                 soleAccountPubKey,
+                localRelays = localRelays(),
             ).ifEmpty { null }
 
         sub.updateFilters(newFilters?.groupByRelay())

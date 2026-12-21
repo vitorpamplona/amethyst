@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.ui.playback.audioSquare
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.BottomGradientOverlay
@@ -53,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.ui.playback.controls.TopGradientOverla
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.applyViewportConstraint
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.clampViewportShortSide
 import com.vitorpamplona.amethyst.commons.ui.playback.controls.fullscreenSwipeControls
+import com.vitorpamplona.amethyst.commons.ui.playback.controls.pushSettledSizes
 import com.vitorpamplona.amethyst.commons.ui.playback.mediaitem.MediaItemData
 import com.vitorpamplona.amethyst.commons.ui.playback.player.AmethystPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.player.LocalPlaybackPlatform
@@ -62,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.ui.playback.wavefront.AudioPlayingAnim
 import com.vitorpamplona.amethyst.commons.ui.playback.wavefront.rememberIsAudioTrack
 import com.vitorpamplona.amethyst.commons.video.isHlsMedia
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 
 const val SKIP_SECONDS = 10
 const val SKIP_MILLIS = SKIP_SECONDS * 1000L
@@ -110,9 +113,8 @@ fun RenderVideoPlayer(
     // ever read inside the onDoubleTap callback below.
     val containerWidth = remember { intArrayOf(0) }
 
-    // Last measured player size, kept out of snapshot state for the same reason as containerWidth:
-    // it exists only so a connectivity flip can re-push the viewport without a layout pass.
-    val lastMeasured = remember { intArrayOf(0, 0) }
+    // Last measured player size, kept out of snapshot state for the same reason as containerWidth.
+    val playerSize = remember { MutableStateFlow(IntSize.Zero) }
     val isMetered by accountViewModel.settings.isMobileOrMeteredConnection.collectAsStateWithLifecycle()
     // Fullscreen is exempt: the cap exists to hold back feeds that autoplay without being asked,
     // and someone who tapped into fullscreen on mobile data asked. Capping there would also put a
@@ -155,11 +157,14 @@ fun RenderVideoPlayer(
     WatchPlaybackErrors(controllerState)
     LogVideoQualitySelection(controllerState.controller)
 
-    // Moving on or off mobile data does not relayout, so the new ceiling has to be pushed by hand.
-    // Before the first measurement lastMeasured is still zero and applyViewportConstraint no-ops.
-    LaunchedEffect(viewportCeiling, controllerState.controller) {
-        val (w, h) = clampViewportShortSide(lastMeasured[0], lastMeasured[1], viewportCeiling)
+    val pushViewport = { size: IntSize ->
+        val (w, h) = clampViewportShortSide(size.width, size.height, viewportCeiling)
         applyViewportConstraint(controllerState.controller, w, h)
+    }
+    // Restarts, and so pushes the current size again, when moving on or off mobile data changes the
+    // ceiling: that does not relayout.
+    LaunchedEffect(viewportCeiling, controllerState.controller) {
+        pushSettledSizes(playerSize, pushViewport)
     }
 
     // Audio files have no video dimensions, so without this the player collapses to a thin strip and
@@ -186,10 +191,9 @@ fun RenderVideoPlayer(
             playerModifier
                 .onSizeChanged {
                     containerWidth[0] = it.width
-                    lastMeasured[0] = it.width
-                    lastMeasured[1] = it.height
-                    val (w, h) = clampViewportShortSide(it.width, it.height, viewportCeiling)
-                    applyViewportConstraint(controllerState.controller, w, h)
+                    // The first size can't wait for the effect: the player is about to pick a rendition.
+                    if (playerSize.value == IntSize.Zero) pushViewport(it)
+                    playerSize.value = it
                 }.pointerInput(isLive) {
                     detectTapGestures(
                         onTap = { currentControllerVisible.value = !currentControllerVisible.value },

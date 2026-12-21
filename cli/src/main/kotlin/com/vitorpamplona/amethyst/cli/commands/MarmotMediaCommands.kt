@@ -56,6 +56,7 @@ object MarmotMediaCommands {
         |  marmot media send GID FILE [--caption TXT] encrypt, upload, and post the kind:9
         |    [--server URL] [--mime TYPE]              (--server overrides the policy's first endpoint)
         |  marmot media get GID EVENT_ID --out PATH   fetch, decrypt and verify an attachment
+        |    [--index N]                               (the Nth of a message's attachments, from 0)
         """.trimMargin()
 
     suspend fun dispatch(
@@ -273,7 +274,9 @@ object MarmotMediaCommands {
         val args = Args(rest)
         val gid = args.positional(0, "gid")
         val eventId = args.positional(1, "event-id")
-        val out = args.flag("out") ?: return Output.error("bad_args", "media get <gid> <event_id> --out PATH")
+        val out = args.flag("out") ?: return Output.error("bad_args", "media get <gid> <event_id> --out PATH [--index N]")
+        // A message can carry several attachments, one imeta tag each, in the order sent.
+        val index = args.intFlag("index", 0)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -289,9 +292,10 @@ object MarmotMediaCommands {
                     .firstOrNull { it.id == eventId }
                     ?: return Output.error("not_found", "no stored message $eventId in group $resolved")
 
+            val imetas = message.tags.filter { it.isNotEmpty() && it[0] == "imeta" }
             val reference =
-                message.tags
-                    .firstOrNull { it.isNotEmpty() && it[0] == "imeta" }
+                imetas
+                    .getOrNull(index)
                     ?.let {
                         try {
                             EncryptedMediaV2.parseImetaTag(it)
@@ -299,7 +303,7 @@ object MarmotMediaCommands {
                             return Output.error("bad_reference", e.message ?: "invalid imeta tag")
                         }
                     }
-                    ?: return Output.error("no_media", "message $eventId carries no encrypted-media reference")
+                    ?: return Output.error("no_media", "message $eventId carries no encrypted-media reference at index $index (it has ${imetas.size})")
 
             val locator =
                 reference.locators.firstOrNull { it.kind == EncryptedMediaPolicyV2.INITIAL_LOCATOR_KIND }
@@ -342,6 +346,9 @@ object MarmotMediaCommands {
                     "bytes" to plaintext.size,
                     "m" to reference.mediaType,
                     "filename" to reference.filename,
+                    "dim" to reference.dim,
+                    "index" to index,
+                    "attachments" to imetas.size,
                 ),
             )
             return 0

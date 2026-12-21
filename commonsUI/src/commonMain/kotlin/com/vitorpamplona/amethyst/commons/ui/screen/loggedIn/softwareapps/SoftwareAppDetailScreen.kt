@@ -99,6 +99,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.VersionChip
 import com.vitorpamplona.amethyst.commons.ui.note.types.produceNip82Releases
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.dal.ThreadFeedViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.datasources.ThreadFilterAssemblerSubscription
+import com.vitorpamplona.amethyst.commons.ui.screen.rememberReplyLevelStyle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
@@ -229,6 +230,7 @@ private fun SoftwareAppDetailBody(
 
     var showOlder by rememberSaveable(event.id) { mutableStateOf(false) }
     var showEarlierPreReleases by rememberSaveable(event.id) { mutableStateOf(false) }
+    val replyLevelStyle = rememberReplyLevelStyle()
 
     LazyColumn(
         modifier = Modifier.keyboardScrollable(threadViewModel.llState),
@@ -432,8 +434,7 @@ private fun SoftwareAppDetailBody(
                 modifier =
                     Modifier.drawReplyLevel(
                         level = level,
-                        color = MaterialTheme.colorScheme.placeholderText,
-                        selected = MaterialTheme.colorScheme.placeholderText,
+                        style = replyLevelStyle,
                     ),
                 isBoostedNote = false,
                 unPackReply = ReplyRenderType.NONE,

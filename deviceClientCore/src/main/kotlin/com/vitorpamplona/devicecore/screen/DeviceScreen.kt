@@ -58,5 +58,8 @@ interface DeviceScreen {
 
     suspend fun key(key: DeviceKey)
 
+    /** Whether [type] can type all of [text] on this device. */
+    fun canType(text: String): Boolean = true
+
     suspend fun type(text: String)
 }

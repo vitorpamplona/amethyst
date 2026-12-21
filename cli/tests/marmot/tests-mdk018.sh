@@ -63,5 +63,14 @@ test_38_thread_message_wn_to_amy() {
   if [[ "$kind" != "1111" ]]; then
     record_result "$id" fail "amy lists the thread message as kind '${kind}', not 1111"; return
   fi
+  # Threaded under the root, not only listed: amy reads the root from the E tag and
+  # the parent (the root itself here) from the first e tag.
+  local thread_root thread_parent
+  read -r thread_root thread_parent < <(amy_json marmot message list "$gid" --limit 50 2>/dev/null \
+           | jq_list messages \
+           | jq -r --arg c "$thread_text" 'select((.content // "") == $c) | "\(.thread_root // "-") \(.thread_parent // "-")"' | head -n 1)
+  if [[ "$thread_root" != "$root" || "$thread_parent" != "$root" ]]; then
+    record_result "$id" fail "amy threads the answer under root=${thread_root:-?} parent=${thread_parent:-?}, not $root"; return
+  fi
   record_result "$id" pass
 }

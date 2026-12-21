@@ -69,7 +69,6 @@ import com.vitorpamplona.amethyst.commons.concord.ui.ConcordUnreadBadge
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.concord.ConcordChannelOrder
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
@@ -154,6 +153,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.HeaderPictureModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.ImagePointer
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordCategories
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
@@ -575,15 +575,22 @@ fun ConcordChannelListScreen(
                     ?.keys
                     .orEmpty()
             }
-        val channels =
+        // The sidebar's groups (CORD-03 §4): uncategorized Channels first, then each Category that
+        // holds a Channel this account sees, in its order; a Category with none shows nothing.
+        val groups =
             remember(state, heldKeys, canManageChannels) {
-                state
-                    ?.channels
-                    ?.entries
-                    ?.filter { (key, ch) -> canManageChannels || !ch.definition.private || key in heldKeys }
-                    ?.let(ConcordChannelOrder::sorted)
-                    .orEmpty()
+                val visible =
+                    state
+                        ?.channels
+                        ?.entries
+                        ?.filter { (key, ch) -> canManageChannels || !ch.definition.private || key in heldKeys }
+                        .orEmpty()
+                val byId = visible.associateBy { it.key }
+                ConcordCategories
+                    .group(visible.map { it.value }, state?.categories.orEmpty())
+                    .map { group -> group.category to group.channels.mapNotNull { byId[it.channelIdHex] } }
             }
+        val channels = remember(groups) { groups.flatMap { it.second } }
         if (channels.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text(
@@ -603,39 +610,56 @@ fun ConcordChannelListScreen(
                 Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(bottom = if (canManageChannels) FAB_CLEARANCE else 0.dp),
             ) {
-                items(channels, key = { it.key }) { entry ->
-                    val def = entry.value.definition
-                    val name = def.name.ifBlank { if (def.private) stringRes(Res.string.concord_private_channel_unnamed) else entry.key.take(8) }
-                    val typingAuthors =
-                        remember(typingMap, typingNow, entry.key) {
-                            (typingMap[entry.key] ?: emptyMap())
-                                .filterValues { typingNow - it <= ConcordCommunitySession.TYPING_STALE_SECS }
-                                .keys
-                                .sorted()
-                        }
-                    // A rotation needs the current key (CORD-06): only a holder can rotate.
-                    val holdsKey = def.private && entry.key in heldKeys
-                    ConcordChannelListRow(
-                        communityId = communityId,
-                        channelKey = entry.key,
-                        channelName = name,
-                        typingAuthors = typingAuthors,
-                        canManageChannels = canManageChannels,
-                        accountViewModel = accountViewModel,
-                        onClick = { nav.nav(Route.Concord(communityId, entry.key)) },
-                        // Roles v2 seals a Private Channel's details (CORD-03 §2) and this client can't
-                        // write that shape yet: no conversion at all, and no rename or delete of a
-                        // Private Channel, rather than an editor whose save is refused.
-                        onRename = if (rolesV2 && def.private) null else ({ channelEditor = ConcordChannelEditor(channelIdHex = entry.key, initialName = name) }),
-                        onDelete = if (rolesV2 && def.private) null else ({ channelToDelete = ConcordChannelEditor(channelIdHex = entry.key, initialName = name) }),
-                        onTogglePrivate = if (rolesV2) null else ({ channelToConvert = ConcordChannelConversion(entry.key, name, toPrivate = !def.private) }),
-                        isPrivate = def.private,
-                        onRotateKey = if (holdsKey) ({ accountViewModel.rotateConcordChannelKey(communityId, entry.key) }) else null,
-                    )
+                groups.forEach { (category, groupChannels) ->
+                    if (category != null) {
+                        item(key = "category-${category.categoryIdHex}") { ConcordCategoryHeader(category.name.ifBlank { category.categoryIdHex.take(8) }) }
+                    }
+                    items(groupChannels, key = { it.key }) { entry ->
+                        val def = entry.value.definition
+                        val name = def.name.ifBlank { if (def.private) stringRes(Res.string.concord_private_channel_unnamed) else entry.key.take(8) }
+                        val typingAuthors =
+                            remember(typingMap, typingNow, entry.key) {
+                                (typingMap[entry.key] ?: emptyMap())
+                                    .filterValues { typingNow - it <= ConcordCommunitySession.TYPING_STALE_SECS }
+                                    .keys
+                                    .sorted()
+                            }
+                        // A rotation needs the current key (CORD-06): only a holder can rotate.
+                        val holdsKey = def.private && entry.key in heldKeys
+                        ConcordChannelListRow(
+                            communityId = communityId,
+                            channelKey = entry.key,
+                            channelName = name,
+                            typingAuthors = typingAuthors,
+                            canManageChannels = canManageChannels,
+                            accountViewModel = accountViewModel,
+                            onClick = { nav.nav(Route.Concord(communityId, entry.key)) },
+                            // Roles v2 seals a Private Channel's details (CORD-03 §2) and this client can't
+                            // write that shape yet: no conversion at all, and no rename or delete of a
+                            // Private Channel, rather than an editor whose save is refused.
+                            onRename = if (rolesV2 && def.private) null else ({ channelEditor = ConcordChannelEditor(channelIdHex = entry.key, initialName = name) }),
+                            onDelete = if (rolesV2 && def.private) null else ({ channelToDelete = ConcordChannelEditor(channelIdHex = entry.key, initialName = name) }),
+                            onTogglePrivate = if (rolesV2) null else ({ channelToConvert = ConcordChannelConversion(entry.key, name, toPrivate = !def.private) }),
+                            isPrivate = def.private,
+                            onRotateKey = if (holdsKey) ({ accountViewModel.rotateConcordChannelKey(communityId, entry.key) }) else null,
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** A Category's heading in the channel list (CORD-03 §4): its name, small and muted, above its Channels. */
+@Composable
+private fun ConcordCategoryHeader(name: String) {
+    Text(
+        text = name.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+    )
 }
 
 /**

@@ -43,7 +43,12 @@ height="70">](https://github.com/vitorpamplona/amethyst/releases)
 | Windows 10/11 | `winget install VitorPamplona.Amethyst` | [.msi](https://github.com/vitorpamplona/amethyst/releases/latest) · [.zip portable](https://github.com/vitorpamplona/amethyst/releases/latest) |
 | Debian/Ubuntu | — | [.deb](https://github.com/vitorpamplona/amethyst/releases/latest) |
 | Fedora/RHEL/openSUSE | — | [.rpm](https://github.com/vitorpamplona/amethyst/releases/latest) |
-| Any Linux | — | [AppImage](https://github.com/vitorpamplona/amethyst/releases/latest) · [.tar.gz](https://github.com/vitorpamplona/amethyst/releases/latest) |
+| Any Linux (Flatpak) | — | [.flatpak](https://github.com/vitorpamplona/amethyst/releases/latest) |
+| Any glibc Linux | — | [AppImage](https://github.com/vitorpamplona/amethyst/releases/latest) · [.tar.gz](https://github.com/vitorpamplona/amethyst/releases/latest) |
+
+**Linux phones and tablets** (Phosh, Plasma Mobile): take the `linux-arm64.flatpak`, or the
+`aarch64.AppImage` where the distribution uses glibc. postmarketOS, Alpine and Chimera use musl,
+so there only the Flatpak runs. See [BUILDING.md](BUILDING.md#linux-phones-and-tablets).
 
 _Coming soon (separate PR): Scoop (Windows), AUR (Arch Linux)._
 

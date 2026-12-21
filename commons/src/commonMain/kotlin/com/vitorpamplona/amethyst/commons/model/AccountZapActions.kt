@@ -50,9 +50,13 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.builder.Bolt12ZapBuilder
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.verify.Bolt12ZapValidation
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentAddress
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val ONCHAIN_BACKEND_NOT_CONFIGURED = "Bitcoin chain backend is not configured"
@@ -327,18 +331,19 @@ class AccountZapActions(
         val backend =
             account.cache.onchainBackend
                 ?: return onchainBackendNotConfigured()
-        return OnchainZapSender
-            .send(
-                backend = backend,
-                signer = account.signer,
-                senderPubKey = account.signer.pubKey,
-                recipientPubKey = recipientPubKey,
-                amountSats = amountSats,
-                feeRateSatPerVByte = feeRateSatPerVByte,
-                comment = comment,
-                zappedEvent = zappedEvent,
-            ) { template -> account.broadcaster.signAndComputeBroadcast(template) }
-            .alsoRefreshBalanceIfSpent()
+        return runOnchainSend {
+            OnchainZapSender
+                .send(
+                    backend = backend,
+                    signer = account.signer,
+                    senderPubKey = account.signer.pubKey,
+                    recipientPubKey = recipientPubKey,
+                    amountSats = amountSats,
+                    feeRateSatPerVByte = feeRateSatPerVByte,
+                    comment = comment,
+                    zappedEvent = zappedEvent,
+                ) { template -> account.broadcaster.signAndComputeBroadcast(template) }
+        }
     }
 
     /**
@@ -350,19 +355,53 @@ class AccountZapActions(
         recipientAddress: String,
         amountSats: Long,
         feeRateSatPerVByte: Double,
+        maxFeeSats: Long? = null,
     ): OnchainZapSendResult {
         val backend =
             account.cache.onchainBackend
                 ?: return onchainBackendNotConfigured()
-        return OnchainZapSender
-            .sendToAddress(
-                backend = backend,
-                signer = account.signer,
-                senderPubKey = account.signer.pubKey,
-                recipientAddress = recipientAddress,
-                amountSats = amountSats,
-                feeRateSatPerVByte = feeRateSatPerVByte,
-            ).alsoRefreshBalanceIfSpent()
+        return runOnchainSend {
+            OnchainZapSender
+                .sendToAddress(
+                    backend = backend,
+                    signer = account.signer,
+                    senderPubKey = account.signer.pubKey,
+                    recipientAddress = recipientAddress,
+                    amountSats = amountSats,
+                    feeRateSatPerVByte = feeRateSatPerVByte,
+                    maxFeeSats = maxFeeSats,
+                )
+        }
+    }
+
+    /** Whether this account's signer can pay silent payment addresses (it holds the key). */
+    fun canPaySilentPayments(): Boolean = account.signer.supportsSilentPayments()
+
+    /**
+     * Pay a BIP-352 silent payment address from the account's NIP-BC wallet.
+     * No receipt, like [sendOnchainToAddress]. See [OnchainZapSender.sendToSilentPayment].
+     */
+    suspend fun sendOnchainToSilentPayment(
+        recipient: SilentPaymentAddress,
+        amountSats: Long,
+        feeRateSatPerVByte: Double,
+        maxFeeSats: Long? = null,
+    ): OnchainZapSendResult {
+        val backend =
+            account.cache.onchainBackend
+                ?: return onchainBackendNotConfigured()
+        return runOnchainSend {
+            OnchainZapSender
+                .sendToSilentPayment(
+                    backend = backend,
+                    signer = account.signer,
+                    senderPubKey = account.signer.pubKey,
+                    recipient = recipient,
+                    amountSats = amountSats,
+                    feeRateSatPerVByte = feeRateSatPerVByte,
+                    maxFeeSats = maxFeeSats,
+                )
+        }
     }
 
     /**
@@ -379,18 +418,28 @@ class AccountZapActions(
         val backend =
             account.cache.onchainBackend
                 ?: return onchainBackendNotConfigured()
-        return OnchainZapSender
-            .sendSplit(
-                backend = backend,
-                signer = account.signer,
-                senderPubKey = account.signer.pubKey,
-                recipients = recipients,
-                feeRateSatPerVByte = feeRateSatPerVByte,
-                comment = comment,
-                zappedEvent = zappedEvent,
-            ) { template -> account.broadcaster.signAndComputeBroadcast(template) }
-            .alsoRefreshBalanceIfSpent()
+        return runOnchainSend {
+            OnchainZapSender
+                .sendSplit(
+                    backend = backend,
+                    signer = account.signer,
+                    senderPubKey = account.signer.pubKey,
+                    recipients = recipients,
+                    feeRateSatPerVByte = feeRateSatPerVByte,
+                    comment = comment,
+                    zappedEvent = zappedEvent,
+                ) { template -> account.broadcaster.signAndComputeBroadcast(template) }
+        }
     }
+
+    /**
+     * Runs an on-chain send to its end, off the main thread. Once the signed transaction may be
+     * on its way to the explorer, cancelling the caller (a sheet closed or a screen popped
+     * mid-send) must not cut it short: the balance would never refresh, and the user, shown no
+     * result, might pay again. Coin selection, signing and the signature checks also stay off the
+     * UI thread, where a sweep of hundreds of coins would stall frames.
+     */
+    private suspend fun runOnchainSend(send: suspend () -> OnchainZapSendResult): OnchainZapSendResult = withContext(NonCancellable + Dispatchers.Default) { send().alsoRefreshBalanceIfSpent() }
 
     /**
      * Once a transaction is on the chain the cached balance is wrong — and it is

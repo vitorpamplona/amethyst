@@ -180,6 +180,11 @@ test_05_b_adds_a_existing() {
   save_state GROUP_05 "$gid"
   wait_for_invite C 30 >/dev/null && wn_c groups accept "$gid" >/dev/null 2>&1 || true
 
+  # Cell D: wn founded this chat on 0x0020, which the classical amy cannot join (tests-matrix.sh).
+  if mx_wn_chat_excludes_amy; then
+    if mx_wn_add_refused wn_b amy_json "$A_NPUB" "$gid" "Interop-05"; then record_result "$id" pass "$MX_NOTE"; else record_result "$id" fail "$MX_NOTE"; fi
+    return
+  fi
   wn_b groups add-members "$gid" "$A_NPUB" >/dev/null 2>&1 || {
     record_result "$id" fail "wn add-members A failed"; return
   }

@@ -178,7 +178,10 @@ fun RelayStatusRow(
                     )
                 },
         ) {
-            val successRate = ((item.relayStat.connectionCompleted / item.relayStat.connectionTentatives.toFloat()) * 100).toInt()
+            // No attempt counted yet means no rate: dividing by it showed 0% or 2147483647%.
+            val tentatives = item.relayStat.connectionTentatives
+            if (tentatives <= 0) return@Row
+            val successRate = (item.relayStat.connectionCompleted * 100 / tentatives).coerceIn(0, 100)
 
             Icon(
                 symbol = MaterialSymbols.SyncProblem,

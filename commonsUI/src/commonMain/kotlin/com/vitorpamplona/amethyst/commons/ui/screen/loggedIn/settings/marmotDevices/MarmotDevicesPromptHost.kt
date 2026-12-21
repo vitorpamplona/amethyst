@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.marmot.devices.MarmotDevicesViewModel
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.SignIn
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unlinked_body
@@ -49,9 +50,11 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_mine
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_not_me
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_title
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.note.timeAbsoluteNoDot
+import com.vitorpamplona.amethyst.commons.ui.note.dateAndTimeOfDay
+import com.vitorpamplona.amethyst.commons.ui.note.durationPhrase
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * The device-group prompts that can show on any screen, one at a time: a sibling's link request
@@ -72,9 +75,12 @@ fun MarmotDevicesPromptHost(
     val attentionState = accountViewModel.marmotDeviceAttention
     val attentionFlow = remember(devices, attentionState) { attentionState.attention(devices.state) }
     val attention by attentionFlow.collectAsStateWithLifecycle(DeviceGroupAttention.NONE)
+    // Several accounts can be logged in, so the sign-in prompt names the one it is about.
+    val accountName by observeUserName(accountViewModel.userProfile(), accountViewModel)
 
     MarmotDevicesPrompts(
         attention = attention,
+        accountName = accountName,
         onCompare = { prompt ->
             attentionState.dismissRequest(prompt.sessionId)
             nav.nav(Route.MarmotDeviceLink(asNewDevice = false, sessionId = prompt.sessionId))
@@ -95,10 +101,11 @@ fun MarmotDevicesPromptHost(
     )
 }
 
-/** The dialogs for [attention], the most urgent first. */
+/** The dialogs for [attention], the most urgent first. [accountName] names the account a sign-in is about. */
 @Composable
 fun MarmotDevicesPrompts(
     attention: DeviceGroupAttention,
+    accountName: String,
     onCompare: (DeviceLinkPrompt) -> Unit,
     onIgnore: (DeviceLinkPrompt) -> Unit,
     onSignInMine: (SignIn) -> Unit,
@@ -134,7 +141,16 @@ fun MarmotDevicesPrompts(
                 onDismissRequest = {},
                 icon = { Icon(symbol = MaterialSymbols.Security, contentDescription = null) },
                 title = { Text(stringRes(Res.string.marmot_sign_in_title)) },
-                text = { Text(stringRes(Res.string.marmot_sign_in_body, timeAbsoluteNoDot(signIn.publishedAt))) },
+                text = {
+                    Text(
+                        stringRes(
+                            Res.string.marmot_sign_in_body,
+                            accountName,
+                            dateAndTimeOfDay(signIn.publishedAt),
+                            durationPhrase(TimeUtils.now() - signIn.publishedAt),
+                        ),
+                    )
+                },
                 confirmButton = { TextButton(onClick = { onSignInMine(signIn) }) { Text(stringRes(Res.string.marmot_sign_in_mine)) } },
                 dismissButton = {
                     TextButton(onClick = { onSignInNotMe(signIn) }) { Text(stringRes(Res.string.marmot_sign_in_not_me), color = MaterialTheme.colorScheme.error) }

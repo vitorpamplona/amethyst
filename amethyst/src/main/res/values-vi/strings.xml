@@ -152,4 +152,9 @@
     <string name="mute_button">Đang bật tiếng. Nhấn để tắt tiếng</string>
     <string name="play">Phát</string>
     <string name="pause">Tạm dừng</string>
+    <string name="relay_move_channel_name">Chuyển relay</string>
+    <string name="relay_move_channel_description">Bạn có thể rời màn hình này. Việc sao chép vẫn tiếp tục.</string>
+    <string name="relay_move_notification_copying">Đang sao chép sang %1$s</string>
+    <string name="relay_move_notification_checking">Đang kiểm tra %1$s…</string>
+    <string name="relay_move_notification_pause">Tạm dừng</string>
 </resources>

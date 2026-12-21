@@ -299,6 +299,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.FeedContentMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.ClaimDrawerSwipe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.DateSkeletonFormatter
@@ -1838,6 +1839,9 @@ private fun Paper(
         Box(modifier.padding(16.dp)) { Notice(stringRes(Res.string.front_page_cannot_show)) }
         return
     }
+    // The page scrolls itself and fills the screen: a scroll drifting sideways is still the page's,
+    // never the drawer's. On Android the surface's own claim on the drag was not enough.
+    ClaimDrawerSwipe()
     // What the surface says about itself: a blank frame never goes unexplained.
     var status by remember(edition.code) { mutableStateOf(InlineNappletStatus.LOADING) }
     var attempt by remember(edition.code) { mutableIntStateOf(0) }

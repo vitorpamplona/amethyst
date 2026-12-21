@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkEndReason
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevicesSnapshot
@@ -36,6 +37,7 @@ import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -140,8 +142,29 @@ object MarmotDevicesCommands {
         rest: Array<String>,
     ): Int {
         Args(rest).rejectUnknown()
-        return withDevices(dataDir) { _, devices ->
-            Output.emit(render(devices.state.value))
+        return withDevices(dataDir) { ctx, devices ->
+            // The device group's MLS ciphersuite: the linked KeyPackage's ("0x0001" or "0x0020").
+            val deviceGroupId =
+                ctx.marmot.deviceGroups
+                    ?.trust()
+                    ?.trustedNostrGroupId
+            val suite =
+                deviceGroupId
+                    ?.let { ctx.marmot.groupManager.getGroup(it) }
+                    ?.let {
+                        "0x" +
+                            it.cipherSuite.id
+                                .toString(16)
+                                .padStart(4, '0')
+                    }
+            Output.emit(
+                render(devices.state.value) +
+                    mapOf(
+                        "device_group_ciphersuite" to suite,
+                        "device_group_id" to deviceGroupId,
+                        "device_group_mls_id" to deviceGroupId?.let { ctx.marmot.mlsGroupIdHex(it) },
+                    ),
+            )
             0
         } ?: disabled()
     }
@@ -368,6 +391,8 @@ object MarmotDevicesCommands {
             devices.start(announce = true)
             if (move && !devices.state.value.linked) return@withDevices Output.error("not_linked", "this device is in no device group: link it with `link --new`")
             val deadline = System.currentTimeMillis() + timeoutMs
+            // Requests made before this run (a slack for clock skew) are earlier tests' or people's.
+            val runStartedAt = TimeUtils.now() - RUN_START_SLACK_SECS
             // Read on a daemon thread, outside the coroutine scope: a blocking read is not
             // cancellable, so a reader inside the scope kept the run alive after the link ended.
             val lines = if (confirm == "stdin") stdinLines() else null
@@ -403,6 +428,9 @@ object MarmotDevicesCommands {
 
                 if (asNew) devices.startLinkAsNewDevice()
                 var decided = false
+                // The request whose code this run showed: if the new device ends it (its person
+                // cancels) before ours answers, the run ends too instead of waiting out --timeout.
+                var shownSession: String? = null
                 var linkedAt: Long? = null
                 while (System.currentTimeMillis() < deadline) {
                     pass(ctx, devices, 3_000)
@@ -419,7 +447,7 @@ object MarmotDevicesCommands {
                             }
 
                             is NewDeviceLinkState.Ended -> {
-                                return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                                return@coroutineScope linkEnded(st.reason)
                             }
 
                             // A move is done once it is made: the destination's roster holds this device's first Commit.
@@ -430,10 +458,21 @@ object MarmotDevicesCommands {
                             else -> {}
                         }
                     } else {
+                        // Refused before any code (mdk#4237, marmot-spec #565): the suites forbid it. Any
+                        // prompt requested during this run, not only the last: an earlier request of a
+                        // linked device (its echo) can sit after it, never ended. One made before the run
+                        // (a stale request this device refuses as it reads it) is not the one it waits for.
+                        if (!decided) {
+                            s.prompts
+                                .firstNotNullOfOrNull { p ->
+                                    (p.state as? DeviceLinkPrompt.State.Ended)?.reason?.takeIf { r -> r in REFUSED_BEFORE_CODE && p.requestedAt >= runStartedAt }
+                                }?.let { return@coroutineScope linkEnded(it) }
+                        }
                         val prompt = s.prompts.lastOrNull { it.state !is DeviceLinkPrompt.State.Ended } ?: s.prompts.lastOrNull()
                         when (val st = prompt?.state) {
                             is DeviceLinkPrompt.State.Comparing -> {
                                 if (!decided && st.canLink) {
+                                    shownSession = prompt.sessionId
                                     decision(st.code)?.let { ok ->
                                         decided = true
                                         if (ok) devices.approveLink(prompt.sessionId, label) else devices.rejectLink(prompt.sessionId)
@@ -442,7 +481,7 @@ object MarmotDevicesCommands {
                             }
 
                             is DeviceLinkPrompt.State.Ended -> {
-                                if (decided) return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                                if (decided || prompt.sessionId == shownSession) return@coroutineScope linkEnded(st.reason)
                             }
 
                             DeviceLinkPrompt.State.Linked -> {
@@ -520,8 +559,28 @@ object MarmotDevicesCommands {
         ctx.drain(ctx.inboxRelays().associateWith { listOf(filter) }, idleTimeoutMs = timeoutMs).forEach { (_, event) ->
             if (event is GiftWrapEvent) devices.onGiftWrap(event)
         }
+        val adoptedBefore = ctx.marmot.accountPqKeyAdoptedAt.value
         ctx.syncIncoming(timeoutMs)
         devices.tick()
+        // This device took the account's post-quantum key (kind 478): what carried the old one is
+        // stale. Replace it in this run (a run per command keeps no timer): KeyPackages first, then
+        // every leaf, the device group's included, which stops the linker's repeats.
+        if (ctx.marmot.accountPqKeyAdoptedAt.value != adoptedBefore) {
+            ctx.replaceStaleKeyPackages()
+            ctx.marmot.refreshStaleLeaves()
+            devices.tick()
+        } else {
+            // A leaf refresh this device committed earlier can lose its epoch to another member's
+            // Commit (protocol-core/convergence.md: the losing branch's effects are withdrawn), which
+            // leaves this device's leaf on a key it no longer holds. The app's periodic
+            // refreshStaleLeaves commits it again; a run per command keeps no timer, so each pass
+            // does. Only a leaf whose post-quantum key differs is due at once here (amy's window is 0).
+            val again = ctx.marmot.refreshStaleLeaves()
+            if (again.isNotEmpty()) {
+                Log.w(TAG) { "re-committed this device's leaf in ${again.size} group(s): its post-quantum key was not the one this device holds" }
+                devices.tick()
+            }
+        }
     }
 
     fun render(s: MarmotDevicesSnapshot): Map<String, Any?> =
@@ -543,14 +602,40 @@ object MarmotDevicesCommands {
                         "linked_by" to it.linkedBy,
                         "add_to_all_chats" to it.addToAllChats,
                         "last_active_at" to it.lastActiveAt,
+                        // The verified 0x8011 key its device-group leaf carries (SHA-256), null for none or
+                        // in a classical device group; whether it equals this device's own.
+                        "pq_pubkey_hash" to it.pqKeyHash,
+                        "account_key" to if (it.isThisDevice) it.pqKeyHash?.let { true } else it.sameAccountKey,
+                        "history_key_bytes" to it.historyKeyBytes,
                     )
                 },
             "new_device" to s.newDevice?.let(::stateName),
-            "prompts" to s.prompts.map { mapOf("session_id" to it.sessionId, "slot" to it.slot, "state" to it.state::class.simpleName?.lowercase()) },
+            "prompts" to
+                s.prompts.map {
+                    mapOf(
+                        "session_id" to it.sessionId,
+                        "slot" to it.slot,
+                        "state" to it.state::class.simpleName?.lowercase(),
+                        "reason" to (it.state as? DeviceLinkPrompt.State.Ended)?.reason?.name?.lowercase(),
+                    )
+                },
             "remaining_chats" to s.remainingChats,
             "moving" to s.moving,
             "owed_histories" to s.owedHistories,
             "kept_deliveries" to s.keptDeliveries,
+            // The account post-quantum key's transfer (kind 478); null outside a device group.
+            "pq_seed" to
+                s.pqKeyShare?.let {
+                    mapOf(
+                        "post_quantum" to it.postQuantum,
+                        "holds_account_key" to it.holdsAccountKey,
+                        "linker" to it.linkerSlot,
+                        "linker_present" to it.linkerPresent,
+                        "shared_by_linker" to it.sharedByLinker,
+                        "hold_until" to it.holdUntil,
+                        "pending_sends" to it.pendingSends,
+                    )
+                },
             "sign_ins" to s.signIns.map { mapOf("slot" to it.slot, "published_at" to it.publishedAt, "kind" to it.kind.name.lowercase(), "confirmed" to it.confirmed) },
         )
 
@@ -564,9 +649,65 @@ object MarmotDevicesCommands {
             is NewDeviceLinkState.Ended -> "ended:" + s.reason.name.lowercase()
         }
 
+    /** Reasons an existing device ends a link with before any code is shown: the suites forbid it. */
+    private val REFUSED_BEFORE_CODE =
+        setOf(
+            DeviceLinkEndReason.UPDATE_NEW_DEVICE,
+            DeviceLinkEndReason.NEW_DEVICE_CLASSICAL,
+            DeviceLinkEndReason.UPDATE_THIS_DEVICE,
+            DeviceLinkEndReason.CLASSICAL_DEVICE_GROUP,
+        )
+
+    /**
+     * `link_ended` with the reason as `detail` and, for a suite refusal, what the user can do: the
+     * same advice as the app's link screen, with `amy marmot pq-suite` for its post-quantum setting.
+     */
+    private fun linkEnded(reason: DeviceLinkEndReason): Int =
+        Output.error(
+            "link_ended",
+            reason.name.lowercase(),
+            mapOf(
+                "explanation" to linkEndExplanation(reason),
+                "post_quantum_setting_helps" to reason.postQuantumSettingHelps.takeIf { it },
+            ),
+        )
+
+    fun linkEndExplanation(reason: DeviceLinkEndReason): String? =
+        when (reason) {
+            DeviceLinkEndReason.UPDATE_NEW_DEVICE -> {
+                "this account's devices are linked with post-quantum protection and the new device does not support it: update the app on the new device"
+            }
+
+            DeviceLinkEndReason.NEW_DEVICE_CLASSICAL -> {
+                "the new device does not support post-quantum protection and this device links only with it: update the app on the new device, or run `amy marmot pq-suite off` here and link again"
+            }
+
+            DeviceLinkEndReason.UPDATE_THIS_DEVICE -> {
+                "the new device uses post-quantum protection, which is off for this account here: run `amy marmot pq-suite on` and link again"
+            }
+
+            DeviceLinkEndReason.CLASSICAL_DEVICE_GROUP -> {
+                "this account's devices are linked without post-quantum protection, so a device that uses it cannot join them: turn post-quantum protection off on the new device and link again"
+            }
+
+            DeviceLinkEndReason.UPDATE_OTHER_DEVICE -> {
+                "the other device could not link this one with post-quantum protection: update the app there, or run `amy marmot pq-suite off` here and link again"
+            }
+
+            DeviceLinkEndReason.OTHER_DEVICE_NEEDS_POST_QUANTUM -> {
+                "the other device could not link this one; if it uses post-quantum protection it links only devices that do: run `amy marmot pq-suite on` here and link again"
+            }
+
+            else -> {
+                null
+            }
+        }
+
     private const val POLL_MS = 1_500L
 
     /** Lets `link --existing --confirm yes` approve without comparing, for interop tests only. */
     const val AUTO_CONFIRM_ENV = "AMY_TEST_AUTO_CONFIRM"
     private const val PAIRING_LOOKBACK_SECS = 2 * 24 * 60 * 60L + 15 * 60L
+    private const val RUN_START_SLACK_SECS = 30L
+    private const val TAG = "MarmotDevicesCommands"
 }

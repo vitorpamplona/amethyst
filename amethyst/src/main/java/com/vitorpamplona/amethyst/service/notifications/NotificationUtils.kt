@@ -43,7 +43,6 @@ import androidx.core.content.LocusIdCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
-import coil3.SingletonImageLoader
 import coil3.asDrawable
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -691,7 +690,8 @@ object NotificationUtils {
                         .data(pictureUrl)
                         .allowHardware(false)
                         .build()
-                val imageLoader = SingletonImageLoader.get(applicationContext)
+                // Waits for startup to install it: before that, Coil hands out a direct, Tor-blind loader.
+                val imageLoader = Amethyst.instance.imageLoader()
                 val result = imageLoader.execute(request)
                 (result.image?.asDrawable(applicationContext.resources) as? BitmapDrawable)?.bitmap
             } catch (_: Exception) {

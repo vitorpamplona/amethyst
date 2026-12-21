@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageStatus
+import com.vitorpamplona.amethyst.commons.keystorage.SecureAccountPqSeedStore
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
 import com.vitorpamplona.amethyst.commons.localSigner.JvmLocalSignerPort
@@ -56,7 +57,9 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
 import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
+import com.vitorpamplona.amethyst.commons.model.localRelays.keepLocalRelaysSynced
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -75,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionL
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
@@ -122,6 +126,7 @@ import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
+import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNip46Consent
 import com.vitorpamplona.amethyst.desktop.network.runSleepResumeMonitor
 import com.vitorpamplona.amethyst.desktop.service.calendar.DesktopCalendarReminders
@@ -135,6 +140,7 @@ import com.vitorpamplona.amethyst.desktop.service.scheduledposts.OsScheduler
 import com.vitorpamplona.amethyst.desktop.tor.DesktopTor
 import com.vitorpamplona.amethyst.desktop.update.DesktopAppUpdates
 import com.vitorpamplona.amethyst.desktop.update.InstallChannel
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -374,8 +380,6 @@ class DesktopAppModules(
 
     val cache: LocalCache = LocalCache
 
-    val relayStats by lazy { RelayStats(client) }
-
     // How fast each relay answers (a post's OK, a query's EOSE and first result) and which relays
     // are slow next to the others, for the relay screens. Measured off the relay client's traffic
     // and kept across restarts.
@@ -405,8 +409,6 @@ class DesktopAppModules(
                 ),
             lnurlEndpointResolver = HttpLnurlEndpointResolver(OkHttpLnurlTransport(roleBasedHttpClientBuilder::okHttpClientForMoney)),
         )
-        // The money-tier client for the default explorer, picked once at startup.
-        val moneyClient = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL)
         cache.onchainBackend =
             CachingOnchainBackend(
                 EsploraClient(
@@ -417,7 +419,9 @@ class DesktopAppModules(
                             usingTor = roleBasedHttpClientBuilder.shouldUseTorForMoneyOperations(OkHttpBitcoinExplorer.MEMPOOL_API_URL),
                         )
                     },
-                    transport = OkHttpEsploraTransport { moneyClient },
+                    // Picks the money-tier client per request, so the explorer follows the Tor
+                    // port and switches as they are now, not as they were at startup.
+                    transport = OkHttpEsploraTransport(roleBasedHttpClientBuilder::okHttpClientForMoney),
                 ),
             )
         // Resolve ffmpeg/ffprobe off the UI thread now, so the composer reads availability without probing.
@@ -428,18 +432,34 @@ class DesktopAppModules(
     }
 
     // The relay pool. The active account's blocked relays (kind 10006) are subtracted from every
-    // REQ, COUNT and publish here, once.
+    // REQ, COUNT and publish here, once. Every publish also reaches the active account's local
+    // relays, and every event new to the cache is copied to them (LocalRelayCopyClient); the EOSE
+    // managers add them to the REQs they build.
     val client: INostrClient =
-        BlockedRelayFilteringClient(
-            NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
-            blockedRelays = {
+        LocalRelayCopyClient(
+            BlockedRelayFilteringClient(
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
+                blockedRelays = {
+                    sessionManager
+                        .loggedInAccount()
+                        ?.blockedRelayList
+                        ?.flow
+                        ?.value ?: emptySet()
+                },
+            ),
+            provider = {
                 sessionManager
                     .loggedInAccount()
-                    ?.blockedRelayList
+                    ?.localRelayList
                     ?.flow
                     ?.value ?: emptySet()
             },
+            scope = applicationIOScope,
         )
+
+    // Counts every connection attempt from the first one, as on Android: created on first use, it
+    // missed the attempts made before it and showed relays at 0% or 2147483647% uptime.
+    val relayStats = RelayStats(client)
 
     // Self-heals the "Tor up but every circuit dead" state the lifecycle watchdogs can't see, as
     // on Android and iOS: enough Tor-routed relay failures with no success restart Arti.
@@ -693,7 +713,7 @@ class DesktopAppModules(
             nip46ClientStore = nip46ClientStore,
             remoteSignerMetadata = REMOTE_SIGNER_METADATA,
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
-            trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
+            sideClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             // NIP-5F: accounts that logged in through a signer on this computer sign over its socket.
             localSignerPort = JvmLocalSignerPort,
@@ -701,6 +721,10 @@ class DesktopAppModules(
             marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
             // No metered networks to wait out on a desktop.
             canDownloadLargeFiles = { true },
+            // The Marmot post-quantum identity seed, beside the account keys in the keyring or vault.
+            marmotPqSeedStore = SecureAccountPqSeedStore.over(keyStorage),
+            // Post-quantum Marmot groups have no setting yet: a developer variable turns 0x0020 on (tests).
+            marmotCiphersuites = marmotCiphersuitesFromEnv(System.getenv(MARMOT_CIPHERSUITES_ENV)),
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
             // The legacy app's feeds and deck go to the first account that loads.
@@ -1028,17 +1052,18 @@ class DesktopAppModules(
 
         // Web of Trust: Android brings the active account's network index up to date each time
         // the app comes to the foreground, and once a day from a worker. A desktop window stays
-        // open for days, so check on login and then every hour; a no-op unless a sync is due.
+        // open for days, so check on login and then every hour; a no-op unless a sync is due. A
+        // failed run retries by itself, sooner (TrustNetworkState, TrustNetworkRecheck).
         applicationIOScope.launch {
             sessionManager.accountContent
                 .map { (it as? AccountState.LoggedIn)?.account }
                 .distinctUntilChanged()
-                .collectLatest { account ->
-                    while (account != null) {
-                        account.trustNetwork.syncIfStale()
-                        delay(TRUST_NETWORK_CHECK_INTERVAL_MS)
-                    }
-                }
+                .collectLatest { account -> account?.trustNetwork?.checkPeriodically() }
+        }
+
+        // Catches the active account's local relays up on login and every few hours after.
+        applicationIOScope.launch {
+            keepLocalRelaysSynced(sessionManager.accountContent.map { (it as? AccountState.LoggedIn)?.account })
         }
 
         applicationIOScope.launch {
@@ -1066,7 +1091,6 @@ class DesktopAppModules(
         private const val HEAP_CHECK_INTERVAL_MS = 60_000L
         private const val MIN_RECLAIM_INTERVAL_MS = 120_000L
         private const val FLUSH_TIMEOUT_MS = 3_000L
-        private const val TRUST_NETWORK_CHECK_INTERVAL_MS = 60 * 60 * 1000L
 
         /** Where [startupSignUp] leaves the new account's nsec, in the profile folder. */
         const val SIGNUP_KEY_FILE = "signup.nsec"
@@ -1102,3 +1126,31 @@ fun installDesktopCrashReporter(
 }
 
 private const val RELAY_HEALTH_FILE = "relay_health.json"
+
+/**
+ * A comma-separated list of MLS ciphersuite ids for Marmot (`0x0001` alone opts out of the
+ * post-quantum `0x0020`) that overrides every account's own post-quantum setting; developer and
+ * test use only. Unset, each account runs what its setting says ([MarmotCiphersuites.DEFAULT]
+ * unless the user turned it off).
+ */
+internal const val MARMOT_CIPHERSUITES_ENV = "AMETHYST_MARMOT_CIPHERSUITES"
+
+/**
+ * The ids [value] lists (`0x0020` or `32`), `0x0001` always first; null (each account's setting)
+ * when blank or unreadable.
+ */
+internal fun marmotCiphersuitesFromEnv(value: String?): List<Int>? {
+    val ids =
+        value
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.map { item -> if (item.startsWith("0x", ignoreCase = true)) item.drop(2).toIntOrNull(16) else item.toIntOrNull() }
+            .orEmpty()
+    if (ids.isEmpty()) return null
+    if (ids.any { it == null }) {
+        Log.w("DesktopAppModules") { "$MARMOT_CIPHERSUITES_ENV=$value is not a list of ciphersuite ids; each account runs its own post-quantum setting" }
+        return null
+    }
+    return (listOf(MlsCiphersuite.DEFAULT.id) + ids.filterNotNull()).distinct()
+}

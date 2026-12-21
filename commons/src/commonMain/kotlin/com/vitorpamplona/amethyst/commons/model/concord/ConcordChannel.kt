@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.concord
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Channel
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -98,6 +99,14 @@ class ConcordChannel(
     var keyHeld: Boolean = true
         private set
 
+    /**
+     * True when the Channel is restricted (CORD-03 §1: its posts go to a writer address) and this
+     * account doesn't manage Channels. Amethyst can't write as a writer yet, and a post at the read
+     * address stands there only from a manager, so nothing this account writes would be seen.
+     */
+    var writersOnly: Boolean = false
+        private set
+
     /** The parent community's display name, from its folded metadata. */
     var communityName: String? = null
         private set
@@ -162,6 +171,7 @@ class ConcordChannel(
         val newMembership = ConcordMembership.of(state.authority, myPubKey)
         val newDissolved = state.dissolved
         val newKeyHeld = !newPrivate || keyHeld
+        val newWritersOnly = ConcordActions.writersOnly(state, channelId.channelId, myPubKey)
 
         val changed =
             channelName != newChannelName ||
@@ -171,7 +181,8 @@ class ConcordChannel(
                 communityBanner != newCommunityBanner ||
                 membership != newMembership ||
                 dissolved != newDissolved ||
-                this.keyHeld != newKeyHeld
+                this.keyHeld != newKeyHeld ||
+                writersOnly != newWritersOnly
 
         channelName = newChannelName
         isPrivate = newPrivate
@@ -182,6 +193,7 @@ class ConcordChannel(
         membership = newMembership
         dissolved = newDissolved
         this.keyHeld = newKeyHeld
+        writersOnly = newWritersOnly
         return changed
     }
 
@@ -197,9 +209,10 @@ class ConcordChannel(
      * after dissolution and does not go through this gate.
      *
      * A Private Channel whose key this account does not hold is never postable ([keyHeld]): there
-     * is no plane to write to that only its members can read.
+     * is no plane to write to that only its members can read. Nor is a restricted Channel this
+     * account doesn't manage ([writersOnly]).
      */
-    fun canPost(): Boolean = membership.isMember() && !dissolved && keyHeld
+    fun canPost(): Boolean = membership.isMember() && !dissolved && keyHeld && !writersOnly
 
     // Synthetic note representing this channel in the Messages list before any
     // message has loaded (so a just-joined channel appears immediately). Mirrors

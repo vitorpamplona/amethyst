@@ -70,7 +70,52 @@ enum class DeviceLinkEndReason {
 
     /** The link was confirmed but adding the device failed. */
     LINK_FAILED,
+
+    /**
+     * This device's device group is post-quantum and the new device asked with a classical
+     * KeyPackage: the group admits only post-quantum devices (marmot-spec #565), so the new device
+     * must be updated (MDK `UpdateNewDevice`, mdk#4237). This device's setting cannot help.
+     */
+    UPDATE_NEW_DEVICE,
+
+    /**
+     * The new device asked with a classical KeyPackage and this device, in no device group yet, would
+     * found a post-quantum one: update the new device, or turn this account's post-quantum setting
+     * off here and link again (MDK `UpdateNewDevice`).
+     */
+    NEW_DEVICE_CLASSICAL,
+
+    /**
+     * The new device asked with a post-quantum KeyPackage and this device's post-quantum setting is
+     * off: turn it on here and link again (MDK `UpdateThisDevice`).
+     */
+    UPDATE_THIS_DEVICE,
+
+    /**
+     * The new device asked with a post-quantum KeyPackage and this device's device group is
+     * classical: a classical device group stays classical and takes no post-quantum device
+     * (marmot-spec #565). The new device's setting must go off, whatever this one's says.
+     */
+    CLASSICAL_DEVICE_GROUP,
+
+    /**
+     * This new device asked with a post-quantum KeyPackage and the other device could not link it:
+     * the other device must be updated, or this account's post-quantum setting turned off here
+     * (MDK `UpdateOtherDevice`).
+     */
+    UPDATE_OTHER_DEVICE,
+
+    /**
+     * This new device, its post-quantum setting off, asked with a classical KeyPackage and the other
+     * device could not link it: a post-quantum device links only post-quantum devices, so turning the
+     * setting on here is the likely way out (MDK has no reason of its own for it: `cannot_link`).
+     */
+    OTHER_DEVICE_NEEDS_POST_QUANTUM,
     ;
+
+    /** The user can resolve it with this account's post-quantum setting on this device. */
+    val postQuantumSettingHelps: Boolean
+        get() = this == NEW_DEVICE_CLASSICAL || this == UPDATE_THIS_DEVICE || this == UPDATE_OTHER_DEVICE || this == OTHER_DEVICE_NEEDS_POST_QUANTUM
 
     companion object {
         fun of(reason: PairingEndReason): DeviceLinkEndReason =
@@ -185,12 +230,23 @@ data class LinkedDevice(
     val addToAllChats: Boolean,
     val bringHistory: Boolean,
     val lastActiveAt: Long?,
+    /**
+     * In a post-quantum device group: the SHA-256 of the post-quantum account key this device's leaf
+     * carries (`0x8011`), null when it carries none. Always null in a classical device group.
+     */
+    val pqKeyHash: HexKey? = null,
+    /** In a post-quantum device group: whether this device's leaf carries the same key as this one's. */
+    val sameAccountKey: Boolean? = null,
+    /** The length of the history key its roster entry names (32 for `0x0001`, 1216 for `0x0020`); null for none. */
+    val historyKeyBytes: Int? = null,
 ) {
     companion object {
         fun of(
             entry: DeviceEntryV1,
             ownSlot: HexKey,
             lastActiveAt: Long?,
+            pqKeyHash: HexKey? = null,
+            sameAccountKey: Boolean? = null,
         ) = LinkedDevice(
             slot = entry.slot,
             label = entry.label,
@@ -203,6 +259,9 @@ data class LinkedDevice(
             addToAllChats = entry.addToAllChats,
             bringHistory = (entry.settings and DeviceEntryV1.BRING_HISTORY) != 0,
             lastActiveAt = lastActiveAt,
+            pqKeyHash = pqKeyHash,
+            sameAccountKey = sameAccountKey,
+            historyKeyBytes = entry.historyKey?.let { it.length / 2 },
         )
     }
 }
@@ -215,6 +274,30 @@ data class SignIn(
     val kind: MarmotDeviceGroupManager.SignInClass,
     /** This device's user said it was theirs ("That was me"): listed, never asked about again. */
     val confirmed: Boolean = false,
+)
+
+/**
+ * The account post-quantum key's transfer in this device's device group (kind 478,
+ * `account-identity-proof-v3.md` "Account seed transfer"), for the identity and devices screens.
+ */
+@Immutable
+data class AccountPqKeyShare(
+    /** The device group runs `0x0020`: only then does a key travel between devices. */
+    val postQuantum: Boolean,
+    /** The device that linked this one; null on the founder. */
+    val linkerSlot: HexKey?,
+    /** The linker's label, when it is still in the roster. */
+    val linkerLabel: String?,
+    /** The linker is still in the device group. */
+    val linkerPresent: Boolean,
+    /** This device runs the key its linker's leaf proves (it took it, or always had it). */
+    val sharedByLinker: Boolean,
+    /** This device holds the key it would pass on to the devices it links. */
+    val holdsAccountKey: Boolean,
+    /** While this new device waits for its linker's key: until when (no private KeyPackages meanwhile). */
+    val holdUntil: Long?,
+    /** The slots of the devices this one is sending the key to, until their leaves carry it. */
+    val pendingSends: List<HexKey>,
 )
 
 /** Everything the devices screen, the sign-in prompt and the "unlinked" notice read. */
@@ -242,4 +325,6 @@ data class MarmotDevicesSnapshot(
     val owedHistories: Int = 0,
     /** History deliveries read that wait for their chat or their Blossom blob. */
     val keptDeliveries: Int = 0,
+    /** The post-quantum account key's transfer; null when this device is in no device group. */
+    val pqKeyShare: AccountPqKeyShare? = null,
 )

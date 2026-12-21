@@ -85,6 +85,8 @@ import com.vitorpamplona.amethyst.commons.resources.concord_view_inline_desc
 import com.vitorpamplona.amethyst.commons.resources.concord_view_mode_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_entry_desc
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_entry_desc
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_title
 import com.vitorpamplona.amethyst.commons.resources.messages_load_types_desc
 import com.vitorpamplona.amethyst.commons.resources.messages_load_types_title
 import com.vitorpamplona.amethyst.commons.resources.messages_settings
@@ -212,6 +214,19 @@ fun MessagesSettingsScreen(
                             title = stringRes(Res.string.marmot_devices_title),
                             description = stringRes(Res.string.marmot_devices_entry_desc),
                             onClick = { nav.nav(Route.MarmotDevicesSettings) },
+                        ) {
+                            Icon(
+                                symbol = MaterialSymbols.ChevronRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        SettingsControlRow(
+                            icon = MaterialSymbols.Shield,
+                            title = stringRes(Res.string.marmot_pq_title),
+                            description = stringRes(Res.string.marmot_pq_entry_desc),
+                            onClick = { nav.nav(Route.MarmotPqIdentitySettings) },
                         ) {
                             Icon(
                                 symbol = MaterialSymbols.ChevronRight,

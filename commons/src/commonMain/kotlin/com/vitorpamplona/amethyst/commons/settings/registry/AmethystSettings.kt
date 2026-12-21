@@ -97,6 +97,14 @@ object AmethystSettings {
                 Route.Settings,
                 listOf("font"),
             ),
+            onOff(
+                "app.thread_colors",
+                "Colored thread lines",
+                "Color nested reply bars by thread depth.",
+                ui.threadColorsEnabled,
+                Route.Settings,
+                listOf("threads", "reply lines", "depth", "colors", "appearance"),
+            ),
             choice(
                 "app.feature_set",
                 "Interface style",
