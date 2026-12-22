@@ -215,7 +215,7 @@ private class PaperScanner(
 
         /** A link to a post (an event or an address, never a profile), and its text. */
         val CITED = Regex("(?:nevent1|naddr1|note1)")
-        val CITATION = Regex("""<a\b[^>]*(?:nevent1|naddr1|note1)[^>]*>(.*?)</a""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        val CITATION = Regex("""<a\b[^>]*(?:nevent1|naddr1|note1)[^>]*>([\s\S]*?)</a""", RegexOption.IGNORE_CASE)
         const val MAX_SOURCE_WORD = 20
         const val REPEATED = 3
 
