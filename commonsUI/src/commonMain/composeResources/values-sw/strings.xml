@@ -4047,6 +4047,11 @@
     <string name="hosting_update_rolled_back">Sasisho la mwisho halikuanza, kwa hivyo seva yako ilirudi kwenye toleo lililokuwa nalo: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Ulaya, Marekani na Singapore, kwa bei za chini kabisa, hutozwa kila mwezi na Hetzner. Inaweza kuomba uthibitisho wa utambulisho.</string>
     <string name="hosting_step_token_hetzner_desc">Inafungua miradi yako ya Hetzner Cloud kwenye kivinjari chako. Unda mradi kama huna, fungua ukurasa wake wa Security, kisha API tokens, na utengeneze tokeni ya Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, hulipwa kutoka salio unaloongeza kwanza, kwa kadi au kwa bitcoin. Hutozwa na LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Inafungua LunaNode kwenye kivinjari chako. Inaomba barua pepe; unalipa kwa kuongeza salio, kwa kadi au kwa bitcoin. Tayari una akaunti? Ruka hatua hii.</string>
+    <string name="hosting_step_token_lunanode_desc">Inafungua ukurasa wa API wa LunaNode kwenye kivinjari chako. Ongeza salio kwenye Billing kwanza, kisha unda ufunguo wa API na unakili API ID yake pamoja na ufunguo wenyewe.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Ufunguo wa API</string>
     <string name="hosting_sign_in_here">Ingia kwenye %1$s</string>
     <string name="hosting_sign_in_here_desc">Iliwekwa kwenye kifaa kingine. Ili kuiharibu kutoka hapa, ingia kwenye %1$s kwenye kifaa hiki; tokeni inabaki kwenye kila kifaa kivyake.</string>
     <string name="hosting_logs_title">Kumbukumbu</string>
@@ -4074,6 +4079,7 @@
     <string name="hosting_snapshot_delete_text">Futa nakala hii ya diski? Haiwezi kurejeshwa.</string>
     <string name="hosting_resize">Badilisha ukubwa</string>
     <string name="hosting_resize_desc">Kumbukumbu na vichakataji zaidi au chache. Diski inabaki kama ilivyo, kwa hivyo seva inaweza kurudi chini wakati wowote.</string>
+    <string name="hosting_resize_desc_disk_grows">Kumbukumbu na vichakataji zaidi. Mwenyeji huyu huongeza diski pamoja na ukubwa, kwa hivyo seva haiwezi kurudi kwenye diski ndogo zaidi.</string>
     <string name="hosting_resize_move">Hamisha</string>
     <string name="hosting_resize_text">Seva iko nje ya mtandao kwa dakika chache wakati %1$s inaihamisha. Kuanzia hapo inagharimu %2$s kwa mwezi.</string>
     <string name="hosting_resizing">Inahamisha seva. Iko nje ya mtandao kwa dakika chache…</string>

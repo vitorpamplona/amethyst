@@ -4193,6 +4193,11 @@
     <string name="hosting_update_rolled_back">Pēdējais atjauninājums nepalaidās, tāpēc jūsu serveris atgriezās pie iepriekšējās versijas: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Eiropa, ASV un Singapūra par zemākajām cenām, Hetzner rēķinu izraksta reizi mēnesī. Tas var pieprasīt identitātes pārbaudi.</string>
     <string name="hosting_step_token_hetzner_desc">Atver jūsu Hetzner Cloud projektus jūsu pārlūkā. Izveidojiet projektu, ja jums tāda nav, atveriet tā lapu Security, tad API tokens, un izveidojiet Read &amp; Write žetonu.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, apmaksa no kredīta, ko vispirms papildināt ar karti vai bitcoin. Rēķinu izraksta LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Atver LunaNode jūsu pārlūkā. Tiek prasīts e-pasts; maksājat, papildinot kredītu ar karti vai bitcoin. Jau ir konts? Izlaidiet šo soli.</string>
+    <string name="hosting_step_token_lunanode_desc">Atver LunaNode API lapu jūsu pārlūkā. Vispirms papildiniet kredītu sadaļā Billing, tad izveidojiet API atslēgu un nokopējiet gan tās API ID, gan atslēgu.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API atslēga</string>
     <string name="hosting_sign_in_here">Pierakstīties pakalpojumā %1$s</string>
     <string name="hosting_sign_in_here_desc">Iestatīts citā ierīcē. Lai to iznīcinātu no šejienes, pierakstieties pakalpojumā %1$s šajā ierīcē; žetons paliek katrā ierīcē atsevišķi.</string>
     <string name="hosting_logs_title">Žurnāli</string>
@@ -4220,6 +4225,7 @@
     <string name="hosting_snapshot_delete_text">Dzēst šo momentuzņēmumu? To nevarēs atgūt.</string>
     <string name="hosting_resize">Mainīt izmēru</string>
     <string name="hosting_resize_desc">Vairāk vai mazāk atmiņas un procesoru. Disks paliek, kāds ir, tāpēc serveris vienmēr var atgriezties pie mazāka izmēra.</string>
+    <string name="hosting_resize_desc_disk_grows">Vairāk atmiņas un procesoru. Šis mitinātājs palielina disku līdz ar izmēru, tāpēc serveris nevar atgriezties pie mazāka diska.</string>
     <string name="hosting_resize_move">Pārvietot</string>
     <string name="hosting_resize_text">Serveris dažas minūtes nav tiešsaistē, kamēr %1$s to pārvieto. Pēc tam tas maksā %2$s mēnesī.</string>
     <string name="hosting_resizing">Pārvieto serveri. Dažas minūtes tas nav tiešsaistē…</string>

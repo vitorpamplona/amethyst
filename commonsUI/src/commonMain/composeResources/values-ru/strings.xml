@@ -12302,6 +12302,11 @@
     <string name="hosting_update_rolled_back">Последнее обновление не запустилось, поэтому сервер вернулся к прежней версии: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Европа, США и Сингапур по самым низким ценам, ежемесячная оплата через Hetzner. Может потребоваться проверка личности.</string>
     <string name="hosting_step_token_hetzner_desc">Открывает ваши проекты Hetzner Cloud в браузере. Создайте проект, если у вас его нет, откройте его страницу Security, затем API tokens, и создайте токен Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Торонто, оплата из баланса, который вы сначала пополняете картой или биткоинами. Счёт выставляет LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Открывает LunaNode в браузере. Там попросят email; вы платите, пополняя баланс картой или биткоинами. Аккаунт уже есть? Пропустите этот шаг.</string>
+    <string name="hosting_step_token_lunanode_desc">Открывает страницу API LunaNode в браузере. Сначала пополните баланс в разделе Billing, затем создайте ключ API и скопируйте и его API ID, и сам ключ.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Ключ API</string>
     <string name="hosting_sign_in_here">Войти в %1$s</string>
     <string name="hosting_sign_in_here_desc">Настроен на другом устройстве. Чтобы удалить его отсюда, войдите в %1$s на этом устройстве; токен хранится отдельно на каждом устройстве.</string>
     <string name="hosting_logs_title">Журналы</string>
@@ -12329,6 +12334,7 @@
     <string name="hosting_snapshot_delete_text">Удалить этот снимок? Его нельзя будет вернуть.</string>
     <string name="hosting_resize">Изменить размер</string>
     <string name="hosting_resize_desc">Больше или меньше памяти и процессоров. Диск остаётся прежним, поэтому сервер всегда можно вернуть к меньшему размеру.</string>
+    <string name="hosting_resize_desc_disk_grows">Больше памяти и процессоров. Этот хостинг увеличивает диск вместе с размером, поэтому сервер нельзя вернуть к меньшему диску.</string>
     <string name="hosting_resize_move">Перенести</string>
     <string name="hosting_resize_text">Сервер будет недоступен несколько минут, пока %1$s его переносит. После этого он стоит %2$s в месяц.</string>
     <string name="hosting_resizing">Переносим сервер. Он недоступен несколько минут…</string>

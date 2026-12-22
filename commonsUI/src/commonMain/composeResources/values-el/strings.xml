@@ -4008,6 +4008,11 @@
     <string name="hosting_update_rolled_back">Η τελευταία ενημέρωση δεν ξεκίνησε, οπότε ο διακομιστής σου επέστρεψε στην έκδοση που είχε: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Ευρώπη, ΗΠΑ και Σιγκαπούρη, στις χαμηλότερες τιμές, με μηνιαία χρέωση από την Hetzner. Μπορεί να ζητήσει έλεγχο ταυτότητας.</string>
     <string name="hosting_step_token_hetzner_desc">Ανοίγει τα έργα σου στο Hetzner Cloud στο πρόγραμμα περιήγησής σου. Δημιούργησε ένα έργο αν δεν έχεις, άνοιξε τη σελίδα Security του, μετά το API tokens, και φτιάξε ένα token Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Τορόντο, με πληρωμή από υπόλοιπο που προσθέτεις πρώτα, με κάρτα ή σε bitcoin. Χρέωση από τη LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Ανοίγει τη LunaNode στο πρόγραμμα περιήγησής σου. Ζητά ένα email. Πληρώνεις προσθέτοντας υπόλοιπο, με κάρτα ή σε bitcoin. Έχεις ήδη λογαριασμό; Παράλειψε αυτό το βήμα.</string>
+    <string name="hosting_step_token_lunanode_desc">Ανοίγει τη σελίδα API της LunaNode στο πρόγραμμα περιήγησής σου. Πρόσθεσε πρώτα υπόλοιπο στο Billing, μετά δημιούργησε ένα κλειδί API και αντίγραψε και το API ID του και το κλειδί.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Κλειδί API</string>
     <string name="hosting_sign_in_here">Σύνδεση στο %1$s</string>
     <string name="hosting_sign_in_here_desc">Ρυθμίστηκε σε άλλη συσκευή. Για να τον καταστρέψεις από εδώ, συνδέσου στο %1$s σε αυτή τη συσκευή· το token μένει χωριστά σε κάθε συσκευή.</string>
     <string name="hosting_logs_title">Αρχεία καταγραφής</string>
@@ -4035,6 +4040,7 @@
     <string name="hosting_snapshot_delete_text">Διαγραφή αυτού του στιγμιότυπου; Δεν μπορεί να επανέλθει.</string>
     <string name="hosting_resize">Αλλαγή μεγέθους</string>
     <string name="hosting_resize_desc">Περισσότερη ή λιγότερη μνήμη και επεξεργαστές. Ο δίσκος μένει ως έχει, ώστε ο διακομιστής να μπορεί πάντα να επιστρέψει σε μικρότερο μέγεθος.</string>
+    <string name="hosting_resize_desc_disk_grows">Περισσότερη μνήμη και επεξεργαστές. Αυτός ο πάροχος μεγαλώνει τον δίσκο μαζί με το μέγεθος, οπότε ο διακομιστής δεν μπορεί να επιστρέψει σε μικρότερο δίσκο.</string>
     <string name="hosting_resize_move">Μετακίνηση</string>
     <string name="hosting_resize_text">Ο διακομιστής είναι εκτός σύνδεσης για λίγα λεπτά όσο η %1$s τον μετακινεί. Από εκεί και πέρα κοστίζει %2$s τον μήνα.</string>
     <string name="hosting_resizing">Μετακίνηση του διακομιστή. Είναι εκτός σύνδεσης για λίγα λεπτά…</string>

@@ -11376,6 +11376,11 @@
     <string name="hosting_update_rolled_back">पिछला अद्यतन आरम्भ नहीं हुआ, इसलिए आपका प्रसारसंगणक अपने पिछले संस्करण पर लौट गया: %1$s</string>
     <string name="hosting_provider_hetzner_desc">यूरोप, अमेरिका और सिंगापुर, सबसे कम मूल्य पर, Hetzner द्वारा मासिक देयक। यह पहचान सत्यापन माँग सकता है।</string>
     <string name="hosting_step_token_hetzner_desc">आपके जालवीक्षक में आपकी Hetzner Cloud परियोजनाएँ खोलता है। यदि कोई परियोजना नहीं है तो एक बनाएँ, उसका Security पृष्ठ खोलें, फिर API tokens, और एक Read &amp; Write अक्षरराशि बनाएँ।</string>
+    <string name="hosting_provider_lunanode_desc">टोरंटो, पहले जोड़ी गई जमा राशि से भुगतान, पत्रक या bitcoin द्वारा। LunaNode द्वारा देयक।</string>
+    <string name="hosting_step_account_lunanode_desc">आपके जालवीक्षक में LunaNode खोलता है। यह एक ईमेल माँगता है; आप जमा राशि जोड़कर भुगतान करते हैं, पत्रक या bitcoin द्वारा। पहले से लेखा है? यह चरण छोड दें।</string>
+    <string name="hosting_step_token_lunanode_desc">आपके जालवीक्षक में LunaNode का API पृष्ठ खोलता है। पहले Billing में जमा राशि जोड़ें, फिर एक API कुंजी बनाएँ और उसकी API ID तथा कुंजी दोनों की प्रतिलिपि बनाएँ।</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API कुंजी</string>
     <string name="hosting_sign_in_here">%1$s में प्रवेश करें</string>
     <string name="hosting_sign_in_here_desc">किसी अन्य उपकरण पर स्थापित। इसे यहाँ से नष्ट करने के लिए इस उपकरण पर %1$s में प्रवेश करें; अक्षरराशि हर उपकरण पर अलग रहती है।</string>
     <string name="hosting_logs_title">अभिलेख</string>
@@ -11403,6 +11408,7 @@
     <string name="hosting_snapshot_delete_text">यह प्रतिबिम्ब मिटाएँ? इसे वापस नहीं लाया जा सकता।</string>
     <string name="hosting_resize">आकार बदलें</string>
     <string name="hosting_resize_desc">अधिक या कम स्मृति और संसाधक। चक्रिका जैसी है वैसी ही रहती है, इसलिए प्रसारसंगणक सदा छोटे आकार पर लौट सकता है।</string>
+    <string name="hosting_resize_desc_disk_grows">अधिक स्मृति और संसाधक। यह आतिथेय आकार के साथ चक्रिका भी बढ़ाता है, इसलिए प्रसारसंगणक छोटी चक्रिका पर नहीं लौट सकता।</string>
     <string name="hosting_resize_move">स्थानान्तरित करें</string>
     <string name="hosting_resize_text">जब तक %1$s इसे स्थानान्तरित करता है, प्रसारसंगणक कुछ मिनट के लिए अनुपलब्ध रहता है। उसके बाद इसका मूल्य %2$s प्रति मास होगा।</string>
     <string name="hosting_resizing">प्रसारसंगणक स्थानान्तरित हो रहा है। यह कुछ मिनट के लिए अनुपलब्ध है…</string>

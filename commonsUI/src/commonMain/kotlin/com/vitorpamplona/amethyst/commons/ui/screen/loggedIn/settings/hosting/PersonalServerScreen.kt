@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.hosting.hetzner.HetznerProvider
+import com.vitorpamplona.amethyst.commons.hosting.lunanode.LunaNodeProvider
 import com.vitorpamplona.amethyst.commons.hosting.personalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.personalServerLists
 import com.vitorpamplona.amethyst.commons.hosting.personalServerMaintenance
@@ -79,6 +80,8 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_address_files
 import com.vitorpamplona.amethyst.commons.resources.hosting_address_inbox
 import com.vitorpamplona.amethyst.commons.resources.hosting_address_private
 import com.vitorpamplona.amethyst.commons.resources.hosting_addresses
+import com.vitorpamplona.amethyst.commons.resources.hosting_api_id_label
+import com.vitorpamplona.amethyst.commons.resources.hosting_api_key_label
 import com.vitorpamplona.amethyst.commons.resources.hosting_billing
 import com.vitorpamplona.amethyst.commons.resources.hosting_checking
 import com.vitorpamplona.amethyst.commons.resources.hosting_connect
@@ -126,6 +129,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_plan_price
 import com.vitorpamplona.amethyst.commons.resources.hosting_plan_specs
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_digitalocean_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_hetzner_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_provider_lunanode_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_region
 import com.vitorpamplona.amethyst.commons.resources.hosting_running_at
 import com.vitorpamplona.amethyst.commons.resources.hosting_sign_in_here
@@ -142,10 +146,12 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_status_stored
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_version
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_account
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_account_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_step_account_lunanode_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_paste
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_hetzner_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_lunanode_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_token_label
 import com.vitorpamplona.amethyst.commons.resources.hosting_token_stays
@@ -337,16 +343,38 @@ private fun SignIn(
     var token by remember { mutableStateOf("") }
     val provider = step.provider
 
-    GuideStep(stringRes(Res.string.hosting_step_account), stringRes(Res.string.hosting_step_account_desc, provider.name)) { uri.openUri(provider.signUpUrl) }
-    val tokenSteps = if (provider.id == HetznerProvider.ID) stringRes(Res.string.hosting_step_token_hetzner_desc) else stringRes(Res.string.hosting_step_token_desc, provider.name)
+    val accountSteps = if (provider.id == LunaNodeProvider.ID) stringRes(Res.string.hosting_step_account_lunanode_desc) else stringRes(Res.string.hosting_step_account_desc, provider.name)
+    GuideStep(stringRes(Res.string.hosting_step_account), accountSteps) { uri.openUri(provider.signUpUrl) }
+    val tokenSteps =
+        when (provider.id) {
+            HetznerProvider.ID -> stringRes(Res.string.hosting_step_token_hetzner_desc)
+            LunaNodeProvider.ID -> stringRes(Res.string.hosting_step_token_lunanode_desc)
+            else -> stringRes(Res.string.hosting_step_token_desc, provider.name)
+        }
     GuideStep(stringRes(Res.string.hosting_step_token), tokenSteps) { uri.openUri(provider.tokenUrl) }
+
+    // LunaNode's key comes in two halves, its API ID and the key itself, kept as one token.
+    val twoHalves = provider.id == LunaNodeProvider.ID
+    var apiId by remember { mutableStateOf("") }
+    val pasted = if (twoHalves) LunaNodeProvider.token(apiId, token) else token
+    val ready = token.isNotBlank() && (!twoHalves || apiId.isNotBlank())
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringRes(Res.string.hosting_step_paste), style = MaterialTheme.typography.titleSmall)
+        if (twoHalves) {
+            OutlinedTextField(
+                value = apiId,
+                onValueChange = { apiId = it },
+                label = { Text(stringRes(Res.string.hosting_api_id_label)) },
+                singleLine = true,
+                enabled = !step.checking,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         OutlinedTextField(
             value = token,
             onValueChange = { token = it },
-            label = { Text(stringRes(Res.string.hosting_token_label)) },
+            label = { Text(stringRes(if (twoHalves) Res.string.hosting_api_key_label else Res.string.hosting_token_label)) },
             singleLine = true,
             visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
             enabled = !step.checking,
@@ -356,7 +384,7 @@ private fun SignIn(
         step.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onBack) { Text(stringRes(Res.string.back)) }
-            Button(onClick = { onToken(token) }, enabled = token.isNotBlank() && !step.checking) {
+            Button(onClick = { onToken(pasted) }, enabled = ready && !step.checking) {
                 Text(stringRes(if (step.checking) Res.string.hosting_checking else Res.string.hosting_continue))
             }
         }
@@ -650,6 +678,7 @@ private fun UseYourServer(
 private fun HostingProvider.description(): StringResource =
     when (id) {
         HetznerProvider.ID -> Res.string.hosting_provider_hetzner_desc
+        LunaNodeProvider.ID -> Res.string.hosting_provider_lunanode_desc
         else -> Res.string.hosting_provider_digitalocean_desc
     }
 

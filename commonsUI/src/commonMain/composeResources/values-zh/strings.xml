@@ -10951,6 +10951,11 @@
     <string name="hosting_update_rolled_back">上次更新未能启动，因此你的服务器已恢复到原来的版本：%1$s</string>
     <string name="hosting_provider_hetzner_desc">欧洲、美国和新加坡，价格最低，由 Hetzner 按月计费。可能需要身份验证。</string>
     <string name="hosting_step_token_hetzner_desc">在浏览器中打开你的 Hetzner Cloud 项目。如果还没有项目，请先创建一个，打开其 Security 页面，再进入 API tokens，然后创建一个 Read &amp; Write 令牌。</string>
+    <string name="hosting_provider_lunanode_desc">多伦多，从你预先充值的余额中支付，可用支付卡或比特币充值。由 LunaNode 计费。</string>
+    <string name="hosting_step_account_lunanode_desc">在浏览器中打开 LunaNode。它会要求提供电子邮箱；你通过充值余额付款，可用支付卡或比特币。已有帐户？跳过此步。</string>
+    <string name="hosting_step_token_lunanode_desc">在浏览器中打开 LunaNode 的 API 页面。先在 Billing 中充值，然后创建一个 API 密钥，并同时复制它的 API ID 和密钥。</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API 密钥</string>
     <string name="hosting_sign_in_here">登录 %1$s</string>
     <string name="hosting_sign_in_here_desc">已在另一台设备上设置。要从这里销毁它，请在此设备上登录 %1$s；令牌分别保留在每台设备上。</string>
     <string name="hosting_logs_title">日志</string>
@@ -10978,6 +10983,7 @@
     <string name="hosting_snapshot_delete_text">删除这个快照？删除后无法恢复。</string>
     <string name="hosting_resize">更改配置</string>
     <string name="hosting_resize_desc">增加或减少内存和处理器。磁盘保持不变，因此服务器随时可以降回较小的配置。</string>
+    <string name="hosting_resize_desc_disk_grows">增加内存和处理器。此主机商会随配置一起扩大磁盘，因此服务器无法再降回较小的磁盘。</string>
     <string name="hosting_resize_move">迁移</string>
     <string name="hosting_resize_text">%1$s 迁移服务器期间，服务器会离线几分钟。之后每月费用为 %2$s。</string>
     <string name="hosting_resizing">正在迁移服务器。它会离线几分钟…</string>

@@ -4007,6 +4007,11 @@
     <string name="hosting_update_rolled_back">Pembaruan terakhir tidak berhasil dimulai, jadi server Anda kembali ke versi sebelumnya: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Eropa, AS, dan Singapura, dengan harga termurah, ditagih bulanan oleh Hetzner. Mungkin meminta verifikasi identitas.</string>
     <string name="hosting_step_token_hetzner_desc">Membuka proyek Hetzner Cloud Anda di browser. Buat proyek jika Anda belum punya, buka halaman Security-nya, lalu API tokens, dan buat token Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, dibayar dari saldo yang Anda isi terlebih dahulu, dengan kartu atau bitcoin. Ditagih oleh LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Membuka LunaNode di browser Anda. Situs ini meminta email; Anda membayar dengan mengisi saldo, dengan kartu atau bitcoin. Sudah punya akun? Lewati langkah ini.</string>
+    <string name="hosting_step_token_lunanode_desc">Membuka halaman API LunaNode di browser Anda. Isi saldo di Billing terlebih dahulu, lalu buat kunci API dan salin API ID-nya beserta kuncinya.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Kunci API</string>
     <string name="hosting_sign_in_here">Masuk ke %1$s</string>
     <string name="hosting_sign_in_here_desc">Disiapkan di perangkat lain. Untuk menghancurkannya dari sini, masuk ke %1$s di perangkat ini; token tetap terpisah di setiap perangkat.</string>
     <string name="hosting_logs_title">Log</string>
@@ -4034,6 +4039,7 @@
     <string name="hosting_snapshot_delete_text">Hapus snapshot ini? Snapshot tidak dapat dikembalikan.</string>
     <string name="hosting_resize">Ubah ukuran</string>
     <string name="hosting_resize_desc">Lebih banyak atau lebih sedikit memori dan prosesor. Disk tetap seperti semula, jadi server selalu bisa kembali ke ukuran yang lebih kecil.</string>
+    <string name="hosting_resize_desc_disk_grows">Lebih banyak memori dan prosesor. Host ini memperbesar disk seiring ukurannya, jadi server tidak bisa kembali ke disk yang lebih kecil.</string>
     <string name="hosting_resize_move">Pindahkan</string>
     <string name="hosting_resize_text">Server offline selama beberapa menit saat %1$s memindahkannya. Setelah itu biayanya %2$s per bulan.</string>
     <string name="hosting_resizing">Memindahkan server. Server offline selama beberapa menit…</string>

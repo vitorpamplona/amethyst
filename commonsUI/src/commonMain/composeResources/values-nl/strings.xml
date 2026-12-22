@@ -11376,6 +11376,11 @@
     <string name="hosting_update_rolled_back">De laatste update startte niet, dus je server is teruggegaan naar de versie die hij had: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europa, de VS en Singapore, tegen de laagste prijzen, maandelijks gefactureerd door Hetzner. Mogelijk wordt om een identiteitscontrole gevraagd.</string>
     <string name="hosting_step_token_hetzner_desc">Opent je Hetzner Cloud-projecten in je browser. Maak een project aan als je er geen hebt, open de pagina Security ervan, dan API tokens, en maak een Read &amp; Write-token.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, betaald uit tegoed dat je eerst toevoegt, per kaart of in bitcoin. Gefactureerd door LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Opent LunaNode in je browser. Er wordt om een e-mailadres gevraagd; je betaalt door tegoed toe te voegen, per kaart of in bitcoin. Heb je er al een? Sla dit over.</string>
+    <string name="hosting_step_token_lunanode_desc">Opent de API-pagina van LunaNode in je browser. Voeg eerst tegoed toe bij Billing, maak dan een API-sleutel en kopieer zowel de API ID als de sleutel.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API-sleutel</string>
     <string name="hosting_sign_in_here">Aanmelden bij %1$s</string>
     <string name="hosting_sign_in_here_desc">Ingesteld op een ander apparaat. Meld je op dit apparaat aan bij %1$s om hem hiervandaan te vernietigen; het token blijft op elk apparaat apart.</string>
     <string name="hosting_logs_title">Logboeken</string>
@@ -11403,6 +11408,7 @@
     <string name="hosting_snapshot_delete_text">Deze snapshot verwijderen? Hij kan niet worden teruggehaald.</string>
     <string name="hosting_resize">Formaat wijzigen</string>
     <string name="hosting_resize_desc">Meer of minder geheugen en processors. De schijf blijft zoals hij is, dus de server kan altijd weer kleiner.</string>
+    <string name="hosting_resize_desc_disk_grows">Meer geheugen en processors. Deze host vergroot de schijf mee met de grootte, dus de server kan niet meer terug naar een kleinere schijf.</string>
     <string name="hosting_resize_move">Verplaatsen</string>
     <string name="hosting_resize_text">De server is een paar minuten offline terwijl %1$s hem verplaatst. Vanaf dan kost hij %2$s per maand.</string>
     <string name="hosting_resizing">De server wordt verplaatst. Hij is een paar minuten offline…</string>

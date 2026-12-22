@@ -12539,6 +12539,11 @@
     <string name="hosting_update_rolled_back">Das letzte Update ist nicht gestartet, daher ist dein Server zur vorherigen Version zurückgekehrt: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europa, die USA und Singapur, zu den niedrigsten Preisen, monatliche Abrechnung durch Hetzner. Eventuell wird eine Identitätsprüfung verlangt.</string>
     <string name="hosting_step_token_hetzner_desc">Öffnet deine Hetzner-Cloud-Projekte in deinem Browser. Erstelle ein Projekt, falls du keins hast, öffne dessen Seite Sicherheit, dann API-Tokens, und erstelle ein Token mit Lesen &amp; Schreiben.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, bezahlt aus Guthaben, das du vorab per Karte oder in Bitcoin auflädst. Abrechnung durch LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Öffnet LunaNode in deinem Browser. Dort wird eine E-Mail-Adresse verlangt; du bezahlst, indem du per Karte oder in Bitcoin Guthaben auflädst. Du hast schon ein Konto? Überspringe diesen Schritt.</string>
+    <string name="hosting_step_token_lunanode_desc">Öffnet die API-Seite von LunaNode in deinem Browser. Lade zuerst unter Billing Guthaben auf, erstelle dann einen API-Schlüssel und kopiere sowohl seine API-ID als auch den Schlüssel.</string>
+    <string name="hosting_api_id_label">API-ID</string>
+    <string name="hosting_api_key_label">API-Schlüssel</string>
     <string name="hosting_sign_in_here">Bei %1$s anmelden</string>
     <string name="hosting_sign_in_here_desc">Auf einem anderen Gerät eingerichtet. Um ihn von hier zu löschen, melde dich auf diesem Gerät bei %1$s an; der Token bleibt auf jedem Gerät für sich.</string>
     <string name="hosting_logs_title">Protokolle</string>
@@ -12566,6 +12571,7 @@
     <string name="hosting_snapshot_delete_text">Diesen Snapshot löschen? Er lässt sich nicht wiederherstellen.</string>
     <string name="hosting_resize">Größe ändern</string>
     <string name="hosting_resize_desc">Mehr oder weniger Arbeitsspeicher und Prozessoren. Die Festplatte bleibt, wie sie ist, sodass der Server jederzeit wieder kleiner werden kann.</string>
+    <string name="hosting_resize_desc_disk_grows">Mehr Arbeitsspeicher und Prozessoren. Dieser Anbieter vergrößert die Festplatte mit der Größe, sodass der Server nicht wieder auf eine kleinere Festplatte zurück kann.</string>
     <string name="hosting_resize_move">Umziehen</string>
     <string name="hosting_resize_text">Der Server ist einige Minuten offline, während %1$s ihn umzieht. Ab dann kostet er %2$s pro Monat.</string>
     <string name="hosting_resizing">Server wird umgezogen. Er ist einige Minuten offline…</string>

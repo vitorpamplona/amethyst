@@ -12302,6 +12302,11 @@
     <string name="hosting_update_rolled_back">Zadnja posodobitev se ni zagnala, zato se je vaš strežnik vrnil na prejšnjo različico: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Evropa, ZDA in Singapur po najnižjih cenah, mesečni obračun pri Hetzner. Morda bo zahteval preverjanje identitete.</string>
     <string name="hosting_step_token_hetzner_desc">V brskalniku odpre vaše projekte Hetzner Cloud. Če nimate nobenega, ustvarite projekt, odprite njegovo stran Security, nato API tokens, in ustvarite žeton Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, plačilo iz dobroimetja, ki ga najprej naložite s kartico ali v bitcoinih. Obračun pri LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">V brskalniku odpre LunaNode. Zahteva e-poštni naslov; plačate tako, da naložite dobroimetje s kartico ali v bitcoinih. Račun že imate? Ta korak preskočite.</string>
+    <string name="hosting_step_token_lunanode_desc">V brskalniku odpre stran API pri LunaNode. Najprej v Billing naložite dobroimetje, nato ustvarite ključ API in kopirajte tako njegov API ID kot ključ.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Ključ API</string>
     <string name="hosting_sign_in_here">Prijava v %1$s</string>
     <string name="hosting_sign_in_here_desc">Nastavljen na drugi napravi. Če ga želite uničiti od tod, se na tej napravi prijavite v %1$s; žeton ostane na vsaki napravi ločeno.</string>
     <string name="hosting_logs_title">Dnevniki</string>
@@ -12329,6 +12334,7 @@
     <string name="hosting_snapshot_delete_text">Izbrišem ta posnetek? Ni ga mogoče vrniti.</string>
     <string name="hosting_resize">Spremeni velikost</string>
     <string name="hosting_resize_desc">Več ali manj pomnilnika in procesorjev. Disk ostane, kot je, zato se strežnik lahko vedno vrne na manjšo velikost.</string>
+    <string name="hosting_resize_desc_disk_grows">Več pomnilnika in procesorjev. Ta ponudnik z velikostjo poveča tudi disk, zato se strežnik ne more vrniti na manjši disk.</string>
     <string name="hosting_resize_move">Premakni</string>
     <string name="hosting_resize_text">Strežnik je nekaj minut nedosegljiv, medtem ko ga %1$s premika. Od takrat stane %2$s na mesec.</string>
     <string name="hosting_resizing">Strežnik se premika. Nekaj minut je nedosegljiv…</string>

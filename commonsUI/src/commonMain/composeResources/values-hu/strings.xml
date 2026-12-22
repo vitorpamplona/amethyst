@@ -11376,6 +11376,11 @@
     <string name="hosting_update_rolled_back">A legutóbbi frissítés nem indult el, ezért a kiszolgáló visszaállt a korábbi verziójára: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Európa, az USA és Szingapúr, a legalacsonyabb árakon, havi számlázás a Hetzner részéről. Személyazonosság-ellenőrzést kérhet.</string>
     <string name="hosting_step_token_hetzner_desc">Megnyitja a Hetzner Cloud projektjeit a böngészőben. Ha nincs projektje, hozzon létre egyet, nyissa meg a Security oldalát, majd az API tokens részt, és hozzon létre egy Read &amp; Write tokent.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, előre feltöltött egyenlegből fizetve, kártyával vagy bitcoinnal. A számlázást a LunaNode végzi.</string>
+    <string name="hosting_step_account_lunanode_desc">Megnyitja a LunaNode oldalt a böngészőben. E-mail-címet kér; egyenleg feltöltésével fizet, kártyával vagy bitcoinnal. Már van fiókja? Hagyja ki ezt a lépést.</string>
+    <string name="hosting_step_token_lunanode_desc">Megnyitja a LunaNode API oldalát a böngészőben. Először töltsön fel egyenleget a Billing oldalon, majd hozzon létre egy API-kulcsot, és másolja ki az API ID-t és a kulcsot is.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API-kulcs</string>
     <string name="hosting_sign_in_here">Bejelentkezés ide: %1$s</string>
     <string name="hosting_sign_in_here_desc">Egy másik eszközön lett beállítva. Ha innen szeretné megszüntetni, jelentkezzen be ezen az eszközön ide: %1$s; a token minden eszközön külön marad.</string>
     <string name="hosting_logs_title">Naplók</string>
@@ -11403,6 +11408,7 @@
     <string name="hosting_snapshot_delete_text">Törli ezt a pillanatképet? Nem lehet visszahozni.</string>
     <string name="hosting_resize">Méret módosítása</string>
     <string name="hosting_resize_desc">Több vagy kevesebb memória és processzor. A lemez változatlan marad, így a kiszolgáló mindig visszaválthat kisebb méretre.</string>
+    <string name="hosting_resize_desc_disk_grows">Több memória és processzor. Ez a szolgáltató a mérettel együtt a lemezt is növeli, így a kiszolgáló nem válthat vissza kisebb lemezre.</string>
     <string name="hosting_resize_move">Áthelyezés</string>
     <string name="hosting_resize_text">A kiszolgáló néhány percig nem érhető el, amíg a(z) %1$s áthelyezi. Ezután havi %2$s a díja.</string>
     <string name="hosting_resizing">A kiszolgáló áthelyezése folyamatban. Néhány percig nem érhető el…</string>

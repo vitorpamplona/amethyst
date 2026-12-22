@@ -102,6 +102,8 @@ class HostingTest {
         assertTrue("OUT=/opt/amethyst/update/host.log" in script, "the report is where geode's logs reads it")
         assertTrue("exec >> \"\$DIR/update.log\"" in script)
         assertTrue("cp -f /var/log/amethyst-setup.log /opt/amethyst/update/setup.log' EXIT" in script)
+        // Behind NAT (LunaNode) the machine asks the cloud's metadata service for its public address.
+        assertTrue("http://169.254.169.254/latest/meta-data/public-ipv4" in script)
         // The address is the one the machine fills in itself, once it knows it.
         val placeholders =
             Regex("@[A-Z_]+@")

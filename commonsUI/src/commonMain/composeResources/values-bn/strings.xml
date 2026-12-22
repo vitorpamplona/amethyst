@@ -4065,6 +4065,11 @@
     <string name="hosting_update_rolled_back">শেষ আপডেটটি চালু হয়নি, তাই আপনার সার্ভার আগের সংস্করণে ফিরে গেছে: %1$s</string>
     <string name="hosting_provider_hetzner_desc">ইউরোপ, যুক্তরাষ্ট্র ও সিঙ্গাপুর, সবচেয়ে কম দামে, Hetzner মাসিক বিল করে। এটি পরিচয় যাচাই চাইতে পারে।</string>
     <string name="hosting_step_token_hetzner_desc">আপনার ব্রাউজারে আপনার Hetzner Cloud প্রজেক্টগুলো খোলে। কোনো প্রজেক্ট না থাকলে একটি তৈরি করুন, তার Security পেজ খুলুন, তারপর API tokens, এবং একটি Read &amp; Write টোকেন তৈরি করুন।</string>
+    <string name="hosting_provider_lunanode_desc">টরন্টো, আগে যোগ করা ক্রেডিট থেকে পরিশোধ, কার্ড বা bitcoin-এ। LunaNode বিল করে।</string>
+    <string name="hosting_step_account_lunanode_desc">আপনার ব্রাউজারে LunaNode খোলে। এটি একটি ইমেল চায়; আপনি ক্রেডিট যোগ করে পরিশোধ করেন, কার্ড বা bitcoin-এ। আগে থেকেই অ্যাকাউন্ট আছে? এই ধাপটি বাদ দিন।</string>
+    <string name="hosting_step_token_lunanode_desc">আপনার ব্রাউজারে LunaNode-এর API পেজ খোলে। প্রথমে Billing-এ ক্রেডিট যোগ করুন, তারপর একটি API কী তৈরি করুন এবং তার API ID ও কী দুটোই কপি করুন।</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API কী</string>
     <string name="hosting_sign_in_here">%1$s-এ সাইন ইন করুন</string>
     <string name="hosting_sign_in_here_desc">অন্য ডিভাইসে সেট আপ করা হয়েছে। এখান থেকে এটি মুছে ফেলতে এই ডিভাইসে %1$s-এ সাইন ইন করুন; টোকেনটি প্রতিটি ডিভাইসে আলাদাভাবে থাকে।</string>
     <string name="hosting_logs_title">লগ</string>
@@ -4092,6 +4097,7 @@
     <string name="hosting_snapshot_delete_text">এই স্ন্যাপশটটি মুছে ফেলবেন? এটি আর ফিরিয়ে আনা যাবে না।</string>
     <string name="hosting_resize">আকার পরিবর্তন করুন</string>
     <string name="hosting_resize_desc">বেশি বা কম মেমরি ও প্রসেসর। ডিস্ক যেমন আছে তেমনই থাকে, তাই সার্ভারটি সবসময় আবার ছোট আকারে ফিরতে পারে।</string>
+    <string name="hosting_resize_desc_disk_grows">বেশি মেমরি ও প্রসেসর। এই হোস্ট আকারের সঙ্গে ডিস্কও বাড়ায়, তাই সার্ভারটি আর ছোট ডিস্কে ফিরতে পারে না।</string>
     <string name="hosting_resize_move">সরান</string>
     <string name="hosting_resize_text">%1$s সার্ভারটি সরানোর সময় এটি কয়েক মিনিট অফলাইন থাকে। এরপর থেকে এর খরচ মাসে %2$s।</string>
     <string name="hosting_resizing">সার্ভারটি সরানো হচ্ছে। এটি কয়েক মিনিট অফলাইন থাকবে…</string>

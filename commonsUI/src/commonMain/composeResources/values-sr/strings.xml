@@ -4173,6 +4173,11 @@
     <string name="hosting_update_rolled_back">Poslednje ažuriranje se nije pokrenulo, pa se vaš server vratio na verziju koju je imao: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Evropa, SAD i Singapur, po najnižim cenama, mesečna naplata preko Hetzner-a. Može tražiti proveru identiteta.</string>
     <string name="hosting_step_token_hetzner_desc">Otvara vaše Hetzner Cloud projekte u vašem pregledaču. Napravite projekat ako ga nemate, otvorite njegovu stranicu Security, zatim API tokens, i napravite Read &amp; Write token.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, plaćanje iz kredita koji prvo dodate, karticom ili u bitcoinu. Naplatu vrši LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Otvara LunaNode u vašem pregledaču. Traži email; plaćate dodavanjem kredita, karticom ili u bitcoinu. Već imate nalog? Preskočite ovo.</string>
+    <string name="hosting_step_token_lunanode_desc">Otvara LunaNode API stranicu u vašem pregledaču. Prvo dodajte kredit u Billing, zatim napravite API ključ i kopirajte i njegov API ID i ključ.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API ključ</string>
     <string name="hosting_sign_in_here">Prijavi se na %1$s</string>
     <string name="hosting_sign_in_here_desc">Podešen na drugom uređaju. Da biste ga uništili odavde, prijavite se na %1$s na ovom uređaju; token ostaje zasebno na svakom uređaju.</string>
     <string name="hosting_logs_title">Logovi</string>
@@ -4200,6 +4205,7 @@
     <string name="hosting_snapshot_delete_text">Obrisati ovaj snimak? Ne može se vratiti.</string>
     <string name="hosting_resize">Promeni veličinu</string>
     <string name="hosting_resize_desc">Više ili manje memorije i procesora. Disk ostaje kakav jeste, pa server uvek može da se vrati na manju veličinu.</string>
+    <string name="hosting_resize_desc_disk_grows">Više memorije i procesora. Ovaj host povećava disk zajedno sa veličinom, pa server ne može da se vrati na manji disk.</string>
     <string name="hosting_resize_move">Premesti</string>
     <string name="hosting_resize_text">Server je van mreže nekoliko minuta dok ga %1$s premešta. Od tada košta %2$s mesečno.</string>
     <string name="hosting_resizing">Server se premešta. Van mreže je nekoliko minuta…</string>

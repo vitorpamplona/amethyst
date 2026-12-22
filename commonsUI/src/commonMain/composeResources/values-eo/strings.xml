@@ -4142,6 +4142,11 @@
     <string name="hosting_update_rolled_back">La lasta ĝisdatigo ne startis, do via servilo revenis al la versio, kiun ĝi havis: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Eŭropo, Usono kaj Singapuro, je la plej malaltaj prezoj, fakturataj ĉiumonate de Hetzner. Ĝi eble petos kontrolon de identeco.</string>
     <string name="hosting_step_token_hetzner_desc">Malfermas viajn projektojn de Hetzner Cloud en via retumilo. Kreu projekton se vi havas neniun, malfermu ĝian paĝon Security, poste API tokens, kaj kreu ĵetonon Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, pagata el kredito, kiun vi unue aldonas, per karto aŭ per bitcoin. Fakturata de LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Malfermas LunaNode en via retumilo. Ĝi petas retpoŝtadreson; vi pagas aldonante krediton, per karto aŭ per bitcoin. Ĉu vi jam havas konton? Preterlasu ĉi tion.</string>
+    <string name="hosting_step_token_lunanode_desc">Malfermas la API-paĝon de LunaNode en via retumilo. Unue aldonu krediton en Billing, poste kreu API-ŝlosilon kaj kopiu kaj ĝian API ID kaj la ŝlosilon.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API-ŝlosilo</string>
     <string name="hosting_sign_in_here">Ensaluti al %1$s</string>
     <string name="hosting_sign_in_here_desc">Agordita en alia aparato. Por detrui ĝin de ĉi tie, ensalutu al %1$s en ĉi tiu aparato; la ĵetono restas aparte en ĉiu aparato.</string>
     <string name="hosting_logs_title">Protokoloj</string>
@@ -4169,6 +4174,7 @@
     <string name="hosting_snapshot_delete_text">Ĉu forigi ĉi tiun momentkopion? Ĝi ne povas esti restarigita.</string>
     <string name="hosting_resize">Ŝanĝi grandon</string>
     <string name="hosting_resize_desc">Pli aŭ malpli da memoro kaj procesoroj. La disko restas kia ĝi estas, do la servilo ĉiam povas reveni al pli malgranda grando.</string>
+    <string name="hosting_resize_desc_disk_grows">Pli da memoro kaj procesoroj. Ĉi tiu gastiganto pligrandigas la diskon kun la grando, do la servilo ne povas reveni al pli malgranda disko.</string>
     <string name="hosting_resize_move">Movi</string>
     <string name="hosting_resize_text">La servilo estas eksterreta dum kelkaj minutoj, dum %1$s movas ĝin. De tiam ĝi kostas %2$s monate.</string>
     <string name="hosting_resizing">Movante la servilon. Ĝi estas eksterreta dum kelkaj minutoj…</string>

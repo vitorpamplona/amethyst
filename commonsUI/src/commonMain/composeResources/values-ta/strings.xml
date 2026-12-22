@@ -4142,6 +4142,11 @@
     <string name="hosting_update_rolled_back">கடைசி புதுப்பிப்பு தொடங்கவில்லை, எனவே உங்கள் சேவையகம் முந்தைய பதிப்புக்குத் திரும்பியது: %1$s</string>
     <string name="hosting_provider_hetzner_desc">ஐரோப்பா, அமெரிக்கா மற்றும் சிங்கப்பூர், மிகக் குறைந்த விலையில், Hetzner மாதந்தோறும் கட்டணம் வசூலிக்கிறது. இது அடையாளச் சரிபார்ப்பைக் கேட்கலாம்.</string>
     <string name="hosting_step_token_hetzner_desc">உங்கள் உலாவியில் உங்கள் Hetzner Cloud திட்டங்களைத் திறக்கிறது. திட்டம் எதுவும் இல்லையெனில் ஒன்றை உருவாக்கி, அதன் Security பக்கத்தைத் திறந்து, பின்னர் API tokens சென்று, ஒரு Read &amp; Write டோக்கனை உருவாக்கவும்.</string>
+    <string name="hosting_provider_lunanode_desc">டொராண்டோ, முதலில் நீங்கள் சேர்க்கும் கிரெடிட்டிலிருந்து, அட்டை அல்லது பிட்காயின் மூலம் செலுத்தப்படுகிறது. LunaNode கட்டணம் வசூலிக்கிறது.</string>
+    <string name="hosting_step_account_lunanode_desc">உங்கள் உலாவியில் LunaNode ஐத் திறக்கிறது. அது ஒரு மின்னஞ்சலைக் கேட்கும்; அட்டை அல்லது பிட்காயின் மூலம் கிரெடிட் சேர்த்து நீங்கள் செலுத்துவீர்கள். ஏற்கனவே கணக்கு உள்ளதா? இதைத் தவிர்க்கவும்.</string>
+    <string name="hosting_step_token_lunanode_desc">உங்கள் உலாவியில் LunaNode இன் API பக்கத்தைத் திறக்கிறது. முதலில் Billing இல் கிரெடிட் சேர்த்து, பின்னர் ஒரு API சாவியை உருவாக்கி, அதன் API ID மற்றும் சாவி இரண்டையும் நகலெடுக்கவும்.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API சாவி</string>
     <string name="hosting_sign_in_here">%1$s இல் உள்நுழை</string>
     <string name="hosting_sign_in_here_desc">வேறொரு சாதனத்தில் அமைக்கப்பட்டது. இங்கிருந்து அதை அழிக்க, இந்தச் சாதனத்தில் %1$s இல் உள்நுழையவும்; டோக்கன் ஒவ்வொரு சாதனத்திலும் தனித்தனியாக இருக்கும்.</string>
     <string name="hosting_logs_title">பதிவுகள்</string>
@@ -4169,6 +4174,7 @@
     <string name="hosting_snapshot_delete_text">இந்த ஸ்னாப்ஷாட்டை நீக்கவா? அதைத் திரும்பப் பெற முடியாது.</string>
     <string name="hosting_resize">அளவை மாற்று</string>
     <string name="hosting_resize_desc">அதிக அல்லது குறைந்த நினைவகம் மற்றும் செயலிகள். வட்டு அப்படியே இருக்கும், எனவே சேவையகம் எப்போதும் சிறிய அளவுக்குத் திரும்பலாம்.</string>
+    <string name="hosting_resize_desc_disk_grows">அதிக நினைவகம் மற்றும் செயலிகள். இந்த ஹோஸ்ட் அளவுடன் வட்டையும் பெரிதாக்குகிறது, எனவே சேவையகம் சிறிய வட்டுக்குத் திரும்ப முடியாது.</string>
     <string name="hosting_resize_move">மாற்று</string>
     <string name="hosting_resize_text">%1$s சேவையகத்தை நகர்த்தும்போது அது சில நிமிடங்கள் ஆஃப்லைனில் இருக்கும். அதன் பிறகு அதற்கு மாதத்திற்கு %2$s ஆகும்.</string>
     <string name="hosting_resizing">சேவையகத்தை நகர்த்துகிறது. அது சில நிமிடங்கள் ஆஃப்லைனில் இருக்கும்…</string>

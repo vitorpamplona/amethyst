@@ -11376,6 +11376,11 @@
     <string name="hosting_update_rolled_back">La dernière mise à jour n'a pas démarré, votre serveur est donc revenu à la version qu'il avait : %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europe, États-Unis et Singapour, aux prix les plus bas, facturé chaque mois par Hetzner. Une vérification d'identité peut être demandée.</string>
     <string name="hosting_step_token_hetzner_desc">Ouvre vos projets Hetzner Cloud dans votre navigateur. Créez un projet si vous n'en avez aucun, ouvrez sa page Security, puis API tokens, et créez un jeton Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, payé à partir d'un crédit ajouté au préalable, par carte ou en bitcoin. Facturé par LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Ouvre LunaNode dans votre navigateur. Il demande une adresse e-mail ; vous payez en ajoutant du crédit, par carte ou en bitcoin. Vous en avez déjà un ? Passez cette étape.</string>
+    <string name="hosting_step_token_lunanode_desc">Ouvre la page API de LunaNode dans votre navigateur. Ajoutez d'abord du crédit dans Billing, puis créez une clé API et copiez à la fois son API ID et la clé.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Clé API</string>
     <string name="hosting_sign_in_here">Se connecter à %1$s</string>
     <string name="hosting_sign_in_here_desc">Configuré sur un autre appareil. Pour le détruire d'ici, connectez-vous à %1$s sur cet appareil ; le jeton reste propre à chaque appareil.</string>
     <string name="hosting_logs_title">Journaux</string>
@@ -11403,6 +11408,7 @@
     <string name="hosting_snapshot_delete_text">Supprimer cet instantané ? Il ne pourra pas être récupéré.</string>
     <string name="hosting_resize">Changer de taille</string>
     <string name="hosting_resize_desc">Plus ou moins de mémoire et de processeurs. Le disque reste tel quel, le serveur peut donc toujours revenir à une taille inférieure.</string>
+    <string name="hosting_resize_desc_disk_grows">Plus de mémoire et de processeurs. Cet hébergeur agrandit le disque avec la taille, le serveur ne peut donc pas revenir à un disque plus petit.</string>
     <string name="hosting_resize_move">Déplacer</string>
     <string name="hosting_resize_text">Le serveur est hors ligne quelques minutes pendant que %1$s le déplace. Ensuite, il coûte %2$s par mois.</string>
     <string name="hosting_resizing">Déplacement du serveur. Il est hors ligne quelques minutes…</string>

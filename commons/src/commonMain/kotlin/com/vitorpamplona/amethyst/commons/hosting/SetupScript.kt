@@ -288,6 +288,20 @@ object SetupScript {
         AMETHYST_EOF
         apt-get update -q
         apt-get install -y -q docker.io unattended-upgrades ufw curl
+
+        # Behind a host's NAT (LunaNode's floating IPs, OpenStack) the machine only sees a private
+        # address; the cloud's own metadata service, on the link-local address, knows the public one.
+        if [[ "§ADDR" =~ ^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; then
+          PUBLIC="§(curl -fs --max-time 10 http://169.254.169.254/latest/meta-data/public-ipv4 || true)"
+          if [[ "§PUBLIC" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}§ ]]; then
+            echo "setup: §ADDR is private, the public address is §PUBLIC"
+            ADDR="§PUBLIC"
+          else
+            echo "setup: failed, §ADDR is private and the host's metadata has no public address"
+            exit 1
+          fi
+        fi
+
         cat > /etc/apt/apt.conf.d/20auto-upgrades <<'AMETHYST_EOF'
         APT::Periodic::Update-Package-Lists "1";
         APT::Periodic::Unattended-Upgrade "1";

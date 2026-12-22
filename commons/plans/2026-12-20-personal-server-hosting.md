@@ -4,7 +4,7 @@
 **Status:** In progress. Part A done; Part B built except OAuth (2026-12-22): the setup script with
 its update unit, the DigitalOcean adapter with a pasted token, setup, status, lists, connect and
 update screens, DigitalOcean and Hetzner, maintenance (logs, restart, snapshots, resize) and the
-assistant's server tools. Not yet: OAuth, the real-account test, the Bitcoin host (see "Built so far")
+assistant's server tools. LunaNode as the bitcoin host. Not yet: OAuth, the real-account test, LNVPS (see "Built so far")
 **Modules:** commons (hosting, DM deletion), commonsUI (screens), assistant (tools), quartz (`DeletionIndex`)
 **Companion:** [`geode/plans/2026-12-20-personal-relay.md`](../../geode/plans/2026-12-20-personal-relay.md)
 (the server being deployed)
@@ -106,7 +106,8 @@ prices before the guide quotes them.
 |---|---|---|---|
 | **DigitalOcean** (first) | OAuth with PKCE for public clients, scoped tokens | $6, 25 GB, 1 TB traffic | Best sign-in, worldwide regions |
 | **Hetzner** (second) | One pasted token per project | €5.49, 20 GB, 20 TB; arm64 4 GB €6.49 | Cheapest real capacity; may ask for ID; was out of stock in some regions |
-| **LNVPS** or **LunaNode** (Bitcoin) | LNVPS: NIP-98, the user's Nostr key. LunaNode: pasted key | LunaNode $3.50, 15 GB | Paid in Lightning; LNVPS first if it takes a setup script, else LunaNode |
+| **LunaNode** (bitcoin, built) | Pasted API ID and key | $3.50, 1 GB, 15 GB | Prepaid credit by card or bitcoin, added in its panel; Toronto only |
+| **LNVPS** (Lightning, later) | NIP-98, the user's Nostr key | Custom plans, priced by a call | Takes no setup script (it writes its own cloud-init): needs the SSH path |
 | **Linode**, **Vultr** (later) | Linode: scoped pasted token (its public OAuth gives 2-hour tokens with no refresh). Vultr: one unscoped key | $5 | Linode's hostname works; Vultr has 33 regions and BitPay |
 | **Bring your own server** | SSH key the app makes | The user's | For any host without a create API: the app runs the same setup script over SSH |
 
@@ -284,6 +285,27 @@ Added 2026-12-22:
   account; whether DigitalOcean powers a droplet on by itself after a resize (we power it on if
   not); Hetzner's snapshot price (the screen shows none); a snapshot of a running machine is
   crash-consistent, like pulling its plug, which SQLite's journal survives.
+
+- **LunaNode, the bitcoin host** (added 2026-12-22, `LunaNodeProvider`). LNVPS was first in line
+  but its API takes no setup script: `CreateVmRequest` is template, image, SSH key and a referral
+  code, and the server writes the cloud-init itself (LNVPS/api, `lnvps_api/src/api/model.rs`,
+  `lnvps_api_common/src/host/cloud_init.rs`); it waits for the SSH path. LunaNode, from its API
+  pages and its own clients (`lndynamic-api`, `launchbtcpay`): a form POST of the JSON parameters,
+  signed with HMAC-SHA512 over `handler|req|nonce` with the whole 128-character key; the screen
+  asks for the API ID and the key and keeps them as one token. The setup script goes in as a
+  startup script (`script/create`, then `vm/create … scripts=`, then `script/delete`, as
+  `launchbtcpay` does). Ubuntu 24.04 is found by name in `image/list`. The user adds credit in
+  LunaNode's panel; an account with none can't create. Snapshots are images, named with the VM's
+  tag since LunaNode links no image to its VM, at $0.03 per GB a month (the first 20 GB free).
+  Its resize grows the disk with the plan, so a move up can't be undone (`resizeKeepsDisk`); the
+  screen and the assistant say so. Its VMs sit behind NAT (floating IPs), so the setup script now
+  asks the cloud's metadata service (`169.254.169.254/latest/meta-data/public-ipv4`, OpenStack's)
+  for the public address when the machine's own is private, and fails in its log if there is
+  none. Checked: `LunaNodeTest` on a fake that verifies every signature with the JVM's HMAC, the
+  signature against Python's `hmac`, and the address block in Ubuntu 24.04 with `ip` and `curl`
+  stubbed. Not checked: a real account; that LunaNode's metadata service answers `public-ipv4`;
+  the status names beyond `active` (we read OpenStack's: `build`, `shutoff`); whether its resize
+  turns the VM off (we start it if it is); the script size limit; the nonce window.
 
 Open:
 

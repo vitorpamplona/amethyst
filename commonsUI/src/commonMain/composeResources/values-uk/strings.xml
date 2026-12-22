@@ -4412,6 +4412,11 @@
     <string name="hosting_update_rolled_back">Останнє оновлення не запустилося, тож сервер повернувся до попередньої версії: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Європа, США та Сінгапур за найнижчими цінами, рахунок щомісяця від Hetzner. Може попросити перевірку особи.</string>
     <string name="hosting_step_token_hetzner_desc">Відкриває ваші проєкти Hetzner Cloud у вашому браузері. Створіть проєкт, якщо у вас його немає, відкрийте його сторінку Security, потім API tokens, і створіть токен Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Торонто, оплата з балансу, який ви спершу поповнюєте карткою або біткоїнами. Рахунок виставляє LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Відкриває LunaNode у вашому браузері. Там попросять електронну пошту; ви платите, поповнюючи баланс карткою або біткоїнами. Уже маєте обліковий запис? Пропустіть цей крок.</string>
+    <string name="hosting_step_token_lunanode_desc">Відкриває сторінку API LunaNode у вашому браузері. Спершу поповніть баланс у розділі Billing, потім створіть ключ API і скопіюйте і його API ID, і сам ключ.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Ключ API</string>
     <string name="hosting_sign_in_here">Увійти в %1$s</string>
     <string name="hosting_sign_in_here_desc">Налаштовано на іншому пристрої. Щоб знищити його звідси, увійдіть в %1$s на цьому пристрої; токен залишається окремо на кожному пристрої.</string>
     <string name="hosting_logs_title">Журнали</string>
@@ -4439,6 +4444,7 @@
     <string name="hosting_snapshot_delete_text">Видалити цей знімок? Його не можна буде повернути.</string>
     <string name="hosting_resize">Змінити розмір</string>
     <string name="hosting_resize_desc">Більше чи менше пам'яті та процесорів. Диск залишається як є, тож сервер завжди може повернутися до меншого розміру.</string>
+    <string name="hosting_resize_desc_disk_grows">Більше пам'яті та процесорів. Цей хостинг збільшує диск разом із розміром, тож сервер не зможе повернутися до меншого диска.</string>
     <string name="hosting_resize_move">Перенести</string>
     <string name="hosting_resize_text">Сервер буде офлайн кілька хвилин, поки %1$s переносить його. Відтоді він коштуватиме %2$s на місяць.</string>
     <string name="hosting_resizing">Перенесення сервера. Він офлайн на кілька хвилин…</string>

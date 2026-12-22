@@ -4167,8 +4167,9 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
-     * The sizes the server can move to at its host, in its region, with their price: the disk stays as it
-     * is, so it can always come back down. Needs this device to be signed in to the host.
+     * The sizes the server can move to at its host, in its region, with their price. Most hosts keep the
+     * disk, so it can come back down; the answer says when the host grows it. Needs this device to be
+     * signed in to the host.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun serverSizes(): AssistantToolResult = AssistantToolBridge.call("server_sizes")

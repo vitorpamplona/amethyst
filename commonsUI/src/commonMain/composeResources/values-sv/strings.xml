@@ -12500,6 +12500,11 @@
     <string name="hosting_update_rolled_back">Den senaste uppdateringen startade inte, så din server gick tillbaka till versionen den hade: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europa, USA och Singapore, till de lägsta priserna, faktureras månadsvis av Hetzner. Den kan be om en identitetskontroll.</string>
     <string name="hosting_step_token_hetzner_desc">Öppnar dina Hetzner Cloud-projekt i din webbläsare. Skapa ett projekt om du inte har något, öppna dess Security-sida, sedan API tokens, och skapa en Read &amp; Write-token.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, betalas från ett saldo du fyller på i förväg, med kort eller i bitcoin. Faktureras av LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Öppnar LunaNode i din webbläsare. Den ber om en e-postadress; du betalar genom att fylla på saldo, med kort eller i bitcoin. Har du redan ett? Hoppa över det här.</string>
+    <string name="hosting_step_token_lunanode_desc">Öppnar LunaNodes API-sida i din webbläsare. Fyll först på saldo under Billing, skapa sedan en API-nyckel och kopiera både dess API ID och nyckeln.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API-nyckel</string>
     <string name="hosting_sign_in_here">Logga in på %1$s</string>
     <string name="hosting_sign_in_here_desc">Konfigurerad på en annan enhet. Logga in på %1$s på den här enheten för att förstöra den härifrån; token stannar på varje enhet för sig.</string>
     <string name="hosting_logs_title">Loggar</string>
@@ -12527,6 +12532,7 @@
     <string name="hosting_snapshot_delete_text">Radera den här ögonblicksbilden? Den kan inte återställas.</string>
     <string name="hosting_resize">Ändra storlek</string>
     <string name="hosting_resize_desc">Mer eller mindre minne och processorer. Disken förblir som den är, så servern kan alltid gå ner igen.</string>
+    <string name="hosting_resize_desc_disk_grows">Mer minne och processorer. Den här värden gör disken större i takt med storleken, så servern kan inte gå ner till en mindre disk igen.</string>
     <string name="hosting_resize_move">Flytta</string>
     <string name="hosting_resize_text">Servern är offline några minuter medan %1$s flyttar den. Därefter kostar den %2$s i månaden.</string>
     <string name="hosting_resizing">Flyttar servern. Den är offline några minuter…</string>

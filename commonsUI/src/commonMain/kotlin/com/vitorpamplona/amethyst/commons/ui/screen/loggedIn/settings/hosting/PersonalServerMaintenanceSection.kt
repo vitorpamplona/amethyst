@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_plan_specs
 import com.vitorpamplona.amethyst.commons.resources.hosting_reboot_pending
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_resize_desc_disk_grows
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize_move
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize_text
 import com.vitorpamplona.amethyst.commons.resources.hosting_resizing
@@ -322,7 +323,8 @@ private fun Resize(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringRes(Res.string.hosting_resize), style = MaterialTheme.typography.titleSmall)
-        Text(stringRes(Res.string.hosting_resize_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val keepsDisk = maintenance.provider(deployment)?.resizeKeepsDisk != false
+        Text(stringRes(if (keepsDisk) Res.string.hosting_resize_desc else Res.string.hosting_resize_desc_disk_grows), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val list = sizes
         if (list == null) {
             OutlinedButton(

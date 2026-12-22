@@ -96,8 +96,8 @@ interface HostingProvider {
     )
 
     /**
-     * Moves the machine to [planId]'s processors and memory and keeps its disk, so it can move back
-     * down later to any plan whose disk is at least as big. The host needs the machine off for it:
+     * Moves the machine to [planId]'s processors and memory and, where [resizeKeepsDisk], keeps its
+     * disk, so it can move back down later to any plan whose disk is at least as big. The host needs the machine off for it:
      * a graceful shutdown (a hard one if that hangs), the change, a start. A few minutes offline.
      */
     suspend fun resize(
@@ -108,6 +108,9 @@ interface HostingProvider {
 
     /** What a snapshot costs a month for each GB it holds, as the host prices it, or null when not known. */
     val snapshotPricePerGbMonth: String?
+
+    /** Whether [resize] leaves the disk as it is, so the machine can move back down; false when the disk grows with the plan. */
+    val resizeKeepsDisk: Boolean get() = true
 }
 
 /** A copy of a machine's disk kept by the host. */

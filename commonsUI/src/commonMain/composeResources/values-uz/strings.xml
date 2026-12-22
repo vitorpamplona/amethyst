@@ -4054,6 +4054,11 @@
     <string name="hosting_update_rolled_back">Oxirgi yangilanish ishga tushmadi, shuning uchun serveringiz avvalgi versiyasiga qaytdi: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Yevropa, AQSH va Singapur, eng arzon narxlarda, Hetzner har oy hisob-kitob qiladi. U shaxsni tasdiqlashni so'rashi mumkin.</string>
     <string name="hosting_step_token_hetzner_desc">Hetzner Cloud loyihalaringizni brauzeringizda ochadi. Loyihangiz bo'lmasa, bittasini yarating, uning Security sahifasini, so'ng API tokens bo'limini oching va Read &amp; Write tokenini yarating.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, avval karta yoki bitcoin orqali to'ldiradigan balansingizdan to'lanadi. Hisob-kitobni LunaNode qiladi.</string>
+    <string name="hosting_step_account_lunanode_desc">LunaNode saytini brauzeringizda ochadi. U elektron pochtani so'raydi; to'lov karta yoki bitcoin orqali balansni to'ldirish bilan amalga oshiriladi. Hisobingiz bormi? Bu qadamni o'tkazib yuboring.</string>
+    <string name="hosting_step_token_lunanode_desc">LunaNode'ning API sahifasini brauzeringizda ochadi. Avval Billing bo'limida balansni to'ldiring, so'ng API kalitini yarating va uning API ID'si hamda kalitning o'zini nusxalang.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API kaliti</string>
     <string name="hosting_sign_in_here">%1$s hisobiga kirish</string>
     <string name="hosting_sign_in_here_desc">Boshqa qurilmada sozlangan. Uni shu yerdan yo'q qilish uchun shu qurilmada %1$s hisobingizga kiring; token har bir qurilmada alohida qoladi.</string>
     <string name="hosting_logs_title">Jurnallar</string>
@@ -4081,6 +4086,7 @@
     <string name="hosting_snapshot_delete_text">Bu snapshot o'chirilsinmi? Uni qaytarib bo'lmaydi.</string>
     <string name="hosting_resize">Hajmni o'zgartirish</string>
     <string name="hosting_resize_desc">Ko'proq yoki kamroq xotira va protsessorlar. Disk o'zgarmaydi, shuning uchun server har doim kichikroq hajmga qaytishi mumkin.</string>
+    <string name="hosting_resize_desc_disk_grows">Ko'proq xotira va protsessorlar. Bu xost hajm bilan birga diskni ham kattalashtiradi, shuning uchun server kichikroq diskka qaytolmaydi.</string>
     <string name="hosting_resize_move">Ko'chirish</string>
     <string name="hosting_resize_text">%1$s serverni ko'chirayotganda u bir necha daqiqa oflayn bo'ladi. Shundan keyin u oyiga %2$s turadi.</string>
     <string name="hosting_resizing">Server ko'chirilmoqda. U bir necha daqiqa oflayn…</string>

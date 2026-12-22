@@ -4017,6 +4017,11 @@
     <string name="hosting_update_rolled_back">L'ultimo aggiornamento non si è avviato, quindi il tuo server è tornato alla versione che aveva: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europa, Stati Uniti e Singapore, ai prezzi più bassi, fatturazione mensile da Hetzner. Potrebbe chiedere una verifica dell'identità.</string>
     <string name="hosting_step_token_hetzner_desc">Apre i tuoi progetti Hetzner Cloud nel browser. Crea un progetto se non ne hai, apri la sua pagina Security, poi API tokens, e crea un token Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, pagato dal credito che aggiungi prima, con carta o in bitcoin. Fatturazione da LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Apre LunaNode nel browser. Ti chiede un'email; paghi aggiungendo credito, con carta o in bitcoin. Ne hai già uno? Salta questo passaggio.</string>
+    <string name="hosting_step_token_lunanode_desc">Apre la pagina API di LunaNode nel browser. Aggiungi prima del credito in Billing, poi crea una chiave API e copia sia il suo API ID sia la chiave.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Chiave API</string>
     <string name="hosting_sign_in_here">Accedi a %1$s</string>
     <string name="hosting_sign_in_here_desc">Configurato su un altro dispositivo. Per distruggerlo da qui, accedi a %1$s su questo dispositivo; il token resta separato su ogni dispositivo.</string>
     <string name="hosting_logs_title">Log</string>
@@ -4044,6 +4049,7 @@
     <string name="hosting_snapshot_delete_text">Eliminare questo snapshot? Non si potrà recuperare.</string>
     <string name="hosting_resize">Cambia dimensione</string>
     <string name="hosting_resize_desc">Più o meno memoria e processori. Il disco resta com'è, così il server può sempre tornare a una dimensione più piccola.</string>
+    <string name="hosting_resize_desc_disk_grows">Più memoria e processori. Questo host ingrandisce il disco insieme alla dimensione, quindi il server non può tornare a un disco più piccolo.</string>
     <string name="hosting_resize_move">Sposta</string>
     <string name="hosting_resize_text">Il server resta offline per qualche minuto mentre %1$s lo sposta. Da quel momento costa %2$s al mese.</string>
     <string name="hosting_resizing">Spostamento del server. Resta offline per qualche minuto…</string>

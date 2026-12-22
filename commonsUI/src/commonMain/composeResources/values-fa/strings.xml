@@ -4142,6 +4142,11 @@
     <string name="hosting_update_rolled_back">به‌روزرسانی قبلی اجرا نشد، پس سرور شما به نسخه‌ای که داشت برگشت: %1$s</string>
     <string name="hosting_provider_hetzner_desc">اروپا، آمریکا و سنگاپور، با کمترین قیمت‌ها، با صورت‌حساب ماهانه از Hetzner. ممکن است احراز هویت بخواهد.</string>
     <string name="hosting_step_token_hetzner_desc">پروژه‌های Hetzner Cloud شما را در مرورگر شما باز می‌کند. اگر پروژه‌ای ندارید یکی بسازید، صفحهٔ Security آن را باز کنید، سپس API tokens، و یک توکن Read &amp; Write بسازید.</string>
+    <string name="hosting_provider_lunanode_desc">تورنتو، پرداخت از اعتباری که اول اضافه می‌کنید، با کارت یا بیت‌کوین. صورت‌حساب از LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">LunaNode را در مرورگر شما باز می‌کند. یک ایمیل می‌خواهد؛ با افزودن اعتبار پرداخت می‌کنید، با کارت یا بیت‌کوین. از قبل حساب دارید؟ این مرحله را رد کنید.</string>
+    <string name="hosting_step_token_lunanode_desc">صفحهٔ API در LunaNode را در مرورگر شما باز می‌کند. اول در Billing اعتبار اضافه کنید، سپس یک کلید API بسازید و هم API ID آن و هم خود کلید را کپی کنید.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">کلید API</string>
     <string name="hosting_sign_in_here">ورود به %1$s</string>
     <string name="hosting_sign_in_here_desc">روی دستگاه دیگری راه‌اندازی شده است. برای از بین بردن آن از اینجا، روی همین دستگاه وارد %1$s شوید؛ توکن روی هر دستگاه جداگانه می‌ماند.</string>
     <string name="hosting_logs_title">گزارش‌ها</string>
@@ -4169,6 +4174,7 @@
     <string name="hosting_snapshot_delete_text">این اسنپ‌شات حذف شود؟ قابل بازگرداندن نیست.</string>
     <string name="hosting_resize">تغییر اندازه</string>
     <string name="hosting_resize_desc">حافظه و پردازنده‌ی بیشتر یا کمتر. دیسک همان‌طور که هست می‌ماند، پس سرور همیشه می‌تواند به اندازه‌ی کوچک‌تر برگردد.</string>
+    <string name="hosting_resize_desc_disk_grows">حافظه و پردازنده‌ی بیشتر. این میزبان دیسک را همراه با اندازه بزرگ می‌کند، پس سرور نمی‌تواند به دیسک کوچک‌تر برگردد.</string>
     <string name="hosting_resize_move">انتقال</string>
     <string name="hosting_resize_text">سرور چند دقیقه آفلاین است تا %1$s آن را منتقل کند. از آن به بعد ماهانه %2$s هزینه دارد.</string>
     <string name="hosting_resizing">در حال انتقال سرور. چند دقیقه آفلاین است…</string>

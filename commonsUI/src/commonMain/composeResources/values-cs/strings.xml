@@ -13512,6 +13512,11 @@
     <string name="hosting_update_rolled_back">Poslední aktualizace se nespustila, takže se váš server vrátil k verzi, kterou měl: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Evropa, USA a Singapur za nejnižší ceny, měsíční fakturace od Hetzner. Může požádat o ověření totožnosti.</string>
     <string name="hosting_step_token_hetzner_desc">Otevře vaše projekty Hetzner Cloud ve vašem prohlížeči. Pokud žádný nemáte, vytvořte projekt, otevřete jeho stránku Security, pak API tokens a vytvořte token Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, platí se z kreditu, který si nejprve dobijete kartou nebo v bitcoinech. Fakturuje LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Otevře LunaNode ve vašem prohlížeči. Požádá o e-mail; platíte dobitím kreditu kartou nebo v bitcoinech. Už účet máte? Tento krok přeskočte.</string>
+    <string name="hosting_step_token_lunanode_desc">Otevře stránku API služby LunaNode ve vašem prohlížeči. Nejprve dobijte kredit v Billing, pak vytvořte klíč API a zkopírujte jeho API ID i samotný klíč.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Klíč API</string>
     <string name="hosting_sign_in_here">Přihlásit se k %1$s</string>
     <string name="hosting_sign_in_here_desc">Nastaveno na jiném zařízení. Chcete-li ho zrušit odsud, přihlaste se k %1$s na tomto zařízení; token zůstává v každém zařízení zvlášť.</string>
     <string name="hosting_logs_title">Logy</string>
@@ -13539,6 +13544,7 @@
     <string name="hosting_snapshot_delete_text">Smazat tento snapshot? Nedá se vrátit zpět.</string>
     <string name="hosting_resize">Změnit velikost</string>
     <string name="hosting_resize_desc">Více nebo méně paměti a procesorů. Disk zůstane, jak je, takže se server může vždy vrátit na menší velikost.</string>
+    <string name="hosting_resize_desc_disk_grows">Více paměti a procesorů. Tento poskytovatel s velikostí zvětšuje i disk, takže se server nemůže vrátit na menší disk.</string>
     <string name="hosting_resize_move">Přesunout</string>
     <string name="hosting_resize_text">Server je několik minut offline, zatímco ho %1$s přesouvá. Od té doby stojí %2$s měsíčně.</string>
     <string name="hosting_resizing">Server se přesouvá. Je několik minut offline…</string>

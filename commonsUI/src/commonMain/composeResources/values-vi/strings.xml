@@ -3962,6 +3962,11 @@
     <string name="hosting_update_rolled_back">Bản cập nhật gần nhất không khởi động được, nên máy chủ của bạn đã quay về phiên bản trước: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Châu Âu, Mỹ và Singapore, với giá thấp nhất, Hetzner tính phí hằng tháng. Có thể yêu cầu xác minh danh tính.</string>
     <string name="hosting_step_token_hetzner_desc">Mở các dự án Hetzner Cloud của bạn trong trình duyệt. Tạo một dự án nếu bạn chưa có, mở trang Security của dự án, rồi API tokens, và tạo một token Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, thanh toán từ số dư bạn nạp trước, bằng thẻ hoặc bitcoin. LunaNode tính phí.</string>
+    <string name="hosting_step_account_lunanode_desc">Mở LunaNode trong trình duyệt của bạn. Trang này yêu cầu email; bạn thanh toán bằng cách nạp số dư, qua thẻ hoặc bitcoin. Đã có tài khoản? Bỏ qua bước này.</string>
+    <string name="hosting_step_token_lunanode_desc">Mở trang API của LunaNode trong trình duyệt của bạn. Trước tiên hãy nạp tiền trong Billing, rồi tạo một khóa API và sao chép cả API ID lẫn khóa.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Khóa API</string>
     <string name="hosting_sign_in_here">Đăng nhập %1$s</string>
     <string name="hosting_sign_in_here_desc">Được thiết lập trên thiết bị khác. Để hủy máy chủ từ đây, hãy đăng nhập %1$s trên thiết bị này; token được giữ riêng trên mỗi thiết bị.</string>
     <string name="hosting_logs_title">Nhật ký</string>
@@ -3989,6 +3994,7 @@
     <string name="hosting_snapshot_delete_text">Xóa snapshot này? Không thể khôi phục lại.</string>
     <string name="hosting_resize">Đổi kích thước</string>
     <string name="hosting_resize_desc">Thêm hoặc bớt bộ nhớ và bộ xử lý. Ổ đĩa giữ nguyên, nên máy chủ luôn có thể quay về kích thước nhỏ hơn.</string>
+    <string name="hosting_resize_desc_disk_grows">Thêm bộ nhớ và bộ xử lý. Nhà cung cấp này tăng ổ đĩa theo kích thước, nên máy chủ không thể quay về ổ đĩa nhỏ hơn.</string>
     <string name="hosting_resize_move">Chuyển</string>
     <string name="hosting_resize_text">Máy chủ sẽ ngoại tuyến vài phút trong khi %1$s chuyển nó. Từ đó trở đi nó có giá %2$s mỗi tháng.</string>
     <string name="hosting_resizing">Đang chuyển máy chủ. Máy chủ ngoại tuyến trong vài phút…</string>

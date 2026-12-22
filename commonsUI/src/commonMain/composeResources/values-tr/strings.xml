@@ -4142,6 +4142,11 @@
     <string name="hosting_update_rolled_back">Son güncelleme başlamadı, bu yüzden sunucunuz önceki sürümüne geri döndü: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Avrupa, ABD ve Singapur, en düşük fiyatlarla, Hetzner tarafından aylık faturalandırılır. Kimlik doğrulaması isteyebilir.</string>
     <string name="hosting_step_token_hetzner_desc">Hetzner Cloud projelerinizi tarayıcınızda açar. Hiç projeniz yoksa bir proje oluşturun, projenin Security sayfasını, ardından API tokens bölümünü açın ve Read &amp; Write yetkili bir token oluşturun.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, önceden yüklediğiniz bakiyeden kartla veya bitcoin ile ödenir. LunaNode tarafından faturalandırılır.</string>
+    <string name="hosting_step_account_lunanode_desc">LunaNode sitesini tarayıcınızda açar. Bir e-posta adresi ister; ödemeyi kartla veya bitcoin ile bakiye yükleyerek yaparsınız. Zaten hesabınız var mı? Bu adımı atlayın.</string>
+    <string name="hosting_step_token_lunanode_desc">LunaNode'un API sayfasını tarayıcınızda açar. Önce Billing bölümünden bakiye yükleyin, ardından bir API anahtarı oluşturun ve hem API ID'sini hem de anahtarı kopyalayın.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API anahtarı</string>
     <string name="hosting_sign_in_here">%1$s hesabına giriş yap</string>
     <string name="hosting_sign_in_here_desc">Başka bir cihazda kuruldu. Buradan yok etmek için bu cihazda %1$s hesabınıza giriş yapın; token her cihazda ayrı kalır.</string>
     <string name="hosting_logs_title">Günlükler</string>
@@ -4169,6 +4174,7 @@
     <string name="hosting_snapshot_delete_text">Bu anlık görüntü silinsin mi? Geri getirilemez.</string>
     <string name="hosting_resize">Boyutu değiştir</string>
     <string name="hosting_resize_desc">Daha fazla ya da daha az bellek ve işlemci. Disk olduğu gibi kalır, böylece sunucu her zaman küçük boyuta geri dönebilir.</string>
+    <string name="hosting_resize_desc_disk_grows">Daha fazla bellek ve işlemci. Bu sağlayıcı diski boyutla birlikte büyütür, bu yüzden sunucu daha küçük bir diske geri dönemez.</string>
     <string name="hosting_resize_move">Taşı</string>
     <string name="hosting_resize_text">%1$s sunucuyu taşırken sunucu birkaç dakika çevrimdışı olur. Bundan sonra aylık %2$s tutar.</string>
     <string name="hosting_resizing">Sunucu taşınıyor. Birkaç dakika çevrimdışı…</string>

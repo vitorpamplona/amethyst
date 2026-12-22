@@ -4595,6 +4595,11 @@
     <string name="hosting_update_rolled_back">لم يبدأ التحديث الأخير، لذا عاد خادمك إلى الإصدار الذي كان عليه: %1$s</string>
     <string name="hosting_provider_hetzner_desc">أوروبا والولايات المتحدة وسنغافورة، بأقل الأسعار، بفوترة شهرية من Hetzner. قد يطلب التحقق من الهوية.</string>
     <string name="hosting_step_token_hetzner_desc">يفتح مشاريعك في Hetzner Cloud في متصفحك. أنشئ مشروعًا إن لم يكن لديك أي مشروع، وافتح صفحة Security الخاصة به، ثم API tokens، وأنشئ token بصلاحية Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">تورونتو، الدفع من رصيد تضيفه أولًا، بالبطاقة أو بالبيتكوين. بفوترة من LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">يفتح LunaNode في متصفحك. يطلب بريدًا إلكترونيًا، وتدفع بإضافة رصيد، بالبطاقة أو بالبيتكوين. لديك حساب بالفعل؟ تخطَّ هذه الخطوة.</string>
+    <string name="hosting_step_token_lunanode_desc">يفتح صفحة API في LunaNode في متصفحك. أضف رصيدًا من Billing أولًا، ثم أنشئ مفتاح API وانسخ كلًّا من API ID الخاص به والمفتاح.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">مفتاح API</string>
     <string name="hosting_sign_in_here">سجّل الدخول إلى %1$s</string>
     <string name="hosting_sign_in_here_desc">جُهّز على جهاز آخر. لحذفه من هنا، سجّل الدخول إلى %1$s على هذا الجهاز؛ يبقى الـ token على كل جهاز على حدة.</string>
     <string name="hosting_logs_title">السجلات</string>
@@ -4622,6 +4627,7 @@
     <string name="hosting_snapshot_delete_text">حذف هذه اللقطة؟ لا يمكن استعادتها.</string>
     <string name="hosting_resize">تغيير الحجم</string>
     <string name="hosting_resize_desc">ذاكرة ومعالجات أكثر أو أقل. يبقى القرص كما هو، لذا يمكن للخادم دائمًا العودة إلى حجم أصغر.</string>
+    <string name="hosting_resize_desc_disk_grows">ذاكرة ومعالجات أكثر. يكبّر هذا المستضيف القرص مع الحجم، لذا لا يمكن للخادم العودة إلى قرص أصغر.</string>
     <string name="hosting_resize_move">نقل</string>
     <string name="hosting_resize_text">يكون الخادم غير متصل لبضع دقائق بينما ينقله %1$s. بعد ذلك يكلّف %2$s شهريًا.</string>
     <string name="hosting_resizing">جارٍ نقل الخادم. سيكون غير متصل لبضع دقائق…</string>

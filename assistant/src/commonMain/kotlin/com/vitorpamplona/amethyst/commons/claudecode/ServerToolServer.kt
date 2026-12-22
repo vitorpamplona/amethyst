@@ -268,7 +268,13 @@ class ServerToolServer(
         knownSizes = sizes
         val current = known?.planId
         return HostToolResult(
-            "Sizes this server can move to (the disk stays, so it can always come back down):\n" +
+            (
+                if (known?.let { maintenance.provider(it) }?.resizeKeepsDisk != false) {
+                    "Sizes this server can move to (the disk stays, so it can always come back down):\n"
+                } else {
+                    "Sizes this server can move to (its host grows the disk with the size, so a move up can't be undone):\n"
+                }
+            ) +
                 sizes.joinToString("\n") { "${it.id}: ${describe(it)}, ${formatPrice(it.monthlyPriceCents, it.currency)} a month${if (it.id == current) " (now)" else ""}" },
         )
     }
@@ -434,7 +440,7 @@ class ServerToolServer(
                 ),
                 HostTool(
                     SIZES,
-                    "The sizes the server can move to at its host, in its region, with their price: the disk stays as it is, so it can always come back down. " +
+                    "The sizes the server can move to at its host, in its region, with their price. Most hosts keep the disk, so it can come back down; the answer says when the host grows it. " +
                         "Needs this device to be signed in to the host.",
                     NO_ARGS,
                 ),

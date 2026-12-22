@@ -12302,6 +12302,11 @@
     <string name="hosting_update_rolled_back">Ostatnia aktualizacja się nie uruchomiła, więc Twój serwer wrócił do poprzedniej wersji: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europa, USA i Singapur, w najniższych cenach, rozliczane co miesiąc przez Hetzner. Może poprosić o weryfikację tożsamości.</string>
     <string name="hosting_step_token_hetzner_desc">Otwiera Twoje projekty Hetzner Cloud w przeglądarce. Utwórz projekt, jeśli nie masz żadnego, otwórz jego stronę Security, potem API tokens, i utwórz token Read &amp; Write.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, płatne ze środków doładowanych wcześniej kartą lub w bitcoinach. Rozliczane przez LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Otwiera LunaNode w przeglądarce. Strona poprosi o e-mail; płacisz, doładowując środki kartą lub w bitcoinach. Masz już konto? Pomiń ten krok.</string>
+    <string name="hosting_step_token_lunanode_desc">Otwiera stronę API LunaNode w przeglądarce. Najpierw doładuj środki w Billing, potem utwórz klucz API i skopiuj zarówno jego API ID, jak i klucz.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">Klucz API</string>
     <string name="hosting_sign_in_here">Zaloguj się do %1$s</string>
     <string name="hosting_sign_in_here_desc">Skonfigurowano na innym urządzeniu. Aby go zniszczyć stąd, zaloguj się do %1$s na tym urządzeniu; token pozostaje osobno na każdym urządzeniu.</string>
     <string name="hosting_logs_title">Dzienniki</string>
@@ -12329,6 +12334,7 @@
     <string name="hosting_snapshot_delete_text">Usunąć tę migawkę? Nie da się jej przywrócić.</string>
     <string name="hosting_resize">Zmień rozmiar</string>
     <string name="hosting_resize_desc">Więcej lub mniej pamięci i procesorów. Dysk zostaje bez zmian, więc serwer zawsze może wrócić do mniejszego rozmiaru.</string>
+    <string name="hosting_resize_desc_disk_grows">Więcej pamięci i procesorów. Ten dostawca powiększa dysk razem z rozmiarem, więc serwer nie może wrócić do mniejszego dysku.</string>
     <string name="hosting_resize_move">Przenieś</string>
     <string name="hosting_resize_text">Serwer jest offline przez kilka minut, gdy %1$s go przenosi. Od tej pory kosztuje %2$s miesięcznie.</string>
     <string name="hosting_resizing">Przenoszenie serwera. Jest offline przez kilka minut…</string>

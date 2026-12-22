@@ -22,11 +22,12 @@ package com.vitorpamplona.amethyst.commons.hosting
 
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.hosting.hetzner.HetznerProvider
+import com.vitorpamplona.amethyst.commons.hosting.lunanode.LunaNodeProvider
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.AppServices
 
 /** The hosts the app can rent a server from, in the order it offers them. */
-fun hostingProviders(services: AppServices): List<HostingProvider> = listOf(DigitalOceanProvider(services.hostingHttp), HetznerProvider(services.hostingHttp))
+fun hostingProviders(services: AppServices): List<HostingProvider> = listOf(DigitalOceanProvider(services.hostingHttp), HetznerProvider(services.hostingHttp), LunaNodeProvider(services.hostingHttp))
 
 /** This account's settings for a new server: its owner key and its web of trust. */
 fun Account.personalServerSettings(): PersonalServerSettings {

@@ -4047,6 +4047,11 @@
     <string name="hosting_update_rolled_back">Viimeisin päivitys ei käynnistynyt, joten palvelimesi palasi aiempaan versioonsa: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Eurooppa, Yhdysvallat ja Singapore edullisimpaan hintaan, Hetzner laskuttaa kuukausittain. Se saattaa pyytää henkilöllisyyden tarkistusta.</string>
     <string name="hosting_step_token_hetzner_desc">Avaa Hetzner Cloud -projektisi selaimessasi. Luo projekti, jos sinulla ei ole yhtään, avaa sen Security-sivu, sitten API tokens, ja luo Read &amp; Write -token.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, maksetaan etukäteen lisättävästä saldosta kortilla tai bitcoinilla. LunaNode laskuttaa.</string>
+    <string name="hosting_step_account_lunanode_desc">Avaa LunaNoden selaimessasi. Se pyytää sähköpostiosoitetta; maksat lisäämällä saldoa kortilla tai bitcoinilla. Onko sinulla jo tili? Ohita tämä.</string>
+    <string name="hosting_step_token_lunanode_desc">Avaa LunaNoden API-sivun selaimessasi. Lisää ensin saldoa Billing-sivulla, luo sitten API-avain ja kopioi sekä sen API ID että avain.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API-avain</string>
     <string name="hosting_sign_in_here">Kirjaudu palveluun %1$s</string>
     <string name="hosting_sign_in_here_desc">Määritetty toisella laitteella. Jos haluat tuhota sen täältä, kirjaudu palveluun %1$s tällä laitteella; token pysyy kullakin laitteella erikseen.</string>
     <string name="hosting_logs_title">Lokit</string>
@@ -4074,6 +4079,7 @@
     <string name="hosting_snapshot_delete_text">Poistetaanko tämä tilannevedos? Sitä ei voi palauttaa.</string>
     <string name="hosting_resize">Muuta kokoa</string>
     <string name="hosting_resize_desc">Enemmän tai vähemmän muistia ja suorittimia. Levy pysyy ennallaan, joten palvelimen voi aina palauttaa pienempään kokoon.</string>
+    <string name="hosting_resize_desc_disk_grows">Enemmän muistia ja suorittimia. Tämä palveluntarjoaja kasvattaa levyä koon mukana, joten palvelinta ei voi palauttaa pienemmälle levylle.</string>
     <string name="hosting_resize_move">Siirrä</string>
     <string name="hosting_resize_text">Palvelin on poissa linjoilta muutaman minuutin, kun %1$s siirtää sitä. Sen jälkeen se maksaa %2$s kuukaudessa.</string>
     <string name="hosting_resizing">Siirretään palvelinta. Se on poissa linjoilta muutaman minuutin…</string>

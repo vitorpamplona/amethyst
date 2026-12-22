@@ -12633,6 +12633,11 @@
     <string name="hosting_update_rolled_back">The last update didn't start, so your server went back to the version it had: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europe, the US and Singapore, at the lowest prices, billed monthly by Hetzner. It may ask for an ID check.</string>
     <string name="hosting_step_token_hetzner_desc">Opens your Hetzner Cloud projects in your browser. Create a project if you have none, open its Security page, then API tokens, and make a Read &amp; Write token.</string>
+    <string name="hosting_provider_lunanode_desc">Toronto, paid from credit you add first, by card or in bitcoin. Billed by LunaNode.</string>
+    <string name="hosting_step_account_lunanode_desc">Opens LunaNode in your browser. It asks for an email; you pay by adding credit, by card or in bitcoin. Already have one? Skip this.</string>
+    <string name="hosting_step_token_lunanode_desc">Opens LunaNode's API page in your browser. Add credit in Billing first, then create an API key and copy both its API ID and the key.</string>
+    <string name="hosting_api_id_label">API ID</string>
+    <string name="hosting_api_key_label">API key</string>
     <string name="hosting_sign_in_here">Sign in to %1$s</string>
     <string name="hosting_sign_in_here_desc">Set up on another device. To destroy it from here, sign in to %1$s on this device; the token stays on each device.</string>
     <string name="hosting_logs_title">Logs</string>
@@ -12660,6 +12665,7 @@
     <string name="hosting_snapshot_delete_text">Delete this snapshot? It can't be brought back.</string>
     <string name="hosting_resize">Change size</string>
     <string name="hosting_resize_desc">More or less memory and processors. The disk stays as it is, so the server can always come back down.</string>
+    <string name="hosting_resize_desc_disk_grows">More memory and processors. This host grows the disk with the size, so the server can't come back down to a smaller disk.</string>
     <string name="hosting_resize_move">Move</string>
     <string name="hosting_resize_text">The server is offline for a few minutes while %1$s moves it. From then on it costs %2$s a month.</string>
     <string name="hosting_resizing">Moving the server. It's offline for a few minutes…</string>
