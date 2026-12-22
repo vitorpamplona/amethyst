@@ -205,7 +205,7 @@ class SettingsToolServer(
                 "profile), spends their money (zaps, payments) or sends you private text (beyond the user's own bookmarks and mutes) waits for the user's approval on a card: " +
                 "show the exact text, people or amount first and never call these unasked. " +
                 "Before a zap or a payment, check wallet_status. Never claim something was sent or paid unless the tool said so. " +
-                "Keys, the signer and wallet connections are never yours to touch: open their screen instead. When no tool does " +
+                "Keys, the signer's setup and wallet connections are never yours to change: open their screen instead. When no tool does " +
                 "what the user wants, open the screen where they can do it themselves. Keep answers short."
     }
 }

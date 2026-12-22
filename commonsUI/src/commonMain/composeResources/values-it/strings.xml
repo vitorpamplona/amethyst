@@ -2960,6 +2960,8 @@
     <string name="assistant_card_event_replaces">Sostituisce il tuo attuale evento di tipo %1$s: tutto ciò che omette va perso.</string>
     <string name="assistant_card_event_send_signed">Pubblica un evento firmato da %1$s (tipo %2$s) su %3$s.</string>
     <string name="assistant_card_event_sign_only">Firma a tuo nome un evento di tipo %1$s, senza pubblicarlo. Chiunque lo riceva potrà pubblicarlo in seguito.</string>
+    <string name="assistant_card_encrypt_text">Cifra con la tua chiave un messaggio per %1$s (%2$s), senza inviarlo.</string>
+    <string name="assistant_card_decrypt_text">Decifra con la tua chiave un messaggio scambiato con %1$s. Il suo testo verrà inviato all'IA.</string>
     <string name="assistant_card_event_tags">Tag: %1$s</string>
     <string name="assistant_card_relay_auth">Accedi a %1$s a tuo nome (NIP-42): il relè scopre chi sei.</string>
     <plurals name="assistant_card_messages_read_recent">

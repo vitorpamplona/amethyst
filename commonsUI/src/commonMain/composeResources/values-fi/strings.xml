@@ -2990,6 +2990,8 @@
     <string name="assistant_card_event_replaces">Se korvaa nykyisen kind %1$s -tapahtumasi: mitä siitä puuttuu, katoaa.</string>
     <string name="assistant_card_event_send_signed">Julkaise käyttäjän %1$s allekirjoittama tapahtuma (kind %2$s) releisiin %3$s.</string>
     <string name="assistant_card_event_sign_only">Allekirjoita puolestasi kind %1$s -tapahtuma julkaisematta sitä. Kuka tahansa sen saava voi julkaista sen myöhemmin.</string>
+    <string name="assistant_card_encrypt_text">Salaa avaimellasi viesti taholle %1$s (%2$s) lähettämättä sitä.</string>
+    <string name="assistant_card_decrypt_text">Pura avaimellasi viesti, jonka olet vaihtanut tahon %1$s kanssa. Sen teksti lähetetään tekoälylle.</string>
     <string name="assistant_card_event_tags">Tunnisteet: %1$s</string>
     <string name="assistant_card_relay_auth">Kirjaudu puolestasi releeseen %1$s (NIP-42): rele saa tietää, kuka olet.</string>
     <plurals name="assistant_card_messages_read_recent">

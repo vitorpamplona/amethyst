@@ -3234,6 +3234,8 @@
     <string name="assistant_card_event_replaces">يحل محل حدثك الحالي من النوع %1$s: كل ما لا يتضمنه سيُفقد.</string>
     <string name="assistant_card_event_send_signed">نشر حدث موقّع من %1$s (النوع %2$s) على %3$s.</string>
     <string name="assistant_card_event_sign_only">توقيع حدث من النوع %1$s باسمك دون نشره. يمكن لمن يحصل عليه نشره لاحقًا.</string>
+    <string name="assistant_card_encrypt_text">تشفير رسالة إلى %1$s بمفتاحك (%2$s)، دون إرسالها.</string>
+    <string name="assistant_card_decrypt_text">فك تشفير رسالة متبادلة مع %1$s باستخدام مفتاحك. سيُرسَل نصها إلى الذكاء الاصطناعي.</string>
     <string name="assistant_card_event_tags">الوسوم: %1$s</string>
     <string name="assistant_card_relay_auth">تسجيل الدخول إلى %1$s باسمك (NIP-42): يعرف المرحل هويتك.</string>
     <plurals name="assistant_card_messages_read_recent">

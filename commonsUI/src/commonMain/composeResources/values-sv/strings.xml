@@ -10976,6 +10976,8 @@
     <string name="assistant_card_event_replaces">Den ersätter din nuvarande händelse av typ %1$s: det den utelämnar försvinner.</string>
     <string name="assistant_card_event_send_signed">Publicera en händelse signerad av %1$s (typ %2$s) på %3$s.</string>
     <string name="assistant_card_event_sign_only">Signera en händelse av typ %1$s i ditt namn, utan att publicera den. Den som får den kan publicera den senare.</string>
+    <string name="assistant_card_encrypt_text">Kryptera ett meddelande till %1$s med din nyckel (%2$s), utan att skicka det.</string>
+    <string name="assistant_card_decrypt_text">Dekryptera ett meddelande som utväxlats med %1$s med din nyckel. Dess text skickas till AI:n.</string>
     <string name="assistant_card_event_tags">Taggar: %1$s</string>
     <string name="assistant_card_relay_auth">Logga in på %1$s i ditt namn (NIP-42): reläet får veta vem du är.</string>
     <plurals name="assistant_card_messages_read_recent">

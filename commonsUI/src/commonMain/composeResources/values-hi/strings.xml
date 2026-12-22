@@ -10339,6 +10339,8 @@
     <string name="assistant_card_event_replaces">यह आपकी वर्तमान प्रकार %1$s घटना को बदल देती है: जो इसमें छूट जाए वह मिट जाता है।</string>
     <string name="assistant_card_event_send_signed">%1$s द्वारा हस्ताक्षरित घटना (प्रकार %2$s) %3$s पर प्रकाशित करें।</string>
     <string name="assistant_card_event_sign_only">प्रकाशित किए बिना आपके रूप में प्रकार %1$s घटना हस्ताक्षरित करें। जिसे भी यह मिले वह इसे बाद में प्रकाशित कर सकता है।</string>
+    <string name="assistant_card_encrypt_text">अपनी कुंजी से %1$s के लिए एक संदेश एन्क्रिप्ट करें (%2$s), बिना भेजे।</string>
+    <string name="assistant_card_decrypt_text">अपनी कुंजी से %1$s के साथ आदान-प्रदान किया गया एक संदेश डिक्रिप्ट करें। इसका पाठ AI को भेजा जाएगा।</string>
     <string name="assistant_card_event_tags">टैग: %1$s</string>
     <string name="assistant_card_relay_auth">आपके रूप में %1$s में प्रवेश करें (NIP-42): पुनःप्रसारक जान लेता है कि आप कौन हैं।</string>
     <plurals name="assistant_card_messages_read_recent">

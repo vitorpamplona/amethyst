@@ -11800,6 +11800,8 @@
     <string name="assistant_card_event_replaces">Nahradí vaši současnou událost druhu %1$s: co v ní chybí, bude ztraceno.</string>
     <string name="assistant_card_event_send_signed">Zveřejnit událost podepsanou %1$s (druh %2$s) na %3$s.</string>
     <string name="assistant_card_event_sign_only">Podepsat za vás událost druhu %1$s bez zveřejnění. Kdokoli ji získá, ji může zveřejnit později.</string>
+    <string name="assistant_card_encrypt_text">Zašifrovat zprávu pro %1$s vaším klíčem (%2$s), bez odeslání.</string>
+    <string name="assistant_card_decrypt_text">Dešifrovat vaším klíčem zprávu vyměněnou s %1$s. Její text bude odeslán AI.</string>
     <string name="assistant_card_event_tags">Štítky: %1$s</string>
     <string name="assistant_card_relay_auth">Přihlásit se k %1$s za vás (NIP-42): relé zjistí, kdo jste.</string>
     <plurals name="assistant_card_messages_read_recent">

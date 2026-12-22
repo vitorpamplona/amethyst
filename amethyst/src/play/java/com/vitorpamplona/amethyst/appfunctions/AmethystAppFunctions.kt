@@ -3691,6 +3691,48 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * Encrypts a text with the user's key for one person, NIP-44 by default (NIP-04 only for the old DMs
+     * and lists that still use it), and returns the ciphertext without sending anything: for an encrypted
+     * content or tag of an event to sign, or a payload someone asked for. Give the user's own key in `to`
+     * for something only the user can read (private list items). Prefer the dedicated tools (send_message,
+     * add_to_people_list with private...) when one fits: they encrypt for you.
+     *
+     * @param text The plain text to encrypt.
+     * @param to Who can read it with the user: npub1…, nprofile1… or hex key.
+     * @param scheme Default nip44. One of: nip44, nip04. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun encryptText(
+        text: String,
+        to: String,
+        scheme: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("encrypt_text") {
+            put("text", text)
+            put("to", to)
+            scheme?.let { put("scheme", it) }
+        }
+
+    /**
+     * Decrypts a NIP-44 or NIP-04 ciphertext (told apart by its shape) with the user's key and returns the
+     * text. `from` is the other side of it: the sender of something encrypted to the user, the recipient
+     * of something the user encrypted, or the user's own key for their private list items. For reading
+     * conversations use read_conversation and read_private, which decrypt for you.
+     *
+     * @param ciphertext The encrypted text, as in an event's content.
+     * @param from The other person's npub1…, nprofile1… or hex key.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun decryptText(
+        ciphertext: String,
+        from: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("decrypt_text") {
+            put("ciphertext", ciphertext)
+            put("from", from)
+        }
+
+    /**
      * Publishes an event through the app's relay pool and reports each relay's OK. Give a template to have
      * it signed as the user, or an event someone already signed to rebroadcast it. Without `relays` the
      * app picks them as for its own posts (the user's outbox relays plus the inboxes of people tagged). It

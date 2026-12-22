@@ -11015,6 +11015,8 @@
     <string name="assistant_card_event_replaces">Es ersetzt dein aktuelles Ereignis vom Typ %1$s: Was darin fehlt, ist weg.</string>
     <string name="assistant_card_event_send_signed">Ein von %1$s signiertes Ereignis (Typ %2$s) auf %3$s veröffentlichen.</string>
     <string name="assistant_card_event_sign_only">Ein Ereignis vom Typ %1$s in deinem Namen signieren, ohne es zu veröffentlichen. Wer es erhält, kann es später veröffentlichen.</string>
+    <string name="assistant_card_encrypt_text">Eine Nachricht für %1$s mit deinem Schlüssel verschlüsseln (%2$s), ohne sie zu senden.</string>
+    <string name="assistant_card_decrypt_text">Eine mit %1$s ausgetauschte Nachricht mit deinem Schlüssel entschlüsseln. Ihr Text wird an die KI gesendet.</string>
     <string name="assistant_card_event_tags">Tags: %1$s</string>
     <string name="assistant_card_relay_auth">In deinem Namen bei %1$s anmelden (NIP-42): Das Relay erfährt, wer du bist.</string>
     <plurals name="assistant_card_messages_read_recent">

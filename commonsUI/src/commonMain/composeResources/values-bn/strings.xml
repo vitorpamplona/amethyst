@@ -3008,6 +3008,8 @@
     <string name="assistant_card_event_replaces">এটি আপনার বর্তমান kind %1$s ইভেন্টটি প্রতিস্থাপন করে: এতে যা বাদ থাকবে তা মুছে যাবে।</string>
     <string name="assistant_card_event_send_signed">%1$s দ্বারা স্বাক্ষরিত একটি ইভেন্ট (kind %2$s) %3$s-এ প্রকাশ করুন।</string>
     <string name="assistant_card_event_sign_only">প্রকাশ না করে আপনার নামে kind %1$s ইভেন্ট স্বাক্ষর করুন। যে এটি পাবে সে পরে এটি প্রকাশ করতে পারবে।</string>
+    <string name="assistant_card_encrypt_text">আপনার কী দিয়ে %1$s-এর জন্য একটি বার্তা এনক্রিপ্ট করুন (%2$s), পাঠানো ছাড়াই।</string>
+    <string name="assistant_card_decrypt_text">আপনার কী দিয়ে %1$s-এর সাথে আদান-প্রদান করা একটি বার্তা ডিক্রিপ্ট করুন। এর লেখা AI-কে পাঠানো হবে।</string>
     <string name="assistant_card_event_tags">ট্যাগ: %1$s</string>
     <string name="assistant_card_relay_auth">আপনার পরিচয়ে %1$s-এ লগ ইন করুন (NIP-42): রিলে জানতে পারবে আপনি কে।</string>
     <plurals name="assistant_card_messages_read_recent">

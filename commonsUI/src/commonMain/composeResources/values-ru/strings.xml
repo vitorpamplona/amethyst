@@ -11121,6 +11121,8 @@
     <string name="assistant_card_event_replaces">Оно заменяет ваше текущее событие kind %1$s: всё, чего в нём нет, будет потеряно.</string>
     <string name="assistant_card_event_send_signed">Опубликовать событие, подписанное %1$s (kind %2$s), на %3$s.</string>
     <string name="assistant_card_event_sign_only">Подписать от вашего имени событие kind %1$s, не публикуя его. Любой, кто его получит, сможет опубликовать его позже.</string>
+    <string name="assistant_card_encrypt_text">Зашифровать вашим ключом сообщение для %1$s (%2$s), не отправляя его.</string>
+    <string name="assistant_card_decrypt_text">Расшифровать вашим ключом сообщение из переписки с %1$s. Его текст будет отправлен ИИ.</string>
     <string name="assistant_card_event_tags">Теги: %1$s</string>
     <string name="assistant_card_relay_auth">Войти на %1$s от вашего имени (NIP-42): relay узнает, кто вы.</string>
     <plurals name="assistant_card_messages_read_recent">

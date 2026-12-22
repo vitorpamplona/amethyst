@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_closes_in_hou
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment_on
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cover_image
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_decrypt_text
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_draft
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_draft_quoted
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_note
@@ -73,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note_quoted
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_deep
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_standard
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_encrypt_text
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_content
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_publish
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_replaces
@@ -423,6 +425,7 @@ fun CardKey.resource(): StringResource =
         CardKey.COMMENT -> Res.string.assistant_card_comment
         CardKey.COMMENT_ON -> Res.string.assistant_card_comment_on
         CardKey.COVER_IMAGE -> Res.string.assistant_card_cover_image
+        CardKey.DECRYPT_TEXT -> Res.string.assistant_card_decrypt_text
         CardKey.DELETE_DRAFT -> Res.string.assistant_card_delete_draft
         CardKey.DELETE_DRAFT_QUOTED -> Res.string.assistant_card_delete_draft_quoted
         CardKey.DELETE_NOTE -> Res.string.assistant_card_delete_note
@@ -436,6 +439,7 @@ fun CardKey.resource(): StringResource =
         CardKey.EDIT_NOTE_QUOTED -> Res.string.assistant_card_edit_note_quoted
         CardKey.EFFORT_DEEP -> Res.string.assistant_card_effort_deep
         CardKey.EFFORT_STANDARD -> Res.string.assistant_card_effort_standard
+        CardKey.ENCRYPT_TEXT -> Res.string.assistant_card_encrypt_text
         CardKey.EVENT_CONTENT -> Res.string.assistant_card_event_content
         CardKey.EVENT_PUBLISH -> Res.string.assistant_card_event_publish
         CardKey.EVENT_REPLACES -> Res.string.assistant_card_event_replaces

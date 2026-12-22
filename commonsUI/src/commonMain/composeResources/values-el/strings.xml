@@ -2951,6 +2951,8 @@
     <string name="assistant_card_event_replaces">Αντικαθιστά το τρέχον συμβάν σας kind %1$s: ό,τι παραλείπει χάνεται.</string>
     <string name="assistant_card_event_send_signed">Δημοσίευση συμβάντος υπογεγραμμένου από %1$s (kind %2$s) σε %3$s.</string>
     <string name="assistant_card_event_sign_only">Υπογραφή ενός συμβάντος kind %1$s εκ μέρους σας, χωρίς δημοσίευση. Όποιος το λάβει μπορεί να το δημοσιεύσει αργότερα.</string>
+    <string name="assistant_card_encrypt_text">Κρυπτογράφηση ενός μηνύματος για %1$s με το κλειδί σας (%2$s), χωρίς αποστολή.</string>
+    <string name="assistant_card_decrypt_text">Αποκρυπτογράφηση ενός μηνύματος που ανταλλάξατε με %1$s, με το κλειδί σας. Το κείμενό του θα σταλεί στην τεχνητή νοημοσύνη.</string>
     <string name="assistant_card_event_tags">Ετικέτες: %1$s</string>
     <string name="assistant_card_relay_auth">Σύνδεση στο %1$s εκ μέρους σας (NIP-42): ο διαμοιραστής μαθαίνει ποιος είστε.</string>
     <plurals name="assistant_card_messages_read_recent">
