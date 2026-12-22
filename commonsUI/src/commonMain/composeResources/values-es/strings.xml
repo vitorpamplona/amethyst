@@ -11645,4 +11645,13 @@
     <string name="thread_color_coral">Coral</string>
     <string name="thread_color_cyan">Cian</string>
     <string name="thread_color_gray">Gris</string>
+    <string name="front_page_listen">Escuchar</string>
+    <string name="front_page_listen_story">Noticia %1$d de %2$d</string>
+    <string name="front_page_listen_previous">Noticia anterior</string>
+    <string name="front_page_listen_next">Noticia siguiente</string>
+    <string name="front_page_listen_speed">Velocidad de lectura: %1$s</string>
+    <string name="front_page_listen_stop">Detener la lectura</string>
+    <string name="front_page_listen_no_engine">Este dispositivo no tiene una voz de texto a voz. Instala una y vuelve a presionar reproducir.</string>
+    <string name="front_page_listen_no_language">Este dispositivo no tiene una voz para el idioma del periódico. Agrega una en los ajustes de texto a voz y vuelve a presionar reproducir.</string>
+    <string name="front_page_listen_failed">La voz dejó de funcionar. Presiona reproducir para volver a intentarlo.</string>
 </resources>

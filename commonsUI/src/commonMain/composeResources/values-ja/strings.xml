@@ -10961,4 +10961,13 @@
     <string name="thread_color_coral">コーラル</string>
     <string name="thread_color_cyan">シアン</string>
     <string name="thread_color_gray">グレー</string>
+    <string name="front_page_listen">聴く</string>
+    <string name="front_page_listen_story">記事 %1$d/%2$d</string>
+    <string name="front_page_listen_previous">前の記事</string>
+    <string name="front_page_listen_next">次の記事</string>
+    <string name="front_page_listen_speed">読み上げ速度: %1$s</string>
+    <string name="front_page_listen_stop">読み上げを終了</string>
+    <string name="front_page_listen_no_engine">この端末には読み上げ用の音声がありません。インストールしてから、もう一度再生を押してください。</string>
+    <string name="front_page_listen_no_language">この端末には新聞の言語の音声がありません。テキスト読み上げの設定で追加してから、もう一度再生を押してください。</string>
+    <string name="front_page_listen_failed">音声が停止しました。再生を押してもう一度お試しください。</string>
 </resources>

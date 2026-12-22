@@ -4014,4 +4014,13 @@
         <item quantity="one">Đã thấy %1$d lần</item>
         <item quantity="other">Đã thấy %1$d lần</item>
     </plurals>
+    <string name="front_page_listen">Nghe</string>
+    <string name="front_page_listen_story">Bài %1$d trên %2$d</string>
+    <string name="front_page_listen_previous">Bài trước</string>
+    <string name="front_page_listen_next">Bài tiếp theo</string>
+    <string name="front_page_listen_speed">Tốc độ đọc: %1$s</string>
+    <string name="front_page_listen_stop">Dừng đọc</string>
+    <string name="front_page_listen_no_engine">Thiết bị này không có giọng đọc văn bản. Hãy cài đặt một giọng rồi nhấn phát lại.</string>
+    <string name="front_page_listen_no_language">Thiết bị này không có giọng đọc cho ngôn ngữ của tờ báo. Hãy thêm một giọng trong cài đặt chuyển văn bản thành giọng nói rồi nhấn phát lại.</string>
+    <string name="front_page_listen_failed">Giọng đọc đã ngừng hoạt động. Nhấn phát để thử lại.</string>
 </resources>

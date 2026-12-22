@@ -4059,4 +4059,13 @@
     <string name="thread_color_coral">Κοραλλί</string>
     <string name="thread_color_cyan">Κυανό</string>
     <string name="thread_color_gray">Γκρι</string>
+    <string name="front_page_listen">Ακρόαση</string>
+    <string name="front_page_listen_story">Άρθρο %1$d από %2$d</string>
+    <string name="front_page_listen_previous">Προηγούμενο άρθρο</string>
+    <string name="front_page_listen_next">Επόμενο άρθρο</string>
+    <string name="front_page_listen_speed">Ταχύτητα ανάγνωσης: %1$s</string>
+    <string name="front_page_listen_stop">Διακοπή ανάγνωσης</string>
+    <string name="front_page_listen_no_engine">Αυτή η συσκευή δεν έχει φωνή για μετατροπή κειμένου σε ομιλία. Εγκαταστήστε μία και πατήστε ξανά αναπαραγωγή.</string>
+    <string name="front_page_listen_no_language">Αυτή η συσκευή δεν έχει φωνή για τη γλώσσα της εφημερίδας. Προσθέστε μία στις ρυθμίσεις μετατροπής κειμένου σε ομιλία και πατήστε ξανά αναπαραγωγή.</string>
+    <string name="front_page_listen_failed">Η φωνή σταμάτησε να λειτουργεί. Πατήστε αναπαραγωγή για να δοκιμάσετε ξανά.</string>
 </resources>

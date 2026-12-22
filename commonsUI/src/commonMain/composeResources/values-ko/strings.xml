@@ -3963,4 +3963,13 @@
     <plurals name="spam_repeated_times">
         <item quantity="other">%1$d번 표시됨</item>
     </plurals>
+    <string name="front_page_listen">듣기</string>
+    <string name="front_page_listen_story">기사 %1$d/%2$d</string>
+    <string name="front_page_listen_previous">이전 기사</string>
+    <string name="front_page_listen_next">다음 기사</string>
+    <string name="front_page_listen_speed">읽기 속도: %1$s</string>
+    <string name="front_page_listen_stop">읽기 중지</string>
+    <string name="front_page_listen_no_engine">이 기기에 텍스트 음성 변환 음성이 없습니다. 설치한 후 재생을 다시 누르세요.</string>
+    <string name="front_page_listen_no_language">이 기기에 신문 언어의 음성이 없습니다. 텍스트 음성 변환 설정에서 추가한 후 재생을 다시 누르세요.</string>
+    <string name="front_page_listen_failed">음성이 작동을 멈췄습니다. 다시 시도하려면 재생을 누르세요.</string>
 </resources>
