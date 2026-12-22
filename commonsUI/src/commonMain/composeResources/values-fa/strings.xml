@@ -3316,6 +3316,9 @@
     <string name="marmot_pq_status_own_linker_gone">این دستگاه کلید خودش را نگه می‌دارد. مخاطبان کلید متفاوتی برای آن می‌بینند.</string>
     <string name="marmot_devices_pq_same_key">از کلید حساب شما استفاده می‌کند</string>
     <string name="marmot_devices_pq_waiting">در انتظار اشتراک کلید پساکوانتومی شما</string>
+    <string name="marmot_devices_work_unreadable_title">همگام‌سازی دستگاه‌ها متوقف شده است</string>
+    <string name="marmot_devices_work_unreadable_body">این دستگاه نمی‌تواند فهرست کارهایش برای دستگاه‌های دیگر شما را بخواند، مانند تاریخچهٔ گفتگوهایی که هنوز به آن‌ها بدهکار است، بنابراین این کارها متوقف شده‌اند. شروع دوباره فهرست را پاک می‌کند؛ ممکن است آن دستگاه‌ها برخی پیام‌های قبلی را از دست بدهند.</string>
+    <string name="marmot_devices_work_unreadable_clear">شروع دوباره</string>
     <string name="marmot_devices_pq_other_key">از کلید پساکوانتومی متفاوتی استفاده می‌کند</string>
     <string name="marmot_link_end_update_new_device">دستگاه‌های شما از محافظت پساکوانتومی استفاده می‌کنند و دستگاه جدید هنوز از آن پشتیبانی نمی‌کند. برنامه را آنجا به‌روز کنید، سپس دوباره پیوند دهید.</string>
     <string name="marmot_link_end_update_this_device">دستگاه جدید از محافظت پساکوانتومی استفاده می‌کند که اینجا برای این حساب خاموش است. آن را روشن کنید، سپس دوباره پیوند دهید.</string>

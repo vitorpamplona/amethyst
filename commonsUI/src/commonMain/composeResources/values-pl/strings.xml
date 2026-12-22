@@ -11372,6 +11372,9 @@
     <string name="marmot_pq_status_own_linker_gone">To urządzenie zachowuje własny klucz. Kontakty widzą dla niego inny klucz.</string>
     <string name="marmot_devices_pq_same_key">Używa klucza Twojego konta</string>
     <string name="marmot_devices_pq_waiting">Czeka na udostępnienie Twojego klucza postkwantowego</string>
+    <string name="marmot_devices_work_unreadable_title">Synchronizacja urządzeń jest wstrzymana</string>
+    <string name="marmot_devices_work_unreadable_body">To urządzenie nie może odczytać swojej listy zadań dla Twoich pozostałych urządzeń, takich jak historia czatów, którą wciąż jest im winne, więc te zadania są wstrzymane. Rozpoczęcie od nowa czyści listę; tym urządzeniom może wtedy brakować niektórych wcześniejszych wiadomości.</string>
+    <string name="marmot_devices_work_unreadable_clear">Zacznij od nowa</string>
     <string name="marmot_devices_pq_other_key">Używa innego klucza postkwantowego</string>
     <string name="marmot_link_end_update_new_device">Twoje urządzenia używają ochrony postkwantowej, a nowe urządzenie jeszcze jej nie obsługuje. Zaktualizuj tam aplikację i połącz ponownie.</string>
     <string name="marmot_link_end_update_this_device">Nowe urządzenie używa ochrony postkwantowej, która jest tutaj wyłączona dla tego konta. Włącz ją, a potem połącz ponownie.</string>

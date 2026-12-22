@@ -10564,6 +10564,9 @@
     <string name="marmot_pq_status_own_linker_gone">Ez az eszköz megtartja a saját kulcsát. A partnereid más kulcsot látnak hozzá.</string>
     <string name="marmot_devices_pq_same_key">A fiókod kulcsát használja</string>
     <string name="marmot_devices_pq_waiting">Várakozik a kvantumbiztos kulcsod megosztására</string>
+    <string name="marmot_devices_work_unreadable_title">Az eszközszinkronizálás szünetel</string>
+    <string name="marmot_devices_work_unreadable_body">Ez az eszköz nem tudja beolvasni a többi eszközödnek szóló feladatlistáját, például a csevegési előzményeket, amelyekkel még tartozik nekik, ezért ezek a feladatok szünetelnek. Az újrakezdés törli a listát; ezekről az eszközökről ekkor hiányozhat néhány korábbi üzenet.</string>
+    <string name="marmot_devices_work_unreadable_clear">Újrakezdés</string>
     <string name="marmot_devices_pq_other_key">Másik kvantumbiztos kulcsot használ</string>
     <string name="marmot_link_end_update_new_device">Az eszközeid kvantumbiztos védelmet használnak, az új eszköz pedig még nem támogatja. Frissítsd ott az alkalmazást, majd kapcsold össze újra.</string>
     <string name="marmot_link_end_update_this_device">Az új eszköz kvantumbiztos védelmet használ, amely itt ki van kapcsolva ennél a fióknál. Kapcsold be, majd kapcsold össze újra.</string>

@@ -3241,6 +3241,9 @@
     <string name="marmot_pq_status_own_linker_gone">อุปกรณ์นี้ใช้คีย์ของตัวเอง ผู้ติดต่อจะเห็นคีย์อื่นสำหรับอุปกรณ์นี้</string>
     <string name="marmot_devices_pq_same_key">ใช้คีย์ของบัญชีคุณ</string>
     <string name="marmot_devices_pq_waiting">กำลังรอแชร์คีย์หลังควอนตัมของคุณ</string>
+    <string name="marmot_devices_work_unreadable_title">การซิงค์อุปกรณ์หยุดชั่วคราว</string>
+    <string name="marmot_devices_work_unreadable_body">อุปกรณ์นี้อ่านรายการงานสำหรับอุปกรณ์อื่นของคุณไม่ได้ เช่น ประวัติแชทที่ยังต้องส่งให้ จึงหยุดงานนั้นไว้ชั่วคราว การเริ่มใหม่จะล้างรายการ และอุปกรณ์เหล่านั้นอาจไม่ได้รับข้อความก่อนหน้าบางส่วน</string>
+    <string name="marmot_devices_work_unreadable_clear">เริ่มใหม่</string>
     <string name="marmot_devices_pq_other_key">ใช้คีย์หลังควอนตัมอื่น</string>
     <string name="marmot_link_end_update_new_device">อุปกรณ์ของคุณใช้การป้องกันหลังควอนตัม แต่อุปกรณ์ใหม่ยังไม่รองรับ อัปเดตแอปบนอุปกรณ์นั้น แล้วลิงก์อีกครั้ง</string>
     <string name="marmot_link_end_update_this_device">อุปกรณ์ใหม่ใช้การป้องกันหลังควอนตัม ซึ่งปิดอยู่สำหรับบัญชีนี้ที่นี่ เปิดการป้องกันนี้ แล้วลิงก์อีกครั้ง</string>

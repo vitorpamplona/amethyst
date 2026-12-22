@@ -3466,6 +3466,9 @@
     <string name="marmot_pq_status_own_linker_gone">Цей пристрій зберігає власний ключ. Контакти бачать для нього інший ключ.</string>
     <string name="marmot_devices_pq_same_key">Використовує ключ вашого облікового запису</string>
     <string name="marmot_devices_pq_waiting">Очікує передачі вашого постквантового ключа</string>
+    <string name="marmot_devices_work_unreadable_title">Синхронізацію пристроїв призупинено</string>
+    <string name="marmot_devices_work_unreadable_body">Цей пристрій не може прочитати свій список завдань для ваших інших пристроїв, наприклад історію чатів, яку він їм ще винен, тому ці завдання призупинено. Якщо почати знову, список очиститься; тоді на цих пристроях можуть бути відсутні деякі попередні повідомлення.</string>
+    <string name="marmot_devices_work_unreadable_clear">Почати знову</string>
     <string name="marmot_devices_pq_other_key">Використовує інший постквантовий ключ</string>
     <string name="marmot_link_end_update_new_device">Ваші пристрої використовують постквантовий захист, а новий пристрій його ще не підтримує. Оновіть там застосунок і прив'яжіть знову.</string>
     <string name="marmot_link_end_update_this_device">Новий пристрій використовує постквантовий захист, вимкнений тут для цього облікового запису. Увімкніть його, а тоді прив'яжіть знову.</string>

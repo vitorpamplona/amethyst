@@ -11757,6 +11757,9 @@
     <string name="marmot_pq_status_own_linker_gone">Dieses Gerät behält seinen eigenen Schlüssel. Kontakte sehen für es einen anderen Schlüssel.</string>
     <string name="marmot_devices_pq_same_key">Nutzt den Schlüssel deines Kontos</string>
     <string name="marmot_devices_pq_waiting">Wartet auf deinen Post-Quanten-Schlüssel</string>
+    <string name="marmot_devices_work_unreadable_title">Gerätesynchronisierung pausiert</string>
+    <string name="marmot_devices_work_unreadable_body">Dieses Gerät kann seine Aufgabenliste für deine anderen Geräte nicht lesen, etwa den Chatverlauf, den es ihnen noch schuldet, daher ist diese Arbeit pausiert. Neu beginnen leert die Liste; diesen Geräten können dann einige frühere Nachrichten fehlen.</string>
+    <string name="marmot_devices_work_unreadable_clear">Neu beginnen</string>
     <string name="marmot_devices_pq_other_key">Nutzt einen anderen Post-Quanten-Schlüssel</string>
     <string name="marmot_link_end_update_new_device">Deine Geräte nutzen Post-Quanten-Schutz, und das neue Gerät unterstützt ihn noch nicht. Aktualisiere dort die App und verknüpfe erneut.</string>
     <string name="marmot_link_end_update_this_device">Das neue Gerät nutzt Post-Quanten-Schutz, der für dieses Konto hier ausgeschaltet ist. Schalte ihn ein und verknüpfe dann erneut.</string>

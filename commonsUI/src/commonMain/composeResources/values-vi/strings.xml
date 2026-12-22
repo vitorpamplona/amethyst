@@ -3141,6 +3141,9 @@
     <string name="marmot_pq_status_own_linker_gone">Thiết bị này giữ khóa riêng. Danh bạ thấy một khóa khác cho thiết bị này.</string>
     <string name="marmot_devices_pq_same_key">Dùng khóa của tài khoản bạn</string>
     <string name="marmot_devices_pq_waiting">Đang chờ chia sẻ khóa hậu lượng tử của bạn</string>
+    <string name="marmot_devices_work_unreadable_title">Đồng bộ thiết bị đang tạm dừng</string>
+    <string name="marmot_devices_work_unreadable_body">Thiết bị này không đọc được danh sách công việc dành cho các thiết bị khác của bạn, chẳng hạn lịch sử trò chuyện mà nó vẫn còn nợ chúng, nên công việc đó đang tạm dừng. Bắt đầu lại sẽ xóa danh sách; khi đó các thiết bị kia có thể thiếu một số tin nhắn trước đây.</string>
+    <string name="marmot_devices_work_unreadable_clear">Bắt đầu lại</string>
     <string name="marmot_devices_pq_other_key">Dùng một khóa hậu lượng tử khác</string>
     <string name="marmot_link_end_update_new_device">Các thiết bị của bạn dùng bảo vệ hậu lượng tử, còn thiết bị mới chưa hỗ trợ. Hãy cập nhật ứng dụng trên thiết bị đó rồi liên kết lại.</string>
     <string name="marmot_link_end_update_this_device">Thiết bị mới dùng bảo vệ hậu lượng tử, vốn đang tắt cho tài khoản này ở đây. Hãy bật lên, rồi liên kết lại.</string>

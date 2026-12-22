@@ -3316,6 +3316,9 @@
     <string name="marmot_pq_status_own_linker_gone">Ĉi tiu aparato tenas sian propran ŝlosilon. Kontaktoj vidas alian ŝlosilon por ĝi.</string>
     <string name="marmot_devices_pq_same_key">Uzas la ŝlosilon de via konto</string>
     <string name="marmot_devices_pq_waiting">Atendante kundividi vian postkvantuman ŝlosilon</string>
+    <string name="marmot_devices_work_unreadable_title">Aparata sinkronigo estas paŭzita</string>
+    <string name="marmot_devices_work_unreadable_body">Ĉi tiu aparato ne povas legi sian liston de laboro por viaj aliaj aparatoj, ekzemple babilan historion, kiun ĝi ankoraŭ ŝuldas al ili, do tiu laboro estas paŭzita. Rekomenci forigas la liston; tiuj aparatoj tiam eble maltrafos kelkajn pli fruajn mesaĝojn.</string>
+    <string name="marmot_devices_work_unreadable_clear">Rekomenci</string>
     <string name="marmot_devices_pq_other_key">Uzas alian postkvantuman ŝlosilon</string>
     <string name="marmot_link_end_update_new_device">Viaj aparatoj uzas postkvantuman protekton, kaj la nova aparato ankoraŭ ne subtenas ĝin. Ĝisdatigu la apon tie, poste ligu denove.</string>
     <string name="marmot_link_end_update_this_device">La nova aparato uzas postkvantuman protekton, kiu estas malŝaltita por ĉi tiu konto ĉi tie. Ŝaltu ĝin, poste ligu denove.</string>

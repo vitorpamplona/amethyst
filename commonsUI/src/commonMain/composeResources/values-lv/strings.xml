@@ -3307,6 +3307,9 @@
     <string name="marmot_pq_status_own_linker_gone">Šī ierīce patur savu atslēgu. Kontakti tai redz citu atslēgu.</string>
     <string name="marmot_devices_pq_same_key">Izmanto tava konta atslēgu</string>
     <string name="marmot_devices_pq_waiting">Gaida tavas pēckvantu atslēgas kopīgošanu</string>
+    <string name="marmot_devices_work_unreadable_title">Ierīču sinhronizācija ir apturēta</string>
+    <string name="marmot_devices_work_unreadable_body">Šī ierīce nevar nolasīt savu darbu sarakstu tavām pārējām ierīcēm, piemēram, tērzēšanas vēsturi, ko tā tām vēl ir parādā, tāpēc šis darbs ir apturēts. Sākot no jauna, saraksts tiek notīrīts; tad šajās ierīcēs var trūkt dažu agrāku ziņu.</string>
+    <string name="marmot_devices_work_unreadable_clear">Sākt no jauna</string>
     <string name="marmot_devices_pq_other_key">Izmanto citu pēckvantu atslēgu</string>
     <string name="marmot_link_end_update_new_device">Tavas ierīces izmanto pēckvantu aizsardzību, bet jaunā ierīce to vēl neatbalsta. Atjaunini tur lietotni un sasaisti vēlreiz.</string>
     <string name="marmot_link_end_update_this_device">Jaunā ierīce izmanto pēckvantu aizsardzību, kas šeit šim kontam ir izslēgta. Ieslēdz to, tad sasaisti vēlreiz.</string>

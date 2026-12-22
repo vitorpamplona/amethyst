@@ -3130,6 +3130,9 @@
     <string name="marmot_pq_status_own_linker_gone">此裝置保留自己的金鑰。聯絡人會看到它使用不同的金鑰。</string>
     <string name="marmot_devices_pq_same_key">使用你帳戶的金鑰</string>
     <string name="marmot_devices_pq_waiting">正在等待分享你的後量子金鑰</string>
+    <string name="marmot_devices_work_unreadable_title">裝置同步已暫停</string>
+    <string name="marmot_devices_work_unreadable_body">此裝置無法讀取它為你其他裝置保存的工作清單（例如仍欠它們的聊天記錄），因此這些工作已暫停。重新開始會清除該清單；那些裝置可能會缺少部分較早的訊息。</string>
+    <string name="marmot_devices_work_unreadable_clear">重新開始</string>
     <string name="marmot_devices_pq_other_key">使用不同的後量子金鑰</string>
     <string name="marmot_link_end_update_new_device">你的裝置使用後量子保護，而新裝置尚未支援。請在那部裝置上更新應用程式，然後重新連結。</string>
     <string name="marmot_link_end_update_this_device">新裝置使用後量子保護，而此帳戶在這裡已將其關閉。請開啟它，然後重新連結。</string>

@@ -10781,6 +10781,9 @@
     <string name="marmot_pq_status_own_linker_gone">Este dispositivo conserva su propia clave. Tus contactos ven una clave distinta para él.</string>
     <string name="marmot_devices_pq_same_key">Usa la clave de tu cuenta</string>
     <string name="marmot_devices_pq_waiting">Esperando a compartir tu clave poscuántica</string>
+    <string name="marmot_devices_work_unreadable_title">La sincronización de dispositivos está en pausa</string>
+    <string name="marmot_devices_work_unreadable_body">Este dispositivo no puede leer su lista de tareas para tus otros dispositivos, como el historial de chats que aún les debe, así que esas tareas están en pausa. Empezar de nuevo borra la lista; esos dispositivos podrían perderse algunos mensajes anteriores.</string>
+    <string name="marmot_devices_work_unreadable_clear">Empezar de nuevo</string>
     <string name="marmot_devices_pq_other_key">Usa otra clave poscuántica</string>
     <string name="marmot_link_end_update_new_device">Tus dispositivos usan protección poscuántica y el nuevo dispositivo aún no la admite. Actualiza la app allí y vuelve a vincular.</string>
     <string name="marmot_link_end_update_this_device">El nuevo dispositivo usa protección poscuántica, que está desactivada para esta cuenta aquí. Actívala y vuelve a vincular.</string>

@@ -3191,6 +3191,9 @@
     <string name="marmot_pq_status_own_linker_gone">Questo dispositivo mantiene la propria chiave. I contatti vedono una chiave diversa per esso.</string>
     <string name="marmot_devices_pq_same_key">Usa la chiave del tuo account</string>
     <string name="marmot_devices_pq_waiting">In attesa di condividere la tua chiave post-quantistica</string>
+    <string name="marmot_devices_work_unreadable_title">La sincronizzazione dei dispositivi è in pausa</string>
+    <string name="marmot_devices_work_unreadable_body">Questo dispositivo non riesce a leggere il suo elenco di attività per gli altri tuoi dispositivi, come la cronologia delle chat che deve ancora inviare loro, quindi queste attività sono in pausa. Ricominciare svuota l'elenco; a quei dispositivi potrebbero mancare alcuni messaggi precedenti.</string>
+    <string name="marmot_devices_work_unreadable_clear">Ricomincia</string>
     <string name="marmot_devices_pq_other_key">Usa un'altra chiave post-quantistica</string>
     <string name="marmot_link_end_update_new_device">I tuoi dispositivi usano la protezione post-quantistica e il nuovo dispositivo non la supporta ancora. Aggiorna l'app lì, poi collega di nuovo.</string>
     <string name="marmot_link_end_update_this_device">Il nuovo dispositivo usa la protezione post-quantistica, che qui è disattivata per questo account. Attivala, poi collega di nuovo.</string>
