@@ -406,6 +406,8 @@
     <string name="send_payment_method">Receber via</string>
     <string name="send_payment_from">Pagar de</string>
     <string name="send_payment_source_external">Outro app de carteira</string>
+    <string name="send_payment_source_order">Automático: primeiro %1$s</string>
+    <string name="send_payment_from_change">Alterar</string>
     <string name="send_payment_source_onchain_wallet">Carteira on-chain</string>
     <string name="send_payment_source_cashu_wallet">Carteira Cashu</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2068,8 +2070,6 @@
     <string name="wallet_filter_all">Todos</string>
     <string name="wallet_filter_zaps">Zaps</string>
     <string name="wallet_filter_non_zaps">Outros</string>
-    <string name="wallet_default">Padrão</string>
-    <string name="wallet_set_default">Definir como padrão</string>
     <string name="wallet_remove">Remover</string>
     <string name="wallet_remove_confirm">Remover esta carteira?</string>
     <string name="wallet_remove_confirm_description">Isto removerá a conexão da carteira. Você sempre pode adicioná-la novamente mais tarde.</string>
@@ -12470,6 +12470,28 @@
         <item quantity="one">%1$d com falha</item>
         <item quantity="other">%1$d com falha</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Como o Amethyst paga</string>
+    <string name="pay_order_summary_first">%1$s paga primeiro</string>
+    <string name="pay_order_summary_then">Primeiro %1$s, depois %2$s</string>
+    <string name="pay_order_summary_app">Um app de carteira neste dispositivo paga</string>
+    <string name="pay_order_summary_app_named">Abre no %1$s</string>
+    <string name="pay_order_summary_nothing">Nada está configurado para pagar</string>
+    <string name="pay_order_explainer">O Amethyst tenta estas opções em ordem e usa a primeira que consegue pagar. Quando uma recusa antes de qualquer dinheiro se mover (saldo insuficiente, acima do orçamento, uma fatura que ela não consegue pagar), a próxima paga a mesma fatura. Quando não fica claro se um pagamento foi concluído, o Amethyst para e avisa você, para que ninguém seja pago duas vezes.</string>
+    <string name="pay_order_empty">Adicione uma carteira para pagar de dentro do Amethyst.</string>
+    <string name="pay_order_route_nutzap">Nutzap de ecash</string>
+    <string name="pay_order_route_nutzap_desc">Grátis e instantâneo, quando o destinatário aceita ecash de um mint em que você tem saldo</string>
+    <string name="pay_order_route_melt">Ecash via Lightning</string>
+    <string name="pay_order_route_melt_desc">Paga qualquer fatura Lightning com seu ecash, mais a taxa do mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Débito CLINK</string>
+    <string name="pay_order_move_up">Mover %1$s para cima</string>
+    <string name="pay_order_move_down">Mover %1$s para baixo</string>
+    <string name="pay_order_use">Usar %1$s</string>
+    <string name="pay_order_app_title">Depois, um app de carteira</string>
+    <string name="pay_order_app_desc">Quando nada acima paga, abrir a fatura em um app de carteira neste dispositivo</string>
+    <string name="pay_order_app_title_named">Depois %1$s</string>
+    <string name="pay_order_app_desc_none">Nenhum app deste dispositivo abre faturas Lightning. Instale um app de carteira para pagar nele quando nada acima puder.</string>
+    <string name="pay_order_onchain_note">Bitcoin on-chain nunca é escolhido automaticamente: custa uma taxa de mineração e paga a partir de um endereço público, então é você quem o escolhe ao dar zap.</string>
     <string name="claude_code_permission_merge">Fazer merge deste pull request?</string>
     <string name="assistant_card_merge_into">Fazer merge de “%1$s” em %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Por %1$s, no commit %2$s</string>

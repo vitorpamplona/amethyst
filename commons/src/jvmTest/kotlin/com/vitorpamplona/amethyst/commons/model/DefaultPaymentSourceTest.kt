@@ -21,9 +21,11 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.clink.ClinkDebitWalletEntryNorm
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupPayload
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.payments.EXTERNAL_WALLET_APP_ID
 import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -38,14 +40,20 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The one decision behind both the zap button and the Wallet tab's default marker. */
+/**
+ * How the settings answer "who pays": the payment order, and the single id older versions
+ * stored, which is only read to migrate and only written, derived, for them.
+ */
 class DefaultPaymentSourceTest {
     private val keyPair = KeyPair()
     private val relay = RelayUrlNormalizer.normalizeOrNull("wss://relay.example.com")!!
     private val pubKey = "7e7e9c42a91bfef19fa929e5fda1b72e0ebc1a4c1141673e2794234d86addf4e"
     private val mintUrl = "https://mint.example.com"
 
-    private fun nwc(id: String) = NwcWalletEntryNorm(id, "nwc-$id", Nip47WalletConnect.Nip47URINorm(pubKey, relay, secret = "ab".repeat(32)))
+    private fun nwc(
+        id: String,
+        secret: String = "ab".repeat(32),
+    ) = NwcWalletEntryNorm(id, "nwc-$id", Nip47WalletConnect.Nip47URINorm(pubKey, relay, secret = secret))
 
     private fun debit(id: String) = ClinkDebitWalletEntryNorm(id, "debit-$id", NDebit(pubKey, listOf(relay), "pointer-$id", null))
 
@@ -55,13 +63,11 @@ class DefaultPaymentSourceTest {
     }
 
     /**
-     * A cashu wallet is no default until the account picks it, whatever signs for the account.
-     * A payment from it melts ecash with no step in between to confirm, and many of these
-     * wallets were set up only to receive nutzaps: on upgrade they keep paying as they did,
-     * through a wallet app that confirms before it pays.
+     * Ecash melted over Lightning pays any invoice once a cashu wallet exists, whatever signs
+     * for the account, ranked after every Lightning wallet: it pays only what they refuse.
      */
     @Test
-    fun aCashuWalletIsNoDefaultUntilTheAccountPicksIt() =
+    fun aCashuWalletPaysInvoicesLastOnceItExists() =
         runBlocking {
             val accounts =
                 listOf(
@@ -75,25 +81,27 @@ class DefaultPaymentSourceTest {
                 )
 
             for (settings in accounts) {
+                assertNull(settings.firstPayer())
                 settings.updateCashuWallet(walletEvent())
-                assertNull(settings.defaultPaymentSource())
+                assertEquals(PaymentSource.Cashu, settings.firstPayer())
 
-                settings.defaultPaymentSourceId.value = PaymentSource.Cashu.ID
-                assertEquals(PaymentSource.Cashu, settings.defaultPaymentSource())
+                val a = nwc("a")
+                settings.addNwcWallet(a)
+                assertEquals(listOf(a.id, PaymentSource.Cashu.ID), settings.lightningPayers().map { it.id })
             }
         }
 
     @Test
-    fun anotherWalletAppCanBePickedAsTheDefaultAndIsNoSource() {
+    fun anotherWalletAppTurnsEveryInAppPayerOff() {
         val settings = AccountSettings(keyPair = keyPair)
-        settings.defaultPaymentSourceId.value = PaymentSource.Cashu.ID
+        settings.addNwcWallet(nwc("a"))
 
         assertTrue(settings.setDefaultPaymentSource(EXTERNAL_WALLET_APP_ID))
 
-        // Kept as the pick, so it survives a restart, and resolved to nothing: every payment
-        // then hands the invoice to a wallet app.
-        assertEquals(EXTERNAL_WALLET_APP_ID, settings.defaultPaymentSourceId.value)
-        assertNull(settings.defaultPaymentSource())
+        // Every payment then hands the invoice to a wallet app, and an older version reads the same.
+        assertNull(settings.firstPayer())
+        assertTrue(settings.walletAppFallback())
+        assertEquals(EXTERNAL_WALLET_APP_ID, settings.legacyDefaultPaymentSourceId())
     }
 
     @Test
@@ -101,13 +109,27 @@ class DefaultPaymentSourceTest {
         val settings = AccountSettings(keyPair = keyPair)
 
         assertFalse(settings.setDefaultPaymentSource("no-such-source"))
+        assertNull(settings.paymentOrder.value)
+    }
+
+    /** Adding, removing and restoring wallets never writes the old id: nothing keeps it in step by hand. */
+    @Test
+    fun walletChangesNeverWriteTheOldDefault() {
+        val settings = AccountSettings(keyPair = keyPair)
+        settings.addNwcWallet(nwc("a"))
+        settings.addClinkDebitWallet(debit("b"))
+        settings.removeNwcWallet("a")
+        settings.mergeRestoredNwcWallets(NwcBackupPayload(wallets = listOf(nwc("c").denormalize()!!), defaultId = "c"))
+
         assertNull(settings.defaultPaymentSourceId.value)
+        assertNull(settings.paymentOrder.value)
+        // With no order stored, the new account's order: NWC wallets, then CLINK debits.
+        assertEquals(listOf("c", "b"), settings.lightningPayers().map { it.id })
     }
 
     /**
-     * The previous version stored the id of an NWC wallet or of a CLINK debit, or nothing. The
-     * cashu wallet and "Another wallet app" are new candidates: neither may move a default the
-     * account already has.
+     * The previous version stored the id of an NWC wallet, a CLINK debit or the cashu wallet,
+     * or nothing. Upgrading keeps that pick paying first, and an older version still reads it.
      */
     @Test
     fun upgradingKeepsTheDefaultTheAccountAlreadyHas() {
@@ -118,59 +140,56 @@ class DefaultPaymentSourceTest {
         settings.clinkDebitWallets.value = listOf(debit)
 
         settings.defaultPaymentSourceId.value = nwc.id
-        assertEquals(PaymentSource.Nwc(nwc), settings.defaultPaymentSource())
+        assertEquals(PaymentSource.Nwc(nwc), settings.firstPayer())
 
         settings.defaultPaymentSourceId.value = debit.id
-        assertEquals(PaymentSource.ClinkDebit(debit), settings.defaultPaymentSource())
+        assertEquals(PaymentSource.ClinkDebit(debit), settings.firstPayer())
+        assertEquals(debit.id, settings.legacyDefaultPaymentSourceId())
 
-        // Nothing picked: the first wallet still pays, and resolving it picks nothing.
+        // Nothing picked: the first wallet pays, and an older version still reads nothing.
         settings.defaultPaymentSourceId.value = null
-        assertEquals(PaymentSource.Nwc(nwc), settings.defaultPaymentSource())
-        assertNull(settings.defaultPaymentSourceId.value)
+        assertEquals(PaymentSource.Nwc(nwc), settings.firstPayer())
+        assertNull(settings.legacyDefaultPaymentSourceId())
     }
 
-    /** A pick that names the cashu wallet resolves only while a wallet exists. */
+    /** A picked cashu wallet pays first once it arrives from the relays, and the next source pays until then. */
     @Test
-    fun withoutACashuWalletThePickFallsToTheNextSource() =
+    fun aPickedCashuWalletPaysFirstOnceItExists() =
         runBlocking {
+            val nwc = nwc("a")
             val settings = AccountSettings(keyPair = keyPair)
+            settings.nwcWallets.value = listOf(nwc)
             settings.defaultPaymentSourceId.value = PaymentSource.Cashu.ID
 
-            assertNull(settings.defaultPaymentSource())
+            assertEquals(PaymentSource.Nwc(nwc), settings.firstPayer())
 
-            // Restored from the relays: the kept pick resolves.
             settings.updateCashuWallet(walletEvent())
-            assertEquals(PaymentSource.Cashu, settings.defaultPaymentSource())
+            assertEquals(PaymentSource.Cashu, settings.firstPayer())
         }
 
     /**
-     * Whether a wallet exists is what the default's resolution and the Wallet tab's marker
-     * depend on, so it is a flow: it changes when the wallet is created, restored from relays
-     * or removed, with the tab open or not. A pick kept from another device resolves once the
-     * wallet arrives from the relays.
+     * Whether a wallet exists is a flow: it changes when the wallet is created, restored from
+     * relays or removed, with the Wallet tab open or not.
      */
     @Test
     fun theWalletsPresenceIsAFlowThatFollowsTheWallet() =
         runBlocking {
             val settings = AccountSettings(keyPair = keyPair)
-            settings.defaultPaymentSourceId.value = PaymentSource.Cashu.ID
             assertFalse(settings.cashuWalletConfigured.value)
-            assertNull(settings.defaultPaymentSource())
+            assertNull(settings.firstPayer())
 
             settings.updateCashuWallet(walletEvent())
             assertTrue(settings.cashuWalletConfigured.value)
-            assertEquals(PaymentSource.Cashu, settings.defaultPaymentSource())
+            assertEquals(PaymentSource.Cashu, settings.firstPayer())
 
             settings.clearCashuWallet()
             assertFalse(settings.cashuWalletConfigured.value)
-            assertNull(settings.defaultPaymentSource())
+            assertNull(settings.firstPayer())
         }
 
     /**
      * An iOS build with the wallets turned off (an individual App Store account, 3.1.5(i))
-     * offers no cashu wallet and shows none of its screens: the user could neither see the
-     * balance nor pick the wallet, so it pays from the next source, the one picked after it or
-     * another wallet app. The pick itself is kept for the front ends that offer the wallet.
+     * offers no cashu wallet and shows none of its screens, so it never pays from it.
      */
     @Test
     fun aFrontEndThatOffersNoCashuWalletPaysFromTheNextSource() =
@@ -179,24 +198,95 @@ class DefaultPaymentSourceTest {
             val settings = AccountSettings(keyPair = keyPair)
             settings.nwcWallets.value = listOf(nwc)
             settings.updateCashuWallet(walletEvent())
+            settings.defaultPaymentSourceId.value = PaymentSource.Cashu.ID
 
             InAppWallets.offered = false
             try {
-                settings.defaultPaymentSourceId.value = PaymentSource.Cashu.ID
-                assertEquals(PaymentSource.Nwc(nwc), settings.defaultPaymentSource())
-
+                assertEquals(listOf(PaymentSource.Nwc(nwc)), settings.lightningPayers())
                 settings.nwcWallets.value = emptyList()
-                assertNull(settings.defaultPaymentSource())
-
-                settings.defaultPaymentSourceId.value = null
-                assertNull(settings.defaultPaymentSource())
+                assertNull(settings.firstPayer())
             } finally {
                 InAppWallets.offered = true
             }
 
-            // Offered again, the wallet pays again, picked.
-            assertNull(settings.defaultPaymentSource())
-            settings.defaultPaymentSourceId.value = PaymentSource.Cashu.ID
-            assertEquals(PaymentSource.Cashu, settings.defaultPaymentSource())
+            // Offered again, the wallet pays again.
+            assertEquals(PaymentSource.Cashu, settings.firstPayer())
         }
+
+    /** The id an older version reads follows the order as it is saved: the first Lightning payer, or a wallet app. */
+    @Test
+    fun theLegacyIdIsDerivedFromTheOrder() {
+        val settings = AccountSettings(keyPair = keyPair)
+        val a = nwc("a")
+        val b = debit("b")
+        settings.addNwcWallet(a)
+        settings.addClinkDebitWallet(b)
+        assertEquals(PaymentSource.Nwc(a), settings.firstPayer())
+
+        settings.updatePaymentOrder(PaymentOrder.move(settings.paymentRoutes(), b.id, -1))
+        assertEquals(listOf(b.id, a.id), settings.lightningPayers().map { it.id })
+        assertEquals(b.id, settings.legacyDefaultPaymentSourceId())
+
+        settings.updatePaymentOrder(settings.paymentRoutes().map { it.copy(enabled = false) })
+        assertNull(settings.firstPayer())
+        assertEquals(EXTERNAL_WALLET_APP_ID, settings.legacyDefaultPaymentSourceId())
+
+        settings.changeWalletAppFallback(false)
+        assertFalse(settings.walletAppFallback())
+
+        // Picking one wallet, as a command line does, turns it on and puts it first.
+        assertTrue(settings.setDefaultPaymentSource(a.id))
+        assertEquals(listOf(a.id), settings.lightningPayers().map { it.id })
+        assertFalse(settings.walletAppFallback())
+        // Nothing ever wrote the old id.
+        assertNull(settings.defaultPaymentSourceId.value)
+    }
+
+    /** A wallet added after the order was edited goes last, and pays when the others refuse. */
+    @Test
+    fun aWalletAddedLaterJoinsTheEndOfTheOrder() {
+        val settings = AccountSettings(keyPair = keyPair)
+        settings.addNwcWallet(nwc("a"))
+        settings.updatePaymentOrder(settings.paymentRoutes())
+        settings.addClinkDebitWallet(debit("b"))
+        assertEquals(listOf("a", "b"), settings.lightningPayers().map { it.id })
+    }
+
+    /** Wallets restored from a backup join the end of the order, the backup's default first among them. */
+    @Test
+    fun restoredWalletsJoinTheOrderWithTheBackupsDefaultFirst() {
+        val settings = AccountSettings(keyPair = keyPair)
+        settings.addClinkDebitWallet(debit("b"))
+        settings.updatePaymentOrder(settings.paymentRoutes().map { it.copy(enabled = false) })
+        assertEquals(EXTERNAL_WALLET_APP_ID, settings.legacyDefaultPaymentSourceId())
+
+        val x = nwc("x")
+        val y = nwc("y", secret = "cd".repeat(32))
+        val payload = NwcBackupPayload(wallets = listOf(x.denormalize()!!, y.denormalize()!!), defaultId = "y")
+        assertEquals(2, settings.mergeRestoredNwcWallets(payload))
+        assertEquals(listOf("y", "x"), settings.lightningPayers().map { it.id })
+        assertEquals("y", settings.legacyDefaultPaymentSourceId())
+    }
+
+    /** The wallet NWC-only payments use is the first NWC wallet the order has on, and none when all are off. */
+    @Test
+    fun nwcOnlyPaymentsUseTheFirstNwcWalletThatIsOn() {
+        val settings = AccountSettings(keyPair = keyPair)
+        val a = nwc("a")
+        // Another connection: one with the same URI is refused as a duplicate.
+        val c = nwc("c", secret = "cd".repeat(32))
+        settings.addClinkDebitWallet(debit("b"))
+        settings.addNwcWallet(a)
+        settings.addNwcWallet(c)
+        assertEquals(a, settings.payingNwcWallet())
+        assertEquals(a, settings.editableNwcWallet())
+
+        settings.updatePaymentOrder(settings.paymentRoutes().map { if (it.route.id == a.id) it.copy(enabled = false) else it })
+        assertEquals(c, settings.payingNwcWallet())
+
+        settings.updatePaymentOrder(settings.paymentRoutes().map { it.copy(enabled = false) })
+        assertNull(settings.payingNwcWallet())
+        // The zap settings still edit a connection when every NWC wallet is off.
+        assertEquals(a, settings.editableNwcWallet())
+    }
 }

@@ -145,6 +145,7 @@ class AccountSecretsEncryptedStores(
             nwcWalletsJson = stored[AccountSecretKeys.nwcWallets],
             clinkDebitWalletsJson = stored[AccountSecretKeys.clinkDebitWallets],
             defaultPaymentSourceId = stored[AccountSecretKeys.defaultPaymentSourceId],
+            paymentOrder = stored[AccountSecretKeys.paymentOrder],
             legacyDefaultNwcWalletId = stored[AccountSecretKeys.legacyDefaultNwcWalletId],
             legacyZapPaymentRequestServer = stored[AccountSecretKeys.legacyZapPaymentRequestServer],
             remoteSignerBunkerUri = stored[AccountSecretKeys.remoteSignerBunkerUri],
@@ -179,6 +180,7 @@ class AccountSecretsEncryptedStores(
             putOrRemove(AccountSecretKeys.nwcWallets, value.nwcWalletsJson)
             putOrRemove(AccountSecretKeys.clinkDebitWallets, value.clinkDebitWalletsJson)
             putOrRemove(AccountSecretKeys.defaultPaymentSourceId, value.defaultPaymentSourceId)
+            putOrRemove(AccountSecretKeys.paymentOrder, value.paymentOrder)
             putOrRemove(AccountSecretKeys.legacyDefaultNwcWalletId, value.legacyDefaultNwcWalletId)
             putOrRemove(AccountSecretKeys.legacyZapPaymentRequestServer, value.legacyZapPaymentRequestServer)
             putOrRemove(AccountSecretKeys.remoteSignerBunkerUri, value.remoteSignerBunkerUri)

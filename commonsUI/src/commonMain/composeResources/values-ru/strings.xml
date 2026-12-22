@@ -137,6 +137,8 @@
     <string name="send_payment_method">Получить на</string>
     <string name="send_payment_from">Оплатить из</string>
     <string name="send_payment_source_external">Другое приложение-кошелёк</string>
+    <string name="send_payment_source_order">Автоматически: сначала %1$s</string>
+    <string name="send_payment_from_change">Изменить</string>
     <string name="send_payment_source_onchain_wallet">Кошелёк на блокчейне</string>
     <string name="send_payment_source_cashu_wallet">Cashu-кошелёк</string>
     <string name="send_payment_method_onchain">На блокчейне</string>
@@ -1015,8 +1017,6 @@
     <string name="wallet_filter_all">Все</string>
     <string name="wallet_filter_zaps">Зап</string>
     <string name="wallet_filter_non_zaps">Не-Зап</string>
-    <string name="wallet_default">По умолчанию</string>
-    <string name="wallet_set_default">Сделать по умолчанию</string>
     <string name="wallet_remove">Удалить</string>
     <string name="wallet_remove_confirm">Удалить этот кошелёк?</string>
     <string name="wallet_remove_confirm_description">Это удалит подключение к кошельку. Вы всегда сможете добавить его снова позже.</string>
@@ -12278,6 +12278,28 @@
         <item quantity="many">%1$d с ошибкой</item>
         <item quantity="other">%1$d с ошибкой</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Как платит Amethyst</string>
+    <string name="pay_order_summary_first">Сначала платит %1$s</string>
+    <string name="pay_order_summary_then">Сначала %1$s, затем %2$s</string>
+    <string name="pay_order_summary_app">Платит приложение-кошелёк на этом устройстве</string>
+    <string name="pay_order_summary_app_named">Открывается в %1$s</string>
+    <string name="pay_order_summary_nothing">Ничего не настроено для оплаты</string>
+    <string name="pay_order_explainer">Amethyst пробует их по порядку и использует первый, который может заплатить. Если какой-то отказывает до того, как деньги сдвинулись с места (недостаточно средств, превышен бюджет, счёт, который он не может оплатить), тот же счёт оплачивает следующий. Если неясно, прошёл ли платёж, Amethyst останавливается и сообщает вам, чтобы никому не заплатили дважды.</string>
+    <string name="pay_order_empty">Добавьте кошелёк, чтобы платить прямо из Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Бесплатно и мгновенно, если получатель принимает ecash из mint, в котором у вас есть средства</string>
+    <string name="pay_order_route_melt">Ecash через Lightning</string>
+    <string name="pay_order_route_melt_desc">Оплачивает любой Lightning-счёт из вашего ecash, плюс комиссия mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Списание CLINK</string>
+    <string name="pay_order_move_up">Переместить %1$s вверх</string>
+    <string name="pay_order_move_down">Переместить %1$s вниз</string>
+    <string name="pay_order_use">Использовать %1$s</string>
+    <string name="pay_order_app_title">Затем приложение-кошелёк</string>
+    <string name="pay_order_app_desc">Если ничего выше не заплатило, открыть счёт в приложении-кошельке на этом устройстве</string>
+    <string name="pay_order_app_title_named">Затем %1$s</string>
+    <string name="pay_order_app_desc_none">Ни одно приложение на этом устройстве не открывает Lightning-счета. Установите приложение-кошелёк, чтобы платить в нём, когда ничто выше не может.</string>
+    <string name="pay_order_onchain_note">On-chain биткоин никогда не выбирается за вас: он стоит комиссию майнеру и платит с публичного адреса, поэтому вы выбираете его сами при отправке zap.</string>
     <string name="claude_code_permission_merge">Слить этот pull request?</string>
     <string name="assistant_card_merge_into">Слить «%1$s» в %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Автор: %1$s, коммит %2$s</string>

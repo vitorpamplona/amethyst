@@ -28,7 +28,6 @@ import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupPayl
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupState
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.send_payment_failed
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_all_already_added
@@ -97,7 +96,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -150,7 +148,6 @@ data class WalletInfo(
     val name: String,
     val alias: String? = null,
     val balanceSats: Long? = null,
-    val isDefault: Boolean = false,
     val isLoading: Boolean = false,
     val error: String? = null,
     // CLINK debits are spend-only: no balance/transactions to fetch or show.
@@ -192,22 +189,9 @@ class WalletViewModel : ViewModel() {
     private val _debitWallets = MutableStateFlow<List<ClinkDebitWalletEntryNorm>>(emptyList())
     val debitWallets = _debitWallets.asStateFlow()
 
-    private val _defaultWalletId = MutableStateFlow<String?>(null)
-    val defaultWalletId = _defaultWalletId.asStateFlow()
-
-    /** Whether a cashu wallet exists, from the settings: the default's resolution depends on it. */
-    private val cashuWalletPresent = MutableStateFlow(false)
-
-    /**
-     * The default payment source as the settings resolve it — the answer every payment gets —
-     * recomputed whenever anything it depends on changes: the pick, the NWC and CLINK lists,
-     * and whether a cashu wallet exists. A cashu wallet that appears or is removed while this
-     * tab is open moves the marker with it, so the list never shows a stale default or two.
-     */
-    private val defaultSource: StateFlow<PaymentSource?> =
-        combine(_defaultWalletId, _wallets, _debitWallets, cashuWalletPresent) { _, _, _, _ ->
-            account?.settings?.defaultPaymentSource()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    // The NWC wallet the payment order pays from first: what the per-wallet actions use when
+    // no wallet is selected.
+    private val payingNwcWalletId = MutableStateFlow<String?>(null)
 
     private val _backupEnabled = MutableStateFlow(false)
     val backupEnabled = _backupEnabled.asStateFlow()
@@ -236,7 +220,7 @@ class WalletViewModel : ViewModel() {
     private var observedAccount: Account? = null
 
     val walletInfoList =
-        combine(_wallets, _debitWallets, defaultSource, walletInfoMap, backedUpWalletIds) { wallets, debits, default, infoMap, backedUpIds ->
+        combine(_wallets, _debitWallets, walletInfoMap, backedUpWalletIds) { wallets, debits, infoMap, backedUpIds ->
 
             val nwcRows =
                 wallets.map { wallet ->
@@ -247,7 +231,6 @@ class WalletViewModel : ViewModel() {
                         alias = info?.alias,
                         // The last balance this wallet reported, until it answers again.
                         balanceSats = info?.balanceSats ?: account?.lastWalletBalances?.get(wallet.id),
-                        isDefault = default == PaymentSource.Nwc(wallet),
                         isLoading = info?.isLoading == true,
                         error = info?.error,
                         canShowBalance = true,
@@ -260,7 +243,6 @@ class WalletViewModel : ViewModel() {
                     WalletInfo(
                         walletId = debit.id,
                         name = debit.name,
-                        isDefault = default == PaymentSource.ClinkDebit(debit),
                         canShowBalance = false,
                     )
                 }
@@ -364,7 +346,6 @@ class WalletViewModel : ViewModel() {
                 launch { acc.settings.backupNwcCardDismissed.collect { _backupCardDismissed.value = it } }
                 launch { acc.settings.nwcBackupRelays.collect { _backupRelays.value = it } }
                 launch { acc.settings.backedUpNwcWalletIds.collect { backedUpWalletIds.value = it } }
-                launch { acc.settings.cashuWalletConfigured.collect { cashuWalletPresent.value = it } }
                 launch { acc.nwcBackup.status.collect { backupPublishing.value = it is NwcBackupState.Status.Publishing } }
             }
     }
@@ -373,8 +354,7 @@ class WalletViewModel : ViewModel() {
         val acc = account ?: return
         _wallets.value = acc.settings.nwcWallets.value
         _debitWallets.value = acc.settings.clinkDebitWallets.value
-        _defaultWalletId.value = acc.settings.defaultPaymentSourceId.value
-        cashuWalletPresent.value = acc.settings.cashuWalletConfigured.value
+        payingNwcWalletId.value = acc.settings.payingNwcWallet()?.id
         _hasWalletSetup.value = _wallets.value.isNotEmpty() || _debitWallets.value.isNotEmpty()
     }
 
@@ -594,30 +574,6 @@ class WalletViewModel : ViewModel() {
         acc.sendLiterallyEverywhere(event)
     }
 
-    fun setDefaultWallet(walletId: String) {
-        val acc = account ?: return
-        // Only reflect the change locally if it actually persisted (the id must be a
-        // pickable source); otherwise the marker and the stored default would diverge.
-        if (acc.settings.setDefaultPaymentSource(walletId)) {
-            _defaultWalletId.value = walletId
-        }
-    }
-
-    /** Whether the cashu wallet is the default payment source: it decides whether the row offers "Set as Default". */
-    val cashuIsDefault =
-        defaultSource
-            .map { it == PaymentSource.Cashu }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
-    /**
-     * Whether "another wallet app" is the default payment source. It is for every account
-     * with no in-app source to pay through, picked or not, which is what every payment does.
-     */
-    val externalWalletIsDefault =
-        defaultSource
-            .map { it == null }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
     fun removeWallet(walletId: String) {
         val acc = account ?: return
         if (_debitWallets.value.any { it.id == walletId }) {
@@ -802,7 +758,7 @@ class WalletViewModel : ViewModel() {
     // --- Methods below operate on the selected wallet ---
 
     suspend fun fetchBalance() {
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         // The screen opens on the last balance while the wallet is asked again.
@@ -847,7 +803,7 @@ class WalletViewModel : ViewModel() {
     }
 
     suspend fun fetchInfo() {
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {
@@ -871,7 +827,7 @@ class WalletViewModel : ViewModel() {
     }
 
     fun fetchTransactions() {
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
 
@@ -940,7 +896,7 @@ class WalletViewModel : ViewModel() {
 
     suspend fun loadMoreTransactions() {
         if (_isLoadingMore.value || !_hasMoreTransactions.value) return
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         val currentOffset = allTransactions.value.size
@@ -996,7 +952,7 @@ class WalletViewModel : ViewModel() {
     }
 
     /** The wallet a send pays from: the selected one, else the default, else the first. */
-    private fun payingWalletId(): String? = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id
+    private fun payingWalletId(): String? = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id
 
     fun sendPayment(bolt11: String) {
         val acc = account ?: return
@@ -1103,7 +1059,7 @@ class WalletViewModel : ViewModel() {
         amountSats: Long,
         description: String? = null,
     ) {
-        val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {

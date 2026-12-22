@@ -458,6 +458,9 @@ sealed class Route {
 
     @Serializable object WalletAdd : Route()
 
+    /** The payment order: which wallets pay, in what order, and whether a wallet app comes last. */
+    @Serializable object PaymentOrder : Route()
+
     @Serializable data class WalletAddNwc(
         val nip47: String? = null,
     ) : Route()

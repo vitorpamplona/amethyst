@@ -24,7 +24,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.CashuMeltZapEntry
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
+import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.notices.ClinkDebitFailed
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.NwcFailure
@@ -34,7 +34,6 @@ import com.vitorpamplona.amethyst.commons.notices.nwcFailure
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
-import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayKeysendMethod
@@ -105,9 +104,9 @@ class V4VPaymentHandler(
 
         onProgress(0.05f)
 
-        // Keysend (node) recipients can only be paid over NWC.
+        // Keysend (node) recipients can only be paid over NWC, by a wallet the payment order has on.
         if (nodeShares.isNotEmpty()) {
-            if (account.nip47SignerState.hasWalletConnectSetup()) {
+            if (account.nip47SignerState.defaultWalletUri.value != null) {
                 if (defaultWalletMayKeysend()) {
                     payNodeSharesViaKeysend(nodeShares, boostagram, onError)
                 } else {
@@ -255,68 +254,46 @@ class V4VPaymentHandler(
     ) {
         if (payables.isEmpty()) return
 
-        when (val source = account.settings.defaultPaymentSource()) {
-            is PaymentSource.Nwc -> {
-                payViaNwc(payables, zappedNote, onError, onProgress)
-            }
-
-            is PaymentSource.ClinkDebit -> {
-                payViaClinkDebit(payables, source.wallet.pointer, onError, onProgress)
-            }
-
-            is PaymentSource.Cashu -> {
-                val payer = account.userProfile().pubkeyHex
-                CashuMeltRail<InvoicePayable>(
-                    wallet = account.cashuWalletState,
-                    invoiceOf = { it.invoice },
-                    amountSatsOf = { it.share.amountMilliSats / 1000 },
-                    // Registered like the NWC rail's payments, so the note shows the zap
-                    // before any receipt arrives.
-                    onSettled = { payable, preimage, paidSats ->
-                        zappedNote?.addCashuMeltZap(CashuMeltZapEntry(payable.invoice, preimage, paidSats, TimeUtils.now(), payer))
-                    },
-                    onReport = { _, notice -> onError(notice) },
-                ).pay(payables, onProgress)
-            }
-
-            null -> {
-                onPayInvoicesViaIntent(payables.map { it.invoice })
-                onProgress(1f)
-            }
-        }
-    }
-
-    private suspend fun payViaNwc(
-        payables: List<InvoicePayable>,
-        zappedNote: Note?,
-        onError: (UserNotice) -> Unit,
-        onProgress: (percent: Float) -> Unit,
-    ) {
-        payables.forEachIndexed { index, payable ->
-            account.zaps.sendZapPaymentRequestFor(
-                bolt11 = payable.invoice,
+        val payer = account.userProfile().pubkeyHex
+        val items =
+            InvoiceItems<InvoicePayable>(
+                invoiceOf = { it.invoice },
+                amountSatsOf = { it.share.amountMilliSats / 1000 },
                 zappedNote = zappedNote,
-                onResponse = { response ->
-                    response.nwcFailure()?.let { onError(V4VNotice.PaymentFailed(it)) }
+                // Registered like the NWC rail's payments, so the note shows the zap
+                // before any receipt arrives.
+                onMeltSettled = { payable, preimage, paidSats ->
+                    zappedNote?.addCashuMeltZap(CashuMeltZapEntry(payable.invoice, preimage, paidSats, TimeUtils.now(), payer))
                 },
-                onTimeout = { onError(V4VNotice.PaymentFailed(NwcFailure.TimedOut)) },
             )
-            onProgress((index + 1).toFloat() / payables.size)
+        val payers = AccountInvoicePayers(account, moneyOpRelays).orderedPayers(items)
+        if (payers.isEmpty()) {
+            onPayInvoicesViaIntent(payables.map { it.invoice })
+            onProgress(1f)
+            return
         }
+
+        // The first payer of the order pays; an invoice it refuses before any money moved
+        // goes to the next one, then to a wallet app when the user allows it.
+        val routing = PaymentRouter.route(payables, payers, onProgress)
+        routing.paidWithNotice.forEach { (_, failure) -> onError(failure.toV4VNotice()) }
+        routing.unclear.forEach { (_, failure) -> onError(failure.toV4VNotice()) }
+        if (routing.refused.isNotEmpty()) {
+            if (account.settings.walletAppFallback()) {
+                onPayInvoicesViaIntent(routing.refused.map { it.first.invoice })
+            } else {
+                routing.refused.forEach { (_, failure) -> failure?.let { onError(it.toV4VNotice()) } }
+            }
+        }
+        onProgress(1f)
     }
 
-    private suspend fun payViaClinkDebit(
-        payables: List<InvoicePayable>,
-        pointer: NDebit,
-        onError: (UserNotice) -> Unit,
-        onProgress: (percent: Float) -> Unit,
-    ) {
-        payables.forEachIndexed { index, payable ->
-            val response = ClinkDebitPayer.payInvoice(account, moneyOpRelays, pointer, payable.invoice)
-            if (response?.isOk() != true) {
-                onError(ClinkDebitFailed(response?.failureDetail()))
-            }
-            onProgress((index + 1).toFloat() / payables.size)
+    private fun PayerFailure.toV4VNotice(): UserNotice =
+        when (this) {
+            is PayerFailure.Nwc -> V4VNotice.PaymentFailed(failure)
+            is PayerFailure.ClinkDebit -> ClinkDebitFailed(detail)
+            is PayerFailure.CashuMelt -> notice
+            is PayerFailure.Nutzap -> notice
+            is PayerFailure.Unexpected -> InvoiceNotice.Unexpected(detail)
         }
-    }
 }

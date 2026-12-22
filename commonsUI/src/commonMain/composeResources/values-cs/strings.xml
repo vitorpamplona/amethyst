@@ -424,6 +424,8 @@
     <string name="send_payment_method">Příjem přes</string>
     <string name="send_payment_from">Zaplatit z</string>
     <string name="send_payment_source_external">Jiná peněženková aplikace</string>
+    <string name="send_payment_source_order">Automaticky: nejdřív %1$s</string>
+    <string name="send_payment_from_change">Změnit</string>
     <string name="send_payment_source_onchain_wallet">On-chain peněženka</string>
     <string name="send_payment_source_cashu_wallet">Cashu peněženka</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2120,8 +2122,6 @@
     <string name="wallet_filter_all">Vše</string>
     <string name="wallet_filter_zaps">Zapy</string>
     <string name="wallet_filter_non_zaps">Ostatní</string>
-    <string name="wallet_default">Výchozí</string>
-    <string name="wallet_set_default">Nastavit jako výchozí</string>
     <string name="wallet_remove">Odebrat</string>
     <string name="wallet_remove_confirm">Odebrat tuto peněženku?</string>
     <string name="wallet_remove_confirm_description">Tímto bude připojení peněženky odebráno. Později ji můžete vždy přidat zpět.</string>
@@ -13488,6 +13488,28 @@
         <item quantity="many">%1$d selhalo</item>
         <item quantity="other">%1$d selhalo</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Jak Amethyst platí</string>
+    <string name="pay_order_summary_first">Nejprve platí %1$s</string>
+    <string name="pay_order_summary_then">Nejprve %1$s, potom %2$s</string>
+    <string name="pay_order_summary_app">Platí peněženková aplikace v tomto zařízení</string>
+    <string name="pay_order_summary_app_named">Otevře se v %1$s</string>
+    <string name="pay_order_summary_nothing">Nic není nastaveno k placení</string>
+    <string name="pay_order_explainer">Amethyst je zkouší popořadě a použije první, která může zaplatit. Když některá odmítne dřív, než se pohnou jakékoli peníze (nedostatečný zůstatek, překročený rozpočet, faktura, kterou zaplatit nemůže), stejnou fakturu zaplatí další. Když není jasné, zda platba prošla, Amethyst se zastaví a řekne vám to, aby nikdo nedostal zaplaceno dvakrát.</string>
+    <string name="pay_order_empty">Přidejte peněženku, abyste mohli platit přímo v aplikaci Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Zdarma a okamžitě, pokud příjemce přijímá ecash z mintu, ve kterém máte prostředky</string>
+    <string name="pay_order_route_melt">Ecash přes Lightning</string>
+    <string name="pay_order_route_melt_desc">Zaplatí jakoukoli Lightning fakturu z vašeho ecash, plus poplatek mintu</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Inkaso CLINK</string>
+    <string name="pay_order_move_up">Posunout %1$s nahoru</string>
+    <string name="pay_order_move_down">Posunout %1$s dolů</string>
+    <string name="pay_order_use">Použít %1$s</string>
+    <string name="pay_order_app_title">Potom peněženková aplikace</string>
+    <string name="pay_order_app_desc">Když nic výše nezaplatí, otevřít fakturu v peněženkové aplikaci v tomto zařízení</string>
+    <string name="pay_order_app_title_named">Potom %1$s</string>
+    <string name="pay_order_app_desc_none">Žádná aplikace v tomto zařízení neotevírá Lightning faktury. Nainstalujte peněženku, abyste v ní mohli platit, když nic výše nezaplatí.</string>
+    <string name="pay_order_onchain_note">On-chain bitcoin se nikdy nevybírá za vás: stojí poplatek těžařům a platí z veřejné adresy, proto si ho vyberete sami při zapu.</string>
     <string name="claude_code_permission_merge">Sloučit tento pull request?</string>
     <string name="assistant_card_merge_into">Sloučit „%1$s“ do %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Autor: %1$s, commit %2$s</string>

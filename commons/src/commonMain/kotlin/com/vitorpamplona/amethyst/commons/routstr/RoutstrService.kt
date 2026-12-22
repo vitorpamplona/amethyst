@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nipFAAgentKeys.AgentKeyEditKind
 import com.vitorpamplona.amethyst.commons.model.nipFAAgentKeys.AgentKeyEditState
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.SyncedSchedule
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.napplet.gateways.AccountNappletWalletGateway
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
@@ -265,17 +266,18 @@ class RoutstrAccount(
     // --- Wallets -------------------------------------------------------------------------
 
     /**
-     * Whether the account has a Lightning wallet connected (NWC, the one zaps use). Started on
-     * first use, so making a [RoutstrAccount] starts nothing ([RoutstrService.of] may make one it
-     * then drops).
+     * Whether the payment order has a Lightning payer that is on (an NWC wallet, a CLINK debit,
+     * or ecash melted at a mint), the ones zaps use. Started on first use, so making a
+     * [RoutstrAccount] starts nothing ([RoutstrService.of] may make one it then drops).
      */
     val hasLightningWallet: StateFlow<Boolean> by lazy {
-        account.nip47SignerState.defaultWalletUri
-            .map { it != null }
-            .stateIn(scope, SharingStarted.Eagerly, account.nip47SignerState.defaultWalletUri.value != null)
+        account.settings
+            .paymentRoutesFlow()
+            .map { PaymentOrder.lightningPayers(it).isNotEmpty() }
+            .stateIn(scope, SharingStarted.Eagerly, account.invoicePayments.canPay())
     }
 
-    /** Pays [bolt11] from the account's NWC wallet; throws when it can't, never pretends it paid. */
+    /** Pays [bolt11] through the payment order; throws when it can't, never pretends it paid. */
     suspend fun payWithLightningWallet(bolt11: String) {
         AccountNappletWalletGateway(account).payInvoice(bolt11)
     }

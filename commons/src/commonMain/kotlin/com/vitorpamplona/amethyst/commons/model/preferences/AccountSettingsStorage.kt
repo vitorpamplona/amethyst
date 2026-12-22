@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupViewMode
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntry
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrderCodec
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.model.trustedLastRead
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
@@ -315,7 +316,8 @@ fun AccountSettings.toAccountSecrets() =
                 .map { it.denormalize() }
                 .takeIf { it.isNotEmpty() }
                 ?.let { JsonMapper.toJson(it) },
-        defaultPaymentSourceId = defaultPaymentSourceId.value,
+        defaultPaymentSourceId = legacyDefaultPaymentSourceId(),
+        paymentOrder = paymentOrder.value?.let { PaymentOrderCodec.encode(it) },
         remoteSignerBunkerUri = remoteSignerBunkerUri,
         remoteSignerTransportKey = remoteSignerTransportKey,
         localSignerSocket = localSignerSocket,
@@ -599,6 +601,7 @@ suspend fun AccountSettingsSource.toAccountSettings(): AccountSettings =
                         ?: nwcWalletsResolved.second
                         ?: clinkDebitsResolved.firstOrNull()?.id,
                 ),
+            paymentOrder = MutableStateFlow(secrets.paymentOrder?.let { PaymentOrderCodec.decode(it) }),
             hideDeleteRequestDialog = hideDeleteRequestDialog,
             hideBlockAlertDialog = hideBlockAlertDialog,
             hideNIP17WarningDialog = hideNIP17WarningDialog,

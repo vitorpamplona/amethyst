@@ -134,6 +134,8 @@
     <string name="send_payment_method">Qabul qilish</string>
     <string name="send_payment_from">Qayerdan to'lash</string>
     <string name="send_payment_source_external">Boshqa hamyon ilovasi</string>
+    <string name="send_payment_source_order">Avtomatik: avval %1$s</string>
+    <string name="send_payment_from_change">O'zgartirish</string>
     <string name="send_payment_source_onchain_wallet">Zanjirdagi hamyon</string>
     <string name="send_payment_source_cashu_wallet">Cashu hamyoni</string>
     <string name="send_payment_method_clink">CLINK taklifi</string>
@@ -996,8 +998,6 @@
     <string name="wallet_refresh">Yangilash</string>
     <string name="wallet_filter_all">Barchasi</string>
     <string name="wallet_filter_non_zaps">Zaps bo'lmaganlar</string>
-    <string name="wallet_default">Standart</string>
-    <string name="wallet_set_default">Standart sifatida o'rnatish</string>
     <string name="wallet_remove">O'chirish</string>
     <string name="wallet_remove_confirm">Ushbu hamyonni olib tashlashni istaysizmi?</string>
     <string name="wallet_remove_confirm_description">Bu hamyon ulanishini olib tashlaydi. Siz uni keyinroq qayta qo'shishingiz mumkin.</string>
@@ -4038,6 +4038,28 @@
     </plurals>
     <string name="wot_house_default_body">O'z ishonch tarmog'i bo'lmagan hamma Brainstorm'ning boshlang'ich hisoblaridan baholangan shu ko'rinishni ko'radi. Odamlar siz kuzatganlar bo'yicha baholanishi uchun Brainstorm hisobingizni sozlang.</string>
     <string name="wot_turn_off">Ishonch tarmog'ini o'chirish</string>
+    <string name="wallet_how_amethyst_pays">Amethyst qanday to'laydi</string>
+    <string name="pay_order_summary_first">Avval %1$s to'laydi</string>
+    <string name="pay_order_summary_then">Avval %1$s, keyin %2$s</string>
+    <string name="pay_order_summary_app">Ushbu qurilmadagi hamyon ilovasi to'laydi</string>
+    <string name="pay_order_summary_app_named">%1$s ilovasida ochiladi</string>
+    <string name="pay_order_summary_nothing">To'lash uchun hech narsa sozlanmagan</string>
+    <string name="pay_order_explainer">Amethyst ularni tartib bilan sinab ko'radi va to'lay oladigan birinchisini ishlatadi. Biror pul harakatlanishidan oldin ulardan biri rad etsa (balans yetarli emas, byudjetidan oshib ketgan, u to'lay olmaydigan hisob-faktura), keyingisi xuddi shu hisob-fakturani to'laydi. To'lov o'tgan-o'tmagani aniq bo'lmasa, Amethyst to'xtaydi va sizga xabar beradi, shunda hech kimga ikki marta to'lanmaydi.</string>
+    <string name="pay_order_empty">Amethyst ichidan to'lash uchun hamyon qo'shing.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Bepul va bir zumda, agar qabul qiluvchi sizda balans bor mintdagi ecash ni qabul qilsa</string>
+    <string name="pay_order_route_melt">Lightning orqali ecash</string>
+    <string name="pay_order_route_melt_desc">Har qanday Lightning hisob-fakturasini ecash orqali to'laydi, mint komissiyasi qo'shiladi</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK debet</string>
+    <string name="pay_order_move_up">%1$s ni yuqoriga surish</string>
+    <string name="pay_order_move_down">%1$s ni pastga surish</string>
+    <string name="pay_order_use">%1$s dan foydalanish</string>
+    <string name="pay_order_app_title">Keyin hamyon ilovasi</string>
+    <string name="pay_order_app_desc">Yuqoridagilarning hech biri to'lamasa, hisob-fakturani ushbu qurilmadagi hamyon ilovasida oching</string>
+    <string name="pay_order_app_title_named">Keyin %1$s</string>
+    <string name="pay_order_app_desc_none">Bu qurilmada hech bir ilova Lightning hisob-fakturalarini ochmaydi. Yuqoridagilarning hech biri to'lay olmaganda u yerda to'lash uchun hamyon ilovasini o'rnating.</string>
+    <string name="pay_order_onchain_note">Zanjirdagi bitcoin hech qachon siz uchun avtomatik tanlanmaydi: u konchi to'lovini talab qiladi va ochiq manzildan to'laydi, shuning uchun uni zap yuborayotganda o'zingiz tanlaysiz.</string>
     <string name="claude_code_permission_merge">Bu pull request birlashtirilsinmi?</string>
     <string name="assistant_card_merge_into">“%1$s”ni %2$s ga birlashtirish (%3$s)</string>
     <string name="assistant_card_merge_by">Muallif: %1$s, commit %2$s</string>

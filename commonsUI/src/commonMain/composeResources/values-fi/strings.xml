@@ -132,6 +132,8 @@
     <string name="send_payment_method">Vastaanota kohteeseen</string>
     <string name="send_payment_from">Maksa lähteestä</string>
     <string name="send_payment_source_external">Toinen lompakkosovellus</string>
+    <string name="send_payment_source_order">Automaattinen: ensin %1$s</string>
+    <string name="send_payment_from_change">Vaihda</string>
     <string name="send_payment_source_onchain_wallet">On-chain-lompakko</string>
     <string name="send_payment_source_cashu_wallet">Cashu-lompakko</string>
     <string name="send_payment_amount">Summa</string>
@@ -994,8 +996,6 @@
     <string name="wallet_filter_all">Kaikki</string>
     <string name="wallet_filter_zaps">Zapit</string>
     <string name="wallet_filter_non_zaps">Ei-zapit</string>
-    <string name="wallet_default">Oletus</string>
-    <string name="wallet_set_default">Aseta oletukseksi</string>
     <string name="wallet_remove">Poista</string>
     <string name="wallet_remove_confirm">Poistetaanko tämä lompakko?</string>
     <string name="wallet_remove_confirm_description">Tämä poistaa lompakkoyhteyden. Voit aina lisätä sen takaisin myöhemmin.</string>
@@ -4031,6 +4031,28 @@
     </plurals>
     <string name="wot_house_default_body">Kaikki, joilla ei ole omaa luottamusverkostoa, näkevät saman näkymän, joka on pisteytetty Brainstormin aloitustilien näkökulmasta. Määritä Brainstorm-tilisi, niin ihmiset pisteytetään seuraamiesi perusteella.</string>
     <string name="wot_turn_off">Poista luottamusverkosto käytöstä</string>
+    <string name="wallet_how_amethyst_pays">Näin Amethyst maksaa</string>
+    <string name="pay_order_summary_first">%1$s maksaa ensin</string>
+    <string name="pay_order_summary_then">Ensin %1$s, sitten %2$s</string>
+    <string name="pay_order_summary_app">Tämän laitteen lompakkosovellus maksaa</string>
+    <string name="pay_order_summary_app_named">Avautuu sovelluksessa %1$s</string>
+    <string name="pay_order_summary_nothing">Mitään ei ole asetettu maksamaan</string>
+    <string name="pay_order_explainer">Amethyst kokeilee näitä järjestyksessä ja käyttää ensimmäistä, joka pystyy maksamaan. Kun jokin kieltäytyy ennen kuin rahaa liikkuu (saldo ei riitä, budjetti ylittyy, lasku jota se ei voi maksaa), seuraava maksaa saman laskun. Kun on epäselvää, menikö maksu läpi, Amethyst pysähtyy ja kertoo sinulle, jotta kenellekään ei makseta kahdesti.</string>
+    <string name="pay_order_empty">Lisää lompakko maksaaksesi suoraan Amethystissa.</string>
+    <string name="pay_order_route_nutzap">Ecash-nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Ilmainen ja välitön, kun vastaanottaja ottaa vastaan ecashia mintistä, jossa sinulla on varoja</string>
+    <string name="pay_order_route_melt">Ecash Lightning-verkon kautta</string>
+    <string name="pay_order_route_melt_desc">Maksaa minkä tahansa Lightning-laskun ecashistasi, lisäksi mintin maksu</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK-veloitus</string>
+    <string name="pay_order_move_up">Siirrä %1$s ylös</string>
+    <string name="pay_order_move_down">Siirrä %1$s alas</string>
+    <string name="pay_order_use">Käytä: %1$s</string>
+    <string name="pay_order_app_title">Sitten lompakkosovellus</string>
+    <string name="pay_order_app_desc">Kun mikään yllä oleva ei maksa, avaa lasku tämän laitteen lompakkosovelluksessa</string>
+    <string name="pay_order_app_title_named">Sitten %1$s</string>
+    <string name="pay_order_app_desc_none">Mikään tämän laitteen sovellus ei avaa Lightning-laskuja. Asenna lompakkosovellus, jotta voit maksaa siinä, kun mikään yllä oleva ei pysty.</string>
+    <string name="pay_order_onchain_note">Ketjussa olevaa bitcoinia ei koskaan valita puolestasi: se maksaa louhintamaksun ja maksaa julkisesta osoitteesta, joten valitset sen itse zapatessasi.</string>
     <string name="claude_code_permission_merge">Yhdistetäänkö tämä pull request?</string>
     <string name="assistant_card_merge_into">Yhdistä ”%1$s” haaraan %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Tekijä: %1$s, commit %2$s</string>

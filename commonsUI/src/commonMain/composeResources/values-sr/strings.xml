@@ -135,6 +135,8 @@
     <string name="send_payment_method">Primite na</string>
     <string name="send_payment_from">Plati iz</string>
     <string name="send_payment_source_external">Druga aplikacija za novčanik</string>
+    <string name="send_payment_source_order">Automatski: prvo %1$s</string>
+    <string name="send_payment_from_change">Promeni</string>
     <string name="send_payment_source_onchain_wallet">On-chain novčanik</string>
     <string name="send_payment_source_cashu_wallet">Cashu novčanik</string>
     <string name="send_payment_method_clink">CLINK ponuda</string>
@@ -998,8 +1000,6 @@
     <string name="wallet_refresh">Osveži</string>
     <string name="wallet_filter_all">Sve</string>
     <string name="wallet_filter_non_zaps">Bez Zaps</string>
-    <string name="wallet_default">Podrazumevano</string>
-    <string name="wallet_set_default">Postavi kao podrazumevano</string>
     <string name="wallet_remove">Ukloni</string>
     <string name="wallet_remove_confirm">Ukloniti ovaj novčanik?</string>
     <string name="wallet_remove_confirm_description">Ovo će ukloniti vezu novčanika. Uvek ga možete ponovo dodati.</string>
@@ -4146,6 +4146,28 @@
     </plurals>
     <string name="wot_house_default_body">Сви који немају своју мрежу поверења виде овај исти приказ, рангиран од почетних налога Brainstorm-а. Подесите свој Brainstorm налог да би људи били рангирани према онима које пратите.</string>
     <string name="wot_turn_off">Искључи мрежу поверења</string>
+    <string name="wallet_how_amethyst_pays">Kako Amethyst plaća</string>
+    <string name="pay_order_summary_first">Prvo plaća %1$s</string>
+    <string name="pay_order_summary_then">Prvo %1$s, zatim %2$s</string>
+    <string name="pay_order_summary_app">Plaća aplikacija novčanika na ovom uređaju</string>
+    <string name="pay_order_summary_app_named">Otvara se u %1$s</string>
+    <string name="pay_order_summary_nothing">Ništa nije podešeno za plaćanje</string>
+    <string name="pay_order_explainer">Amethyst ih isprobava redom i koristi prvi koji može da plati. Kada neki odbije pre nego što se bilo koji novac pomeri (nedovoljno stanja, prekoračen budžet, faktura koju ne može da plati), istu fakturu plaća sledeći. Kada nije jasno da li je plaćanje prošlo, Amethyst se zaustavlja i obaveštava vas, kako niko ne bi bio plaćen dvaput.</string>
+    <string name="pay_order_empty">Dodajte novčanik da biste plaćali direktno iz aplikacije Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Besplatno i odmah, kada primalac prihvata ecash iz mint-a u kojem imate sredstva</string>
+    <string name="pay_order_route_melt">Ecash preko mreže Lightning</string>
+    <string name="pay_order_route_melt_desc">Plaća bilo koju Lightning fakturu iz vašeg ecash-a, plus naknada mint-a</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK zaduženje</string>
+    <string name="pay_order_move_up">Pomeri %1$s nagore</string>
+    <string name="pay_order_move_down">Pomeri %1$s nadole</string>
+    <string name="pay_order_use">Koristi %1$s</string>
+    <string name="pay_order_app_title">Zatim aplikacija novčanika</string>
+    <string name="pay_order_app_desc">Kada ništa iznad ne plati, otvori fakturu u aplikaciji novčanika na ovom uređaju</string>
+    <string name="pay_order_app_title_named">Zatim %1$s</string>
+    <string name="pay_order_app_desc_none">Nijedna aplikacija na ovom uređaju ne otvara Lightning fakture. Instalirajte aplikaciju novčanika da biste plaćali u njoj kada ništa iznad ne može.</string>
+    <string name="pay_order_onchain_note">On-chain bitcoin se nikada ne bira umesto vas: košta naknadu rudaru i plaća sa javne adrese, pa ga birate sami kada šaljete zap.</string>
     <string name="claude_code_permission_merge">Spojiti ovaj pull request?</string>
     <string name="assistant_card_merge_into">Spoji „%1$s“ u %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Autor: %1$s, komit %2$s</string>

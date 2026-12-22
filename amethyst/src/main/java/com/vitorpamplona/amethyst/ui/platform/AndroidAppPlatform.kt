@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.Toaster
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberDecryptedConcordImageModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
+import com.vitorpamplona.amethyst.commons.ui.wallet.WalletAppProbe
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.debugState
 import com.vitorpamplona.amethyst.favorites.FavoriteAppLauncher
@@ -119,6 +120,8 @@ object AndroidAppPlatform : AppPlatform {
     override val isDebugBuild: Boolean get() = isDebug
 
     override val payToApps: PayToAppProbe get() = Amethyst.instance.payToApps
+
+    override val walletApps: WalletAppProbe get() = Amethyst.instance.walletApps
 
     override val releaseNotesId: String get() = BuildConfig.RELEASE_NOTES_ID
 

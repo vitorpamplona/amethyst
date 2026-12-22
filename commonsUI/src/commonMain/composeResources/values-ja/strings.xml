@@ -133,6 +133,8 @@
     <string name="send_payment_method">受取方法</string>
     <string name="send_payment_from">支払い元</string>
     <string name="send_payment_source_external">別のウォレットアプリ</string>
+    <string name="send_payment_source_order">自動：まず%1$s</string>
+    <string name="send_payment_from_change">変更</string>
     <string name="send_payment_source_onchain_wallet">オンチェーンウォレット</string>
     <string name="send_payment_source_cashu_wallet">Cashu ウォレット</string>
     <string name="send_payment_method_clink">CLINK オファー</string>
@@ -994,8 +996,6 @@
     <string name="wallet_refresh">更新</string>
     <string name="wallet_filter_all">すべて</string>
     <string name="wallet_filter_non_zaps">Zaps以外</string>
-    <string name="wallet_default">デフォルト</string>
-    <string name="wallet_set_default">デフォルトに設定</string>
     <string name="wallet_remove">削除</string>
     <string name="wallet_remove_confirm">このウォレットを削除しますか？</string>
     <string name="wallet_remove_confirm_description">ウォレットの接続を削除します。後でいつでも追加し直せます。</string>
@@ -10881,6 +10881,28 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 件失敗</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Amethyst の支払い方法</string>
+    <string name="pay_order_summary_first">%1$s が最初に支払います</string>
+    <string name="pay_order_summary_then">最初に %1$s、次に %2$s</string>
+    <string name="pay_order_summary_app">この端末のウォレットアプリが支払います</string>
+    <string name="pay_order_summary_app_named">%1$sで開きます</string>
+    <string name="pay_order_summary_nothing">支払いに使うものが設定されていません</string>
+    <string name="pay_order_explainer">Amethyst はこれらを順番に試し、支払える最初のものを使います。お金が動く前にどれかが断った場合（残高不足、予算超過、支払えないインボイスなど）、次のものが同じインボイスを支払います。支払いが完了したかどうかはっきりしない場合、Amethyst は処理を止めてお知らせします。誰にも二重に支払わないためです。</string>
+    <string name="pay_order_empty">Amethyst 内から支払うには、ウォレットを追加してください。</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">受取人があなたの保有する mint の ecash を受け付ける場合、無料で即時に送れます</string>
+    <string name="pay_order_route_melt">Lightning 経由の Ecash</string>
+    <string name="pay_order_route_melt_desc">あなたの ecash で任意の Lightning インボイスを支払います（mint の手数料が別途かかります）</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK デビット</string>
+    <string name="pay_order_move_up">%1$s を上に移動</string>
+    <string name="pay_order_move_down">%1$s を下に移動</string>
+    <string name="pay_order_use">%1$s を使用</string>
+    <string name="pay_order_app_title">次にウォレットアプリ</string>
+    <string name="pay_order_app_desc">上のどれも支払えない場合、この端末のウォレットアプリでインボイスを開きます</string>
+    <string name="pay_order_app_title_named">次に%1$s</string>
+    <string name="pay_order_app_desc_none">この端末にはLightningインボイスを開けるアプリがありません。上のどれも支払えないときにそこで支払うには、ウォレットアプリをインストールしてください。</string>
+    <string name="pay_order_onchain_note">オンチェーンのビットコインが自動で選ばれることはありません。マイナー手数料がかかり、公開アドレスから支払われるため、zap するときにご自身で選んでください。</string>
     <string name="claude_code_permission_merge">このプルリクエストをマージしますか？</string>
     <string name="assistant_card_merge_into">「%1$s」を %2$s にマージ（%3$s）</string>
     <string name="assistant_card_merge_by">作成者 %1$s、コミット %2$s</string>

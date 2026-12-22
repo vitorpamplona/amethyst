@@ -761,6 +761,7 @@ class IosAppModules(
             // The Marmot post-quantum identity seed, beside the account keys in the Keychain.
             marmotPqSeedStore = SecureAccountPqSeedStore.over(keyStorage),
             accountSettingsStore = sharedSettingsStore,
+            moneyOpRelays = torRelayState,
         )
 
     val sessionManager =

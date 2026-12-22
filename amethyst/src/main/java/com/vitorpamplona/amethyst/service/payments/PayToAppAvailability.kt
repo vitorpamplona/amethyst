@@ -21,23 +21,21 @@
 package com.vitorpamplona.amethyst.service.payments
 
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.pm.ResolveInfo
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
-import androidx.core.net.toUri
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentTargetTypes
 import com.vitorpamplona.amethyst.commons.ui.payments.PayToAppInfo
 import com.vitorpamplona.amethyst.commons.ui.payments.PayToAppProbe
+import com.vitorpamplona.amethyst.service.payments.IntentHandlers.defaultActivity
+import com.vitorpamplona.amethyst.service.payments.IntentHandlers.label
+import com.vitorpamplona.amethyst.service.payments.IntentHandlers.loadIcon
+import com.vitorpamplona.amethyst.service.payments.IntentHandlers.packageName
+import com.vitorpamplona.amethyst.service.payments.IntentHandlers.queryActivities
+import com.vitorpamplona.amethyst.service.payments.IntentHandlers.viewIntent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
-import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.util.concurrent.ConcurrentHashMap
 
 /** A host no registrar can delegate (RFC 2606), so only catch-all browsers match it. */
 private const val CONTROL_URL = "https://probe.invalid/"
@@ -65,16 +63,6 @@ class PayToAppAvailability(
 ) : PayToAppProbe {
     private val state = MutableStateFlow<Map<String, PayToAppInfo>>(emptyMap())
     override val flow: StateFlow<Map<String, PayToAppInfo>> = state.asStateFlow()
-
-    /**
-     * Decoded icons, kept across warms and keyed by package and size.
-     *
-     * [warm] runs every time the picker opens, so that resolution stays fresh when
-     * the user installs an app and comes back. Re-reading the APK's resources and
-     * re-rasterising the icon each of those times is the expensive half and answers
-     * the same thing, so only the cheap half repeats.
-     */
-    private val icons = ConcurrentHashMap<String, ImageBitmap>()
 
     /**
      * Probes every distinct type in [targets] and merges the answers into the cache.
@@ -134,79 +122,11 @@ class PayToAppAvailability(
 
         return PayToAppInfo(
             resolves = resolves,
-            label = runCatching { chosen.loadLabel(pm).toString() }.getOrNull(),
+            label = label(pm, chosen),
             icon = loadIcon(pm, chosen, iconPx),
         )
     }
 
-    /**
-     * The single app the hand-off would open, or null when the system would show
-     * a chooser instead. With several handlers and no user default, Android hands
-     * back its own `ResolverActivity` — there is no app to name there, so the chip
-     * falls back to the brand-coloured glyph.
-     */
-    private fun defaultActivity(
-        pm: PackageManager,
-        intent: Intent,
-        handlers: List<ResolveInfo>,
-    ): ResolveInfo? {
-        if (handlers.size == 1) return handlers.first()
-        val preferred =
-            runCatching { pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) }.getOrNull()
-                ?: return null
-        val pkg = preferred.packageName()
-        if (pkg == "android" || preferred.activityInfo?.name?.contains("ResolverActivity") == true) return null
-        return handlers.firstOrNull { it.packageName() == pkg }
-    }
-
-    /**
-     * minSdk is 26, so any icon may be an `AdaptiveIconDrawable`: a 108x108 canvas
-     * whose outer margin the launcher masks away. Rasterising it at the chip's own
-     * size — rather than at its intrinsic size — is what stops the logo from
-     * arriving as a speck floating in that bleed. The circular mask is applied by
-     * the composable, matching how a launcher presents the same icon.
-     */
-    private fun loadIcon(
-        pm: PackageManager,
-        info: ResolveInfo,
-        px: Int,
-    ): ImageBitmap? {
-        val pkg = info.packageName() ?: return null
-        icons["$pkg@$px"]?.let { return it }
-
-        return runCatching {
-            info.loadIcon(pm).toBitmap(px, px).asImageBitmap()
-        }.onSuccess {
-            icons["$pkg@$px"] = it
-        }.onFailure {
-            Log.w("PayToAppAvailability", "Could not load icon for $pkg", it)
-        }.getOrNull()
-    }
-
-    @Suppress("QueryPermissionsNeeded")
-    private fun queryActivities(
-        pm: PackageManager,
-        intent: Intent,
-    ): List<ResolveInfo> =
-        runCatching {
-            // MATCH_DEFAULT_ONLY mirrors startActivity, which implies CATEGORY_DEFAULT.
-            // Without it we would list activities the hand-off could never launch.
-            pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        }.getOrDefault(emptyList())
-
     /** Packages that answer a URL nobody can own — i.e. general-purpose browsers. */
-    @Suppress("QueryPermissionsNeeded")
     private fun browserPackages(pm: PackageManager): Set<String> = queryActivities(pm, viewIntent(CONTROL_URL)).mapNotNull { it.packageName() }.toSet()
-
-    /**
-     * Deliberately carries **no** category. `IntentFilter.matchCategories` returns
-     * the first category on the *intent* that the filter lacks, so every category
-     * added here narrows the match — a probe carrying `BROWSABLE` would miss any
-     * app whose filter declares only `DEFAULT`, and hide a chip that would have
-     * opened fine. Paired with `MATCH_DEFAULT_ONLY` in [queryActivities], this
-     * resolves exactly the set `startActivity` would.
-     */
-    private fun viewIntent(uri: String) = Intent(Intent.ACTION_VIEW, uri.toUri())
-
-    private fun ResolveInfo.packageName(): String? = activityInfo?.packageName
 }

@@ -408,6 +408,8 @@
     <string name="send_payment_method">Fogadás itt</string>
     <string name="send_payment_from">Fizetés innen</string>
     <string name="send_payment_source_external">Másik pénztárca-alkalmazás</string>
+    <string name="send_payment_source_order">Automatikus: először %1$s</string>
+    <string name="send_payment_from_change">Módosítás</string>
     <string name="send_payment_source_onchain_wallet">Láncon belüli pénztárca</string>
     <string name="send_payment_source_cashu_wallet">Cashu pénztárca</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2071,8 +2073,6 @@
     <string name="wallet_filter_all">Összes</string>
     <string name="wallet_filter_zaps">Zapek</string>
     <string name="wallet_filter_non_zaps">Nem-zapek</string>
-    <string name="wallet_default">Alapértelmezett</string>
-    <string name="wallet_set_default">Beállítás alapértelmezettként</string>
     <string name="wallet_remove">Eltávolítás</string>
     <string name="wallet_remove_confirm">Eltávolítja ezt a pénztárcát?</string>
     <string name="wallet_remove_confirm_description">Ezzel eltávolítja a pénztárca-kapcsolatot. Később bármikor újra hozzáadhatja.</string>
@@ -11346,6 +11346,28 @@
         <item quantity="one">%1$d sikertelen</item>
         <item quantity="other">%1$d sikertelen</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Hogyan fizet az Amethyst</string>
+    <string name="pay_order_summary_first">Először %1$s fizet</string>
+    <string name="pay_order_summary_then">Először %1$s, aztán %2$s</string>
+    <string name="pay_order_summary_app">Egy pénztárca-alkalmazás fizet ezen az eszközön</string>
+    <string name="pay_order_summary_app_named">Megnyílik itt: %1$s</string>
+    <string name="pay_order_summary_nothing">Semmi sincs beállítva a fizetéshez</string>
+    <string name="pay_order_explainer">Az Amethyst sorban kipróbálja ezeket, és az elsőt használja, amelyik tud fizetni. Ha valamelyik elutasítja a fizetést, mielőtt bármilyen pénz megmozdulna (nincs elég egyenleg, túllépné a keretét, olyan számla, amelyet nem tud kifizetni), a következő fizeti ki ugyanazt a számlát. Ha nem egyértelmű, hogy egy fizetés teljesült-e, az Amethyst megáll és szól Önnek, hogy senki ne kapjon kétszer fizetést.</string>
+    <string name="pay_order_empty">Adjon hozzá egy pénztárcát, hogy közvetlenül az Amethystből fizethessen.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Ingyenes és azonnali, ha a címzett elfogad ecasht egy olyan pénzverdéből, amelynél Önnek van egyenlege</string>
+    <string name="pay_order_route_melt">Ecash Lightning hálózaton keresztül</string>
+    <string name="pay_order_route_melt_desc">Bármilyen Lightning-számlát kifizet az Ön ecashéből, plusz a pénzverde díja</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK-terhelés</string>
+    <string name="pay_order_move_up">%1$s feljebb mozgatása</string>
+    <string name="pay_order_move_down">%1$s lejjebb mozgatása</string>
+    <string name="pay_order_use">%1$s használata</string>
+    <string name="pay_order_app_title">Ezután egy pénztárca-alkalmazás</string>
+    <string name="pay_order_app_desc">Ha a fentiek közül egyik sem fizet, a számla megnyitása egy pénztárca-alkalmazásban ezen az eszközön</string>
+    <string name="pay_order_app_title_named">Ezután %1$s</string>
+    <string name="pay_order_app_desc_none">Ezen az eszközön egyetlen alkalmazás sem nyit meg Lightning-számlát. Telepíts egy tárcaalkalmazást, hogy abban fizethess, ha a fentiek közül egyik sem tud.</string>
+    <string name="pay_order_onchain_note">A láncon belüli bitcoint soha nem választjuk ki Ön helyett: bányászati díjba kerül, és nyilvános címről fizet, ezért Ön választja ki zappeléskor.</string>
     <string name="claude_code_permission_merge">Egyesíted ezt a pull requestet?</string>
     <string name="assistant_card_merge_into">„%1$s” egyesítése ide: %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Szerző: %1$s, commit: %2$s</string>

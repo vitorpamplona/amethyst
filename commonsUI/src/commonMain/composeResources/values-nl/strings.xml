@@ -408,6 +408,8 @@
     <string name="send_payment_method">Ontvangen op</string>
     <string name="send_payment_from">Betalen vanuit</string>
     <string name="send_payment_source_external">Andere wallet-app</string>
+    <string name="send_payment_source_order">Automatisch: eerst %1$s</string>
+    <string name="send_payment_from_change">Wijzigen</string>
     <string name="send_payment_source_onchain_wallet">On-chain portemonnee</string>
     <string name="send_payment_source_cashu_wallet">Cashu-wallet</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2071,8 +2073,6 @@
     <string name="wallet_filter_all">Alles</string>
     <string name="wallet_filter_zaps">Zaps</string>
     <string name="wallet_filter_non_zaps">Niet-zaps</string>
-    <string name="wallet_default">Standaard</string>
-    <string name="wallet_set_default">Als standaard instellen</string>
     <string name="wallet_remove">Verwijderen</string>
     <string name="wallet_remove_confirm">Deze wallet verwijderen?</string>
     <string name="wallet_remove_confirm_description">Dit verwijdert de wallet-verbinding. Je kunt hem later altijd weer toevoegen.</string>
@@ -11346,6 +11346,28 @@
         <item quantity="one">%1$d mislukt</item>
         <item quantity="other">%1$d mislukt</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Hoe Amethyst betaalt</string>
+    <string name="pay_order_summary_first">%1$s betaalt eerst</string>
+    <string name="pay_order_summary_then">Eerst %1$s, dan %2$s</string>
+    <string name="pay_order_summary_app">Een wallet-app op dit apparaat betaalt</string>
+    <string name="pay_order_summary_app_named">Opent in %1$s</string>
+    <string name="pay_order_summary_nothing">Er is niets ingesteld om te betalen</string>
+    <string name="pay_order_explainer">Amethyst probeert deze op volgorde en gebruikt de eerste die kan betalen. Weigert er een voordat er geld beweegt (te weinig saldo, boven het budget, een invoice die hij niet kan betalen), dan betaalt de volgende dezelfde invoice. Als niet duidelijk is of een betaling is gelukt, stopt Amethyst en laat het je weten, zodat niemand twee keer wordt betaald.</string>
+    <string name="pay_order_empty">Voeg een wallet toe om vanuit Amethyst te betalen.</string>
+    <string name="pay_order_route_nutzap">Ecash-nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Gratis en direct, als de ontvanger ecash aanneemt van een mint waar jij saldo hebt</string>
+    <string name="pay_order_route_melt">Ecash via Lightning</string>
+    <string name="pay_order_route_melt_desc">Betaalt elke Lightning-invoice met je ecash, plus de kosten van de mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK-afschrijving</string>
+    <string name="pay_order_move_up">%1$s omhoog verplaatsen</string>
+    <string name="pay_order_move_down">%1$s omlaag verplaatsen</string>
+    <string name="pay_order_use">%1$s gebruiken</string>
+    <string name="pay_order_app_title">Daarna een wallet-app</string>
+    <string name="pay_order_app_desc">Als niets hierboven betaalt, open de invoice in een wallet-app op dit apparaat</string>
+    <string name="pay_order_app_title_named">Daarna %1$s</string>
+    <string name="pay_order_app_desc_none">Geen app op dit apparaat opent Lightning-facturen. Installeer een wallet-app om daar te betalen wanneer niets hierboven kan.</string>
+    <string name="pay_order_onchain_note">On-chain bitcoin wordt nooit voor je gekozen: het kost miner-kosten en betaalt vanaf een openbaar adres, dus kies je het zelf bij het zappen.</string>
     <string name="claude_code_permission_merge">Deze pull request mergen?</string>
     <string name="assistant_card_merge_into">“%1$s” mergen in %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Door %1$s, op commit %2$s</string>

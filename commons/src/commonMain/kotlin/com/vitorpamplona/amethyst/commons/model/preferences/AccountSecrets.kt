@@ -44,6 +44,8 @@ data class AccountSecrets(
     val nwcWalletsJson: String? = null,
     val clinkDebitWalletsJson: String? = null,
     val defaultPaymentSourceId: String? = null,
+    /** The payment order, as [com.vitorpamplona.amethyst.commons.model.payments.PaymentOrderCodec] writes it; null before the user edits it. */
+    val paymentOrder: String? = null,
     val legacyDefaultNwcWalletId: String? = null,
     val legacyZapPaymentRequestServer: String? = null,
     /** NIP-46 login: the `bunker://` address of the signer this account signs through. */
@@ -71,6 +73,7 @@ internal object AccountSecretKeys {
     val nwcWallets = stringPreferencesKey("nwcWallets")
     val clinkDebitWallets = stringPreferencesKey("clinkDebitWallets")
     val defaultPaymentSourceId = stringPreferencesKey("defaultPaymentSourceId")
+    val paymentOrder = stringPreferencesKey("paymentOrder")
     val legacyDefaultNwcWalletId = stringPreferencesKey("defaultNwcWalletId")
     val legacyZapPaymentRequestServer = stringPreferencesKey("zapPaymentServer")
     val remoteSignerBunkerUri = stringPreferencesKey("remoteSignerBunkerUri")

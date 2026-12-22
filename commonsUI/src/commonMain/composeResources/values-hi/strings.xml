@@ -408,6 +408,8 @@
     <string name="send_payment_method">पर प्राप्त करें</string>
     <string name="send_payment_from">से भुगतान करें</string>
     <string name="send_payment_source_external">अन्य धनकोष क्रमक</string>
+    <string name="send_payment_source_order">स्वचालित: पहले %1$s</string>
+    <string name="send_payment_from_change">बदलें</string>
     <string name="send_payment_source_onchain_wallet">खण्डश्रृंखलाबद्ध धनकोष</string>
     <string name="send_payment_source_cashu_wallet">Cashu धनकोष</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2071,8 +2073,6 @@
     <string name="wallet_filter_all">सभी</string>
     <string name="wallet_filter_zaps">ज्साप</string>
     <string name="wallet_filter_non_zaps">ज्साप अतिरिक्त</string>
-    <string name="wallet_default">मूलविकल्प</string>
-    <string name="wallet_set_default">मूलविकल्पतः स्थापित करें</string>
     <string name="wallet_remove">हटाएँ</string>
     <string name="wallet_remove_confirm">क्या इस धनकोष को हटाएँ।</string>
     <string name="wallet_remove_confirm_description">यह धनकोष संयोजन को हटाएगा। आप इसे कभी भी पुनः जोड सकते हैं।</string>
@@ -11346,6 +11346,28 @@
         <item quantity="one">%1$d विफल</item>
         <item quantity="other">%1$d विफल</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Amethyst कैसे भुगतान करता है</string>
+    <string name="pay_order_summary_first">पहले %1$s भुगतान करता है</string>
+    <string name="pay_order_summary_then">पहले %1$s, फिर %2$s</string>
+    <string name="pay_order_summary_app">इस यन्त्र पर एक धनकोष क्रमक भुगतान करता है</string>
+    <string name="pay_order_summary_app_named">%1$s में खुलता है</string>
+    <string name="pay_order_summary_nothing">भुगतान के लिए कुछ भी निर्धारित नहीं</string>
+    <string name="pay_order_explainer">Amethyst इन्हें क्रम से आज़माता है और पहले उसका प्रयोग करता है जो भुगतान कर सके। जब कोई धन के हिलने से पहले ही अस्वीकार कर देता है (अपर्याप्त शेष, अपनी व्यय सीमा से अधिक, ऐसा चालान जिसका वह भुगतान नहीं कर सकता), तो अगला वही चालान भुगतान करता है। जब स्पष्ट न हो कि भुगतान हुआ या नहीं, तो Amethyst रुक जाता है और आपको बताता है, ताकि किसी को दो बार भुगतान न हो।</string>
+    <string name="pay_order_empty">Amethyst के भीतर से भुगतान करने के लिए एक धनकोष जोड़ें।</string>
+    <string name="pay_order_route_nutzap">ईकाश नटज्साप</string>
+    <string name="pay_order_route_nutzap_desc">निःशुल्क और तत्काल, जब प्राप्तकर्ता उस टकसाल का ईकाश स्वीकार करता है जिसमें आपका शेष है</string>
+    <string name="pay_order_route_melt">Lightning पर ईकाश</string>
+    <string name="pay_order_route_melt_desc">आपके ईकाश से कोई भी Lightning चालान भुगतान करता है, साथ में टकसाल का शुल्क</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK नामे</string>
+    <string name="pay_order_move_up">%1$s को ऊपर ले जाएँ</string>
+    <string name="pay_order_move_down">%1$s को नीचे ले जाएँ</string>
+    <string name="pay_order_use">%1$s का प्रयोग करें</string>
+    <string name="pay_order_app_title">फिर एक धनकोष क्रमक</string>
+    <string name="pay_order_app_desc">जब ऊपर का कोई भुगतान न करे, तो इस यन्त्र पर एक धनकोष क्रमक में चालान खोलें</string>
+    <string name="pay_order_app_title_named">फिर %1$s</string>
+    <string name="pay_order_app_desc_none">इस डिवाइस पर कोई ऐप लाइटनिंग इनवॉइस नहीं खोलता। जब ऊपर से कुछ भी भुगतान न कर सके, तो वहाँ भुगतान करने के लिए कोई वॉलेट ऐप इंस्टॉल करें।</string>
+    <string name="pay_order_onchain_note">खण्डश्रृंखलाबद्ध बिटकॉइन आपके लिए कभी स्वतः नहीं चुना जाता: इसमें खनिक शुल्क लगता है और यह सार्वजनिक पते से भुगतान करता है, अतः ज्साप करते समय आप इसे स्वयं चुनते हैं।</string>
     <string name="claude_code_permission_merge">इस पुल रिक्वेस्ट को मर्ज करें?</string>
     <string name="assistant_card_merge_into">“%1$s” को %2$s में मर्ज करें (%3$s)</string>
     <string name="assistant_card_merge_by">%1$s द्वारा, कमिट %2$s पर</string>
