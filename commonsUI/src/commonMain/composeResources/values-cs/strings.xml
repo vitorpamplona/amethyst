@@ -11800,6 +11800,9 @@
     <string name="assistant_card_event_replaces">Nahradí vaši současnou událost druhu %1$s: co v ní chybí, bude ztraceno.</string>
     <string name="assistant_card_event_send_signed">Zveřejnit událost podepsanou %1$s (druh %2$s) na %3$s.</string>
     <string name="assistant_card_event_sign_only">Podepsat za vás událost druhu %1$s bez zveřejnění. Kdokoli ji získá, ji může zveřejnit později.</string>
+    <string name="assistant_card_messages_search">Vyhledat ve vašich soukromých zprávách %1$s. Text nalezených zpráv, včetně toho, co vám ostatní napsali soukromě, bude odeslán AI.</string>
+    <string name="assistant_card_messages_search_with">Vyhledat ve vašich soukromých zprávách s %2$s %1$s. Text nalezených zpráv, včetně toho, co vám napsali soukromě, bude odeslán AI.</string>
+    <string name="assistant_card_messages_until">Období končí v %1$s.</string>
     <string name="assistant_card_encrypt_text">Zašifrovat zprávu pro %1$s vaším klíčem (%2$s), bez odeslání.</string>
     <string name="assistant_card_decrypt_text">Dešifrovat vaším klíčem zprávu vyměněnou s %1$s. Její text bude odeslán AI.</string>
     <string name="assistant_card_event_tags">Štítky: %1$s</string>

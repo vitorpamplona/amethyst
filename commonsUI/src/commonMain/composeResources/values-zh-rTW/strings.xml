@@ -2951,6 +2951,9 @@
     <string name="assistant_card_event_replaces">它將取代您目前的類型 %1$s 事件：其中未包含的內容都會遺失。</string>
     <string name="assistant_card_event_send_signed">將由 %1$s 簽署的事件（類型 %2$s）發佈到 %3$s。</string>
     <string name="assistant_card_event_sign_only">以您的身分簽署一個類型 %1$s 事件，但不發佈。任何取得它的人之後都可以發佈。</string>
+    <string name="assistant_card_messages_search">在您的私訊中搜尋 %1$s。符合訊息的內容，包括別人私下寫給您的內容，將傳送給 AI。</string>
+    <string name="assistant_card_messages_search_with">在您與 %2$s 的私訊中搜尋 %1$s。符合訊息的內容，包括對方私下寫給您的內容，將傳送給 AI。</string>
+    <string name="assistant_card_messages_until">時間範圍截止於 %1$s。</string>
     <string name="assistant_card_encrypt_text">用您的金鑰為 %1$s 加密一則訊息（%2$s），但不傳送。</string>
     <string name="assistant_card_decrypt_text">用您的金鑰解密一則與 %1$s 往來的訊息。其內容將傳送給 AI。</string>
     <string name="assistant_card_event_tags">標籤：%1$s</string>

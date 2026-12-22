@@ -10556,6 +10556,9 @@
     <string name="assistant_card_event_replaces">Reemplaza tu evento actual de kind %1$s: lo que omita se pierde.</string>
     <string name="assistant_card_event_send_signed">Publicar un evento firmado por %1$s (kind %2$s) en %3$s.</string>
     <string name="assistant_card_event_sign_only">Firmar un evento de kind %1$s en tu nombre, sin publicarlo. Quien lo reciba puede publicarlo después.</string>
+    <string name="assistant_card_messages_search">Buscar %1$s en tus mensajes privados. El texto de los mensajes encontrados, incluido lo que otros te escribieron en privado, se enviará a la IA.</string>
+    <string name="assistant_card_messages_search_with">Buscar %1$s en tus mensajes privados con %2$s. El texto de los mensajes encontrados, incluido lo que te escribió en privado, se enviará a la IA.</string>
+    <string name="assistant_card_messages_until">El periodo termina el %1$s.</string>
     <string name="assistant_card_encrypt_text">Cifrar un mensaje para %1$s con tu clave (%2$s), sin enviarlo.</string>
     <string name="assistant_card_decrypt_text">Descifrar con tu clave un mensaje intercambiado con %1$s. Su texto se enviará a la IA.</string>
     <string name="assistant_card_event_tags">Etiquetas: %1$s</string>

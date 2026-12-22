@@ -39,7 +39,7 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 
 /**
- * Downloads the DMs of the window from [since] on, as the app's own subscriptions ask for
+ * Downloads the DMs of the window from [since] to [until] (now when null), as the app's own subscriptions ask for
  * them: NIP-17 gift wraps to the user on their DM inbox relays, NIP-04 messages to the user
  * there and from the user on their home relays, each only while Settings › Messages has it on.
  * Returns the messages found, the wraps opened ([unwrapToNote], which skips what is already
@@ -48,6 +48,7 @@ import kotlinx.coroutines.CancellationException
 internal suspend fun Account.downloadDms(
     since: Long,
     peer: HexKey?,
+    until: Long? = null,
 ): List<Note> {
     if (!isWriteable()) return emptyList()
     val me = signer.pubKey
@@ -62,11 +63,11 @@ internal suspend fun Account.downloadDms(
     ) = relays.take(MAX_DM_RELAYS).forEach { filters.getOrPut(it) { ArrayList() }.add(filter) }
     if (toggles.isEnabled(ChatFeedType.NIP17)) {
         // A wrap's created_at is set up to two days before the message's, as the app's own filter allows for.
-        ask(inbox, Filter(kinds = listOf(GiftWrapEvent.KIND), tags = mapOf("p" to listOf(me)), since = since - TimeUtils.twoDays(), limit = DM_FETCH_LIMIT))
+        ask(inbox, Filter(kinds = listOf(GiftWrapEvent.KIND), tags = mapOf("p" to listOf(me)), since = since - TimeUtils.twoDays(), until = until, limit = DM_FETCH_LIMIT))
     }
     if (toggles.isEnabled(ChatFeedType.NIP04)) {
-        val toMe = Filter(kinds = listOf(EncryptedDmEvent.KIND), authors = peer?.let { listOf(it) }, tags = mapOf("p" to listOf(me)), since = since, limit = DM_FETCH_LIMIT)
-        val fromMe = Filter(kinds = listOf(EncryptedDmEvent.KIND), authors = listOf(me), tags = peer?.let { mapOf("p" to listOf(it)) }, since = since, limit = DM_FETCH_LIMIT)
+        val toMe = Filter(kinds = listOf(EncryptedDmEvent.KIND), authors = peer?.let { listOf(it) }, tags = mapOf("p" to listOf(me)), since = since, until = until, limit = DM_FETCH_LIMIT)
+        val fromMe = Filter(kinds = listOf(EncryptedDmEvent.KIND), authors = listOf(me), tags = peer?.let { mapOf("p" to listOf(it)) }, since = since, until = until, limit = DM_FETCH_LIMIT)
         ask(inbox, toMe)
         ask(home, fromMe)
     }
@@ -93,11 +94,48 @@ internal suspend fun Account.downloadDms(
                 else -> cache.getNoteIfExists(event.id)?.takeIf { it.event != null }
             } ?: continue
         val dm = note.event as? ChatroomKeyable ?: continue
-        if ((note.createdAt() ?: 0) < since) continue
+        val at = note.createdAt() ?: 0
+        if (at < since || (until != null && at > until)) continue
         if (peer != null && peer !in dm.chatroomKey(me).users) continue
         found.add(note)
     }
     return found
+}
+
+/** The words a message search looks for, lowercased: each must be in a message's text. */
+internal fun searchWordsOf(query: String?): List<String> =
+    query
+        ?.lowercase()
+        ?.split(' ', '\n', '\t')
+        ?.filter { it.isNotBlank() }
+        .orEmpty()
+
+/**
+ * The DMs whose text has every one of [words] (from [searchWordsOf]), newest first, at most [limit]:
+ * the window from [since] is downloaded first ([downloadDms]), then every message the app holds is
+ * searched here, its text decrypted as the app shows it. Muted authors are left out. Also says how
+ * many messages were searched.
+ */
+internal suspend fun Account.searchDms(
+    words: List<String>,
+    peer: HexKey?,
+    since: Long,
+    limit: Int,
+): Pair<List<Note>, Int> {
+    val downloaded = downloadDms(since, peer)
+    val candidates = LinkedHashMap<HexKey, Note>()
+    chatroomList.rooms.forEach { key, room ->
+        if (peer == null || peer in key.users) room.messages.forEach { candidates[it.idHex] = it }
+    }
+    downloaded.forEach { if (it.idHex !in candidates) candidates[it.idHex] = it }
+    val found = ArrayList<Note>()
+    for (note in candidates.values.sortedByDescending { it.createdAt() ?: 0 }) {
+        if (note.author?.let { isHidden(it) } == true) continue
+        val text = decryptContent(note)?.lowercase() ?: continue
+        if (words.all { it in text }) found.add(note)
+        if (found.size >= limit) break
+    }
+    return found to candidates.size
 }
 
 private const val TAG = "AssistantDms"

@@ -323,7 +323,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableImageDialog
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantMessageCards
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantNoteCards
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.datasources.ThreadFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldBorder
@@ -1034,8 +1034,8 @@ private fun Messages(
     val dividerIndex = if (newRows.divider) leading + newRows.before else null
     Box(modifier.fillMaxWidth()) {
         SelectionContainer(Modifier.fillMaxSize()) {
-            val messageCards: @Composable (String) -> Unit = remember(accountViewModel, nav) { { result -> AssistantMessageCards(result, accountViewModel, nav) } }
-            CompositionLocalProvider(LocalOpenImage provides onOpenImage, LocalMessageCards provides messageCards) {
+            val noteCards: @Composable (String, String) -> Unit = remember(accountViewModel, nav) { { tool, result -> AssistantNoteCards(tool, result, accountViewModel, nav) } }
+            CompositionLocalProvider(LocalOpenImage provides onOpenImage, LocalNoteCards provides noteCards) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),

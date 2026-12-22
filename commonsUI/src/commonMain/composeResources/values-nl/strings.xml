@@ -10339,6 +10339,9 @@
     <string name="assistant_card_event_replaces">Het vervangt je huidige kind %1$s-event: wat het weglaat, is weg.</string>
     <string name="assistant_card_event_send_signed">Publiceer een event ondertekend door %1$s (kind %2$s) naar %3$s.</string>
     <string name="assistant_card_event_sign_only">Onderteken namens jou een kind %1$s-event zonder het te publiceren. Wie het krijgt, kan het later publiceren.</string>
+    <string name="assistant_card_messages_search">Je privéberichten doorzoeken op %1$s. De tekst van de gevonden berichten, ook wat anderen je privé schreven, wordt naar de AI gestuurd.</string>
+    <string name="assistant_card_messages_search_with">Je privéberichten met %2$s doorzoeken op %1$s. De tekst van de gevonden berichten, ook wat die persoon je privé schreef, wordt naar de AI gestuurd.</string>
+    <string name="assistant_card_messages_until">De periode eindigt op %1$s.</string>
     <string name="assistant_card_encrypt_text">Een bericht voor %1$s versleutelen met jouw sleutel (%2$s), zonder het te versturen.</string>
     <string name="assistant_card_decrypt_text">Een bericht dat je met %1$s hebt uitgewisseld ontsleutelen met jouw sleutel. De tekst wordt naar de AI gestuurd.</string>
     <string name="assistant_card_event_tags">Tags: %1$s</string>

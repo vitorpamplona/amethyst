@@ -2918,6 +2918,9 @@
     <string name="assistant_card_event_replaces">Nó thay thế sự kiện kind %1$s hiện tại của bạn: những gì bị bỏ sót sẽ mất.</string>
     <string name="assistant_card_event_send_signed">Xuất bản một sự kiện được ký bởi %1$s (kind %2$s) lên %3$s.</string>
     <string name="assistant_card_event_sign_only">Ký một sự kiện kind %1$s với tư cách là bạn, không xuất bản. Bất kỳ ai nhận được có thể xuất bản nó sau.</string>
+    <string name="assistant_card_messages_search">Tìm %1$s trong tin nhắn riêng của bạn. Nội dung các tin nhắn khớp, kể cả những gì người khác viết riêng cho bạn, sẽ được gửi tới AI.</string>
+    <string name="assistant_card_messages_search_with">Tìm %1$s trong tin nhắn riêng của bạn với %2$s. Nội dung các tin nhắn khớp, kể cả những gì người đó viết riêng cho bạn, sẽ được gửi tới AI.</string>
+    <string name="assistant_card_messages_until">Khoảng thời gian kết thúc lúc %1$s.</string>
     <string name="assistant_card_encrypt_text">Mã hóa một tin nhắn cho %1$s bằng khóa của bạn (%2$s), không gửi đi.</string>
     <string name="assistant_card_decrypt_text">Giải mã bằng khóa của bạn một tin nhắn đã trao đổi với %1$s. Nội dung của nó sẽ được gửi tới AI.</string>
     <string name="assistant_card_event_tags">Thẻ: %1$s</string>

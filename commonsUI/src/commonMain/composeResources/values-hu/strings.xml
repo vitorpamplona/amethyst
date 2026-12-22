@@ -10339,6 +10339,9 @@
     <string name="assistant_card_event_replaces">Lecseréli az Ön jelenlegi %1$s típusú eseményét: ami kimarad belőle, elvész.</string>
     <string name="assistant_card_event_send_signed">A(z) %1$s által aláírt esemény (típus: %2$s) közzététele itt: %3$s.</string>
     <string name="assistant_card_event_sign_only">Egy %1$s típusú esemény aláírása az Ön nevében, közzététel nélkül. Aki megkapja, később közzéteheti.</string>
+    <string name="assistant_card_messages_search">Keresés az Ön privát üzeneteiben: %1$s. A talált üzenetek szövegét, beleértve azt is, amit mások privátban írtak Önnek, elküldjük az MI-nek.</string>
+    <string name="assistant_card_messages_search_with">Keresés az Ön %2$s partnerrel váltott privát üzeneteiben: %1$s. A talált üzenetek szövegét, beleértve azt is, amit privátban írt Önnek, elküldjük az MI-nek.</string>
+    <string name="assistant_card_messages_until">Az időszak vége: %1$s.</string>
     <string name="assistant_card_encrypt_text">Üzenet titkosítása %1$s számára az Ön kulcsával (%2$s), elküldés nélkül.</string>
     <string name="assistant_card_decrypt_text">Egy %1$s partnerrel váltott üzenet visszafejtése az Ön kulcsával. A szövegét elküldjük az MI-nek.</string>
     <string name="assistant_card_event_tags">Címkék: %1$s</string>

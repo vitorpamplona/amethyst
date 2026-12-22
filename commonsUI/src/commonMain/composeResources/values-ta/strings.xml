@@ -3085,6 +3085,9 @@
     <string name="assistant_card_event_replaces">இது உங்கள் தற்போதைய kind %1$s நிகழ்வை மாற்றுகிறது: இதில் விடுபட்டவை அனைத்தும் இழக்கப்படும்.</string>
     <string name="assistant_card_event_send_signed">%1$s கையொப்பமிட்ட ஒரு நிகழ்வை (kind %2$s) %3$s இல் வெளியிடு.</string>
     <string name="assistant_card_event_sign_only">வெளியிடாமல், உங்கள் சார்பாக kind %1$s நிகழ்வில் கையொப்பமிடு. அதைப் பெறும் எவரும் பின்னர் அதை வெளியிடலாம்.</string>
+    <string name="assistant_card_messages_search">உங்கள் தனிப்பட்ட செய்திகளில் %1$s தேடு. பொருந்தும் செய்திகளின் உரை, மற்றவர்கள் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியது உட்பட, AI-க்கு அனுப்பப்படும்.</string>
+    <string name="assistant_card_messages_search_with">%2$s உடனான உங்கள் தனிப்பட்ட செய்திகளில் %1$s தேடு. பொருந்தும் செய்திகளின் உரை, அவர் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியது உட்பட, AI-க்கு அனுப்பப்படும்.</string>
+    <string name="assistant_card_messages_until">காலம் %1$s அன்று முடிகிறது.</string>
     <string name="assistant_card_encrypt_text">உங்கள் விசையால் %1$s-க்கான ஒரு செய்தியை மறையாக்கு (%2$s), அனுப்பாமல்.</string>
     <string name="assistant_card_decrypt_text">%1$s உடன் பரிமாறிய ஒரு செய்தியை உங்கள் விசையால் மறைவிலக்கு. அதன் உரை AI-க்கு அனுப்பப்படும்.</string>
     <string name="assistant_card_event_tags">குறிச்சொற்கள்: %1$s</string>

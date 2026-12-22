@@ -3043,6 +3043,9 @@
     <string name="assistant_card_event_replaces">Zamenjuje vaš trenutni događaj vrste %1$s: sve što izostavi biće izgubljeno.</string>
     <string name="assistant_card_event_send_signed">Objavi događaj koji je potpisao %1$s (vrsta %2$s) na %3$s.</string>
     <string name="assistant_card_event_sign_only">Potpiši u vaše ime događaj vrste %1$s, bez objavljivanja. Ko god ga dobije, može ga kasnije objaviti.</string>
+    <string name="assistant_card_messages_search">Pretraži vaše privatne poruke za %1$s. Tekst pronađenih poruka, uključujući ono što su vam drugi pisali privatno, biće poslat veštačkoj inteligenciji.</string>
+    <string name="assistant_card_messages_search_with">Pretraži vaše privatne poruke sa %2$s za %1$s. Tekst pronađenih poruka, uključujući ono što vam je ta osoba pisala privatno, biće poslat veštačkoj inteligenciji.</string>
+    <string name="assistant_card_messages_until">Period se završava %1$s.</string>
     <string name="assistant_card_encrypt_text">Šifruj vašim ključem poruku za %1$s (%2$s), bez slanja.</string>
     <string name="assistant_card_decrypt_text">Dešifruj vašim ključem poruku razmenjenu sa %1$s. Njen tekst će biti poslat veštačkoj inteligenciji.</string>
     <string name="assistant_card_event_tags">Oznake: %1$s</string>

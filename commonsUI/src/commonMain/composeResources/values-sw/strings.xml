@@ -2990,6 +2990,9 @@
     <string name="assistant_card_event_replaces">Linachukua nafasi ya tukio lako la sasa la aina %1$s: chochote kisichojumuishwa kitapotea.</string>
     <string name="assistant_card_event_send_signed">Chapisha tukio lililosainiwa na %1$s (aina %2$s) kwenye %3$s.</string>
     <string name="assistant_card_event_sign_only">Saini tukio la aina %1$s kwa niaba yako, bila kulichapisha. Yeyote atakayelipata anaweza kulichapisha baadaye.</string>
+    <string name="assistant_card_messages_search">Tafuta %1$s katika ujumbe wako wa faragha. Maandishi ya ujumbe unaolingana, pamoja na kile wengine walichokuandikia kwa faragha, yatatumwa kwa AI.</string>
+    <string name="assistant_card_messages_search_with">Tafuta %1$s katika ujumbe wako wa faragha na %2$s. Maandishi ya ujumbe unaolingana, pamoja na kile alichokuandikia kwa faragha, yatatumwa kwa AI.</string>
+    <string name="assistant_card_messages_until">Kipindi kinaisha %1$s.</string>
     <string name="assistant_card_encrypt_text">Simba fiche ujumbe kwa ajili ya %1$s kwa ufunguo wako (%2$s), bila kuutuma.</string>
     <string name="assistant_card_decrypt_text">Fungua fiche ujumbe uliobadilishana na %1$s kwa ufunguo wako. Maandishi yake yatatumwa kwa AI.</string>
     <string name="assistant_card_event_tags">Lebo: %1$s</string>

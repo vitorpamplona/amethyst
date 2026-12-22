@@ -3085,6 +3085,9 @@
     <string name="assistant_card_event_replaces">جایگزین رویداد فعلی شما از نوع %1$s می‌شود: هر چه در آن نیاید از بین می‌رود.</string>
     <string name="assistant_card_event_send_signed">انتشار رویدادی امضاشده توسط %1$s (نوع %2$s) در %3$s.</string>
     <string name="assistant_card_event_sign_only">امضای یک رویداد از نوع %1$s به نام شما، بدون انتشار آن. هر کس آن را دریافت کند می‌تواند بعداً منتشرش کند.</string>
+    <string name="assistant_card_messages_search">جستجوی %1$s در پیام‌های خصوصی شما. متن پیام‌های یافت‌شده، از جمله آنچه دیگران به‌طور خصوصی برایتان نوشته‌اند، برای هوش مصنوعی فرستاده خواهد شد.</string>
+    <string name="assistant_card_messages_search_with">جستجوی %1$s در پیام‌های خصوصی شما با %2$s. متن پیام‌های یافت‌شده، از جمله آنچه او به‌طور خصوصی برایتان نوشته، برای هوش مصنوعی فرستاده خواهد شد.</string>
+    <string name="assistant_card_messages_until">بازه در %1$s به پایان می‌رسد.</string>
     <string name="assistant_card_encrypt_text">رمزگذاری یک پیام برای %1$s با کلید شما (%2$s)، بدون ارسال آن.</string>
     <string name="assistant_card_decrypt_text">رمزگشایی پیامی که با %1$s رد و بدل شده، با کلید شما. متن آن برای هوش مصنوعی فرستاده خواهد شد.</string>
     <string name="assistant_card_event_tags">برچسب‌ها: %1$s</string>

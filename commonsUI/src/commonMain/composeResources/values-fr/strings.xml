@@ -10339,6 +10339,9 @@
     <string name="assistant_card_event_replaces">Il remplace votre événement actuel de type %1$s : tout ce qu'il omet est perdu.</string>
     <string name="assistant_card_event_send_signed">Publier un événement signé par %1$s (type %2$s) sur %3$s.</string>
     <string name="assistant_card_event_sign_only">Signer en votre nom un événement de type %1$s, sans le publier. Quiconque le reçoit pourra le publier plus tard.</string>
+    <string name="assistant_card_messages_search">Rechercher %1$s dans vos messages privés. Le texte des messages trouvés, y compris ce que d'autres vous ont écrit en privé, sera envoyé à l'IA.</string>
+    <string name="assistant_card_messages_search_with">Rechercher %1$s dans vos messages privés avec %2$s. Le texte des messages trouvés, y compris ce que cette personne vous a écrit en privé, sera envoyé à l'IA.</string>
+    <string name="assistant_card_messages_until">La période se termine le %1$s.</string>
     <string name="assistant_card_encrypt_text">Chiffrer un message pour %1$s avec votre clé (%2$s), sans l'envoyer.</string>
     <string name="assistant_card_decrypt_text">Déchiffrer avec votre clé un message échangé avec %1$s. Son texte sera envoyé à l'IA.</string>
     <string name="assistant_card_event_tags">Tags : %1$s</string>

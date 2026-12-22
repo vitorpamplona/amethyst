@@ -11121,6 +11121,9 @@
     <string name="assistant_card_event_replaces">Zastępuje Twoje obecne zdarzenie typu %1$s: wszystko, czego w nim brakuje, przepadnie.</string>
     <string name="assistant_card_event_send_signed">Opublikowanie zdarzenia podpisanego przez %1$s (typ %2$s) na %3$s.</string>
     <string name="assistant_card_event_sign_only">Podpisanie w Twoim imieniu zdarzenia typu %1$s bez publikowania. Każdy, kto je otrzyma, może je później opublikować.</string>
+    <string name="assistant_card_messages_search">Wyszukanie %1$s w Twoich prywatnych wiadomościach. Treść znalezionych wiadomości, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</string>
+    <string name="assistant_card_messages_search_with">Wyszukanie %1$s w Twoich prywatnych wiadomościach z %2$s. Treść znalezionych wiadomości, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</string>
+    <string name="assistant_card_messages_until">Okres kończy się %1$s.</string>
     <string name="assistant_card_encrypt_text">Zaszyfrowanie Twoim kluczem wiadomości dla %1$s (%2$s), bez wysyłania.</string>
     <string name="assistant_card_decrypt_text">Odszyfrowanie Twoim kluczem wiadomości wymienionej z %1$s. Jej treść zostanie wysłana do AI.</string>
     <string name="assistant_card_event_tags">Tagi: %1$s</string>

@@ -3023,6 +3023,9 @@
     <string name="assistant_card_event_replaces">Ini menggantikan event kind %1$s Anda saat ini: apa pun yang tidak disertakan akan hilang.</string>
     <string name="assistant_card_event_send_signed">Terbitkan event yang ditandatangani oleh %1$s (kind %2$s) ke %3$s.</string>
     <string name="assistant_card_event_sign_only">Tandatangani event kind %1$s atas nama Anda, tanpa menerbitkannya. Siapa pun yang mendapatkannya dapat menerbitkannya nanti.</string>
+    <string name="assistant_card_messages_search">Cari %1$s di pesan pribadi Anda. Teks pesan yang cocok, termasuk yang ditulis orang lain kepada Anda secara pribadi, akan dikirim ke AI.</string>
+    <string name="assistant_card_messages_search_with">Cari %1$s di pesan pribadi Anda dengan %2$s. Teks pesan yang cocok, termasuk yang ditulisnya kepada Anda secara pribadi, akan dikirim ke AI.</string>
+    <string name="assistant_card_messages_until">Rentang waktu berakhir pada %1$s.</string>
     <string name="assistant_card_encrypt_text">Enkripsi pesan untuk %1$s dengan kunci Anda (%2$s), tanpa mengirimnya.</string>
     <string name="assistant_card_decrypt_text">Dekripsi pesan yang dipertukarkan dengan %1$s menggunakan kunci Anda. Teksnya akan dikirim ke AI.</string>
     <string name="assistant_card_event_tags">Tag: %1$s</string>

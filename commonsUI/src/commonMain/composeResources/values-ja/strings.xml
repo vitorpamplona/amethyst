@@ -9949,6 +9949,9 @@
     <string name="assistant_card_event_replaces">現在の kind %1$s のイベントを置き換えます。含まれていない内容は失われます。</string>
     <string name="assistant_card_event_send_signed">%1$s が署名したイベント (kind %2$s) を %3$s に公開します。</string>
     <string name="assistant_card_event_sign_only">あなたとして kind %1$s のイベントに署名しますが、公開はしません。受け取った人は後で公開できます。</string>
+    <string name="assistant_card_messages_search">プライベートメッセージから %1$s を検索します。一致したメッセージの内容（他の人があなたに個人的に書いたものを含む）は AI に送信されます。</string>
+    <string name="assistant_card_messages_search_with">%2$s とのプライベートメッセージから %1$s を検索します。一致したメッセージの内容（相手があなたに個人的に書いたものを含む）は AI に送信されます。</string>
+    <string name="assistant_card_messages_until">期間は %1$s に終わります。</string>
     <string name="assistant_card_encrypt_text">あなたの鍵で %1$s 宛てのメッセージを暗号化します (%2$s)。送信はしません。</string>
     <string name="assistant_card_decrypt_text">%1$s とやり取りしたメッセージをあなたの鍵で復号します。その内容は AI に送信されます。</string>
     <string name="assistant_card_event_tags">タグ: %1$s</string>

@@ -474,9 +474,9 @@ enum class ToolKind {
 /**
  * Folds every run of two or more tool calls into a [ChatRow.ToolGroup]. A single call stays on
  * its own row, so a turn that runs one command still shows it. Edits, questions, calls that
- * returned images and the assistant's message reads ([MessageCards]) are never folded: what a turn
+ * returned images and the assistant's reads ([NoteCards]) are never folded: what a turn
  * changed, what the user was asked, and what the agent looked at (a test's screenshot, the messages
- * it read) is what the chat is read for. Calls that keep the
+ * and notes it read) is what the chat is read for. Calls that keep the
  * agent's task list are left out, unless refused: the task card shows what they did.
  */
 fun List<ChatItem>.toChatRows(): List<ChatRow> {
@@ -546,7 +546,7 @@ fun List<ChatItem>.toChatRows(): List<ChatRow> {
             rows.add(ChatRow.Published(item, artifact, repeat = earlier != null))
             artifact.url?.let { shown[it] = artifact }
             if (sameFile != null && artifact.url != null) shownFiles[sameFile] = artifact
-        } else if (item is ChatItem.ToolCall && (ToolKind.of(item.name) == ToolKind.EDIT || ToolKind.of(item.name) == ToolKind.QUESTION || item.images.isNotEmpty() || MessageCards.shows(item.name))) {
+        } else if (item is ChatItem.ToolCall && (ToolKind.of(item.name) == ToolKind.EDIT || ToolKind.of(item.name) == ToolKind.QUESTION || item.images.isNotEmpty() || NoteCards.styleOf(item.name) != null)) {
             flush()
             rows.add(ChatRow.Single(item))
         } else if (item is ChatItem.ToolCall) {

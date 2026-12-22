@@ -30,13 +30,13 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.inprocess.InProcessWebSoc
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocket
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocketListener
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +46,6 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -83,8 +82,13 @@ class AssistantDmsLiveTest {
     private suspend fun nip17(
         from: NostrSignerInternal,
         text: String,
+        createdAt: Long = TimeUtils.now(),
     ): String {
-        val result = NIP17Factory().createMessageNIP17(ChatMessageEvent.build(text, listOf(PTag(me.pubKey))), from)
+        // A wrap is made when the message is sent: its own time is set back from then, not from now.
+        val result =
+            NIP17Factory().createMessageNIP17(ChatMessageEvent.build(text, listOf(PTag(me.pubKey)), createdAt), from) { wrap, _ ->
+                EventTemplate(minOf(wrap.createdAt, createdAt - 60), wrap.kind, wrap.tags, wrap.content)
+            }
         val mine = result.wraps.filter { it.recipientPubKey() == me.pubKey }
         assertTrue(mine.isNotEmpty())
         mine.forEach { assertTrue(client.publishAndConfirm(it, setOf(relay)), "publishing a wrap") }
@@ -126,15 +130,30 @@ class AssistantDmsLiveTest {
         }
 
     @Test
-    fun theCardsFindTheMessagesTheToolNamed() {
-        val a = "a".repeat(64)
-        val b = "b".repeat(64)
-        val result = "2 private messages in the last 24 hours, newest first:\n\n${NNote.create(a)} · Bob · 2m\nhi\n\n${NNote.create(b)} · you · 5m\nnote1 in the text is not an id"
-        assertEquals(listOf(a, b), MessageCards.idsOf(result))
-        assertTrue(MessageCards.idsOf("No private messages in the last 24 hours that the app has loaded.").isEmpty())
-        assertTrue(MessageCards.shows(MessagesToolServer.READ_RECENT))
-        assertTrue(MessageCards.shows("mcp__${MessagesToolServer.NAME}__${MessagesToolServer.READ}"))
-        assertFalse(MessageCards.shows(MessagesToolServer.LIST))
-        assertFalse(MessageCards.shows("mcp__other__${MessagesToolServer.READ}"))
-    }
+    fun untilPagesBackToOlderMessages() =
+        runBlocking {
+            val tenDaysAgo = TimeUtils.now() - 10 * 86_400
+            val old = nip17(friend, "from last week", createdAt = tenDaysAgo)
+            val recent = nip17(friend, "from today")
+
+            val page = account.downloadDms(tenDaysAgo - 86_400, peer = null, until = tenDaysAgo + 86_400)
+            val today = account.downloadDms(TimeUtils.now() - 3_600, peer = null)
+
+            assertEquals(listOf(old), page.map { it.idHex })
+            assertEquals(listOf(recent), today.map { it.idHex })
+        }
+
+    @Test
+    fun searchFindsEveryWordInAnyCase() =
+        runBlocking {
+            val trip = nip17(friend, "The TRIP to Lisbon is on Friday")
+            nip17(friend, "lunch on Friday?")
+            val old = nip04(stranger, "my trip pictures from lisbon")
+
+            val (found, searched) = account.searchDms(searchWordsOf("lisbon  trip"), peer = null, since = TimeUtils.now() - 3_600, limit = 10)
+
+            assertEquals(setOf(trip, old), found.map { it.idHex }.toSet())
+            assertEquals(3, searched)
+            assertTrue(account.searchDms(searchWordsOf("lisbon"), peer = friend.pubKey, since = TimeUtils.now() - 3_600, limit = 10).first.all { it.idHex == trip })
+        }
 }

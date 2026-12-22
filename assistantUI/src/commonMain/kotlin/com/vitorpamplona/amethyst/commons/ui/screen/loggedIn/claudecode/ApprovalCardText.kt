@@ -137,9 +137,12 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_recent
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_recent_with
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_search
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_search_with
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_nowhere
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_reply
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_until
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute_thread
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute_word
@@ -521,6 +524,9 @@ fun CardKey.resource(): StringResource =
         CardKey.REPOSITORY_TAG -> Res.string.assistant_card_repository_tag
         CardKey.REPOSITORY_UNMERGED -> Res.string.assistant_card_repository_unmerged
         CardKey.MESSAGES_READ_ANY -> Res.string.assistant_card_messages_read_any
+        CardKey.MESSAGES_SEARCH -> Res.string.assistant_card_messages_search
+        CardKey.MESSAGES_SEARCH_WITH -> Res.string.assistant_card_messages_search_with
+        CardKey.MESSAGES_UNTIL -> Res.string.assistant_card_messages_until
         CardKey.MESSAGES_SEND -> Res.string.assistant_card_messages_send
         CardKey.MESSAGES_SEND_NOWHERE -> Res.string.assistant_card_messages_send_nowhere
         CardKey.MESSAGES_SEND_REPLY -> Res.string.assistant_card_messages_send_reply

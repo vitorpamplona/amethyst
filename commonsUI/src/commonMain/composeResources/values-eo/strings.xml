@@ -3085,6 +3085,9 @@
     <string name="assistant_card_event_replaces">Ĝi anstataŭas vian nunan eventon de speco %1$s: kion ĝi ellasas, tio perdiĝas.</string>
     <string name="assistant_card_event_send_signed">Publikigi eventon subskribitan de %1$s (speco %2$s) al %3$s.</string>
     <string name="assistant_card_event_sign_only">Subskribi eventon de speco %1$s kiel vi, sen publikigi ĝin. Kiu ajn ricevas ĝin povas publikigi ĝin poste.</string>
+    <string name="assistant_card_messages_search">Serĉi %1$s en viaj privataj mesaĝoj. La teksto de la trovitaj mesaĝoj, inkluzive de tio, kion aliaj skribis al vi private, estos sendita al la AI.</string>
+    <string name="assistant_card_messages_search_with">Serĉi %1$s en viaj privataj mesaĝoj kun %2$s. La teksto de la trovitaj mesaĝoj, inkluzive de tio, kion ili skribis al vi private, estos sendita al la AI.</string>
+    <string name="assistant_card_messages_until">La periodo finiĝas je %1$s.</string>
     <string name="assistant_card_encrypt_text">Ĉifri mesaĝon por %1$s per via ŝlosilo (%2$s), sen sendi ĝin.</string>
     <string name="assistant_card_decrypt_text">Malĉifri per via ŝlosilo mesaĝon interŝanĝitan kun %1$s. Ĝia teksto estos sendita al la AI.</string>
     <string name="assistant_card_event_tags">Etikedoj: %1$s</string>

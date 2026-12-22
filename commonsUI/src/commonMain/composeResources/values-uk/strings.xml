@@ -3209,6 +3209,9 @@
     <string name="assistant_card_event_replaces">Вона замінює вашу поточну подію kind %1$s: усе, чого в ній немає, буде втрачено.</string>
     <string name="assistant_card_event_send_signed">Опублікувати подію, підписану %1$s (kind %2$s), на %3$s.</string>
     <string name="assistant_card_event_sign_only">Підписати від вашого імені подію kind %1$s, не публікуючи її. Будь-хто, хто її отримає, зможе опублікувати її пізніше.</string>
+    <string name="assistant_card_messages_search">Шукати %1$s у ваших особистих повідомленнях. Текст знайдених повідомлень, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</string>
+    <string name="assistant_card_messages_search_with">Шукати %1$s у ваших особистих повідомленнях з %2$s. Текст знайдених повідомлень, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</string>
+    <string name="assistant_card_messages_until">Період закінчується %1$s.</string>
     <string name="assistant_card_encrypt_text">Зашифрувати вашим ключем повідомлення для %1$s (%2$s), не надсилаючи його.</string>
     <string name="assistant_card_decrypt_text">Розшифрувати вашим ключем повідомлення з листування з %1$s. Його текст буде надіслано ШІ.</string>
     <string name="assistant_card_event_tags">Теги: %1$s</string>

@@ -2997,6 +2997,9 @@
     <string name="assistant_card_event_replaces">U joriy kind %1$s hodisangizni almashtiradi: unda bo'lmagan hamma narsa yo'qoladi.</string>
     <string name="assistant_card_event_send_signed">%1$s imzolagan hodisani (kind %2$s) %3$s ga e'lon qilish.</string>
     <string name="assistant_card_event_sign_only">Sizning nomingizdan kind %1$s hodisasini e'lon qilmasdan imzolash. Uni olgan har kim keyinroq e'lon qilishi mumkin.</string>
+    <string name="assistant_card_messages_search">Shaxsiy xabarlaringizda %1$s ni qidirish. Mos kelgan xabarlar matni, boshqalar sizga shaxsan yozganlari bilan birga, sun'iy intellektga yuboriladi.</string>
+    <string name="assistant_card_messages_search_with">%2$s bilan shaxsiy xabarlaringizda %1$s ni qidirish. Mos kelgan xabarlar matni, u sizga shaxsan yozganlari bilan birga, sun'iy intellektga yuboriladi.</string>
+    <string name="assistant_card_messages_until">Davr %1$s da tugaydi.</string>
     <string name="assistant_card_encrypt_text">Sizning kalitingiz bilan %1$s uchun xabarni yubormasdan shifrlash (%2$s).</string>
     <string name="assistant_card_decrypt_text">%1$s bilan almashilgan xabarni kalitingiz bilan deshifrlash. Uning matni sun'iy intellektga yuboriladi.</string>
     <string name="assistant_card_event_tags">Teglar: %1$s</string>

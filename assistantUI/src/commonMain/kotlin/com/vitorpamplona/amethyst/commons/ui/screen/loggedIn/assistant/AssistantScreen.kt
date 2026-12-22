@@ -71,7 +71,6 @@ import com.vitorpamplona.amethyst.commons.assistant.AssistantItem
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.assistant.AssistantStatus
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
-import com.vitorpamplona.amethyst.commons.claudecode.MessageCards
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -220,8 +219,8 @@ private fun Messages(
                 is AssistantItem.ToolCall -> {
                     Column {
                         ToolCallRow(item)
-                        // What a messages read found, as the Messages screen draws it.
-                        item.result?.takeIf { !item.isError && MessageCards.shows(item.tool) }?.let { AssistantMessageCards(it, accountViewModel, nav) }
+                        // What a read found, as the app's own screens draw it.
+                        item.result?.takeIf { !item.isError }?.let { AssistantNoteCards(item.tool, it, accountViewModel, nav) }
                     }
                 }
 

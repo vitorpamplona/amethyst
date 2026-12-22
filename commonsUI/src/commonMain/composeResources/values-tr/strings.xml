@@ -3085,6 +3085,9 @@
     <string name="assistant_card_event_replaces">Mevcut kind %1$s olayınızın yerini alır: içinde olmayan her şey kaybolur.</string>
     <string name="assistant_card_event_send_signed">%1$s tarafından imzalanmış bir olayın (kind %2$s) %3$s üzerinde yayınlanması.</string>
     <string name="assistant_card_event_sign_only">Sizin adınıza kind %1$s türünde bir olayın yayınlanmadan imzalanması. Onu alan herkes daha sonra yayınlayabilir.</string>
+    <string name="assistant_card_messages_search">Özel mesajlarınızda %1$s aranması. Eşleşen mesajların metni, başkalarının size özelden yazdıkları dahil, yapay zekâya gönderilecek.</string>
+    <string name="assistant_card_messages_search_with">%2$s ile özel mesajlarınızda %1$s aranması. Eşleşen mesajların metni, bu kişinin size özelden yazdıkları dahil, yapay zekâya gönderilecek.</string>
+    <string name="assistant_card_messages_until">Dönem %1$s tarihinde biter.</string>
     <string name="assistant_card_encrypt_text">Anahtarınızla %1$s için bir mesajın göndermeden şifrelenmesi (%2$s).</string>
     <string name="assistant_card_decrypt_text">%1$s ile alışverişi yapılan bir mesajın şifresinin anahtarınızla çözülmesi. Metni yapay zekâya gönderilecek.</string>
     <string name="assistant_card_event_tags">Etiketler: %1$s</string>

@@ -11121,6 +11121,9 @@
     <string name="assistant_card_event_replaces">Nadomesti vaš trenutni dogodek tipa %1$s: kar v njem manjka, se izgubi.</string>
     <string name="assistant_card_event_send_signed">Objavi dogodek, ki ga je podpisal %1$s (tip %2$s), na %3$s.</string>
     <string name="assistant_card_event_sign_only">V vašem imenu podpiši dogodek tipa %1$s, ne da bi ga objavil. Kdorkoli ga dobi, ga lahko pozneje objavi.</string>
+    <string name="assistant_card_messages_search">Poišči %1$s v vaših zasebnih sporočilih. Besedilo najdenih sporočil, vključno s tem, kar so vam drugi pisali zasebno, bo poslano umetni inteligenci.</string>
+    <string name="assistant_card_messages_search_with">Poišči %1$s v vaših zasebnih sporočilih z %2$s. Besedilo najdenih sporočil, vključno s tem, kar vam je ta oseba pisala zasebno, bo poslano umetni inteligenci.</string>
+    <string name="assistant_card_messages_until">Obdobje se konča %1$s.</string>
     <string name="assistant_card_encrypt_text">Z vašim ključem šifriraj sporočilo za %1$s (%2$s), ne da bi ga poslal.</string>
     <string name="assistant_card_decrypt_text">Z vašim ključem dešifriraj sporočilo, izmenjano s %1$s. Njegovo besedilo bo poslano umetni inteligenci.</string>
     <string name="assistant_card_event_tags">Oznake: %1$s</string>

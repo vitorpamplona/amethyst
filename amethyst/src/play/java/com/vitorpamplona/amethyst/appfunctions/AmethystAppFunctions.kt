@@ -3258,6 +3258,31 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * Searches the user's private messages (NIP-17 and NIP-04 DMs) for every word of `query`, in every
+     * conversation or only those with `peer`, newest first. The last `days` (30 by default, 90 at most)
+     * are downloaded first; the search itself runs on this device, so no relay sees what is looked for.
+     * The matches show in the chat as the app draws them.
+     *
+     * @param query The words to find, all of them, in any order and case.
+     * @param peer Only messages with this person: npub, nprofile or hex key. Optional.
+     * @param days The days. Optional.
+     * @param limit At most this many (20 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun searchMessages(
+        query: String,
+        peer: String? = null,
+        days: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("search_messages") {
+            put("query", query)
+            peer?.let { put("peer", it) }
+            days?.let { put("days", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
      * Sends a text message as the user, into an existing conversation, or to people (`to`) as a NIP-17 DM
      * (a group DM when several).
      *

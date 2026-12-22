@@ -3063,6 +3063,9 @@
     <string name="assistant_card_event_replaces">Tas aizstāj jūsu pašreizējo kind %1$s notikumu: viss, kas tajā nav iekļauts, tiek zaudēts.</string>
     <string name="assistant_card_event_send_signed">Publicēt %1$s parakstītu notikumu (kind %2$s) uz %3$s.</string>
     <string name="assistant_card_event_sign_only">Parakstīt jūsu vārdā kind %1$s notikumu, to nepublicējot. Ikviens, kas to saņem, var to publicēt vēlāk.</string>
+    <string name="assistant_card_messages_search">Meklēt %1$s jūsu privātajos ziņojumos. Atrasto ziņojumu teksts, ieskaitot to, ko citi jums rakstījuši privāti, tiks nosūtīts MI.</string>
+    <string name="assistant_card_messages_search_with">Meklēt %1$s jūsu privātajos ziņojumos ar %2$s. Atrasto ziņojumu teksts, ieskaitot to, ko viņš jums rakstījis privāti, tiks nosūtīts MI.</string>
+    <string name="assistant_card_messages_until">Periods beidzas %1$s.</string>
     <string name="assistant_card_encrypt_text">Šifrēt ziņojumu adresātam %1$s ar jūsu atslēgu (%2$s), to nenosūtot.</string>
     <string name="assistant_card_decrypt_text">Atšifrēt ar jūsu atslēgu ziņojumu, kas apmainīts ar %1$s. Tā teksts tiks nosūtīts MI.</string>
     <string name="assistant_card_event_tags">Birkas: %1$s</string>
