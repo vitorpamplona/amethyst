@@ -85,6 +85,19 @@ data class UiSettings(
     val threadColorsEnabled: Boolean = DEFAULT_THREAD_COLORS_ENABLED,
     val threadLineGapDp: Int = DEFAULT_THREAD_LINE_GAP_DP,
     val threadLevelColors: List<ThreadLevelColor> = DEFAULT_THREAD_LEVEL_COLORS,
+    val threadOpBadgeEnabled: Boolean = DEFAULT_THREAD_OP_BADGE_ENABLED,
+    val threadTpBadgeEnabled: Boolean = DEFAULT_THREAD_TP_BADGE_ENABLED,
+    val threadYouBadgeEnabled: Boolean = DEFAULT_THREAD_YOU_BADGE_ENABLED,
+    val threadOwnHighlightEnabled: Boolean = DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED,
+    val threadFocusedHighlightEnabled: Boolean = DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED,
+    val threadUnreadDotsEnabled: Boolean = DEFAULT_THREAD_UNREAD_DOTS_ENABLED,
+    val threadFabEnabled: Boolean = DEFAULT_THREAD_FAB_ENABLED,
+    val threadPinSelfChainEnabled: Boolean = DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED,
+    val threadOpBadgeColor: ThreadLevelColor? = null,
+    val threadTpBadgeColor: ThreadLevelColor? = null,
+    val threadYouBadgeColor: ThreadLevelColor? = null,
+    val threadOwnHighlightColor: ThreadLevelColor? = null,
+    val threadFocusedPostColor: ThreadLevelColor? = null,
 )
 
 const val DEFAULT_THREAD_COLORS_ENABLED = true
@@ -92,6 +105,14 @@ const val DEFAULT_THREAD_LINE_GAP_DP = 3
 const val MIN_THREAD_LINE_GAP_DP = 1
 const val MAX_THREAD_LINE_GAP_DP = 8
 const val THREAD_LEVEL_COLOR_COUNT = 7
+const val DEFAULT_THREAD_OP_BADGE_ENABLED = true
+const val DEFAULT_THREAD_TP_BADGE_ENABLED = true
+const val DEFAULT_THREAD_YOU_BADGE_ENABLED = true
+const val DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED = true
+const val DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED = true
+const val DEFAULT_THREAD_UNREAD_DOTS_ENABLED = true
+const val DEFAULT_THREAD_FAB_ENABLED = true
+const val DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED = true
 
 /** Curated light/dark-safe colors assignable to each repeating thread depth bar (levels 1–7). */
 enum class ThreadLevelColor {

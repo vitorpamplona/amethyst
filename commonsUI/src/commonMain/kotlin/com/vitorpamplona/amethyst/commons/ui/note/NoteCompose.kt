@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -522,6 +523,9 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.Re
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderConcordTimerNotice
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.nip28PublicChat.RenderPublicChatChannelHeader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.PodcastTrailerListItem
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.LocalThreadItemMeta
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.ThreadRoleBadges
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.ThreadUnreadDot
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.ExerciseTemplateDisplay
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.WorkoutDisplay
 import com.vitorpamplona.amethyst.commons.ui.state.produceCachedStateAsync
@@ -1526,7 +1530,10 @@ fun InnerNoteWithReactions(
     // A full-width repost heads itself with both authors' rows, so the note it boosts skips its own.
     val repostedNote = if (fullWidth && !isNotRepost) headedRepostedNote(baseNote, accountViewModel) else null
 
-    CompositionLocalProvider(LocalExpandedTextGutter provides providedGutter) {
+    CompositionLocalProvider(
+        LocalExpandedTextGutter provides providedGutter,
+        LocalThreadItemMeta provides if (notBoostedNorQuote) LocalThreadItemMeta.current else null,
+    ) {
         NoteComposeLayout(
             modifier =
                 clickModifier
@@ -1610,7 +1617,8 @@ fun InnerNoteWithReactions(
                 RenderApprovalIfNeeded(baseNote, accountViewModel, nav)
             },
             reactionsRow = {
-                if (isNotRepost && baseNote.event !is DraftWrapEvent) {
+                val unrollMode = LocalThreadItemMeta.current?.unrollMode == true
+                if (!unrollMode && isNotRepost && baseNote.event !is DraftWrapEvent) {
                     if (makeItShort) {
                         Spacer(modifier = DoubleVertSpacer)
                     } else {
@@ -4175,7 +4183,38 @@ fun FirstUserInfoRow(
                 null
             }
 
-        if (zapSender != null) {
+        val threadMeta = LocalThreadItemMeta.current
+        val showThreadBadges =
+            threadMeta != null &&
+                !isRepost &&
+                threadMeta.hasVisibleBadge
+
+        if (showThreadBadges) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (zapSender != null) {
+                    if (showAuthorPicture) {
+                        UserPicture(zapSender, Size25dp, accountViewModel = accountViewModel, nav = nav)
+                    }
+                    UsernameDisplay(zapSender, Modifier.weight(1f, fill = false), textColor = textColor, accountViewModel = accountViewModel)
+                } else if (showAuthorPicture) {
+                    NoteAuthorPicture(baseNote, Size25dp, accountViewModel = accountViewModel, nav = nav)
+                    NoteUsernameDisplay(baseNote, Modifier.weight(1f, fill = false), textColor = textColor, accountViewModel = accountViewModel, nav = nav)
+                } else {
+                    NoteUsernameDisplay(baseNote, Modifier.weight(1f, fill = false), textColor = textColor, accountViewModel = accountViewModel, nav = nav)
+                }
+                ThreadRoleBadges(
+                    role = threadMeta.role,
+                    isOwn = threadMeta.isOwn,
+                    showOpBadge = threadMeta.showOpBadge,
+                    showTpBadge = threadMeta.showTpBadge,
+                    showYouBadge = threadMeta.showYouBadge,
+                )
+            }
+        } else if (zapSender != null) {
             if (showAuthorPicture) {
                 UserPicture(zapSender, Size25dp, accountViewModel = accountViewModel, nav = nav)
             }
@@ -4258,6 +4297,9 @@ fun FirstUserInfoRow(
         // The dotted TimeAgo carries its own " • " separator and the options
         // button has slack around its icon, so this pair stays unspaced.
         Row(verticalAlignment = CenterVertically) {
+            if (threadMeta?.isUnread == true) {
+                ThreadUnreadDot(modifier = Modifier.padding(end = 4.dp))
+            }
             TimeAgo(baseNote, style = TimeAgoStyle.DottedTight)
 
             if (moreOptions == null) {

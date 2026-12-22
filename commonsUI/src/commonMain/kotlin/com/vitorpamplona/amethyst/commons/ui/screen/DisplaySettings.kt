@@ -32,8 +32,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_COLORS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_FAB_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LINE_GAP_DP
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_OP_BADGE_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_TP_BADGE_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_UNREAD_DOTS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_YOU_BADGE_ENABLED
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.NoteLayoutType
@@ -75,6 +83,28 @@ data class DisplaySettings(
     val threadLineGapDp: Int = DEFAULT_THREAD_LINE_GAP_DP,
     /** 7 repeating colors for nested reply depth levels 1–7. */
     val threadLevelColors: ImmutableList<ThreadLevelColor> = DefaultThreadLevelColors,
+    /** Whether the OP pill shows on the root author. */
+    val threadOpBadgeEnabled: Boolean = DEFAULT_THREAD_OP_BADGE_ENABLED,
+    /** Whether the TP pill shows on the focused post author. */
+    val threadTpBadgeEnabled: Boolean = DEFAULT_THREAD_TP_BADGE_ENABLED,
+    /** Whether the YOU pill shows on your own posts in threads. */
+    val threadYouBadgeEnabled: Boolean = DEFAULT_THREAD_YOU_BADGE_ENABLED,
+    /** Whether the user's own replies get a subtle background tint in threads. */
+    val threadOwnHighlightEnabled: Boolean = DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED,
+    /** Whether the opened post gets a subtle background tint in threads. */
+    val threadFocusedHighlightEnabled: Boolean = DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED,
+    /** Whether replies newer than the previous thread visit show an unread dot. */
+    val threadUnreadDotsEnabled: Boolean = DEFAULT_THREAD_UNREAD_DOTS_ENABLED,
+    /** Whether the progressive up-arrow FAB with progress ring shows in threads. */
+    val threadFabEnabled: Boolean = DEFAULT_THREAD_FAB_ENABLED,
+    /** Whether OP's linear self-reply continuation chain pins to the top of the thread. */
+    val threadPinSelfChainEnabled: Boolean = DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED,
+    /** Optional badge/background overrides; null follows the active theme accent colors. */
+    val threadOpBadgeColor: ThreadLevelColor? = null,
+    val threadTpBadgeColor: ThreadLevelColor? = null,
+    val threadYouBadgeColor: ThreadLevelColor? = null,
+    val threadOwnHighlightColor: ThreadLevelColor? = null,
+    val threadFocusedPostColor: ThreadLevelColor? = null,
 ) {
     /** Robohash fallbacks are skipped in performance mode (a plain face icon instead). */
     val loadRobohash: Boolean get() = !performanceMode
@@ -141,8 +171,43 @@ fun collectDisplaySettings(settings: UiSettingsState): DisplaySettings {
     val threadColorsEnabled by settings.uiSettingsFlow.threadColorsEnabled.collectAsStateWithLifecycle()
     val threadLineGapDp by settings.uiSettingsFlow.threadLineGapDp.collectAsStateWithLifecycle()
     val threadLevelColors by settings.uiSettingsFlow.threadLevelColors.collectAsStateWithLifecycle()
+    val threadOpBadgeEnabled by settings.uiSettingsFlow.threadOpBadgeEnabled.collectAsStateWithLifecycle()
+    val threadTpBadgeEnabled by settings.uiSettingsFlow.threadTpBadgeEnabled.collectAsStateWithLifecycle()
+    val threadYouBadgeEnabled by settings.uiSettingsFlow.threadYouBadgeEnabled.collectAsStateWithLifecycle()
+    val threadOwnHighlightEnabled by settings.uiSettingsFlow.threadOwnHighlightEnabled.collectAsStateWithLifecycle()
+    val threadFocusedHighlightEnabled by settings.uiSettingsFlow.threadFocusedHighlightEnabled.collectAsStateWithLifecycle()
+    val threadUnreadDotsEnabled by settings.uiSettingsFlow.threadUnreadDotsEnabled.collectAsStateWithLifecycle()
+    val threadFabEnabled by settings.uiSettingsFlow.threadFabEnabled.collectAsStateWithLifecycle()
+    val threadPinSelfChainEnabled by settings.uiSettingsFlow.threadPinSelfChainEnabled.collectAsStateWithLifecycle()
+    val threadOpBadgeColor by settings.uiSettingsFlow.threadOpBadgeColor.collectAsStateWithLifecycle()
+    val threadTpBadgeColor by settings.uiSettingsFlow.threadTpBadgeColor.collectAsStateWithLifecycle()
+    val threadYouBadgeColor by settings.uiSettingsFlow.threadYouBadgeColor.collectAsStateWithLifecycle()
+    val threadOwnHighlightColor by settings.uiSettingsFlow.threadOwnHighlightColor.collectAsStateWithLifecycle()
+    val threadFocusedPostColor by settings.uiSettingsFlow.threadFocusedPostColor.collectAsStateWithLifecycle()
 
-    return remember(showProfilePictures, featureSet, autoPlayVideos, noteLayout, chatLayout, threadColorsEnabled, threadLineGapDp, threadLevelColors) {
+    return remember(
+        showProfilePictures,
+        featureSet,
+        autoPlayVideos,
+        noteLayout,
+        chatLayout,
+        threadColorsEnabled,
+        threadLineGapDp,
+        threadLevelColors,
+        threadOpBadgeEnabled,
+        threadTpBadgeEnabled,
+        threadYouBadgeEnabled,
+        threadOwnHighlightEnabled,
+        threadFocusedHighlightEnabled,
+        threadUnreadDotsEnabled,
+        threadFabEnabled,
+        threadPinSelfChainEnabled,
+        threadOpBadgeColor,
+        threadTpBadgeColor,
+        threadYouBadgeColor,
+        threadOwnHighlightColor,
+        threadFocusedPostColor,
+    ) {
         DisplaySettings(
             showProfilePictures = showProfilePictures,
             performanceMode = featureSet == FeatureSetType.PERFORMANCE,
@@ -153,6 +218,19 @@ fun collectDisplaySettings(settings: UiSettingsState): DisplaySettings {
             threadColorsEnabled = threadColorsEnabled,
             threadLineGapDp = threadLineGapDp,
             threadLevelColors = threadLevelColors.toImmutableList(),
+            threadOpBadgeEnabled = threadOpBadgeEnabled,
+            threadTpBadgeEnabled = threadTpBadgeEnabled,
+            threadYouBadgeEnabled = threadYouBadgeEnabled,
+            threadOwnHighlightEnabled = threadOwnHighlightEnabled,
+            threadFocusedHighlightEnabled = threadFocusedHighlightEnabled,
+            threadUnreadDotsEnabled = threadUnreadDotsEnabled,
+            threadFabEnabled = threadFabEnabled,
+            threadPinSelfChainEnabled = threadPinSelfChainEnabled,
+            threadOpBadgeColor = threadOpBadgeColor,
+            threadTpBadgeColor = threadTpBadgeColor,
+            threadYouBadgeColor = threadYouBadgeColor,
+            threadOwnHighlightColor = threadOwnHighlightColor,
+            threadFocusedPostColor = threadFocusedPostColor,
         )
     }
 }
