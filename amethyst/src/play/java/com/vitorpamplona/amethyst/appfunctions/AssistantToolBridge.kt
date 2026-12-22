@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.PostingToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ReadingToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.RelaySessions
 import com.vitorpamplona.amethyst.commons.claudecode.RelayToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.ServerToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SettingsToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
@@ -45,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
 import com.vitorpamplona.amethyst.commons.settings.registry.AmethystSettings
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastManager
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
+import com.vitorpamplona.amethyst.ui.platform.AndroidAppServices
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.AndroidAccountViewModelHost
 import com.vitorpamplona.quartz.nip55AndroidSigner.client.NostrSignerExternal
 import com.vitorpamplona.quartz.utils.Log
@@ -205,6 +207,7 @@ object AssistantToolBridge {
                 ReadingToolServer(accountViewModel),
                 RelayToolServer(accountViewModel, sessions),
                 BlossomToolServer(accountViewModel, Amethyst.instance::blossomClient),
+                ServerToolServer(accountViewModel, AndroidAppServices),
             )
         return Bound(account, store, sessions, servers.flatMap { server -> server.tools.map { it.name to server } }.toMap())
     }

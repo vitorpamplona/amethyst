@@ -3,7 +3,8 @@
 **Date:** 2026-12-20
 **Status:** In progress. Part A done; Part B built except OAuth (2026-12-22): the setup script with
 its update unit, the DigitalOcean adapter with a pasted token, setup, status, lists, connect and
-update screens, DigitalOcean and Hetzner. Not yet: OAuth, the real-account test, the Bitcoin host (see "Built so far")
+update screens, DigitalOcean and Hetzner, maintenance (logs, restart, snapshots, resize) and the
+assistant's server tools. Not yet: OAuth, the real-account test, the Bitcoin host (see "Built so far")
 **Modules:** commons (hosting, DM deletion), commonsUI (screens), assistant (tools), quartz (`DeletionIndex`)
 **Companion:** [`geode/plans/2026-12-20-personal-relay.md`](../../geode/plans/2026-12-20-personal-relay.md)
 (the server being deployed)
@@ -256,6 +257,33 @@ Added 2026-12-22:
   (the startup filter asks for the record; a publish is encrypted with `created_at` moving
   forward; a record arriving in the cache is read and emitted; another key's is not). Not
   checked: two real devices on real relays.
+
+- **Maintenance, on the screen and for the assistant** (added 2026-12-22,
+  `PersonalServerMaintenance`, one class behind both). Reading: the status, and the logs through
+  geode's owner-only `logs` method (geode plan, step 11): the relay's own lines from memory and
+  what the machine writes to the shared folder (a report every five minutes: uptime, a reboot
+  waiting on a security update, memory, disk, containers, the TLS proxy's and the relay's
+  output; the update log; the first boot's log). Acting, through the host's API with the token
+  on this device: restart (graceful), snapshots (take, list this server's, delete one) and
+  resize to a size in the same region with a disk at least as big, the disk left alone so it
+  can come back down; the new size and price are saved and synced. The machine also looks after
+  itself: unattended-upgrades restarts it at 04:00 when an update needs it, and Docker's logs
+  are capped at 3 × 10 MB. The assistant's `amethyst-server` tools (`ServerToolServer`) read
+  without asking and show a card for the rest (update, restart, snapshot, delete a snapshot,
+  resize, add to lists, delete strangers' messages); destroying stays on the screen. Logs the
+  assistant reads go to its model. The API calls follow godo, hcloud-go and both hosts' OpenAPI
+  specs: DigitalOcean's droplet actions (`reboot`, `shutdown`, `power_off`, `power_on`,
+  `snapshot`, `resize` with `disk:false`, the droplet off) polled at `/v2/actions/{id}`;
+  Hetzner's server actions (`reboot`, `shutdown`, `poweroff`, `poweron`, `create_image` with a
+  label, `change_type` with `upgrade_disk:false`) polled at `/actions/{id}`, snapshots found by
+  `label_selector`. A shutdown that hangs for two minutes is followed by a power cut. Checked:
+  `MaintenanceTest` (both hosts on fakes that need the machine off to resize), `HostingTest`
+  (the setup script's reboot, log cap, report timer and logs), `PersonalLogsTest` in geode,
+  `ServerToolServerTest`; the scripts with shellcheck, `report.sh` in Ubuntu 24.04 with Docker
+  stubbed, the units with `systemd-analyze verify`. Not checked: any of it against a real
+  account; whether DigitalOcean powers a droplet on by itself after a resize (we power it on if
+  not); Hetzner's snapshot price (the screen shows none); a snapshot of a running machine is
+  crash-consistent, like pulling its plug, which SQLite's journal survives.
 
 Open:
 

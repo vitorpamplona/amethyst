@@ -10962,6 +10962,19 @@
     <string name="wiki_preview_empty">Inget att förhandsgranska än.</string>
     <string name="nest_open_room">Öppna rummet</string>
     <string name="assistant_card_blossom_delete">Radera filen %1$s från %2$s.</string>
+    <string name="assistant_card_server_update">Uppdatera %1$s till den senaste versionen. Den sparar en kopia av sina databaser och går tillbaka av sig själv om den nya versionen inte svarar.</string>
+    <string name="assistant_card_server_restart">Starta om %1$s. Den är offline en minut eller två.</string>
+    <string name="assistant_card_server_snapshot">Ta en ögonblicksbild av %1$s. Din värd debiterar den varje månad tills du raderar den.</string>
+    <string name="assistant_card_server_delete_snapshot">Radera ögonblicksbilden %1$s av %2$s. Den kan inte återställas.</string>
+    <string name="assistant_card_server_resize">Flytta %1$s till storleken %2$s. Den är offline några minuter.</string>
+    <string name="assistant_card_server_resize_price">Därefter kostar den %1$s i månaden.</string>
+    <string name="assistant_card_server_add_to_lists">Lägg till %1$s i dina listor: %2$s.</string>
+    <string name="assistant_card_server_list_home">Hem</string>
+    <string name="assistant_card_server_list_inbox">Inkorg</string>
+    <string name="assistant_card_server_list_dm">Direktmeddelanden</string>
+    <string name="assistant_card_server_list_private">Privat</string>
+    <string name="assistant_card_server_list_blossom">Mediaserver</string>
+    <string name="assistant_card_your_server">din server</string>
     <string name="assistant_card_blossom_mirror">Kopiera filen %1$s till %2$s.</string>
     <string name="assistant_card_blossom_request">Skicka %1$s %2$s till en mediaserver.</string>
     <string name="assistant_card_blossom_request_signed">Signerad i ditt namn, tillåter ”%1$s”.</string>
@@ -11577,6 +11590,10 @@
     <plurals name="assistant_card_sats">
         <item quantity="one">%1$d sat</item>
         <item quantity="other">%1$d sats</item>
+    </plurals>
+    <plurals name="assistant_card_server_delete_strangers">
+        <item quantity="one">Radera de privata meddelandena från %1$d person utanför ditt nätverk, från alla reläer som har dem. Det går inte att ångra.</item>
+        <item quantity="other">Radera de privata meddelandena från %1$d personer utanför ditt nätverk, från alla reläer som har dem. Det går inte att ångra.</item>
     </plurals>
     <plurals name="assistant_card_start_one_relay_only">
         <item quantity="one">Startar inte: en %2$s finns på ett enda relä, och %1$d angavs (%3$s).</item>
@@ -12485,4 +12502,32 @@
     <string name="hosting_step_token_hetzner_desc">Öppnar dina Hetzner Cloud-projekt i din webbläsare. Skapa ett projekt om du inte har något, öppna dess Security-sida, sedan API tokens, och skapa en Read &amp; Write-token.</string>
     <string name="hosting_sign_in_here">Logga in på %1$s</string>
     <string name="hosting_sign_in_here_desc">Konfigurerad på en annan enhet. Logga in på %1$s på den här enheten för att förstöra den härifrån; token stannar på varje enhet för sig.</string>
+    <string name="hosting_logs_title">Loggar</string>
+    <string name="hosting_logs_show">Visa loggar</string>
+    <string name="hosting_logs_host">Maskin</string>
+    <string name="hosting_logs_geode">Relä</string>
+    <string name="hosting_logs_updates">Uppdateringar</string>
+    <string name="hosting_logs_setup">Installation</string>
+    <string name="hosting_logs_none">Inget än.</string>
+    <string name="hosting_reboot_pending">En säkerhetsuppdatering väntar på en omstart. Servern startar om av sig själv kl. 04:00 UTC, eller så kan du starta om den nu.</string>
+    <string name="hosting_maintenance_title">Underhåll</string>
+    <string name="hosting_maintenance_sign_in">Omstarter, ögonblicksbilder och storlekar går via %1$s: logga in på det på den här enheten för att använda dem.</string>
+    <string name="hosting_maintenance_error">Det fungerade inte: %1$s</string>
+    <string name="hosting_done">Klart.</string>
+    <string name="hosting_restart">Starta om</string>
+    <string name="hosting_restart_text">Servern är offline en minut eller två medan den startar om.</string>
+    <string name="hosting_restarting">Startar om…</string>
+    <string name="hosting_snapshots">Ögonblicksbilder</string>
+    <string name="hosting_snapshot_take">Ta en ögonblicksbild</string>
+    <string name="hosting_snapshot_taking">Tar en ögonblicksbild. Det kan ta flera minuter…</string>
+    <string name="hosting_snapshot_cost">%1$s sparar varje ögonblicksbild och debiterar den varje månad tills du raderar den.</string>
+    <string name="hosting_snapshot_cost_price">%1$s sparar varje ögonblicksbild och debiterar den varje månad med %2$s per GB tills du raderar den.</string>
+    <string name="hosting_snapshot_none">Inga ögonblicksbilder än.</string>
+    <string name="hosting_snapshot_delete">Radera</string>
+    <string name="hosting_snapshot_delete_text">Radera den här ögonblicksbilden? Den kan inte återställas.</string>
+    <string name="hosting_resize">Ändra storlek</string>
+    <string name="hosting_resize_desc">Mer eller mindre minne och processorer. Disken förblir som den är, så servern kan alltid gå ner igen.</string>
+    <string name="hosting_resize_move">Flytta</string>
+    <string name="hosting_resize_text">Servern är offline några minuter medan %1$s flyttar den. Därefter kostar den %2$s i månaden.</string>
+    <string name="hosting_resizing">Flyttar servern. Den är offline några minuter…</string>
 </resources>

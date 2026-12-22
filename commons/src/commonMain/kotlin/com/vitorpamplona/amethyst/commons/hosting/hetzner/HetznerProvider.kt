@@ -29,6 +29,8 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
 import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
+import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
+import com.vitorpamplona.amethyst.commons.hosting.waitFor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -46,6 +48,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.time.Instant
 
 /**
  * Hetzner Cloud's API v1 (https://docs.hetzner.cloud/): servers on Ubuntu 24.04 running the setup
@@ -59,12 +62,16 @@ import kotlin.math.roundToLong
 class HetznerProvider(
     private val http: HostingHttp,
     private val api: String = "https://api.hetzner.cloud/v1",
+    private val pollMs: Long = 5_000,
 ) : HostingProvider {
     override val id = ID
     override val name = "Hetzner"
     override val signUpUrl = "https://accounts.hetzner.com/signUp"
     override val tokenUrl = "https://console.hetzner.cloud/projects"
     override val billingUrl = "https://accounts.hetzner.com/invoice"
+
+    // Billed per GB, but the API doesn't say at what price, and its price page didn't load here.
+    override val snapshotPricePerGbMonth: String? = null
 
     /** A token has no account to read, so one cheap read proves it works; a read-only one fails at create. */
     override suspend fun account(token: String): HostingAccount {
@@ -163,6 +170,103 @@ class HetznerProvider(
         if (response.status != 404 && !response.isSuccessful) throw error(response)
     }
 
+    override suspend fun reboot(
+        token: String,
+        machineId: String,
+    ) = act(token, machineId, "reboot")
+
+    override suspend fun snapshot(
+        token: String,
+        machineId: String,
+        name: String,
+    ) {
+        // Hetzner can't list one server's snapshots (bound_to is for backups), so each carries a label naming it.
+        val body =
+            buildJsonObject {
+                put("type", "snapshot")
+                put("description", name)
+                putJsonObject("labels") { put(SNAPSHOT_LABEL, machineId) }
+            }
+        val started = call(token, "POST", "/servers/$machineId/actions/create_image", body.toString())
+        awaitAction(token, started, "snapshot", LONG_JOB_MS)
+    }
+
+    override suspend fun snapshots(
+        token: String,
+        machineId: String,
+    ): List<MachineSnapshot> =
+        call(token, "GET", "/images?type=snapshot&label_selector=$SNAPSHOT_LABEL%3D$machineId&sort=created:desc&per_page=50")
+            .arr("images")
+            .map { it.jsonObject }
+            .map { image ->
+                MachineSnapshot(
+                    id = image.prim("id")?.contentOrNull.orEmpty(),
+                    name = image.str("description") ?: image.str("name").orEmpty(),
+                    createdAt = image.str("created")?.let { runCatching { Instant.parse(it).epochSeconds }.getOrNull() },
+                    sizeGb = image.dbl("image_size"),
+                    ready = image.str("status") == "available",
+                )
+            }.filter { it.id.isNotEmpty() }
+            .sortedByDescending { it.createdAt ?: 0 }
+
+    override suspend fun deleteSnapshot(
+        token: String,
+        snapshotId: String,
+    ) {
+        val response = http.request("DELETE", "$api/images/$snapshotId", headers = auth(token))
+        if (response.status != 404 && !response.isSuccessful) throw error(response)
+    }
+
+    override suspend fun resize(
+        token: String,
+        machineId: String,
+        planId: String,
+    ) {
+        // change_type needs the server off; "shutdown" only sends the ACPI request, so it falls back to a power cut.
+        if (status(token, machineId) != "off") {
+            act(token, machineId, "shutdown")
+            val off = runCatching { waitFor("Shutting down", pollMs, SHUTDOWN_MS) { status(token, machineId).takeIf { it == "off" } } }
+            if (off.isFailure) act(token, machineId, "poweroff")
+        }
+        // upgrade_disk = false: processors and memory only, so it can come back down.
+        val body =
+            buildJsonObject {
+                put("server_type", planId)
+                put("upgrade_disk", false)
+            }
+        awaitAction(token, call(token, "POST", "/servers/$machineId/actions/change_type", body.toString()), "change_type", LONG_JOB_MS)
+        if (status(token, machineId) != "running") act(token, machineId, "poweron")
+    }
+
+    private suspend fun status(
+        token: String,
+        machineId: String,
+    ): String? = call(token, "GET", "/servers/$machineId").obj("server").str("status")
+
+    /** Runs a server action with no options and waits for it to succeed. */
+    private suspend fun act(
+        token: String,
+        machineId: String,
+        command: String,
+    ) = awaitAction(token, call(token, "POST", "/servers/$machineId/actions/$command", "{}"), command, ACTION_MS)
+
+    private suspend fun awaitAction(
+        token: String,
+        started: JsonObject,
+        command: String,
+        timeoutMs: Long,
+    ) {
+        val actionId = started.obj("action")?.prim("id")?.contentOrNull ?: throw HostingException(0, "Hetzner did not start the $command")
+        waitFor(command, pollMs, timeoutMs) {
+            val action = call(token, "GET", "/actions/$actionId").obj("action")
+            when (action.str("status")) {
+                "success" -> true
+                "error" -> throw HostingException(0, action.obj("error").str("message") ?: "Hetzner could not $command the server")
+                else -> null
+            }
+        }
+    }
+
     private fun machineOf(server: JsonObject?): Machine {
         val status =
             when (server.str("status")) {
@@ -217,6 +321,12 @@ class HetznerProvider(
     companion object {
         const val ID = "hetzner"
         const val IMAGE = "ubuntu-24.04"
+        const val SNAPSHOT_LABEL = "amethyst-server"
+        private const val ACTION_MS = 10 * 60_000L
+
+        // A snapshot or a type change copies the disk.
+        private const val LONG_JOB_MS = 60 * 60_000L
+        private const val SHUTDOWN_MS = 2 * 60_000L
         private const val GIB = 1024L * 1024 * 1024
         private val JSON = Json { ignoreUnknownKeys = true }
 

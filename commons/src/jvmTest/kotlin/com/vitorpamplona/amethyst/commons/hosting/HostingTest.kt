@@ -94,6 +94,25 @@ class HostingTest {
     }
 
     @Test
+    fun theMachineLooksAfterItself() {
+        val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
+        assertTrue("Unattended-Upgrade::Automatic-Reboot \"true\";" in script, "kernel fixes take effect")
+        assertTrue("\"max-size\": \"10m\"" in script, "container logs can't fill the disk")
+        assertTrue("systemctl enable --now amethyst-report.timer" in script)
+        assertTrue("OUT=/opt/amethyst/update/host.log" in script, "the report is where geode's logs reads it")
+        assertTrue("exec >> \"\$DIR/update.log\"" in script)
+        assertTrue("cp -f /var/log/amethyst-setup.log /opt/amethyst/update/setup.log' EXIT" in script)
+        // The address is the one the machine fills in itself, once it knows it.
+        val placeholders =
+            Regex("@[A-Z_]+@")
+                .findAll(script)
+                .map { it.value }
+                .filter { it != "@ADDRESS@" }
+                .toList()
+        assertTrue(placeholders.isEmpty(), "unfilled: $placeholders")
+    }
+
+    @Test
     fun settingsThatCouldEscapeTheConfigAreRefused() {
         assertFailsWith<IllegalArgumentException> { PersonalServerSettings("npub1x") }
         assertFailsWith<IllegalArgumentException> { PersonalServerSettings(owner, provider, "wss://x\"\n[network]") }

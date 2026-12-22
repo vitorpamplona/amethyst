@@ -11983,6 +11983,19 @@
     <string name="assistant_card_audience_public">public: anyone can read it</string>
     <string name="assistant_card_before">Before: %1$s</string>
     <string name="assistant_card_blossom_delete">Delete the file %1$s from %2$s.</string>
+    <string name="assistant_card_server_update">Update %1$s to the newest release. It keeps a copy of its databases and goes back by itself if the new release doesn't answer.</string>
+    <string name="assistant_card_server_restart">Restart %1$s. It is offline for a minute or two.</string>
+    <string name="assistant_card_server_snapshot">Take a snapshot of %1$s. Your host bills it every month until you delete it.</string>
+    <string name="assistant_card_server_delete_snapshot">Delete the snapshot %1$s of %2$s. It can't be brought back.</string>
+    <string name="assistant_card_server_resize">Move %1$s to the size %2$s. It is offline for a few minutes.</string>
+    <string name="assistant_card_server_resize_price">From then on it costs %1$s a month.</string>
+    <string name="assistant_card_server_add_to_lists">Add %1$s to your lists: %2$s.</string>
+    <string name="assistant_card_server_list_home">Home</string>
+    <string name="assistant_card_server_list_inbox">Inbox</string>
+    <string name="assistant_card_server_list_dm">Direct messages</string>
+    <string name="assistant_card_server_list_private">Private</string>
+    <string name="assistant_card_server_list_blossom">Media server</string>
+    <string name="assistant_card_your_server">your server</string>
     <string name="assistant_card_blossom_mirror">Copy the file %1$s to %2$s.</string>
     <string name="assistant_card_blossom_request">Send %1$s %2$s to a media server.</string>
     <string name="assistant_card_blossom_request_signed">Signed as you, allowing “%1$s”.</string>
@@ -12274,6 +12287,10 @@
     <plurals name="assistant_card_sats">
         <item quantity="one">%1$d sat</item>
         <item quantity="other">%1$d sats</item>
+    </plurals>
+    <plurals name="assistant_card_server_delete_strangers">
+        <item quantity="one">Delete the private messages from %1$d person outside your network, from every relay that holds them. This can't be undone.</item>
+        <item quantity="other">Delete the private messages from %1$d people outside your network, from every relay that holds them. This can't be undone.</item>
     </plurals>
     <plurals name="assistant_card_start_one_relay_only">
         <item quantity="one">Won't start: a %2$s lives on one relay, and %1$d was given (%3$s).</item>
@@ -12618,4 +12635,32 @@
     <string name="hosting_step_token_hetzner_desc">Opens your Hetzner Cloud projects in your browser. Create a project if you have none, open its Security page, then API tokens, and make a Read &amp; Write token.</string>
     <string name="hosting_sign_in_here">Sign in to %1$s</string>
     <string name="hosting_sign_in_here_desc">Set up on another device. To destroy it from here, sign in to %1$s on this device; the token stays on each device.</string>
+    <string name="hosting_logs_title">Logs</string>
+    <string name="hosting_logs_show">Show logs</string>
+    <string name="hosting_logs_host">Machine</string>
+    <string name="hosting_logs_geode">Relay</string>
+    <string name="hosting_logs_updates">Updates</string>
+    <string name="hosting_logs_setup">Setup</string>
+    <string name="hosting_logs_none">Nothing yet.</string>
+    <string name="hosting_reboot_pending">A security update waits for a restart. The server restarts by itself at 04:00 UTC, or you can restart it now.</string>
+    <string name="hosting_maintenance_title">Maintenance</string>
+    <string name="hosting_maintenance_sign_in">Restarts, snapshots and sizes go through %1$s: sign in to it on this device to use them.</string>
+    <string name="hosting_maintenance_error">That didn't work: %1$s</string>
+    <string name="hosting_done">Done.</string>
+    <string name="hosting_restart">Restart</string>
+    <string name="hosting_restart_text">The server is offline for a minute or two while it restarts.</string>
+    <string name="hosting_restarting">Restarting…</string>
+    <string name="hosting_snapshots">Snapshots</string>
+    <string name="hosting_snapshot_take">Take a snapshot</string>
+    <string name="hosting_snapshot_taking">Taking a snapshot. This can take several minutes…</string>
+    <string name="hosting_snapshot_cost">%1$s keeps each snapshot, and bills it every month, until you delete it.</string>
+    <string name="hosting_snapshot_cost_price">%1$s keeps each snapshot, and bills it every month at %2$s per GB, until you delete it.</string>
+    <string name="hosting_snapshot_none">No snapshots yet.</string>
+    <string name="hosting_snapshot_delete">Delete</string>
+    <string name="hosting_snapshot_delete_text">Delete this snapshot? It can't be brought back.</string>
+    <string name="hosting_resize">Change size</string>
+    <string name="hosting_resize_desc">More or less memory and processors. The disk stays as it is, so the server can always come back down.</string>
+    <string name="hosting_resize_move">Move</string>
+    <string name="hosting_resize_text">The server is offline for a few minutes while %1$s moves it. From then on it costs %2$s a month.</string>
+    <string name="hosting_resizing">Moving the server. It's offline for a few minutes…</string>
 </resources>

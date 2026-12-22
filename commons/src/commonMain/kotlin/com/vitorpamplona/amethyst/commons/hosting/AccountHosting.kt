@@ -1,0 +1,67 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.hosting
+
+import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
+import com.vitorpamplona.amethyst.commons.hosting.hetzner.HetznerProvider
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.service.AppServices
+
+/** The hosts the app can rent a server from, in the order it offers them. */
+fun hostingProviders(services: AppServices): List<HostingProvider> = listOf(DigitalOceanProvider(services.hostingHttp), HetznerProvider(services.hostingHttp))
+
+/** This account's settings for a new server: its owner key and its web of trust. */
+fun Account.personalServerSettings(): PersonalServerSettings {
+    val provider = trustProvider()
+    return PersonalServerSettings(
+        owner = signer.pubKey,
+        trustProvider = provider?.pubkey,
+        trustRelay = provider?.relayUrl?.url,
+        minRank =
+            settings.syncedSettings.security.minTrustScore.value
+                .coerceIn(0, 100),
+    )
+}
+
+/** Setting up and watching this account's server, step by step: the settings screen's state. */
+fun Account.personalServerHosting(services: AppServices): PersonalServerHosting =
+    PersonalServerHosting(
+        owner = signer.pubKey,
+        providers = hostingProviders(services),
+        secrets = services.hostingSecrets,
+        http = services.hostingHttp,
+        settings = ::personalServerSettings,
+        fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, signer) },
+        requestUpdate = { addresses, digest -> PersonalServerStatus.requestUpdate(services.nip86Executor, addresses.inbox, signer, digest) },
+        sync = AccountDeploymentSync(this),
+    )
+
+/** Looking after this account's running server: the maintenance section and the assistant's tools. */
+fun Account.personalServerMaintenance(services: AppServices): PersonalServerMaintenance =
+    PersonalServerMaintenance(
+        owner = signer.pubKey,
+        providers = hostingProviders(services),
+        secrets = services.hostingSecrets,
+        sync = AccountDeploymentSync(this),
+        fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, signer) },
+        fetchLogs = { addresses, lines -> PersonalServerStatus.fetchLogs(services.nip86Executor, addresses.inbox, signer, lines) },
+        requestUpdate = { addresses, digest -> PersonalServerStatus.requestUpdate(services.nip86Executor, addresses.inbox, signer, digest) },
+    )

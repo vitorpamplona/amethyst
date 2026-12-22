@@ -276,6 +276,19 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_save_draft
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_schedule_post
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_screen_screenshot
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_send_private_to_ai
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_add_to_lists
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_delete_snapshot
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_delete_strangers
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_list_blossom
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_list_dm
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_list_home
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_list_inbox
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_list_private
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_resize
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_resize_price
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_restart
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_snapshot
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_update
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_set_status
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_setting_change
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_setting_choice
@@ -339,6 +352,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_cashu_mi
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_comment
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_lightning_wallet
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_outbox_relays
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_your_server
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_yourself
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_note
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_person
@@ -407,6 +421,19 @@ fun CardKey.resource(): StringResource =
         CardKey.AUDIENCE_PUBLIC -> Res.string.assistant_card_audience_public
         CardKey.BEFORE -> Res.string.assistant_card_before
         CardKey.BLOSSOM_DELETE -> Res.string.assistant_card_blossom_delete
+        CardKey.SERVER_ADD_TO_LISTS -> Res.string.assistant_card_server_add_to_lists
+        CardKey.SERVER_DELETE_SNAPSHOT -> Res.string.assistant_card_server_delete_snapshot
+        CardKey.SERVER_LIST_BLOSSOM -> Res.string.assistant_card_server_list_blossom
+        CardKey.SERVER_LIST_DM -> Res.string.assistant_card_server_list_dm
+        CardKey.SERVER_LIST_HOME -> Res.string.assistant_card_server_list_home
+        CardKey.SERVER_LIST_INBOX -> Res.string.assistant_card_server_list_inbox
+        CardKey.SERVER_LIST_PRIVATE -> Res.string.assistant_card_server_list_private
+        CardKey.SERVER_RESIZE -> Res.string.assistant_card_server_resize
+        CardKey.SERVER_RESIZE_PRICE -> Res.string.assistant_card_server_resize_price
+        CardKey.SERVER_RESTART -> Res.string.assistant_card_server_restart
+        CardKey.SERVER_SNAPSHOT -> Res.string.assistant_card_server_snapshot
+        CardKey.SERVER_UPDATE -> Res.string.assistant_card_server_update
+        CardKey.YOUR_SERVER -> Res.string.assistant_card_your_server
         CardKey.BLOSSOM_MIRROR -> Res.string.assistant_card_blossom_mirror
         CardKey.BLOSSOM_REQUEST -> Res.string.assistant_card_blossom_request
         CardKey.BLOSSOM_REQUEST_SIGNED -> Res.string.assistant_card_blossom_request_signed
@@ -710,6 +737,7 @@ fun CardCountKey.resource(): PluralStringResource =
         CardCountKey.MESSAGES_READ_RECENT_WITH -> Res.plurals.assistant_card_messages_read_recent_with
         CardCountKey.OBSERVER_PUBLISH -> Res.plurals.assistant_card_observer_publish
         CardCountKey.SATS -> Res.plurals.assistant_card_sats
+        CardCountKey.SERVER_DELETE_STRANGERS -> Res.plurals.assistant_card_server_delete_strangers
         CardCountKey.START_ONE_RELAY_ONLY -> Res.plurals.assistant_card_start_one_relay_only
         CardCountKey.TEST_WRITE -> Res.plurals.assistant_card_test_write
         CardCountKey.TEST_WRITE_EPHEMERAL -> Res.plurals.assistant_card_test_write_ephemeral

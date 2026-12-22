@@ -25,8 +25,8 @@ package com.vitorpamplona.amethyst.commons.hosting
  * host, and over SSH on a server the user brings. It:
  *
  *  - finds the machine's public IPv4 address, which becomes the server's address;
- *  - adds 1 GB of swap, turns on unattended OS security updates, and a firewall that lets in only
- *    80 and 443 (SSH stays closed);
+ *  - adds 1 GB of swap, turns on unattended OS security updates (rebooting at 04:00 UTC when one
+ *    needs it), caps Docker's logs, and a firewall that lets in only 80 and 443 (SSH stays closed);
  *  - runs the recipe's image with its data on a Docker volume that outlives the container, and
  *    the memory settings that keep geode inside 512 MB (`MALLOC_ARENA_MAX=2`,
  *    `MaxRAMPercentage=50`);
@@ -35,7 +35,9 @@ package com.vitorpamplona.amethyst.commons.hosting
  *  - installs the update unit: geode's owner-only `update` method writes a wanted digest to
  *    `/opt/amethyst/update`, and a systemd path unit runs [UPDATE_SCRIPT], which pulls that digest
  *    of the recipe's repository (never another), backs up the databases, restarts geode, and
- *    restores both the image and the databases if the relay doesn't answer within two minutes.
+ *    restores both the image and the databases if the relay doesn't answer within two minutes;
+ *  - installs the report timer: every five minutes [REPORT_SCRIPT] writes what the owner needs to
+ *    see the machine's health into the same folder, which geode's owner-only `logs` returns.
  *
  * Settings are checked by [PersonalServerSettings], and every file is written through a quoted
  * heredoc, so nothing in them is read by the shell. Output goes to `/var/log/amethyst-setup.log`.
@@ -61,6 +63,8 @@ object SetupScript {
             .replace("@GEODE_TOML@", geodeToml(settings))
             .replace("@CADDYFILE@", CADDYFILE)
             .replace("@UPDATE_UNITS@", UPDATE_UNITS)
+            .replace("@REPORT_SH@", REPORT_SCRIPT)
+            .replace("@REPORT_UNITS@", REPORT_UNITS)
             .replace('§', '$')
 
     /** geode's config for [settings], with [ADDRESS] for the address. */
@@ -82,7 +86,10 @@ object SetupScript {
             append("min_rank = ${settings.minRank}")
         }
 
-    /** Where the update folder sits inside geode's container. */
+    /** The folder the host shares with geode: update wishes and results, and the host's reports. */
+    private const val SHARED = "/opt/amethyst/update"
+
+    /** Where the shared folder sits inside geode's container. */
     private const val UPDATE_MOUNT = "/var/lib/amethyst-update"
 
     /**
@@ -118,7 +125,7 @@ object SetupScript {
         REPO="@REPOSITORY@"
         DIR=/opt/amethyst/update
         BACKUP=/opt/amethyst/backup
-        exec >> /var/log/amethyst-update.log 2>&1
+        exec >> "§DIR/update.log" 2>&1
         result() {
           echo "§1 §2 §(date +%s) §{3:-}" > "§DIR/result.tmp" && mv "§DIR/result.tmp" "§DIR/result"
           echo "update: §1 §2 §{3:-} §(date -u +%FT%TZ)"
@@ -180,6 +187,60 @@ object SetupScript {
         systemctl enable --now amethyst-update.path
         """.trimIndent()
 
+    /**
+     * The machine's health, for the owner: what an operator would look at first. Rewritten every
+     * five minutes (and two after boot) into the shared folder; geode only reads it.
+     */
+    private val REPORT_SCRIPT =
+        """
+        #!/bin/bash
+        set -uo pipefail
+        OUT=$SHARED/host.log
+        {
+          echo "at §(date -u +%FT%TZ)"
+          uptime -p
+          echo "kernel §(uname -r)"
+          if [ -f /var/run/reboot-required ]; then
+            echo "reboot required: yes, for §(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>/dev/null)(automatic at 04:00 UTC)"
+          else
+            echo "reboot required: no"
+          fi
+          echo "load §(cut -d' ' -f1-3 /proc/loadavg)"
+          free -m | awk '/^Mem:/ { print "memory used " §3 " of " §2 " MB" } /^Swap:/ { print "swap used " §3 " of " §2 " MB" }'
+          df -h / | awk 'NR == 2 { print "disk used " §3 " of " §2 " (" §5 ")" }'
+          echo "containers:"
+          docker ps -a --format '  {{.Names}} {{.Status}} {{.Image}}'
+          echo "security updates:"
+          tail -n 8 /var/log/unattended-upgrades/unattended-upgrades.log 2>/dev/null | sed 's/^/  /'
+          echo "caddy:"
+          docker logs --tail 20 caddy 2>&1 | sed 's/^/  /'
+          echo "geode output:"
+          docker logs --tail 20 geode 2>&1 | sed 's/^/  /'
+        } > "§OUT.tmp" 2>&1 && mv "§OUT.tmp" "§OUT"
+        """.trimIndent()
+
+    private val REPORT_UNITS =
+        """
+        cat > /etc/systemd/system/amethyst-report.service <<'AMETHYST_EOF'
+        [Unit]
+        Description=Write the machine's health for its owner
+        [Service]
+        Type=oneshot
+        ExecStart=/opt/amethyst/report.sh
+        AMETHYST_EOF
+        cat > /etc/systemd/system/amethyst-report.timer <<'AMETHYST_EOF'
+        [Unit]
+        Description=Write the machine's health for its owner every five minutes
+        [Timer]
+        OnBootSec=2min
+        OnUnitActiveSec=5min
+        [Install]
+        WantedBy=timers.target
+        AMETHYST_EOF
+        systemctl daemon-reload
+        systemctl enable --now amethyst-report.timer
+        """.trimIndent()
+
     private val CADDYFILE =
         """
         $ADDRESS {
@@ -200,6 +261,8 @@ object SetupScript {
         set -euo pipefail
         export DEBIAN_FRONTEND=noninteractive
         exec > >(tee -a $LOG_FILE) 2>&1
+        # The owner reads how the setup went through geode's `logs`, also when it failed halfway.
+        trap 'mkdir -p $SHARED && cp -f $LOG_FILE $SHARED/setup.log' EXIT
         echo "setup: start §(date -u +%FT%TZ)"
 
         ADDR="§(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if (§i == "src") { print §(i + 1); exit }}')"
@@ -218,11 +281,21 @@ object SetupScript {
           } || echo "setup: no swap"
         fi
 
+        # Containers log to disk forever by default; a full disk stops the relay.
+        mkdir -p /etc/docker
+        cat > /etc/docker/daemon.json <<'AMETHYST_EOF'
+        {"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
+        AMETHYST_EOF
         apt-get update -q
         apt-get install -y -q docker.io unattended-upgrades ufw curl
         cat > /etc/apt/apt.conf.d/20auto-upgrades <<'AMETHYST_EOF'
         APT::Periodic::Update-Package-Lists "1";
         APT::Periodic::Unattended-Upgrade "1";
+        AMETHYST_EOF
+        # A kernel fix only counts once the machine restarts: do it at a quiet hour, not never.
+        cat > /etc/apt/apt.conf.d/52amethyst-reboot <<'AMETHYST_EOF'
+        Unattended-Upgrade::Automatic-Reboot "true";
+        Unattended-Upgrade::Automatic-Reboot-Time "04:00";
         AMETHYST_EOF
         systemctl enable --now docker
 
@@ -252,7 +325,10 @@ object SetupScript {
         cat > /opt/amethyst/update.sh <<'AMETHYST_EOF'
         @UPDATE_SH@
         AMETHYST_EOF
-        chmod 755 /opt/amethyst/run-geode.sh /opt/amethyst/update.sh
+        cat > /opt/amethyst/report.sh <<'AMETHYST_EOF'
+        @REPORT_SH@
+        AMETHYST_EOF
+        chmod 755 /opt/amethyst/run-geode.sh /opt/amethyst/update.sh /opt/amethyst/report.sh
         docker rm -f caddy >/dev/null 2>&1 || true
         /opt/amethyst/run-geode.sh "@IMAGE@"
         docker image inspect "@IMAGE@" --format '{{index .RepoDigests 0}}' | sed 's/.*@//' > /opt/amethyst/update/current || true
@@ -263,6 +339,7 @@ object SetupScript {
           @PROXY_IMAGE@
 
         @UPDATE_UNITS@
+        @REPORT_UNITS@
 
         echo "@RECIPE@" > /opt/amethyst/recipe
         echo "setup: done §(date -u +%FT%TZ)"

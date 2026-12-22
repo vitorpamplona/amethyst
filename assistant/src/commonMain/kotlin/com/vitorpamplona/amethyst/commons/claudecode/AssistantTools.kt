@@ -57,6 +57,7 @@ object AssistantTools {
             ReadingToolServer.SPEC,
             RelayToolServer.SPEC,
             BlossomToolServer.SPEC,
+            ServerToolServer.SPEC,
         )
 
     /**

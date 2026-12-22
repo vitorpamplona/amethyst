@@ -554,6 +554,7 @@ private fun servePersonal(
     info: RelayInfo,
 ) {
     val personal = PersonalServer(config, advertisedUrl, verifySigs, parallelVerify, fullTextSearch, info.document, config.negentropySettings())
+    personal.logs.install()
     personal.start()
     val server =
         KtorRelay(

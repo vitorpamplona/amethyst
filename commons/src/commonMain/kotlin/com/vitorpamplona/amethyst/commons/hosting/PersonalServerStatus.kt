@@ -129,6 +129,24 @@ data class PersonalServerStatus(
             return if (response.error != null) Result.failure(IllegalStateException(response.error)) else Result.success(Unit)
         }
 
+        const val LOGS_METHOD = "logs"
+
+        /** The last [lines] of each of the server's logs, read as [signer], who must be its owner. */
+        suspend fun fetchLogs(
+            executor: Nip86Executor,
+            inbox: NormalizedRelayUrl,
+            signer: NostrSigner,
+            lines: Int = ServerLogs.DEFAULT_LINES,
+        ): Result<ServerLogs> {
+            val response = executor.execute(Nip86Client(inbox, signer), Nip86Request(LOGS_METHOD, JsonArray(listOf(JsonPrimitive(lines)))))
+            val result = response.result as? JsonObject
+            return if (response.error != null || result == null) {
+                Result.failure(IllegalStateException(response.error ?: "no logs"))
+            } else {
+                Result.success(ServerLogs.parse(result))
+            }
+        }
+
         /** Asks the server at [inbox] as [signer], who must be its owner. */
         suspend fun fetch(
             executor: Nip86Executor,
@@ -163,6 +181,36 @@ data class ImageUpdate(
         val reason: String?,
     ) {
         val succeeded: Boolean get() = state == "ok"
+    }
+}
+
+/**
+ * What geode's owner-only `logs` method returns, newest line last: its own recent lines (info and
+ * up, since it last started) and what the host leaves for it (`host`: uptime, a pending reboot,
+ * memory, disk, the containers, security updates, Caddy's and geode's output; `updates`: image
+ * switches; `setup`: the first boot). The host's are null on a server set up before they existed.
+ */
+data class ServerLogs(
+    val geode: List<String>,
+    val host: List<String>?,
+    val updates: List<String>?,
+    val setup: List<String>?,
+) {
+    /** The host's report says the machine waits for a reboot (a kernel fix), done at 04:00 UTC. */
+    val rebootRequired: Boolean get() = host?.any { it.startsWith("reboot required: yes") } == true
+
+    companion object {
+        const val DEFAULT_LINES = 100
+
+        fun parse(json: JsonObject): ServerLogs =
+            ServerLogs(
+                geode = json.lines("geode").orEmpty(),
+                host = json.lines("host"),
+                updates = json.lines("updates"),
+                setup = json.lines("setup"),
+            )
+
+        private fun JsonObject.lines(key: String): List<String>? = (get(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
     }
 }
 

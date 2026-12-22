@@ -95,6 +95,9 @@ class PersonalServer(
     /** The owner's image updates, when the host runs the update unit ([PersonalUpdate]). Before the engines, which offer its method. */
     private val updates: PersonalUpdate? = section.update_dir?.let { PersonalUpdate(File(it)) }
 
+    /** geode's recent log lines and the host's reports ([PersonalLogs]); [Main] installs it as a log sink. */
+    val logs = PersonalLogs(section.update_dir?.let(::File))
+
     val owner = requireNotNull(decodePublicKeyAsHexOrNull(requireNotNull(section.owner))) { "[personal].owner" }
     val trust = PersonalTrust(owner, section.min_rank)
 
@@ -151,6 +154,7 @@ class PersonalServer(
             buildMap {
                 put(PersonalStatus.METHOD) { _ -> status() }
                 updates?.let { u -> put(PersonalUpdate.METHOD) { params -> u.request(params) } }
+                put(PersonalLogs.METHOD) { params -> logs.read(params) }
             },
     )
 

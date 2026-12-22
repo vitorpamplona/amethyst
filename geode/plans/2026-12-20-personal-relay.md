@@ -186,6 +186,12 @@ minimum rank comes the same way.
     gains `update` (`current`, `wanted`, `result`) from what the host writes back. The host's half
     is the app's setup script (`commons/plans/2026-12-20-personal-server-hosting.md`, "Added
     2026-12-22"). Test: `PersonalUpdateTest`.
+11. **Logs for the owner.** *Done:* with `update_dir` set, an owner-only `logs` method
+    (`PersonalLogs`) answers `[lines]` (100 by default, up to 500) with geode's own recent lines
+    (INFO and up, kept in memory, teed from `Log`'s sink) and the last lines of the files the
+    host writes to the shared folder: `host.log` (the setup script's five-minute report),
+    `update.log` and `setup.log`; a file the host doesn't write yet comes back null. Test:
+    `PersonalLogsTest`.
 
 ## Memory
 

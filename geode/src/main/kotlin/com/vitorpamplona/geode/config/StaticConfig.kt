@@ -457,7 +457,8 @@ data class StaticConfig(
      *
      * [update_dir], a folder shared with the host, turns on the owner-only `update` method: geode
      * writes the image digest the owner asks for there, and the host's update unit switches to it
-     * (`PersonalUpdate`).
+     * (`PersonalUpdate`). The host also leaves its reports there, which the owner-only `logs`
+     * method returns beside geode's own recent lines (`PersonalLogs`).
      */
     data class PersonalSection(
         val owner: String? = null,

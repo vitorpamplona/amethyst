@@ -29,10 +29,13 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
 import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
+import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
+import com.vitorpamplona.amethyst.commons.hosting.waitFor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
@@ -44,6 +47,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.math.roundToLong
+import kotlin.time.Instant
 
 /**
  * DigitalOcean's API v2 (https://docs.digitalocean.com/reference/api/): droplets on Ubuntu 24.04
@@ -53,12 +57,16 @@ import kotlin.math.roundToLong
 class DigitalOceanProvider(
     private val http: HostingHttp,
     private val api: String = "https://api.digitalocean.com/v2",
+    private val pollMs: Long = 5_000,
 ) : HostingProvider {
     override val id = ID
     override val name = "DigitalOcean"
     override val signUpUrl = "https://cloud.digitalocean.com/registrations/new"
     override val tokenUrl = "https://cloud.digitalocean.com/account/api/tokens/new"
     override val billingUrl = "https://cloud.digitalocean.com/account/billing"
+
+    // https://docs.digitalocean.com/products/snapshots/details/pricing/
+    override val snapshotPricePerGbMonth = "$0.06"
 
     override suspend fun account(token: String): HostingAccount {
         val account = call(token, "GET", "/account").obj("account")
@@ -132,6 +140,95 @@ class DigitalOceanProvider(
         if (response.status != 404 && !response.isSuccessful) throw error(response)
     }
 
+    override suspend fun reboot(
+        token: String,
+        machineId: String,
+    ) = act(token, machineId, "reboot")
+
+    override suspend fun snapshot(
+        token: String,
+        machineId: String,
+        name: String,
+    ) = act(token, machineId, "snapshot", timeoutMs = LONG_JOB_MS) { put("name", name) }
+
+    override suspend fun snapshots(
+        token: String,
+        machineId: String,
+    ): List<MachineSnapshot> =
+        call(token, "GET", "/droplets/$machineId/snapshots?per_page=200")
+            .arr("snapshots")
+            .map { it.jsonObject }
+            .map { image ->
+                MachineSnapshot(
+                    id = image.prim("id")?.contentOrNull.orEmpty(),
+                    name = image.str("name").orEmpty(),
+                    createdAt = image.str("created_at")?.let { runCatching { Instant.parse(it).epochSeconds }.getOrNull() },
+                    sizeGb = image.dbl("size_gigabytes"),
+                    ready = image.str("status").let { it == null || it == "available" },
+                )
+            }.filter { it.id.isNotEmpty() }
+            .sortedByDescending { it.createdAt ?: 0 }
+
+    override suspend fun deleteSnapshot(
+        token: String,
+        snapshotId: String,
+    ) {
+        val response = http.request("DELETE", "$api/snapshots/$snapshotId", headers = auth(token))
+        if (response.status != 404 && !response.isSuccessful) throw error(response)
+    }
+
+    override suspend fun resize(
+        token: String,
+        machineId: String,
+        planId: String,
+    ) {
+        // DigitalOcean resizes only a droplet that is off; "shutdown" only asks, so it falls back to a power cut.
+        if (status(token, machineId) != "off") {
+            act(token, machineId, "shutdown")
+            val off = runCatching { waitFor("Shutting down", pollMs, SHUTDOWN_MS) { status(token, machineId).takeIf { it == "off" } } }
+            if (off.isFailure) act(token, machineId, "power_off")
+        }
+        // disk = false: processors and memory only, so it can come back down.
+        act(token, machineId, "resize", timeoutMs = LONG_JOB_MS) {
+            put("size", planId)
+            put("disk", false)
+        }
+        if (status(token, machineId) != "active") act(token, machineId, "power_on")
+    }
+
+    private suspend fun status(
+        token: String,
+        machineId: String,
+    ): String? = call(token, "GET", "/droplets/$machineId").obj("droplet").str("status")
+
+    /** Runs a droplet action and waits for it to complete. */
+    private suspend fun act(
+        token: String,
+        machineId: String,
+        type: String,
+        timeoutMs: Long = ACTION_MS,
+        extra: JsonObjectBuilder.() -> Unit = {},
+    ) {
+        val body =
+            buildJsonObject {
+                put("type", type)
+                extra()
+            }
+        val actionId =
+            call(token, "POST", "/droplets/$machineId/actions", body.toString())
+                .obj("action")
+                ?.prim("id")
+                ?.contentOrNull ?: throw HostingException(0, "DigitalOcean did not start the $type")
+        waitFor(type, pollMs, timeoutMs) {
+            val action = call(token, "GET", "/actions/$actionId").obj("action")
+            when (action.str("status")) {
+                "completed" -> true
+                "errored" -> throw HostingException(0, "DigitalOcean could not $type the droplet")
+                else -> null
+            }
+        }
+    }
+
     private fun machineOf(droplet: JsonObject?): Machine {
         val status =
             when (droplet.str("status")) {
@@ -181,6 +278,11 @@ class DigitalOceanProvider(
     companion object {
         const val ID = "digitalocean"
         const val IMAGE = "ubuntu-24-04-x64"
+        private const val ACTION_MS = 10 * 60_000L
+
+        // A snapshot or a resize copies the disk: about a minute per GB in use.
+        private const val LONG_JOB_MS = 60 * 60_000L
+        private const val SHUTDOWN_MS = 2 * 60_000L
         private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

@@ -52,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.hosting.AccountDeploymentSync
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
 import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
@@ -60,13 +59,12 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
-import com.vitorpamplona.amethyst.commons.hosting.PersonalServerSettings
-import com.vitorpamplona.amethyst.commons.hosting.PersonalServerStatus
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
-import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.hosting.hetzner.HetznerProvider
+import com.vitorpamplona.amethyst.commons.hosting.personalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.personalServerLists
+import com.vitorpamplona.amethyst.commons.hosting.personalServerMaintenance
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Account
@@ -182,30 +180,8 @@ fun PersonalServerScreen(
 ) {
     val services = LocalAppServices.current
     val account = accountViewModel.account
-    val hosting =
-        remember(account) {
-            val providers: List<HostingProvider> = listOf(DigitalOceanProvider(services.hostingHttp), HetznerProvider(services.hostingHttp))
-            PersonalServerHosting(
-                owner = account.signer.pubKey,
-                providers = providers,
-                secrets = services.hostingSecrets,
-                http = services.hostingHttp,
-                settings = {
-                    val provider = account.trustProvider()
-                    PersonalServerSettings(
-                        owner = account.signer.pubKey,
-                        trustProvider = provider?.pubkey,
-                        trustRelay = provider?.relayUrl?.url,
-                        minRank =
-                            account.settings.syncedSettings.security.minTrustScore.value
-                                .coerceIn(0, 100),
-                    )
-                },
-                fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, account.signer) },
-                requestUpdate = { addresses, digest -> PersonalServerStatus.requestUpdate(services.nip86Executor, addresses.inbox, account.signer, digest) },
-                sync = AccountDeploymentSync(account),
-            )
-        }
+    val hosting = remember(account) { account.personalServerHosting(services) }
+    val maintenance = remember(account) { account.personalServerMaintenance(services) }
     val step by hosting.step.collectAsState()
     val scope = rememberCoroutineScope()
 
@@ -260,9 +236,22 @@ fun PersonalServerScreen(
                 }
 
                 is Step.Running -> {
-                    Running(s, providerName = hosting.provider(s.deployment.providerId)?.name.orEmpty(), billingUrl = hosting.provider(s.deployment.providerId)?.billingUrl, canUpdate = hosting.updateAvailable(s.status) != null, onUpdate = { scope.launch { hosting.update() } }, onRefresh = { scope.launch { hosting.refreshStatus() } }, onDestroy = { scope.launch { hosting.destroy() } }, onForget = { scope.launch { hosting.forget() } }, onSignInHere = { hosting.signInHere() }) {
-                        s.deployment.addresses?.let { UseYourServer(account, it, nav) }
-                    }
+                    val providerName = hosting.provider(s.deployment.providerId)?.name.orEmpty()
+                    Running(
+                        s,
+                        providerName = providerName,
+                        billingUrl = hosting.provider(s.deployment.providerId)?.billingUrl,
+                        canUpdate = hosting.updateAvailable(s.status) != null,
+                        onUpdate = { scope.launch { hosting.update() } },
+                        onRefresh = { scope.launch { hosting.refreshStatus() } },
+                        onDestroy = { scope.launch { hosting.destroy() } },
+                        onForget = { scope.launch { hosting.forget() } },
+                        onSignInHere = { hosting.signInHere() },
+                        lists = { s.deployment.addresses?.let { UseYourServer(account, it, nav) } },
+                        maintenanceSections = {
+                            PersonalServerMaintenanceSections(maintenance, s.deployment, providerName, s.signedInHere, onResized = { scope.launch { hosting.load() } })
+                        },
+                    )
                 }
 
                 is Step.Failed -> {
@@ -462,6 +451,7 @@ private fun Running(
     onForget: () -> Unit,
     onSignInHere: () -> Unit,
     lists: @Composable () -> Unit,
+    maintenanceSections: @Composable () -> Unit,
 ) {
     val addresses = step.deployment.addresses ?: return
     val uri = LocalUriHandler.current
@@ -533,6 +523,8 @@ private fun Running(
             }
         }
     }
+
+    maintenanceSections()
 
     if (!step.deployment.isManaged) {
         Text(stringRes(Res.string.hosting_forget_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

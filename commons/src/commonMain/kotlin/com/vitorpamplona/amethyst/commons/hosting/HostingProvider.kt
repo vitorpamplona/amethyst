@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.hosting
 
+import kotlinx.coroutines.delay
+
 /**
  * One hosting company's API: what the app does on the user's own account there. No two hosts
  * share an API, so each gets a small adapter; everything inside the machine is the same for all
@@ -63,6 +65,78 @@ interface HostingProvider {
         token: String,
         machineId: String,
     )
+
+    /** Restarts the machine gracefully (an ACPI reboot), returning once the host says it is done. */
+    suspend fun reboot(
+        token: String,
+        machineId: String,
+    )
+
+    /**
+     * Takes a snapshot of the whole disk as it runs, returning once the host has it (minutes). The
+     * databases come back as after a power cut, which SQLite is built to survive. The host bills its
+     * storage every month until [deleteSnapshot]; it outlives the machine.
+     */
+    suspend fun snapshot(
+        token: String,
+        machineId: String,
+        name: String,
+    )
+
+    /** This machine's snapshots, newest first. */
+    suspend fun snapshots(
+        token: String,
+        machineId: String,
+    ): List<MachineSnapshot>
+
+    /** Deletes a snapshot and its bill. Gone already counts as done. */
+    suspend fun deleteSnapshot(
+        token: String,
+        snapshotId: String,
+    )
+
+    /**
+     * Moves the machine to [planId]'s processors and memory and keeps its disk, so it can move back
+     * down later to any plan whose disk is at least as big. The host needs the machine off for it:
+     * a graceful shutdown (a hard one if that hangs), the change, a start. A few minutes offline.
+     */
+    suspend fun resize(
+        token: String,
+        machineId: String,
+        planId: String,
+    )
+
+    /** What a snapshot costs a month for each GB it holds, as the host prices it, or null when not known. */
+    val snapshotPricePerGbMonth: String?
+}
+
+/** A copy of a machine's disk kept by the host. */
+data class MachineSnapshot(
+    val id: String,
+    val name: String,
+    /** Unix seconds. */
+    val createdAt: Long?,
+    /** What the host bills: the data in it, not the disk's size. Null while it is being made. */
+    val sizeGb: Double?,
+    val ready: Boolean,
+)
+
+/**
+ * Asks [check] every [pollMs] until it answers, for at most [timeoutMs]. Hosts do long jobs
+ * (snapshots, resizes) as actions that finish later.
+ */
+suspend fun <T : Any> waitFor(
+    what: String,
+    pollMs: Long,
+    timeoutMs: Long,
+    check: suspend () -> T?,
+): T {
+    // Counted in polls, not read off the clock: a slow answer from the host counts as one poll.
+    repeat((timeoutMs / pollMs).coerceAtLeast(1).toInt()) {
+        check()?.let { return it }
+        delay(pollMs)
+    }
+    return check() ?: throw HostingException(0, "$what took longer than ${timeoutMs / 60_000} minutes")
 }
 
 class HostingException(

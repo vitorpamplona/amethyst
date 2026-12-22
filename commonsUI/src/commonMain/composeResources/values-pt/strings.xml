@@ -10962,6 +10962,19 @@
     <string name="wiki_preview_empty">Nada para pré-visualizar ainda.</string>
     <string name="nest_open_room">Abrir a sala</string>
     <string name="assistant_card_blossom_delete">Excluir o arquivo %1$s de %2$s.</string>
+    <string name="assistant_card_server_update">Atualizar %1$s para a versão mais recente. Ele guarda uma cópia dos seus bancos de dados e volta sozinho se a nova versão não responder.</string>
+    <string name="assistant_card_server_restart">Reiniciar %1$s. Ele fica offline por um ou dois minutos.</string>
+    <string name="assistant_card_server_snapshot">Tirar um snapshot de %1$s. Seu host cobra por ele todo mês até você excluí-lo.</string>
+    <string name="assistant_card_server_delete_snapshot">Excluir o snapshot %1$s de %2$s. Não dá para recuperá-lo.</string>
+    <string name="assistant_card_server_resize">Mover %1$s para o tamanho %2$s. Ele fica offline por alguns minutos.</string>
+    <string name="assistant_card_server_resize_price">A partir daí ele custa %1$s por mês.</string>
+    <string name="assistant_card_server_add_to_lists">Adicionar %1$s às suas listas: %2$s.</string>
+    <string name="assistant_card_server_list_home">Casa</string>
+    <string name="assistant_card_server_list_inbox">Caixa de entrada</string>
+    <string name="assistant_card_server_list_dm">Mensagens diretas</string>
+    <string name="assistant_card_server_list_private">Privado</string>
+    <string name="assistant_card_server_list_blossom">Servidor de mídia</string>
+    <string name="assistant_card_your_server">seu servidor</string>
     <string name="assistant_card_blossom_mirror">Copiar o arquivo %1$s para %2$s.</string>
     <string name="assistant_card_blossom_request">Enviar %1$s %2$s para um servidor de mídia.</string>
     <string name="assistant_card_blossom_request_signed">Assinado como você, permitindo “%1$s”.</string>
@@ -11577,6 +11590,10 @@
     <plurals name="assistant_card_sats">
         <item quantity="one">%1$d sat</item>
         <item quantity="other">%1$d sats</item>
+    </plurals>
+    <plurals name="assistant_card_server_delete_strangers">
+        <item quantity="one">Excluir as mensagens privadas de %1$d pessoa fora da sua rede, de todos os relays que as guardam. Isso não pode ser desfeito.</item>
+        <item quantity="other">Excluir as mensagens privadas de %1$d pessoas fora da sua rede, de todos os relays que as guardam. Isso não pode ser desfeito.</item>
     </plurals>
     <plurals name="assistant_card_start_one_relay_only">
         <item quantity="one">Não será iniciado: um %2$s fica em um único relay, e %1$d foi informado (%3$s).</item>
@@ -12485,4 +12502,32 @@
     <string name="hosting_step_token_hetzner_desc">Abre seus projetos do Hetzner Cloud no seu navegador. Crie um projeto se não tiver nenhum, abra a página Security dele, depois API tokens, e crie um token Read &amp; Write.</string>
     <string name="hosting_sign_in_here">Entrar em %1$s</string>
     <string name="hosting_sign_in_here_desc">Configurado em outro dispositivo. Para destruí-lo daqui, entre em %1$s neste dispositivo; o token fica separado em cada dispositivo.</string>
+    <string name="hosting_logs_title">Logs</string>
+    <string name="hosting_logs_show">Mostrar logs</string>
+    <string name="hosting_logs_host">Máquina</string>
+    <string name="hosting_logs_geode">Relay</string>
+    <string name="hosting_logs_updates">Atualizações</string>
+    <string name="hosting_logs_setup">Configuração</string>
+    <string name="hosting_logs_none">Nada ainda.</string>
+    <string name="hosting_reboot_pending">Uma atualização de segurança aguarda uma reinicialização. O servidor reinicia sozinho às 04:00 UTC, ou você pode reiniciá-lo agora.</string>
+    <string name="hosting_maintenance_title">Manutenção</string>
+    <string name="hosting_maintenance_sign_in">Reinicializações, snapshots e tamanhos passam por %1$s: entre nele neste dispositivo para usá-los.</string>
+    <string name="hosting_maintenance_error">Não funcionou: %1$s</string>
+    <string name="hosting_done">Pronto.</string>
+    <string name="hosting_restart">Reiniciar</string>
+    <string name="hosting_restart_text">O servidor fica offline por um ou dois minutos enquanto reinicia.</string>
+    <string name="hosting_restarting">Reiniciando…</string>
+    <string name="hosting_snapshots">Snapshots</string>
+    <string name="hosting_snapshot_take">Tirar um snapshot</string>
+    <string name="hosting_snapshot_taking">Tirando um snapshot. Isso pode levar vários minutos…</string>
+    <string name="hosting_snapshot_cost">%1$s guarda cada snapshot e cobra por ele todo mês até você excluí-lo.</string>
+    <string name="hosting_snapshot_cost_price">%1$s guarda cada snapshot e cobra por ele %2$s por GB todo mês até você excluí-lo.</string>
+    <string name="hosting_snapshot_none">Nenhum snapshot ainda.</string>
+    <string name="hosting_snapshot_delete">Excluir</string>
+    <string name="hosting_snapshot_delete_text">Excluir este snapshot? Não dá para recuperá-lo.</string>
+    <string name="hosting_resize">Mudar tamanho</string>
+    <string name="hosting_resize_desc">Mais ou menos memória e processadores. O disco continua como está, então o servidor sempre pode voltar a ser menor.</string>
+    <string name="hosting_resize_move">Mover</string>
+    <string name="hosting_resize_text">O servidor fica offline por alguns minutos enquanto %1$s o move. A partir daí ele custa %2$s por mês.</string>
+    <string name="hosting_resizing">Movendo o servidor. Ele fica offline por alguns minutos…</string>
 </resources>
