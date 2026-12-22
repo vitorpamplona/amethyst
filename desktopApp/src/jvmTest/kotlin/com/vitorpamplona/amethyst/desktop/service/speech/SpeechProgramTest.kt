@@ -50,9 +50,9 @@ class SpeechProgramTest {
 
     @Test
     fun speechDispatcherIsFoundWhereItsLibraryLooks() {
-        assertEquals("/run/x.sock", ssipSocket(mapOf("SPEECHD_ADDRESS" to "unix_socket:/run/x.sock"), "/home/a").path)
-        assertEquals("/run/user/1/speech-dispatcher/speechd.sock", ssipSocket(mapOf("XDG_RUNTIME_DIR" to "/run/user/1"), "/home/a").path)
-        assertEquals("/home/a/.cache/speech-dispatcher/speechd.sock", ssipSocket(emptyMap(), "/home/a").path)
+        assertEquals("/run/x.sock", ssipSocket(mapOf("SPEECHD_ADDRESS" to "unix_socket:/run/x.sock"), "/home/a").invariantSeparatorsPath)
+        assertEquals("/run/user/1/speech-dispatcher/speechd.sock", ssipSocket(mapOf("XDG_RUNTIME_DIR" to "/run/user/1"), "/home/a").invariantSeparatorsPath)
+        assertEquals("/home/a/.cache/speech-dispatcher/speechd.sock", ssipSocket(emptyMap(), "/home/a").invariantSeparatorsPath)
     }
 
     @Test

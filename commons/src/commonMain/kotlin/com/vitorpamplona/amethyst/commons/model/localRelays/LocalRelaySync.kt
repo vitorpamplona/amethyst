@@ -176,7 +176,14 @@ class LocalRelaySync(
     var lastFinishedAt: Long = 0
         private set
 
-    val isRunning get() = job.load()?.isActive == true
+    val isRunning get() = job.load()?.isLive() == true
+
+    /**
+     * Running, or swapped in and about to start: [start] puts a LAZY job in [job] before starting it,
+     * and a LAZY job is not [Job.isActive] until then. A caller that took that for "none running"
+     * would swap in and start a second run. A cancelled one being torn down is not live.
+     */
+    private fun Job.isLive() = isActive || !(isCompleted || isCancelled)
 
     /** Per-row event counts, written once per event and published to [state] a few times a second. */
     private val counters = HashMap<RowKey, AtomicInt>()
@@ -200,7 +207,7 @@ class LocalRelaySync(
     private fun start(): Job {
         while (true) {
             val current = job.load()
-            if (current != null && current.isActive) return current
+            if (current != null && current.isLive()) return current
             val next = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { run() }
             if (job.compareAndSet(current, next)) {
                 next.start()
@@ -217,7 +224,7 @@ class LocalRelaySync(
     suspend fun syncIfStale(maxAgeSecs: Long = STALE_AFTER_SECS) {
         if (localRelays().isEmpty()) return
         val running = job.load()
-        if (running != null && running.isActive) {
+        if (running != null && running.isLive()) {
             running.join()
             return
         }

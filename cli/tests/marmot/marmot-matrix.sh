@@ -14,20 +14,21 @@
 #   G     post-quantum  {0x0001, 0x0020}             White Noise Android 2026.12.7 (release branch
 #                                                    merged into master, untagged): MarmotKit 0.22.0,
 #                                                    6ef5a348
-#   H     post-quantum  {0x0001, 0x0020}             White Noise 2026.12.18 (Android build 31, iOS
-#                                                    build 59; release branches merged into master,
-#                                                    untagged): MarmotKit 0.24.0, MDK v0.24.0
-#                                                    17ed8861 (+ local patch)
+#   H     post-quantum  {0x0001, 0x0020}             the released White Noise apps on MarmotKit
+#                                                    0.24.0 stable: Android v2026.12.21 (build 32),
+#                                                    iOS v2026.12.18; MDK v0.24.0 17ed8861, its
+#                                                    ReInit upgrade on as shipped
 #
 # E, F and G run wn/wnd built at the MDK commit each White Noise release's MarmotKit names (its
 # MARMOT_VERSION lock, `mdk-sha`): what a user who installed it runs. E and F are the last tagged
 # releases (android-v2026.11.17, iOS v2026.11.23); White Noise's master has since merged release
 # branches for Android 2026.12.7 (G) and iOS 2026.12.09, whose MDK v0.23.0 is cell A's. All predate
 # PQ by default, so wn there is classical and the PQ tests skip. H is the first release on MDK 0.24
-# (both apps, 2026.12.18): PQ by default and the v3 account proof (0x8011). Like B and D it runs with
-# the local patch, which keeps wn from upgrading a group by ReInit (marmot-kmp does not follow one);
-# the shipped app upgrades on its own (MarmotAppConfig: both ReInit tiers on), so H is the release
-# minus that.
+# (iOS v2026.12.18, Android v2026.12.21, the lock files agreeing on 17ed8861): PQ by default and the
+# v3 account proof (0x8011). B and D keep wn from upgrading a group by ReInit (marmot-kmp does not
+# follow one); H runs wn as the apps ship it, its upgrade on (MarmotAppConfig: both ReInit tiers),
+# which never starts with amy in the group: MDK upgrades only when every leaf advertises 0x8010,
+# and amy's do not. The local patch still sets wn's ciphersuites.
 #
 # Usage: ./marmot-matrix.sh --cell A|B|C|D|E|F|G|H [--ui [SCRIPT]] [--port N] [any headless flag …]
 #
@@ -62,7 +63,7 @@ MDK_WN_ANDROID_DEC_PIN="6ef5a3480b93e1f7ba7ab2f12b997b6ce535b91b"  # marmotkit-v
 WN_ANDROID="${MATRIX_WN_ANDROID:-$SCRIPT_DIR/state/mdk-wn-android}"
 WN_IOS="${MATRIX_WN_IOS:-$SCRIPT_DIR/state/mdk-wn-ios}"
 WN_ANDROID_DEC="${MATRIX_WN_ANDROID_DEC:-$SCRIPT_DIR/state/mdk-wn-android-dec}"
-# White Noise 2026.12.18 (Android and iOS): MarmotKit 0.24.0, the first on MDK 0.24.
+# White Noise iOS v2026.12.18 and Android v2026.12.21: MarmotKit 0.24.0, the first on MDK 0.24.
 MDK_WN_V024_PIN="17ed88612429cab69d16886fd2660a4572bbfd75"     # v0.24.0, marmotkit-v0.24.0
 WN_V024="${MATRIX_WN_V024:-$SCRIPT_DIR/state/mdk-wn-v024}"
 
@@ -91,7 +92,7 @@ case "$CELL" in
   E) wn="$WN_ANDROID"; pin="$MDK_WN_ANDROID_PIN"; amy="" ;;
   F) wn="$WN_IOS"; pin="$MDK_WN_IOS_PIN"; amy="" ;;
   G) wn="$WN_ANDROID_DEC"; pin="$MDK_WN_ANDROID_DEC_PIN"; amy="" ;;
-  H) wn="$WN_V024"; pin="$MDK_WN_V024_PIN"; amy="" ;;
+  H) wn="$WN_V024"; pin="$MDK_WN_V024_PIN"; amy=""; export WN_REINIT_AUTO_UPGRADE=1 ;;
   *) printf 'usage: %s --cell A|B|C|D|E|F|G|H [--ui [SCRIPT]] [--port N] [flags…]\n' "$0" >&2; exit 2 ;;
 esac
 

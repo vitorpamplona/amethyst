@@ -46,9 +46,10 @@ cli/tests/
 │   ├── tests-extras.sh             # tests 09, 10, 12, 13
 │   ├── tests-media.sh              # tests 20-29 (avatar, edits, deletions,
 │   │                               #   media v2, retention, disband)
-│   ├── tests-wn-origin.sh          # tests 55-67 (wn-started edit, retention, disband;
-│   │                               #   replies, unreact, description, demote, decline,
-│   │                               #   polls, real media, offline catch-up, routing)
+│   ├── tests-wn-origin.sh          # tests 55-67, 147-148 (wn-started edit, retention,
+│   │                               #   disband; replies, unreact, description, demote,
+│   │                               #   decline, polls, real media, AAC voice notes both
+│   │                               #   ways, offline catch-up, routing)
 │   ├── marmot-ui.sh                # the DESKTOP app's real UI vs wn on a local relay
 │   ├── tests-tree-reference.sh     # tests 70-71: a Welcome's ratchet tree by
 │   │                               #   reference (Blossom blob), both ways
@@ -338,12 +339,13 @@ The Marmot harnesses come in two flavours, same scenarios:
   its real UI (`tools/desktop-run`: Xvfb, `Drive.java` clicks, screenshots),
   against `wn`/`wnd` B and C on a geode relay it starts itself. The app signs
   up a fresh account with `--local-only`, so nothing reaches public relays.
-  Seventeen scenarios: wn invites the app (it joins on the Welcome: Marmot has no
+  Eighteen scenarios: wn invites the app (it joins on the Welcome: Marmot has no
   accept step) and its message shows; the app types a message; reactions,
   replies, edits and deletions both ways from the bubble's action sheet; the
   app creates a group and adds B and C by npub in Group Info; B sends an
   encrypted picture (MIP-04, on a loopback Blossom store) and the app fetches
-  and draws it (ui_16); the app attaches a picture through the composer and
+  and draws it (ui_16); B sends a voice note as White Noise records one (AAC in
+  an `isom` MP4, declared `audio/mp4`) and the app draws it as audio (ui_18); the app attaches a picture through the composer and
   B decrypts it (ui_17; the app's kind 10063 names only that store); the app
   makes B an admin (ui_12), B renames the group and the app shows it (ui_13),
   the app takes the admin back and wn then refuses B's rename (ui_14), the app
@@ -429,10 +431,11 @@ summary is printed at the end of the run.
 
 The MDK checkout is pinned (`MDK_PIN` in `marmot/setup.sh`) to the commit the
 shipping White Noise apps embed, read from their `MARMOT_VERSION` lockfiles;
-when Android and iOS disagree the newer one wins. As of 2026-12-13 that is
-`64d29df9`, MDK v0.23.0 (White Noise iOS master; Android master is on v0.22.0
-`6ef5a348`, and both apps' develop branches on 0.23.0-rc.2 `f30da894`, which
-v0.23.0 promotes unchanged). Override with `MDK_PIN=<sha>` to test another MDK.
+when Android and iOS disagree the newer one wins. As of 2026-12-21 that is
+`17ed8861`, MDK v0.24.0, on which both agree (Android `v2026.12.21`, iOS
+`v2026.12.18`); it was `64d29df9` (v0.23.0) before. At this pin wn runs `0x0020`
+by default, so preflight applies the local patch and the post-quantum tests run.
+Override with `MDK_PIN=<sha>` to test another MDK.
 White Noise Android 2026.12.7 still runs v0.22.0: matrix cell G below runs that engine.
 
 `marmot/marmot-matrix.sh --cell X` runs one cell of the suite matrix: A-D cross a post-quantum or
@@ -442,12 +445,14 @@ E the last tagged Android release, `android-v2026.11.17` (MarmotKit 0.17.0, `4df
 last tagged iOS release, `v2026.11.23` (MarmotKit 0.19.0, `3fce9546`); G Android 2026.12.7, whose
 release branch is merged but untagged (MarmotKit 0.22.0, `6ef5a348`). iOS 2026.12.09, likewise
 untagged, ships v0.23.0, cell A's engine. E-G predate post-quantum by default, so the
-post-quantum tests skip there. H runs White Noise 2026.12.18 (Android build 31, iOS build 59, both
-merged and untagged), MarmotKit 0.24.0, MDK `v0.24.0` (`17ed8861`) with the local patch: the first
-release with post-quantum on by default and the account proof `0x8011` in every KeyPackage. Its
-automatic ReInit upgrade waits for `0x8010` on every leaf, which amy does not advertise, so it never
-starts in a group with amy. amy and the app found classical groups on `{0x8009}`, as MDK's app
-does, until White Noise 2026.12.18 reaches users, so an older White Noise can still be added later;
+post-quantum tests skip there. H runs the White Noise releases on MarmotKit 0.24.0 stable, MDK
+`v0.24.0` (`17ed8861`): Android `v2026.12.21` (build 32) and iOS `v2026.12.18`, the first with
+post-quantum on by default and the account proof `0x8011` in every KeyPackage. H runs wn as they
+ship it, its automatic ReInit upgrade on (the local patch only sets its ciphersuites): the upgrade
+waits for `0x8010` on every leaf, which amy does not advertise, so it never starts in a group with
+amy. amy and the app found classical groups on `{0x8009}`, as MDK 0.24's app still does (its
+`require_push_v2_only` is off in both White Noise apps, so push v1 keeps working), and an older
+White Noise can still be added later;
 under `AMY_MARMOT_NEW_GROUP_PQ=require` a group founded alone requires `0x8011`, and amy refuses one
 with `lacks_pq_identity` (test 82 then records it as a gap). Each cell keeps its own
 state dir and ports; the script's header lists them.
@@ -459,8 +464,9 @@ not in v0.23.0): against an MDK that contains it, preflight applies
 transfer, kind 478). The patch is local and not upstream: wn-cli has no switch for the suite, so it
 lets wn read `WN_SUPPORTED_CIPHERSUITES` (tests 133 and 137 start a classical wn with `0x0001`),
 and `WN_REINIT_AUTO_UPGRADE=0` turns off the automatic ReInit upgrade, which marmot-kmp does not
-follow yet. Against the default pin they skip, and the other tests show classical wn beside
-post-quantum amy; a run there takes a patch left from an earlier run out again. A device that
+follow yet (cell H turns it on, as shipped). Against an MDK without `0x0020` (v0.23.0) they skip,
+and the other tests show classical wn beside post-quantum amy; a run there takes a patch left from
+an earlier run out again. A device that
 runs `0x0020` links only into a `0x0020` device group (marmot#565, mdk#4237): amy refuses a
 classical wn's device group with `update_other_device`, so against a wn without `0x0020` the
 device-group amy accounts of tests 40-54 run `0x0001` only. `WN_REPO` may be a `git worktree`.
@@ -729,6 +735,8 @@ Environment overrides:
 
 ```
 WN_REPO=/some/path/mdk             # use an existing checkout
+AMY_P_VERBOSE=1                    # the post-quantum device tests (124-139) run amy with --verbose,
+                                   # so the log shows marmot-kmp's DEBUG lines (convergence, seeds)
 ```
 
 ## Relays

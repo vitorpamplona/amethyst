@@ -94,6 +94,10 @@ object MarmotPqCommands {
             } catch (e: AccountPqSeedUnavailableException) {
                 return Output.error("pq_store_unavailable", e.message, mapOf("status" to "unavailable"))
             }
+            // Catch up before committing, as every other verb does: a leaf refresh staged on an epoch
+            // the group has moved past forks it, and a member that went further on its own branch
+            // can drop this one as outside its rollback horizon.
+            ctx.syncIncoming()
             val replaced = ctx.replaceStaleKeyPackages()
             // The first pass commits a leaf that carries a lost key at once and schedules the others
             // inside their random window; the second commits those now.

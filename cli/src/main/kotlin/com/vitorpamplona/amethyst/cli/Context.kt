@@ -436,7 +436,7 @@ class Context(
             manager.pqKeyChangeRefreshWindowSecs = 0
             // The account's post-quantum identity (`0x8011`), on for every account that holds a key.
             // `AMY_MARMOT_PQ=off` plays a client without it. Classical groups it founds stay on {0x8009},
-            // as MDK's app founds them, until White Noise ships MDK 0.24 (`NewGroupPqSelection.DEFAULT`);
+            // as MDK 0.24's app founds them while push v1 lives (`NewGroupPqSelection.DEFAULT`);
             // `AMY_MARMOT_NEW_GROUP_PQ=require` founds them on {0x8011} when every invitee carries it,
             // `keep-v2` pins today's default (interop tests use all three).
             if (System.getenv("AMY_MARMOT_PQ") != "off" && dataDir.loadIdentityFileOrNull()?.secret != null) {
@@ -1096,6 +1096,14 @@ class Context(
         store
             .query<Event>(Filter(authors = listOf(pubKey), kinds = listOf(kind), limit = 1))
             .firstOrNull()
+
+    /**
+     * The `created_at` for the next version of this account's replaceable [kind]: now, or a second
+     * after the version stored, whichever is later. Two edits in one second (a script running
+     * `relay add`, then `relay dm remove`) would otherwise sign two versions with one timestamp,
+     * and NIP-01 keeps the one with the lower id, as often the older list as the newer.
+     */
+    suspend fun nextReplaceableCreatedAt(kind: Int): Long = maxOf(TimeUtils.now(), (latestReplaceable(identity.pubKeyHex, kind)?.createdAt ?: 0) + 1)
 
     /**
      * Assemble a [RecipientRelayFetcher.Lists] from the local store —

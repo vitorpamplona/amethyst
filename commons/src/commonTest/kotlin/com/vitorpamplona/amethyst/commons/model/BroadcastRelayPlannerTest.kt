@@ -64,11 +64,15 @@ class BroadcastRelayPlannerTest {
     private val bobDm = relay("bob-dm")
     private val seenOn = relay("seen-on")
 
-    private fun planner(cache: EventCache) =
-        BroadcastRelayPlanner(
+    private fun planner(cache: EventCache): BroadcastRelayPlanner {
+        // Held, as the Account holds its own User: the cache keeps users weakly on the JVM, so a GC
+        // between the test's lookup and the planner's dropped it, and "our own event" became a
+        // stranger's with no relays (the CI failure of personalEventsSkipTheBroadcastList).
+        val myUser = cache.getOrCreateUser(me.pubKey)
+        return BroadcastRelayPlanner(
             cache,
             object : BroadcastRelaySource {
-                override fun userProfile() = cache.getOrCreateUser(me.pubKey)
+                override fun userProfile() = myUser
 
                 override fun notificationRelays() = myInbox
 
@@ -81,6 +85,7 @@ class BroadcastRelayPlannerTest {
                 override fun everywhereRelays() = everywhere
             },
         )
+    }
 
     /** A cache that knows Bob's NIP-65 and DM relay lists and holds one note of his, seen on [seenOn]. */
     private suspend fun cacheWithBob(): Pair<EventCache, Note> {
