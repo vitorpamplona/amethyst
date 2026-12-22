@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.assistant.AssistantItem
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.assistant.AssistantStatus
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.MessageCards
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -208,10 +209,25 @@ private fun Messages(
     ) {
         items(state.items, key = { it.id }) { item ->
             when (item) {
-                is AssistantItem.Prompt -> PromptBubble(item.text, item.pictures, accountViewModel, nav)
-                is AssistantItem.Reply -> RenderPlainMarkdown(item.text, onLink, Modifier.fillMaxWidth())
-                is AssistantItem.ToolCall -> ToolCallRow(item)
-                is AssistantItem.Notice -> NoticeRow(item)
+                is AssistantItem.Prompt -> {
+                    PromptBubble(item.text, item.pictures, accountViewModel, nav)
+                }
+
+                is AssistantItem.Reply -> {
+                    RenderPlainMarkdown(item.text, onLink, Modifier.fillMaxWidth())
+                }
+
+                is AssistantItem.ToolCall -> {
+                    Column {
+                        ToolCallRow(item)
+                        // What a messages read found, as the Messages screen draws it.
+                        item.result?.takeIf { !item.isError && MessageCards.shows(item.tool) }?.let { AssistantMessageCards(it, accountViewModel, nav) }
+                    }
+                }
+
+                is AssistantItem.Notice -> {
+                    NoticeRow(item)
+                }
             }
         }
         if (state.streaming.isNotEmpty()) {

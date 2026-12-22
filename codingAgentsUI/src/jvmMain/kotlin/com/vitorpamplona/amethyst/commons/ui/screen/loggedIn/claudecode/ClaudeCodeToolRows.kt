@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
+import com.vitorpamplona.amethyst.commons.claudecode.MessageCards
 import com.vitorpamplona.amethyst.commons.claudecode.PublishedArtifacts
 import com.vitorpamplona.amethyst.commons.claudecode.ToolKind
 import com.vitorpamplona.amethyst.commons.claudecode.ToolView
@@ -188,6 +190,12 @@ internal fun FileChangeRow(
     }
 }
 
+/**
+ * Draws a messages read's result as the app's message bubbles ([AssistantMessageCards]): provided
+ * by the chat screen, which has the account and the navigation a tool row doesn't.
+ */
+internal val LocalMessageCards = staticCompositionLocalOf<(@Composable (String) -> Unit)?> { null }
+
 /** One tool call: what it did in a line; opened, what came of it. */
 @Composable
 internal fun ToolCallRow(
@@ -218,6 +226,11 @@ internal fun ToolCallRow(
                 Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp),
                 onOpen = open?.let { { index -> it(call.images, index) } },
             )
+        }
+        // The messages the assistant read, as the Messages screen draws them, without opening it.
+        if (call.isDone && !call.isError && MessageCards.shows(call.name)) {
+            val cards = LocalMessageCards.current
+            call.result?.let { result -> cards?.let { Box(Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp)) { it(result) } } }
         }
         AnimatedVisibility(expanded) {
             Column(Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

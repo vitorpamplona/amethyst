@@ -558,7 +558,9 @@ class MessagesToolServer(
 
     /**
      * The private messages (NIP-17 and NIP-04 DMs) of the last hours across every conversation, or
-     * only those with `peer`, newest first, decrypted as the app shows them.
+     * only those with `peer`, newest first, decrypted as the app shows them. Unless `fetch` is
+     * false it first downloads that window from the user's relays ([Account.downloadDms]), so it doesn't
+     * depend on what the app's own subscriptions had brought in.
      */
     private suspend fun readRecentDms(arguments: JsonObject): HostToolResult {
         val hours = recentHoursOf(arguments)
@@ -566,15 +568,17 @@ class MessagesToolServer(
         val peerText = arguments.string("peer")?.takeIf { it.isNotBlank() }
         val peer = peerText?.let { pubkeyOf(it) ?: return HostToolResult("Give the person as an npub, nprofile or hex key.", isError = true) }
         val since = TimeUtils.now() - hours * HOUR
+        val downloaded = if (arguments.bool("fetch") != false) account.downloadDms(since, peer) else emptyList()
         val recent =
             withContext(Dispatchers.Default) {
-                val found = ArrayList<Note>()
+                val found = LinkedHashMap<HexKey, Note>()
                 account.chatroomList.rooms.forEach { key, room ->
                     if (peer == null || peer in key.users) {
-                        room.messages.forEach { note -> if ((note.createdAt() ?: 0) >= since) found.add(note) }
+                        room.messages.forEach { note -> if ((note.createdAt() ?: 0) >= since) found[note.idHex] = note }
                     }
                 }
-                found
+                downloaded.forEach { if (it.idHex !in found) found[it.idHex] = it }
+                found.values
                     .filter { note -> note.author?.let { account.isHidden(it) } != true }
                     .sortedByDescending { it.createdAt() ?: 0 }
                     .take(limit)
@@ -2473,9 +2477,11 @@ class MessagesToolServer(
                 HostTool(
                     READ_RECENT,
                     "Reads the user's private messages (NIP-17 and NIP-04 DMs) of the last `hours` (24 by default, 168 at most) across every conversation, or only those with `peer`, newest first, decrypted as the app shows them. " +
+                        "It first downloads that window from the user's DM and home relays, so it finds messages the app hadn't loaded yet (`fetch`: false reads only what the app has). " +
+                        "The messages also show in the chat as the app draws them, so don't repeat them all: summarize or point at the ones that matter. " +
                         "The user approves each read, because the messages' text goes to the AI.",
                     schema(
-                        """{"type":"object","properties":{"peer":{"type":"string","description":"Only messages with this person: npub, nprofile or hex key"},"hours":{"type":"integer","minimum":1,"maximum":168},"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (20 by default)"}}}""",
+                        """{"type":"object","properties":{"peer":{"type":"string","description":"Only messages with this person: npub, nprofile or hex key"},"hours":{"type":"integer","minimum":1,"maximum":168},"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (20 by default)"},"fetch":{"type":"boolean","description":"Download the window from the relays first (default true)"}}}""",
                     ),
                 ),
                 HostTool(
