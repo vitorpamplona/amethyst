@@ -1369,6 +1369,10 @@ fun clickableNoteModifier(
                                 withContext(Dispatchers.IO) {
                                     routeEditDraftTo(redirectToNote, accountViewModel.account)
                                 }
+                            } else if (redirectToNote.event is JesterEvent) {
+                                // The note opens its thread, where its comments are; the chess
+                                // card inside it opens the board.
+                                Route.Note(redirectToNote.idHex)
                             } else {
                                 routeFor(redirectToNote, accountViewModel.account)
                             }
