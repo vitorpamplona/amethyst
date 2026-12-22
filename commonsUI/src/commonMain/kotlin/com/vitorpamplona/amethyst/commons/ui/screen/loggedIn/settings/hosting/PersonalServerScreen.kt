@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -54,14 +55,22 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
 import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerSettings
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerStatus
+import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
+import com.vitorpamplona.amethyst.commons.hosting.hetzner.HetznerProvider
+import com.vitorpamplona.amethyst.commons.hosting.personalServerLists
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -73,7 +82,20 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_address_private
 import com.vitorpamplona.amethyst.commons.resources.hosting_addresses
 import com.vitorpamplona.amethyst.commons.resources.hosting_billing
 import com.vitorpamplona.amethyst.commons.resources.hosting_checking
+import com.vitorpamplona.amethyst.commons.resources.hosting_connect
+import com.vitorpamplona.amethyst.commons.resources.hosting_connect_address
+import com.vitorpamplona.amethyst.commons.resources.hosting_connect_bad_address
+import com.vitorpamplona.amethyst.commons.resources.hosting_connect_existing
+import com.vitorpamplona.amethyst.commons.resources.hosting_connect_existing_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_connect_hint
+import com.vitorpamplona.amethyst.commons.resources.hosting_connect_not_answering
+import com.vitorpamplona.amethyst.commons.resources.hosting_connect_not_owner
 import com.vitorpamplona.amethyst.commons.resources.hosting_continue
+import com.vitorpamplona.amethyst.commons.resources.hosting_copy_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_copy_dms
+import com.vitorpamplona.amethyst.commons.resources.hosting_copy_posts
+import com.vitorpamplona.amethyst.commons.resources.hosting_copy_private
+import com.vitorpamplona.amethyst.commons.resources.hosting_copy_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_create
 import com.vitorpamplona.amethyst.commons.resources.hosting_create_warning
 import com.vitorpamplona.amethyst.commons.resources.hosting_creating_machine
@@ -85,6 +107,18 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_disk_low
 import com.vitorpamplona.amethyst.commons.resources.hosting_explainer
 import com.vitorpamplona.amethyst.commons.resources.hosting_failed
 import com.vitorpamplona.amethyst.commons.resources.hosting_failed_billed
+import com.vitorpamplona.amethyst.commons.resources.hosting_forget
+import com.vitorpamplona.amethyst.commons.resources.hosting_forget_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_list_blossom
+import com.vitorpamplona.amethyst.commons.resources.hosting_list_dm
+import com.vitorpamplona.amethyst.commons.resources.hosting_list_home
+import com.vitorpamplona.amethyst.commons.resources.hosting_list_inbox
+import com.vitorpamplona.amethyst.commons.resources.hosting_list_private
+import com.vitorpamplona.amethyst.commons.resources.hosting_lists_add
+import com.vitorpamplona.amethyst.commons.resources.hosting_lists_adding
+import com.vitorpamplona.amethyst.commons.resources.hosting_lists_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_lists_done
+import com.vitorpamplona.amethyst.commons.resources.hosting_lists_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_no_secure_storage
 import com.vitorpamplona.amethyst.commons.resources.hosting_open_site
 import com.vitorpamplona.amethyst.commons.resources.hosting_pick_plan
@@ -92,6 +126,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_pick_provider
 import com.vitorpamplona.amethyst.commons.resources.hosting_plan_price
 import com.vitorpamplona.amethyst.commons.resources.hosting_plan_specs
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_digitalocean_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_provider_hetzner_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_region
 import com.vitorpamplona.amethyst.commons.resources.hosting_running_at
 import com.vitorpamplona.amethyst.commons.resources.hosting_signed_in_as
@@ -109,9 +144,14 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_step_account_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_paste
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_hetzner_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_token_label
 import com.vitorpamplona.amethyst.commons.resources.hosting_token_stays
+import com.vitorpamplona.amethyst.commons.resources.hosting_update
+import com.vitorpamplona.amethyst.commons.resources.hosting_update_ready
+import com.vitorpamplona.amethyst.commons.resources.hosting_update_rolled_back
+import com.vitorpamplona.amethyst.commons.resources.hosting_updating
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -124,6 +164,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * The user's own server (`commons/plans/2026-12-20-personal-server-hosting.md`): pick a host,
@@ -140,7 +181,7 @@ fun PersonalServerScreen(
     val account = accountViewModel.account
     val hosting =
         remember(account) {
-            val providers: List<HostingProvider> = listOf(DigitalOceanProvider(services.hostingHttp))
+            val providers: List<HostingProvider> = listOf(DigitalOceanProvider(services.hostingHttp), HetznerProvider(services.hostingHttp))
             PersonalServerHosting(
                 owner = account.signer.pubKey,
                 providers = providers,
@@ -158,6 +199,7 @@ fun PersonalServerScreen(
                     )
                 },
                 fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, account.signer) },
+                requestUpdate = { addresses, digest -> PersonalServerStatus.requestUpdate(services.nip86Executor, addresses.inbox, account.signer, digest) },
             )
         }
     val step by hosting.step.collectAsState()
@@ -194,7 +236,11 @@ fun PersonalServerScreen(
                 }
 
                 is Step.PickProvider -> {
-                    PickProvider(s.providers) { hosting.pickProvider(it) }
+                    PickProvider(s.providers, onConnect = { hosting.startConnect() }) { hosting.pickProvider(it) }
+                }
+
+                is Step.Connect -> {
+                    Connect(s, onBack = { hosting.back() }) { address -> scope.launch { hosting.connect(address) } }
                 }
 
                 is Step.SignIn -> {
@@ -210,7 +256,9 @@ fun PersonalServerScreen(
                 }
 
                 is Step.Running -> {
-                    Running(s, billingUrl = hosting.provider(s.deployment.providerId)?.billingUrl, onRefresh = { scope.launch { hosting.refreshStatus() } }, onDestroy = { scope.launch { hosting.destroy() } })
+                    Running(s, billingUrl = hosting.provider(s.deployment.providerId)?.billingUrl, canUpdate = hosting.updateAvailable(s.status) != null, onUpdate = { scope.launch { hosting.update() } }, onRefresh = { scope.launch { hosting.refreshStatus() } }, onDestroy = { scope.launch { hosting.destroy() } }, onForget = { scope.launch { hosting.forget() } }) {
+                        s.deployment.addresses?.let { UseYourServer(account, it, nav) }
+                    }
                 }
 
                 is Step.Failed -> {
@@ -224,6 +272,7 @@ fun PersonalServerScreen(
 @Composable
 private fun PickProvider(
     providers: List<HostingProvider>,
+    onConnect: () -> Unit,
     onPick: (HostingProvider) -> Unit,
 ) {
     SettingsSection(Res.string.hosting_pick_provider) {
@@ -232,10 +281,54 @@ private fun PickProvider(
             SettingsControlRow(
                 icon = MaterialSymbols.Dns,
                 title = provider.name,
-                description = stringRes(Res.string.hosting_provider_digitalocean_desc),
+                description = stringRes(provider.description()),
                 onClick = { onPick(provider) },
             ) {
                 Icon(MaterialSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        SettingsDivider()
+        SettingsControlRow(
+            icon = MaterialSymbols.Link,
+            title = stringRes(Res.string.hosting_connect_existing),
+            description = stringRes(Res.string.hosting_connect_existing_desc),
+            onClick = onConnect,
+        ) {
+            Icon(MaterialSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun Connect(
+    step: Step.Connect,
+    onBack: () -> Unit,
+    onConnect: (String) -> Unit,
+) {
+    var address by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringRes(Res.string.hosting_connect_existing), style = MaterialTheme.typography.titleSmall)
+        OutlinedTextField(
+            value = address,
+            onValueChange = { address = it },
+            label = { Text(stringRes(Res.string.hosting_connect_address)) },
+            singleLine = true,
+            enabled = !step.checking,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(stringRes(Res.string.hosting_connect_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val error =
+            when (step.error) {
+                null -> null
+                PersonalServerHosting.ConnectError.BAD_ADDRESS -> stringRes(Res.string.hosting_connect_bad_address)
+                PersonalServerHosting.ConnectError.NOT_ANSWERING -> stringRes(Res.string.hosting_connect_not_answering, step.detail.orEmpty())
+                PersonalServerHosting.ConnectError.NOT_OWNER -> stringRes(Res.string.hosting_connect_not_owner, step.detail.orEmpty())
+            }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onBack) { Text(stringRes(Res.string.back)) }
+            Button(onClick = { onConnect(address) }, enabled = address.isNotBlank() && !step.checking) {
+                Text(stringRes(if (step.checking) Res.string.hosting_checking else Res.string.hosting_connect))
             }
         }
     }
@@ -252,7 +345,8 @@ private fun SignIn(
     val provider = step.provider
 
     GuideStep(stringRes(Res.string.hosting_step_account), stringRes(Res.string.hosting_step_account_desc, provider.name)) { uri.openUri(provider.signUpUrl) }
-    GuideStep(stringRes(Res.string.hosting_step_token), stringRes(Res.string.hosting_step_token_desc, provider.name)) { uri.openUri(provider.tokenUrl) }
+    val tokenSteps = if (provider.id == HetznerProvider.ID) stringRes(Res.string.hosting_step_token_hetzner_desc) else stringRes(Res.string.hosting_step_token_desc, provider.name)
+    GuideStep(stringRes(Res.string.hosting_step_token), tokenSteps) { uri.openUri(provider.tokenUrl) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringRes(Res.string.hosting_step_paste), style = MaterialTheme.typography.titleSmall)
@@ -356,8 +450,12 @@ private fun Creating(step: Step.Creating) {
 private fun Running(
     step: Step.Running,
     billingUrl: String?,
+    canUpdate: Boolean,
+    onUpdate: () -> Unit,
     onRefresh: () -> Unit,
     onDestroy: () -> Unit,
+    onForget: () -> Unit,
+    lists: @Composable () -> Unit,
 ) {
     val addresses = step.deployment.addresses ?: return
     val uri = LocalUriHandler.current
@@ -378,6 +476,8 @@ private fun Running(
         }
     }
 
+    lists()
+
     SettingsSection(Res.string.hosting_status) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val status = step.status
@@ -390,6 +490,14 @@ private fun Running(
                     }
                 }
                 status.version?.let { Fact(stringRes(Res.string.hosting_status_version), it) }
+                val update = status.update
+                val last = update?.result
+                if (last != null && !last.succeeded && update.current != last.digest) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(MaterialSymbols.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Text(stringRes(Res.string.hosting_update_rolled_back, last.reason.orEmpty()), color = MaterialTheme.colorScheme.error)
+                    }
+                }
                 val free = status.diskFree
                 val total = status.diskTotal
                 if (free != null && total != null) {
@@ -404,11 +512,26 @@ private fun Running(
                     Text(stringRes(Res.string.hosting_status_no_trust), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            if (step.updating) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(20.dp))
+                    Text(stringRes(Res.string.hosting_updating), style = MaterialTheme.typography.bodyMedium)
+                }
+            } else if (canUpdate) {
+                Text(stringRes(Res.string.hosting_update_ready), style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = onUpdate) { Text(stringRes(Res.string.hosting_update)) }
+            }
             OutlinedButton(onClick = onRefresh) {
                 Icon(MaterialSymbols.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringRes(Res.string.refresh), modifier = Modifier.padding(start = 8.dp))
             }
         }
+    }
+
+    if (!step.deployment.isManaged) {
+        Text(stringRes(Res.string.hosting_forget_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = onForget) { Text(stringRes(Res.string.hosting_forget)) }
+        return
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -430,6 +553,109 @@ private fun Running(
         }
     }
 }
+
+/**
+ * Setup step 5: adds the server to the lists the user picks, keeping every relay already there,
+ * then offers to copy the history the other relays hold (the Relay Move tool, in "copy missing" mode).
+ */
+@Composable
+private fun UseYourServer(
+    account: Account,
+    addresses: PersonalServerAddresses,
+    nav: INav,
+) {
+    // Read only to recompose when a list changes; the state itself comes from the lists' own values.
+    account.nip65RelayList
+        .getNIP65RelayListFlow()
+        .collectAsState()
+        .value
+    account.dmRelayList.flow
+        .collectAsState()
+        .value
+    account.privateStorageRelayList.flow
+        .collectAsState()
+        .value
+    account.blossomServers.flow
+        .collectAsState()
+        .value
+    val state = account.personalServerLists(addresses)
+
+    val scope = rememberCoroutineScope()
+    var picked by remember(state.missing) { mutableStateOf(state.missing) }
+    var adding by remember { mutableStateOf(false) }
+
+    SettingsSection(Res.string.hosting_lists_title) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringRes(Res.string.hosting_lists_desc), style = MaterialTheme.typography.bodyMedium)
+            PersonalServerList.entries.forEach { list ->
+                val present = list in state.present
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = present || list in picked,
+                        onCheckedChange = { on -> picked = if (on) picked + list else picked - list },
+                        enabled = !present && !adding,
+                    )
+                    Text(stringRes(list.label()), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (state.missing.isEmpty()) {
+                Text(stringRes(Res.string.hosting_lists_done), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Button(
+                    onClick = {
+                        adding = true
+                        scope.launch {
+                            try {
+                                account.addPersonalServerTo(addresses, picked)
+                            } finally {
+                                adding = false
+                            }
+                        }
+                    },
+                    enabled = picked.isNotEmpty() && !adding,
+                ) { Text(stringRes(if (adding) Res.string.hosting_lists_adding else Res.string.hosting_lists_add)) }
+            }
+        }
+    }
+
+    val copies =
+        listOfNotNull(
+            if (PersonalServerList.HOME in state.present || PersonalServerList.INBOX in state.present) {
+                Triple(Res.string.hosting_copy_posts, addresses.inbox, listOf(RelayRole.OUTBOX, RelayRole.INBOX).filter { role -> state.present.any { role in it.roles } })
+            } else {
+                null
+            },
+            if (PersonalServerList.DM in state.present) Triple(Res.string.hosting_copy_dms, addresses.dm, PersonalServerList.DM.roles) else null,
+            if (PersonalServerList.PRIVATE in state.present) Triple(Res.string.hosting_copy_private, addresses.private, PersonalServerList.PRIVATE.roles) else null,
+        )
+    if (copies.isNotEmpty()) {
+        SettingsSection(Res.string.hosting_copy_title) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringRes(Res.string.hosting_copy_desc), style = MaterialTheme.typography.bodyMedium)
+                copies.forEach { (label, relay, roles) ->
+                    OutlinedButton(onClick = { nav.nav(Route.RelayMove(to = relay.url, from = null, roles = roles)) }) {
+                        Text(stringRes(label))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun HostingProvider.description(): StringResource =
+    when (id) {
+        HetznerProvider.ID -> Res.string.hosting_provider_hetzner_desc
+        else -> Res.string.hosting_provider_digitalocean_desc
+    }
+
+private fun PersonalServerList.label(): StringResource =
+    when (this) {
+        PersonalServerList.HOME -> Res.string.hosting_list_home
+        PersonalServerList.INBOX -> Res.string.hosting_list_inbox
+        PersonalServerList.DM -> Res.string.hosting_list_dm
+        PersonalServerList.PRIVATE -> Res.string.hosting_list_private
+        PersonalServerList.BLOSSOM -> Res.string.hosting_list_blossom
+    }
 
 @Composable
 private fun Failed(

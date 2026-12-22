@@ -41,9 +41,11 @@ class PersonalServerHosting(
     private val http: HostingHttp,
     private val settings: () -> PersonalServerSettings,
     private val fetchStatus: suspend (PersonalServerAddresses) -> Result<PersonalServerStatus>,
+    private val requestUpdate: suspend (PersonalServerAddresses, String) -> Result<Unit> = { _, _ -> Result.failure(UnsupportedOperationException("no update")) },
     private val recipe: ServerRecipe = ServerRecipes.GEODE_PERSONAL,
     private val pollMs: Long = 10_000,
     private val serverTimeoutMs: Long = 20 * 60_000,
+    private val updateTimeoutMs: Long = 10 * 60_000,
 ) {
     sealed interface Step {
         data object Loading : Step
@@ -51,6 +53,14 @@ class PersonalServerHosting(
         /** No server yet: pick a host. */
         data class PickProvider(
             val providers: List<HostingProvider>,
+        ) : Step
+
+        /** A server that already exists (made on another device, or by hand): the user types its address. */
+        data class Connect(
+            val checking: Boolean = false,
+            val error: ConnectError? = null,
+            /** What the server said, for [ConnectError.NOT_OWNER]. */
+            val detail: String? = null,
         ) : Step
 
         /** Create an account if needed, then paste a token. */
@@ -77,6 +87,8 @@ class PersonalServerHosting(
             val deployment: Deployment,
             val status: PersonalServerStatus?,
             val error: String? = null,
+            /** Waiting for the host to switch to the recipe's image. */
+            val updating: Boolean = false,
         ) : Step
 
         /** Something stopped the setup; [deployment] is set when a machine exists (and is billed). */
@@ -87,6 +99,17 @@ class PersonalServerHosting(
     }
 
     enum class Phase { MACHINE, SERVER }
+
+    enum class ConnectError {
+        /** Not a host name or address. */
+        BAD_ADDRESS,
+
+        /** Nothing answers NIP-11 over HTTPS there. */
+        NOT_ANSWERING,
+
+        /** It answers, but its owner-only `stats` refuses this key: someone else's server, or not geode. */
+        NOT_OWNER,
+    }
 
     private val _step = MutableStateFlow<Step>(Step.Loading)
     val step: StateFlow<Step> = _step.asStateFlow()
@@ -106,6 +129,49 @@ class PersonalServerHosting(
 
     fun pickProvider(provider: HostingProvider) {
         _step.value = Step.SignIn(provider)
+    }
+
+    fun startConnect() {
+        _step.value = Step.Connect()
+    }
+
+    /**
+     * Takes over a server that already runs: proves it is this owner's by reading its owner-only
+     * `stats` (NIP-86 over NIP-98, signed by the owner's key), then keeps it like a created one,
+     * except that it has no host account here, so it can be forgotten but not destroyed.
+     */
+    suspend fun connect(address: String) {
+        val host = hostOf(address) ?: return run { _step.value = Step.Connect(error = ConnectError.BAD_ADDRESS) }
+        _step.value = Step.Connect(checking = true)
+        val deployment =
+            Deployment(
+                providerId = Deployment.EXISTING,
+                machineId = "",
+                planId = "",
+                regionId = "",
+                recipeId = recipe.id,
+                recipeVersion = "",
+                monthlyPriceCents = 0,
+                currency = "",
+                createdAt = TimeUtils.now(),
+                host = host,
+            )
+        if (!answers(deployment)) return run { _step.value = Step.Connect(error = ConnectError.NOT_ANSWERING, detail = host) }
+        val addresses = deployment.addresses ?: return
+        fetchStatus(addresses).fold(
+            onSuccess = { status ->
+                val kept = deployment.copy(recipeVersion = status.version.orEmpty())
+                secrets.saveDeployment(owner, kept)
+                _step.value = Step.Running(kept, status)
+            },
+            onFailure = { _step.value = Step.Connect(error = ConnectError.NOT_OWNER, detail = it.message) },
+        )
+    }
+
+    /** Forgets the server on this device only; the server and its bill stay as they are. */
+    suspend fun forget() {
+        secrets.deleteDeployment(owner)
+        _step.value = Step.PickProvider(providers)
     }
 
     fun back() {
@@ -171,6 +237,7 @@ class PersonalServerHosting(
 
     /** Picks up a saved [deployment] wherever it stopped. */
     suspend fun resume(deployment: Deployment) {
+        if (!deployment.isManaged) return follow(deployment)
         val provider = provider(deployment.providerId) ?: return fail("Unknown host ${deployment.providerId}", deployment)
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
         try {
@@ -185,20 +252,25 @@ class PersonalServerHosting(
                     delay(pollMs)
                 }
             }
-            _step.value = Step.Creating(current, Phase.SERVER)
-            val started = TimeUtils.nowMillis()
-            while (!answers(current)) {
-                if (TimeUtils.nowMillis() - started > serverTimeoutMs) return fail("The server did not answer at ${current.host}", current)
-                delay(pollMs)
-            }
-            _step.value = Step.Running(current, null)
-            refreshStatus()
+            follow(current)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Following ${deployment.machineId} failed", e)
             fail(e.message ?: e::class.simpleName.orEmpty(), deployment)
         }
+    }
+
+    /** Waits for the server at [deployment]'s address to answer, then reads its status. */
+    private suspend fun follow(deployment: Deployment) {
+        _step.value = Step.Creating(deployment, Phase.SERVER)
+        val started = TimeUtils.nowMillis()
+        while (!answers(deployment)) {
+            if (TimeUtils.nowMillis() - started > serverTimeoutMs) return fail("The server did not answer at ${deployment.host}", deployment)
+            delay(pollMs)
+        }
+        _step.value = Step.Running(deployment, null)
+        refreshStatus()
     }
 
     /** The relay's NIP-11 over HTTPS: the certificate is issued and geode is up. */
@@ -224,6 +296,50 @@ class PersonalServerHosting(
             )
     }
 
+    /**
+     * The digest to update to, when the app's recipe pins one that [status]'s server doesn't run and
+     * the server has the update unit. Null otherwise, which also covers a recipe still on a tag.
+     */
+    fun updateAvailable(status: PersonalServerStatus?): String? {
+        val digest = recipe.imageDigest ?: return null
+        val update = status?.update ?: return null
+        return digest.takeIf { update.current != it }
+    }
+
+    /**
+     * Asks the server to switch to the recipe's image, then follows it until the host reports the
+     * switch: done when it runs the digest, or the host's reason when it rolled back. The server
+     * restarts on the way, so failed reads in between are expected.
+     */
+    suspend fun update() {
+        val running = _step.value as? Step.Running ?: return
+        val addresses = running.deployment.addresses ?: return
+        val digest = updateAvailable(running.status) ?: return
+        _step.value = running.copy(updating = true, error = null)
+        requestUpdate(addresses, digest).onFailure {
+            _step.value = running.copy(error = it.message)
+            return
+        }
+        val started = TimeUtils.nowMillis()
+        while (TimeUtils.nowMillis() - started < updateTimeoutMs) {
+            delay(pollMs)
+            val status = fetchStatus(addresses).getOrNull() ?: continue
+            val update = status.update ?: continue
+            if (update.current == digest) {
+                val kept = running.deployment.copy(recipeVersion = recipe.version)
+                secrets.saveDeployment(owner, kept)
+                _step.value = Step.Running(kept, status)
+                return
+            }
+            val result = update.result
+            if (result != null && result.digest == digest && !result.succeeded) {
+                _step.value = Step.Running(running.deployment, status)
+                return
+            }
+        }
+        _step.value = running.copy(error = "The server did not report the update", updating = false)
+    }
+
     /** Destroys the machine, which stops its bill, and forgets it. */
     suspend fun destroy() {
         val deployment =
@@ -233,6 +349,7 @@ class PersonalServerHosting(
                 is Step.Creating -> s.deployment
                 else -> null
             } ?: return
+        if (!deployment.isManaged) return forget()
         val provider = provider(deployment.providerId) ?: return
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
         try {
@@ -262,5 +379,21 @@ class PersonalServerHosting(
 
     companion object {
         private const val TAG = "PersonalServerHosting"
+
+        private val HOST = Regex("^[A-Za-z0-9.\\-]+(:[0-9]{1,5})?$")
+
+        /**
+         * The host (and port) in what the user typed: a bare name or address, or any of the
+         * server's own URLs (`wss://host/dm`, `https://host/`). Null when it isn't one.
+         */
+        fun hostOf(address: String): String? {
+            val host =
+                address
+                    .trim()
+                    .substringAfter("://")
+                    .substringBefore('/')
+                    .lowercase()
+            return host.takeIf { it.isNotEmpty() && HOST.matches(it) && !it.startsWith('.') && !it.startsWith('-') }
+        }
     }
 }

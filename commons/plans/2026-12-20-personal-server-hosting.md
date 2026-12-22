@@ -1,9 +1,9 @@
 # Deploy and run your own relays and Blossom server from Amethyst
 
 **Date:** 2026-12-20
-**Status:** In progress. Part A done; Part B's first slice built (2026-12-21): the setup script,
-the DigitalOcean adapter with a pasted token, setup and status screens. Not yet: OAuth, updates,
-adding the addresses to the lists, the Checkup change, and the real-account test (see "Built so far")
+**Status:** In progress. Part A done; Part B built except OAuth (2026-12-22): the setup script with
+its update unit, the DigitalOcean adapter with a pasted token, setup, status, lists, connect and
+update screens, DigitalOcean and Hetzner. Not yet: OAuth, the real-account test, the Bitcoin host (see "Built so far")
 **Modules:** commons (hosting, DM deletion), commonsUI (screens), assistant (tools), quartz (`DeletionIndex`)
 **Companion:** [`geode/plans/2026-12-20-personal-relay.md`](../../geode/plans/2026-12-20-personal-relay.md)
 (the server being deployed)
@@ -205,18 +205,47 @@ In `commons/hosting/` unless noted:
 - `commonsUI` `settings/hosting/PersonalServerScreen` at `Route.PersonalServer`, listed in
   Settings as "Your own server". Strings are in every locale.
 
+Added 2026-12-22:
+
+- **Setup step 5** (`PersonalServerLists`): "Use your server" adds the addresses to Home, Inbox,
+  DMs, Private and the Blossom list, keeping what is there, each through its list's own save
+  (Home and Inbox in one NIP-65 event). "Bring your history" opens the Relay Move tool in copy
+  mode for each address now in a list.
+- **Connect a server you already have**: the deployment lives in one device's secure storage, so
+  a second device (or a server set up by hand) connects by address. The app proves it is the
+  owner's by reading `stats`, which only the owner's NIP-98 passes, and keeps it as
+  `Deployment.EXISTING`: it can be forgotten on this device, never destroyed from it.
+- **Updates.** geode's owner-only `update` method (`PersonalUpdate`) takes only a `sha256:` digest
+  and writes it to `/opt/amethyst/update`, shared with the host. The setup script's
+  `amethyst-update.path` unit runs `update.sh`: pull that digest of the recipe's repository, back
+  up the databases (not the blobs), restart geode through the same `run-geode.sh` the setup used,
+  wait two minutes for NIP-11 on loopback, and on failure restore the databases and the previous
+  image. `stats` reports `current`, `wanted` and the last result; the app offers "Update" when
+  the recipe's digest differs and shows the reason of a rollback. Nothing is offered while the
+  recipe is on a tag. Checked: shellcheck; `update.sh` in Ubuntu 24.04 with Docker stubbed (an
+  update, a rollback that restores the migrated database, a refused wish, a no-op, a failed
+  pull); `systemd-analyze verify` on both units; the image's user writes the shared folder once
+  `run-geode.sh` chowns it to the uid it reads from the image. Not checked: the path unit firing
+  on a real machine, and a real two-release switch. A provider snapshot before an update is left
+  for later; the database backup covers the migration case.
+- **Hetzner** (`HetznerProvider`): a project token pasted like DigitalOcean's (Hetzner has no
+  OAuth); servers on `ubuntu-24.04`, picked by the API for the type's architecture, so Arm types
+  run the arm64 image. Prices differ by location, so a type becomes one plan per price, with
+  the locations where it is orderable now (`locations[].available`). Prices are net, and the
+  primary IPv4 is billed apart, about €0.50 a month. Its API (`api.hetzner.cloud`) and console
+  don't answer from the network this was built on, so the adapter follows hcloud-go's `schema`
+  package and is tested on scripted answers only; the console links (`/projects`, `/invoice`,
+  `/signUp`) need checking in the real-account test.
+- **The Checkup** needed no change: geode's refusal, `restricted: not in the owner's web of
+  trust`, is already `RESTRICTED`, which an inbox rates `TRUSTED_ONLY` (good). A test pins it.
+
 Open:
 
+- **Syncing the deployment** as an encrypted app-data event, so a new device finds the server
+  without typing its address.
 - **OAuth.** It needs an OAuth app registered for Amethyst at DigitalOcean (the maintainer's
   account). Check that it takes PKCE without a client secret. Until then the user makes and
   pastes a token.
-- **Updates.** geode can't switch its own image: the container has no Docker socket, and
-  shouldn't. Candidate: an owner-only NIP-86 method writes the wanted digest to a file in the
-  data volume, and a small systemd path unit on the host (installed by the setup script) pulls
-  that digest, restarts, and rolls back if NIP-11 stops answering. It accepts only a digest of
-  the recipe's repository.
-- **Setup step 5.** Offer the addresses to the Home, Inbox, DM, Private and Blossom lists.
-- **The Checkup** treats the WoT inbox's refusal of a stranger as correct.
 - **The real-account test** by a person (below).
 
 ## Order

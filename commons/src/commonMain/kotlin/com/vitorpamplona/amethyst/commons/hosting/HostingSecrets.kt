@@ -41,6 +41,14 @@ data class Deployment(
     val host: String? = null,
 ) {
     val addresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
+
+    /** False for a server connected by address, which this app didn't rent and can't destroy. */
+    val isManaged: Boolean get() = providerId != EXISTING
+
+    companion object {
+        /** [providerId] of a server connected by address ([PersonalServerHosting.connect]). */
+        const val EXISTING = "existing"
+    }
 }
 
 /**

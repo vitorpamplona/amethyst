@@ -91,6 +91,10 @@ class PersonalServer(
     private val negentropySettings: NegentropySettings,
 ) : AutoCloseable {
     private val section = config.personal
+
+    /** The owner's image updates, when the host runs the update unit ([PersonalUpdate]). Before the engines, which offer its method. */
+    private val updates: PersonalUpdate? = section.update_dir?.let { PersonalUpdate(File(it)) }
+
     val owner = requireNotNull(decodePublicKeyAsHexOrNull(requireNotNull(section.owner))) { "[personal].owner" }
     val trust = PersonalTrust(owner, section.min_rank)
 
@@ -143,7 +147,11 @@ class PersonalServer(
         parallelVerify = parallelVerify,
         negentropySettings = negentropySettings,
         adminPubkeys = setOf(owner),
-        nip86Extras = mapOf(PersonalStatus.METHOD to { _ -> status() }),
+        nip86Extras =
+            buildMap {
+                put(PersonalStatus.METHOD) { _ -> status() }
+                updates?.let { u -> put(PersonalUpdate.METHOD) { params -> u.request(params) } }
+            },
     )
 
     /** Payments to the owner, proven against what the owner published; shared by every connection. */
@@ -242,7 +250,7 @@ class PersonalServer(
     private val startedAt = TimeUtils.now()
 
     /** The owner's view of this server: [PersonalStatus], the same from each of the three relays. */
-    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors())
+    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors(), updates?.status())
 
     fun start() {
         trustWorker.start(scope)

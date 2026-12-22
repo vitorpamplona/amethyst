@@ -22,6 +22,7 @@ package com.vitorpamplona.geode.personal
 
 import com.vitorpamplona.geode.BuildConfig
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.index.TrustNetworkHeader
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -31,7 +32,7 @@ import java.io.File
 /**
  * What the owner's app shows about their server, as the `stats` NIP-86 method answers it (owner
  * only, over NIP-98): the version, how much each store and the blobs take, the disk left, the trust
- * network held and how far each pulled relay is caught up. Sizes are bytes, times unix seconds,
+ * network held how far each pulled relay is caught up, and the image update the host last ran ([PersonalUpdate]). Sizes are bytes, times unix seconds,
  * and a part the server doesn't run is null.
  */
 object PersonalStatus {
@@ -43,6 +44,7 @@ object PersonalStatus {
         trust: PersonalTrust,
         network: TrustNetworkHeader?,
         pull: Map<String, Long>?,
+        update: JsonObject? = null,
     ): JsonObject =
         buildJsonObject {
             put("version", BuildConfig.VERSION)
@@ -83,6 +85,7 @@ object PersonalStatus {
             } else {
                 putJsonObject("pull") { pull.toSortedMap().forEach { (url, since) -> put(url, since) } }
             }
+            put("update", update ?: JsonNull)
         }
 
     val STORES = listOf("inbox", "dm", "private")

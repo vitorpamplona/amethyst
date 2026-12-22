@@ -26,6 +26,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -60,6 +61,8 @@ data class PersonalServerStatus(
     val minRank: Int?,
     val trustLastUpdate: Long?,
     val pulledRelays: Map<String, Long>?,
+    /** The host's update unit, or null when the server has none (set up before it existed). */
+    val update: ImageUpdate? = null,
 ) {
     /** Share of the disk in use, 0 to 1, or null when the server didn't say. */
     val diskUsed: Double? get() = if (diskFree != null && diskTotal != null && diskTotal > 0) 1.0 - diskFree.toDouble() / diskTotal else null
@@ -77,6 +80,8 @@ data class PersonalServerStatus(
             val blobs = json["blobs"] as? JsonObject
             val trust = json["trust"] as? JsonObject
             val pull = json["pull"] as? JsonObject
+            val update = json["update"] as? JsonObject
+            val result = update?.get("result") as? JsonObject
             return PersonalServerStatus(
                 version = json.str("version"),
                 startedAt = json.long("started_at"),
@@ -95,7 +100,33 @@ data class PersonalServerStatus(
                 minRank = (trust?.get("min_rank") as? JsonPrimitive)?.intOrNull,
                 trustLastUpdate = trust.long("last_update") ?: trust.long("last_full_check"),
                 pulledRelays = pull?.keys?.mapNotNull { k -> pull.long(k)?.let { k to it } }?.toMap(),
+                update =
+                    update?.let {
+                        ImageUpdate(
+                            current = it.str("current"),
+                            wanted = it.str("wanted"),
+                            result =
+                                result?.let { r ->
+                                    val state = r.str("state")
+                                    val digest = r.str("digest")
+                                    if (state == null || digest == null) null else ImageUpdate.Outcome(state, digest, r.long("at"), r.str("reason"))
+                                },
+                        )
+                    },
             )
+        }
+
+        const val UPDATE_METHOD = "update"
+
+        /** Asks the server at [inbox] to switch to [digest] of its recipe's image; its host does the switch. */
+        suspend fun requestUpdate(
+            executor: Nip86Executor,
+            inbox: NormalizedRelayUrl,
+            signer: NostrSigner,
+            digest: String,
+        ): Result<Unit> {
+            val response = executor.execute(Nip86Client(inbox, signer), Nip86Request(UPDATE_METHOD, JsonArray(listOf(JsonPrimitive(digest)))))
+            return if (response.error != null) Result.failure(IllegalStateException(response.error)) else Result.success(Unit)
         }
 
         /** Asks the server at [inbox] as [signer], who must be its owner. */
@@ -112,6 +143,26 @@ data class PersonalServerStatus(
                 Result.success(parse(result))
             }
         }
+    }
+}
+
+/**
+ * What the host's update unit last did (`geode/…/personal/PersonalUpdate.kt`): the image digest
+ * running, the one asked for, and how the last switch went.
+ */
+data class ImageUpdate(
+    val current: String?,
+    val wanted: String?,
+    val result: Outcome?,
+) {
+    data class Outcome(
+        /** `ok`, `rolledback` or `failed`. */
+        val state: String,
+        val digest: String,
+        val at: Long?,
+        val reason: String?,
+    ) {
+        val succeeded: Boolean get() = state == "ok"
     }
 }
 

@@ -31,7 +31,11 @@ package com.vitorpamplona.amethyst.commons.hosting
  *    the memory settings that keep geode inside 512 MB (`MALLOC_ARENA_MAX=2`,
  *    `MaxRAMPercentage=50`);
  *  - puts Caddy in front for HTTPS, with a Let's Encrypt certificate for the address itself
- *    (the short-lived profile, the one that covers IP addresses; Caddy renews it).
+ *    (the short-lived profile, the one that covers IP addresses; Caddy renews it);
+ *  - installs the update unit: geode's owner-only `update` method writes a wanted digest to
+ *    `/opt/amethyst/update`, and a systemd path unit runs [UPDATE_SCRIPT], which pulls that digest
+ *    of the recipe's repository (never another), backs up the databases, restarts geode, and
+ *    restores both the image and the databases if the relay doesn't answer within two minutes.
  *
  * Settings are checked by [PersonalServerSettings], and every file is written through a quoted
  * heredoc, so nothing in them is read by the shell. Output goes to `/var/log/amethyst-setup.log`.
@@ -49,10 +53,14 @@ object SetupScript {
         // The template writes the shell's dollar sign as § so Kotlin leaves it alone.
         TEMPLATE
             .replace("@RECIPE@", "${recipe.id} ${recipe.version}")
+            .replace("@UPDATE_SH@", UPDATE_SCRIPT)
+            .replace("@RUN_GEODE_SH@", RUN_GEODE)
+            .replace("@REPOSITORY@", recipe.imageRepository)
             .replace("@IMAGE@", recipe.image)
             .replace("@PROXY_IMAGE@", recipe.proxyImage)
             .replace("@GEODE_TOML@", geodeToml(settings))
             .replace("@CADDYFILE@", CADDYFILE)
+            .replace("@UPDATE_UNITS@", UPDATE_UNITS)
             .replace('§', '$')
 
     /** geode's config for [settings], with [ADDRESS] for the address. */
@@ -68,10 +76,109 @@ object SetupScript {
             appendLine("[personal]")
             appendLine("owner = \"${settings.owner}\"")
             appendLine("data_dir = \"/var/lib/geode\"")
+            appendLine("update_dir = \"$UPDATE_MOUNT\"")
             settings.trustProvider?.let { appendLine("trust_provider = \"$it\"") }
             settings.trustRelay?.let { appendLine("trust_relay = \"$it\"") }
             append("min_rank = ${settings.minRank}")
         }
+
+    /** Where the update folder sits inside geode's container. */
+    private const val UPDATE_MOUNT = "/var/lib/amethyst-update"
+
+    /**
+     * Starts geode on the image it is given, replacing the running one. Shared by the setup and
+     * [UPDATE_SCRIPT], so an update runs the server exactly as the setup did. geode's port is
+     * published on loopback only, for the update's health check; Caddy is the way in.
+     */
+    private val RUN_GEODE =
+        """
+        #!/bin/bash
+        set -euo pipefail
+        IMAGE="§1"
+        mkdir -p /opt/amethyst/update
+        chown "§(docker run --rm --entrypoint id "§IMAGE" -u)" /opt/amethyst/update
+        docker rm -f geode >/dev/null 2>&1 || true
+        docker run -d --name geode --restart unless-stopped --network personal \
+          -e MALLOC_ARENA_MAX=2 -e JAVA_OPTS=-XX:MaxRAMPercentage=50 \
+          -p 127.0.0.1:7447:7447 \
+          -v geode-data:/var/lib/geode \
+          -v /opt/amethyst/update:$UPDATE_MOUNT \
+          -v /opt/amethyst/geode.toml:/etc/geode/geode.toml:ro \
+          "§IMAGE" --config /etc/geode/geode.toml
+        """.trimIndent()
+
+    /**
+     * Runs when geode writes `/opt/amethyst/update/wanted`. Takes only a `sha256:` digest, of
+     * [ServerRecipe.imageRepository] only. Leaves `current` and `result` for geode's `stats`.
+     */
+    private val UPDATE_SCRIPT =
+        """
+        #!/bin/bash
+        set -uo pipefail
+        REPO="@REPOSITORY@"
+        DIR=/opt/amethyst/update
+        BACKUP=/opt/amethyst/backup
+        exec >> /var/log/amethyst-update.log 2>&1
+        result() {
+          echo "§1 §2 §(date +%s) §{3:-}" > "§DIR/result.tmp" && mv "§DIR/result.tmp" "§DIR/result"
+          echo "update: §1 §2 §{3:-} §(date -u +%FT%TZ)"
+        }
+        WANT="§(head -c 100 "§DIR/wanted" 2>/dev/null | tr -d '[:space:]')"
+        if ! [[ "§WANT" =~ ^sha256:[0-9a-f]{64}§ ]]; then
+          echo "update: ignored a wish that is not a digest"
+          exit 0
+        fi
+        if [ "§WANT" = "§(cat "§DIR/current" 2>/dev/null)" ]; then exit 0; fi
+        PREV="§(docker inspect geode --format '{{.Config.Image}}')"
+        if [ -z "§PREV" ]; then
+          result failed "§WANT" "geode is not running"
+          exit 0
+        fi
+        if ! docker pull "§REPO@§WANT"; then
+          result failed "§WANT" "the image could not be downloaded"
+          exit 0
+        fi
+        # The databases, not the files: a newer geode may migrate them, an older one can't read that.
+        DATA="§(docker volume inspect geode-data --format '{{.Mountpoint}}')"
+        docker stop geode >/dev/null
+        rm -rf "§BACKUP" && mkdir -p "§BACKUP"
+        find "§DATA" -maxdepth 1 -type f -exec cp -a {} "§BACKUP"/ \;
+        /opt/amethyst/run-geode.sh "§REPO@§WANT"
+        for _ in §(seq 1 60); do
+          if curl -fsS -m 5 -H 'Accept: application/nostr+json' http://127.0.0.1:7447/ >/dev/null; then
+            echo "§WANT" > "§DIR/current"
+            result ok "§WANT"
+            exit 0
+          fi
+          sleep 2
+        done
+        docker stop geode >/dev/null || true
+        find "§DATA" -maxdepth 1 -type f -delete
+        cp -a "§BACKUP"/. "§DATA"/
+        /opt/amethyst/run-geode.sh "§PREV"
+        result rolledback "§WANT" "the relay did not answer"
+        """.trimIndent()
+
+    private val UPDATE_UNITS =
+        """
+        cat > /etc/systemd/system/amethyst-update.path <<'AMETHYST_EOF'
+        [Unit]
+        Description=Switch geode's image when its owner asks
+        [Path]
+        PathChanged=/opt/amethyst/update/wanted
+        [Install]
+        WantedBy=multi-user.target
+        AMETHYST_EOF
+        cat > /etc/systemd/system/amethyst-update.service <<'AMETHYST_EOF'
+        [Unit]
+        Description=Switch geode's image
+        [Service]
+        Type=oneshot
+        ExecStart=/opt/amethyst/update.sh
+        AMETHYST_EOF
+        systemctl daemon-reload
+        systemctl enable --now amethyst-update.path
+        """.trimIndent()
 
     private val CADDYFILE =
         """
@@ -112,7 +219,7 @@ object SetupScript {
         fi
 
         apt-get update -q
-        apt-get install -y -q docker.io unattended-upgrades ufw
+        apt-get install -y -q docker.io unattended-upgrades ufw curl
         cat > /etc/apt/apt.conf.d/20auto-upgrades <<'AMETHYST_EOF'
         APT::Periodic::Update-Package-Lists "1";
         APT::Periodic::Unattended-Upgrade "1";
@@ -139,17 +246,23 @@ object SetupScript {
         docker network inspect personal >/dev/null 2>&1 || docker network create personal
         docker pull @IMAGE@
         docker pull @PROXY_IMAGE@
-        docker rm -f geode caddy >/dev/null 2>&1 || true
-        docker run -d --name geode --restart unless-stopped --network personal \
-          -e MALLOC_ARENA_MAX=2 -e JAVA_OPTS=-XX:MaxRAMPercentage=50 \
-          -v geode-data:/var/lib/geode \
-          -v /opt/amethyst/geode.toml:/etc/geode/geode.toml:ro \
-          @IMAGE@ --config /etc/geode/geode.toml
+        cat > /opt/amethyst/run-geode.sh <<'AMETHYST_EOF'
+        @RUN_GEODE_SH@
+        AMETHYST_EOF
+        cat > /opt/amethyst/update.sh <<'AMETHYST_EOF'
+        @UPDATE_SH@
+        AMETHYST_EOF
+        chmod 755 /opt/amethyst/run-geode.sh /opt/amethyst/update.sh
+        docker rm -f caddy >/dev/null 2>&1 || true
+        /opt/amethyst/run-geode.sh "@IMAGE@"
+        docker image inspect "@IMAGE@" --format '{{index .RepoDigests 0}}' | sed 's/.*@//' > /opt/amethyst/update/current || true
         docker run -d --name caddy --restart unless-stopped --network personal \
           -p 80:80 -p 443:443 -p 443:443/udp \
           -v /opt/amethyst/Caddyfile:/etc/caddy/Caddyfile:ro \
           -v caddy-data:/data -v caddy-config:/config \
           @PROXY_IMAGE@
+
+        @UPDATE_UNITS@
 
         echo "@RECIPE@" > /opt/amethyst/recipe
         echo "setup: done §(date -u +%FT%TZ)"

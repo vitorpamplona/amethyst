@@ -245,4 +245,120 @@ class HostingTest {
             assertIs<PersonalServerHosting.Step.PickProvider>(again.step.value)
             assertNull(vault.values["hosting-deployment-$owner"])
         }
+
+    @Test
+    fun hostOfTakesAnyOfTheServersAddresses() {
+        assertEquals("203.0.113.7", PersonalServerHosting.hostOf(" wss://203.0.113.7/dm "))
+        assertEquals("relay.example.com:8443", PersonalServerHosting.hostOf("https://Relay.Example.com:8443/"))
+        assertEquals("203.0.113.7", PersonalServerHosting.hostOf("203.0.113.7"))
+        assertNull(PersonalServerHosting.hostOf(""))
+        assertNull(PersonalServerHosting.hostOf("wss://a b/"))
+        assertNull(PersonalServerHosting.hostOf("host\nowner = \"x\""))
+    }
+
+    @Test
+    fun connectKeepsOnlyAServerThatKnowsItsOwner() =
+        runTest {
+            val http = ScriptedHttp { _, url, _ -> HostingHttpResponse(if (url == "https://203.0.113.7/") 200 else 404, "{}") }
+            val vault = InMemoryVault()
+            val status = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.24.0"}""").jsonObject)
+            var owned = false
+            val hosting =
+                PersonalServerHosting(
+                    owner = owner,
+                    providers = listOf(DigitalOceanProvider(http)),
+                    secrets = HostingSecrets(vault),
+                    http = http,
+                    settings = { settings },
+                    fetchStatus = { if (owned) Result.success(status) else Result.failure(IllegalStateException("403 forbidden")) },
+                    pollMs = 1,
+                )
+
+            hosting.connect("not an address")
+            assertEquals(PersonalServerHosting.ConnectError.BAD_ADDRESS, assertIs<PersonalServerHosting.Step.Connect>(hosting.step.value).error)
+
+            hosting.connect("wss://198.51.100.1/")
+            assertEquals(PersonalServerHosting.ConnectError.NOT_ANSWERING, assertIs<PersonalServerHosting.Step.Connect>(hosting.step.value).error)
+
+            hosting.connect("wss://203.0.113.7/")
+            val refused = assertIs<PersonalServerHosting.Step.Connect>(hosting.step.value)
+            assertEquals(PersonalServerHosting.ConnectError.NOT_OWNER, refused.error)
+            assertEquals("403 forbidden", refused.detail)
+            assertNull(vault.values["hosting-deployment-$owner"])
+
+            owned = true
+            hosting.connect("wss://203.0.113.7/")
+            val running = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
+            assertEquals(false, running.deployment.isManaged)
+            assertEquals("1.24.0", running.deployment.recipeVersion)
+
+            // Restart: no host token is needed to follow it, and destroy only forgets it.
+            val again = PersonalServerHosting(owner, listOf(DigitalOceanProvider(http)), HostingSecrets(vault), http, { settings }, { Result.success(status) }, pollMs = 1)
+            again.load()
+            assertIs<PersonalServerHosting.Step.Running>(again.step.value)
+            again.destroy()
+            assertIs<PersonalServerHosting.Step.PickProvider>(again.step.value)
+            assertNull(vault.values["hosting-deployment-$owner"])
+            assertTrue(http.requests.none { it.first == "DELETE" })
+        }
+
+    private fun statusWith(update: String) = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.24.0","update":$update}""").jsonObject)
+
+    @Test
+    fun updateFollowsTheHostUntilItRunsTheDigestOrRollsBack() =
+        runTest {
+            val old = "sha256:" + "0".repeat(64)
+            val new = "sha256:" + "a".repeat(64)
+            val recipe = ServerRecipes.GEODE_PERSONAL.copy(version = "2", imageDigest = new)
+            val http = ScriptedHttp { _, url, _ -> HostingHttpResponse(if (url == "https://203.0.113.7/") 200 else 404, "{}") }
+            val vault = InMemoryVault()
+            val answers = ArrayDeque<Result<PersonalServerStatus>>()
+            var current: Result<PersonalServerStatus> = Result.success(statusWith("""{"current":"$old","wanted":null,"result":null}"""))
+            val asked = mutableListOf<String>()
+            val hosting =
+                PersonalServerHosting(
+                    owner = owner,
+                    providers = emptyList(),
+                    secrets = HostingSecrets(vault),
+                    http = http,
+                    settings = { settings },
+                    fetchStatus = { answers.removeFirstOrNull() ?: current },
+                    requestUpdate = { _, digest -> Result.success(Unit).also { asked += digest } },
+                    recipe = recipe,
+                    pollMs = 1,
+                )
+            hosting.connect("203.0.113.7")
+            val running = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
+            assertEquals(new, hosting.updateAvailable(running.status))
+
+            // The server restarts (a failed read), then runs the new digest.
+            answers += Result.failure(IllegalStateException("connection refused"))
+            answers += Result.success(statusWith("""{"current":"$old","wanted":"$new","result":null}"""))
+            current = Result.success(statusWith("""{"current":"$new","wanted":"$new","result":{"state":"ok","digest":"$new","at":1}}"""))
+            hosting.update()
+            assertEquals(listOf(new), asked)
+            val done = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
+            assertEquals(false, done.updating)
+            assertNull(hosting.updateAvailable(done.status))
+            assertEquals("2", done.deployment.recipeVersion)
+
+            // A rollback ends the wait with the host's reason, and the update is still on offer.
+            current = Result.success(statusWith("""{"current":"$old","wanted":"$new","result":{"state":"rolledback","digest":"$new","at":2,"reason":"the relay did not answer"}}"""))
+            hosting.refreshStatus()
+            hosting.update()
+            val back = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
+            assertEquals(
+                "the relay did not answer",
+                back.status
+                    ?.update
+                    ?.result
+                    ?.reason,
+            )
+            assertEquals(new, hosting.updateAvailable(back.status))
+
+            // No update unit (an older server), or a recipe still on a tag: nothing to offer.
+            assertNull(hosting.updateAvailable(PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1"}""").jsonObject)))
+            val onTag = PersonalServerHosting(owner, emptyList(), HostingSecrets(vault), http, { settings }, { current })
+            assertNull(onTag.updateAvailable(back.status))
+        }
 }

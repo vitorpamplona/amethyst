@@ -454,6 +454,10 @@ data class StaticConfig(
      * receipts from their profile's LNURL service, BOLT12 zaps to their kind 10058 offers,
      * nutzaps to their kind 10019 key and mints, and on-chain zaps as they come (once per
      * transaction; clients verify those, the relay doesn't).
+     *
+     * [update_dir], a folder shared with the host, turns on the owner-only `update` method: geode
+     * writes the image digest the owner asks for there, and the host's update unit switches to it
+     * (`PersonalUpdate`).
      */
     data class PersonalSection(
         val owner: String? = null,
@@ -467,6 +471,7 @@ data class StaticConfig(
         val blossom: Boolean = true,
         val pull: Boolean = true,
         val pull_mentions_days: Int = 90,
+        val update_dir: String? = null,
     ) {
         val enabled: Boolean get() = owner != null
     }

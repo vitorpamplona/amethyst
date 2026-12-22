@@ -169,8 +169,7 @@ minimum rank comes the same way.
    shows it and warns before the disk fills.
    *Done*, over plain NIP-86 with NIP-98 and no new route: the owner is the admin of all three
    relays, and each answers a `stats` method (NIP-86 lets a relay list its own methods in
-   `supportedmethods`; quartz's `Nip86Server` takes them as `extraMethods`, read-only and
-   admin-only). It returns `version`, `started_at`, `disk` (`free`, `total`), `stores` (bytes of
+   `supportedmethods`; quartz's `Nip86Server` takes them as `extraMethods`, admin-only). It returns `version`, `started_at`, `disk` (`free`, `total`), `stores` (bytes of
    `inbox`, `dm`, `private` with their WAL), `blobs` (`count`, `bytes`), `trust` (`follows`,
    `network`, `min_rank`, `provider`, `last_full_check`, `last_update`) and `pull` (each relay and
    the time it is caught up to), null for a part that isn't running. Bans and `banevent` (how the
@@ -181,6 +180,12 @@ minimum rank comes the same way.
    *Done:* the release builds `linux/amd64,linux/arm64`. Gradle runs once, on the builder's own
    platform (`--platform=$BUILDPLATFORM`): `installDist` only copies jars, and they carry both
    architectures' natives (secp256k1 `linux-aarch64`, SQLite `linux_arm64`).
+10. **Image updates the owner asks for.** geode can't switch its own image (no Docker socket).
+    *Done:* `[personal].update_dir`, a folder the host shares, turns on an owner-only `update`
+    method (`PersonalUpdate`) that takes only a `sha256:` digest and writes it there; `stats`
+    gains `update` (`current`, `wanted`, `result`) from what the host writes back. The host's half
+    is the app's setup script (`commons/plans/2026-12-20-personal-server-hosting.md`, "Added
+    2026-12-22"). Test: `PersonalUpdateTest`.
 
 ## Memory
 
