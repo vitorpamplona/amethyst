@@ -65,7 +65,7 @@ private fun afterOpenTag(
 }
 
 /** The index after the `>` that closes the tag whose attributes start at [from]; quoted values may hold `>`. */
-private fun tagEnd(
+internal fun tagEnd(
     html: String,
     from: Int,
 ): Int? {

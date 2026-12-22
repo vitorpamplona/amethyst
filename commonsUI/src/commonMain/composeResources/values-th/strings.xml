@@ -4051,4 +4051,13 @@
     <string name="thread_color_coral">ปะการัง</string>
     <string name="thread_color_cyan">ฟ้าอมเขียว</string>
     <string name="thread_color_gray">เทา</string>
+    <string name="front_page_listen">ฟัง</string>
+    <string name="front_page_listen_story">ข่าวที่ %1$d จาก %2$d</string>
+    <string name="front_page_listen_previous">ข่าวก่อนหน้า</string>
+    <string name="front_page_listen_next">ข่าวถัดไป</string>
+    <string name="front_page_listen_speed">ความเร็วในการอ่าน: %1$s</string>
+    <string name="front_page_listen_stop">หยุดอ่าน</string>
+    <string name="front_page_listen_no_engine">อุปกรณ์นี้ไม่มีเสียงอ่านข้อความ ติดตั้งเสียงแล้วกดเล่นอีกครั้ง</string>
+    <string name="front_page_listen_no_language">อุปกรณ์นี้ไม่มีเสียงสำหรับภาษาของหนังสือพิมพ์ เพิ่มเสียงในการตั้งค่าการอ่านออกเสียงข้อความ แล้วกดเล่นอีกครั้ง</string>
+    <string name="front_page_listen_failed">เสียงหยุดทำงาน กดเล่นเพื่อลองอีกครั้ง</string>
 </resources>

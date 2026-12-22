@@ -4245,4 +4245,13 @@
         <item quantity="one">Redzēts %1$d reizi</item>
         <item quantity="other">Redzēts %1$d reizes</item>
     </plurals>
+    <string name="front_page_listen">Klausīties</string>
+    <string name="front_page_listen_story">%1$d. raksts no %2$d</string>
+    <string name="front_page_listen_previous">Iepriekšējais raksts</string>
+    <string name="front_page_listen_next">Nākamais raksts</string>
+    <string name="front_page_listen_speed">Lasīšanas ātrums: %1$s</string>
+    <string name="front_page_listen_stop">Beigt lasīšanu</string>
+    <string name="front_page_listen_no_engine">Šajā ierīcē nav teksta pārvēršanas runā balss. Instalējiet to un vēlreiz nospiediet atskaņot.</string>
+    <string name="front_page_listen_no_language">Šajā ierīcē nav balss avīzes valodai. Pievienojiet to teksta pārvēršanas runā iestatījumos un vēlreiz nospiediet atskaņot.</string>
+    <string name="front_page_listen_failed">Balss pārstāja darboties. Nospiediet atskaņot, lai mēģinātu vēlreiz.</string>
 </resources>

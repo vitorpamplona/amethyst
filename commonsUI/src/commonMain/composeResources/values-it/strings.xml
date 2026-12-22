@@ -4065,4 +4065,13 @@
         <item quantity="one">Visto %1$d volta</item>
         <item quantity="other">Visto %1$d volte</item>
     </plurals>
+    <string name="front_page_listen">Ascolta</string>
+    <string name="front_page_listen_story">Articolo %1$d di %2$d</string>
+    <string name="front_page_listen_previous">Articolo precedente</string>
+    <string name="front_page_listen_next">Articolo successivo</string>
+    <string name="front_page_listen_speed">Velocità di lettura: %1$s</string>
+    <string name="front_page_listen_stop">Interrompi la lettura</string>
+    <string name="front_page_listen_no_engine">Questo dispositivo non ha una voce di sintesi vocale. Installane una, poi premi di nuovo riproduci.</string>
+    <string name="front_page_listen_no_language">Questo dispositivo non ha una voce per la lingua del giornale. Aggiungine una nelle impostazioni di sintesi vocale, poi premi di nuovo riproduci.</string>
+    <string name="front_page_listen_failed">La voce ha smesso di funzionare. Premi riproduci per riprovare.</string>
 </resources>

@@ -4190,4 +4190,13 @@
     <string name="thread_color_coral">مرجانی</string>
     <string name="thread_color_cyan">فیروزه‌ای</string>
     <string name="thread_color_gray">خاکستری</string>
+    <string name="front_page_listen">گوش دادن</string>
+    <string name="front_page_listen_story">خبر %1$d از %2$d</string>
+    <string name="front_page_listen_previous">خبر قبلی</string>
+    <string name="front_page_listen_next">خبر بعدی</string>
+    <string name="front_page_listen_speed">سرعت خواندن: %1$s</string>
+    <string name="front_page_listen_stop">توقف خواندن</string>
+    <string name="front_page_listen_no_engine">این دستگاه صدایی برای تبدیل متن به گفتار ندارد. یکی نصب کنید و دوباره پخش را بزنید.</string>
+    <string name="front_page_listen_no_language">این دستگاه صدایی برای زبان روزنامه ندارد. یکی را در تنظیمات تبدیل متن به گفتار اضافه کنید و دوباره پخش را بزنید.</string>
+    <string name="front_page_listen_failed">صدا از کار افتاد. برای تلاش دوباره پخش را بزنید.</string>
 </resources>

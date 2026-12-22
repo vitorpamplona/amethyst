@@ -12587,4 +12587,13 @@
     <string name="thread_color_coral">Koralle</string>
     <string name="thread_color_cyan">Cyan</string>
     <string name="thread_color_gray">Grau</string>
+    <string name="front_page_listen">Anhören</string>
+    <string name="front_page_listen_story">Artikel %1$d von %2$d</string>
+    <string name="front_page_listen_previous">Vorheriger Artikel</string>
+    <string name="front_page_listen_next">Nächster Artikel</string>
+    <string name="front_page_listen_speed">Lesetempo: %1$s</string>
+    <string name="front_page_listen_stop">Vorlesen beenden</string>
+    <string name="front_page_listen_no_engine">Dieses Gerät hat keine Sprachausgabe. Installiere eine und drücke dann erneut auf Wiedergabe.</string>
+    <string name="front_page_listen_no_language">Dieses Gerät hat keine Stimme für die Sprache der Zeitung. Füge in den Einstellungen der Sprachausgabe eine hinzu und drücke dann erneut auf Wiedergabe.</string>
+    <string name="front_page_listen_failed">Die Stimme funktioniert nicht mehr. Drücke auf Wiedergabe, um es erneut zu versuchen.</string>
 </resources>

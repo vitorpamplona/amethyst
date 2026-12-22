@@ -12358,4 +12358,13 @@
     <string name="thread_color_coral">Коралловый</string>
     <string name="thread_color_cyan">Голубой</string>
     <string name="thread_color_gray">Серый</string>
+    <string name="front_page_listen">Слушать</string>
+    <string name="front_page_listen_story">Статья %1$d из %2$d</string>
+    <string name="front_page_listen_previous">Предыдущая статья</string>
+    <string name="front_page_listen_next">Следующая статья</string>
+    <string name="front_page_listen_speed">Скорость чтения: %1$s</string>
+    <string name="front_page_listen_stop">Остановить чтение</string>
+    <string name="front_page_listen_no_engine">На этом устройстве нет голоса для синтеза речи. Установите его и снова нажмите воспроизведение.</string>
+    <string name="front_page_listen_no_language">На этом устройстве нет голоса для языка газеты. Добавьте его в настройках синтеза речи и снова нажмите воспроизведение.</string>
+    <string name="front_page_listen_failed">Голос перестал работать. Нажмите воспроизведение, чтобы повторить.</string>
 </resources>

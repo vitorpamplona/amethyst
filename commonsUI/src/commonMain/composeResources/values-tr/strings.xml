@@ -4190,4 +4190,13 @@
         <item quantity="one">%1$d kez görüldü</item>
         <item quantity="other">%1$d kez görüldü</item>
     </plurals>
+    <string name="front_page_listen">Dinle</string>
+    <string name="front_page_listen_story">Haber %1$d / %2$d</string>
+    <string name="front_page_listen_previous">Önceki haber</string>
+    <string name="front_page_listen_next">Sonraki haber</string>
+    <string name="front_page_listen_speed">Okuma hızı: %1$s</string>
+    <string name="front_page_listen_stop">Okumayı durdur</string>
+    <string name="front_page_listen_no_engine">Bu cihazda metin okuma sesi yok. Bir tane yükleyip yeniden oynat'a basın.</string>
+    <string name="front_page_listen_no_language">Bu cihazda gazetenin dili için ses yok. Metin okuma ayarlarından bir tane ekleyip yeniden oynat'a basın.</string>
+    <string name="front_page_listen_failed">Ses çalışmayı durdurdu. Yeniden denemek için oynat'a basın.</string>
 </resources>

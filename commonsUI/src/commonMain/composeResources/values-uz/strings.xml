@@ -4102,4 +4102,13 @@
         <item quantity="one">%1$d marta ko‘rilgan</item>
         <item quantity="other">%1$d marta ko‘rilgan</item>
     </plurals>
+    <string name="front_page_listen">Tinglash</string>
+    <string name="front_page_listen_story">Xabar %1$d / %2$d</string>
+    <string name="front_page_listen_previous">Oldingi xabar</string>
+    <string name="front_page_listen_next">Keyingi xabar</string>
+    <string name="front_page_listen_speed">Oʻqish tezligi: %1$s</string>
+    <string name="front_page_listen_stop">Oʻqishni toʻxtatish</string>
+    <string name="front_page_listen_no_engine">Bu qurilmada matnni nutqqa aylantiruvchi ovoz yoʻq. Bittasini oʻrnating, keyin ijro tugmasini yana bosing.</string>
+    <string name="front_page_listen_no_language">Bu qurilmada gazeta tili uchun ovoz yoʻq. Matnni nutqqa aylantirish sozlamalarida bittasini qoʻshing, keyin ijro tugmasini yana bosing.</string>
+    <string name="front_page_listen_failed">Ovoz ishlamay qoldi. Qayta urinish uchun ijro tugmasini bosing.</string>
 </resources>
