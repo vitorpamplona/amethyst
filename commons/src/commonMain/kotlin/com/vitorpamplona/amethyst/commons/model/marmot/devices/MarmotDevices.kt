@@ -298,7 +298,7 @@ class MarmotDevices(
     suspend fun afterIngest(nostrGroupId: HexKey? = null) =
         locked {
             if (!started) return@locked
-            val outbox = groups.drainOutbox()
+            val outbox = takeOutbox()
             val deviceGroupMoved = nostrGroupId == null || groups.isDeviceGroup(nostrGroupId) || newDeviceState == NewDeviceLinkState.Joining
             if (outbox.isEmpty() && !deviceGroupMoved) return@locked
             publishAll(outbox)
@@ -800,7 +800,7 @@ class MarmotDevices(
                 lastSignInCheck = now
                 queueSignInCheck()
             }
-            runStep("outbox") { publishAll(groups.drainOutbox()) }
+            runStep("outbox") { publishAll(takeOutbox()) }
             refreshState()
         }
 
@@ -1155,6 +1155,17 @@ class MarmotDevices(
                 Log.w(TAG) { "no relay accepted pairing kind ${message.kind}" }
             }
         }
+    }
+
+    /**
+     * What the device group queued, taken off its outbox at once: each is published once, best
+     * effort, as before marmot-kmp 3.7.0 kept the outbox until acknowledged. Amethyst keeps no
+     * outbox store of its own (marmot-kmp's default is in memory), so a restart clears it anyway.
+     */
+    private suspend fun takeOutbox(): List<OutboundGroupEvent> {
+        val outbox = groups.peekOutbox()
+        if (outbox.isNotEmpty()) groups.ackOutbox(outbox.map { it.signedEvent.id })
+        return outbox
     }
 
     private fun publishAll(events: List<OutboundGroupEvent>) {
