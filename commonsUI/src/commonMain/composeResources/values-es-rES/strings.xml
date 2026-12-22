@@ -126,4 +126,8 @@
     <string name="relay_finder_add_another">Añadir otro</string>
     <string name="relay_move_switch_add">Añadir %1$s</string>
     <string name="local_relay_sync_no_local_relay">Primero añade un relé local.</string>
+    <string name="pay_order_summary_app">Paga una app de monedero en este dispositivo</string>
+    <string name="pay_order_empty">Añade un monedero para pagar desde Amethyst.</string>
+    <string name="pay_order_app_title">Después, una app de monedero</string>
+    <string name="pay_order_app_desc">Si nada de lo anterior paga, abrir la factura en una app de monedero en este dispositivo</string>
 </resources>

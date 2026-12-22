@@ -325,6 +325,12 @@ data class MarmotDevicesSnapshot(
     val owedHistories: Int = 0,
     /** History deliveries read that wait for their chat or their Blossom blob. */
     val keptDeliveries: Int = 0,
+    /**
+     * The device group's work record (owed histories, kept deliveries, roster edits) could not be
+     * read, so that work waits and is not saved over it; [MarmotDevices.clearUnreadableWork] starts
+     * it over.
+     */
+    val workUnreadable: Boolean = false,
     /** The post-quantum account key's transfer; null when this device is in no device group. */
     val pqKeyShare: AccountPqKeyShare? = null,
 )

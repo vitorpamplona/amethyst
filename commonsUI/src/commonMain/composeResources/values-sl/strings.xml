@@ -426,6 +426,8 @@
     <string name="send_payment_method">Prejmi v</string>
     <string name="send_payment_from">Plačaj iz</string>
     <string name="send_payment_source_external">Druga aplikacija denarnice</string>
+    <string name="send_payment_source_order">Samodejno: najprej %1$s</string>
+    <string name="send_payment_from_change">Spremeni</string>
     <string name="send_payment_source_onchain_wallet">On-chain denarnica</string>
     <string name="send_payment_source_cashu_wallet">Cashu denarnica</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2123,8 +2125,6 @@
     <string name="wallet_filter_all">Vse</string>
     <string name="wallet_filter_zaps">Zapi</string>
     <string name="wallet_filter_non_zaps">Brez zapov</string>
-    <string name="wallet_default">Privzeto</string>
-    <string name="wallet_set_default">Nastavi kot privzeto</string>
     <string name="wallet_remove">Odstrani</string>
     <string name="wallet_remove_confirm">Odstrani to denarnico</string>
     <string name="wallet_remove_confirm_description">S tem boste odstranili povezavo z denarnico. Pozneje jo lahko kadar koli znova dodate.</string>
@@ -3657,6 +3657,7 @@
     <string name="app_notification_added_to_group">Dodani ste bili v %1$s</string>
     <string name="app_notification_articles_channel_description">Obvesti vas, ko vas nekdo emeni ali označi v članku</string>
     <string name="app_notification_articles_channel_message">%1$s vas je omenil v članku</string>
+    <string name="app_notification_site_message">%1$s je objavil spletno mesto, ki vas omenja</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s je poudaril vaš članek</string>
     <string name="app_notification_articles_channel_name">Članki in poudarki</string>
     <string name="app_notification_articles_summary">Novi članki</string>
@@ -11371,6 +11372,9 @@
     <string name="marmot_pq_status_own_linker_gone">Ta naprava obdrži svoj ključ. Stiki zanjo vidijo drug ključ.</string>
     <string name="marmot_devices_pq_same_key">Uporablja ključ vašega računa</string>
     <string name="marmot_devices_pq_waiting">Čaka na deljenje vašega postkvantnega ključa</string>
+    <string name="marmot_devices_work_unreadable_title">Sinhronizacija naprav je zaustavljena</string>
+    <string name="marmot_devices_work_unreadable_body">Ta naprava ne more prebrati svojega seznama opravil za vaše druge naprave, na primer zgodovine klepetov, ki jim jo še dolguje, zato so ta opravila zaustavljena. Začetek znova počisti seznam; tem napravam lahko nato manjkajo nekatera starejša sporočila.</string>
+    <string name="marmot_devices_work_unreadable_clear">Začni znova</string>
     <string name="marmot_devices_pq_other_key">Uporablja drug postkvantni ključ</string>
     <string name="marmot_link_end_update_new_device">Vaše naprave uporabljajo postkvantno zaščito, nova naprava pa je še ne podpira. Tam posodobite aplikacijo in znova povežite.</string>
     <string name="marmot_link_end_update_this_device">Nova naprava uporablja postkvantno zaščito, ki je tu za ta račun izklopljena. Vklopite jo, nato znova povežite.</string>
@@ -12278,6 +12282,28 @@
         <item quantity="few">%1$d neuspešne</item>
         <item quantity="other">%1$d neuspešnih</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Kako plačuje Amethyst</string>
+    <string name="pay_order_summary_first">Najprej plača %1$s</string>
+    <string name="pay_order_summary_then">Najprej %1$s, nato %2$s</string>
+    <string name="pay_order_summary_app">Plača aplikacija za denarnico v tej napravi</string>
+    <string name="pay_order_summary_app_named">Odpre se v %1$s</string>
+    <string name="pay_order_summary_nothing">Nič ni nastavljeno za plačevanje</string>
+    <string name="pay_order_explainer">Amethyst jih poskusi po vrsti in uporabi prvo, ki lahko plača. Ko katera zavrne, preden se premakne kakršen koli denar (premalo sredstev, presežen proračun, račun, ki ga ne more plačati), isti račun plača naslednja. Ko ni jasno, ali je plačilo uspelo, se Amethyst ustavi in ti to pove, da nihče ne dobi plačila dvakrat.</string>
+    <string name="pay_order_empty">Dodaj denarnico za plačevanje neposredno v aplikaciji Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Brezplačno in takoj, ko prejemnik sprejema ecash iz minta, v katerem imaš sredstva</string>
+    <string name="pay_order_route_melt">Ecash prek omrežja Lightning</string>
+    <string name="pay_order_route_melt_desc">Plača katerikoli Lightning račun iz tvojega ecasha, plus provizija minta</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Bremenitev CLINK</string>
+    <string name="pay_order_move_up">Premakni %1$s gor</string>
+    <string name="pay_order_move_down">Premakni %1$s dol</string>
+    <string name="pay_order_use">Uporabi %1$s</string>
+    <string name="pay_order_app_title">Nato aplikacija za denarnico</string>
+    <string name="pay_order_app_desc">Ko nič zgoraj ne plača, odpri račun v aplikaciji za denarnico v tej napravi</string>
+    <string name="pay_order_app_title_named">Nato %1$s</string>
+    <string name="pay_order_app_desc_none">Nobena aplikacija v tej napravi ne odpira računov Lightning. Namestite aplikacijo denarnice, da boste plačali v njej, ko nič zgoraj ne more.</string>
+    <string name="pay_order_onchain_note">On-chain bitcoin ni nikoli izbran namesto tebe: stane provizijo rudarjem in plača z javnega naslova, zato ga izbereš ti, ko zapaš.</string>
     <string name="claude_code_permission_merge">Želite združiti ta pull request?</string>
     <string name="assistant_card_merge_into">Združi »%1$s« v %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Avtor: %1$s, commit %2$s</string>

@@ -406,6 +406,8 @@
     <string name="send_payment_method">Ta emot via</string>
     <string name="send_payment_from">Betala från</string>
     <string name="send_payment_source_external">En annan plånboksapp</string>
+    <string name="send_payment_source_order">Automatiskt: %1$s först</string>
+    <string name="send_payment_from_change">Ändra</string>
     <string name="send_payment_source_onchain_wallet">On-chain-plånbok</string>
     <string name="send_payment_source_cashu_wallet">Cashu-plånbok</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2068,8 +2070,6 @@
     <string name="wallet_filter_all">Alla</string>
     <string name="wallet_filter_zaps">Zaps</string>
     <string name="wallet_filter_non_zaps">Övriga</string>
-    <string name="wallet_default">Standard</string>
-    <string name="wallet_set_default">Ställ in som standard</string>
     <string name="wallet_remove">Ta bort</string>
     <string name="wallet_remove_confirm">Ta bort denna plånbok?</string>
     <string name="wallet_remove_confirm_description">Detta tar bort plånboksanslutningen. Du kan alltid lägga till den igen senare.</string>
@@ -3517,6 +3517,7 @@
     <string name="app_notification_added_to_group">Du har lagts till i %1$s</string>
     <string name="app_notification_articles_channel_description">Meddelar dig när någon nämner eller markerar dig i en artikel</string>
     <string name="app_notification_articles_channel_message">%1$s nämnde dig i en artikel</string>
+    <string name="app_notification_site_message">%1$s publicerade en webbplats som nämner dig</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s markerade din artikel</string>
     <string name="app_notification_articles_channel_name">Artiklar &amp; markeringar</string>
     <string name="app_notification_articles_summary">Nya artiklar</string>
@@ -11717,6 +11718,9 @@
     <string name="marmot_pq_status_own_linker_gone">Den här enheten behåller sin egen nyckel. Kontakter ser en annan nyckel för den.</string>
     <string name="marmot_devices_pq_same_key">Använder ditt kontos nyckel</string>
     <string name="marmot_devices_pq_waiting">Väntar på att dela din postkvantnyckel</string>
+    <string name="marmot_devices_work_unreadable_title">Enhetssynkroniseringen är pausad</string>
+    <string name="marmot_devices_work_unreadable_body">Den här enheten kan inte läsa sin arbetslista för dina andra enheter, till exempel chatthistorik som den fortfarande är skyldig dem, så det arbetet är pausat. Att börja om rensar listan; de enheterna kan då missa några tidigare meddelanden.</string>
+    <string name="marmot_devices_work_unreadable_clear">Börja om</string>
     <string name="marmot_devices_pq_other_key">Använder en annan postkvantnyckel</string>
     <string name="marmot_link_end_update_new_device">Dina enheter använder postkvantskydd och den nya enheten stöder det inte än. Uppdatera appen där och länka sedan igen.</string>
     <string name="marmot_link_end_update_this_device">Den nya enheten använder postkvantskydd, som är avstängt för det här kontot här. Slå på det och länka sedan igen.</string>
@@ -12470,6 +12474,28 @@
         <item quantity="one">%1$d misslyckades</item>
         <item quantity="other">%1$d misslyckades</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Så betalar Amethyst</string>
+    <string name="pay_order_summary_first">%1$s betalar först</string>
+    <string name="pay_order_summary_then">%1$s först, sedan %2$s</string>
+    <string name="pay_order_summary_app">En plånboksapp på den här enheten betalar</string>
+    <string name="pay_order_summary_app_named">Öppnas i %1$s</string>
+    <string name="pay_order_summary_nothing">Inget är inställt för att betala</string>
+    <string name="pay_order_explainer">Amethyst provar dessa i ordning och använder den första som kan betala. När en vägrar innan några pengar har flyttats (för lite saldo, över sin budget, en faktura den inte kan betala), betalar nästa samma faktura. När det är oklart om en betalning gick igenom stannar Amethyst och säger till, så att ingen får betalt två gånger.</string>
+    <string name="pay_order_empty">Lägg till en plånbok för att betala inifrån Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash-nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Gratis och direkt, när mottagaren tar emot ecash från en mint där du har saldo</string>
+    <string name="pay_order_route_melt">Ecash via Lightning</string>
+    <string name="pay_order_route_melt_desc">Betalar vilken Lightning-faktura som helst med din ecash, plus mintens avgift</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK-debitering</string>
+    <string name="pay_order_move_up">Flytta upp %1$s</string>
+    <string name="pay_order_move_down">Flytta ner %1$s</string>
+    <string name="pay_order_use">Använd %1$s</string>
+    <string name="pay_order_app_title">Sedan en plånboksapp</string>
+    <string name="pay_order_app_desc">När inget ovan betalar, öppna fakturan i en plånboksapp på den här enheten</string>
+    <string name="pay_order_app_title_named">Sedan %1$s</string>
+    <string name="pay_order_app_desc_none">Ingen app på den här enheten öppnar Lightning-fakturor. Installera en plånboksapp för att betala där när inget ovan kan.</string>
+    <string name="pay_order_onchain_note">On-chain-bitcoin väljs aldrig åt dig: det kostar en brytaravgift och betalar från en offentlig adress, så du väljer det själv när du zappar.</string>
     <string name="claude_code_permission_merge">Slå ihop denna pull request?</string>
     <string name="assistant_card_merge_into">Slå ihop ”%1$s” med %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Av %1$s, vid commit %2$s</string>

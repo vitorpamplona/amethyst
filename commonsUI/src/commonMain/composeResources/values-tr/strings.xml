@@ -134,6 +134,8 @@
     <string name="send_payment_method">Alım yöntemi</string>
     <string name="send_payment_from">Ödeme kaynağı</string>
     <string name="send_payment_source_external">Başka bir cüzdan uygulaması</string>
+    <string name="send_payment_source_order">Otomatik: önce %1$s</string>
+    <string name="send_payment_from_change">Değiştir</string>
     <string name="send_payment_source_onchain_wallet">Zincir üstü cüzdan</string>
     <string name="send_payment_source_cashu_wallet">Cashu cüzdanı</string>
     <string name="send_payment_method_clink">CLINK Teklifi</string>
@@ -1001,8 +1003,6 @@
     <string name="wallet_filter_all">Tümü</string>
     <string name="wallet_filter_zaps">Zap'lar</string>
     <string name="wallet_filter_non_zaps">Zap Olmayanlar</string>
-    <string name="wallet_default">Varsayılan</string>
-    <string name="wallet_set_default">Varsayılan Olarak Ayarla</string>
     <string name="wallet_remove">Kaldır</string>
     <string name="wallet_remove_confirm">Bu cüzdan kaldırılsın mı?</string>
     <string name="wallet_remove_confirm_description">Bu, cüzdan bağlantısını kaldıracaktır. İstediğiniz zaman tekrar ekleyebilirsiniz.</string>
@@ -1878,6 +1878,7 @@
     <string name="app_notification_mark_read_label">Okundu İşaretle</string>
     <string name="app_notification_mentions_channel_description">Birisi sizi bir gönderide bahsettiğinde veya alıntıladığında bildirim alırsınız</string>
     <string name="app_notification_mentions_channel_message">%1$s sizi bahsetti</string>
+    <string name="app_notification_site_message">%1$s sizden bahseden bir site yayımladı</string>
     <string name="app_notification_mentions_channel_name">Bahsedilmeler</string>
     <string name="app_notification_mentions_summary">Yeni bahsedilmeler</string>
     <string name="app_notification_reactions_channel_description">Birisi gönderinize tepki verdiğinde bildirim alırsınız</string>
@@ -3315,6 +3316,9 @@
     <string name="marmot_pq_status_own_linker_gone">Bu cihaz kendi anahtarını tutar. Kişiler onun için farklı bir anahtar görür.</string>
     <string name="marmot_devices_pq_same_key">Hesabının anahtarını kullanıyor</string>
     <string name="marmot_devices_pq_waiting">Kuantum sonrası anahtarının paylaşılması bekleniyor</string>
+    <string name="marmot_devices_work_unreadable_title">Cihaz eşitlemesi duraklatıldı</string>
+    <string name="marmot_devices_work_unreadable_body">Bu cihaz, diğer cihazların için tuttuğu iş listesini, örneğin onlara hâlâ borçlu olduğu sohbet geçmişini okuyamıyor, bu yüzden bu işler duraklatıldı. Baştan başlamak listeyi temizler; bu cihazlarda bazı eski mesajlar eksik kalabilir.</string>
+    <string name="marmot_devices_work_unreadable_clear">Baştan başla</string>
     <string name="marmot_devices_pq_other_key">Farklı bir kuantum sonrası anahtar kullanıyor</string>
     <string name="marmot_link_end_update_new_device">Cihazların kuantum sonrası koruma kullanıyor ve yeni cihaz bunu henüz desteklemiyor. Oradaki uygulamayı güncelle, sonra yeniden bağla.</string>
     <string name="marmot_link_end_update_this_device">Yeni cihaz kuantum sonrası koruma kullanıyor ve bu koruma burada bu hesap için kapalı. Aç, sonra yeniden bağla.</string>
@@ -4126,6 +4130,28 @@
     </plurals>
     <string name="wot_house_default_body">Kendi Güven Ağı olmayan herkes, Brainstorm'un başlangıç hesaplarından sıralanan bu aynı görünümü görür. İnsanların takip ettiklerinize göre sıralanması için Brainstorm hesabınızı kurun.</string>
     <string name="wot_turn_off">Güven Ağını kapat</string>
+    <string name="wallet_how_amethyst_pays">Amethyst nasıl öder</string>
+    <string name="pay_order_summary_first">Önce %1$s öder</string>
+    <string name="pay_order_summary_then">Önce %1$s, sonra %2$s</string>
+    <string name="pay_order_summary_app">Bu cihazdaki bir cüzdan uygulaması öder</string>
+    <string name="pay_order_summary_app_named">%1$s içinde açılır</string>
+    <string name="pay_order_summary_nothing">Ödeme için hiçbir şey ayarlanmadı</string>
+    <string name="pay_order_explainer">Amethyst bunları sırayla dener ve ödeme yapabilen ilkini kullanır. Biri herhangi bir para hareket etmeden önce reddederse (yetersiz bakiye, bütçesinin aşılması, ödeyemediği bir fatura), sıradaki aynı faturayı öder. Bir ödemenin gerçekleşip gerçekleşmediği belli değilse, Amethyst durur ve size bildirir; böylece kimseye iki kez ödeme yapılmaz.</string>
+    <string name="pay_order_empty">Amethyst içinden ödeme yapmak için bir cüzdan ekleyin.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Alıcı, bakiyeniz olan bir darphanenin ecash'ini kabul ettiğinde ücretsiz ve anında</string>
+    <string name="pay_order_route_melt">Lightning üzerinden ecash</string>
+    <string name="pay_order_route_melt_desc">Herhangi bir Lightning faturasını ecash'inizle öder, artı darphanenin ücreti</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK borçlandırma</string>
+    <string name="pay_order_move_up">%1$s öğesini yukarı taşı</string>
+    <string name="pay_order_move_down">%1$s öğesini aşağı taşı</string>
+    <string name="pay_order_use">%1$s kullan</string>
+    <string name="pay_order_app_title">Sonra bir cüzdan uygulaması</string>
+    <string name="pay_order_app_desc">Yukarıdakilerin hiçbiri ödemezse faturayı bu cihazdaki bir cüzdan uygulamasında aç</string>
+    <string name="pay_order_app_title_named">Sonra %1$s</string>
+    <string name="pay_order_app_desc_none">Bu cihazda hiçbir uygulama Lightning faturalarını açmıyor. Yukarıdakilerin hiçbiri ödeyemediğinde orada ödemek için bir cüzdan uygulaması yükleyin.</string>
+    <string name="pay_order_onchain_note">Zincir üstü bitcoin asla sizin yerinize seçilmez: madenci ücreti gerektirir ve herkese açık bir adresten öder, bu yüzden zap yaparken onu siz seçersiniz.</string>
     <string name="claude_code_permission_merge">Bu pull request birleştirilsin mi?</string>
     <string name="assistant_card_merge_into">“%1$s”, %2$s dalına birleştirilsin (%3$s)</string>
     <string name="assistant_card_merge_by">%1$s tarafından, commit %2$s</string>

@@ -25,7 +25,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,8 +80,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
@@ -99,8 +96,6 @@ import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupForm
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupState
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.toConnectionString
-import com.vitorpamplona.amethyst.commons.model.payments.EXTERNAL_WALLET_APP_ID
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -111,7 +106,6 @@ import com.vitorpamplona.amethyst.commons.resources.clink_budget_set
 import com.vitorpamplona.amethyst.commons.resources.clink_debit_no_response
 import com.vitorpamplona.amethyst.commons.resources.clink_debit_pay_only
 import com.vitorpamplona.amethyst.commons.resources.close
-import com.vitorpamplona.amethyst.commons.resources.send_payment_source_external
 import com.vitorpamplona.amethyst.commons.resources.wallet
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_connection
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_other_types
@@ -142,7 +136,6 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_backup_view_relays
 import com.vitorpamplona.amethyst.commons.resources.wallet_copied
 import com.vitorpamplona.amethyst.commons.resources.wallet_copy
 import com.vitorpamplona.amethyst.commons.resources.wallet_copy_connection
-import com.vitorpamplona.amethyst.commons.resources.wallet_default
 import com.vitorpamplona.amethyst.commons.resources.wallet_details_lud16
 import com.vitorpamplona.amethyst.commons.resources.wallet_details_relay
 import com.vitorpamplona.amethyst.commons.resources.wallet_details_wallet_service
@@ -156,7 +149,6 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_remove_confirm
 import com.vitorpamplona.amethyst.commons.resources.wallet_remove_confirm_description
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.resources.wallet_send
-import com.vitorpamplona.amethyst.commons.resources.wallet_set_default
 import com.vitorpamplona.amethyst.commons.resources.wallet_settings
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
@@ -525,6 +517,15 @@ private fun MultiWalletHomeContent(
                 )
             }
         }
+        if (walletInfoList.isNotEmpty() || hasCashuWallet) {
+            item(key = "payOrder") {
+                PaymentOrderSummaryRow(
+                    accountViewModel = accountViewModel,
+                    onClick = { nav.nav(Route.PaymentOrder) },
+                    modifier = if (showOnchainWallet) Modifier else Modifier.padding(top = 12.dp),
+                )
+            }
+        }
         items(walletInfoList, key = { info -> info.walletId }) { walletInfo ->
             WalletCard(
                 walletInfo = walletInfo,
@@ -541,9 +542,6 @@ private fun MultiWalletHomeContent(
                 onReceive = { nav.nav(Route.WalletReceive(walletInfo.walletId)) },
                 onSend = { nav.nav(Route.WalletSend(walletInfo.walletId)) },
                 onOpenSettings = { settingsFor = walletInfo.walletId },
-                onSetDefault = {
-                    walletViewModel.setDefaultWallet(walletInfo.walletId)
-                },
                 onRemove = {
                     walletViewModel.removeWallet(walletInfo.walletId)
                 },
@@ -570,24 +568,13 @@ private fun MultiWalletHomeContent(
 
         if (hasCashuWallet) {
             item {
-                val cashuIsDefault by walletViewModel.cashuIsDefault.collectAsState()
                 CashuWalletRow(
                     balanceSats = cashuBalanceSats,
                     mintCount = cashuMintCount,
                     hideBalance = hideBalance,
-                    isDefault = cashuIsDefault,
-                    onSetDefault = { walletViewModel.setDefaultWallet(PaymentSource.Cashu.ID) },
                     onClick = { nav.nav(Route.CashuWallet) },
                 )
             }
-        }
-
-        item {
-            val externalWalletIsDefault by walletViewModel.externalWalletIsDefault.collectAsState()
-            ExternalWalletRow(
-                isDefault = externalWalletIsDefault,
-                onSetDefault = { walletViewModel.setDefaultWallet(EXTERNAL_WALLET_APP_ID) },
-            )
         }
 
         if (!backupCardDismissed && nwcWallets.isNotEmpty() && !backupEnabled) {
@@ -623,7 +610,6 @@ private fun MultiWalletHomeContent(
             nwcWallet = sheetWallet,
             walletViewModel = walletViewModel,
             onDismiss = { settingsFor = null },
-            onSetDefault = { walletViewModel.setDefaultWallet(sheetInfo.walletId) },
             onRemove = {
                 walletViewModel.removeWallet(sheetInfo.walletId)
                 settingsFor = null
@@ -755,39 +741,6 @@ private fun NwcBackupSection(
     }
 }
 
-/**
- * The default payment source is told apart by its border and tint alone; this says the same
- * to a screen reader.
- */
-@Composable
-private fun Modifier.defaultPaymentSource(isDefault: Boolean): Modifier {
-    val state = stringRes(Res.string.wallet_default)
-    return if (isDefault) semantics { stateDescription = state } else this
-}
-
-@Composable
-private fun DefaultWalletIndicator(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            symbol = MaterialSymbols.Star,
-            contentDescription = null,
-            modifier = Modifier.size(14.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = stringRes(Res.string.wallet_default),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
 @Composable
 private fun WalletCard(
     walletInfo: WalletInfo,
@@ -798,7 +751,6 @@ private fun WalletCard(
     onReceive: () -> Unit,
     onSend: () -> Unit,
     onOpenSettings: () -> Unit,
-    onSetDefault: () -> Unit,
     onRemove: () -> Unit,
     onSetBudget: ((Long, DebitFrequency?) -> Unit)? = null,
 ) {
@@ -847,26 +799,12 @@ private fun WalletCard(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .defaultPaymentSource(walletInfo.isDefault)
                 .clickable(enabled = walletInfo.canShowBalance, onClick = onSelect),
         shape = RoundedCornerShape(16.dp),
-        // Not the default: the app's hairline. surfaceVariant is three levels off the page in
-        // the light theme, so without an edge the card is not seen as one.
-        border =
-            if (walletInfo.isDefault) {
-                BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-            } else {
-                CardSurfaces.border
-            },
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (walletInfo.isDefault) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-            ),
+        // The app's hairline: surfaceVariant is three levels off the page in the light
+        // theme, so without an edge the card is not seen as one.
+        border = CardSurfaces.border,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -957,18 +895,6 @@ private fun WalletCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!walletInfo.isDefault) {
-                        OutlinedButton(
-                            onClick = onSetDefault,
-                            modifier = Modifier.height(36.dp),
-                            shape = RoundedCornerShape(8.dp),
-                        ) {
-                            Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringRes(Res.string.wallet_set_default), style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-
                     if (onSetBudget != null) {
                         OutlinedButton(
                             onClick = { showBudgetDialog = true },
@@ -1059,7 +985,6 @@ private fun WalletSettingsSheet(
     nwcWallet: NwcWalletEntryNorm,
     walletViewModel: WalletViewModel,
     onDismiss: () -> Unit,
-    onSetDefault: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val clipboard = LocalClipboard.current
@@ -1383,21 +1308,6 @@ private fun WalletSettingsSheet(
             HorizontalDivider()
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (walletInfo.isDefault) {
-                DefaultWalletIndicator(modifier = Modifier.fillMaxWidth().height(40.dp))
-            } else {
-                OutlinedButton(
-                    onClick = onSetDefault,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringRes(Res.string.wallet_set_default), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-
             TextButton(
                 onClick = { showRemoveDialog = true },
                 modifier = Modifier.fillMaxWidth(),
@@ -1623,8 +1533,6 @@ private fun CashuWalletRow(
     balanceSats: Long,
     mintCount: Int,
     hideBalance: Boolean,
-    isDefault: Boolean,
-    onSetDefault: () -> Unit,
     onClick: () -> Unit,
 ) {
     val formattedBalance =
@@ -1633,26 +1541,11 @@ private fun CashuWalletRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .defaultPaymentSource(isDefault)
                 .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        // Like the NWC/CLINK cards: the default payment source carries the primary border
-        // over its tint, any other card the app's hairline over surfaceVariant.
-        border =
-            if (isDefault) {
-                BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-            } else {
-                CardSurfaces.border
-            },
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (isDefault) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-            ),
+        // Like the NWC/CLINK cards: the app's hairline over surfaceVariant.
+        border = CardSurfaces.border,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1697,74 +1590,6 @@ private fun CashuWalletRow(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-            }
-
-            if (!isDefault) {
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedButton(onClick = onSetDefault, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-                    Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringRes(Res.string.wallet_set_default), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-    }
-}
-
-/**
- * "Another wallet app", the one way to pay that is no PaymentSource: picking it stores
- * [EXTERNAL_WALLET_APP_ID], which resolves to no source, so every payment path hands the
- * invoice to a wallet app, as for an account with no wallet at all (which is why it already
- * reads as the default for one). Icon and label are those of Send Payment's "Pay from" entry.
- */
-@Composable
-private fun ExternalWalletRow(
-    isDefault: Boolean,
-    onSetDefault: () -> Unit,
-) {
-    Card(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .defaultPaymentSource(isDefault),
-        shape = RoundedCornerShape(16.dp),
-        border = if (isDefault) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else CardSurfaces.border,
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (isDefault) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-            ),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.AutoMirrored.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringRes(Res.string.send_payment_source_external),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            if (!isDefault) {
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedButton(onClick = onSetDefault, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-                    Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringRes(Res.string.wallet_set_default), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

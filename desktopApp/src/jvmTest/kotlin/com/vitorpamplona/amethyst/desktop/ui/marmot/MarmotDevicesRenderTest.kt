@@ -171,6 +171,10 @@ class MarmotDevicesRenderTest {
             MarmotDevicesScreenModel(true, switchOn = true, runtimeOn = true, canSign = true, MarmotDevicesSnapshot(ownSlot = "a".repeat(64), unlinked = true)),
             "devices-unlinked",
         )
+        devices(
+            MarmotDevicesScreenModel(true, switchOn = true, runtimeOn = true, canSign = true, linked.copy(workUnreadable = true)),
+            "devices-work-unreadable",
+        )
     }
 
     @Test

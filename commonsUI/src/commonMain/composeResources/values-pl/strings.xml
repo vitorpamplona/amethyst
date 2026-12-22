@@ -424,6 +424,8 @@
     <string name="send_payment_method">Odbierz poprzez</string>
     <string name="send_payment_from">Zapłać z</string>
     <string name="send_payment_source_external">Inna aplikacja portfela</string>
+    <string name="send_payment_source_order">Automatycznie: najpierw %1$s</string>
+    <string name="send_payment_from_change">Zmień</string>
     <string name="send_payment_source_onchain_wallet">Portfel on-chain</string>
     <string name="send_payment_source_cashu_wallet">Portfel Cashu</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2114,8 +2116,6 @@
     <string name="wallet_filter_all">Wszystkie</string>
     <string name="wallet_filter_zaps">Zapy</string>
     <string name="wallet_filter_non_zaps">Bez zapów</string>
-    <string name="wallet_default">Domyślny</string>
-    <string name="wallet_set_default">Ustaw jako domyślny</string>
     <string name="wallet_remove">Usuń</string>
     <string name="wallet_remove_confirm">Usunąć ten portfel?</string>
     <string name="wallet_remove_confirm_description">Spowoduje to usunięcie połączenia z portfelem. Zawsze możesz je później dodać ponownie.</string>
@@ -3623,6 +3623,7 @@
     <string name="app_notification_added_to_group">Zostałeś dodany do %1$s</string>
     <string name="app_notification_articles_channel_description">Powiadamia Cię, gdy ktoś wspomni o Tobie lub wyróżni Cię w artykule</string>
     <string name="app_notification_articles_channel_message">%1$s wspomniał o tobie w artykule</string>
+    <string name="app_notification_site_message">%1$s opublikował stronę, która o tobie wspomina</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s wyróżnił Twój artykuł</string>
     <string name="app_notification_articles_channel_name">Artykuły &amp; Wyróżnienia</string>
     <string name="app_notification_articles_summary">Nowe artykuły</string>
@@ -11371,6 +11372,9 @@
     <string name="marmot_pq_status_own_linker_gone">To urządzenie zachowuje własny klucz. Kontakty widzą dla niego inny klucz.</string>
     <string name="marmot_devices_pq_same_key">Używa klucza Twojego konta</string>
     <string name="marmot_devices_pq_waiting">Czeka na udostępnienie Twojego klucza postkwantowego</string>
+    <string name="marmot_devices_work_unreadable_title">Synchronizacja urządzeń jest wstrzymana</string>
+    <string name="marmot_devices_work_unreadable_body">To urządzenie nie może odczytać swojej listy zadań dla Twoich pozostałych urządzeń, takich jak historia czatów, którą wciąż jest im winne, więc te zadania są wstrzymane. Rozpoczęcie od nowa czyści listę; tym urządzeniom może wtedy brakować niektórych wcześniejszych wiadomości.</string>
+    <string name="marmot_devices_work_unreadable_clear">Zacznij od nowa</string>
     <string name="marmot_devices_pq_other_key">Używa innego klucza postkwantowego</string>
     <string name="marmot_link_end_update_new_device">Twoje urządzenia używają ochrony postkwantowej, a nowe urządzenie jeszcze jej nie obsługuje. Zaktualizuj tam aplikację i połącz ponownie.</string>
     <string name="marmot_link_end_update_this_device">Nowe urządzenie używa ochrony postkwantowej, która jest tutaj wyłączona dla tego konta. Włącz ją, a potem połącz ponownie.</string>
@@ -12278,6 +12282,28 @@
         <item quantity="many">%1$d z błędem</item>
         <item quantity="other">%1$d z błędem</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Jak płaci Amethyst</string>
+    <string name="pay_order_summary_first">Najpierw płaci %1$s</string>
+    <string name="pay_order_summary_then">Najpierw %1$s, potem %2$s</string>
+    <string name="pay_order_summary_app">Płaci aplikacja portfela na tym urządzeniu</string>
+    <string name="pay_order_summary_app_named">Otwiera się w %1$s</string>
+    <string name="pay_order_summary_nothing">Nic nie jest ustawione do płacenia</string>
+    <string name="pay_order_explainer">Amethyst próbuje ich po kolei i używa pierwszego, który może zapłacić. Gdy któryś odmówi, zanim jakiekolwiek pieniądze się przemieszczą (za mało środków, przekroczony budżet, faktura, której nie może opłacić), tę samą fakturę opłaca następny. Gdy nie wiadomo, czy płatność przeszła, Amethyst zatrzymuje się i informuje cię o tym, aby nikt nie dostał zapłaty dwa razy.</string>
+    <string name="pay_order_empty">Dodaj portfel, aby płacić bezpośrednio w Amethyst.</string>
+    <string name="pay_order_route_nutzap">Nutzap ecash</string>
+    <string name="pay_order_route_nutzap_desc">Bezpłatnie i natychmiast, gdy odbiorca przyjmuje ecash z mintu, w którym masz środki</string>
+    <string name="pay_order_route_melt">Ecash przez Lightning</string>
+    <string name="pay_order_route_melt_desc">Opłaca dowolną fakturę Lightning z twojego ecash, plus opłata mintu</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Obciążenie CLINK</string>
+    <string name="pay_order_move_up">Przesuń %1$s w górę</string>
+    <string name="pay_order_move_down">Przesuń %1$s w dół</string>
+    <string name="pay_order_use">Użyj %1$s</string>
+    <string name="pay_order_app_title">Potem aplikacja portfela</string>
+    <string name="pay_order_app_desc">Gdy nic powyżej nie zapłaci, otwórz fakturę w aplikacji portfela na tym urządzeniu</string>
+    <string name="pay_order_app_title_named">Potem %1$s</string>
+    <string name="pay_order_app_desc_none">Żadna aplikacja na tym urządzeniu nie otwiera faktur Lightning. Zainstaluj aplikację portfela, aby płacić w niej, gdy nic powyżej nie może.</string>
+    <string name="pay_order_onchain_note">Bitcoin on-chain nigdy nie jest wybierany za ciebie: kosztuje opłatę dla górników i płaci z publicznego adresu, więc to ty go wybierasz przy wysyłaniu zapa.</string>
     <string name="claude_code_permission_merge">Scalić ten pull request?</string>
     <string name="assistant_card_merge_into">Scal „%1$s” z %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Autor: %1$s, commit %2$s</string>

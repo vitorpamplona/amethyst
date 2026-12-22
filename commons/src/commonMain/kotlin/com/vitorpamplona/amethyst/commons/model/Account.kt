@@ -240,6 +240,7 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthCustomToggles
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
+import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.pow.PersistedPoWJob
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
@@ -247,6 +248,7 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
+import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.util.logTime
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.onlyHidesMoreThan
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
@@ -632,6 +634,8 @@ class Account(
     canDownloadLargeFiles: () -> Boolean = { true },
     relayAuthPermissionStore: RelayAuthPermissionStore = InMemoryRelayAuthPermissionStore(),
     signerPermissionStore: NostrSignerPermissionStore = InMemoryNostrSignerPermissionStore(),
+    /** Puts the relays a payment talks to under the money-operations Tor preference. */
+    val moneyOpRelays: MoneyOpRelayRouting = MoneyOpRelayRouting.None,
     nip46ClientStore: Nip46ClientStore = InMemoryNip46ClientStore(),
 ) : IAccount,
     UserFinderAccount,
@@ -1373,6 +1377,9 @@ class Account(
 
     /** Zap/payment orchestration (NIP-57, NWC, BOLT12, onchain). */
     val zaps = AccountZapActions(this)
+
+    /** Pays a Lightning invoice through the user's payment order; every invoice screen uses it. */
+    val invoicePayments by lazy { InvoicePayments(this) }
 
     /**
      * Relay routing + sign-and-publish choke point: computes which relays an event

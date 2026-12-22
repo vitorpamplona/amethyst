@@ -24,12 +24,12 @@ import android.content.Context
 import android.graphics.drawable.BitmapDrawable
 import android.os.PowerManager
 import android.os.SystemClock
-import coil3.ImageLoader
 import coil3.asDrawable
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.LocalPreferences
+import com.vitorpamplona.amethyst.commons.frontpage.AssistantPaper
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -237,7 +237,9 @@ class EventNotificationConsumer(
         // tab with its filter on), with the same exemptions (curatedHidesByTrust). A process just
         // woken by this push may not have read the network index yet, so wait for it (tens of ms)
         // before deciding.
-        if (account.pushNotificationsApplyTrust()) {
+        // The Observer paper the runner the account's own schedule names prints for it: a key the
+        // reader chose, so the Web of Trust doesn't stand between them and the paper.
+        if (account.pushNotificationsApplyTrust() && !AssistantPaper.isPaper(event, account.observerSchedule)) {
             account.trustNetwork.awaitLoaded()
             val inJoinedCommunity = LocalCache.getNoteIfExists(event)?.let { account.isConcordActivity(it) } == true
             if (account.curatedHidesByTrust(event, inJoinedCommunity = inJoinedCommunity)) return
@@ -466,7 +468,9 @@ class EventNotificationConsumer(
                                 .data(pictureUrl)
                                 .allowHardware(false)
                                 .build()
-                        val result = ImageLoader(applicationContext).execute(request)
+                        // The app's loader, whose image client follows the Tor setting; a fresh
+                        // ImageLoader would fetch the caller's avatar directly, from this device's IP.
+                        val result = Amethyst.instance.imageLoader().execute(request)
                         (result.image?.asDrawable(applicationContext.resources) as? BitmapDrawable)?.bitmap
                     } catch (_: Exception) {
                         currentCoroutineContext().ensureActive()

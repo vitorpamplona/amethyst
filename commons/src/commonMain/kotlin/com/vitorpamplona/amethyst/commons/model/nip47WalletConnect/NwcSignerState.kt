@@ -59,18 +59,17 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Manages NIP-47 (Nostr Wallet Connect) related signing operations and decryption cache for a given account.
- * Supports multiple wallets with a default wallet used for zaps.
+ * Manages NIP-47 (Nostr Wallet Connect) related signing operations and decryption caches for a given account.
+ * Holds a connection per configured wallet; the payment order picks which one pays.
  */
 class NwcSignerState(
     val signer: NostrSigner,
@@ -87,43 +86,54 @@ class NwcSignerState(
     val infoCache: NwcInfoCache? = null,
 ) : INwcSignerState {
     /**
-     * Flow of the default wallet's NWC URI, derived from multi-wallet settings.
+     * The NWC wallet NWC-only payments use: the first NWC wallet the payment order has on, or
+     * null when every one is off, so a wallet the user turned off pays nothing.
      */
     val defaultWalletUri: StateFlow<Nip47WalletConnect.Nip47URINorm?> =
-        combine(settings.nwcWallets, settings.defaultPaymentSourceId) { wallets, defaultId ->
-            // Use the NWC wallet the unified default points at; otherwise fall back to the
-            // first NWC wallet so NWC zap routing is unchanged for NWC-only users.
-            (wallets.firstOrNull { it.id == defaultId } ?: wallets.firstOrNull())?.uri
-        }.flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, settings.defaultZapPaymentRequest())
+        settings
+            .payingNwcWalletFlow()
+            .map { it?.uri }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.IO)
+            .stateIn(scope, SharingStarted.Eagerly, settings.payingNwcWallet()?.uri)
 
     /**
-     * Derives a NIP-47 signer from the default wallet configuration.
+     * One wallet's client key, derived once from its connection secret, and the decryption
+     * caches of the requests it signs and the replies addressed to it.
      */
-    val nip47Signer =
-        defaultWalletUri
-            .map {
-                buildSigner(it) ?: signer
-            }.flowOn(Dispatchers.IO)
-            .stateIn(
-                scope,
-                SharingStarted.Eagerly,
-                buildSigner(defaultWalletUri.value) ?: signer,
-            )
+    class WalletConnection(
+        val uri: Nip47WalletConnect.Nip47URINorm,
+        val signer: NostrSigner,
+    ) {
+        val requests = NostrWalletConnectRequestCache(signer)
+        val responses = NostrWalletConnectResponseCache(signer)
+    }
 
-    val zapPaymentRequestDecryptionCache =
-        nip47Signer
-            .map {
-                NostrWalletConnectRequestCache(it)
-            }.flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, NostrWalletConnectRequestCache(nip47Signer.value))
+    /** A connection per wallet in [wallets], reusing those in [previous] so their caches survive edits to the list. */
+    private fun connectionsFor(
+        previous: List<WalletConnection>,
+        wallets: List<NwcWalletEntryNorm>,
+    ): List<WalletConnection> = wallets.map { wallet -> previous.firstOrNull { it.uri == wallet.uri } ?: WalletConnection(wallet.uri, buildSigner(wallet.uri) ?: signer) }
 
-    val zapPaymentResponseDecryptionCache =
-        nip47Signer
-            .map {
-                NostrWalletConnectResponseCache(it)
-            }.flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, NostrWalletConnectResponseCache(nip47Signer.value))
+    /**
+     * Every configured wallet's connection. A payment through any of them, the order's
+     * fallbacks included, is read back as a pending zap, and none rebuilds its key per send.
+     */
+    val walletConnections: StateFlow<List<WalletConnection>> =
+        connectionsFor(emptyList(), settings.nwcWallets.value).let { initial ->
+            settings.nwcWallets
+                .runningFold(initial) { previous, wallets -> connectionsFor(previous, wallets) }
+                .flowOn(Dispatchers.IO)
+                .stateIn(scope, SharingStarted.Eagerly, initial)
+        }
+
+    private fun connectionFor(uri: Nip47WalletConnect.Nip47URINorm): WalletConnection = walletConnections.value.firstOrNull { it.uri == uri } ?: WalletConnection(uri, buildSigner(uri) ?: signer)
+
+    /** The connection whose client key is [clientPubKey]: the author of a request, the `p` of a reply. */
+    private fun connectionByClientKey(clientPubKey: HexKey?): WalletConnection? {
+        clientPubKey ?: return null
+        return walletConnections.value.firstOrNull { it.signer.pubKey == clientPubKey }
+    }
 
     fun buildSigner(uri: Nip47WalletConnect.Nip47URINorm?) =
         uri?.secret?.hexToByteArray()?.let {
@@ -131,13 +141,13 @@ class NwcSignerState(
         }
 
     init {
-        // Warm the info cache in the background whenever the default wallet changes
-        // so the payment hot path can read the encryption preference without waiting.
+        // Warm the info cache for every wallet whenever the list changes, so the payment hot
+        // path, a fallback to a lower-ranked wallet included, reads the encryption preference
+        // without waiting. refreshIfStale returns at once for a fresh entry.
         scope.launch(Dispatchers.IO) {
-            defaultWalletUri
-                .filterNotNull()
-                .distinctUntilChanged { a, b -> a.pubKeyHex == b.pubKeyHex && a.relayUri == b.relayUri }
-                .collect { infoCache?.refreshIfStale(it) }
+            settings.nwcWallets.collect { wallets ->
+                wallets.forEach { infoCache?.refreshIfStale(it.uri) }
+            }
         }
     }
 
@@ -198,17 +208,11 @@ class NwcSignerState(
 
     fun hasWalletConnectSetup(): Boolean = settings.nwcWallets.value.isNotEmpty()
 
-    override fun isNIP47Author(pubKey: HexKey?): Boolean = nip47Signer.value.pubKey == pubKey
+    override fun isNIP47Author(pubKey: HexKey?): Boolean = connectionByClientKey(pubKey) != null
 
-    override suspend fun decryptRequest(event: NwcRequestEvent): Request? {
-        if (!hasWalletConnectSetup()) return null
-        return zapPaymentRequestDecryptionCache.value.decryptRequest(event)
-    }
+    override suspend fun decryptRequest(event: NwcRequestEvent): Request? = connectionByClientKey(event.pubKey)?.requests?.decryptRequest(event)
 
-    override suspend fun decryptResponse(event: NwcResponseEvent): Response? {
-        if (!hasWalletConnectSetup()) return null
-        return zapPaymentResponseDecryptionCache.value.decryptResponse(event)
-    }
+    override suspend fun decryptResponse(event: NwcResponseEvent): Response? = connectionByClientKey(event.requestAuthor())?.responses?.decryptResponse(event)
 
     // Non-zap incoming payments reported by connected wallets (NIP-47
     // payment_received). Buffered + drop-oldest so a burst never blocks the
@@ -228,9 +232,7 @@ class NwcSignerState(
 
         // The notification is `p`-tagged to the per-wallet client pubkey; match it
         // to the wallet whose connection secret derives that key.
-        val clientPubKey = event.clientPubKey() ?: return
-        val wallet = settings.nwcWallets.value.firstOrNull { buildSigner(it.uri)?.pubKey == clientPubKey } ?: return
-        val walletSigner = buildSigner(wallet.uri) ?: return
+        val walletSigner = connectionByClientKey(event.clientPubKey())?.signer ?: return
 
         val notification =
             try {
@@ -269,7 +271,8 @@ class NwcSignerState(
         onResponse: (Response?) -> Unit,
     ): Pair<NwcRequestEvent, NormalizedRelayUrl> {
         val walletService = walletUri ?: throw IllegalArgumentException("No NIP47 setup")
-        val walletSigner = buildSigner(walletService) ?: signer
+        val connection = connectionFor(walletService)
+        val walletSigner = connection.signer
 
         val info = walletInfo(walletService)
         request.dropMetadataIfUnsupported(info)
@@ -293,10 +296,9 @@ class NwcSignerState(
 
         val timeoutJob = launchGiveUpTimer(assembler, filter, event.id, onTimeout)
 
-        val responseCache = NostrWalletConnectResponseCache(walletSigner)
         cache.consume(event, null, true, walletService.relayUri) {
             timeoutJob.cancel()
-            onResponse(responseCache.decryptResponse(it))
+            onResponse(connection.responses.decryptResponse(it))
             assembler.unsubscribeSoon(filter)
         }
 
@@ -304,7 +306,8 @@ class NwcSignerState(
     }
 
     /**
-     * Sends a zap payment request to the default wallet.
+     * Sends a zap payment request to [walletUri], the default wallet unless the payment
+     * order picked another one.
      *
      * [metadata] is NWC-06's per-payment blob and is dropped unless the wallet
      * advertises `06`; see [dropMetadataIfUnsupported].
@@ -314,9 +317,12 @@ class NwcSignerState(
         zappedNote: Note?,
         onTimeout: () -> Unit = {},
         metadata: Map<String, Any?>? = null,
+        walletUri: Nip47WalletConnect.Nip47URINorm? = defaultWalletUri.value,
         onResponse: (Response?) -> Unit,
     ): Pair<NwcRequestEvent, NormalizedRelayUrl> {
-        val walletService = defaultWalletUri.value ?: throw IllegalArgumentException("No NIP47 setup")
+        val walletService = walletUri ?: throw IllegalArgumentException("No NIP47 setup")
+        val connection = connectionFor(walletService)
+        val walletSigner = connection.signer
 
         val info = walletInfo(walletService)
         val request = PayInvoiceMethod.create(bolt11, metadata)
@@ -326,7 +332,7 @@ class NwcSignerState(
             NwcRequestEvent.createRequest(
                 request,
                 walletService.pubKeyHex,
-                nip47Signer.value,
+                walletSigner,
                 useNip44 = prefersNip44(info),
             )
 
@@ -347,7 +353,7 @@ class NwcSignerState(
 
         cache.consume(event, zappedNote, true, walletService.relayUri) {
             timeoutJob.cancel()
-            onResponse(decryptResponse(it))
+            onResponse(connection.responses.decryptResponse(it))
             assembler.unsubscribeSoon(filter)
         }
 

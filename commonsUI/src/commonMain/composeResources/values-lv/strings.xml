@@ -137,6 +137,8 @@
     <string name="send_payment_method">Saņemt uz</string>
     <string name="send_payment_from">Maksāt no</string>
     <string name="send_payment_source_external">Cita maka lietotne</string>
+    <string name="send_payment_source_order">Automātiski: vispirms %1$s</string>
+    <string name="send_payment_from_change">Mainīt</string>
     <string name="send_payment_source_onchain_wallet">Ķēdes maks</string>
     <string name="send_payment_source_cashu_wallet">Cashu maks</string>
     <string name="send_payment_method_clink">CLINK piedāvājums</string>
@@ -1009,8 +1011,6 @@
     <string name="wallet_refresh">Atsvaidzināt</string>
     <string name="wallet_filter_all">Visi</string>
     <string name="wallet_filter_non_zaps">Ne-Zaps</string>
-    <string name="wallet_default">Noklusējums</string>
-    <string name="wallet_set_default">Iestatīt kā noklusējumu</string>
     <string name="wallet_remove">Noņemt</string>
     <string name="wallet_remove_confirm">Noņemt šo maku?</string>
     <string name="wallet_remove_confirm_description">Tas noņems maka savienojumu. Jūs vienmēr varat to pievienot atpakaļ vēlāk.</string>
@@ -1906,6 +1906,7 @@
     <string name="app_notification_mark_read_label">Atzīmēt kā lasītu</string>
     <string name="app_notification_mentions_channel_description">Paziņo, kad kāds jūs piemin vai citē ierakstā</string>
     <string name="app_notification_mentions_channel_message">%1$s jūs pieminēja</string>
+    <string name="app_notification_site_message">%1$s publicēja vietni, kas jūs piemin</string>
     <string name="app_notification_mentions_channel_name">Pieminēšanas</string>
     <string name="app_notification_mentions_summary">Jaunas pieminēšanas</string>
     <string name="app_notification_reactions_channel_description">Paziņo, kad kāds reaģē uz jūsu ierakstu</string>
@@ -3306,6 +3307,9 @@
     <string name="marmot_pq_status_own_linker_gone">Šī ierīce patur savu atslēgu. Kontakti tai redz citu atslēgu.</string>
     <string name="marmot_devices_pq_same_key">Izmanto tava konta atslēgu</string>
     <string name="marmot_devices_pq_waiting">Gaida tavas pēckvantu atslēgas kopīgošanu</string>
+    <string name="marmot_devices_work_unreadable_title">Ierīču sinhronizācija ir apturēta</string>
+    <string name="marmot_devices_work_unreadable_body">Šī ierīce nevar nolasīt savu darbu sarakstu tavām pārējām ierīcēm, piemēram, tērzēšanas vēsturi, ko tā tām vēl ir parādā, tāpēc šis darbs ir apturēts. Sākot no jauna, saraksts tiek notīrīts; tad šajās ierīcēs var trūkt dažu agrāku ziņu.</string>
+    <string name="marmot_devices_work_unreadable_clear">Sākt no jauna</string>
     <string name="marmot_devices_pq_other_key">Izmanto citu pēckvantu atslēgu</string>
     <string name="marmot_link_end_update_new_device">Tavas ierīces izmanto pēckvantu aizsardzību, bet jaunā ierīce to vēl neatbalsta. Atjaunini tur lietotni un sasaisti vēlreiz.</string>
     <string name="marmot_link_end_update_this_device">Jaunā ierīce izmanto pēckvantu aizsardzību, kas šeit šim kontam ir izslēgta. Ieslēdz to, tad sasaisti vēlreiz.</string>
@@ -4180,6 +4184,28 @@
     </plurals>
     <string name="wot_house_default_body">Ikviens bez sava uzticības tīkla redz šo pašu skatu, kas sarindots pēc Brainstorm sākuma kontiem. Iestatiet savu Brainstorm kontu, lai cilvēkus vērtētu pēc tiem, kam sekojat.</string>
     <string name="wot_turn_off">Izslēgt uzticības tīklu</string>
+    <string name="wallet_how_amethyst_pays">Kā maksā Amethyst</string>
+    <string name="pay_order_summary_first">Vispirms maksā %1$s</string>
+    <string name="pay_order_summary_then">Vispirms %1$s, pēc tam %2$s</string>
+    <string name="pay_order_summary_app">Maksā maka lietotne šajā ierīcē</string>
+    <string name="pay_order_summary_app_named">Atveras lietotnē %1$s</string>
+    <string name="pay_order_summary_nothing">Nekas nav iestatīts maksāšanai</string>
+    <string name="pay_order_explainer">Amethyst tos izmēģina pēc kārtas un izmanto pirmo, kas var samaksāt. Ja kāds atsakās, pirms nauda ir kustējusies (nepietiek bilances, pārsniegts budžets, rēķins, ko tas nevar samaksāt), to pašu rēķinu samaksā nākamais. Ja nav skaidrs, vai maksājums ir izdevies, Amethyst apstājas un jums to pasaka, lai nevienam nesamaksātu divreiz.</string>
+    <string name="pay_order_empty">Pievienojiet maku, lai maksātu tieši no Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Bez maksas un uzreiz, ja saņēmējs pieņem ecash no mint, kurā jums ir līdzekļi</string>
+    <string name="pay_order_route_melt">Ecash caur Lightning</string>
+    <string name="pay_order_route_melt_desc">Samaksā jebkuru Lightning rēķinu no jūsu ecash, plus mint komisija</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK debets</string>
+    <string name="pay_order_move_up">Pārvietot %1$s augšup</string>
+    <string name="pay_order_move_down">Pārvietot %1$s lejup</string>
+    <string name="pay_order_use">Izmantot %1$s</string>
+    <string name="pay_order_app_title">Pēc tam maka lietotne</string>
+    <string name="pay_order_app_desc">Ja nekas augstāk nesamaksā, atvērt rēķinu maka lietotnē šajā ierīcē</string>
+    <string name="pay_order_app_title_named">Pēc tam %1$s</string>
+    <string name="pay_order_app_desc_none">Neviena lietotne šajā ierīcē neatver Lightning rēķinus. Instalējiet maka lietotni, lai maksātu tajā, kad nekas no iepriekš minētā nevar.</string>
+    <string name="pay_order_onchain_note">Onchain bitcoin jums nekad netiek izvēlēts automātiski: tas maksā ieguvēja komisiju un maksā no publiskas adreses, tāpēc jūs to izvēlaties paši, sūtot zap.</string>
     <string name="claude_code_permission_merge">Vai sapludināt šo pull request?</string>
     <string name="assistant_card_merge_into">Sapludināt “%1$s” zarā %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Autors: %1$s, commit %2$s</string>

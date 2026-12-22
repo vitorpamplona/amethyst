@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.napplet.NappletProxyClaims.Companion.N
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NappletProxyClaimsTest {
@@ -106,5 +107,38 @@ class NappletProxyClaimsTest {
         assertFalse(claims.isEmpty())
         claims.release(openTab)
         assertTrue(claims.isEmpty())
+    }
+
+    @Test
+    fun anOpenWebDownloadFollowsTheTorRouteAnotherSurfaceForced() {
+        claims.claim(torTab, 9050)
+        val route = claims.claim(openTab, NO_PROXY)
+        // The open-web tab's page loads over Tor, so its download must too, not leave directly.
+        assertEquals(9050, NappletProxyClaims.fetchProxyPort(NO_PROXY, listOf(DIRECT, route)))
+    }
+
+    @Test
+    fun aDownloadDuringASwitchToTorGoesThroughTor() {
+        // Applied is still direct while Tor is being applied: the fetch takes Tor rather than racing it.
+        assertEquals(9150, NappletProxyClaims.fetchProxyPort(NO_PROXY, listOf(DIRECT, NappletProxyClaims.Route(9150))))
+    }
+
+    @Test
+    fun anOpenWebDownloadStaysDirectWhenNoSurfaceWantsTor() {
+        claims.claim(openTab, NO_PROXY)
+        assertEquals(NO_PROXY, NappletProxyClaims.fetchProxyPort(NO_PROXY, listOf(DIRECT, claims.route())))
+    }
+
+    @Test
+    fun aDownloadIsRefusedWhileTorIsWantedWithoutAPort() {
+        claims.claim(torTab, NappletProxyClaims.TOR_NOT_READY)
+        assertNull(NappletProxyClaims.fetchProxyPort(NO_PROXY, listOf(DIRECT, claims.route())))
+        assertNull(NappletProxyClaims.fetchProxyPort(NappletProxyClaims.TOR_NOT_READY, listOf(DIRECT)))
+    }
+
+    @Test
+    fun aTorDownloadKeepsItsPortOnTheTorRoute() {
+        val route = claims.claim(torTab, 9050)
+        assertEquals(9050, NappletProxyClaims.fetchProxyPort(9050, listOf(route)))
     }
 }

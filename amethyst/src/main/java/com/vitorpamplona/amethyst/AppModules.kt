@@ -26,6 +26,8 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.SystemClock
 import androidx.security.crypto.EncryptedSharedPreferences
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
@@ -183,6 +185,7 @@ import com.vitorpamplona.amethyst.service.notifications.PokeyReceiver
 import com.vitorpamplona.amethyst.service.nowPlaying.NowPlayingStatusCoordinator
 import com.vitorpamplona.amethyst.service.nowPlaying.OtherAppsNowPlayingService
 import com.vitorpamplona.amethyst.service.payments.PayToAppAvailability
+import com.vitorpamplona.amethyst.service.payments.WalletAppAvailability
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoCache
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoCacheFactory
 import com.vitorpamplona.amethyst.service.playback.diskCache.VideoPrefetcher
@@ -234,6 +237,7 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraClient
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OkHttpEsploraTransport
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1137,6 +1141,9 @@ class AppModules(
     /** Which installed apps open a `payto` hand-off; cached across zap pickers for the app's life. */
     val payToApps by lazy { PayToAppAvailability(appContext) }
 
+    /** Which installed wallet app a `lightning:` hand-off would open; asked again as screens resume. */
+    val walletApps by lazy { WalletAppAvailability(appContext) }
+
     /** App-level BUD-04 mirror sweep, so "sync all" keeps running as the user navigates. */
     val blossomMirrorQueue by lazy {
         BlossomMirrorQueue(
@@ -1192,6 +1199,7 @@ class AppModules(
             marmotPqSeedStore = SecureAccountPqSeedStore.over(SecureKeyStorage.create(appContext)),
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
+            moneyOpRelays = torEvaluatorFlow,
         )
 
     val sessionManager =
@@ -1471,8 +1479,33 @@ class AppModules(
         Nip11CachedRetriever(::okHttpClientForRelay)
     }
 
+    // Completes once [setImageLoader] has installed Coil's singleton. Until then
+    // SingletonImageLoader.get() hands out Coil's default loader, whose plain OkHttp client
+    // ignores the Tor setting.
+    private val imageLoaderInstalled = CompletableDeferred<Unit>()
+
+    /**
+     * Coil's app-wide loader, the one whose image client follows the Tor setting. Waits for startup
+     * to install it, so a fetch that runs first (a push that woke a cold process) cannot fall back to
+     * Coil's default, direct loader; throws if installing it failed.
+     */
+    suspend fun imageLoader(): ImageLoader {
+        imageLoaderInstalled.await()
+        return SingletonImageLoader.get(appContext)
+    }
+
     fun setImageLoader() {
         Log.d("AppModules", "ImageLoaderSetup Init")
+        try {
+            installImageLoader()
+            imageLoaderInstalled.complete(Unit)
+        } catch (e: Exception) {
+            imageLoaderInstalled.completeExceptionally(e)
+            throw e
+        }
+    }
+
+    private fun installImageLoader() {
         ImageLoaderSetup.setup(
             app = appContext,
             diskCache = { diskCache },

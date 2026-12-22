@@ -406,6 +406,8 @@
     <string name="send_payment_method">Empfangen über</string>
     <string name="send_payment_from">Bezahlen von</string>
     <string name="send_payment_source_external">Andere Wallet-App</string>
+    <string name="send_payment_source_order">Automatisch: zuerst %1$s</string>
+    <string name="send_payment_from_change">Ändern</string>
     <string name="send_payment_source_onchain_wallet">On-Chain-Wallet</string>
     <string name="send_payment_source_cashu_wallet">Cashu-Wallet</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2068,8 +2070,6 @@
     <string name="wallet_filter_all">Alle</string>
     <string name="wallet_filter_zaps">Zaps</string>
     <string name="wallet_filter_non_zaps">Keine Zaps</string>
-    <string name="wallet_default">Standard</string>
-    <string name="wallet_set_default">Als Standard festlegen</string>
     <string name="wallet_remove">Entfernen</string>
     <string name="wallet_remove_confirm">Diese Wallet entfernen?</string>
     <string name="wallet_remove_confirm_description">Dies entfernt die Wallet-Verbindung. Du kannst sie später jederzeit wieder hinzufügen.</string>
@@ -3517,6 +3517,7 @@
     <string name="app_notification_added_to_group">Du wurdest zu %1$s hinzugefügt</string>
     <string name="app_notification_articles_channel_description">Benachrichtigt dich, wenn dich jemand in einem Artikel erwähnt oder hervorhebt</string>
     <string name="app_notification_articles_channel_message">%1$s hat dich in einem Artikel erwähnt</string>
+    <string name="app_notification_site_message">%1$s hat eine Website veröffentlicht, die dich erwähnt</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s hat deinen Artikel hervorgehoben</string>
     <string name="app_notification_articles_channel_name">Artikel &amp; Hervorhebungen</string>
     <string name="app_notification_articles_summary">Neue Artikel</string>
@@ -11756,6 +11757,9 @@
     <string name="marmot_pq_status_own_linker_gone">Dieses Gerät behält seinen eigenen Schlüssel. Kontakte sehen für es einen anderen Schlüssel.</string>
     <string name="marmot_devices_pq_same_key">Nutzt den Schlüssel deines Kontos</string>
     <string name="marmot_devices_pq_waiting">Wartet auf deinen Post-Quanten-Schlüssel</string>
+    <string name="marmot_devices_work_unreadable_title">Gerätesynchronisierung pausiert</string>
+    <string name="marmot_devices_work_unreadable_body">Dieses Gerät kann seine Aufgabenliste für deine anderen Geräte nicht lesen, etwa den Chatverlauf, den es ihnen noch schuldet, daher ist diese Arbeit pausiert. Neu beginnen leert die Liste; diesen Geräten können dann einige frühere Nachrichten fehlen.</string>
+    <string name="marmot_devices_work_unreadable_clear">Neu beginnen</string>
     <string name="marmot_devices_pq_other_key">Nutzt einen anderen Post-Quanten-Schlüssel</string>
     <string name="marmot_link_end_update_new_device">Deine Geräte nutzen Post-Quanten-Schutz, und das neue Gerät unterstützt ihn noch nicht. Aktualisiere dort die App und verknüpfe erneut.</string>
     <string name="marmot_link_end_update_this_device">Das neue Gerät nutzt Post-Quanten-Schutz, der für dieses Konto hier ausgeschaltet ist. Schalte ihn ein und verknüpfe dann erneut.</string>
@@ -12509,6 +12513,28 @@
         <item quantity="one">%1$d fehlgeschlagen</item>
         <item quantity="other">%1$d fehlgeschlagen</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">So bezahlt Amethyst</string>
+    <string name="pay_order_summary_first">%1$s zahlt zuerst</string>
+    <string name="pay_order_summary_then">Zuerst %1$s, dann %2$s</string>
+    <string name="pay_order_summary_app">Eine Wallet-App auf diesem Gerät zahlt</string>
+    <string name="pay_order_summary_app_named">Öffnet in %1$s</string>
+    <string name="pay_order_summary_nothing">Nichts ist zum Bezahlen eingerichtet</string>
+    <string name="pay_order_explainer">Amethyst probiert diese der Reihe nach und nutzt die erste, die zahlen kann. Lehnt eine ab, bevor Geld fließt (zu wenig Guthaben, Budget überschritten, eine Rechnung, die sie nicht bezahlen kann), bezahlt die nächste dieselbe Rechnung. Ist unklar, ob eine Zahlung durchgegangen ist, hält Amethyst an und sagt es dir, damit niemand doppelt bezahlt wird.</string>
+    <string name="pay_order_empty">Füge eine Wallet hinzu, um direkt in Amethyst zu bezahlen.</string>
+    <string name="pay_order_route_nutzap">Ecash-Nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Kostenlos und sofort, wenn der Empfänger Ecash von einer Mint annimmt, bei der du Guthaben hast</string>
+    <string name="pay_order_route_melt">Ecash über Lightning</string>
+    <string name="pay_order_route_melt_desc">Bezahlt jede Lightning-Rechnung mit deinem Ecash, zuzüglich der Gebühr der Mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK-Lastschrift</string>
+    <string name="pay_order_move_up">%1$s nach oben verschieben</string>
+    <string name="pay_order_move_down">%1$s nach unten verschieben</string>
+    <string name="pay_order_use">%1$s verwenden</string>
+    <string name="pay_order_app_title">Danach eine Wallet-App</string>
+    <string name="pay_order_app_desc">Wenn oben nichts zahlt, die Rechnung in einer Wallet-App auf diesem Gerät öffnen</string>
+    <string name="pay_order_app_title_named">Danach %1$s</string>
+    <string name="pay_order_app_desc_none">Keine App auf diesem Gerät öffnet Lightning-Rechnungen. Installiere eine Wallet-App, um dort zu zahlen, wenn oben nichts zahlen kann.</string>
+    <string name="pay_order_onchain_note">On-Chain-Bitcoin wird nie automatisch gewählt: Es kostet eine Miner-Gebühr und zahlt von einer öffentlichen Adresse, deshalb wählst du es beim Zappen selbst.</string>
     <string name="claude_code_permission_merge">Diesen Pull-Request mergen?</string>
     <string name="assistant_card_merge_into">„%1$s“ in %2$s mergen (%3$s)</string>
     <string name="assistant_card_merge_by">Von %1$s, bei Commit %2$s</string>

@@ -429,6 +429,8 @@
     <string name="send_payment_method">Receive on</string>
     <string name="send_payment_from">Pay from</string>
     <string name="send_payment_source_external">Another wallet app</string>
+    <string name="send_payment_source_order">Automatic: %1$s first</string>
+    <string name="send_payment_from_change">Change</string>
     <string name="send_payment_source_onchain_wallet">On-chain wallet</string>
     <string name="send_payment_source_cashu_wallet">Cashu wallet</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -2623,8 +2625,28 @@
     <string name="wallet_filter_all">All</string>
     <string name="wallet_filter_zaps">Zaps</string>
     <string name="wallet_filter_non_zaps">Non-Zaps</string>
-    <string name="wallet_default">Default</string>
-    <string name="wallet_set_default">Set as Default</string>
+    <string name="wallet_how_amethyst_pays">How Amethyst pays</string>
+    <string name="pay_order_summary_first">%1$s pays first</string>
+    <string name="pay_order_summary_then">%1$s first, then %2$s</string>
+    <string name="pay_order_summary_app">A wallet app on this device pays</string>
+    <string name="pay_order_summary_app_named">Opens in %1$s</string>
+    <string name="pay_order_summary_nothing">Nothing is set to pay</string>
+    <string name="pay_order_explainer">Amethyst tries these in order and uses the first one that can pay. When one refuses before any money moves (not enough balance, over its budget, an invoice it cannot pay), the next one pays the same invoice. When it is not clear whether a payment went through, Amethyst stops and tells you, so nobody is paid twice.</string>
+    <string name="pay_order_empty">Add a wallet to pay from inside Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Free and instant, when the recipient takes ecash at a mint you hold</string>
+    <string name="pay_order_route_melt">Ecash over Lightning</string>
+    <string name="pay_order_route_melt_desc">Pays any Lightning invoice from your ecash, plus the mint's fee</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK debit</string>
+    <string name="pay_order_move_up">Move %1$s up</string>
+    <string name="pay_order_move_down">Move %1$s down</string>
+    <string name="pay_order_use">Use %1$s</string>
+    <string name="pay_order_app_title">Then a wallet app</string>
+    <string name="pay_order_app_desc">When nothing above pays, open the invoice in a wallet app on this device</string>
+    <string name="pay_order_app_title_named">Then %1$s</string>
+    <string name="pay_order_app_desc_none">No app on this device opens Lightning invoices. Install a wallet app to pay there when nothing above can.</string>
+    <string name="pay_order_onchain_note">On-chain bitcoin is never picked for you: it costs a miner fee and pays from a public address, so you choose it when you zap.</string>
     <string name="wallet_remove">Remove</string>
     <string name="wallet_remove_confirm">Remove this wallet?</string>
     <string name="wallet_remove_confirm_description">This will remove the wallet connection. You can always add it back later.</string>
@@ -4415,6 +4437,7 @@
     <string name="app_notification_articles_channel_description">Notifies you when somebody mentions or highlights you in an article</string>
     <string name="app_notification_articles_channel_id" translatable="false">ArticlesID</string>
     <string name="app_notification_articles_channel_message">%1$s mentioned you in an article</string>
+    <string name="app_notification_site_message">%1$s published a site that mentions you</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s highlighted your article</string>
     <string name="app_notification_articles_channel_name">Articles &amp; Highlights</string>
     <string name="app_notification_articles_summary">New articles</string>
@@ -11805,6 +11828,9 @@
     <string name="marmot_devices_sign_in_removed">A removed device, %1$s</string>
     <string name="marmot_devices_unlinked_title">This device was unlinked</string>
     <string name="marmot_devices_unlinked_body">Another of your devices removed this one from your linked devices. It no longer gets your chats through them.</string>
+    <string name="marmot_devices_work_unreadable_title">Device sync is on hold</string>
+    <string name="marmot_devices_work_unreadable_body">This device can't read its list of work for your other devices, such as chat history it still owes them, so that work is paused. Starting over clears the list; those devices may then miss some earlier messages.</string>
+    <string name="marmot_devices_work_unreadable_clear">Start over</string>
     <string name="marmot_devices_failed_switch">Could not change the setting.</string>
     <string name="marmot_devices_failed_action">That did not work. Try again.</string>
     <string name="marmot_devices_switch_off_while_linked">This device is linked to your other devices, so this stays on. To unlink it, remove it from one of your other devices, or log out of this account here.</string>

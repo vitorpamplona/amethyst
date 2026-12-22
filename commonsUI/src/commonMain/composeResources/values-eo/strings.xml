@@ -134,6 +134,8 @@
     <string name="send_payment_method">Ricevi sur</string>
     <string name="send_payment_from">Pagi de</string>
     <string name="send_payment_source_external">Alia monujo-app</string>
+    <string name="send_payment_source_order">Aŭtomate: unue %1$s</string>
+    <string name="send_payment_from_change">Ŝanĝi</string>
     <string name="send_payment_source_onchain_wallet">Ĉen-surmonujo</string>
     <string name="send_payment_source_cashu_wallet">Cashu-monujo</string>
     <string name="send_payment_method_clink">CLINK-Oferto</string>
@@ -1005,8 +1007,6 @@
     <string name="wallet_refresh">Refreŝigi</string>
     <string name="wallet_filter_all">Ĉiuj</string>
     <string name="wallet_filter_non_zaps">Ne-Zaps</string>
-    <string name="wallet_default">Defaŭlta</string>
-    <string name="wallet_set_default">Agordi kiel defaŭltan</string>
     <string name="wallet_remove">Forigi</string>
     <string name="wallet_remove_confirm">Forigi ĉi tiun monujon?</string>
     <string name="wallet_remove_confirm_description">Ĉi tio forigas la monuj-konekton. Vi ĉiam povas realdoni ĝin poste.</string>
@@ -1884,6 +1884,7 @@
     <string name="app_notification_mark_read_label">Marki kiel Legita</string>
     <string name="app_notification_mentions_channel_description">Sciigos vin kiam iu menciigas aŭ citas vin en afiŝo</string>
     <string name="app_notification_mentions_channel_message">%1$s menciis vin</string>
+    <string name="app_notification_site_message">%1$s publikigis retejon, kiu mencias vin</string>
     <string name="app_notification_mentions_channel_name">Mencioj</string>
     <string name="app_notification_mentions_summary">Novaj mencioj</string>
     <string name="app_notification_reactions_channel_description">Sciigos vin kiam iu reagas al via afiŝo</string>
@@ -3315,6 +3316,9 @@
     <string name="marmot_pq_status_own_linker_gone">Ĉi tiu aparato tenas sian propran ŝlosilon. Kontaktoj vidas alian ŝlosilon por ĝi.</string>
     <string name="marmot_devices_pq_same_key">Uzas la ŝlosilon de via konto</string>
     <string name="marmot_devices_pq_waiting">Atendante kundividi vian postkvantuman ŝlosilon</string>
+    <string name="marmot_devices_work_unreadable_title">Aparata sinkronigo estas paŭzita</string>
+    <string name="marmot_devices_work_unreadable_body">Ĉi tiu aparato ne povas legi sian liston de laboro por viaj aliaj aparatoj, ekzemple babilan historion, kiun ĝi ankoraŭ ŝuldas al ili, do tiu laboro estas paŭzita. Rekomenci forigas la liston; tiuj aparatoj tiam eble maltrafos kelkajn pli fruajn mesaĝojn.</string>
+    <string name="marmot_devices_work_unreadable_clear">Rekomenci</string>
     <string name="marmot_devices_pq_other_key">Uzas alian postkvantuman ŝlosilon</string>
     <string name="marmot_link_end_update_new_device">Viaj aparatoj uzas postkvantuman protekton, kaj la nova aparato ankoraŭ ne subtenas ĝin. Ĝisdatigu la apon tie, poste ligu denove.</string>
     <string name="marmot_link_end_update_this_device">La nova aparato uzas postkvantuman protekton, kiu estas malŝaltita por ĉi tiu konto ĉi tie. Ŝaltu ĝin, poste ligu denove.</string>
@@ -4126,6 +4130,28 @@
     </plurals>
     <string name="wot_house_default_body">Ĉiu sen propra Reto de Fido vidas ĉi tiun saman vidon, rangigitan de la komencaj kontoj de Brainstorm. Agordu vian konton ĉe Brainstorm por rangigi homojn laŭ tiuj, kiujn vi sekvas.</string>
     <string name="wot_turn_off">Malŝalti la Reton de Fido</string>
+    <string name="wallet_how_amethyst_pays">Kiel Amethyst pagas</string>
+    <string name="pay_order_summary_first">%1$s pagas unue</string>
+    <string name="pay_order_summary_then">Unue %1$s, poste %2$s</string>
+    <string name="pay_order_summary_app">Monuja apo en ĉi tiu aparato pagas</string>
+    <string name="pay_order_summary_app_named">Malfermiĝas en %1$s</string>
+    <string name="pay_order_summary_nothing">Nenio estas agordita por pagi</string>
+    <string name="pay_order_explainer">Amethyst provas ilin laŭorde kaj uzas la unuan, kiu povas pagi. Kiam unu rifuzas antaŭ ol ia mono moviĝas (nesufiĉa saldo, super ĝia buĝeto, fakturo kiun ĝi ne povas pagi), la sekva pagas la saman fakturon. Kiam ne estas klare, ĉu pago sukcesis, Amethyst haltas kaj diras tion al vi, por ke neniu estu pagita dufoje.</string>
+    <string name="pay_order_empty">Aldonu monujon por pagi ene de Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash-nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Senpaga kaj tuja, kiam la ricevanto akceptas ecash de monfarejo, kie vi havas saldon</string>
+    <string name="pay_order_route_melt">Ecash per Lightning</string>
+    <string name="pay_order_route_melt_desc">Pagas ajnan Lightning-fakturon el via ecash, plus la kotizo de la monfarejo</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK-debeto</string>
+    <string name="pay_order_move_up">Movi %1$s supren</string>
+    <string name="pay_order_move_down">Movi %1$s malsupren</string>
+    <string name="pay_order_use">Uzi %1$s</string>
+    <string name="pay_order_app_title">Poste monuja apo</string>
+    <string name="pay_order_app_desc">Kiam nenio supre pagas, malfermi la fakturon en monuja apo en ĉi tiu aparato</string>
+    <string name="pay_order_app_title_named">Poste %1$s</string>
+    <string name="pay_order_app_desc_none">Neniu aplikaĵo en ĉi tiu aparato malfermas Lightning-fakturojn. Instalu monujan aplikaĵon por pagi tie, kiam nenio supre povas.</string>
+    <string name="pay_order_onchain_note">Ĉen-sura bitcoin neniam estas elektita por vi: ĝi kostas ministo-kotizon kaj pagas el publika adreso, do vi mem elektas ĝin kiam vi zapas.</string>
     <string name="claude_code_permission_merge">Ĉu kunfandi ĉi tiun tirpeton?</string>
     <string name="assistant_card_merge_into">Kunfandi “%1$s” en %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">De %1$s, ĉe enmeto %2$s</string>

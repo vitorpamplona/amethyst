@@ -129,6 +129,8 @@
     <string name="send_payment_method">수신 방법</string>
     <string name="send_payment_from">결제 출처</string>
     <string name="send_payment_source_external">다른 지갑 앱</string>
+    <string name="send_payment_source_order">자동: %1$s 먼저</string>
+    <string name="send_payment_from_change">변경</string>
     <string name="send_payment_source_onchain_wallet">온체인 지갑</string>
     <string name="send_payment_source_cashu_wallet">Cashu 지갑</string>
     <string name="send_payment_method_onchain">온체인</string>
@@ -986,8 +988,6 @@
     <string name="wallet_outgoing">전송됨</string>
     <string name="wallet_refresh">새로 고침</string>
     <string name="wallet_filter_all">전체</string>
-    <string name="wallet_default">기본값</string>
-    <string name="wallet_set_default">기본값으로 설정</string>
     <string name="wallet_remove">제거</string>
     <string name="wallet_remove_confirm">이 지갑을 제거하시겠습니까?</string>
     <string name="wallet_remove_confirm_description">지갑 연결이 제거됩니다. 나중에 다시 추가할 수 있습니다.</string>
@@ -1837,6 +1837,7 @@
     <string name="app_notification_mark_read_label">읽음으로 표시</string>
     <string name="app_notification_mentions_channel_description">누군가 게시물에서 나를 언급하거나 인용하면 알립니다</string>
     <string name="app_notification_mentions_channel_message">%1$s님이 나를 언급했습니다</string>
+    <string name="app_notification_site_message">%1$s님이 나를 언급한 사이트를 게시했습니다</string>
     <string name="app_notification_mentions_channel_name">멘션</string>
     <string name="app_notification_mentions_summary">새 멘션</string>
     <string name="app_notification_reactions_channel_description">누군가 게시물에 반응하면 알립니다</string>
@@ -3149,6 +3150,9 @@
     <string name="marmot_pq_status_own_linker_gone">이 기기는 자체 키를 유지합니다. 연락처에는 이 기기의 다른 키가 표시됩니다.</string>
     <string name="marmot_devices_pq_same_key">계정 키 사용 중</string>
     <string name="marmot_devices_pq_waiting">양자 내성 키 공유 대기 중</string>
+    <string name="marmot_devices_work_unreadable_title">기기 동기화가 일시 중지됨</string>
+    <string name="marmot_devices_work_unreadable_body">이 기기가 다른 기기를 위한 작업 목록(아직 보내지 못한 채팅 기록 등)을 읽을 수 없어 해당 작업이 일시 중지되었습니다. 다시 시작하면 목록이 지워지며, 해당 기기에서 일부 이전 메시지가 누락될 수 있습니다.</string>
+    <string name="marmot_devices_work_unreadable_clear">다시 시작</string>
     <string name="marmot_devices_pq_other_key">다른 양자 내성 키 사용 중</string>
     <string name="marmot_link_end_update_new_device">기기들이 양자 내성 보호를 사용하지만 새 기기는 아직 지원하지 않습니다. 그 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
     <string name="marmot_link_end_update_this_device">새 기기는 양자 내성 보호를 사용하지만, 여기서는 이 계정에 대해 꺼져 있습니다. 켠 후 다시 연결하세요.</string>
@@ -3897,6 +3901,28 @@
     </plurals>
     <string name="wot_house_default_body">자신의 신뢰 네트워크가 없는 모든 사람은 Brainstorm의 시작 계정을 기준으로 순위가 매겨진 같은 보기를 봅니다. Brainstorm 계정을 설정하면 내가 팔로우하는 사람들을 기준으로 순위가 매겨집니다.</string>
     <string name="wot_turn_off">신뢰 네트워크 끄기</string>
+    <string name="wallet_how_amethyst_pays">Amethyst의 결제 방식</string>
+    <string name="pay_order_summary_first">먼저 결제: %1$s</string>
+    <string name="pay_order_summary_then">먼저 %1$s, 그다음 %2$s</string>
+    <string name="pay_order_summary_app">이 기기의 지갑 앱이 결제합니다</string>
+    <string name="pay_order_summary_app_named">%1$s에서 열기</string>
+    <string name="pay_order_summary_nothing">결제하도록 설정된 것이 없습니다</string>
+    <string name="pay_order_explainer">Amethyst는 이 순서대로 시도하여 결제할 수 있는 첫 번째 항목을 사용합니다. 돈이 이동하기 전에 하나가 거절하면(잔액 부족, 예산 초과, 결제할 수 없는 인보이스) 다음 항목이 같은 인보이스를 결제합니다. 결제가 완료되었는지 확실하지 않으면 Amethyst는 멈추고 알려 드리므로, 누구에게도 두 번 지급되지 않습니다.</string>
+    <string name="pay_order_empty">Amethyst 안에서 결제하려면 지갑을 추가하세요.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">수신자가 내가 보유한 mint의 ecash를 받을 때 무료이며 즉시 전송됩니다</string>
+    <string name="pay_order_route_melt">Lightning을 통한 Ecash</string>
+    <string name="pay_order_route_melt_desc">ecash로 모든 Lightning 인보이스를 결제하며, mint 수수료가 추가됩니다</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK 직불</string>
+    <string name="pay_order_move_up">%1$s 위로 이동</string>
+    <string name="pay_order_move_down">%1$s 아래로 이동</string>
+    <string name="pay_order_use">%1$s 사용</string>
+    <string name="pay_order_app_title">그다음 지갑 앱</string>
+    <string name="pay_order_app_desc">위의 어떤 것도 결제하지 못하면 이 기기의 지갑 앱에서 인보이스를 엽니다</string>
+    <string name="pay_order_app_title_named">그다음 %1$s</string>
+    <string name="pay_order_app_desc_none">이 기기에는 라이트닝 인보이스를 여는 앱이 없습니다. 위의 어떤 것도 결제할 수 없을 때 그곳에서 결제하려면 지갑 앱을 설치하세요.</string>
+    <string name="pay_order_onchain_note">온체인 비트코인은 자동으로 선택되지 않습니다. 채굴자 수수료가 들고 공개 주소에서 결제되므로 zap할 때 직접 선택하세요.</string>
     <string name="claude_code_permission_merge">이 풀 리퀘스트를 병합할까요?</string>
     <string name="assistant_card_merge_into">“%1$s”을(를) %2$s에 병합 (%3$s)</string>
     <string name="assistant_card_merge_by">작성자 %1$s, 커밋 %2$s</string>

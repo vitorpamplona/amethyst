@@ -345,7 +345,7 @@ class BuildGate(
                 if (status.isBlank()) return@withContext head
                 val digest = MessageDigest.getInstance("SHA-256")
                 digest.update(status.toByteArray())
-                GitWorkspace.git(root, NO_LOCKS, "diff", "HEAD", "--binary")?.let { digest.update(it.toByteArray()) }
+                GitWorkspace.git(root, NO_LOCKS, "diff", "--no-ext-diff", "HEAD", "--binary")?.let { digest.update(it.toByteArray()) }
                 head + "+" + digest.digest().joinToString("") { "%02x".format(it) }
             }
     }

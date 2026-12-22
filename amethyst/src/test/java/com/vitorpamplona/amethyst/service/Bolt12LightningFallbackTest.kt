@@ -55,8 +55,7 @@ class Bolt12LightningFallbackTest {
         }
     }
 
-    @Test
-    fun senderSideRefusalsDoNotRetry() {
+    private val senderSide =
         listOf(
             NwcErrorCode.INSUFFICIENT_BALANCE,
             NwcErrorCode.QUOTA_EXCEEDED,
@@ -64,8 +63,33 @@ class Bolt12LightningFallbackTest {
             NwcErrorCode.RESTRICTED,
             NwcErrorCode.UNAUTHORIZED,
             NwcErrorCode.UNSUPPORTED_ENCRYPTION,
-        ).forEach { code ->
-            assertFalse("$code is about our wallet, BOLT11 would fail the same way", Bolt12LightningFallback.shouldRetry(code))
+        )
+
+    @Test
+    fun senderSideRefusalsDoNotRetryWithNoOtherPayer() {
+        senderSide.forEach { code ->
+            assertFalse("$code is about our wallet, BOLT11 through it would fail the same way", Bolt12LightningFallback.shouldRetry(code))
         }
+    }
+
+    @Test
+    fun senderSideRefusalsRetryWhenAnotherPayerCanPay() {
+        senderSide.forEach { code ->
+            assertTrue("$code: no money moved, another payer in the order can pay", Bolt12LightningFallback.shouldRetry(code, anotherPayer = true))
+            assertTrue("$code: the retry must skip the wallet that refused", Bolt12LightningFallback.isAboutOurWallet(code))
+        }
+    }
+
+    @Test
+    fun anotherPayerNeverMakesAnUnclearPaymentRetry() {
+        listOf(NwcErrorCode.PAYMENT_FAILED, NwcErrorCode.INTERNAL, NwcErrorCode.OTHER, null).forEach { code ->
+            assertFalse("$code may already have paid", Bolt12LightningFallback.shouldRetry(code, anotherPayer = true))
+        }
+    }
+
+    @Test
+    fun offerSideRefusalsKeepTheWalletOnTheRetry() {
+        // The offer was the problem, not the wallet: it may pay the BOLT11 invoice.
+        assertFalse(Bolt12LightningFallback.isAboutOurWallet(NwcErrorCode.EXPIRED))
     }
 }

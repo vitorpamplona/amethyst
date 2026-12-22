@@ -131,6 +131,8 @@
     <string name="send_payment_method">Nhận qua</string>
     <string name="send_payment_from">Thanh toán từ</string>
     <string name="send_payment_source_external">Ứng dụng ví khác</string>
+    <string name="send_payment_source_order">Tự động: %1$s trước</string>
+    <string name="send_payment_from_change">Thay đổi</string>
     <string name="send_payment_source_onchain_wallet">Ví on-chain</string>
     <string name="send_payment_source_cashu_wallet">Ví Cashu</string>
     <string name="send_payment_method_clink">Ưu đãi CLINK</string>
@@ -984,8 +986,6 @@
     <string name="wallet_filter_all">Tất cả</string>
     <string name="wallet_filter_zaps">Zap</string>
     <string name="wallet_filter_non_zaps">Không phải Zap</string>
-    <string name="wallet_default">Mặc định</string>
-    <string name="wallet_set_default">Đặt làm Mặc định</string>
     <string name="wallet_remove">Xóa</string>
     <string name="wallet_remove_confirm">Xóa ví này?</string>
     <string name="wallet_remove_confirm_description">Thao tác này sẽ xóa kết nối ví. Bạn có thể thêm lại sau.</string>
@@ -1833,6 +1833,7 @@
     <string name="app_notification_mark_read_label">Đánh dấu đã đọc</string>
     <string name="app_notification_mentions_channel_description">Thông báo khi có người nhắc đến hoặc trích dẫn bạn trong bài đăng</string>
     <string name="app_notification_mentions_channel_message">%1$s đã nhắc đến bạn</string>
+    <string name="app_notification_site_message">%1$s đã xuất bản một trang web nhắc đến bạn</string>
     <string name="app_notification_mentions_channel_name">Nhắc đến</string>
     <string name="app_notification_mentions_summary">Lượt nhắc đến mới</string>
     <string name="app_notification_reactions_channel_description">Thông báo khi có người phản ứng với bài đăng của bạn</string>
@@ -3140,6 +3141,9 @@
     <string name="marmot_pq_status_own_linker_gone">Thiết bị này giữ khóa riêng. Danh bạ thấy một khóa khác cho thiết bị này.</string>
     <string name="marmot_devices_pq_same_key">Dùng khóa của tài khoản bạn</string>
     <string name="marmot_devices_pq_waiting">Đang chờ chia sẻ khóa hậu lượng tử của bạn</string>
+    <string name="marmot_devices_work_unreadable_title">Đồng bộ thiết bị đang tạm dừng</string>
+    <string name="marmot_devices_work_unreadable_body">Thiết bị này không đọc được danh sách công việc dành cho các thiết bị khác của bạn, chẳng hạn lịch sử trò chuyện mà nó vẫn còn nợ chúng, nên công việc đó đang tạm dừng. Bắt đầu lại sẽ xóa danh sách; khi đó các thiết bị kia có thể thiếu một số tin nhắn trước đây.</string>
+    <string name="marmot_devices_work_unreadable_clear">Bắt đầu lại</string>
     <string name="marmot_devices_pq_other_key">Dùng một khóa hậu lượng tử khác</string>
     <string name="marmot_link_end_update_new_device">Các thiết bị của bạn dùng bảo vệ hậu lượng tử, còn thiết bị mới chưa hỗ trợ. Hãy cập nhật ứng dụng trên thiết bị đó rồi liên kết lại.</string>
     <string name="marmot_link_end_update_this_device">Thiết bị mới dùng bảo vệ hậu lượng tử, vốn đang tắt cho tài khoản này ở đây. Hãy bật lên, rồi liên kết lại.</string>
@@ -3947,6 +3951,28 @@
     </plurals>
     <string name="wot_house_default_body">Mọi người chưa có mạng lưới tin cậy riêng đều thấy cùng chế độ xem này, được xếp hạng từ các tài khoản khởi đầu của Brainstorm. Thiết lập tài khoản Brainstorm của bạn để xếp hạng mọi người dựa trên những người bạn theo dõi.</string>
     <string name="wot_turn_off">Tắt mạng lưới tin cậy</string>
+    <string name="wallet_how_amethyst_pays">Cách Amethyst thanh toán</string>
+    <string name="pay_order_summary_first">%1$s thanh toán trước</string>
+    <string name="pay_order_summary_then">%1$s trước, sau đó %2$s</string>
+    <string name="pay_order_summary_app">Một ứng dụng ví trên thiết bị này thanh toán</string>
+    <string name="pay_order_summary_app_named">Mở trong %1$s</string>
+    <string name="pay_order_summary_nothing">Chưa thiết lập gì để thanh toán</string>
+    <string name="pay_order_explainer">Amethyst thử lần lượt theo thứ tự này và dùng cái đầu tiên có thể thanh toán. Khi một ví từ chối trước khi có tiền nào được chuyển (không đủ số dư, vượt ngân sách, một hóa đơn nó không thể trả), ví tiếp theo sẽ trả cùng hóa đơn đó. Khi không rõ một khoản thanh toán đã thành công hay chưa, Amethyst sẽ dừng lại và báo cho bạn, để không ai bị trả tiền hai lần.</string>
+    <string name="pay_order_empty">Thêm một ví để thanh toán ngay trong Amethyst.</string>
+    <string name="pay_order_route_nutzap">Nutzap ecash</string>
+    <string name="pay_order_route_nutzap_desc">Miễn phí và tức thì, khi người nhận chấp nhận ecash từ mint mà bạn đang có số dư</string>
+    <string name="pay_order_route_melt">Ecash qua Lightning</string>
+    <string name="pay_order_route_melt_desc">Thanh toán mọi hóa đơn Lightning bằng ecash của bạn, cộng thêm phí của mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Ghi nợ CLINK</string>
+    <string name="pay_order_move_up">Di chuyển %1$s lên</string>
+    <string name="pay_order_move_down">Di chuyển %1$s xuống</string>
+    <string name="pay_order_use">Dùng %1$s</string>
+    <string name="pay_order_app_title">Sau đó là một ứng dụng ví</string>
+    <string name="pay_order_app_desc">Khi không có gì ở trên thanh toán được, mở hóa đơn trong một ứng dụng ví trên thiết bị này</string>
+    <string name="pay_order_app_title_named">Sau đó %1$s</string>
+    <string name="pay_order_app_desc_none">Không có ứng dụng nào trên thiết bị này mở được hóa đơn Lightning. Hãy cài một ứng dụng ví để thanh toán ở đó khi không mục nào ở trên trả được.</string>
+    <string name="pay_order_onchain_note">Bitcoin on-chain không bao giờ được tự động chọn thay bạn: nó tốn phí miner và thanh toán từ một địa chỉ công khai, nên bạn tự chọn khi zap.</string>
     <string name="claude_code_permission_merge">Hợp nhất pull request này?</string>
     <string name="assistant_card_merge_into">Hợp nhất “%1$s” vào %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Bởi %1$s, tại commit %2$s</string>

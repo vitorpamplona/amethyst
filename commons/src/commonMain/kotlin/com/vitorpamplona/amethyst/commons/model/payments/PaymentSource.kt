@@ -24,11 +24,9 @@ import com.vitorpamplona.amethyst.commons.model.clink.ClinkDebitWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 
 /**
- * A user-configured way to pay a BOLT-11 — the unit the zap button (and any other
- * "pay this invoice" path) selects a default from. Today either a NIP-47 NWC wallet
- * or a CLINK Debits pointer; no source (nothing configured, or another wallet app
- * picked through [EXTERNAL_WALLET_APP_ID]) means falling back to an external wallet app
- * (intent).
+ * A user-configured way to pay a BOLT-11: a NIP-47 NWC wallet, a CLINK Debits pointer, or
+ * ecash melted at a mint. The payment order ranks them ([PaymentOrder]); every "pay this
+ * invoice" path walks it, and with none on the invoice goes to a wallet app.
  *
  * [canShowBalance] is the honest capability marker: NWC can report balance/history,
  * a CLINK debit cannot, so the UI renders the two rows differently.
@@ -40,7 +38,7 @@ sealed interface PaymentSource {
 
     /**
      * The NIP-60 ecash wallet. A singleton rather than a per-wallet entry: its [id] is the
-     * stable [ID], persisted as the default-payment-source id like any NWC or CLINK id.
+     * stable [ID], stored in the payment order like any NWC or CLINK id.
      * Paying through it melts proofs against the invoice and settles on the preimage.
      */
     data object Cashu : PaymentSource {
@@ -73,8 +71,8 @@ sealed interface PaymentSource {
 }
 
 /**
- * The id stored when the user picks "another wallet app" as the default payment source: the
- * one choice that is no [PaymentSource]. [PaymentSourceResolver.resolveDefault] answers `null`
- * for it, which every payment path already handles by handing the invoice to a wallet app.
+ * "Another wallet app": the one payment choice that is no [PaymentSource]. The versions before
+ * the payment order stored it as the default, and still read it ([PaymentOrder.migrate]); the
+ * send screen offers it as a "Pay from" entry.
  */
 const val EXTERNAL_WALLET_APP_ID = "external-wallet-app"

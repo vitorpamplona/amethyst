@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.payments.PayToAppProbe
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
+import com.vitorpamplona.amethyst.commons.ui.wallet.WalletAppProbe
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.ImagePointer
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -104,6 +105,9 @@ interface AppPlatform {
 
     /** Which installed apps can take a `payto` hand-off from the zap picker. */
     val payToApps: PayToAppProbe get() = PayToAppProbe.None
+
+    /** Which installed wallet app, if any, a `lightning:` hand-off would open. */
+    val walletApps: WalletAppProbe get() = WalletAppProbe.None
 
     /** The note announcing this release, which the notifications tab's donation card links to; null shows no card. */
     val releaseNotesId: String? get() = null

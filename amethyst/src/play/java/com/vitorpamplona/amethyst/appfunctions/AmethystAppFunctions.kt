@@ -33,18 +33,14 @@ import com.vitorpamplona.amethyst.commons.actions.DmActions
 import com.vitorpamplona.amethyst.commons.actions.FollowActions
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.actions.ZapActions
-import com.vitorpamplona.amethyst.commons.cashu.ops.describe
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
-import com.vitorpamplona.amethyst.commons.model.CashuMeltZapEntry
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
-import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
+import com.vitorpamplona.amethyst.commons.model.payments.describe
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
-import com.vitorpamplona.amethyst.commons.service.ClinkDebitPayer
+import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningAddressResolver
 import com.vitorpamplona.marmot.RecipientRelayFetcher
-import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -61,10 +57,6 @@ import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKey
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceErrorResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceSuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.nip55AndroidSigner.client.NostrSignerExternal
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
@@ -74,7 +66,6 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -1705,123 +1696,27 @@ abstract class AmethystAppFunctions : AppFunctionService() {
     )
 
     /**
-     * Try to pay [bolt11] through the account's selected default payment source — an NWC
-     * wallet, a CLINK debit, or the cashu wallet when the account picked it as the default.
-     * Returns null when no in-app source is configured (caller
-     * should fall back to surfacing the invoice for manual payment), otherwise an outcome
-     * with [PayOutcome.success] = true on a wallet-confirmed payment, or false (with
-     * [PayOutcome.errorMessage]) on rejection or timeout.
+     * Pays [bolt11] through the account's payment order ([InvoicePayments]): the first
+     * Lightning payer that is on, then the next when one refuses before any money moved,
+     * exactly as a zap in the app pays. Returns null when no in-app payer is on (the caller
+     * surfaces the invoice for manual payment), otherwise an outcome with
+     * [PayOutcome.success] = true once a payer paid, or false (with
+     * [PayOutcome.errorMessage]) when none did or it is not clear whether one did.
      */
     private suspend fun payViaDefaultSourceOrNull(
         account: com.vitorpamplona.amethyst.commons.model.Account,
         bolt11: String,
         zappedNote: com.vitorpamplona.amethyst.commons.model.Note?,
-    ): PayOutcome? =
-        when (val source = account.settings.defaultPaymentSource()) {
-            is PaymentSource.Nwc -> payViaNwc(account, bolt11, zappedNote)
-            is PaymentSource.ClinkDebit -> payViaClinkDebit(account, source.wallet.pointer, bolt11)
-            is PaymentSource.Cashu -> payViaCashuMelt(account, bolt11, zappedNote)
-            null -> null
-        }
+    ): PayOutcome? {
+        val payments = account.invoicePayments
+        if (!payments.canPay()) return null
+        return when (val outcome = payments.pay(bolt11, zappedNote = zappedNote)) {
+            // One that paid but could not be recorded is a success: a retry would pay twice.
+            is InvoiceOutcome.Paid -> PayOutcome(true, outcome.preimage, outcome.notice?.describe())
 
-    /**
-     * Pays [bolt11] by melting NIP-60 ecash from the account's cashu wallet, and registers a
-     * settled melt on [zappedNote] as every zap rail does, so the note shows the zap before
-     * any receipt arrives. A melt that paid but could not be recorded is a success — a retry
-     * would pay the recipient twice — with the reason in [PayOutcome.errorMessage] instead of
-     * a preimage. A melt the mint did not confirm is not a success either: its message says
-     * not to pay the invoice again.
-     */
-    private suspend fun payViaCashuMelt(
-        account: com.vitorpamplona.amethyst.commons.model.Account,
-        bolt11: String,
-        zappedNote: com.vitorpamplona.amethyst.commons.model.Note?,
-    ): PayOutcome {
-        val payer = account.userProfile().pubkeyHex
-        return when (val outcome = account.cashuWalletState.payInvoice(bolt11)) {
-            is CashuMeltOutcome.Paid -> {
-                zappedNote?.addCashuMeltZap(CashuMeltZapEntry(bolt11, outcome.preimage, outcome.paidSats, TimeUtils.now(), payer))
-                PayOutcome(true, outcome.preimage, null)
-            }
+            is InvoiceOutcome.Unclear -> PayOutcome(false, null, "Not confirmed, and it may still pay: do not pay this invoice again. ${outcome.failure.describe()}")
 
-            is CashuMeltOutcome.PaidUnrecorded -> {
-                zappedNote?.addCashuMeltZap(CashuMeltZapEntry(bolt11, null, outcome.failure.paidSats, TimeUtils.now(), payer))
-                PayOutcome(true, null, outcome.failure.describe())
-            }
-
-            is CashuMeltOutcome.NotPaid -> {
-                PayOutcome(false, null, outcome.failure.describe())
-            }
-
-            is CashuMeltOutcome.Unconfirmed -> {
-                PayOutcome(false, null, outcome.failure.describe())
-            }
-        }
-    }
-
-    /** Pays [bolt11] via a CLINK debit pointer, mapping the kind-21002 reply to a [PayOutcome]. */
-    private suspend fun payViaClinkDebit(
-        account: com.vitorpamplona.amethyst.commons.model.Account,
-        pointer: NDebit,
-        bolt11: String,
-    ): PayOutcome {
-        val response = ClinkDebitPayer.payInvoice(account, Amethyst.instance.torEvaluatorFlow, pointer, bolt11)
-        return when {
-            response == null -> {
-                PayOutcome(false, null, "CLINK debit wallet didn't respond within ${ClinkDebitPayer.DEFAULT_TIMEOUT_MS / 1000}s")
-            }
-
-            response.isOk() -> {
-                PayOutcome(true, response.preimage, null)
-            }
-
-            else -> {
-                PayOutcome(false, null, response.error?.takeIf { it.isNotBlank() } ?: "debit declined (code ${response.code})")
-            }
-        }
-    }
-
-    /**
-     * Pays [bolt11] via the default NWC wallet. The wallet's response can take a few
-     * seconds; bounded by [NWC_PAYMENT_TIMEOUT_MS] so a hung wallet can't stall dispatch.
-     */
-    private suspend fun payViaNwc(
-        account: com.vitorpamplona.amethyst.commons.model.Account,
-        bolt11: String,
-        zappedNote: com.vitorpamplona.amethyst.commons.model.Note?,
-    ): PayOutcome {
-        val deferred = CompletableDeferred<Response?>()
-        // sendZapPaymentRequestFor fires onResponse exactly once when the wallet replies
-        // (success, error, or NwcError). On timeout we discard the late response.
-        account.zaps.sendZapPaymentRequestFor(bolt11, zappedNote) { response ->
-            if (!deferred.isCompleted) deferred.complete(response)
-        }
-        val response =
-            withTimeoutOrNull(NWC_PAYMENT_TIMEOUT_MS) { deferred.await() }
-                ?: return PayOutcome(
-                    success = false,
-                    preimage = null,
-                    errorMessage =
-                        "NWC wallet didn't respond within ${NWC_PAYMENT_TIMEOUT_MS / 1000}s, " +
-                            "or returned a malformed reply we couldn't decrypt",
-                )
-
-        return when (response) {
-            is PayInvoiceSuccessResponse -> {
-                PayOutcome(true, response.result?.preimage, null)
-            }
-
-            is PayInvoiceErrorResponse -> {
-                PayOutcome(false, null, response.error?.message ?: response.error?.code?.name ?: "wallet returned an unspecified pay_invoice error")
-            }
-
-            is NwcErrorResponse -> {
-                PayOutcome(false, null, response.error?.message ?: response.error?.code?.name ?: "wallet returned an NWC error")
-            }
-
-            else -> {
-                PayOutcome(false, null, "Unexpected NWC response type: ${response::class.simpleName}")
-            }
+            is InvoiceOutcome.Refused -> PayOutcome(false, null, outcome.failure?.describe() ?: "No wallet paid the invoice.")
         }
     }
 
@@ -4148,12 +4043,6 @@ abstract class AmethystAppFunctions : AppFunctionService() {
          *  280 keeps us under the most aggressive ceilings while still
          *  fitting a tweet-length thank-you note. */
         private const val MAX_ZAP_COMMENT_LENGTH = 280
-
-        /** Max time to wait for an NWC wallet to respond to a
-         *  pay_invoice request. Mobile wallets typically settle in
-         *  a few seconds; 30s is generous without letting a stuck
-         *  wallet stall the dispatch indefinitely. */
-        private const val NWC_PAYMENT_TIMEOUT_MS = 30_000L
 
         /** Cap on the number of distinct hashtags surfaced in a feed
          *  digest. Picked to fit a one-paragraph summary without

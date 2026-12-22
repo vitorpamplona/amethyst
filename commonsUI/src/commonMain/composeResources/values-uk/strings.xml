@@ -136,6 +136,8 @@
     <string name="send_payment_method">Отримати на</string>
     <string name="send_payment_from">Сплатити з</string>
     <string name="send_payment_source_external">Інший гаманець</string>
+    <string name="send_payment_source_order">Автоматично: спершу %1$s</string>
+    <string name="send_payment_from_change">Змінити</string>
     <string name="send_payment_source_onchain_wallet">Гаманець на блокчейні</string>
     <string name="send_payment_source_cashu_wallet">Cashu гаманець</string>
     <string name="send_payment_method_onchain">На блокчейні</string>
@@ -1014,8 +1016,6 @@
     <string name="wallet_refresh">Оновити</string>
     <string name="wallet_filter_all">Усі</string>
     <string name="wallet_filter_non_zaps">Не-Zaps</string>
-    <string name="wallet_default">За замовчуванням</string>
-    <string name="wallet_set_default">Встановити за замовчуванням</string>
     <string name="wallet_remove">Видалити</string>
     <string name="wallet_remove_confirm">Видалити цей гаманець?</string>
     <string name="wallet_remove_confirm_description">Це видалить підключення до гаманця. Ви завжди зможете додати його знову пізніше.</string>
@@ -1928,6 +1928,7 @@
     <string name="app_notification_mark_read_label">Позначити як прочитане</string>
     <string name="app_notification_mentions_channel_description">Сповіщає вас, коли хтось згадує або цитує вас у пості</string>
     <string name="app_notification_mentions_channel_message">%1$s згадав(ла) вас</string>
+    <string name="app_notification_site_message">%1$s опублікував(ла) сайт, у якому згадує вас</string>
     <string name="app_notification_mentions_channel_name">Згадки</string>
     <string name="app_notification_mentions_summary">Нові згадки</string>
     <string name="app_notification_reactions_channel_description">Сповіщає вас, коли хтось реагує на ваш пост</string>
@@ -3465,6 +3466,9 @@
     <string name="marmot_pq_status_own_linker_gone">Цей пристрій зберігає власний ключ. Контакти бачать для нього інший ключ.</string>
     <string name="marmot_devices_pq_same_key">Використовує ключ вашого облікового запису</string>
     <string name="marmot_devices_pq_waiting">Очікує передачі вашого постквантового ключа</string>
+    <string name="marmot_devices_work_unreadable_title">Синхронізацію пристроїв призупинено</string>
+    <string name="marmot_devices_work_unreadable_body">Цей пристрій не може прочитати свій список завдань для ваших інших пристроїв, наприклад історію чатів, яку він їм ще винен, тому ці завдання призупинено. Якщо почати знову, список очиститься; тоді на цих пристроях можуть бути відсутні деякі попередні повідомлення.</string>
+    <string name="marmot_devices_work_unreadable_clear">Почати знову</string>
     <string name="marmot_devices_pq_other_key">Використовує інший постквантовий ключ</string>
     <string name="marmot_link_end_update_new_device">Ваші пристрої використовують постквантовий захист, а новий пристрій його ще не підтримує. Оновіть там застосунок і прив'яжіть знову.</string>
     <string name="marmot_link_end_update_this_device">Новий пристрій використовує постквантовий захист, вимкнений тут для цього облікового запису. Увімкніть його, а тоді прив'яжіть знову.</string>
@@ -4388,6 +4392,28 @@
     </plurals>
     <string name="wot_house_default_body">Усі, хто не має власної мережі довіри, бачать цей самий вигляд, ранжований від стартових облікових записів Brainstorm. Налаштуйте обліковий запис Brainstorm, щоб людей ранжували за вашими підписками.</string>
     <string name="wot_turn_off">Вимкнути мережу довіри</string>
+    <string name="wallet_how_amethyst_pays">Як платить Amethyst</string>
+    <string name="pay_order_summary_first">Спочатку платить %1$s</string>
+    <string name="pay_order_summary_then">Спочатку %1$s, потім %2$s</string>
+    <string name="pay_order_summary_app">Платить застосунок-гаманець на цьому пристрої</string>
+    <string name="pay_order_summary_app_named">Відкривається в %1$s</string>
+    <string name="pay_order_summary_nothing">Нічого не налаштовано для оплати</string>
+    <string name="pay_order_explainer">Amethyst пробує їх по черзі й використовує перший, який може заплатити. Якщо якийсь відмовляє до того, як гроші зрушили з місця (недостатньо коштів, перевищено бюджет, інвойс, який він не може оплатити), той самий інвойс оплачує наступний. Якщо незрозуміло, чи пройшов платіж, Amethyst зупиняється й повідомляє вам, щоб нікому не заплатили двічі.</string>
+    <string name="pay_order_empty">Додайте гаманець, щоб платити прямо з Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Безкоштовно й миттєво, якщо отримувач приймає ecash з mint, у якому у вас є кошти</string>
+    <string name="pay_order_route_melt">Ecash через Lightning</string>
+    <string name="pay_order_route_melt_desc">Оплачує будь-який Lightning інвойс з вашого ecash, плюс комісія mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Списання CLINK</string>
+    <string name="pay_order_move_up">Перемістити %1$s вгору</string>
+    <string name="pay_order_move_down">Перемістити %1$s вниз</string>
+    <string name="pay_order_use">Використовувати %1$s</string>
+    <string name="pay_order_app_title">Потім застосунок-гаманець</string>
+    <string name="pay_order_app_desc">Якщо ніщо вище не заплатило, відкрити інвойс у застосунку-гаманці на цьому пристрої</string>
+    <string name="pay_order_app_title_named">Потім %1$s</string>
+    <string name="pay_order_app_desc_none">Жоден застосунок на цьому пристрої не відкриває Lightning-рахунки. Установіть застосунок-гаманець, щоб платити в ньому, коли ніщо вище не може.</string>
+    <string name="pay_order_onchain_note">On-chain біткоїн ніколи не обирається за вас: він коштує комісію майнеру й платить з публічної адреси, тому ви обираєте його самі, коли надсилаєте zap.</string>
     <string name="claude_code_permission_merge">Злити цей pull request?</string>
     <string name="assistant_card_merge_into">Злити «%1$s» у %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Автор: %1$s, коміт %2$s</string>

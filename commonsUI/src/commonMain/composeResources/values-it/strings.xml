@@ -131,6 +131,8 @@
     <string name="send_payment_method">Ricevi su</string>
     <string name="send_payment_from">Paga da</string>
     <string name="send_payment_source_external">Un'altra app portafoglio</string>
+    <string name="send_payment_source_order">Automatico: prima %1$s</string>
+    <string name="send_payment_from_change">Cambia</string>
     <string name="send_payment_source_onchain_wallet">Portafoglio on-chain</string>
     <string name="send_payment_source_cashu_wallet">Portafoglio Cashu</string>
     <string name="send_payment_method_clink">Offerta CLINK</string>
@@ -979,8 +981,6 @@
     <string name="wallet_outgoing">Inviato</string>
     <string name="wallet_refresh">Aggiorna</string>
     <string name="wallet_filter_all">Tutti</string>
-    <string name="wallet_default">Predefinito</string>
-    <string name="wallet_set_default">Imposta come predefinito</string>
     <string name="wallet_remove">Rimuovi</string>
     <string name="wallet_remove_confirm">Rimuovere questo portafoglio?</string>
     <string name="wallet_remove_confirm_description">Questo rimuoverà la connessione al portafoglio. Puoi sempre aggiungerla di nuovo in seguito.</string>
@@ -1847,6 +1847,7 @@
     <string name="app_notification_mark_read_label">Segna come letto</string>
     <string name="app_notification_mentions_channel_description">Ti notifica quando qualcuno ti menziona o ti cita in un post</string>
     <string name="app_notification_mentions_channel_message">%1$s ti ha menzionato</string>
+    <string name="app_notification_site_message">%1$s ha pubblicato un sito che ti menziona</string>
     <string name="app_notification_mentions_channel_name">Menzioni</string>
     <string name="app_notification_mentions_summary">Nuove menzioni</string>
     <string name="app_notification_reactions_channel_description">Ti notifica quando qualcuno reagisce al tuo post</string>
@@ -3190,6 +3191,9 @@
     <string name="marmot_pq_status_own_linker_gone">Questo dispositivo mantiene la propria chiave. I contatti vedono una chiave diversa per esso.</string>
     <string name="marmot_devices_pq_same_key">Usa la chiave del tuo account</string>
     <string name="marmot_devices_pq_waiting">In attesa di condividere la tua chiave post-quantistica</string>
+    <string name="marmot_devices_work_unreadable_title">La sincronizzazione dei dispositivi è in pausa</string>
+    <string name="marmot_devices_work_unreadable_body">Questo dispositivo non riesce a leggere il suo elenco di attività per gli altri tuoi dispositivi, come la cronologia delle chat che deve ancora inviare loro, quindi queste attività sono in pausa. Ricominciare svuota l'elenco; a quei dispositivi potrebbero mancare alcuni messaggi precedenti.</string>
+    <string name="marmot_devices_work_unreadable_clear">Ricomincia</string>
     <string name="marmot_devices_pq_other_key">Usa un'altra chiave post-quantistica</string>
     <string name="marmot_link_end_update_new_device">I tuoi dispositivi usano la protezione post-quantistica e il nuovo dispositivo non la supporta ancora. Aggiorna l'app lì, poi collega di nuovo.</string>
     <string name="marmot_link_end_update_this_device">Il nuovo dispositivo usa la protezione post-quantistica, che qui è disattivata per questo account. Attivala, poi collega di nuovo.</string>
@@ -4001,6 +4005,28 @@
     </plurals>
     <string name="wot_house_default_body">Chi non ha una Web of Trust propria vede questa stessa vista, classificata dagli account iniziali di Brainstorm. Configura il tuo account Brainstorm per classificare le persone in base a chi segui.</string>
     <string name="wot_turn_off">Disattiva la Web of Trust</string>
+    <string name="wallet_how_amethyst_pays">Come paga Amethyst</string>
+    <string name="pay_order_summary_first">%1$s paga per primo</string>
+    <string name="pay_order_summary_then">Prima %1$s, poi %2$s</string>
+    <string name="pay_order_summary_app">Paga un'app portafoglio su questo dispositivo</string>
+    <string name="pay_order_summary_app_named">Si apre in %1$s</string>
+    <string name="pay_order_summary_nothing">Nessun metodo impostato per pagare</string>
+    <string name="pay_order_explainer">Amethyst li prova in ordine e usa il primo che può pagare. Quando uno rifiuta prima che si muova denaro (saldo insufficiente, budget superato, una fattura che non può pagare), il successivo paga la stessa fattura. Quando non è chiaro se un pagamento è andato a buon fine, Amethyst si ferma e te lo dice, così nessuno viene pagato due volte.</string>
+    <string name="pay_order_empty">Aggiungi un portafoglio per pagare direttamente da Amethyst.</string>
+    <string name="pay_order_route_nutzap">Nutzap ecash</string>
+    <string name="pay_order_route_nutzap_desc">Gratuito e istantaneo, quando il destinatario accetta ecash di un mint in cui hai fondi</string>
+    <string name="pay_order_route_melt">Ecash tramite Lightning</string>
+    <string name="pay_order_route_melt_desc">Paga qualsiasi fattura Lightning con il tuo ecash, più la commissione del mint</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">Addebito CLINK</string>
+    <string name="pay_order_move_up">Sposta %1$s in alto</string>
+    <string name="pay_order_move_down">Sposta %1$s in basso</string>
+    <string name="pay_order_use">Usa %1$s</string>
+    <string name="pay_order_app_title">Poi un'app portafoglio</string>
+    <string name="pay_order_app_desc">Se nulla sopra paga, apri la fattura in un'app portafoglio su questo dispositivo</string>
+    <string name="pay_order_app_title_named">Poi %1$s</string>
+    <string name="pay_order_app_desc_none">Nessuna app su questo dispositivo apre le fatture Lightning. Installa un'app wallet per pagare lì quando nulla qui sopra può farlo.</string>
+    <string name="pay_order_onchain_note">I bitcoin on-chain non vengono mai scelti al posto tuo: costano una commissione ai miner e pagano da un indirizzo pubblico, quindi li scegli tu quando fai uno zap.</string>
     <string name="claude_code_permission_merge">Unire questa pull request?</string>
     <string name="assistant_card_merge_into">Unisci “%1$s” in %2$s (%3$s)</string>
     <string name="assistant_card_merge_by">Di %1$s, al commit %2$s</string>

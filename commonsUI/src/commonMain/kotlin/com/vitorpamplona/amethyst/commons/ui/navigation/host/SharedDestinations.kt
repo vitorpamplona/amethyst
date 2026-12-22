@@ -312,6 +312,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.CashuMintsSc
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.CashuWalletScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.CashuWalletSettingsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.OnchainTransactionsScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.PaymentOrderScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.ReloadMintScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.TopUpMintScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.WalletDetailScreen
@@ -452,6 +453,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.OnchainTransactions> { OnchainTransactionsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletDetail> { WalletDetailScreen(it.walletId, accountViewModel, nav) }
     composableFromEnd<Route.WalletAdd> { AddWalletScreen(accountViewModel, nav) }
+    composableFromEnd<Route.PaymentOrder> { PaymentOrderScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletAddNwc> { AddNwcWalletScreen(accountViewModel, nav, it.nip47) }
     composableFromEnd<Route.CashuWalletMints> { CashuMintsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletAddClinkDebit> { AddClinkDebitWalletScreen(accountViewModel, nav, it.ndebit) }

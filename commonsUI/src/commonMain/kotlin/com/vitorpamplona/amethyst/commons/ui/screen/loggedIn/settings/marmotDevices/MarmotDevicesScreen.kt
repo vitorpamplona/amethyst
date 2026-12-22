@@ -108,6 +108,9 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unavailable
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unlinked_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unlinked_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unnamed
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_body
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_clear
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_mine
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_not_me
 import com.vitorpamplona.amethyst.commons.resources.remove
@@ -167,6 +170,7 @@ fun MarmotDevicesScreen(
             onRejectSignIn = { viewModel.rejectSignIn(it.slot) },
             onAcceptSignIn = { viewModel.acceptSignIn(it.slot) },
             onRename = { device, label -> viewModel.renameDevice(device.slot, label) },
+            onClearUnreadableWork = viewModel::clearUnreadableWork,
             modifier = Modifier.padding(padding),
         )
     }
@@ -202,6 +206,7 @@ fun MarmotDevicesContent(
     modifier: Modifier = Modifier,
     onAcceptSignIn: (SignIn) -> Unit = {},
     onRename: (LinkedDevice, String) -> Unit = { _, _ -> },
+    onClearUnreadableWork: () -> Unit = {},
 ) {
     var removing by remember { mutableStateOf<LinkedDevice?>(null) }
     var renaming by remember { mutableStateOf<LinkedDevice?>(null) }
@@ -248,6 +253,21 @@ fun MarmotDevicesContent(
                 body = stringRes(Res.string.marmot_devices_unlinked_body),
                 container = MaterialTheme.colorScheme.errorContainer,
                 content = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+
+        if (snapshot.workUnreadable) {
+            Banner(
+                symbol = MaterialSymbols.Warning,
+                title = stringRes(Res.string.marmot_devices_work_unreadable_title),
+                body = stringRes(Res.string.marmot_devices_work_unreadable_body),
+                container = MaterialTheme.colorScheme.errorContainer,
+                content = MaterialTheme.colorScheme.onErrorContainer,
+                action = {
+                    TextButton(onClick = onClearUnreadableWork) {
+                        Text(stringRes(Res.string.marmot_devices_work_unreadable_clear), color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                },
             )
         }
 
@@ -548,6 +568,7 @@ internal fun Banner(
     container: Color,
     content: Color,
     modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -562,6 +583,7 @@ internal fun Banner(
         Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = content)
             body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = content) }
+            action?.invoke()
         }
     }
 }

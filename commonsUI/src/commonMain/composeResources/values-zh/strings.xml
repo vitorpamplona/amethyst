@@ -187,6 +187,8 @@
     <string name="send_payment_method">接收于</string>
     <string name="send_payment_from">付款自</string>
     <string name="send_payment_source_external">另一个钱包应用</string>
+    <string name="send_payment_source_order">自动：先用 %1$s</string>
+    <string name="send_payment_from_change">更改</string>
     <string name="send_payment_source_onchain_wallet">链上钱包</string>
     <string name="send_payment_source_cashu_wallet">Cashu 钱包</string>
     <string name="send_payment_method_lightning">闪电</string>
@@ -1357,8 +1359,6 @@
     <string name="wallet_filter_all">全部</string>
     <string name="wallet_filter_zaps">打闪</string>
     <string name="wallet_filter_non_zaps">非打闪</string>
-    <string name="wallet_default">默认</string>
-    <string name="wallet_set_default">设为默认</string>
     <string name="wallet_remove">删除</string>
     <string name="wallet_remove_confirm">删除这个钱包吗？</string>
     <string name="wallet_remove_confirm_description">这将删除钱包连接。您可以之后添加回来。</string>
@@ -5370,6 +5370,7 @@
     <string name="app_notification_added_to_group">您已被添加到 %1$s</string>
     <string name="app_notification_articles_channel_description">当有人在文章中提及或高亮您时通知您</string>
     <string name="app_notification_articles_channel_message">%1$s 在文章中提及了您</string>
+    <string name="app_notification_site_message">%1$s 发布了一个提及您的网站</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s 高亮了您的文章</string>
     <string name="app_notification_articles_channel_name">文章与高亮</string>
     <string name="app_notification_articles_summary">新文章</string>
@@ -10197,6 +10198,9 @@
     <string name="marmot_pq_status_own_linker_gone">此设备保留自己的密钥。联系人会看到它使用不同的密钥。</string>
     <string name="marmot_devices_pq_same_key">使用你账户的密钥</string>
     <string name="marmot_devices_pq_waiting">正在等待共享你的后量子密钥</string>
+    <string name="marmot_devices_work_unreadable_title">设备同步已暂停</string>
+    <string name="marmot_devices_work_unreadable_body">此设备无法读取它为你其他设备保存的工作列表（例如仍欠它们的聊天记录），因此这些工作已暂停。重新开始会清除该列表；那些设备可能会缺少部分较早的消息。</string>
+    <string name="marmot_devices_work_unreadable_clear">重新开始</string>
     <string name="marmot_devices_pq_other_key">使用不同的后量子密钥</string>
     <string name="marmot_link_end_update_new_device">你的设备使用后量子保护，而新设备尚不支持。请在那台设备上更新应用，然后重新关联。</string>
     <string name="marmot_link_end_update_this_device">新设备使用后量子保护，而此账户在这里已将其关闭。请开启它，然后重新关联。</string>
@@ -10918,6 +10922,28 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 个失败</item>
     </plurals>
+    <string name="wallet_how_amethyst_pays">Amethyst 如何付款</string>
+    <string name="pay_order_summary_first">%1$s 优先付款</string>
+    <string name="pay_order_summary_then">先 %1$s，然后 %2$s</string>
+    <string name="pay_order_summary_app">由此设备上的钱包应用付款</string>
+    <string name="pay_order_summary_app_named">在%1$s中打开</string>
+    <string name="pay_order_summary_nothing">尚未设置任何付款方式</string>
+    <string name="pay_order_explainer">Amethyst 会按顺序尝试这些方式，并使用第一个能够付款的。如果某个方式在任何资金转移之前拒绝（余额不足、超出预算、无法支付的发票），下一个方式会支付同一张发票。如果无法确定付款是否成功，Amethyst 会停下来告诉您，以免任何人被重复付款。</string>
+    <string name="pay_order_empty">添加一个钱包，即可在 Amethyst 内付款。</string>
+    <string name="pay_order_route_nutzap">电子现金 nutzap</string>
+    <string name="pay_order_route_nutzap_desc">当收款人接受您持有余额的铸币厂的电子现金时，免费且即时</string>
+    <string name="pay_order_route_melt">经由 Lightning 的电子现金</string>
+    <string name="pay_order_route_melt_desc">用您的电子现金支付任意 Lightning 发票，另加铸币厂手续费</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK 扣款</string>
+    <string name="pay_order_move_up">将 %1$s 上移</string>
+    <string name="pay_order_move_down">将 %1$s 下移</string>
+    <string name="pay_order_use">使用 %1$s</string>
+    <string name="pay_order_app_title">然后是钱包应用</string>
+    <string name="pay_order_app_desc">如果以上方式都无法付款，在此设备上的钱包应用中打开发票</string>
+    <string name="pay_order_app_title_named">然后是%1$s</string>
+    <string name="pay_order_app_desc_none">此设备上没有能打开闪电发票的应用。请安装一个钱包应用，以便在上面都无法支付时在那里支付。</string>
+    <string name="pay_order_onchain_note">链上比特币绝不会自动为您选择：它需要支付矿工费，并且从公开地址付款，因此请在打闪时自行选择。</string>
     <string name="claude_code_permission_merge">合并此拉取请求？</string>
     <string name="assistant_card_merge_into">将“%1$s”合并到 %2$s（%3$s）</string>
     <string name="assistant_card_merge_by">作者 %1$s，提交 %2$s</string>

@@ -57,11 +57,14 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.io.encoding.Base64
 
 /**
@@ -132,6 +135,12 @@ class MarmotDevices(
     private val mutex = Mutex()
     private val sends = ArrayList<suspend () -> Unit>()
 
+    /**
+     * Ids of the device group's outbox events handed to a send and not acknowledged yet, so an
+     * ingest or a tick that runs while they publish does not send them again ([publishOutbox]).
+     */
+    private val outboxInFlight = HashSet<HexKey>()
+
     /** Requests whose KeyPackage is being fetched, so a tick does not fetch it again meanwhile. */
     private val fetching = HashSet<HexKey>()
     private val _state = MutableStateFlow(MarmotDevicesSnapshot())
@@ -191,6 +200,13 @@ class MarmotDevices(
         }
         if (importedReads != null) {
             groups.beforeHistoryImport = { nostrGroupId, events -> importedReads.record(nostrGroupId, events, clock()) }
+        }
+        // Called by marmot-kmp, perhaps under its own lock: it only flags the snapshot, and the
+        // devices screen offers [clearUnreadableWork]. A read that later succeeds clears the flag
+        // at the next [refreshState].
+        groups.onWorkLoadError = { e ->
+            Log.e(TAG, "the device group's work record is unreadable; owed histories and kept deliveries wait", e)
+            _state.update { it.copy(workUnreadable = true) }
         }
     }
 
@@ -298,10 +314,9 @@ class MarmotDevices(
     suspend fun afterIngest(nostrGroupId: HexKey? = null) =
         locked {
             if (!started) return@locked
-            val outbox = takeOutbox()
+            val outboxQueued = publishOutbox()
             val deviceGroupMoved = nostrGroupId == null || groups.isDeviceGroup(nostrGroupId) || newDeviceState == NewDeviceLinkState.Joining
-            if (outbox.isEmpty() && !deviceGroupMoved) return@locked
-            publishAll(outbox)
+            if (!outboxQueued && !deviceGroupMoved) return@locked
             if (deviceGroupMoved) {
                 runStep("first commit") { firstCommitIfJoined() }
                 queueJoinedChats()
@@ -800,7 +815,7 @@ class MarmotDevices(
                 lastSignInCheck = now
                 queueSignInCheck()
             }
-            runStep("outbox") { publishAll(takeOutbox()) }
+            runStep("outbox") { publishOutbox() }
             refreshState()
         }
 
@@ -983,6 +998,26 @@ class MarmotDevices(
         }
 
     /**
+     * Starts the device group's work over when its record cannot be read ([MarmotDevicesSnapshot.workUnreadable]):
+     * the histories this device owed, the deliveries it kept and the roster edits it would make again
+     * are dropped, so device-group history work can be saved again. The user's choice, never automatic.
+     */
+    suspend fun clearUnreadableWork(): Boolean =
+        locked {
+            val cleared =
+                try {
+                    groups.clearWork()
+                    true
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "could not clear the device group's work record", e)
+                    false
+                }
+            refreshState()
+            cleared
+        }
+
+    /**
      * Renames the device in [slot], this one included (`device-group.md` "Labels, clients and
      * platforms"). False when no relay confirmed the Commit; true when the label already was [label].
      */
@@ -1157,19 +1192,33 @@ class MarmotDevices(
         }
     }
 
-    /**
-     * What the device group queued, taken off its outbox at once: each is published once, best
-     * effort, as before marmot-kmp 3.7.0 kept the outbox until acknowledged. Amethyst keeps no
-     * outbox store of its own (marmot-kmp's default is in memory), so a restart clears it anyway.
-     */
-    private suspend fun takeOutbox(): List<OutboundGroupEvent> {
-        val outbox = groups.peekOutbox()
-        if (outbox.isNotEmpty()) groups.ackOutbox(outbox.map { it.signedEvent.id })
-        return outbox
-    }
-
     private fun publishAll(events: List<OutboundGroupEvent>) {
         events.forEach { event -> sends.add { transport.publishGroupEvent(event) } }
+    }
+
+    /**
+     * Queues the device group's outbox (answers to siblings' requests, staged proposals) for
+     * publishing, and acknowledges each event once a relay accepts it, so marmot-kmp drops it from
+     * its stored outbox. One no relay accepted stays there and goes out on a later pass, after a
+     * restart too. Returns whether anything was queued.
+     */
+    private suspend fun publishOutbox(): Boolean {
+        val pending = groups.peekOutbox().filter { outboxInFlight.add(it.signedEvent.id) }
+        if (pending.isEmpty()) return false
+        sends.add {
+            val accepted = ArrayList<HexKey>(pending.size)
+            try {
+                pending.forEach { event ->
+                    val ok = runCatchingCancellable { transport.publishGroupEvent(event) }.getOrDefault(false)
+                    if (ok) accepted.add(event.signedEvent.id) else Log.w(TAG) { "no relay accepted device-group outbox event ${event.signedEvent.id.take(8)}; it stays queued" }
+                }
+                groups.ackOutbox(accepted)
+            } finally {
+                // After the ack: a pass between the two would publish the accepted events again.
+                withContext(NonCancellable) { mutex.withLock { pending.forEach { outboxInFlight.remove(it.signedEvent.id) } } }
+            }
+        }
+        return true
     }
 
     private suspend inline fun runStep(
@@ -1219,6 +1268,7 @@ class MarmotDevices(
                 moving = t.move != null,
                 owedHistories = groups.owedHistoryCount(),
                 keptDeliveries = groups.keptHistoryCount(),
+                workUnreadable = groups.isWorkLoadFailed,
                 pqKeyShare =
                     seed?.let {
                         AccountPqKeyShare(

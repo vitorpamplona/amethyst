@@ -93,10 +93,12 @@ class PushMessageReceiver : MessagingReceiver() {
         Log.d(TAG) { "New endpoint provided:- ${endpoint.url} for Instance: $instance ${pushHandler.getSavedEndpoint()} $sanitizedEndpoint" }
         pushHandler.setEndpoint(sanitizedEndpoint)
         scope.launch(Dispatchers.IO) {
-            PushNotificationUtils.checkAndInit(sanitizedEndpoint, LocalPreferences.allSavedAccounts()) {
-                Log.d(TAG) { "Building okHttpClient, useTor: ${Amethyst.instance.torManager.isSocksReady()}" }
-                Amethyst.instance.okHttpClients.getHttpClient(Amethyst.instance.torManager.isSocksReady())
-            }
+            // The saved Tor policy decides, not whether Tor is up right now (see PushNotificationReceiverService).
+            PushNotificationUtils.checkAndInit(
+                sanitizedEndpoint,
+                LocalPreferences.allSavedAccounts(),
+                Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForPushRegistration,
+            )
             NotificationCategory.ZAP.ensureChannel(appContext)
             NotificationCategory.DIRECT_MESSAGE.ensureChannel(appContext)
         }

@@ -51,7 +51,7 @@ import java.io.File
  */
 object MarmotDevicesCommands {
     private const val USAGE =
-        "marmot devices <enable|disable|list|sync|link|move|remove|rename|chats|read|pin|mute|archive|sign-in>\n" +
+        "marmot devices <enable|disable|list|sync|link|move|remove|rename|chats|read|pin|mute|archive|sign-in|clear-work>\n" +
             "  enable | disable                          the device-group switch (off by default)\n" +
             "  list                                      this account's devices and any link in progress\n" +
             "  sync [--timeout SECS]                     one pass: pairing, group catch-up, device-group duties\n" +
@@ -65,7 +65,8 @@ object MarmotDevicesCommands {
             "  chats                                     each Marmot chat's pin, mute, archive and synced read position\n" +
             "  read GROUP                                share that this account read GROUP up to its newest message\n" +
             "  pin|mute|archive GROUP [on|off]           change one, on every linked device\n" +
-            "  sign-in SLOT mine|not-me                  answer a sign-in: That was me, or This wasn't me"
+            "  sign-in SLOT mine|not-me                  answer a sign-in: That was me, or This wasn't me\n" +
+            "  clear-work --yes                          start the device-group work over when `list` shows work_unreadable"
 
     suspend fun dispatch(
         dataDir: DataDir,
@@ -91,6 +92,7 @@ object MarmotDevicesCommands {
                     "mute" to { rest -> chatSetting(dataDir, MarmotChatSetting.MUTE, rest) },
                     "archive" to { rest -> chatSetting(dataDir, MarmotChatSetting.ARCHIVE, rest) },
                     "sign-in" to { rest -> signIn(dataDir, rest) },
+                    "clear-work" to { rest -> clearWork(dataDir, rest) },
                 ),
         )
 
@@ -202,6 +204,31 @@ object MarmotDevicesCommands {
                 return@withDevices Output.error("not_confirmed", "no relay confirmed the removal of $slot")
             }
             Output.emit(render(devices.state.value) + mapOf("removed" to slot))
+            0
+        } ?: disabled()
+    }
+
+    /**
+     * `clear-work --yes`: the device group's work record could not be read (`work_unreadable` in
+     * `list`), so the histories this device owes, the deliveries it keeps and its roster edits wait.
+     * Starting over drops them, so `--yes` is required.
+     */
+    private suspend fun clearWork(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val confirmed = args.bool("yes")
+        args.rejectUnknown()
+        if (!confirmed) {
+            return Output.error(
+                "needs_confirmation",
+                "clearing drops the histories and deliveries this device still owes or keeps for its siblings; pass --yes",
+            )
+        }
+        return withDevices(dataDir) { _, devices ->
+            if (!devices.clearUnreadableWork()) return@withDevices Output.error("io", "could not clear the device group's work record")
+            Output.emit(render(devices.state.value) + mapOf("cleared_work" to true))
             0
         } ?: disabled()
     }
@@ -623,6 +650,8 @@ object MarmotDevicesCommands {
             "moving" to s.moving,
             "owed_histories" to s.owedHistories,
             "kept_deliveries" to s.keptDeliveries,
+            // The device group's work record could not be read: that work waits; `clear-work --yes` starts it over.
+            "work_unreadable" to s.workUnreadable,
             // The account post-quantum key's transfer (kind 478); null outside a device group.
             "pq_seed" to
                 s.pqKeyShare?.let {

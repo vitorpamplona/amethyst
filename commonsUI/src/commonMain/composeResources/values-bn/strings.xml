@@ -134,6 +134,8 @@
     <string name="send_payment_method">গ্রহণ করুন</string>
     <string name="send_payment_from">থেকে পরিশোধ করুন</string>
     <string name="send_payment_source_external">অন্য একটি ওয়ালেট অ্যাপ</string>
+    <string name="send_payment_source_order">স্বয়ংক্রিয়: প্রথমে %1$s</string>
+    <string name="send_payment_from_change">বদলান</string>
     <string name="send_payment_source_onchain_wallet">অন-চেইন ওয়ালেট</string>
     <string name="send_payment_source_cashu_wallet">Cashu ওয়ালেট</string>
     <string name="send_payment_method_clink">CLINK অফার</string>
@@ -996,8 +998,6 @@
     <string name="wallet_outgoing">পাঠানো</string>
     <string name="wallet_refresh">রিফ্রেশ করুন</string>
     <string name="wallet_filter_all">সব</string>
-    <string name="wallet_default">ডিফল্ট</string>
-    <string name="wallet_set_default">ডিফল্ট হিসেবে সেট করুন</string>
     <string name="wallet_remove">সরান</string>
     <string name="wallet_remove_confirm">এই ওয়ালেট সরাবেন?</string>
     <string name="wallet_remove_confirm_description">এটি ওয়ালেট সংযোগ সরিয়ে দেবে। আপনি পরে যেকোনো সময় এটি আবার যোগ করতে পারবেন।</string>
@@ -1871,6 +1871,7 @@
     <string name="app_notification_mark_read_label">পঠিত চিহ্নিত করুন</string>
     <string name="app_notification_mentions_channel_description">কেউ পোস্টে আপনাকে উল্লেখ বা উদ্ধৃত করলে আপনাকে জানায়</string>
     <string name="app_notification_mentions_channel_message">%1$s আপনাকে উল্লেখ করেছে</string>
+    <string name="app_notification_site_message">%1$s আপনাকে উল্লেখ করে একটি সাইট প্রকাশ করেছেন</string>
     <string name="app_notification_mentions_channel_name">উল্লেখ</string>
     <string name="app_notification_mentions_summary">নতুন উল্লেখ</string>
     <string name="app_notification_reactions_channel_description">কেউ আপনার পোস্টে প্রতিক্রিয়া জানালে আপনাকে জানায়</string>
@@ -3238,6 +3239,9 @@
     <string name="marmot_pq_status_own_linker_gone">এই ডিভাইস নিজের কী রাখে। পরিচিতরা এর জন্য আলাদা কী দেখেন।</string>
     <string name="marmot_devices_pq_same_key">আপনার অ্যাকাউন্টের কী ব্যবহার করে</string>
     <string name="marmot_devices_pq_waiting">আপনার পোস্ট-কোয়ান্টাম কী শেয়ার করার অপেক্ষায়</string>
+    <string name="marmot_devices_work_unreadable_title">ডিভাইস সিঙ্ক স্থগিত আছে</string>
+    <string name="marmot_devices_work_unreadable_body">এই ডিভাইসটি আপনার অন্য ডিভাইসগুলোর জন্য কাজের তালিকা পড়তে পারছে না, যেমন চ্যাটের ইতিহাস যা এখনও তাদের পাঠানো বাকি, তাই সেই কাজ স্থগিত আছে। নতুন করে শুরু করলে তালিকাটি মুছে যাবে; তখন সেই ডিভাইসগুলো কিছু আগের বার্তা না-ও পেতে পারে।</string>
+    <string name="marmot_devices_work_unreadable_clear">নতুন করে শুরু করুন</string>
     <string name="marmot_devices_pq_other_key">আলাদা পোস্ট-কোয়ান্টাম কী ব্যবহার করে</string>
     <string name="marmot_link_end_update_new_device">আপনার ডিভাইসগুলো পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, আর নতুন ডিভাইস এখনও তা সমর্থন করে না। সেখানে অ্যাপ আপডেট করুন, তারপর আবার লিঙ্ক করুন।</string>
     <string name="marmot_link_end_update_this_device">নতুন ডিভাইস পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, যা এখানে এই অ্যাকাউন্টের জন্য বন্ধ। এটি চালু করুন, তারপর আবার লিঙ্ক করুন।</string>
@@ -4035,6 +4039,28 @@
     </plurals>
     <string name="wot_house_default_body">যাদের নিজস্ব ওয়েব অফ ট্রাস্ট নেই, তারা সবাই এই একই ভিউ দেখেন, যা Brainstorm-এর শুরুর অ্যাকাউন্টগুলো থেকে র‍্যাঙ্ক করা। আপনি যাদের ফলো করেন তাদের ভিত্তিতে র‍্যাঙ্ক পেতে আপনার Brainstorm অ্যাকাউন্ট সেট আপ করুন।</string>
     <string name="wot_turn_off">ওয়েব অফ ট্রাস্ট বন্ধ করুন</string>
+    <string name="wallet_how_amethyst_pays">Amethyst কীভাবে পেমেন্ট করে</string>
+    <string name="pay_order_summary_first">প্রথমে %1$s পেমেন্ট করে</string>
+    <string name="pay_order_summary_then">প্রথমে %1$s, তারপর %2$s</string>
+    <string name="pay_order_summary_app">এই ডিভাইসের একটি ওয়ালেট অ্যাপ পেমেন্ট করে</string>
+    <string name="pay_order_summary_app_named">%1$s-এ খোলে</string>
+    <string name="pay_order_summary_nothing">পেমেন্টের জন্য কিছুই সেট করা নেই</string>
+    <string name="pay_order_explainer">Amethyst এগুলো ক্রমানুসারে চেষ্টা করে এবং প্রথম যেটি পেমেন্ট করতে পারে সেটি ব্যবহার করে। কোনো টাকা সরার আগেই যখন একটি প্রত্যাখ্যান করে (পর্যাপ্ত ব্যালেন্স নেই, বাজেট ছাড়িয়ে গেছে, এমন ইনভয়েস যা এটি পরিশোধ করতে পারে না), তখন পরেরটি একই ইনভয়েস পরিশোধ করে। পেমেন্ট সম্পন্ন হয়েছে কিনা তা স্পষ্ট না হলে Amethyst থেমে যায় এবং আপনাকে জানায়, যাতে কাউকে দুবার পেমেন্ট করা না হয়।</string>
+    <string name="pay_order_empty">Amethyst-এর ভেতর থেকে পেমেন্ট করতে একটি ওয়ালেট যোগ করুন।</string>
+    <string name="pay_order_route_nutzap">ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">বিনামূল্যে ও তাৎক্ষণিক, যখন প্রাপক এমন একটি মিন্টের ecash নেন যেখানে আপনার ব্যালেন্স আছে</string>
+    <string name="pay_order_route_melt">Lightning-এর মাধ্যমে ecash</string>
+    <string name="pay_order_route_melt_desc">আপনার ecash থেকে যেকোনো Lightning ইনভয়েস পরিশোধ করে, সঙ্গে মিন্টের ফি</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK ডেবিট</string>
+    <string name="pay_order_move_up">%1$s উপরে সরান</string>
+    <string name="pay_order_move_down">%1$s নিচে সরান</string>
+    <string name="pay_order_use">%1$s ব্যবহার করুন</string>
+    <string name="pay_order_app_title">তারপর একটি ওয়ালেট অ্যাপ</string>
+    <string name="pay_order_app_desc">উপরের কোনোটি পেমেন্ট না করলে, এই ডিভাইসের একটি ওয়ালেট অ্যাপে ইনভয়েসটি খুলুন</string>
+    <string name="pay_order_app_title_named">তারপর %1$s</string>
+    <string name="pay_order_app_desc_none">এই ডিভাইসে কোনো অ্যাপ লাইটনিং ইনভয়েস খোলে না। উপরের কিছু দিয়ে পেমেন্ট না হলে সেখানে পেমেন্ট করতে একটি ওয়ালেট অ্যাপ ইনস্টল করুন।</string>
+    <string name="pay_order_onchain_note">অন-চেইন বিটকয়েন কখনো আপনার হয়ে বেছে নেওয়া হয় না: এতে মাইনার ফি লাগে এবং এটি একটি পাবলিক ঠিকানা থেকে পেমেন্ট করে, তাই zap করার সময় আপনি নিজেই এটি বেছে নেন।</string>
     <string name="claude_code_permission_merge">এই পুল রিকোয়েস্ট মার্জ করবেন?</string>
     <string name="assistant_card_merge_into">“%1$s” %2$s-এ মার্জ করুন (%3$s)</string>
     <string name="assistant_card_merge_by">%1$s-এর, কমিট %2$s</string>
