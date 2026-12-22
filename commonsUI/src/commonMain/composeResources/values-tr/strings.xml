@@ -4125,4 +4125,6 @@
     <string name="hosting_update_rolled_back">Son güncelleme başlamadı, bu yüzden sunucunuz önceki sürümüne geri döndü: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Avrupa, ABD ve Singapur, en düşük fiyatlarla, Hetzner tarafından aylık faturalandırılır. Kimlik doğrulaması isteyebilir.</string>
     <string name="hosting_step_token_hetzner_desc">Hetzner Cloud projelerinizi tarayıcınızda açar. Hiç projeniz yoksa bir proje oluşturun, projenin Security sayfasını, ardından API tokens bölümünü açın ve Read &amp; Write yetkili bir token oluşturun.</string>
+    <string name="hosting_sign_in_here">%1$s hesabına giriş yap</string>
+    <string name="hosting_sign_in_here_desc">Başka bir cihazda kuruldu. Buradan yok etmek için bu cihazda %1$s hesabınıza giriş yapın; token her cihazda ayrı kalır.</string>
 </resources>

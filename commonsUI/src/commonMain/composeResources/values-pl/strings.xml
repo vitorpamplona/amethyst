@@ -12283,4 +12283,6 @@
     <string name="hosting_update_rolled_back">Ostatnia aktualizacja się nie uruchomiła, więc Twój serwer wrócił do poprzedniej wersji: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europa, USA i Singapur, w najniższych cenach, rozliczane co miesiąc przez Hetzner. Może poprosić o weryfikację tożsamości.</string>
     <string name="hosting_step_token_hetzner_desc">Otwiera Twoje projekty Hetzner Cloud w przeglądarce. Utwórz projekt, jeśli nie masz żadnego, otwórz jego stronę Security, potem API tokens, i utwórz token Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Zaloguj się do %1$s</string>
+    <string name="hosting_sign_in_here_desc">Skonfigurowano na innym urządzeniu. Aby go zniszczyć stąd, zaloguj się do %1$s na tym urządzeniu; token pozostaje osobno na każdym urządzeniu.</string>
 </resources>

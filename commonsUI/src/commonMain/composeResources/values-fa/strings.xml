@@ -4125,4 +4125,6 @@
     <string name="hosting_update_rolled_back">به‌روزرسانی قبلی اجرا نشد، پس سرور شما به نسخه‌ای که داشت برگشت: %1$s</string>
     <string name="hosting_provider_hetzner_desc">اروپا، آمریکا و سنگاپور، با کمترین قیمت‌ها، با صورت‌حساب ماهانه از Hetzner. ممکن است احراز هویت بخواهد.</string>
     <string name="hosting_step_token_hetzner_desc">پروژه‌های Hetzner Cloud شما را در مرورگر شما باز می‌کند. اگر پروژه‌ای ندارید یکی بسازید، صفحهٔ Security آن را باز کنید، سپس API tokens، و یک توکن Read &amp; Write بسازید.</string>
+    <string name="hosting_sign_in_here">ورود به %1$s</string>
+    <string name="hosting_sign_in_here_desc">روی دستگاه دیگری راه‌اندازی شده است. برای از بین بردن آن از اینجا، روی همین دستگاه وارد %1$s شوید؛ توکن روی هر دستگاه جداگانه می‌ماند.</string>
 </resources>

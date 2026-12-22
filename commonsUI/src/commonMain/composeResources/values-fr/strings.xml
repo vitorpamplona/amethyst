@@ -11359,4 +11359,6 @@
     <string name="hosting_update_rolled_back">La dernière mise à jour n'a pas démarré, votre serveur est donc revenu à la version qu'il avait : %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europe, États-Unis et Singapour, aux prix les plus bas, facturé chaque mois par Hetzner. Une vérification d'identité peut être demandée.</string>
     <string name="hosting_step_token_hetzner_desc">Ouvre vos projets Hetzner Cloud dans votre navigateur. Créez un projet si vous n'en avez aucun, ouvrez sa page Security, puis API tokens, et créez un jeton Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Se connecter à %1$s</string>
+    <string name="hosting_sign_in_here_desc">Configuré sur un autre appareil. Pour le détruire d'ici, connectez-vous à %1$s sur cet appareil ; le jeton reste propre à chaque appareil.</string>
 </resources>

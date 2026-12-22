@@ -4393,4 +4393,6 @@
     <string name="hosting_update_rolled_back">Останнє оновлення не запустилося, тож сервер повернувся до попередньої версії: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Європа, США та Сінгапур за найнижчими цінами, рахунок щомісяця від Hetzner. Може попросити перевірку особи.</string>
     <string name="hosting_step_token_hetzner_desc">Відкриває ваші проєкти Hetzner Cloud у вашому браузері. Створіть проєкт, якщо у вас його немає, відкрийте його сторінку Security, потім API tokens, і створіть токен Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Увійти в %1$s</string>
+    <string name="hosting_sign_in_here_desc">Налаштовано на іншому пристрої. Щоб знищити його звідси, увійдіть в %1$s на цьому пристрої; токен залишається окремо на кожному пристрої.</string>
 </resources>

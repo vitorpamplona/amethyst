@@ -3946,4 +3946,6 @@
     <string name="hosting_update_rolled_back">Bản cập nhật gần nhất không khởi động được, nên máy chủ của bạn đã quay về phiên bản trước: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Châu Âu, Mỹ và Singapore, với giá thấp nhất, Hetzner tính phí hằng tháng. Có thể yêu cầu xác minh danh tính.</string>
     <string name="hosting_step_token_hetzner_desc">Mở các dự án Hetzner Cloud của bạn trong trình duyệt. Tạo một dự án nếu bạn chưa có, mở trang Security của dự án, rồi API tokens, và tạo một token Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Đăng nhập %1$s</string>
+    <string name="hosting_sign_in_here_desc">Được thiết lập trên thiết bị khác. Để hủy máy chủ từ đây, hãy đăng nhập %1$s trên thiết bị này; token được giữ riêng trên mỗi thiết bị.</string>
 </resources>

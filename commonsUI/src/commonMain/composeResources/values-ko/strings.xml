@@ -3900,4 +3900,6 @@
     <string name="hosting_update_rolled_back">마지막 업데이트가 시작되지 않아 서버가 이전 버전으로 돌아갔습니다: %1$s</string>
     <string name="hosting_provider_hetzner_desc">유럽, 미국, 싱가포르, 최저 가격, Hetzner에서 매월 청구합니다. 신원 확인을 요청할 수 있습니다.</string>
     <string name="hosting_step_token_hetzner_desc">브라우저에서 Hetzner Cloud 프로젝트를 엽니다. 프로젝트가 없으면 하나 만들고, 해당 Security 페이지를 연 다음 API tokens로 가서 Read &amp; Write 토큰을 만드세요.</string>
+    <string name="hosting_sign_in_here">%1$s에 로그인</string>
+    <string name="hosting_sign_in_here_desc">다른 기기에서 설정되었습니다. 여기서 삭제하려면 이 기기에서 %1$s에 로그인하세요. 토큰은 기기마다 따로 보관됩니다.</string>
 </resources>

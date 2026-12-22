@@ -3991,4 +3991,6 @@
     <string name="hosting_update_rolled_back">Pembaruan terakhir tidak berhasil dimulai, jadi server Anda kembali ke versi sebelumnya: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Eropa, AS, dan Singapura, dengan harga termurah, ditagih bulanan oleh Hetzner. Mungkin meminta verifikasi identitas.</string>
     <string name="hosting_step_token_hetzner_desc">Membuka proyek Hetzner Cloud Anda di browser. Buat proyek jika Anda belum punya, buka halaman Security-nya, lalu API tokens, dan buat token Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Masuk ke %1$s</string>
+    <string name="hosting_sign_in_here_desc">Disiapkan di perangkat lain. Untuk menghancurkannya dari sini, masuk ke %1$s di perangkat ini; token tetap terpisah di setiap perangkat.</string>
 </resources>

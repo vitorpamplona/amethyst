@@ -4030,4 +4030,6 @@
     <string name="hosting_update_rolled_back">Sasisho la mwisho halikuanza, kwa hivyo seva yako ilirudi kwenye toleo lililokuwa nalo: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Ulaya, Marekani na Singapore, kwa bei za chini kabisa, hutozwa kila mwezi na Hetzner. Inaweza kuomba uthibitisho wa utambulisho.</string>
     <string name="hosting_step_token_hetzner_desc">Inafungua miradi yako ya Hetzner Cloud kwenye kivinjari chako. Unda mradi kama huna, fungua ukurasa wake wa Security, kisha API tokens, na utengeneze tokeni ya Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Ingia kwenye %1$s</string>
+    <string name="hosting_sign_in_here_desc">Iliwekwa kwenye kifaa kingine. Ili kuiharibu kutoka hapa, ingia kwenye %1$s kwenye kifaa hiki; tokeni inabaki kwenye kila kifaa kivyake.</string>
 </resources>

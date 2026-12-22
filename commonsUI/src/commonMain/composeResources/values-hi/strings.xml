@@ -11359,4 +11359,6 @@
     <string name="hosting_update_rolled_back">पिछला अद्यतन आरम्भ नहीं हुआ, इसलिए आपका प्रसारसंगणक अपने पिछले संस्करण पर लौट गया: %1$s</string>
     <string name="hosting_provider_hetzner_desc">यूरोप, अमेरिका और सिंगापुर, सबसे कम मूल्य पर, Hetzner द्वारा मासिक देयक। यह पहचान सत्यापन माँग सकता है।</string>
     <string name="hosting_step_token_hetzner_desc">आपके जालवीक्षक में आपकी Hetzner Cloud परियोजनाएँ खोलता है। यदि कोई परियोजना नहीं है तो एक बनाएँ, उसका Security पृष्ठ खोलें, फिर API tokens, और एक Read &amp; Write अक्षरराशि बनाएँ।</string>
+    <string name="hosting_sign_in_here">%1$s में प्रवेश करें</string>
+    <string name="hosting_sign_in_here_desc">किसी अन्य उपकरण पर स्थापित। इसे यहाँ से नष्ट करने के लिए इस उपकरण पर %1$s में प्रवेश करें; अक्षरराशि हर उपकरण पर अलग रहती है।</string>
 </resources>

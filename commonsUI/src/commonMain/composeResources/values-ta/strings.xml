@@ -4125,4 +4125,6 @@
     <string name="hosting_update_rolled_back">கடைசி புதுப்பிப்பு தொடங்கவில்லை, எனவே உங்கள் சேவையகம் முந்தைய பதிப்புக்குத் திரும்பியது: %1$s</string>
     <string name="hosting_provider_hetzner_desc">ஐரோப்பா, அமெரிக்கா மற்றும் சிங்கப்பூர், மிகக் குறைந்த விலையில், Hetzner மாதந்தோறும் கட்டணம் வசூலிக்கிறது. இது அடையாளச் சரிபார்ப்பைக் கேட்கலாம்.</string>
     <string name="hosting_step_token_hetzner_desc">உங்கள் உலாவியில் உங்கள் Hetzner Cloud திட்டங்களைத் திறக்கிறது. திட்டம் எதுவும் இல்லையெனில் ஒன்றை உருவாக்கி, அதன் Security பக்கத்தைத் திறந்து, பின்னர் API tokens சென்று, ஒரு Read &amp; Write டோக்கனை உருவாக்கவும்.</string>
+    <string name="hosting_sign_in_here">%1$s இல் உள்நுழை</string>
+    <string name="hosting_sign_in_here_desc">வேறொரு சாதனத்தில் அமைக்கப்பட்டது. இங்கிருந்து அதை அழிக்க, இந்தச் சாதனத்தில் %1$s இல் உள்நுழையவும்; டோக்கன் ஒவ்வொரு சாதனத்திலும் தனித்தனியாக இருக்கும்.</string>
 </resources>

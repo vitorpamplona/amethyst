@@ -52,8 +52,20 @@ data class Deployment(
 }
 
 /**
- * The provider token and the [Deployment] of each account, in the device's secure storage. The
- * token is never synced, logged or shown; it lives only here.
+ * The latest word on an account's server: its [deployment], or null once it was destroyed or
+ * forgotten, as of [at] (unix milliseconds). Each device keeps one and the account's relays keep
+ * one ([DeploymentSync]); the later one wins, so an old copy never erases a newer record of a
+ * machine that is still billed, and a server destroyed on one device is gone on the others.
+ */
+@Serializable
+data class DeploymentRecord(
+    val deployment: Deployment?,
+    val at: Long,
+)
+
+/**
+ * The provider token and the [DeploymentRecord] of each account, in the device's secure storage.
+ * The token is never synced, logged or shown; it lives only here.
  */
 class HostingSecrets(
     private val vault: PrivateKeyVault?,
@@ -80,22 +92,27 @@ class HostingSecrets(
         vault?.delete(tokenKey(providerId, owner))
     }
 
-    suspend fun deployment(owner: HexKey): Deployment? = vault?.get(deploymentKey(owner))?.let { runCatching { JSON.decodeFromString<Deployment>(it) }.getOrNull() }
+    suspend fun record(owner: HexKey): DeploymentRecord? = vault?.get(deploymentKey(owner))?.let(::decodeRecord)
 
-    suspend fun saveDeployment(
+    suspend fun saveRecord(
         owner: HexKey,
-        deployment: Deployment,
+        record: DeploymentRecord,
     ) {
-        requireNotNull(vault) { "No secure storage on this platform" }.save(deploymentKey(owner), JSON.encodeToString(Deployment.serializer(), deployment))
+        requireNotNull(vault) { "No secure storage on this platform" }.save(deploymentKey(owner), encodeRecord(record))
     }
 
-    suspend fun deleteDeployment(owner: HexKey) {
-        vault?.delete(deploymentKey(owner))
-    }
+    suspend fun deployment(owner: HexKey): Deployment? = record(owner)?.deployment
 
     companion object {
         val None = HostingSecrets(null)
         private val JSON = Json { ignoreUnknownKeys = true }
+
+        fun encodeRecord(record: DeploymentRecord): String = JSON.encodeToString(DeploymentRecord.serializer(), record)
+
+        /** A record, or a bare [Deployment] as the first builds saved it (as old as can be: at 0). */
+        fun decodeRecord(json: String): DeploymentRecord? =
+            runCatching { JSON.decodeFromString(DeploymentRecord.serializer(), json) }.getOrNull()
+                ?: runCatching { DeploymentRecord(JSON.decodeFromString(Deployment.serializer(), json), 0) }.getOrNull()
 
         private fun tokenKey(
             providerId: String,

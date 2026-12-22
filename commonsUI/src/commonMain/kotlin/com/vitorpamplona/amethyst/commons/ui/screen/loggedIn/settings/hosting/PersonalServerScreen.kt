@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.hosting.AccountDeploymentSync
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
 import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
@@ -129,6 +130,8 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_provider_digitalocea
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_hetzner_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_region
 import com.vitorpamplona.amethyst.commons.resources.hosting_running_at
+import com.vitorpamplona.amethyst.commons.resources.hosting_sign_in_here
+import com.vitorpamplona.amethyst.commons.resources.hosting_sign_in_here_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_signed_in_as
 import com.vitorpamplona.amethyst.commons.resources.hosting_status
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_disk
@@ -200,6 +203,7 @@ fun PersonalServerScreen(
                 },
                 fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, account.signer) },
                 requestUpdate = { addresses, digest -> PersonalServerStatus.requestUpdate(services.nip86Executor, addresses.inbox, account.signer, digest) },
+                sync = AccountDeploymentSync(account),
             )
         }
     val step by hosting.step.collectAsState()
@@ -240,15 +244,15 @@ fun PersonalServerScreen(
                 }
 
                 is Step.Connect -> {
-                    Connect(s, onBack = { hosting.back() }) { address -> scope.launch { hosting.connect(address) } }
+                    Connect(s, onBack = { scope.launch { hosting.back() } }) { address -> scope.launch { hosting.connect(address) } }
                 }
 
                 is Step.SignIn -> {
-                    SignIn(s, onBack = { hosting.back() }) { token -> scope.launch { hosting.signIn(s.provider, token) } }
+                    SignIn(s, onBack = { scope.launch { hosting.back() } }) { token -> scope.launch { hosting.signIn(s.provider, token) } }
                 }
 
                 is Step.PickPlan -> {
-                    PickPlan(s, onBack = { hosting.back() }) { plan, region -> scope.launch { hosting.create(s.provider, plan, region) } }
+                    PickPlan(s, onBack = { scope.launch { hosting.back() } }) { plan, region -> scope.launch { hosting.create(s.provider, plan, region) } }
                 }
 
                 is Step.Creating -> {
@@ -256,7 +260,7 @@ fun PersonalServerScreen(
                 }
 
                 is Step.Running -> {
-                    Running(s, billingUrl = hosting.provider(s.deployment.providerId)?.billingUrl, canUpdate = hosting.updateAvailable(s.status) != null, onUpdate = { scope.launch { hosting.update() } }, onRefresh = { scope.launch { hosting.refreshStatus() } }, onDestroy = { scope.launch { hosting.destroy() } }, onForget = { scope.launch { hosting.forget() } }) {
+                    Running(s, providerName = hosting.provider(s.deployment.providerId)?.name.orEmpty(), billingUrl = hosting.provider(s.deployment.providerId)?.billingUrl, canUpdate = hosting.updateAvailable(s.status) != null, onUpdate = { scope.launch { hosting.update() } }, onRefresh = { scope.launch { hosting.refreshStatus() } }, onDestroy = { scope.launch { hosting.destroy() } }, onForget = { scope.launch { hosting.forget() } }, onSignInHere = { hosting.signInHere() }) {
                         s.deployment.addresses?.let { UseYourServer(account, it, nav) }
                     }
                 }
@@ -449,12 +453,14 @@ private fun Creating(step: Step.Creating) {
 @Composable
 private fun Running(
     step: Step.Running,
+    providerName: String,
     billingUrl: String?,
     canUpdate: Boolean,
     onUpdate: () -> Unit,
     onRefresh: () -> Unit,
     onDestroy: () -> Unit,
     onForget: () -> Unit,
+    onSignInHere: () -> Unit,
     lists: @Composable () -> Unit,
 ) {
     val addresses = step.deployment.addresses ?: return
@@ -541,9 +547,16 @@ private fun Running(
                 Text(stringRes(Res.string.hosting_billing), modifier = Modifier.padding(start = 8.dp))
             }
         }
-        TextButton(onClick = { confirm = true }) {
-            Text(stringRes(Res.string.hosting_destroy), color = MaterialTheme.colorScheme.error)
+        if (step.signedInHere) {
+            TextButton(onClick = { confirm = true }) {
+                Text(stringRes(Res.string.hosting_destroy), color = MaterialTheme.colorScheme.error)
+            }
+        } else {
+            TextButton(onClick = onSignInHere) { Text(stringRes(Res.string.hosting_sign_in_here, providerName)) }
         }
+    }
+    if (!step.signedInHere) {
+        Text(stringRes(Res.string.hosting_sign_in_here_desc, providerName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     if (confirm) {

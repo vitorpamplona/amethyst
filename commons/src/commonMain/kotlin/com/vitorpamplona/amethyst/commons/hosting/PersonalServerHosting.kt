@@ -42,6 +42,7 @@ class PersonalServerHosting(
     private val settings: () -> PersonalServerSettings,
     private val fetchStatus: suspend (PersonalServerAddresses) -> Result<PersonalServerStatus>,
     private val requestUpdate: suspend (PersonalServerAddresses, String) -> Result<Unit> = { _, _ -> Result.failure(UnsupportedOperationException("no update")) },
+    private val sync: DeploymentSync = DeploymentSync.None,
     private val recipe: ServerRecipe = ServerRecipes.GEODE_PERSONAL,
     private val pollMs: Long = 10_000,
     private val serverTimeoutMs: Long = 20 * 60_000,
@@ -89,6 +90,11 @@ class PersonalServerHosting(
             val error: String? = null,
             /** Waiting for the host to switch to the recipe's image. */
             val updating: Boolean = false,
+            /**
+             * Whether this device holds the host's token. A server made on another device runs
+             * fine without it; destroying it needs a sign-in here.
+             */
+            val signedInHere: Boolean = true,
         ) : Step
 
         /** Something stopped the setup; [deployment] is set when a machine exists (and is billed). */
@@ -117,14 +123,30 @@ class PersonalServerHosting(
     /** The adapter a saved deployment was made with. */
     fun provider(id: String): HostingProvider? = providers.firstOrNull { it.id == id }
 
-    /** Where to start: the saved server if there is one, else the host list. */
+    /**
+     * Where to start: the newer of this device's record and the one on the user's relays (a server
+     * made, or destroyed, on another device), else the host list. The winner is kept on both sides.
+     */
     suspend fun load() {
-        val saved = secrets.deployment(owner)
+        val local = secrets.record(owner)
+        val remote = sync.fetch()
+        val latest = if (remote != null && (local == null || remote.at > local.at)) remote else local
+        if (latest != null && latest != local) secrets.saveRecord(owner, latest)
+        // This device knows something newer than the relays (made offline, or a publish that failed).
+        if (latest != null && latest == local && remote != latest) sync.publish(latest)
+        val saved = latest?.deployment
         if (saved == null) {
             _step.value = Step.PickProvider(providers)
             return
         }
         resume(saved)
+    }
+
+    /** Saves [deployment] (null: there is none any more) here and on the user's relays. */
+    private suspend fun keep(deployment: Deployment?) {
+        val record = DeploymentRecord(deployment, TimeUtils.nowMillis())
+        secrets.saveRecord(owner, record)
+        sync.publish(record)
     }
 
     fun pickProvider(provider: HostingProvider) {
@@ -161,7 +183,7 @@ class PersonalServerHosting(
         fetchStatus(addresses).fold(
             onSuccess = { status ->
                 val kept = deployment.copy(recipeVersion = status.version.orEmpty())
-                secrets.saveDeployment(owner, kept)
+                keep(kept)
                 _step.value = Step.Running(kept, status)
             },
             onFailure = { _step.value = Step.Connect(error = ConnectError.NOT_OWNER, detail = it.message) },
@@ -170,12 +192,14 @@ class PersonalServerHosting(
 
     /** Forgets the server on this device only; the server and its bill stay as they are. */
     suspend fun forget() {
-        secrets.deleteDeployment(owner)
+        keep(null)
         _step.value = Step.PickProvider(providers)
     }
 
-    fun back() {
-        _step.value = Step.PickProvider(providers)
+    /** Out of a sign-in or connect: back to the server when there is one, else to the host list. */
+    suspend fun back() {
+        val saved = secrets.deployment(owner)
+        if (saved == null) _step.value = Step.PickProvider(providers) else resume(saved)
     }
 
     /** Checks the token with the host and, when it works, keeps it and lists the plans. */
@@ -189,6 +213,9 @@ class PersonalServerHosting(
         try {
             val account = provider.account(trimmed)
             secrets.saveToken(provider.id, owner, trimmed)
+            // Signing in on a device that follows a server made elsewhere: back to it, now able to destroy it.
+            val saved = secrets.deployment(owner)
+            if (saved != null && saved.providerId == provider.id) return resume(saved)
             val plans = provider.plans(trimmed, recipe.minMemoryMb)
             _step.value = Step.PickPlan(provider, account, plans)
         } catch (e: CancellationException) {
@@ -231,7 +258,7 @@ class PersonalServerHosting(
                 createdAt = TimeUtils.now(),
                 host = machine.ipv4,
             )
-        secrets.saveDeployment(owner, deployment)
+        keep(deployment)
         resume(deployment)
     }
 
@@ -239,7 +266,8 @@ class PersonalServerHosting(
     suspend fun resume(deployment: Deployment) {
         if (!deployment.isManaged) return follow(deployment)
         val provider = provider(deployment.providerId) ?: return fail("Unknown host ${deployment.providerId}", deployment)
-        val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
+        // Without the token here, a server that has its address is followed through the server itself.
+        val token = secrets.token(provider.id, owner) ?: return if (deployment.host != null) follow(deployment, signedInHere = false) else run { _step.value = Step.SignIn(provider) }
         try {
             var current = deployment
             _step.value = Step.Creating(current, Phase.MACHINE)
@@ -247,7 +275,7 @@ class PersonalServerHosting(
                 val machine = provider.machine(token, current.machineId) ?: return gone(current)
                 if (machine.ipv4 != null && machine.status == Machine.Status.RUNNING) {
                     current = current.copy(host = machine.ipv4)
-                    secrets.saveDeployment(owner, current)
+                    keep(current)
                 } else {
                     delay(pollMs)
                 }
@@ -262,15 +290,25 @@ class PersonalServerHosting(
     }
 
     /** Waits for the server at [deployment]'s address to answer, then reads its status. */
-    private suspend fun follow(deployment: Deployment) {
+    private suspend fun follow(
+        deployment: Deployment,
+        signedInHere: Boolean = true,
+    ) {
         _step.value = Step.Creating(deployment, Phase.SERVER)
         val started = TimeUtils.nowMillis()
         while (!answers(deployment)) {
             if (TimeUtils.nowMillis() - started > serverTimeoutMs) return fail("The server did not answer at ${deployment.host}", deployment)
             delay(pollMs)
         }
-        _step.value = Step.Running(deployment, null)
+        _step.value = Step.Running(deployment, null, signedInHere = signedInHere)
         refreshStatus()
+    }
+
+    /** Opens the host's sign-in for the server this device follows without a token. */
+    fun signInHere() {
+        val running = _step.value as? Step.Running ?: return
+        val provider = provider(running.deployment.providerId) ?: return
+        _step.value = Step.SignIn(provider)
     }
 
     /** The relay's NIP-11 over HTTPS: the certificate is issued and geode is up. */
@@ -327,13 +365,13 @@ class PersonalServerHosting(
             val update = status.update ?: continue
             if (update.current == digest) {
                 val kept = running.deployment.copy(recipeVersion = recipe.version)
-                secrets.saveDeployment(owner, kept)
-                _step.value = Step.Running(kept, status)
+                keep(kept)
+                _step.value = running.copy(deployment = kept, status = status, updating = false, error = null)
                 return
             }
             val result = update.result
             if (result != null && result.digest == digest && !result.succeeded) {
-                _step.value = Step.Running(running.deployment, status)
+                _step.value = running.copy(status = status, updating = false, error = null)
                 return
             }
         }
@@ -354,7 +392,7 @@ class PersonalServerHosting(
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
         try {
             provider.destroy(token, deployment.machineId)
-            secrets.deleteDeployment(owner)
+            keep(null)
             _step.value = Step.PickProvider(providers)
         } catch (e: CancellationException) {
             throw e
@@ -366,7 +404,7 @@ class PersonalServerHosting(
 
     private suspend fun gone(deployment: Deployment) {
         // Destroyed on the host's own site: nothing is billed any more.
-        secrets.deleteDeployment(owner)
+        keep(null)
         _step.value = Step.Failed("The machine is gone from ${deployment.providerId}", null)
     }
 

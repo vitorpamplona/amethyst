@@ -12283,4 +12283,6 @@
     <string name="hosting_update_rolled_back">Последнее обновление не запустилось, поэтому сервер вернулся к прежней версии: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Европа, США и Сингапур по самым низким ценам, ежемесячная оплата через Hetzner. Может потребоваться проверка личности.</string>
     <string name="hosting_step_token_hetzner_desc">Открывает ваши проекты Hetzner Cloud в браузере. Создайте проект, если у вас его нет, откройте его страницу Security, затем API tokens, и создайте токен Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Войти в %1$s</string>
+    <string name="hosting_sign_in_here_desc">Настроен на другом устройстве. Чтобы удалить его отсюда, войдите в %1$s на этом устройстве; токен хранится отдельно на каждом устройстве.</string>
 </resources>

@@ -4030,4 +4030,6 @@
     <string name="hosting_update_rolled_back">Viimeisin päivitys ei käynnistynyt, joten palvelimesi palasi aiempaan versioonsa: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Eurooppa, Yhdysvallat ja Singapore edullisimpaan hintaan, Hetzner laskuttaa kuukausittain. Se saattaa pyytää henkilöllisyyden tarkistusta.</string>
     <string name="hosting_step_token_hetzner_desc">Avaa Hetzner Cloud -projektisi selaimessasi. Luo projekti, jos sinulla ei ole yhtään, avaa sen Security-sivu, sitten API tokens, ja luo Read &amp; Write -token.</string>
+    <string name="hosting_sign_in_here">Kirjaudu palveluun %1$s</string>
+    <string name="hosting_sign_in_here_desc">Määritetty toisella laitteella. Jos haluat tuhota sen täältä, kirjaudu palveluun %1$s tällä laitteella; token pysyy kullakin laitteella erikseen.</string>
 </resources>

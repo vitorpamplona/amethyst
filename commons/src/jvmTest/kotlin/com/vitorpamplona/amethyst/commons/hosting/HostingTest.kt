@@ -243,7 +243,7 @@ class HostingTest {
             again.destroy()
             assertTrue(destroyed)
             assertIs<PersonalServerHosting.Step.PickProvider>(again.step.value)
-            assertNull(vault.values["hosting-deployment-$owner"])
+            assertNull(HostingSecrets(vault).deployment(owner))
         }
 
     @Test
@@ -284,7 +284,7 @@ class HostingTest {
             val refused = assertIs<PersonalServerHosting.Step.Connect>(hosting.step.value)
             assertEquals(PersonalServerHosting.ConnectError.NOT_OWNER, refused.error)
             assertEquals("403 forbidden", refused.detail)
-            assertNull(vault.values["hosting-deployment-$owner"])
+            assertNull(HostingSecrets(vault).deployment(owner))
 
             owned = true
             hosting.connect("wss://203.0.113.7/")
@@ -298,7 +298,7 @@ class HostingTest {
             assertIs<PersonalServerHosting.Step.Running>(again.step.value)
             again.destroy()
             assertIs<PersonalServerHosting.Step.PickProvider>(again.step.value)
-            assertNull(vault.values["hosting-deployment-$owner"])
+            assertNull(HostingSecrets(vault).deployment(owner))
             assertTrue(http.requests.none { it.first == "DELETE" })
         }
 

@@ -4155,4 +4155,6 @@
     <string name="hosting_update_rolled_back">Poslednje ažuriranje se nije pokrenulo, pa se vaš server vratio na verziju koju je imao: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Evropa, SAD i Singapur, po najnižim cenama, mesečna naplata preko Hetzner-a. Može tražiti proveru identiteta.</string>
     <string name="hosting_step_token_hetzner_desc">Otvara vaše Hetzner Cloud projekte u vašem pregledaču. Napravite projekat ako ga nemate, otvorite njegovu stranicu Security, zatim API tokens, i napravite Read &amp; Write token.</string>
+    <string name="hosting_sign_in_here">Prijavi se na %1$s</string>
+    <string name="hosting_sign_in_here_desc">Podešen na drugom uređaju. Da biste ga uništili odavde, prijavite se na %1$s na ovom uređaju; token ostaje zasebno na svakom uređaju.</string>
 </resources>

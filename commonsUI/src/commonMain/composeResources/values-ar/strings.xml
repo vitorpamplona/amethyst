@@ -4574,4 +4574,6 @@
     <string name="hosting_update_rolled_back">لم يبدأ التحديث الأخير، لذا عاد خادمك إلى الإصدار الذي كان عليه: %1$s</string>
     <string name="hosting_provider_hetzner_desc">أوروبا والولايات المتحدة وسنغافورة، بأقل الأسعار، بفوترة شهرية من Hetzner. قد يطلب التحقق من الهوية.</string>
     <string name="hosting_step_token_hetzner_desc">يفتح مشاريعك في Hetzner Cloud في متصفحك. أنشئ مشروعًا إن لم يكن لديك أي مشروع، وافتح صفحة Security الخاصة به، ثم API tokens، وأنشئ token بصلاحية Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">سجّل الدخول إلى %1$s</string>
+    <string name="hosting_sign_in_here_desc">جُهّز على جهاز آخر. لحذفه من هنا، سجّل الدخول إلى %1$s على هذا الجهاز؛ يبقى الـ token على كل جهاز على حدة.</string>
 </resources>

@@ -12283,4 +12283,6 @@
     <string name="hosting_update_rolled_back">Zadnja posodobitev se ni zagnala, zato se je vaš strežnik vrnil na prejšnjo različico: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Evropa, ZDA in Singapur po najnižjih cenah, mesečni obračun pri Hetzner. Morda bo zahteval preverjanje identitete.</string>
     <string name="hosting_step_token_hetzner_desc">V brskalniku odpre vaše projekte Hetzner Cloud. Če nimate nobenega, ustvarite projekt, odprite njegovo stran Security, nato API tokens, in ustvarite žeton Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Prijava v %1$s</string>
+    <string name="hosting_sign_in_here_desc">Nastavljen na drugi napravi. Če ga želite uničiti od tod, se na tej napravi prijavite v %1$s; žeton ostane na vsaki napravi ločeno.</string>
 </resources>

@@ -4125,4 +4125,6 @@
     <string name="hosting_update_rolled_back">La lasta ĝisdatigo ne startis, do via servilo revenis al la versio, kiun ĝi havis: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Eŭropo, Usono kaj Singapuro, je la plej malaltaj prezoj, fakturataj ĉiumonate de Hetzner. Ĝi eble petos kontrolon de identeco.</string>
     <string name="hosting_step_token_hetzner_desc">Malfermas viajn projektojn de Hetzner Cloud en via retumilo. Kreu projekton se vi havas neniun, malfermu ĝian paĝon Security, poste API tokens, kaj kreu ĵetonon Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Ensaluti al %1$s</string>
+    <string name="hosting_sign_in_here_desc">Agordita en alia aparato. Por detrui ĝin de ĉi tie, ensalutu al %1$s en ĉi tiu aparato; la ĵetono restas aparte en ĉiu aparato.</string>
 </resources>

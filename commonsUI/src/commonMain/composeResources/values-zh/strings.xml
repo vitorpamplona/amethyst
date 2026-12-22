@@ -10935,4 +10935,6 @@
     <string name="hosting_update_rolled_back">上次更新未能启动，因此你的服务器已恢复到原来的版本：%1$s</string>
     <string name="hosting_provider_hetzner_desc">欧洲、美国和新加坡，价格最低，由 Hetzner 按月计费。可能需要身份验证。</string>
     <string name="hosting_step_token_hetzner_desc">在浏览器中打开你的 Hetzner Cloud 项目。如果还没有项目，请先创建一个，打开其 Security 页面，再进入 API tokens，然后创建一个 Read &amp; Write 令牌。</string>
+    <string name="hosting_sign_in_here">登录 %1$s</string>
+    <string name="hosting_sign_in_here_desc">已在另一台设备上设置。要从这里销毁它，请在此设备上登录 %1$s；令牌分别保留在每台设备上。</string>
 </resources>

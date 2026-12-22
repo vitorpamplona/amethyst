@@ -11577,4 +11577,6 @@
     <string name="hosting_update_rolled_back">La última actualización no arrancó, así que tu servidor volvió a la versión que tenía: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europa, EE. UU. y Singapur, a los precios más bajos, facturado mensualmente por Hetzner. Puede pedir una verificación de identidad.</string>
     <string name="hosting_step_token_hetzner_desc">Abre tus proyectos de Hetzner Cloud en tu navegador. Crea un proyecto si no tienes ninguno, abre su página Security, luego API tokens, y crea un token Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Iniciar sesión en %1$s</string>
+    <string name="hosting_sign_in_here_desc">Configurado en otro dispositivo. Para destruirlo desde aquí, inicia sesión en %1$s en este dispositivo; el token se queda en cada dispositivo por separado.</string>
 </resources>

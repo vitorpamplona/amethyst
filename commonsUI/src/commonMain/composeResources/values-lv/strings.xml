@@ -4175,4 +4175,6 @@
     <string name="hosting_update_rolled_back">Pēdējais atjauninājums nepalaidās, tāpēc jūsu serveris atgriezās pie iepriekšējās versijas: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Eiropa, ASV un Singapūra par zemākajām cenām, Hetzner rēķinu izraksta reizi mēnesī. Tas var pieprasīt identitātes pārbaudi.</string>
     <string name="hosting_step_token_hetzner_desc">Atver jūsu Hetzner Cloud projektus jūsu pārlūkā. Izveidojiet projektu, ja jums tāda nav, atveriet tā lapu Security, tad API tokens, un izveidojiet Read &amp; Write žetonu.</string>
+    <string name="hosting_sign_in_here">Pierakstīties pakalpojumā %1$s</string>
+    <string name="hosting_sign_in_here_desc">Iestatīts citā ierīcē. Lai to iznīcinātu no šejienes, pierakstieties pakalpojumā %1$s šajā ierīcē; žetons paliek katrā ierīcē atsevišķi.</string>
 </resources>

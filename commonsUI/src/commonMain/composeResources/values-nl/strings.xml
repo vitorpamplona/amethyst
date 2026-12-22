@@ -11359,4 +11359,6 @@
     <string name="hosting_update_rolled_back">De laatste update startte niet, dus je server is teruggegaan naar de versie die hij had: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Europa, de VS en Singapore, tegen de laagste prijzen, maandelijks gefactureerd door Hetzner. Mogelijk wordt om een identiteitscontrole gevraagd.</string>
     <string name="hosting_step_token_hetzner_desc">Opent je Hetzner Cloud-projecten in je browser. Maak een project aan als je er geen hebt, open de pagina Security ervan, dan API tokens, en maak een Read &amp; Write-token.</string>
+    <string name="hosting_sign_in_here">Aanmelden bij %1$s</string>
+    <string name="hosting_sign_in_here_desc">Ingesteld op een ander apparaat. Meld je op dit apparaat aan bij %1$s om hem hiervandaan te vernietigen; het token blijft op elk apparaat apart.</string>
 </resources>

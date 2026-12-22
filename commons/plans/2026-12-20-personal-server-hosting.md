@@ -239,10 +239,21 @@ Added 2026-12-22:
 - **The Checkup** needed no change: geode's refusal, `restricted: not in the owner's web of
   trust`, is already `RESTRICTED`, which an inbox rates `TRUSTED_ONLY` (good). A test pins it.
 
+- **The server follows the user to every device** (`DeploymentSync`, `AccountDeploymentSync`).
+  The record (`DeploymentRecord`: the deployment or none, and when it was set) goes out as a
+  NIP-78 app-data event, `d` = `AmethystPersonalServer`, NIP-44 encrypted to the user's own key,
+  on the outbox and private storage relays, on every change: made, addressed, updated,
+  destroyed or forgotten. The host token never goes. On opening the screen the newer of the
+  device's copy and the relays' wins; an older or missing remote copy is republished. A device
+  with the record but no token shows the server, adds it to lists and updates it (the owner's
+  key is enough for those), and asks for a host sign-in only to destroy it. Checked: the
+  reconciling in `DeploymentSyncTest` on a fake sync, and `AccountDeploymentSyncTest` on a real
+  `Account` and a recording client (published only to it: encrypted, `created_at` moving
+  forward, read back by a fresh account of the same key and not by another key). Not checked:
+  two real devices on real relays.
+
 Open:
 
-- **Syncing the deployment** as an encrypted app-data event, so a new device finds the server
-  without typing its address.
 - **OAuth.** It needs an OAuth app registered for Amethyst at DigitalOcean (the maintainer's
   account). Check that it takes PKCE without a client secret. Until then the user makes and
   pastes a token.

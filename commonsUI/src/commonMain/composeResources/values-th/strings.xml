@@ -3991,4 +3991,6 @@
     <string name="hosting_update_rolled_back">การอัปเดตครั้งล่าสุดไม่เริ่มทำงาน เซิร์ฟเวอร์ของคุณจึงกลับไปใช้เวอร์ชันเดิม: %1$s</string>
     <string name="hosting_provider_hetzner_desc">ยุโรป สหรัฐอเมริกา และสิงคโปร์ ในราคาต่ำที่สุด เรียกเก็บเงินรายเดือนโดย Hetzner อาจมีการขอยืนยันตัวตน</string>
     <string name="hosting_step_token_hetzner_desc">เปิดโปรเจกต์ Hetzner Cloud ของคุณในเบราว์เซอร์ หากยังไม่มีโปรเจกต์ให้สร้างขึ้นมา เปิดหน้า Security ของโปรเจกต์ แล้วไปที่ API tokens และสร้างโทเค็นแบบ Read &amp; Write</string>
+    <string name="hosting_sign_in_here">ลงชื่อเข้าใช้ %1$s</string>
+    <string name="hosting_sign_in_here_desc">ตั้งค่าไว้บนอุปกรณ์อื่น หากต้องการทำลายจากที่นี่ ให้ลงชื่อเข้าใช้ %1$s บนอุปกรณ์นี้ โทเค็นจะแยกเก็บไว้บนแต่ละอุปกรณ์</string>
 </resources>

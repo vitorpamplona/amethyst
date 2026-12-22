@@ -3991,4 +3991,6 @@
     <string name="hosting_update_rolled_back">Η τελευταία ενημέρωση δεν ξεκίνησε, οπότε ο διακομιστής σου επέστρεψε στην έκδοση που είχε: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Ευρώπη, ΗΠΑ και Σιγκαπούρη, στις χαμηλότερες τιμές, με μηνιαία χρέωση από την Hetzner. Μπορεί να ζητήσει έλεγχο ταυτότητας.</string>
     <string name="hosting_step_token_hetzner_desc">Ανοίγει τα έργα σου στο Hetzner Cloud στο πρόγραμμα περιήγησής σου. Δημιούργησε ένα έργο αν δεν έχεις, άνοιξε τη σελίδα Security του, μετά το API tokens, και φτιάξε ένα token Read &amp; Write.</string>
+    <string name="hosting_sign_in_here">Σύνδεση στο %1$s</string>
+    <string name="hosting_sign_in_here_desc">Ρυθμίστηκε σε άλλη συσκευή. Για να τον καταστρέψεις από εδώ, συνδέσου στο %1$s σε αυτή τη συσκευή· το token μένει χωριστά σε κάθε συσκευή.</string>
 </resources>

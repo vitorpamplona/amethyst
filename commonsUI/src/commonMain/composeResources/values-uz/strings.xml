@@ -4037,4 +4037,6 @@
     <string name="hosting_update_rolled_back">Oxirgi yangilanish ishga tushmadi, shuning uchun serveringiz avvalgi versiyasiga qaytdi: %1$s</string>
     <string name="hosting_provider_hetzner_desc">Yevropa, AQSH va Singapur, eng arzon narxlarda, Hetzner har oy hisob-kitob qiladi. U shaxsni tasdiqlashni so'rashi mumkin.</string>
     <string name="hosting_step_token_hetzner_desc">Hetzner Cloud loyihalaringizni brauzeringizda ochadi. Loyihangiz bo'lmasa, bittasini yarating, uning Security sahifasini, so'ng API tokens bo'limini oching va Read &amp; Write tokenini yarating.</string>
+    <string name="hosting_sign_in_here">%1$s hisobiga kirish</string>
+    <string name="hosting_sign_in_here_desc">Boshqa qurilmada sozlangan. Uni shu yerdan yo'q qilish uchun shu qurilmada %1$s hisobingizga kiring; token har bir qurilmada alohida qoladi.</string>
 </resources>

@@ -10898,4 +10898,6 @@
     <string name="hosting_update_rolled_back">前回のアップデートが起動しなかったため、サーバーは以前のバージョンに戻りました：%1$s</string>
     <string name="hosting_provider_hetzner_desc">ヨーロッパ、米国、シンガポール。最安値で、Hetzner から月額で請求されます。本人確認を求められる場合があります。</string>
     <string name="hosting_step_token_hetzner_desc">ブラウザで Hetzner Cloud のプロジェクトを開きます。プロジェクトがなければ作成し、その Security ページを開いて API tokens に進み、Read &amp; Write のトークンを作成してください。</string>
+    <string name="hosting_sign_in_here">%1$s にサインイン</string>
+    <string name="hosting_sign_in_here_desc">別のデバイスでセットアップされました。ここから破棄するには、このデバイスで %1$s にサインインしてください。トークンはデバイスごとに別々に保存されます。</string>
 </resources>
