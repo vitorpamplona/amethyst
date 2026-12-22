@@ -59,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
+import com.vitorpamplona.amethyst.commons.hosting.SetupReport
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.hosting.hetzner.HetznerProvider
@@ -100,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_copy_private
 import com.vitorpamplona.amethyst.commons.resources.hosting_copy_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_create
 import com.vitorpamplona.amethyst.commons.resources.hosting_create_warning
+import com.vitorpamplona.amethyst.commons.resources.hosting_creating_address
 import com.vitorpamplona.amethyst.commons.resources.hosting_creating_machine
 import com.vitorpamplona.amethyst.commons.resources.hosting_creating_server
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy
@@ -111,6 +113,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_failed
 import com.vitorpamplona.amethyst.commons.resources.hosting_failed_billed
 import com.vitorpamplona.amethyst.commons.resources.hosting_forget
 import com.vitorpamplona.amethyst.commons.resources.hosting_forget_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_image_missing
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_blossom
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_dm
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_home
@@ -132,6 +135,16 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_provider_hetzner_des
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_lunanode_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_region
 import com.vitorpamplona.amethyst.commons.resources.hosting_running_at
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_at
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_unknown
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_log
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_certificate
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_firewall
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_images
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_packages
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_start
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_starting
+import com.vitorpamplona.amethyst.commons.resources.hosting_setup_step
 import com.vitorpamplona.amethyst.commons.resources.hosting_sign_in_here
 import com.vitorpamplona.amethyst.commons.resources.hosting_sign_in_here_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_signed_in_as
@@ -446,6 +459,7 @@ private fun PickPlan(
         Text(stringRes(Res.string.hosting_create_warning, step.provider.name, formatPrice(p.monthlyPriceCents, p.currency)), style = MaterialTheme.typography.bodySmall)
     }
     step.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    step.missingImage?.let { Text(stringRes(Res.string.hosting_image_missing, it), color = MaterialTheme.colorScheme.error) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = onBack) { Text(stringRes(Res.string.back)) }
@@ -465,7 +479,21 @@ private fun Creating(step: Step.Creating) {
             style = MaterialTheme.typography.bodyMedium,
         )
     }
+    step.deployment.host?.let { host ->
+        SelectionContainer { Text(stringRes(Res.string.hosting_creating_address, host), style = MaterialTheme.typography.bodyMedium) }
+    }
+    step.setup?.stage?.let { Text(stringRes(Res.string.hosting_setup_step, stringRes(stageLabel(it))), style = MaterialTheme.typography.bodyMedium) }
 }
+
+private fun stageLabel(stage: SetupReport.Stage): StringResource =
+    when (stage) {
+        SetupReport.Stage.START -> Res.string.hosting_setup_stage_start
+        SetupReport.Stage.PACKAGES -> Res.string.hosting_setup_stage_packages
+        SetupReport.Stage.FIREWALL -> Res.string.hosting_setup_stage_firewall
+        SetupReport.Stage.IMAGES -> Res.string.hosting_setup_stage_images
+        SetupReport.Stage.STARTING -> Res.string.hosting_setup_stage_starting
+        SetupReport.Stage.CERTIFICATE -> Res.string.hosting_setup_stage_certificate
+    }
 
 @Composable
 private fun Running(
@@ -698,7 +726,20 @@ private fun Failed(
     onDestroy: () -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
-    Text(stringRes(Res.string.hosting_failed, step.message), color = MaterialTheme.colorScheme.error)
+    val setup = step.setup
+    if (setup != null) {
+        val stage = setup.stage
+        Text(
+            if (stage != null) stringRes(Res.string.hosting_setup_failed_at, stringRes(stageLabel(stage))) else stringRes(Res.string.hosting_setup_failed_unknown),
+            color = MaterialTheme.colorScheme.error,
+        )
+        step.deployment?.host?.let { host ->
+            SelectionContainer { Text(stringRes(Res.string.hosting_creating_address, host), style = MaterialTheme.typography.bodyMedium) }
+        }
+        SelectionContainer { LogBlock(Res.string.hosting_setup_log, setup.log) }
+    } else {
+        Text(stringRes(Res.string.hosting_failed, step.message), color = MaterialTheme.colorScheme.error)
+    }
     if (step.deployment != null) Text(stringRes(Res.string.hosting_failed_billed), style = MaterialTheme.typography.bodyMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onRetry) { Text(stringRes(Res.string.hosting_continue)) }

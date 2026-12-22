@@ -38,6 +38,9 @@ data class ServerRecipe(
 ) {
     /** What `docker pull` gets: by digest when there is one, else by tag. */
     val image: String get() = imageDigest?.let { "$imageRepository@$it" } ?: "$imageRepository:$imageTag"
+
+    /** Every image the setup pulls; a missing one stops it. */
+    val images: List<String> get() = listOf(image, proxyImage)
 }
 
 object ServerRecipes {

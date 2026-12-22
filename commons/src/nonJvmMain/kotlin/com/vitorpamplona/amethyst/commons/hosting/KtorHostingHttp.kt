@@ -50,8 +50,9 @@ class KtorHostingHttp(
             .prepareRequest {
                 this.method = HttpMethod.parse(method)
                 url(url)
+                // JSON unless the caller asks for something else (NIP-11's application/nostr+json, a registry's manifests).
+                if (headers.keys.none { it.equals("Accept", ignoreCase = true) }) header("Accept", "application/json")
                 headers.forEach { (name, value) -> header(name, value) }
-                header("Accept", "application/json")
                 if (jsonBody != null) {
                     contentType(ContentType.Application.Json)
                     setBody(jsonBody)
@@ -76,6 +77,10 @@ class KtorHostingHttp(
     ): HostingHttpResponse {
         val bytes = response.bodyAsChannel().readBuffer(HostingHttp.MAX_BODY_BYTES + 1).readByteArray()
         if (bytes.size > HostingHttp.MAX_BODY_BYTES) throw IOException("$url answered with more than ${HostingHttp.MAX_BODY_BYTES} bytes")
-        return HostingHttpResponse(response.status.value, bytes.decodeToString())
+        return HostingHttpResponse(
+            response.status.value,
+            bytes.decodeToString(),
+            response.headers.names().associate { name -> name.lowercase() to response.headers[name].orEmpty() },
+        )
     }
 }

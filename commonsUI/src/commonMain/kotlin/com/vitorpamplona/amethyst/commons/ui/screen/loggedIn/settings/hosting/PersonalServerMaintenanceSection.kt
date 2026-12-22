@@ -214,7 +214,7 @@ private fun Logs(maintenance: PersonalServerMaintenance) {
 }
 
 @Composable
-private fun LogBlock(
+internal fun LogBlock(
     title: StringResource,
     lines: List<String>?,
 ) {

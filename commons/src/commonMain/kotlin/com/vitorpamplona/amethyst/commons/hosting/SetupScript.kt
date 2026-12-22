@@ -37,7 +37,12 @@ package com.vitorpamplona.amethyst.commons.hosting
  *    of the recipe's repository (never another), backs up the databases, restarts geode, and
  *    restores both the image and the databases if the relay doesn't answer within two minutes;
  *  - installs the report timer: every five minutes [REPORT_SCRIPT] writes what the owner needs to
- *    see the machine's health into the same folder, which geode's owner-only `logs` returns.
+ *    see the machine's health into the same folder, which geode's owner-only `logs` returns;
+ *  - says how far it got at `http://<address>/amethyst-setup` ([SetupReport]): a small server
+ *    (Python's, which cloud-init itself runs on) serves it until Caddy takes port 80 over and keeps
+ *    serving it; after a failure it holds the stage and the log's last lines, so the app shows why
+ *    instead of waiting for an address that will never answer;
+ *  - waits for the relay to answer over HTTPS with its certificate, which is when the setup is done.
  *
  * Settings are checked by [PersonalServerSettings], and every file is written through a quoted
  * heredoc, so nothing in them is read by the shell. Output goes to `/var/log/amethyst-setup.log`.
@@ -241,6 +246,11 @@ object SetupScript {
         systemctl enable --now amethyst-report.timer
         """.trimIndent()
 
+    /** The setup's report, served at [SetupReport.PATH]. */
+    private const val STATUS = "/opt/amethyst/status"
+
+    // The http:// site only serves the setup's report; everything else on it goes to HTTPS, as
+    // Caddy would do by itself, and Caddy still answers the certificate's ACME challenges on it.
     private val CADDYFILE =
         """
         $ADDRESS {
@@ -252,6 +262,16 @@ object SetupScript {
         	}
         	reverse_proxy geode:7447
         }
+
+        http://$ADDRESS {
+        	handle ${SetupReport.PATH} {
+        		root * /srv/status
+        		file_server
+        	}
+        	handle {
+        		redir https://{host}{uri} permanent
+        	}
+        }
         """.trimIndent()
 
     private val TEMPLATE =
@@ -261,9 +281,34 @@ object SetupScript {
         set -euo pipefail
         export DEBIAN_FRONTEND=noninteractive
         exec > >(tee -a $LOG_FILE) 2>&1
-        # The owner reads how the setup went through geode's `logs`, also when it failed halfway.
-        trap 'mkdir -p $SHARED && cp -f $LOG_FILE $SHARED/setup.log' EXIT
         echo "setup: start §(date -u +%FT%TZ)"
+
+        # Until the relay answers, the app reads how far the setup got at http://<address>${SetupReport.PATH}.
+        STAGE=start
+        mkdir -p $STATUS
+        report() { printf '%s\n' "§@" > $STATUS/amethyst-setup.tmp && mv -f $STATUS/amethyst-setup.tmp $STATUS/amethyst-setup; }
+        stage() { STAGE="§1"; echo "setup: stage §1"; report "running §1"; }
+        serve_status() {
+          command -v python3 >/dev/null 2>&1 || return 0
+          systemctl stop amethyst-setup-status >/dev/null 2>&1 || true
+          systemctl reset-failed amethyst-setup-status >/dev/null 2>&1 || true
+          systemd-run --quiet --unit=amethyst-setup-status python3 -m http.server 80 --bind 0.0.0.0 --directory $STATUS >/dev/null 2>&1 || true
+        }
+        finish() {
+          local code=§?
+          if [ "§code" -ne 0 ]; then
+            echo "setup: failed at §STAGE (exit §code)"
+            sleep 1
+            { echo "failed §STAGE"; tail -n ${SetupReport.MAX_LOG_LINES} $LOG_FILE; } > $STATUS/amethyst-setup.tmp && mv -f $STATUS/amethyst-setup.tmp $STATUS/amethyst-setup || true
+            # Caddy serves the report once it runs; before that, or when it didn't start, the small server does.
+            if ! grep -qx caddy <<< "§(docker ps --format '{{.Names}}' 2>/dev/null || true)"; then serve_status; fi
+          fi
+          # The owner also reads how the setup went through geode's `logs`, when geode runs.
+          mkdir -p $SHARED && cp -f $LOG_FILE $SHARED/setup.log || true
+        }
+        trap finish EXIT
+        stage start
+        serve_status
 
         ADDR="§(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if (§i == "src") { print §(i + 1); exit }}')"
         if ! [[ "§ADDR" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}§ ]]; then
@@ -286,6 +331,7 @@ object SetupScript {
         cat > /etc/docker/daemon.json <<'AMETHYST_EOF'
         {"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
         AMETHYST_EOF
+        stage packages
         apt-get update -q
         apt-get install -y -q docker.io unattended-upgrades ufw curl
 
@@ -313,6 +359,7 @@ object SetupScript {
         AMETHYST_EOF
         systemctl enable --now docker
 
+        stage firewall
         ufw default deny incoming
         ufw default allow outgoing
         ufw allow 80/tcp
@@ -330,6 +377,7 @@ object SetupScript {
         sed -i "s/$ADDRESS/§ADDR/g" /opt/amethyst/geode.toml /opt/amethyst/Caddyfile
         chmod 644 /opt/amethyst/geode.toml /opt/amethyst/Caddyfile
 
+        stage images
         docker network inspect personal >/dev/null 2>&1 || docker network create personal
         docker pull @IMAGE@
         docker pull @PROXY_IMAGE@
@@ -343,12 +391,17 @@ object SetupScript {
         @REPORT_SH@
         AMETHYST_EOF
         chmod 755 /opt/amethyst/run-geode.sh /opt/amethyst/update.sh /opt/amethyst/report.sh
+
+        stage starting
         docker rm -f caddy >/dev/null 2>&1 || true
         /opt/amethyst/run-geode.sh "@IMAGE@"
         docker image inspect "@IMAGE@" --format '{{index .RepoDigests 0}}' | sed 's/.*@//' > /opt/amethyst/update/current || true
+        # Caddy takes port 80 over from the small server, and serves the report from then on.
+        systemctl stop amethyst-setup-status >/dev/null 2>&1 || true
         docker run -d --name caddy --restart unless-stopped --network personal \
           -p 80:80 -p 443:443 -p 443:443/udp \
           -v /opt/amethyst/Caddyfile:/etc/caddy/Caddyfile:ro \
+          -v $STATUS:/srv/status:ro \
           -v caddy-data:/data -v caddy-config:/config \
           @PROXY_IMAGE@
 
@@ -356,6 +409,24 @@ object SetupScript {
         @REPORT_UNITS@
 
         echo "@RECIPE@" > /opt/amethyst/recipe
+
+        # Done when the relay answers over HTTPS, with the certificate Let's Encrypt issued for the address.
+        stage certificate
+        ANSWERED=no
+        for _ in §(seq 1 60); do
+          if curl -fs -m 10 -o /dev/null -H 'Accept: application/nostr+json' "https://§ADDR/"; then
+            ANSWERED=yes
+            break
+          fi
+          sleep 10
+        done
+        if [ "§ANSWERED" != yes ]; then
+          docker logs --tail 15 caddy 2>&1 | sed 's/^/caddy: /' || true
+          docker logs --tail 10 geode 2>&1 | sed 's/^/geode: /' || true
+          echo "setup: failed, the relay did not answer at https://§ADDR/"
+          exit 1
+        fi
+        report "done"
         echo "setup: done §(date -u +%FT%TZ)"
         """.trimIndent()
 }

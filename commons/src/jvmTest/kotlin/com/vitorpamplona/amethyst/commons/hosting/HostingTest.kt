@@ -50,8 +50,12 @@ class InMemoryVault : PrivateKeyVault {
     }
 }
 
-/** A scripted HTTP: answers by "METHOD path-suffix", records every request. */
+/**
+ * A scripted HTTP: answers by "METHOD path-suffix", records every request. An image registry's
+ * manifest requests answer from [registryHas] (every image, unless a test says otherwise).
+ */
 class ScriptedHttp(
+    private val registryHas: (url: String) -> Boolean = { true },
     private val answers: (method: String, url: String, body: String?) -> HostingHttpResponse,
 ) : HostingHttp {
     val requests = ArrayList<Triple<String, String, String?>>()
@@ -63,6 +67,7 @@ class ScriptedHttp(
         headers: Map<String, String>,
     ): HostingHttpResponse {
         requests.add(Triple(method, url, jsonBody))
+        if (url.contains("/v2/") && url.contains("/manifests/")) return HostingHttpResponse(if (registryHas(url)) 200 else 404, "{}")
         return answers(method, url, jsonBody)
     }
 
@@ -101,7 +106,7 @@ class HostingTest {
         assertTrue("systemctl enable --now amethyst-report.timer" in script)
         assertTrue("OUT=/opt/amethyst/update/host.log" in script, "the report is where geode's logs reads it")
         assertTrue("exec >> \"\$DIR/update.log\"" in script)
-        assertTrue("cp -f /var/log/amethyst-setup.log /opt/amethyst/update/setup.log' EXIT" in script)
+        assertTrue("cp -f /var/log/amethyst-setup.log /opt/amethyst/update/setup.log" in script && "trap finish EXIT" in script)
         // Behind NAT (LunaNode) the machine asks the cloud's metadata service for its public address.
         assertTrue("http://169.254.169.254/latest/meta-data/public-ipv4" in script)
         // The address is the one the machine fills in itself, once it knows it.

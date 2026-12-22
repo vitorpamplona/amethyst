@@ -50,6 +50,7 @@ class PersonalServerHosting(
     private val pollMs: Long = 10_000,
     private val serverTimeoutMs: Long = 20 * 60_000,
     private val updateTimeoutMs: Long = 10 * 60_000,
+    private val registry: ImageRegistry = ImageRegistry(http),
 ) {
     sealed interface Step {
         data object Loading : Step
@@ -79,12 +80,16 @@ class PersonalServerHosting(
             val account: HostingAccount,
             val plans: List<HostingPlan>,
             val error: String? = null,
+            /** The image the setup would pull that its registry doesn't have: nothing was created. */
+            val missingImage: String? = null,
         ) : Step
 
         /** Waiting on the host for the machine, then on the machine for the server. */
         data class Creating(
             val deployment: Deployment,
             val phase: Phase,
+            /** What the machine says of its setup, once it says anything. */
+            val setup: SetupReport? = null,
         ) : Step
 
         data class Running(
@@ -104,6 +109,8 @@ class PersonalServerHosting(
         data class Failed(
             val message: String,
             val deployment: Deployment?,
+            /** The machine's own report, when its setup stopped: the stage and the log's last lines. */
+            val setup: SetupReport? = null,
         ) : Step
     }
 
@@ -277,6 +284,14 @@ class PersonalServerHosting(
         region: HostingRegion,
     ) {
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
+        // A setup that can't download its image leaves a billed machine serving nothing. A registry
+        // that can't be asked doesn't stop it: only one that says the image isn't there.
+        val missing = recipe.images.firstOrNull { registry.exists(it) == false }
+        if (missing != null) {
+            val current = _step.value
+            if (current is Step.PickPlan) _step.value = current.copy(error = null, missingImage = missing)
+            return
+        }
         val machine =
             try {
                 val userData = SetupScript.render(recipe, settings())
@@ -333,7 +348,10 @@ class PersonalServerHosting(
         }
     }
 
-    /** Waits for the server at [deployment]'s address to answer, then reads its status. */
+    /**
+     * Waits for the server at [deployment]'s address to answer, then reads its status. Meanwhile
+     * the machine's [SetupReport] says how far it got, and stops the wait when the setup failed.
+     */
     private suspend fun follow(
         deployment: Deployment,
         signedInHere: Boolean = true,
@@ -341,7 +359,10 @@ class PersonalServerHosting(
         _step.value = Step.Creating(deployment, Phase.SERVER)
         val started = TimeUtils.nowMillis()
         while (!answers(deployment)) {
+            val report = setupReport(deployment)
+            if (report != null && report.failed) return run { _step.value = Step.Failed("", deployment, report) }
             if (TimeUtils.nowMillis() - started > serverTimeoutMs) return fail("The server did not answer at ${deployment.host}", deployment)
+            if (report != null) _step.value = Step.Creating(deployment, Phase.SERVER, report)
             delay(pollMs)
         }
         _step.value = Step.Running(deployment, null, signedInHere = signedInHere)
@@ -365,6 +386,20 @@ class PersonalServerHosting(
         } catch (e: Exception) {
             Log.d(TAG) { "Not answering yet at ${addresses.blossom}: ${e.message}" }
             false
+        }
+    }
+
+    /** The setup's report on plain HTTP, or null when the machine serves none (yet, or any more). */
+    private suspend fun setupReport(deployment: Deployment): SetupReport? {
+        val host = deployment.host ?: return null
+        return try {
+            val response = http.request("GET", "http://$host${SetupReport.PATH}", headers = mapOf("Accept" to "text/plain"))
+            if (response.isSuccessful) SetupReport.parse(response.body) else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.d(TAG) { "No setup report yet at $host: ${e.message}" }
+            null
         }
     }
 

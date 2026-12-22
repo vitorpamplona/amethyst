@@ -58,13 +58,14 @@ class OkHttpHostingHttp(
         builder: Request.Builder,
         headers: Map<String, String>,
     ): HostingHttpResponse {
-        headers.forEach { (name, value) -> builder.header(name, value) }
+        // JSON unless the caller asks for something else (NIP-11's application/nostr+json, a registry's manifests).
         builder.header("Accept", "application/json")
+        headers.forEach { (name, value) -> builder.header(name, value) }
         return okHttpClient(url).newCall(builder.build()).executeAsync().use { response ->
             withContext(Dispatchers.IO) {
                 val source = response.body.source()
                 if (!source.request(HostingHttp.MAX_BODY_BYTES + 1)) {
-                    HostingHttpResponse(response.code, source.buffer.readUtf8())
+                    HostingHttpResponse(response.code, source.buffer.readUtf8(), response.headers.associate { (name, value) -> name.lowercase() to value })
                 } else {
                     throw IOException("$url answered with more than ${HostingHttp.MAX_BODY_BYTES} bytes")
                 }

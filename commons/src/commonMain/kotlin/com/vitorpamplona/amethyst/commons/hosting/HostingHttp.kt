@@ -63,6 +63,8 @@ interface HostingHttp {
 class HostingHttpResponse(
     val status: Int,
     val body: String,
+    /** Response headers, names in lower case; the first value of each. */
+    val headers: Map<String, String> = emptyMap(),
 ) {
     val isSuccessful: Boolean get() = status in 200..299
 }

@@ -22,6 +22,10 @@ package com.vitorpamplona.amethyst.commons.hosting
 
 import com.vitorpamplona.amethyst.commons.keystorage.PrivateKeyVault
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -69,39 +73,45 @@ data class DeploymentRecord(
  */
 class HostingSecrets(
     private val vault: PrivateKeyVault?,
+    /** Where the vault is read and written: it touches files, and the screen calls in from the main thread. */
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val isAvailable: Boolean get() = vault != null
 
     suspend fun token(
         providerId: String,
         owner: HexKey,
-    ): String? = vault?.get(tokenKey(providerId, owner))
+    ): String? = io { vault?.get(tokenKey(providerId, owner)) }
 
     suspend fun saveToken(
         providerId: String,
         owner: HexKey,
         token: String,
     ) {
-        requireNotNull(vault) { "No secure storage on this platform" }.save(tokenKey(providerId, owner), token)
+        val vault = requireNotNull(vault) { "No secure storage on this platform" }
+        io { vault.save(tokenKey(providerId, owner), token) }
     }
 
     suspend fun deleteToken(
         providerId: String,
         owner: HexKey,
     ) {
-        vault?.delete(tokenKey(providerId, owner))
+        io { vault?.delete(tokenKey(providerId, owner)) }
     }
 
-    suspend fun record(owner: HexKey): DeploymentRecord? = vault?.get(deploymentKey(owner))?.let(::decodeRecord)
+    suspend fun record(owner: HexKey): DeploymentRecord? = io { vault?.get(deploymentKey(owner)) }?.let(::decodeRecord)
 
     suspend fun saveRecord(
         owner: HexKey,
         record: DeploymentRecord,
     ) {
-        requireNotNull(vault) { "No secure storage on this platform" }.save(deploymentKey(owner), encodeRecord(record))
+        val vault = requireNotNull(vault) { "No secure storage on this platform" }
+        io { vault.save(deploymentKey(owner), encodeRecord(record)) }
     }
 
     suspend fun deployment(owner: HexKey): Deployment? = record(owner)?.deployment
+
+    private suspend fun <T> io(block: suspend () -> T): T = withContext(dispatcher) { block() }
 
     companion object {
         val None = HostingSecrets(null)

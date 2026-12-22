@@ -198,6 +198,26 @@ In `commons/hosting/` unless noted:
     intended.
   - `caddy validate` accepts the Caddyfile.
   - geode boots in personal mode from the generated `geode.toml`.
+- No setup fails silently (added 2026-12-22, after the first live DigitalOcean run waited 20
+  minutes on a droplet whose setup had stopped at `docker pull`: `geode:1.23.0` isn't published).
+  - Before renting anything, `create()` asks each image's registry for its manifest
+    (`ImageRegistry`, anonymous, through the registry's `Bearer` challenge). A registry that says
+    404 stops it with the image's name; one that can't be asked doesn't.
+  - The script names each stage and writes it to `http://<address>/amethyst-setup`
+    (`SetupReport`): `running <stage>`, `failed <stage>` plus the log's last 30 lines, or `done`.
+    Python's `http.server` serves it from the first second (cloud-init runs on Python, so every
+    image has it); Caddy takes port 80 over and serves the same file from an `http://` site that
+    sends everything else to HTTPS. A failure anywhere writes the report from the `EXIT` trap.
+    The setup now ends when the relay answers over HTTPS on its certificate, or fails after 10
+    minutes with Caddy's and geode's last lines.
+  - While it waits, the screen shows the address and the stage; a failed report ends the wait
+    at once, with the stage and the log. The report is public: stage names, package and image
+    names, the address.
+  - Checked: shellcheck; the script in Ubuntu 24.04 with the geode pull failing as on the
+    droplet, which served `failed images` and the daemon's "manifest unknown" on port 80;
+    `caddy:2.11` serving the report and redirecting the rest.
+- DigitalOcean files each droplet under a "Personal Relays" project, made the first time, instead
+  of the account's default one. Best effort: a token without the project scopes leaves it there.
 - `HostingProvider`, and `DigitalOceanProvider`: account check, sizes with regions and prices,
   droplet create with `user_data`, status, destroy.
 - `PersonalServerHosting`: the steps (pick host, sign in, pick plan, creating, running, failed).

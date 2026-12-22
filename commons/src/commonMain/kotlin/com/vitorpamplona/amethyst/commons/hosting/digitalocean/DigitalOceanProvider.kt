@@ -31,6 +31,8 @@ import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
 import com.vitorpamplona.amethyst.commons.hosting.waitFor
+import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -120,7 +122,46 @@ class DigitalOceanProvider(
                 put("monitoring", true)
                 put("tags", buildJsonArray { request.tags.forEach { add(JsonPrimitive(it)) } })
             }
-        return machineOf(call(token, "POST", "/droplets", body.toString()).obj("droplet"))
+        val machine = machineOf(call(token, "POST", "/droplets", body.toString()).obj("droplet"))
+        inProject(token, machine.id)
+        return machine
+    }
+
+    /**
+     * Files the droplet under the [PROJECT] project, made the first time, instead of the account's
+     * default one, so the user finds it in DigitalOcean's console. Only tidiness: a token without
+     * the project scopes, or any other refusal, leaves the droplet where DigitalOcean put it.
+     */
+    private suspend fun inProject(
+        token: String,
+        dropletId: String,
+    ) {
+        try {
+            val existing =
+                call(token, "GET", "/projects?per_page=200")
+                    .arr("projects")
+                    .map { it.jsonObject }
+                    .firstOrNull { it.str("name") == PROJECT }
+                    ?.str("id")
+            val projectId =
+                existing ?: call(
+                    token,
+                    "POST",
+                    "/projects",
+                    buildJsonObject {
+                        put("name", PROJECT)
+                        put("description", "Your relays and file server, set up by Amethyst")
+                        put("purpose", "Service or API")
+                        put("environment", "Production")
+                    }.toString(),
+                ).obj("project").str("id")
+            if (projectId == null) return
+            call(token, "POST", "/projects/$projectId/resources", buildJsonObject { put("resources", buildJsonArray { add(JsonPrimitive("do:droplet:$dropletId")) }) }.toString())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not put droplet $dropletId in the $PROJECT project", e)
+        }
     }
 
     override suspend fun machine(
@@ -278,6 +319,10 @@ class DigitalOceanProvider(
     companion object {
         const val ID = "digitalocean"
         const val IMAGE = "ubuntu-24-04-x64"
+
+        /** The DigitalOcean project the droplets go in. A name on the user's account, not shown in the app. */
+        const val PROJECT = "Personal Relays"
+        private const val TAG = "DigitalOcean"
         private const val ACTION_MS = 10 * 60_000L
 
         // A snapshot or a resize copies the disk: about a minute per GB in use.

@@ -50,7 +50,7 @@ class MaintenanceTest {
         val bodies = mutableListOf<String>()
         val deleted = mutableListOf<String>()
 
-        val http = ScriptedHttp(::answer)
+        val http = ScriptedHttp(answers = ::answer)
 
         fun answer(
             method: String,

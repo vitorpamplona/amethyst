@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.hosting
 
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -87,7 +88,8 @@ class DeploymentSyncTest {
         vault: InMemoryVault,
         sync: DeploymentSync,
         http: ScriptedHttp,
-    ) = PersonalServerHosting(owner, listOf(DigitalOceanProvider(http)), HostingSecrets(vault), http, { settings }, { Result.success(status) }, sync = sync, pollMs = 1)
+        // Unconfined runs the vault inline, on the test's scheduler, so runCurrent() covers it too.
+    ) = PersonalServerHosting(owner, listOf(DigitalOceanProvider(http)), HostingSecrets(vault, Dispatchers.Unconfined), http, { settings }, { Result.success(status) }, sync = sync, pollMs = 1)
 
     @Test
     fun aSecondDeviceFollowsTheServerAndSignsInOnlyToDestroyIt() =
