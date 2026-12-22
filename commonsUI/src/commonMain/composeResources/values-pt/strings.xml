@@ -10976,6 +10976,17 @@
     <string name="assistant_card_event_replaces">Ele substitui seu evento kind %1$s atual: o que ele deixar de fora será perdido.</string>
     <string name="assistant_card_event_send_signed">Publicar um evento assinado por %1$s (kind %2$s) em %3$s.</string>
     <string name="assistant_card_event_sign_only">Assinar um evento kind %1$s como você, sem publicá-lo. Quem o receber poderá publicá-lo depois.</string>
+    <string name="assistant_card_badge_accept">Mostrar o selo %1$s no seu perfil público.</string>
+    <string name="assistant_card_badge_remove">Tirar o selo %1$s do seu perfil público.</string>
+    <string name="assistant_card_calendar_create">Publicar em seu nome o evento de calendário %1$s, que começa %2$s.</string>
+    <string name="assistant_card_calendar_ends">Termina: %1$s</string>
+    <string name="assistant_card_calendar_location">Local: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Adicionar o pacote de emojis %1$s à sua lista de emojis.</string>
+    <string name="assistant_card_emoji_pack_remove">Remover o pacote de emojis %1$s da sua lista de emojis.</string>
+    <string name="assistant_card_follow_pack_all">Seguir todos em %1$s que você ainda não segue.</string>
+    <string name="assistant_card_rsvp_accepted">Responder a %1$s publicamente: vou.</string>
+    <string name="assistant_card_rsvp_declined">Responder a %1$s publicamente: não vou.</string>
+    <string name="assistant_card_rsvp_tentative">Responder a %1$s publicamente: talvez.</string>
     <string name="assistant_card_messages_search">Buscar %1$s nas suas mensagens privadas. O texto das mensagens encontradas, incluindo o que outras pessoas escreveram para você no privado, será enviado para a IA.</string>
     <string name="assistant_card_messages_search_with">Buscar %1$s nas suas mensagens privadas com %2$s. O texto das mensagens encontradas, incluindo o que essa pessoa escreveu para você no privado, será enviado para a IA.</string>
     <string name="assistant_card_messages_until">O período termina em %1$s.</string>
@@ -10986,6 +10997,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Ler suas mensagens privadas de %1$d hora para cá, em todas as conversas. O texto delas, incluindo o que outras pessoas escreveram para você no privado, será enviado para a IA.</item>
         <item quantity="other">Ler suas mensagens privadas das últimas %1$d horas, em todas as conversas. O texto delas, incluindo o que outras pessoas escreveram para você no privado, será enviado para a IA.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Seguir %1$d pessoa de %2$s.</item>
+        <item quantity="other">Seguir %1$d pessoas de %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Ler suas mensagens privadas com %2$s de %1$d hora para cá. O texto delas, incluindo o que essa pessoa escreveu para você no privado, será enviado para a IA.</item>

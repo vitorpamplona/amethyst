@@ -11800,6 +11800,17 @@
     <string name="assistant_card_event_replaces">Nahradí vaši současnou událost druhu %1$s: co v ní chybí, bude ztraceno.</string>
     <string name="assistant_card_event_send_signed">Zveřejnit událost podepsanou %1$s (druh %2$s) na %3$s.</string>
     <string name="assistant_card_event_sign_only">Podepsat za vás událost druhu %1$s bez zveřejnění. Kdokoli ji získá, ji může zveřejnit později.</string>
+    <string name="assistant_card_badge_accept">Zobrazit odznak %1$s na vašem veřejném profilu.</string>
+    <string name="assistant_card_badge_remove">Odebrat odznak %1$s z vašeho veřejného profilu.</string>
+    <string name="assistant_card_calendar_create">Zveřejnit vaším jménem událost v kalendáři %1$s, začátek %2$s.</string>
+    <string name="assistant_card_calendar_ends">Konec: %1$s</string>
+    <string name="assistant_card_calendar_location">Místo: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Přidat balíček emoji %1$s do vašeho seznamu emoji.</string>
+    <string name="assistant_card_emoji_pack_remove">Odebrat balíček emoji %1$s z vašeho seznamu emoji.</string>
+    <string name="assistant_card_follow_pack_all">Sledovat všechny v %1$s, které ještě nesledujete.</string>
+    <string name="assistant_card_rsvp_accepted">Veřejně odpovědět na %1$s: přijdu.</string>
+    <string name="assistant_card_rsvp_declined">Veřejně odpovědět na %1$s: nepřijdu.</string>
+    <string name="assistant_card_rsvp_tentative">Veřejně odpovědět na %1$s: možná.</string>
     <string name="assistant_card_messages_search">Vyhledat ve vašich soukromých zprávách %1$s. Text nalezených zpráv, včetně toho, co vám ostatní napsali soukromě, bude odeslán AI.</string>
     <string name="assistant_card_messages_search_with">Vyhledat ve vašich soukromých zprávách s %2$s %1$s. Text nalezených zpráv, včetně toho, co vám napsali soukromě, bude odeslán AI.</string>
     <string name="assistant_card_messages_until">Období končí v %1$s.</string>
@@ -11812,6 +11823,12 @@
         <item quantity="few">Přečíst vaše soukromé zprávy za poslední %1$d hodiny ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
         <item quantity="many">Přečíst vaše soukromé zprávy za posledních %1$d hodiny ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
         <item quantity="other">Přečíst vaše soukromé zprávy za posledních %1$d hodin ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Sledovat %1$d osobu z %2$s.</item>
+        <item quantity="few">Sledovat %1$d osoby z %2$s.</item>
+        <item quantity="many">Sledovat %1$d osoby z %2$s.</item>
+        <item quantity="other">Sledovat %1$d osob z %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Přečíst vaše soukromé zprávy s %2$s za poslední hodinu. Jejich text, včetně toho, co vám tato osoba napsala soukromě, bude odeslán do AI.</item>

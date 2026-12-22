@@ -2912,6 +2912,17 @@
     <string name="assistant_card_event_replaces">它將取代您目前的類型 %1$s 事件：其中未包含的內容都會遺失。</string>
     <string name="assistant_card_event_send_signed">將由 %1$s 簽署的事件（類型 %2$s）發佈到 %3$s。</string>
     <string name="assistant_card_event_sign_only">以您的身分簽署一個類型 %1$s 事件，但不發佈。任何取得它的人之後都可以發佈。</string>
+    <string name="assistant_card_badge_accept">在您的公開個人檔案上顯示徽章 %1$s。</string>
+    <string name="assistant_card_badge_remove">從您的公開個人檔案上移除徽章 %1$s。</string>
+    <string name="assistant_card_calendar_create">以您的身分發佈日曆活動 %1$s，開始於 %2$s。</string>
+    <string name="assistant_card_calendar_ends">結束：%1$s</string>
+    <string name="assistant_card_calendar_location">地點：%1$s</string>
+    <string name="assistant_card_emoji_pack_add">將表情包 %1$s 加入您的表情清單。</string>
+    <string name="assistant_card_emoji_pack_remove">從您的表情清單中移除表情包 %1$s。</string>
+    <string name="assistant_card_follow_pack_all">追蹤 %1$s 中您尚未追蹤的所有人。</string>
+    <string name="assistant_card_rsvp_accepted">公開回覆 %1$s：參加。</string>
+    <string name="assistant_card_rsvp_declined">公開回覆 %1$s：不參加。</string>
+    <string name="assistant_card_rsvp_tentative">公開回覆 %1$s：可能參加。</string>
     <string name="assistant_card_messages_search">在您的私訊中搜尋 %1$s。符合訊息的內容，包括別人私下寫給您的內容，將傳送給 AI。</string>
     <string name="assistant_card_messages_search_with">在您與 %2$s 的私訊中搜尋 %1$s。符合訊息的內容，包括對方私下寫給您的內容，將傳送給 AI。</string>
     <string name="assistant_card_messages_until">時間範圍截止於 %1$s。</string>
@@ -2921,6 +2932,9 @@
     <string name="assistant_card_relay_auth">以您的身分登入 %1$s（NIP-42）：中繼器會知道您是誰。</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">讀取您在所有對話中過去 %1$d 小時的私訊。其內容，包括他人私下寫給您的內容，都會傳送給 AI。</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="other">追蹤 %2$s 中的 %1$d 人。</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">讀取您與 %2$s 在過去 %1$d 小時的私訊。其內容，包括對方私下寫給您的內容，都會傳送給 AI。</item>

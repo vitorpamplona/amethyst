@@ -60,6 +60,7 @@ object NoteCards {
                 ReadingToolServer.READ_MENTIONS,
                 ReadingToolServer.READ_PRIVATE,
             ).forEach { put(key(ReadingToolServer.NAME, it), Style.NOTES) }
+            put(key(ActivitiesToolServer.NAME, ActivitiesToolServer.READ_BADGES), Style.NOTES)
         }
 
     /** The tool names each server's tools go by, bare, for the chats that drop the server. */

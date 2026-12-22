@@ -3085,6 +3085,17 @@
     <string name="assistant_card_event_replaces">Mevcut kind %1$s olayınızın yerini alır: içinde olmayan her şey kaybolur.</string>
     <string name="assistant_card_event_send_signed">%1$s tarafından imzalanmış bir olayın (kind %2$s) %3$s üzerinde yayınlanması.</string>
     <string name="assistant_card_event_sign_only">Sizin adınıza kind %1$s türünde bir olayın yayınlanmadan imzalanması. Onu alan herkes daha sonra yayınlayabilir.</string>
+    <string name="assistant_card_badge_accept">%1$s rozetinin herkese açık profilinizde gösterilmesi.</string>
+    <string name="assistant_card_badge_remove">%1$s rozetinin herkese açık profilinizden kaldırılması.</string>
+    <string name="assistant_card_calendar_create">%2$s başlayan %1$s takvim etkinliğinin sizin adınıza yayımlanması.</string>
+    <string name="assistant_card_calendar_ends">Bitiş: %1$s</string>
+    <string name="assistant_card_calendar_location">Yer: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">%1$s emoji paketinin emoji listenize eklenmesi.</string>
+    <string name="assistant_card_emoji_pack_remove">%1$s emoji paketinin emoji listenizden kaldırılması.</string>
+    <string name="assistant_card_follow_pack_all">%1$s içinde henüz takip etmediğiniz herkesin takip edilmesi.</string>
+    <string name="assistant_card_rsvp_accepted">%1$s etkinliğine herkese açık yanıt: katılıyorum.</string>
+    <string name="assistant_card_rsvp_declined">%1$s etkinliğine herkese açık yanıt: katılmıyorum.</string>
+    <string name="assistant_card_rsvp_tentative">%1$s etkinliğine herkese açık yanıt: belki.</string>
     <string name="assistant_card_messages_search">Özel mesajlarınızda %1$s aranması. Eşleşen mesajların metni, başkalarının size özelden yazdıkları dahil, yapay zekâya gönderilecek.</string>
     <string name="assistant_card_messages_search_with">%2$s ile özel mesajlarınızda %1$s aranması. Eşleşen mesajların metni, bu kişinin size özelden yazdıkları dahil, yapay zekâya gönderilecek.</string>
     <string name="assistant_card_messages_until">Dönem %1$s tarihinde biter.</string>
@@ -3095,6 +3106,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Tüm konuşmalardaki son bir saatlik özel mesajlarınızın okunması. Başkalarının size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
         <item quantity="other">Tüm konuşmalardaki son %1$d saatlik özel mesajlarınızın okunması. Başkalarının size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%2$s içinden %1$d kişinin takip edilmesi.</item>
+        <item quantity="other">%2$s içinden %1$d kişinin takip edilmesi.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">%2$s ile son bir saatlik özel mesajlarınızın okunması. Onun size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>

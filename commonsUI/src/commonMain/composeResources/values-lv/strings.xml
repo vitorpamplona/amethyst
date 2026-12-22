@@ -3063,6 +3063,17 @@
     <string name="assistant_card_event_replaces">Tas aizstāj jūsu pašreizējo kind %1$s notikumu: viss, kas tajā nav iekļauts, tiek zaudēts.</string>
     <string name="assistant_card_event_send_signed">Publicēt %1$s parakstītu notikumu (kind %2$s) uz %3$s.</string>
     <string name="assistant_card_event_sign_only">Parakstīt jūsu vārdā kind %1$s notikumu, to nepublicējot. Ikviens, kas to saņem, var to publicēt vēlāk.</string>
+    <string name="assistant_card_badge_accept">Rādīt nozīmīti %1$s jūsu publiskajā profilā.</string>
+    <string name="assistant_card_badge_remove">Noņemt nozīmīti %1$s no jūsu publiskā profila.</string>
+    <string name="assistant_card_calendar_create">Publicēt jūsu vārdā kalendāra notikumu %1$s, sākums %2$s.</string>
+    <string name="assistant_card_calendar_ends">Beigas: %1$s</string>
+    <string name="assistant_card_calendar_location">Vieta: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Pievienot emocijzīmju paku %1$s jūsu emocijzīmju sarakstam.</string>
+    <string name="assistant_card_emoji_pack_remove">Noņemt emocijzīmju paku %1$s no jūsu emocijzīmju saraksta.</string>
+    <string name="assistant_card_follow_pack_all">Sekot visiem no %1$s, kuriem vēl nesekojat.</string>
+    <string name="assistant_card_rsvp_accepted">Publiski atbildēt uz %1$s: ieradīšos.</string>
+    <string name="assistant_card_rsvp_declined">Publiski atbildēt uz %1$s: neieradīšos.</string>
+    <string name="assistant_card_rsvp_tentative">Publiski atbildēt uz %1$s: varbūt.</string>
     <string name="assistant_card_messages_search">Meklēt %1$s jūsu privātajos ziņojumos. Atrasto ziņojumu teksts, ieskaitot to, ko citi jums rakstījuši privāti, tiks nosūtīts MI.</string>
     <string name="assistant_card_messages_search_with">Meklēt %1$s jūsu privātajos ziņojumos ar %2$s. Atrasto ziņojumu teksts, ieskaitot to, ko viņš jums rakstījis privāti, tiks nosūtīts MI.</string>
     <string name="assistant_card_messages_until">Periods beidzas %1$s.</string>
@@ -3074,6 +3085,11 @@
         <item quantity="zero">Lasīt jūsu privātās ziņas pēdējās %1$d stundās visās sarunās. To teksts, ieskaitot to, ko citi jums rakstīja privāti, tiks nosūtīts AI.</item>
         <item quantity="one">Lasīt jūsu privātās ziņas pēdējā %1$d stundā visās sarunās. To teksts, ieskaitot to, ko citi jums rakstīja privāti, tiks nosūtīts AI.</item>
         <item quantity="other">Lasīt jūsu privātās ziņas pēdējās %1$d stundās visās sarunās. To teksts, ieskaitot to, ko citi jums rakstīja privāti, tiks nosūtīts AI.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="zero">Sekot %1$d personām no %2$s.</item>
+        <item quantity="one">Sekot %1$d personai no %2$s.</item>
+        <item quantity="other">Sekot %1$d personām no %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="zero">Lasīt jūsu privātās ziņas ar %2$s pēdējās %1$d stundās. To teksts, ieskaitot to, ko šī persona jums rakstīja privāti, tiks nosūtīts AI.</item>

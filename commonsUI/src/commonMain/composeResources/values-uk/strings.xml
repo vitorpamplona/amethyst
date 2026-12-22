@@ -3209,6 +3209,17 @@
     <string name="assistant_card_event_replaces">Вона замінює вашу поточну подію kind %1$s: усе, чого в ній немає, буде втрачено.</string>
     <string name="assistant_card_event_send_signed">Опублікувати подію, підписану %1$s (kind %2$s), на %3$s.</string>
     <string name="assistant_card_event_sign_only">Підписати від вашого імені подію kind %1$s, не публікуючи її. Будь-хто, хто її отримає, зможе опублікувати її пізніше.</string>
+    <string name="assistant_card_badge_accept">Показати значок %1$s у вашому публічному профілі.</string>
+    <string name="assistant_card_badge_remove">Прибрати значок %1$s з вашого публічного профілю.</string>
+    <string name="assistant_card_calendar_create">Опублікувати від вашого імені подію календаря %1$s, початок %2$s.</string>
+    <string name="assistant_card_calendar_ends">Кінець: %1$s</string>
+    <string name="assistant_card_calendar_location">Місце: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Додати набір емодзі %1$s до вашого списку емодзі.</string>
+    <string name="assistant_card_emoji_pack_remove">Прибрати набір емодзі %1$s з вашого списку емодзі.</string>
+    <string name="assistant_card_follow_pack_all">Підписатися на всіх із %1$s, на кого ви ще не підписані.</string>
+    <string name="assistant_card_rsvp_accepted">Публічно відповісти на %1$s: прийду.</string>
+    <string name="assistant_card_rsvp_declined">Публічно відповісти на %1$s: не прийду.</string>
+    <string name="assistant_card_rsvp_tentative">Публічно відповісти на %1$s: можливо.</string>
     <string name="assistant_card_messages_search">Шукати %1$s у ваших особистих повідомленнях. Текст знайдених повідомлень, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</string>
     <string name="assistant_card_messages_search_with">Шукати %1$s у ваших особистих повідомленнях з %2$s. Текст знайдених повідомлень, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</string>
     <string name="assistant_card_messages_until">Період закінчується %1$s.</string>
@@ -3221,6 +3232,12 @@
         <item quantity="few">Прочитати ваші особисті повідомлення за останні %1$d години в усіх розмовах. Їхній текст, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</item>
         <item quantity="many">Прочитати ваші особисті повідомлення за останні %1$d годин в усіх розмовах. Їхній текст, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</item>
         <item quantity="other">Прочитати ваші особисті повідомлення за останні %1$d години в усіх розмовах. Їхній текст, зокрема те, що інші написали вам особисто, буде надіслано ШІ.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Підписатися на %1$d людину з %2$s.</item>
+        <item quantity="few">Підписатися на %1$d людини з %2$s.</item>
+        <item quantity="many">Підписатися на %1$d людей з %2$s.</item>
+        <item quantity="other">Підписатися на %1$d людини з %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Прочитати ваші особисті повідомлення з %2$s за останню %1$d годину. Їхній текст, зокрема те, що ця людина написала вам особисто, буде надіслано ШІ.</item>

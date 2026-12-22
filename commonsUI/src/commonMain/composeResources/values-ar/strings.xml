@@ -3234,6 +3234,17 @@
     <string name="assistant_card_event_replaces">يحل محل حدثك الحالي من النوع %1$s: كل ما لا يتضمنه سيُفقد.</string>
     <string name="assistant_card_event_send_signed">نشر حدث موقّع من %1$s (النوع %2$s) على %3$s.</string>
     <string name="assistant_card_event_sign_only">توقيع حدث من النوع %1$s باسمك دون نشره. يمكن لمن يحصل عليه نشره لاحقًا.</string>
+    <string name="assistant_card_badge_accept">اعرض الشارة %1$s في ملفك الشخصي العام.</string>
+    <string name="assistant_card_badge_remove">أزل الشارة %1$s من ملفك الشخصي العام.</string>
+    <string name="assistant_card_calendar_create">انشر حدث التقويم %1$s، الذي يبدأ %2$s، باسمك.</string>
+    <string name="assistant_card_calendar_ends">ينتهي: %1$s</string>
+    <string name="assistant_card_calendar_location">المكان: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">أضف حزمة الرموز التعبيرية %1$s إلى قائمة رموزك.</string>
+    <string name="assistant_card_emoji_pack_remove">أزل حزمة الرموز التعبيرية %1$s من قائمة رموزك.</string>
+    <string name="assistant_card_follow_pack_all">تابع كل من في %1$s ممن لا تتابعهم بعد.</string>
+    <string name="assistant_card_rsvp_accepted">أجب على %1$s علنًا: سأحضر.</string>
+    <string name="assistant_card_rsvp_declined">أجب على %1$s علنًا: لن أحضر.</string>
+    <string name="assistant_card_rsvp_tentative">أجب على %1$s علنًا: ربما.</string>
     <string name="assistant_card_messages_search">البحث في رسائلك الخاصة عن %1$s. سيُرسَل نص الرسائل المطابقة، بما في ذلك ما كتبه لك الآخرون على انفراد، إلى الذكاء الاصطناعي.</string>
     <string name="assistant_card_messages_search_with">البحث في رسائلك الخاصة مع %2$s عن %1$s. سيُرسَل نص الرسائل المطابقة، بما في ذلك ما كتبه لك على انفراد، إلى الذكاء الاصطناعي.</string>
     <string name="assistant_card_messages_until">تنتهي الفترة عند %1$s.</string>
@@ -3248,6 +3259,14 @@
         <item quantity="few">قراءة رسائلك الخاصة في آخر %1$d ساعات، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
         <item quantity="many">قراءة رسائلك الخاصة في آخر %1$d ساعة، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
         <item quantity="other">قراءة رسائلك الخاصة في آخر %1$d ساعة، في كل المحادثات. سيتم إرسال نصها، بما في ذلك ما كتبه لك الآخرون بشكل خاص، إلى الذكاء الاصطناعي.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="zero">تابع %1$d شخص من %2$s.</item>
+        <item quantity="one">تابع شخصًا واحدًا من %2$s.</item>
+        <item quantity="two">تابع شخصين من %2$s.</item>
+        <item quantity="few">تابع %1$d أشخاص من %2$s.</item>
+        <item quantity="many">تابع %1$d شخصًا من %2$s.</item>
+        <item quantity="other">تابع %1$d شخص من %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="zero">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>

@@ -3043,6 +3043,17 @@
     <string name="assistant_card_event_replaces">Zamenjuje vaš trenutni događaj vrste %1$s: sve što izostavi biće izgubljeno.</string>
     <string name="assistant_card_event_send_signed">Objavi događaj koji je potpisao %1$s (vrsta %2$s) na %3$s.</string>
     <string name="assistant_card_event_sign_only">Potpiši u vaše ime događaj vrste %1$s, bez objavljivanja. Ko god ga dobije, može ga kasnije objaviti.</string>
+    <string name="assistant_card_badge_accept">Prikaži bedž %1$s na vašem javnom profilu.</string>
+    <string name="assistant_card_badge_remove">Ukloni bedž %1$s sa vašeg javnog profila.</string>
+    <string name="assistant_card_calendar_create">Objavi u vaše ime događaj u kalendaru %1$s, početak %2$s.</string>
+    <string name="assistant_card_calendar_ends">Kraj: %1$s</string>
+    <string name="assistant_card_calendar_location">Mesto: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Dodaj paket emodžija %1$s na vašu listu emodžija.</string>
+    <string name="assistant_card_emoji_pack_remove">Ukloni paket emodžija %1$s sa vaše liste emodžija.</string>
+    <string name="assistant_card_follow_pack_all">Prati sve u %1$s koje još ne pratite.</string>
+    <string name="assistant_card_rsvp_accepted">Javno odgovori na %1$s: dolazim.</string>
+    <string name="assistant_card_rsvp_declined">Javno odgovori na %1$s: ne dolazim.</string>
+    <string name="assistant_card_rsvp_tentative">Javno odgovori na %1$s: možda.</string>
     <string name="assistant_card_messages_search">Pretraži vaše privatne poruke za %1$s. Tekst pronađenih poruka, uključujući ono što su vam drugi pisali privatno, biće poslat veštačkoj inteligenciji.</string>
     <string name="assistant_card_messages_search_with">Pretraži vaše privatne poruke sa %2$s za %1$s. Tekst pronađenih poruka, uključujući ono što vam je ta osoba pisala privatno, biće poslat veštačkoj inteligenciji.</string>
     <string name="assistant_card_messages_until">Period se završava %1$s.</string>
@@ -3054,6 +3065,11 @@
         <item quantity="one">Pročitaj vaše privatne poruke za poslednji %1$d sat u svim razgovorima. Njihov tekst, uključujući ono što su vam drugi privatno pisali, biće poslat veštačkoj inteligenciji.</item>
         <item quantity="few">Pročitaj vaše privatne poruke za poslednja %1$d sata u svim razgovorima. Njihov tekst, uključujući ono što su vam drugi privatno pisali, biće poslat veštačkoj inteligenciji.</item>
         <item quantity="other">Pročitaj vaše privatne poruke za poslednjih %1$d sati u svim razgovorima. Njihov tekst, uključujući ono što su vam drugi privatno pisali, biće poslat veštačkoj inteligenciji.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Prati %1$d osobu iz %2$s.</item>
+        <item quantity="few">Prati %1$d osobe iz %2$s.</item>
+        <item quantity="other">Prati %1$d osoba iz %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Pročitaj vaše privatne poruke sa %2$s za poslednji %1$d sat. Njihov tekst, uključujući ono što vam je ta osoba privatno pisala, biće poslat veštačkoj inteligenciji.</item>

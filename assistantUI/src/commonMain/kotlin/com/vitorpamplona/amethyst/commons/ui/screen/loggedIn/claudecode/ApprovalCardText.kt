@@ -41,6 +41,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_an_unclear_ti
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_any_amount
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_audience_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_audience_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_badge_accept
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_badge_remove
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_before
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_delete
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_mirror
@@ -48,6 +50,9 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_reque
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_request_signed
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_bookmark_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_bookmark_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_calendar_create
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_calendar_ends
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_calendar_location
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cancel_scheduled
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cancel_scheduled_quoted
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_caption
@@ -74,6 +79,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note_quoted
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_deep
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_standard
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_emoji_pack_add
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_emoji_pack_remove
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_encrypt_text
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_content
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_publish
@@ -87,6 +94,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_place
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_relay
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow_feed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow_pack
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow_pack_all
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_group_thread
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_highlight
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_invite
@@ -276,6 +285,9 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ta
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_unmerged
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repost
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_room_on_relay
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_rsvp_accepted
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_rsvp_declined
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_rsvp_tentative
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sats
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_save_draft
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_schedule_post
@@ -429,6 +441,17 @@ fun CardKey.resource(): StringResource =
         CardKey.COMMENT_ON -> Res.string.assistant_card_comment_on
         CardKey.COVER_IMAGE -> Res.string.assistant_card_cover_image
         CardKey.DECRYPT_TEXT -> Res.string.assistant_card_decrypt_text
+        CardKey.BADGE_ACCEPT -> Res.string.assistant_card_badge_accept
+        CardKey.BADGE_REMOVE -> Res.string.assistant_card_badge_remove
+        CardKey.CALENDAR_CREATE -> Res.string.assistant_card_calendar_create
+        CardKey.CALENDAR_ENDS -> Res.string.assistant_card_calendar_ends
+        CardKey.CALENDAR_LOCATION -> Res.string.assistant_card_calendar_location
+        CardKey.EMOJI_PACK_ADD -> Res.string.assistant_card_emoji_pack_add
+        CardKey.EMOJI_PACK_REMOVE -> Res.string.assistant_card_emoji_pack_remove
+        CardKey.FOLLOW_PACK_ALL -> Res.string.assistant_card_follow_pack_all
+        CardKey.RSVP_ACCEPTED -> Res.string.assistant_card_rsvp_accepted
+        CardKey.RSVP_DECLINED -> Res.string.assistant_card_rsvp_declined
+        CardKey.RSVP_TENTATIVE -> Res.string.assistant_card_rsvp_tentative
         CardKey.DELETE_DRAFT -> Res.string.assistant_card_delete_draft
         CardKey.DELETE_DRAFT_QUOTED -> Res.string.assistant_card_delete_draft_quoted
         CardKey.DELETE_NOTE -> Res.string.assistant_card_delete_note
@@ -720,6 +743,7 @@ fun CardCountKey.resource(): PluralStringResource =
         CardCountKey.MESSAGES_READ_RECENT_WITH -> Res.plurals.assistant_card_messages_read_recent_with
         CardCountKey.OBSERVER_PUBLISH -> Res.plurals.assistant_card_observer_publish
         CardCountKey.SATS -> Res.plurals.assistant_card_sats
+        CardCountKey.FOLLOW_PACK -> Res.plurals.assistant_card_follow_pack
         CardCountKey.START_ONE_RELAY_ONLY -> Res.plurals.assistant_card_start_one_relay_only
         CardCountKey.TEST_WRITE -> Res.plurals.assistant_card_test_write
         CardCountKey.TEST_WRITE_EPHEMERAL -> Res.plurals.assistant_card_test_write_ephemeral

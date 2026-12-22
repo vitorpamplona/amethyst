@@ -10976,6 +10976,17 @@
     <string name="assistant_card_event_replaces">Den ersätter din nuvarande händelse av typ %1$s: det den utelämnar försvinner.</string>
     <string name="assistant_card_event_send_signed">Publicera en händelse signerad av %1$s (typ %2$s) på %3$s.</string>
     <string name="assistant_card_event_sign_only">Signera en händelse av typ %1$s i ditt namn, utan att publicera den. Den som får den kan publicera den senare.</string>
+    <string name="assistant_card_badge_accept">Visa märket %1$s på din offentliga profil.</string>
+    <string name="assistant_card_badge_remove">Ta bort märket %1$s från din offentliga profil.</string>
+    <string name="assistant_card_calendar_create">Publicera kalenderhändelsen %1$s, som börjar %2$s, i ditt namn.</string>
+    <string name="assistant_card_calendar_ends">Slutar: %1$s</string>
+    <string name="assistant_card_calendar_location">Plats: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Lägg till emojipaketet %1$s i din emojilista.</string>
+    <string name="assistant_card_emoji_pack_remove">Ta bort emojipaketet %1$s från din emojilista.</string>
+    <string name="assistant_card_follow_pack_all">Följ alla i %1$s som du inte följer ännu.</string>
+    <string name="assistant_card_rsvp_accepted">Svara offentligt på %1$s: jag kommer.</string>
+    <string name="assistant_card_rsvp_declined">Svara offentligt på %1$s: jag kommer inte.</string>
+    <string name="assistant_card_rsvp_tentative">Svara offentligt på %1$s: kanske.</string>
     <string name="assistant_card_messages_search">Sök efter %1$s i dina privata meddelanden. Texten i träffarna, inklusive det andra har skrivit till dig privat, skickas till AI:n.</string>
     <string name="assistant_card_messages_search_with">Sök efter %1$s i dina privata meddelanden med %2$s. Texten i träffarna, inklusive det personen har skrivit till dig privat, skickas till AI:n.</string>
     <string name="assistant_card_messages_until">Perioden slutar %1$s.</string>
@@ -10986,6 +10997,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Läs dina privata meddelanden från den senaste timmen, i alla konversationer. Deras text, inklusive det andra har skrivit till dig privat, skickas till AI:n.</item>
         <item quantity="other">Läs dina privata meddelanden från de senaste %1$d timmarna, i alla konversationer. Deras text, inklusive det andra har skrivit till dig privat, skickas till AI:n.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Följ %1$d person från %2$s.</item>
+        <item quantity="other">Följ %1$d personer från %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Läs dina privata meddelanden med %2$s från den senaste timmen. Deras text, inklusive det den personen har skrivit till dig privat, skickas till AI:n.</item>

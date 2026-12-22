@@ -2461,6 +2461,121 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * Publishes a calendar event (NIP-52) as the user: an all-day event when start is a day (YYYY-MM-DD),
+     * else a timed one (YYYY-MM-DDTHH:MM, in time_zone, else the user's own zone, unless it ends in Z or
+     * ±HH:MM). Give time_zone for an event elsewhere, as people write its local time.
+     *
+     * @param title The title.
+     * @param start The start.
+     * @param end The end. Optional.
+     * @param location The location. Optional.
+     * @param summary What it is about. Optional.
+     * @param timeZone The IANA zone the times are in, such as Europe/Lisbon. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun createCalendarEvent(
+        title: String,
+        start: String,
+        end: String? = null,
+        location: String? = null,
+        summary: String? = null,
+        timeZone: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("create_calendar_event") {
+            put("title", title)
+            put("start", start)
+            end?.let { put("end", it) }
+            location?.let { put("location", it) }
+            summary?.let { put("summary", it) }
+            timeZone?.let { put("time_zone", it) }
+        }
+
+    /**
+     * Answers a calendar event's invitation publicly: accepted (going), declined (not going) or tentative
+     * (maybe). A new answer replaces the user's earlier one.
+     *
+     * @param event The calendar event: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     * @param status The status. One of: accepted, declined, tentative.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun rsvpToCalendarEvent(
+        event: String,
+        status: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("rsvp_to_calendar_event") {
+            put("event", event)
+            put("status", status)
+        }
+
+    /**
+     * Follows everyone in a follow pack or people list whom the user doesn't follow yet, in one change to
+     * their follow list.
+     *
+     * @param pack The follow pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun followEveryoneInPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("follow_everyone_in_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Adds an emoji pack to the user's emoji list, so its emoji show in their reactions and composer.
+     *
+     * @param pack The emoji pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun addEmojiPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("add_emoji_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Removes an emoji pack from the user's emoji list.
+     *
+     * @param pack The emoji pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeEmojiPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("remove_emoji_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Lists the badges awarded to the user, newest first, with each award's id, the badge's name, who gave
+     * it and whether it is on their profile.
+     *
+     * @param limit The limit. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readBadges(limit: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("read_badges") {
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Shows a badge awarded to the user on their profile (accepts it).
+     *
+     * @param award The award's note1… id, from read_badges.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun showBadgeOnProfile(award: String): AssistantToolResult =
+        AssistantToolBridge.call("show_badge_on_profile") {
+            put("award", award)
+        }
+
+    /**
+     * Takes a badge off the user's profile.
+     *
+     * @param award The award's note1… id, from read_badges.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeBadgeFromProfile(award: String): AssistantToolResult =
+        AssistantToolBridge.call("remove_badge_from_profile") {
+            put("award", award)
+        }
+
+    /**
      * Reads the user's relay lists as the relay settings show them (outbox, inbox, DM, search, indexer,
      * private, local, broadcast, trusted, proxy, blocked, relay feeds, key package), with each relay's
      * live connection state in the app. Give `list` for just one.

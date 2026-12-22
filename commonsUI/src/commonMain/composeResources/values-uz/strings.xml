@@ -2997,6 +2997,17 @@
     <string name="assistant_card_event_replaces">U joriy kind %1$s hodisangizni almashtiradi: unda bo'lmagan hamma narsa yo'qoladi.</string>
     <string name="assistant_card_event_send_signed">%1$s imzolagan hodisani (kind %2$s) %3$s ga e'lon qilish.</string>
     <string name="assistant_card_event_sign_only">Sizning nomingizdan kind %1$s hodisasini e'lon qilmasdan imzolash. Uni olgan har kim keyinroq e'lon qilishi mumkin.</string>
+    <string name="assistant_card_badge_accept">%1$s nishonini ommaviy profilingizda ko'rsatish.</string>
+    <string name="assistant_card_badge_remove">%1$s nishonini ommaviy profilingizdan olib tashlash.</string>
+    <string name="assistant_card_calendar_create">%2$s boshlanadigan %1$s taqvim tadbirini sizning nomingizdan e'lon qilish.</string>
+    <string name="assistant_card_calendar_ends">Tugaydi: %1$s</string>
+    <string name="assistant_card_calendar_location">Joy: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">%1$s emoji to'plamini emoji ro'yxatingizga qo'shish.</string>
+    <string name="assistant_card_emoji_pack_remove">%1$s emoji to'plamini emoji ro'yxatingizdan olib tashlash.</string>
+    <string name="assistant_card_follow_pack_all">%1$s dagi hali kuzatmayotgan hammani kuzatish.</string>
+    <string name="assistant_card_rsvp_accepted">%1$s ga ommaviy javob: boraman.</string>
+    <string name="assistant_card_rsvp_declined">%1$s ga ommaviy javob: bormayman.</string>
+    <string name="assistant_card_rsvp_tentative">%1$s ga ommaviy javob: balki.</string>
     <string name="assistant_card_messages_search">Shaxsiy xabarlaringizda %1$s ni qidirish. Mos kelgan xabarlar matni, boshqalar sizga shaxsan yozganlari bilan birga, sun'iy intellektga yuboriladi.</string>
     <string name="assistant_card_messages_search_with">%2$s bilan shaxsiy xabarlaringizda %1$s ni qidirish. Mos kelgan xabarlar matni, u sizga shaxsan yozganlari bilan birga, sun'iy intellektga yuboriladi.</string>
     <string name="assistant_card_messages_until">Davr %1$s da tugaydi.</string>
@@ -3007,6 +3018,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Barcha suhbatlardagi oxirgi bir soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, boshqalar sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
         <item quantity="other">Barcha suhbatlardagi oxirgi %1$d soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, boshqalar sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%2$s dan %1$d kishini kuzatish.</item>
+        <item quantity="other">%2$s dan %1$d kishini kuzatish.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">%2$s bilan oxirgi bir soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, u sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>

@@ -2990,6 +2990,17 @@
     <string name="assistant_card_event_replaces">Se korvaa nykyisen kind %1$s -tapahtumasi: mitä siitä puuttuu, katoaa.</string>
     <string name="assistant_card_event_send_signed">Julkaise käyttäjän %1$s allekirjoittama tapahtuma (kind %2$s) releisiin %3$s.</string>
     <string name="assistant_card_event_sign_only">Allekirjoita puolestasi kind %1$s -tapahtuma julkaisematta sitä. Kuka tahansa sen saava voi julkaista sen myöhemmin.</string>
+    <string name="assistant_card_badge_accept">Näytä merkki %1$s julkisessa profiilissasi.</string>
+    <string name="assistant_card_badge_remove">Poista merkki %1$s julkisesta profiilistasi.</string>
+    <string name="assistant_card_calendar_create">Julkaise nimissäsi kalenteritapahtuma %1$s, alkaa %2$s.</string>
+    <string name="assistant_card_calendar_ends">Päättyy: %1$s</string>
+    <string name="assistant_card_calendar_location">Paikka: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Lisää emojipaketti %1$s emojiluetteloosi.</string>
+    <string name="assistant_card_emoji_pack_remove">Poista emojipaketti %1$s emojiluettelostasi.</string>
+    <string name="assistant_card_follow_pack_all">Seuraa kaikkia ryhmässä %1$s, joita et vielä seuraa.</string>
+    <string name="assistant_card_rsvp_accepted">Vastaa julkisesti tapahtumaan %1$s: tulen.</string>
+    <string name="assistant_card_rsvp_declined">Vastaa julkisesti tapahtumaan %1$s: en tule.</string>
+    <string name="assistant_card_rsvp_tentative">Vastaa julkisesti tapahtumaan %1$s: ehkä.</string>
     <string name="assistant_card_messages_search">Hae yksityisviesteistäsi %1$s. Löytyneiden viestien teksti, myös se mitä muut ovat kirjoittaneet sinulle yksityisesti, lähetetään tekoälylle.</string>
     <string name="assistant_card_messages_search_with">Hae yksityisviesteistäsi tahon %2$s kanssa %1$s. Löytyneiden viestien teksti, myös se mitä hän on kirjoittanut sinulle yksityisesti, lähetetään tekoälylle.</string>
     <string name="assistant_card_messages_until">Aikaväli päättyy %1$s.</string>
@@ -3000,6 +3011,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Lue yksityisviestisi viimeisen tunnin ajalta kaikista keskusteluista. Niiden teksti, myös se, mitä muut ovat kirjoittaneet sinulle yksityisesti, lähetetään tekoälylle.</item>
         <item quantity="other">Lue yksityisviestisi viimeisten %1$d tunnin ajalta kaikista keskusteluista. Niiden teksti, myös se, mitä muut ovat kirjoittaneet sinulle yksityisesti, lähetetään tekoälylle.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Seuraa %1$d henkilöä kohteesta %2$s.</item>
+        <item quantity="other">Seuraa %1$d henkilöä kohteesta %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Lue yksityisviestisi käyttäjän %2$s kanssa viimeisen tunnin ajalta. Niiden teksti, myös se, mitä hän on kirjoittanut sinulle yksityisesti, lähetetään tekoälylle.</item>

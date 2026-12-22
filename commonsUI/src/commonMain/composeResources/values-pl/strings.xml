@@ -11121,6 +11121,17 @@
     <string name="assistant_card_event_replaces">Zastępuje Twoje obecne zdarzenie typu %1$s: wszystko, czego w nim brakuje, przepadnie.</string>
     <string name="assistant_card_event_send_signed">Opublikowanie zdarzenia podpisanego przez %1$s (typ %2$s) na %3$s.</string>
     <string name="assistant_card_event_sign_only">Podpisanie w Twoim imieniu zdarzenia typu %1$s bez publikowania. Każdy, kto je otrzyma, może je później opublikować.</string>
+    <string name="assistant_card_badge_accept">Pokazanie odznaki %1$s w Twoim publicznym profilu.</string>
+    <string name="assistant_card_badge_remove">Usunięcie odznaki %1$s z Twojego publicznego profilu.</string>
+    <string name="assistant_card_calendar_create">Opublikowanie w Twoim imieniu wydarzenia w kalendarzu %1$s, początek %2$s.</string>
+    <string name="assistant_card_calendar_ends">Koniec: %1$s</string>
+    <string name="assistant_card_calendar_location">Miejsce: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Dodanie pakietu emoji %1$s do Twojej listy emoji.</string>
+    <string name="assistant_card_emoji_pack_remove">Usunięcie pakietu emoji %1$s z Twojej listy emoji.</string>
+    <string name="assistant_card_follow_pack_all">Obserwowanie wszystkich z %1$s, których jeszcze nie obserwujesz.</string>
+    <string name="assistant_card_rsvp_accepted">Publiczna odpowiedź na %1$s: będę.</string>
+    <string name="assistant_card_rsvp_declined">Publiczna odpowiedź na %1$s: nie będę.</string>
+    <string name="assistant_card_rsvp_tentative">Publiczna odpowiedź na %1$s: może.</string>
     <string name="assistant_card_messages_search">Wyszukanie %1$s w Twoich prywatnych wiadomościach. Treść znalezionych wiadomości, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</string>
     <string name="assistant_card_messages_search_with">Wyszukanie %1$s w Twoich prywatnych wiadomościach z %2$s. Treść znalezionych wiadomości, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</string>
     <string name="assistant_card_messages_until">Okres kończy się %1$s.</string>
@@ -11133,6 +11144,12 @@
         <item quantity="few">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godzin we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
         <item quantity="many">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godzin we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
         <item quantity="other">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godziny we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Obserwowanie %1$d osoby z %2$s.</item>
+        <item quantity="few">Obserwowanie %1$d osób z %2$s.</item>
+        <item quantity="many">Obserwowanie %1$d osób z %2$s.</item>
+        <item quantity="other">Obserwowanie %1$d osoby z %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatniej godziny. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>

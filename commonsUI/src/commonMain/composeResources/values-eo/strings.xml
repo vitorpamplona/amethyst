@@ -3085,6 +3085,17 @@
     <string name="assistant_card_event_replaces">Ĝi anstataŭas vian nunan eventon de speco %1$s: kion ĝi ellasas, tio perdiĝas.</string>
     <string name="assistant_card_event_send_signed">Publikigi eventon subskribitan de %1$s (speco %2$s) al %3$s.</string>
     <string name="assistant_card_event_sign_only">Subskribi eventon de speco %1$s kiel vi, sen publikigi ĝin. Kiu ajn ricevas ĝin povas publikigi ĝin poste.</string>
+    <string name="assistant_card_badge_accept">Montri la insignon %1$s en via publika profilo.</string>
+    <string name="assistant_card_badge_remove">Forigi la insignon %1$s el via publika profilo.</string>
+    <string name="assistant_card_calendar_create">Publikigi la kalendaran eventon %1$s, komenciĝantan %2$s, kiel vi.</string>
+    <string name="assistant_card_calendar_ends">Finiĝas: %1$s</string>
+    <string name="assistant_card_calendar_location">Loko: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Aldoni la emoĝian pakaĵon %1$s al via emoĝia listo.</string>
+    <string name="assistant_card_emoji_pack_remove">Forigi la emoĝian pakaĵon %1$s el via emoĝia listo.</string>
+    <string name="assistant_card_follow_pack_all">Sekvi ĉiujn en %1$s, kiujn vi ankoraŭ ne sekvas.</string>
+    <string name="assistant_card_rsvp_accepted">Publike respondi al %1$s: mi venos.</string>
+    <string name="assistant_card_rsvp_declined">Publike respondi al %1$s: mi ne venos.</string>
+    <string name="assistant_card_rsvp_tentative">Publike respondi al %1$s: eble.</string>
     <string name="assistant_card_messages_search">Serĉi %1$s en viaj privataj mesaĝoj. La teksto de la trovitaj mesaĝoj, inkluzive de tio, kion aliaj skribis al vi private, estos sendita al la AI.</string>
     <string name="assistant_card_messages_search_with">Serĉi %1$s en viaj privataj mesaĝoj kun %2$s. La teksto de la trovitaj mesaĝoj, inkluzive de tio, kion ili skribis al vi private, estos sendita al la AI.</string>
     <string name="assistant_card_messages_until">La periodo finiĝas je %1$s.</string>
@@ -3095,6 +3106,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Legi viajn privatajn mesaĝojn de la lasta horo, en ĉiuj konversacioj. Ilia teksto, inkluzive de tio, kion aliaj private skribis al vi, estos sendita al la AI.</item>
         <item quantity="other">Legi viajn privatajn mesaĝojn de la lastaj %1$d horoj, en ĉiuj konversacioj. Ilia teksto, inkluzive de tio, kion aliaj private skribis al vi, estos sendita al la AI.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Sekvi %1$d personon el %2$s.</item>
+        <item quantity="other">Sekvi %1$d personojn el %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Legi viajn privatajn mesaĝojn kun %2$s de la lasta horo. Ilia teksto, inkluzive de tio, kion tiu persono private skribis al vi, estos sendita al la AI.</item>

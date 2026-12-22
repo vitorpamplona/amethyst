@@ -2951,6 +2951,17 @@
     <string name="assistant_card_event_replaces">Αντικαθιστά το τρέχον συμβάν σας kind %1$s: ό,τι παραλείπει χάνεται.</string>
     <string name="assistant_card_event_send_signed">Δημοσίευση συμβάντος υπογεγραμμένου από %1$s (kind %2$s) σε %3$s.</string>
     <string name="assistant_card_event_sign_only">Υπογραφή ενός συμβάντος kind %1$s εκ μέρους σας, χωρίς δημοσίευση. Όποιος το λάβει μπορεί να το δημοσιεύσει αργότερα.</string>
+    <string name="assistant_card_badge_accept">Εμφάνιση του σήματος %1$s στο δημόσιο προφίλ σας.</string>
+    <string name="assistant_card_badge_remove">Αφαίρεση του σήματος %1$s από το δημόσιο προφίλ σας.</string>
+    <string name="assistant_card_calendar_create">Δημοσίευση του γεγονότος ημερολογίου %1$s, με έναρξη %2$s, με το όνομά σας.</string>
+    <string name="assistant_card_calendar_ends">Λήξη: %1$s</string>
+    <string name="assistant_card_calendar_location">Τοποθεσία: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Προσθήκη του πακέτου emoji %1$s στη λίστα emoji σας.</string>
+    <string name="assistant_card_emoji_pack_remove">Αφαίρεση του πακέτου emoji %1$s από τη λίστα emoji σας.</string>
+    <string name="assistant_card_follow_pack_all">Ακολουθήστε όλους στο %1$s που δεν ακολουθείτε ακόμη.</string>
+    <string name="assistant_card_rsvp_accepted">Δημόσια απάντηση στο %1$s: θα έρθω.</string>
+    <string name="assistant_card_rsvp_declined">Δημόσια απάντηση στο %1$s: δεν θα έρθω.</string>
+    <string name="assistant_card_rsvp_tentative">Δημόσια απάντηση στο %1$s: ίσως.</string>
     <string name="assistant_card_messages_search">Αναζήτηση του %1$s στα ιδιωτικά σας μηνύματα. Το κείμενο των μηνυμάτων που ταιριάζουν, μαζί με όσα σας έγραψαν άλλοι ιδιωτικά, θα σταλεί στην τεχνητή νοημοσύνη.</string>
     <string name="assistant_card_messages_search_with">Αναζήτηση του %1$s στα ιδιωτικά σας μηνύματα με %2$s. Το κείμενο των μηνυμάτων που ταιριάζουν, μαζί με όσα σας έγραψε ιδιωτικά, θα σταλεί στην τεχνητή νοημοσύνη.</string>
     <string name="assistant_card_messages_until">Το διάστημα λήγει στις %1$s.</string>
@@ -2961,6 +2972,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Ανάγνωση των ιδιωτικών μηνυμάτων σας της τελευταίας ώρας, σε όλες τις συνομιλίες. Το κείμενό τους, μαζί με όσα σας έγραψαν ιδιωτικά οι άλλοι, θα σταλεί στην AI.</item>
         <item quantity="other">Ανάγνωση των ιδιωτικών μηνυμάτων σας των τελευταίων %1$d ωρών, σε όλες τις συνομιλίες. Το κείμενό τους, μαζί με όσα σας έγραψαν ιδιωτικά οι άλλοι, θα σταλεί στην AI.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Ακολουθήστε %1$d άτομο από το %2$s.</item>
+        <item quantity="other">Ακολουθήστε %1$d άτομα από το %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Ανάγνωση των ιδιωτικών μηνυμάτων σας με %2$s της τελευταίας ώρας. Το κείμενό τους, μαζί με όσα σας έγραψε ιδιωτικά, θα σταλεί στην AI.</item>
