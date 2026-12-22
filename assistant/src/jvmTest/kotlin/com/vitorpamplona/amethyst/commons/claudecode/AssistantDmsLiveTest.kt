@@ -156,4 +156,19 @@ class AssistantDmsLiveTest {
             assertEquals(3, searched)
             assertTrue(account.searchDms(searchWordsOf("lisbon"), peer = friend.pubKey, since = TimeUtils.now() - 3_600, limit = 10).first.all { it.idHex == trip })
         }
+
+    @Test
+    fun aReadRightAfterAnotherReusesItsDownload() =
+        runBlocking {
+            val first = nip17(friend, "before")
+            val downloads = DmDownloads()
+            assertEquals(listOf(first), downloads.of(account, TimeUtils.now() - 3_600, peer = null).map { it.idHex })
+
+            val second = nip17(stranger, "after")
+            // The narrower read reuses the download: the relays are not asked again.
+            assertEquals(listOf(first), downloads.of(account, TimeUtils.now() - 1_800, peer = friend.pubKey).map { it.idHex })
+            assertEquals(listOf(first), downloads.of(account, TimeUtils.now() - 3_600, peer = null).map { it.idHex })
+            // Once it is too old, the relays are asked again.
+            assertEquals(setOf(first, second), DmDownloads(reuseSeconds = 0).of(account, TimeUtils.now() - 3_600, peer = null).map { it.idHex }.toSet())
+        }
 }

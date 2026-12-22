@@ -155,6 +155,9 @@ class MessagesToolServer(
 
     private val account get() = accountViewModel.account
 
+    /** The last DM download, so reads made one after another ask the relays once. */
+    private val dmDownloads = DmDownloads()
+
     override fun alwaysAsks(tool: String): Boolean = tool in ALWAYS_ASK
 
     override suspend fun call(
@@ -558,10 +561,11 @@ class MessagesToolServer(
                     // A DM's messages arrive by the app's own subscriptions; this brings in the last
                     // days of it too, so a conversation read right after launch isn't empty.
                     val me = account.signer.pubKey
+                    // The conversation's screen hides what muted people write: so does this.
                     val downloaded =
-                        account
-                            .downloadDms(TimeUtils.now() - CONVERSATION_DAYS * DAY, id.users.firstOrNull { it != me } ?: me)
-                            .filter { (it.event as? ChatroomKeyable)?.chatroomKey(me)?.users == id.users }
+                        dmDownloads
+                            .of(account, TimeUtils.now() - CONVERSATION_DAYS * DAY, id.users.firstOrNull { it != me } ?: me)
+                            .filter { (it.event as? ChatroomKeyable)?.chatroomKey(me)?.users == id.users && it.author?.let { author -> account.isHidden(author) } != true }
                     val loaded = notesOf(id)
                     if (loaded == null && downloaded.isEmpty()) return unknownConversation(arguments)
                     (loaded.orEmpty() + downloaded)
@@ -599,7 +603,7 @@ class MessagesToolServer(
         val peer = peerText?.let { pubkeyOf(it) ?: return HostToolResult("Give the person as an npub, nprofile or hex key.", isError = true) }
         val until = untilOf(arguments)
         val since = (until ?: TimeUtils.now()) - hours * HOUR
-        val downloaded = if (arguments.bool("fetch") != false) account.downloadDms(since, peer, until) else emptyList()
+        val downloaded = if (arguments.bool("fetch") != false) dmDownloads.of(account, since, peer, until) else emptyList()
         val recent =
             withContext(Dispatchers.Default) {
                 val found = LinkedHashMap<HexKey, Note>()
@@ -638,7 +642,7 @@ class MessagesToolServer(
         val peer = arguments.string("peer")?.takeIf { it.isNotBlank() }?.let { pubkeyOf(it) ?: return HostToolResult("Give the person as an npub, nprofile or hex key.", isError = true) }
         val days = searchDaysOf(arguments)
         val limit = limitOf(arguments, DEFAULT_READ)
-        val (found, searched) = account.searchDms(words, peer, TimeUtils.now() - days * DAY, limit)
+        val (found, searched) = TimeUtils.now().let { now -> account.searchDms(words, peer, now - days * DAY, limit, dmDownloads.of(account, now - days * DAY, peer)) }
         val who = peer?.let { " with " + account.cache.getOrCreateUser(it).toBestDisplayName() } ?: ""
         val asked = "\"" + words.joinToString(" ") + "\""
         if (found.isEmpty()) return HostToolResult("No private messages$who have $asked (searched ${plural(searched, "message")}, the last $days days downloaded first).")

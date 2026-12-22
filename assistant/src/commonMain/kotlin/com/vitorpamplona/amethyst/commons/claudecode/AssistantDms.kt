@@ -37,6 +37,10 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Downloads the DMs of the window from [since] to [until] (now when null), as the app's own subscriptions ask for
@@ -90,7 +94,9 @@ internal suspend fun Account.downloadDms(
     for (event in lock.withLock { events.values.toList() }) {
         val note =
             when (event) {
-                is GiftWrapEvent -> orNullUnlessCancelled { unwrapToNote(event, signer) }
+                // The cache's copy of a wrap the app opened already names what is inside, so it isn't decrypted again.
+                is GiftWrapEvent -> orNullUnlessCancelled { unwrapToNote(cache.getNoteIfExists(event.id)?.event as? GiftWrapEvent ?: event, signer) }
+
                 else -> cache.getNoteIfExists(event.id)?.takeIf { it.event != null }
             } ?: continue
         val dm = note.event as? ChatroomKeyable ?: continue
@@ -100,6 +106,45 @@ internal suspend fun Account.downloadDms(
         found.add(note)
     }
     return found
+}
+
+/**
+ * A tool server's last DM download, kept for [reuseSeconds]: a read whose window it covers uses
+ * its messages instead of asking the relays again, so reading a few conversations in a row
+ * downloads once. Only windows that end now are kept; a page back in time always downloads.
+ */
+internal class DmDownloads(
+    private val reuseSeconds: Long = DM_REUSE_SECONDS,
+) {
+    private class Last(
+        val pubKey: HexKey,
+        val since: Long,
+        val at: Long,
+        val notes: List<Note>,
+    )
+
+    private val mutex = Mutex()
+    private var last: Last? = null
+
+    /** [Account.downloadDms] of the window, from the last download when it covers it. */
+    suspend fun of(
+        account: Account,
+        since: Long,
+        peer: HexKey?,
+        until: Long? = null,
+    ): List<Note> {
+        if (until != null) return account.downloadDms(since, peer, until)
+        val me = account.signer.pubKey
+        val notes =
+            mutex.withLock {
+                val now = TimeUtils.now()
+                last?.takeIf { it.pubKey == me && it.since <= since && now - it.at < reuseSeconds }?.notes
+                    ?: account.downloadDms(since, peer = null).also { last = Last(me, since, now, it) }
+            }
+        return notes.filter { note ->
+            (note.createdAt() ?: 0) >= since && (peer == null || (note.event as? ChatroomKeyable)?.chatroomKey(me)?.users?.contains(peer) == true)
+        }
+    }
 }
 
 /** The words a message search looks for, lowercased: each must be in a message's text. */
@@ -121,21 +166,25 @@ internal suspend fun Account.searchDms(
     peer: HexKey?,
     since: Long,
     limit: Int,
+    downloaded: List<Note>? = null,
 ): Pair<List<Note>, Int> {
-    val downloaded = downloadDms(since, peer)
-    val candidates = LinkedHashMap<HexKey, Note>()
-    chatroomList.rooms.forEach { key, room ->
-        if (peer == null || peer in key.users) room.messages.forEach { candidates[it.idHex] = it }
+    val fresh = downloaded ?: downloadDms(since, peer)
+    return withContext(Dispatchers.Default) {
+        // Only the window: a search that matches nothing would otherwise decrypt the whole history.
+        val candidates = LinkedHashMap<HexKey, Note>()
+        chatroomList.rooms.forEach { key, room ->
+            if (peer == null || peer in key.users) room.messages.forEach { if ((it.createdAt() ?: 0) >= since) candidates[it.idHex] = it }
+        }
+        fresh.forEach { if (it.idHex !in candidates) candidates[it.idHex] = it }
+        val found = ArrayList<Note>()
+        for (note in candidates.values.sortedByDescending { it.createdAt() ?: 0 }) {
+            if (note.author?.let { isHidden(it) } == true) continue
+            val text = decryptContent(note)?.lowercase() ?: continue
+            if (words.all { it in text }) found.add(note)
+            if (found.size >= limit) break
+        }
+        found to candidates.size
     }
-    downloaded.forEach { if (it.idHex !in candidates) candidates[it.idHex] = it }
-    val found = ArrayList<Note>()
-    for (note in candidates.values.sortedByDescending { it.createdAt() ?: 0 }) {
-        if (note.author?.let { isHidden(it) } == true) continue
-        val text = decryptContent(note)?.lowercase() ?: continue
-        if (words.all { it in text }) found.add(note)
-        if (found.size >= limit) break
-    }
-    return found to candidates.size
 }
 
 private const val TAG = "AssistantDms"
@@ -144,3 +193,6 @@ private const val TAG = "AssistantDms"
 private const val MAX_DM_RELAYS = 10
 private const val DM_FETCH_LIMIT = 500
 private const val DM_FETCH_TIMEOUT_MS = 8_000L
+
+/** How long a DM download is reused by the next read whose window it covers. */
+private const val DM_REUSE_SECONDS = 120L

@@ -39,6 +39,7 @@ import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
@@ -155,6 +156,20 @@ class ActivitiesToolServerLiveTest {
         assertEquals(CardKey.FOLLOW_PACK_ALL, (card!!.lines.single() as CardText.Text).key)
         assertContains(card.toString(), "not-loaded-pack")
     }
+
+    @Test
+    fun rsvpsToAnEventNamedByItsNeventId() =
+        runBlocking {
+            val event = friend.sign(CalendarTimeSlotEvent.build(title = "Friend's talk", start = 1_798_225_200L, startTzId = "UTC", endTzId = "UTC"))
+            publish(event)
+            val nevent = NEvent.create(event.id, event.pubKey, event.kind, relay)
+
+            val answered = call(ActivitiesToolServer.RSVP, """{"event":"$nevent","status":"maybe"}""")
+            assertFalse(answered.isError, answered.text)
+            val rsvp = onRelay(Filter(kinds = listOf(CalendarRSVPEvent.KIND), authors = listOf(me.pubKey))).single() as CalendarRSVPEvent
+            assertEquals(event.address(), rsvp.calendarEventAddress())
+            assertEquals("tentative", rsvp.status()?.value)
+        }
 
     @Test
     fun refusesAnEventThatEndsBeforeItStarts() =

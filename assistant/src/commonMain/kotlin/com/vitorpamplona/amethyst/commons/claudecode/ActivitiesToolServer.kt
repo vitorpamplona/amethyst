@@ -25,6 +25,7 @@ import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.rsvpDTagFor
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
@@ -41,6 +42,7 @@ import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
+import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
 import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
@@ -200,7 +202,7 @@ class ActivitiesToolServer(
 
     private suspend fun rsvp(arguments: JsonObject): HostToolResult {
         val status = statusOf(arguments.string("status")) ?: return HostToolResult("`status` is accepted, declined or tentative.", isError = true)
-        val note = account.findNote(arguments.string("event")) as? AddressableNote ?: return unknownNote(arguments.string("event"))
+        val note = findAddressable(arguments.string("event")) as? AddressableNote ?: return unknownNote(arguments.string("event"))
         val event = note.event
         if (event !is CalendarTimeSlotEvent && event !is CalendarDateSlotEvent) return HostToolResult("That isn't a calendar event. read_calendar_events lists them.", isError = true)
         val target = note.address
@@ -232,9 +234,13 @@ class ActivitiesToolServer(
         arguments: JsonObject,
         add: Boolean,
     ): HostToolResult {
-        val pack = account.findNote(arguments.string("pack")) ?: return unknownNote(arguments.string("pack"))
+        val pack = findAddressable(arguments.string("pack")) ?: return unknownNote(arguments.string("pack"))
         val event = pack.event as? EmojiPackEvent ?: return HostToolResult("That isn't an emoji pack (kind ${EmojiPackEvent.KIND}).", isError = true)
         val name = "“${event.titleOrName() ?: event.dTag()}”"
+        // Right after login the list may not be here yet: asked first, so "not in your list" is true.
+        if (account.emoji.getEmojiList() == null) {
+            account.fetchIntoCache(account.outboxRelays.flow.value + account.lookupRelays(), Filter(kinds = listOf(EmojiListEvent.KIND), authors = listOf(account.signer.pubKey), limit = 1))
+        }
         val has =
             pack is AddressableNote && pack.address.toValue() in
                 account.emoji
@@ -259,10 +265,7 @@ class ActivitiesToolServer(
         val limit = limitOf(arguments, DEFAULT_BADGES, MAX_BADGES)
         val awardsFilter = Filter(kinds = listOf(BadgeAwardEvent.KIND), tags = mapOf("p" to listOf(me)), limit = limit)
         account.fetchIntoCache(account.lookupRelays() + account.notificationRelays.flow.value, awardsFilter)
-        account.fetchIntoCache(
-            account.outboxRelays.flow.value + account.lookupRelays(),
-            Filter(kinds = listOf(ProfileBadgesEvent.KIND, AcceptedBadgeSetEvent.KIND), authors = listOf(me), limit = 2),
-        )
+        loadMyBadges(force = true)
         val awards =
             withContext(Dispatchers.Default) {
                 account.cache
@@ -301,6 +304,7 @@ class ActivitiesToolServer(
     ): HostToolResult {
         val award = account.findNote(arguments.string("award"))?.event as? BadgeAwardEvent ?: return HostToolResult("Give the badge award's note1… id, from read_badges.", isError = true)
         if (account.signer.pubKey !in award.awardeeIds()) return HostToolResult("That badge wasn't awarded to the user.", isError = true)
+        loadMyBadges(force = false)
         val shown = award.id in acceptedAwardIds()
         val name = definitionOf(award)?.name()?.let { "“$it”" } ?: "the badge"
         if (accept && shown) return HostToolResult("$name is already on your profile.")
@@ -308,6 +312,30 @@ class ActivitiesToolServer(
         if (!accept) return act({ "Took $name off your profile." }) { account.removeAcceptedBadge(award) }
         val definition = definitionOf(award) ?: loadDefinition(award) ?: return HostToolResult("Could not load the badge's definition, so it can't be shown yet.", isError = true)
         return act({ "Put $name on your profile." }) { account.addAcceptedBadge(award, definition) }
+    }
+
+    /** The user's profile badges, from the relays unless [force] is false and the cache has them. */
+    private suspend fun loadMyBadges(force: Boolean) {
+        val me = account.signer.pubKey
+        val cached =
+            account.cache.getAddressableNoteIfExists(ProfileBadgesEvent.createAddress(me))?.event != null ||
+                account.cache.getAddressableNoteIfExists(AcceptedBadgeSetEvent.createAddress(me))?.event != null
+        if (cached && !force) return
+        account.fetchIntoCache(
+            account.outboxRelays.flow.value + account.lookupRelays(),
+            Filter(kinds = listOf(ProfileBadgesEvent.KIND, AcceptedBadgeSetEvent.KIND), authors = listOf(me), limit = 2),
+        )
+    }
+
+    /**
+     * The note [text] names, filed by address when it is an addressable event: a calendar event or
+     * a pack named by its nevent1… id is the same one the app's lists and RSVPs point at.
+     */
+    private suspend fun findAddressable(text: String?): Note? {
+        val note = account.findNote(text) ?: return null
+        if (note is AddressableNote) return note
+        val event = note.event as? AddressableEvent ?: return note
+        return account.cache.getAddressableNoteIfExists(event.address())?.takeIf { it.event != null } ?: note
     }
 
     private fun acceptedAwardIds(): Set<String> {
