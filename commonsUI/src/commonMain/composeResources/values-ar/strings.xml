@@ -4662,4 +4662,13 @@
     <string name="thread_color_coral">مرجاني</string>
     <string name="thread_color_cyan">سماوي</string>
     <string name="thread_color_gray">رمادي</string>
+    <string name="front_page_listen">استماع</string>
+    <string name="front_page_listen_story">الخبر %1$d من %2$d</string>
+    <string name="front_page_listen_previous">الخبر السابق</string>
+    <string name="front_page_listen_next">الخبر التالي</string>
+    <string name="front_page_listen_speed">سرعة القراءة: %1$s</string>
+    <string name="front_page_listen_stop">إيقاف القراءة</string>
+    <string name="front_page_listen_no_engine">لا يوجد على هذا الجهاز صوت لتحويل النص إلى كلام. ثبّت واحدًا ثم اضغط على تشغيل مرة أخرى.</string>
+    <string name="front_page_listen_no_language">لا يوجد على هذا الجهاز صوت بلغة الصحيفة. أضف واحدًا من إعدادات تحويل النص إلى كلام، ثم اضغط على تشغيل مرة أخرى.</string>
+    <string name="front_page_listen_failed">توقف الصوت عن العمل. اضغط على تشغيل للمحاولة مرة أخرى.</string>
 </resources>

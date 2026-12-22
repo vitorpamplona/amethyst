@@ -117,6 +117,7 @@ import com.vitorpamplona.amethyst.desktop.service.media.DesktopAnimatedImageFetc
 import com.vitorpamplona.amethyst.desktop.service.media.GlobalMediaPlayer
 import com.vitorpamplona.amethyst.desktop.service.media.MediaHttp
 import com.vitorpamplona.amethyst.desktop.service.scheduledposts.runHeadlessPublish
+import com.vitorpamplona.amethyst.desktop.service.speech.DesktopSpeech
 import com.vitorpamplona.amethyst.desktop.spellcheck.DesktopSpellCheck
 import com.vitorpamplona.amethyst.desktop.ui.media.GlobalFullscreenOverlay
 import com.vitorpamplona.amethyst.desktop.ui.media.LocalAwtWindow
@@ -313,6 +314,7 @@ fun main(args: Array<String>) {
             val _ = runCatching { modules.flushMarmotReceivedState() }
             // Releases the native video and audio engines before the JVM goes.
             GlobalMediaPlayer.shutdown()
+            val _ = runCatching { DesktopSpeech.shutdown() }
             val _ = runCatching { nappletHost.shutdown() }
         },
     )

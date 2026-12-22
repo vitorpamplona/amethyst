@@ -4228,4 +4228,13 @@
     <string name="thread_color_coral">Koralna</string>
     <string name="thread_color_cyan">Cijan</string>
     <string name="thread_color_gray">Siva</string>
+    <string name="front_page_listen">Слушај</string>
+    <string name="front_page_listen_story">Чланак %1$d од %2$d</string>
+    <string name="front_page_listen_previous">Претходни чланак</string>
+    <string name="front_page_listen_next">Следећи чланак</string>
+    <string name="front_page_listen_speed">Брзина читања: %1$s</string>
+    <string name="front_page_listen_stop">Заустави читање</string>
+    <string name="front_page_listen_no_engine">Овај уређај нема глас за претварање текста у говор. Инсталирајте га, па поново притисните репродукцију.</string>
+    <string name="front_page_listen_no_language">Овај уређај нема глас за језик новина. Додајте га у подешавањима претварања текста у говор, па поново притисните репродукцију.</string>
+    <string name="front_page_listen_failed">Глас је престао да ради. Притисните репродукцију да покушате поново.</string>
 </resources>

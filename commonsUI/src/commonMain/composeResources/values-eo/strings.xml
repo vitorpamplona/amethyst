@@ -4193,4 +4193,13 @@
         <item quantity="one">Vidita %1$d fojon</item>
         <item quantity="other">Vidita %1$d fojojn</item>
     </plurals>
+    <string name="front_page_listen">Aŭskulti</string>
+    <string name="front_page_listen_story">Artikolo %1$d el %2$d</string>
+    <string name="front_page_listen_previous">Antaŭa artikolo</string>
+    <string name="front_page_listen_next">Sekva artikolo</string>
+    <string name="front_page_listen_speed">Legrapido: %1$s</string>
+    <string name="front_page_listen_stop">Ĉesi legi</string>
+    <string name="front_page_listen_no_engine">Ĉi tiu aparato ne havas voĉon por parolsintezo. Instalu iun, poste premu ludi denove.</string>
+    <string name="front_page_listen_no_language">Ĉi tiu aparato ne havas voĉon por la lingvo de la gazeto. Aldonu iun en la agordoj de parolsintezo, poste premu ludi denove.</string>
+    <string name="front_page_listen_failed">La voĉo ĉesis funkcii. Premu ludi por reprovi.</string>
 </resources>

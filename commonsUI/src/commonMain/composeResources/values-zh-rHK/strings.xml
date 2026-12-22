@@ -3943,4 +3943,13 @@
     <plurals name="spam_repeated_times">
         <item quantity="other">出現 %1$d 次</item>
     </plurals>
+    <string name="front_page_listen">收聽</string>
+    <string name="front_page_listen_story">第 %1$d 篇，共 %2$d 篇</string>
+    <string name="front_page_listen_previous">上一篇</string>
+    <string name="front_page_listen_next">下一篇</string>
+    <string name="front_page_listen_speed">朗讀速度：%1$s</string>
+    <string name="front_page_listen_stop">停止朗讀</string>
+    <string name="front_page_listen_no_engine">此裝置沒有文字轉語音的語音。請安裝一個，然後再次按下播放。</string>
+    <string name="front_page_listen_no_language">此裝置沒有適合報紙語言的語音。請在文字轉語音設定中加入一個，然後再次按下播放。</string>
+    <string name="front_page_listen_failed">語音已停止運作。請按下播放再試一次。</string>
 </resources>

@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcApp
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.front_page_can_leave
 import com.vitorpamplona.amethyst.commons.service.spellcheck.SpellCheckService
+import com.vitorpamplona.amethyst.commons.speech.SpeechEngine
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerDialogSizes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.payments.PayToAppProbe
@@ -275,6 +276,9 @@ interface AppPlatform {
     /** A button that reads [name] aloud with the platform's text-to-speech; nothing where there is none. */
     @Composable
     fun SpeakNameButton(name: String) {}
+
+    /** Reads text aloud with the device's own voice (The Observer's Listen button); null where there is none to ask, and the button isn't shown. */
+    val speech: SpeechEngine? get() = null
 
     /**
      * A dialog to pick a place (map, search, "use my location"), as a geohash. The reader picks how
