@@ -147,7 +147,7 @@ P_HEX=""
 PD_PQ_BEFORE=""     # PD's own key before any link (test 127)
 wn_pw() { "$WN_BIN" --socket "$PW_SOCKET" "$@"; }
 wn_pw2() { "$WN_BIN" --socket "$PW2_SOCKET" "$@"; }
-amy_p() { local acct="$1"; shift; HOME="$STATE_DIR" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
+amy_p() { local acct="$1"; shift; HOME="$STATE_DIR" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json ${AMY_P_VERBOSE:+--verbose} "$@"; }
 
 pq_devices_setup() {
   [[ -n "$P_HEX" ]] && return 0

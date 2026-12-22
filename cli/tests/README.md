@@ -735,6 +735,8 @@ Environment overrides:
 
 ```
 WN_REPO=/some/path/mdk             # use an existing checkout
+AMY_P_VERBOSE=1                    # the post-quantum device tests (124-139) run amy with --verbose,
+                                   # so the log shows marmot-kmp's DEBUG lines (convergence, seeds)
 ```
 
 ## Relays
