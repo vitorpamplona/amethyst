@@ -158,13 +158,13 @@ val PLAN_INSTRUCTION: String =
     """
     Before you write today's front page, plan it. Answer with one JSON object and nothing else: no fence, no words around it.
 
-    {"lead": {"ids": ["<64-hex event id>"], "angle": "one sentence: the story, and why it leads"},
-     "stories": [{"ids": ["<64-hex event id>"], "angle": "one sentence"}],
+    {"lead": {"ids": ["<64-hex event id>"], "angle": "one sentence: what happened, and who did it or said it"},
+     "stories": [{"ids": ["<64-hex event id>"], "angle": "one sentence: what happened, and who did it or said it"}],
      "full": ["<64-hex event id>"],
      "art": ["art-3"],
      "motto": "the paper's motto for today"}
 
-    - "ids" are the event ids, from the digest, of the posts a story is built from.
+    - "ids" are the event ids, from the digest, of the posts a story is built from: one event, or one conversation. Two posts that only share a subject are two stories. A standing column may list many short, separate items.
     - "stories" are the rest of the page, in the order they run, the standing columns included.
     - "full" is up to 40 posts you want to read in full before you write: the long reads you will report on, the posts behind the lead, the notes you mean to quote. Long-form first. The next message gives you their complete text and every tag.
     - "art" is the pictures you mean to use, by their shortlist ids.
