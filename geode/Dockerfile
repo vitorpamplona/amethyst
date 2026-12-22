@@ -18,10 +18,16 @@
 # with `file = "/var/lib/geode/events.db"` and `in_memory = false` in geode.toml.
 #
 # Published to GHCR on every release by .github/workflows/create-release.yml
-# (docker-geode job) as ghcr.io/vitorpamplona/geode:<version> and :latest.
+# (docker-geode job) as ghcr.io/vitorpamplona/geode:<version> and :latest, for
+# linux/amd64 and linux/arm64 (ARM VPS plans are often the cheapest):
+#
+#   docker buildx build --platform linux/amd64,linux/arm64 -f geode/Dockerfile .
 
 # --- build stage ------------------------------------------------------------
-FROM eclipse-temurin:25-jdk AS build
+# On the builder's own platform: installDist only copies jars, and the jars carry
+# both architectures' natives (secp256k1, SQLite), so its output fits either
+# image and Gradle never runs under emulation.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 # Copy the whole repo (geode depends only on quartz, but the Gradle build needs
 # settings.gradle.kts, the version catalog, and the wrapper). .dockerignore keeps
