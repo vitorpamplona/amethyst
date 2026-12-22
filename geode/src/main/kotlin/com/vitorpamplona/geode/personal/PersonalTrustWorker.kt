@@ -62,7 +62,12 @@ class PersonalTrustWorker(
     private val refreshMs: Long,
     private val followsEveryMs: Long = 30_000,
 ) {
+    @Volatile
     private var header: TrustNetworkHeader? = null
+
+    /** The trust network held now, or null until a complete one has arrived. */
+    fun header(): TrustNetworkHeader? = header
+
     private var ids: TrustNetworkIds? = null
 
     fun start(scope: CoroutineScope): List<Job> {

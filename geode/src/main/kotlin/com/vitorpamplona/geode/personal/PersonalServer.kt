@@ -53,11 +53,14 @@ import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
+import com.vitorpamplona.quartz.nip86RelayManagement.server.BanListPolicy
 import com.vitorpamplona.quartz.nipB7Blossom.server.BlossomAuthVerifier
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import java.io.File
 import java.net.URI
@@ -71,6 +74,9 @@ import java.net.URI
  *    the store applies a deletion only to its signer's own events.
  *  - [dm] at `[personal].dm_path`: [OwnerDmPolicy], over optional NIP-42.
  *  - [private] at `[personal].private_path`: [OwnerOnlyPolicy], over optional NIP-42.
+ *
+ * The owner is the NIP-86 admin of all three: bans and `banevent` (how the app deletes a spam
+ * DM) are kept in `<data_dir>/<name>.state.json`, and the `stats` method answers [status].
  *
  * Signatures are checked like the plain relay's: [VerifyPolicy], or the ingest queue when
  * [parallelVerify] (then [VerifyAuthOnlyPolicy] for AUTH alone).
@@ -131,10 +137,13 @@ class PersonalServer(
     ) = RelayEngine(
         url = url,
         store = store(name, url, search),
-        runtimeConfig = RuntimeConfig(file = null, seed = RuntimeConfigData(info = info)),
+        // The owner's bans and event removals (NIP-86, e.g. a spam DM) outlive a restart.
+        runtimeConfig = RuntimeConfig(file = section.data_dir?.let { File(it, "$name.state.json") }, seed = RuntimeConfigData(info = info)),
         policyBuilder = policy,
         parallelVerify = parallelVerify,
         negentropySettings = negentropySettings,
+        adminPubkeys = setOf(owner),
+        nip86Extras = mapOf(PersonalStatus.METHOD to { _ -> status() }),
     )
 
     /** Payments to the owner, proven against what the owner published; shared by every connection. */
@@ -204,10 +213,16 @@ class PersonalServer(
      */
     suspend fun admit(event: Event): Boolean =
         if (event is GiftWrapEvent) {
-            event.owner() == owner && dm.ingest(event)
+            event.owner() == owner && notBanned(dm, event) && dm.ingest(event)
         } else {
-            inboxRule.accept(EventCmd(event)) is PolicyResult.Accepted && inbox.ingest(event)
+            notBanned(inbox, event) && inboxRule.accept(EventCmd(event)) is PolicyResult.Accepted && inbox.ingest(event)
         }
+
+    // What the owner removed over NIP-86 (a spam DM's wrap, a pubkey) stays out when an old relay offers it again.
+    private fun notBanned(
+        engine: RelayEngine,
+        event: Event,
+    ) = BanListPolicy(engine.nip86Server.banStore).accept(EventCmd(event)) is PolicyResult.Accepted
 
     val puller: PersonalPuller? =
         if (section.pull) {
@@ -223,6 +238,11 @@ class PersonalServer(
         } else {
             null
         }
+
+    private val startedAt = TimeUtils.now()
+
+    /** The owner's view of this server: [PersonalStatus], the same from each of the three relays. */
+    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors())
 
     fun start() {
         trustWorker.start(scope)

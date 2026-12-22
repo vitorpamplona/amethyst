@@ -1,7 +1,7 @@
 # Personal mode: one user's relays and Blossom server in one geode
 
 **Date:** 2026-12-20
-**Status:** In progress. Steps 1 to 7 done (2026-12-21); next, the owner-only status
+**Status:** geode side done (steps 1 to 9, 2026-12-21); next, the app side in the companion plan
 **Modules:** quartz (policies, Blossom server logic), geode (hosting several relays, config, routes)
 **Companion:** [`commons/plans/2026-12-20-personal-server-hosting.md`](../../commons/plans/2026-12-20-personal-server-hosting.md)
 (deploying and updating it from Amethyst, deleting spam DMs)
@@ -167,7 +167,20 @@ minimum rank comes the same way.
    `PersonalPullerTest`.
 8. **Owner-only status**: version, database and blob sizes, free disk, score sync state. Amethyst
    shows it and warns before the disk fills.
+   *Done*, over plain NIP-86 with NIP-98 and no new route: the owner is the admin of all three
+   relays, and each answers a `stats` method (NIP-86 lets a relay list its own methods in
+   `supportedmethods`; quartz's `Nip86Server` takes them as `extraMethods`, read-only and
+   admin-only). It returns `version`, `started_at`, `disk` (`free`, `total`), `stores` (bytes of
+   `inbox`, `dm`, `private` with their WAL), `blobs` (`count`, `bytes`), `trust` (`follows`,
+   `network`, `min_rank`, `provider`, `last_full_check`, `last_update`) and `pull` (each relay and
+   the time it is caught up to), null for a part that isn't running. Bans and `banevent` (how the
+   app deletes a spam DM: the wrap is removed and kept out) persist in
+   `<data_dir>/<name>.state.json`, and `admit` applies them, so the puller can't bring a removed
+   wrap back. Disk thresholds are the app's. Test: `PersonalStatusTest`.
 9. **An arm64 image.** Only amd64 is published today.
+   *Done:* the release builds `linux/amd64,linux/arm64`. Gradle runs once, on the builder's own
+   platform (`--platform=$BUILDPLATFORM`): `installDist` only copies jars, and they carry both
+   architectures' natives (secp256k1 `linux-aarch64`, SQLite `linux_arm64`).
 
 ## Memory
 
@@ -213,6 +226,5 @@ stream through and never sit in memory. A larger inbox needs measuring when one 
 
 ## Open questions
 
-- Should a zap from outside the WoT be kept? The app never hides zaps, because they cost money,
-  but a receipt alone doesn't prove a payment. Proposal: also accept receipts signed by the
-  owner's own wallet provider, whose key Amethyst can put in the config.
+- ~~Should a zap from outside the WoT be kept?~~ Settled: payments to the owner are accepted
+  (see "Who checks what").

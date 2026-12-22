@@ -193,6 +193,9 @@ class PersonalPuller(
         }
     }
 
+    /** Each relay pulled from, and the time it is caught up to (unix seconds). */
+    fun cursors(): Map<String, Long> = caughtUp.entries.associate { it.key.url to it.value }
+
     /** Writes the cursors so a restart resumes instead of walking back again. */
     fun save() {
         val file = stateFile ?: return

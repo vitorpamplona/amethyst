@@ -46,6 +46,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -112,6 +114,8 @@ class RelayEngine(
      * owns *who* is admin; the transport owns *how* admins authenticate.
      */
     adminPubkeys: Set<HexKey> = emptySet(),
+    /** This relay's own read-only NIP-86 methods, beside the spec's ([Nip86Server]'s `extraMethods`). */
+    nip86Extras: Map<String, suspend (JsonArray) -> JsonElement> = emptyMap(),
     /**
      * The relay's own identity. When set, the NIP-11 doc advertises its
      * pubkey as `self` (overriding whatever the persisted doc says), and
@@ -225,6 +229,7 @@ class RelayEngine(
             // Republish before the RPC answers, so a client that reads the
             // relay right after an admin change sees the new events.
             afterMutation = { membershipServer?.sync() },
+            extraMethods = nip86Extras,
         )
 
     /**
