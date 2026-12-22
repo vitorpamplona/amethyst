@@ -306,6 +306,12 @@ req_burst = 0
 # deletes; anyone downloads. On by default when data_dir is set.
 # blossom = true
 #
+# Follow the owner's kind 10002 relays: mentions from the read relays
+# (this many days back the first time), the owner's posts from the
+# write relays, each through the inbox's own rule.
+# pull = true
+# pull_mentions_days = 90
+#
 # Payments to the owner get in from anyone: zaps, BOLT12 zaps and
 # nutzaps proven against the owner's profile, kind 10058 and kind 10019;
 # on-chain zaps as they come, once per transaction (clients verify them).

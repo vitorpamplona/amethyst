@@ -443,6 +443,10 @@ data class StaticConfig(
      * provider's whole set has arrived only follows pass. Each relay keeps its own SQLite file in
      * [data_dir] (in memory when unset, for tests).
      *
+     * [pull] follows the owner's kind 10002 relays: mentions of the owner from their read relays
+     * ([pull_mentions_days] of them back the first time) and the owner's own posts from their
+     * write relays (all of them), each through the inbox's own write rule.
+     *
      * [blossom] also serves a Blossom server at the domain root, files under `[data_dir]/blobs`:
      * only the owner uploads, anyone downloads. It needs [data_dir].
      *
@@ -461,6 +465,8 @@ data class StaticConfig(
         val min_rank: Int = 5,
         val trust_refresh_minutes: Long = 60,
         val blossom: Boolean = true,
+        val pull: Boolean = true,
+        val pull_mentions_days: Int = 90,
     ) {
         val enabled: Boolean get() = owner != null
     }
@@ -498,6 +504,7 @@ data class StaticConfig(
             require((personal.trust_provider == null) == (personal.trust_relay == null)) { "[personal].trust_provider and trust_relay go together" }
             require(personal.min_rank in 0..100) { "[personal].min_rank must be 0..100, got ${personal.min_rank}" }
             require(personal.trust_refresh_minutes > 0) { "[personal].trust_refresh_minutes must be > 0" }
+            require(personal.pull_mentions_days >= 0) { "[personal].pull_mentions_days must be >= 0" }
             val paths = listOf(network.path, personal.dm_path, personal.private_path)
             require(paths.toSet().size == 3) { "[network].path, [personal].dm_path and private_path must differ: $paths" }
             require(mirror.isEmpty()) { "[[mirror]] is not supported with [personal] yet: mirrored events would skip the web-of-trust rule" }

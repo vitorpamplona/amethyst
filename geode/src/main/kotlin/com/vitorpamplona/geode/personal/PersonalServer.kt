@@ -33,7 +33,9 @@ import com.vitorpamplona.geode.config.StaticConfig
 import com.vitorpamplona.geode.extraPragmas
 import com.vitorpamplona.geode.server.PublicOnlyDns
 import com.vitorpamplona.geode.server.RelayHttpExtension
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
@@ -41,11 +43,14 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerDmPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerInboxPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerOnlyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerPayments
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyAuthOnlyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
+import com.vitorpamplona.quartz.nip01Core.store.owner
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
 import com.vitorpamplona.quartz.nipB7Blossom.server.BlossomAuthVerifier
@@ -138,17 +143,16 @@ class PersonalServer(
     // Fetches URLs the owner's events name (their LNURL service, mints): public addresses only.
     private val publicHttp = OkHttpClient.Builder().dns(PublicOnlyDns).build()
 
-    val inbox =
-        engine(inboxUrl, "inbox", fullTextSearch) {
-            stack(
-                OwnerInboxPolicy(
-                    owner,
-                    trust::isTrusted,
-                    acceptDeletion = { trust.isTrusted(it.pubKey) },
-                    payments = payments,
-                ),
-            )
-        }
+    /** The inbox's write rule, one instance for every connection and for [admit]. */
+    val inboxRule =
+        OwnerInboxPolicy(
+            owner,
+            trust::isTrusted,
+            acceptDeletion = { trust.isTrusted(it.pubKey) },
+            payments = payments,
+        )
+
+    val inbox = engine(inboxUrl, "inbox", fullTextSearch) { stack(inboxRule) }
 
     val paymentsWorker = PersonalPaymentsWorker(owner, payments, inbox.store, PersonalPaymentsWorker.httpFetcher(publicHttp), OkHttpMintTransport { publicHttp })
 
@@ -179,31 +183,57 @@ class PersonalServer(
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    private val trustClient: NostrClient? =
-        section.trust_relay?.let {
-            val http = OkHttpClient()
-            NostrClient(BasicOkHttpWebSocket.Builder { http }, scope)
-        }
+    // One client for every outbound relay connection: the trust provider and the owner's old relays.
+    private val relayClient: NostrClient = NostrClient(BasicOkHttpWebSocket.Builder { OkHttpClient() }, scope)
 
     val trustWorker =
         PersonalTrustWorker(
             trust = trust,
             inbox = inbox.store,
-            client = trustClient,
+            client = relayClient.takeIf { section.trust_relay != null },
             provider = section.trust_provider?.let(::decodePublicKeyAsHexOrNull),
             relay = section.trust_relay?.normalizeRelayUrl(),
             cacheDir = section.data_dir?.let(::File),
             refreshMs = section.trust_refresh_minutes * 60_000,
         )
 
+    /**
+     * Stores [event] from outside a client session (the puller) if a client could have published
+     * it: a gift wrap for the owner to [dm], anything else by [inboxRule] to [inbox]. Both check
+     * the signature.
+     */
+    suspend fun admit(event: Event): Boolean =
+        if (event is GiftWrapEvent) {
+            event.owner() == owner && dm.ingest(event)
+        } else {
+            inboxRule.accept(EventCmd(event)) is PolicyResult.Accepted && inbox.ingest(event)
+        }
+
+    val puller: PersonalPuller? =
+        if (section.pull) {
+            PersonalPuller(
+                owner = owner,
+                own = setOf(inboxUrl, dmUrl, privateUrl),
+                inbox = inbox.store,
+                client = relayClient,
+                admit = ::admit,
+                stateFile = section.data_dir?.let { File(it, "pull.state") },
+                backfillDays = section.pull_mentions_days,
+            )
+        } else {
+            null
+        }
+
     fun start() {
         trustWorker.start(scope)
         paymentsWorker.start(scope)
+        puller?.start(scope)
     }
 
     override fun close() {
+        puller?.save()
         scope.cancel()
-        trustClient?.disconnect()
+        relayClient.disconnect()
         listOf(inbox, dm, private).forEach { val _ = runCatching { it.close() } }
     }
 }

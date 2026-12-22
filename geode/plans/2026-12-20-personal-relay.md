@@ -1,7 +1,7 @@
 # Personal mode: one user's relays and Blossom server in one geode
 
 **Date:** 2026-12-20
-**Status:** In progress. Steps 1 to 6 done (2026-12-21); next, pulling mentions
+**Status:** In progress. Steps 1 to 7 done (2026-12-21); next, the owner-only status
 **Modules:** quartz (policies, Blossom server logic), geode (hosting several relays, config, routes)
 **Companion:** [`commons/plans/2026-12-20-personal-server-hosting.md`](../../commons/plans/2026-12-20-personal-server-hosting.md)
 (deploying and updating it from Amethyst, deleting spam DMs)
@@ -100,9 +100,9 @@ its signature.
 
 **Until the scores are complete**, only follows pass step 5. A partial download is never used.
 
-Events that arrive by `[[mirror]]` or import must go through this same rule; the mirror delivers
-to the store without a client session, so the rule has to be callable outside the policy stack.
-Until then `[personal]` refuses to boot with a `[[mirror]]` (step 7 needs this).
+Events that arrive by pull or import go through this same rule (`PersonalServer.admit` calls the
+inbox's `OwnerInboxPolicy` outside a session). `[[mirror]]` doesn't, so `[personal]` still
+refuses to boot with one.
 
 ## Where the scores come from
 
@@ -156,6 +156,15 @@ minimum rank comes the same way.
    `BlossomMirrorTest`.
 7. **Pull mentions.** Follow the owner's other inbox relays with a `#p` filter, so people who
    never write here still arrive. Import of the owner's old posts uses the same path.
+   *Done:* `PersonalPuller` reads the owner's kind 10002 from the inbox: `#p` mentions from its
+   read relays, the owner's posts from its write relays, skipping this server's own addresses and
+   any it can't dial. A relay seen first is walked back once (all the owner's posts, 90 days of
+   mentions, `[personal].pull_mentions_days`), then tailed live, resuming from `pull.state` after
+   a restart; the live mentions filter looks two days further back because NIP-59 backdates gift
+   wraps. Every event goes through `PersonalServer.admit`: the inbox's own `OwnerInboxPolicy`, or
+   for a wrap to the owner, `/dm`. `[[mirror]]` stays refused in `[personal]`. Not done: the
+   owner's old DMs that need NIP-42 as the owner (the server has no key). Test:
+   `PersonalPullerTest`.
 8. **Owner-only status**: version, database and blob sizes, free disk, score sync state. Amethyst
    shows it and warns before the disk fills.
 9. **An arm64 image.** Only amd64 is published today.
