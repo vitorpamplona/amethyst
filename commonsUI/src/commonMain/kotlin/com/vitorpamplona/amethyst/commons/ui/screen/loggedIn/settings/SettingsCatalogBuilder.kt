@@ -57,6 +57,8 @@ import com.vitorpamplona.amethyst.commons.resources.drawer_settings
 import com.vitorpamplona.amethyst.commons.resources.favorite_dvms_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.favorite_dvms_title
 import com.vitorpamplona.amethyst.commons.resources.home_tabs_search_keywords
+import com.vitorpamplona.amethyst.commons.resources.hosting_search_keywords
+import com.vitorpamplona.amethyst.commons.resources.hosting_title
 import com.vitorpamplona.amethyst.commons.resources.ic_tor
 import com.vitorpamplona.amethyst.commons.resources.import_follows_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_search_keywords
@@ -195,6 +197,7 @@ fun buildSettingsCatalog(
                     symEntry(Res.string.security_filters, MaterialSymbols.Security, Res.string.security_filters_search_keywords, Route.SecurityFilters),
                     symEntry(Res.string.privacy_lock_title, MaterialSymbols.Lock, Res.string.privacy_lock_search_keywords, Route.PrivacyLockSettings),
                     symEntry(Res.string.web_of_trust, MaterialSymbols.Shield, Res.string.web_of_trust_search_keywords, Route.WebOfTrust),
+                    symEntry(Res.string.hosting_title, MaterialSymbols.Dns, Res.string.hosting_search_keywords, Route.PersonalServer),
                     symEntry(Res.string.translations, MaterialSymbols.Translate, Res.string.translations_search_keywords, Route.UserSettings),
                     symEntry(Res.string.napplet_permissions_title, MaterialSymbols.Apps, Res.string.napplet_connected_apps_search_keywords, Route.ConnectedApps),
                     symEntry(Res.string.relay_auth_settings_title, MaterialSymbols.Lock, Res.string.relay_auth_search_keywords, Route.RelayAuthSettings),

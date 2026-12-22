@@ -289,6 +289,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.Cord
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CordnKeyPackagesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CordnLinkScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CordnMigrateScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting.PersonalServerScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDeviceLinkScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDevicesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.nip46.Nip46ConnectedAppsScreen
@@ -495,6 +496,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.CustomFeeds> { CustomFeedsScreen(accountViewModel, nav) }
     composerArgs<Route.EditCustomFeed>(ComposerSize.FORM, NavFamily.END) { EditCustomFeedScreen(it.id, accountViewModel, nav) }
     composableFromEnd<Route.WebOfTrust> { WebOfTrustScreen(accountViewModel, nav) }
+    composableFromEnd<Route.PersonalServer> { PersonalServerScreen(accountViewModel, nav) }
     composableFromEnd<Route.BlockedUsers> { BlockedUsersScreen(accountViewModel, nav) }
     composableFromEnd<Route.SpammingUsers> { SpammingUsersScreen(accountViewModel, nav) }
     composableFromEnd<Route.HiddenWords> { HiddenWordsScreen(accountViewModel, nav) }

@@ -535,6 +535,9 @@ sealed class Route {
 
     @Serializable object WebOfTrust : Route()
 
+    /** The user's own relays and Blossom server on a rented machine. */
+    @Serializable object PersonalServer : Route()
+
     @Serializable object BlockedUsers : Route()
 
     @Serializable object SpammingUsers : Route()

@@ -29,6 +29,11 @@ import com.vitorpamplona.amethyst.commons.cordn.BlossomCordnBlobStore
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduler
+import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
+import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
+import com.vitorpamplona.amethyst.commons.hosting.OkHttpHostingHttp
+import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
+import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
@@ -127,6 +132,10 @@ object AndroidAppServices : AppServices {
     override val nip46ClientStore: Nip46ClientStore get() = Amethyst.instance.nip46ClientStore
 
     override val nip86Executor: Nip86Executor by lazy { Nip86Retriever(Amethyst.instance::okHttpClientForRelay) }
+
+    override val hostingHttp: HostingHttp by lazy { OkHttpHostingHttp(Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForNip05) }
+
+    override val hostingSecrets: HostingSecrets by lazy { HostingSecrets(SecureKeyStorageVault(SecureKeyStorage.create(Amethyst.instance.appContext))) }
 
     override val blossomServerFinder: BlossomServerFinder = AndroidBlossomServerFinder
 

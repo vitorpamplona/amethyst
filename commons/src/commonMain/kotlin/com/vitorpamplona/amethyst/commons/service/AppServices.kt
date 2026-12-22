@@ -27,6 +27,8 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermi
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduler
+import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
+import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.PlaceHit
@@ -132,6 +134,12 @@ interface AppServices {
 
     /** Sends NIP-86 relay-management calls (over Tor when the settings say so). */
     val nip86Executor: Nip86Executor get() = Nip86Executor.None
+
+    /** HTTP for hosting providers' APIs (renting the user's own server). */
+    val hostingHttp: HostingHttp get() = HostingHttp.Unsupported
+
+    /** Provider tokens and the user's server record, in the device's secure storage. */
+    val hostingSecrets: HostingSecrets get() = HostingSecrets.None
 
     /** The NIP-46 remote-signer clients this device has connected to. */
     val nip46ClientStore: Nip46ClientStore

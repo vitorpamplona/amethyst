@@ -1,0 +1,120 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.hosting
+
+import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Executor
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
+import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+
+/** The addresses one personal server serves, all on one host. */
+data class PersonalServerAddresses(
+    val host: String,
+) {
+    val inbox: NormalizedRelayUrl = "wss://$host/".normalizeRelayUrl()
+    val dm: NormalizedRelayUrl = "wss://$host/dm".normalizeRelayUrl()
+    val private: NormalizedRelayUrl = "wss://$host/private".normalizeRelayUrl()
+    val blossom: String = "https://$host/"
+}
+
+/**
+ * The owner's view of their server, as geode's `stats` NIP-86 method answers it
+ * (`geode/plans/2026-12-20-personal-relay.md`, step 8). Sizes in bytes, times in unix seconds;
+ * null for a part the server doesn't run.
+ */
+data class PersonalServerStatus(
+    val version: String?,
+    val startedAt: Long?,
+    val diskFree: Long?,
+    val diskTotal: Long?,
+    val storeBytes: Map<String, Long>,
+    val blobCount: Long?,
+    val blobBytes: Long?,
+    val follows: Int?,
+    val network: Int?,
+    val minRank: Int?,
+    val trustLastUpdate: Long?,
+    val pulledRelays: Map<String, Long>?,
+) {
+    /** Share of the disk in use, 0 to 1, or null when the server didn't say. */
+    val diskUsed: Double? get() = if (diskFree != null && diskTotal != null && diskTotal > 0) 1.0 - diskFree.toDouble() / diskTotal else null
+
+    /** When the app warns: under 10% or 2 GB free, whichever comes first. */
+    val diskLow: Boolean get() = diskFree != null && diskTotal != null && (diskFree < LOW_DISK_BYTES || diskFree < diskTotal / 10)
+
+    companion object {
+        const val METHOD = "stats"
+        const val LOW_DISK_BYTES = 2L * 1024 * 1024 * 1024
+
+        fun parse(json: JsonObject): PersonalServerStatus {
+            val disk = json["disk"] as? JsonObject
+            val stores = json["stores"] as? JsonObject
+            val blobs = json["blobs"] as? JsonObject
+            val trust = json["trust"] as? JsonObject
+            val pull = json["pull"] as? JsonObject
+            return PersonalServerStatus(
+                version = json.str("version"),
+                startedAt = json.long("started_at"),
+                diskFree = disk.long("free"),
+                diskTotal = disk.long("total"),
+                storeBytes =
+                    stores
+                        ?.keys
+                        ?.mapNotNull { k -> stores.long(k)?.let { k to it } }
+                        ?.toMap()
+                        .orEmpty(),
+                blobCount = blobs.long("count"),
+                blobBytes = blobs.long("bytes"),
+                follows = trust.long("follows")?.toInt(),
+                network = trust.long("network")?.toInt(),
+                minRank = (trust?.get("min_rank") as? JsonPrimitive)?.intOrNull,
+                trustLastUpdate = trust.long("last_update") ?: trust.long("last_full_check"),
+                pulledRelays = pull?.keys?.mapNotNull { k -> pull.long(k)?.let { k to it } }?.toMap(),
+            )
+        }
+
+        /** Asks the server at [inbox] as [signer], who must be its owner. */
+        suspend fun fetch(
+            executor: Nip86Executor,
+            inbox: NormalizedRelayUrl,
+            signer: NostrSigner,
+        ): Result<PersonalServerStatus> {
+            val response = executor.execute(Nip86Client(inbox, signer), Nip86Request(METHOD))
+            val result = response.result as? JsonObject
+            return if (response.error != null || result == null) {
+                Result.failure(IllegalStateException(response.error ?: "no status"))
+            } else {
+                Result.success(parse(result))
+            }
+        }
+    }
+}
+
+private fun JsonObject?.str(key: String): String? = (this?.get(key) as? JsonPrimitive)?.contentOrNull
+
+private fun JsonObject?.long(key: String): Long? = (this?.get(key) as? JsonPrimitive)?.longOrNull

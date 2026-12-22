@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.frontpage.DataStoreFrontPageScheduleSt
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
+import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageStatus
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
@@ -658,6 +659,9 @@ class DesktopAppModules(
 
     /** The OS keyring, or without one the NIP-49 password file in [filesDir]. */
     private val keyStorage = SecureKeyStorage.create(filesDir).also { it.prompts = keyPrompts }
+
+    /** Hosting tokens and server records, beside the keys. */
+    val hostingSecrets by lazy { HostingSecrets(SecureKeyStorageVault(keyStorage)) }
 
     /** Each account's NUT-13 counters, in `cashu_<npub>`: the file name Android uses. */
     private fun cashuCountersFor(npub: String) = DataStoreCashuCounterStore(appStores.getDataStore("cashu_$npub"))

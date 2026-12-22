@@ -28,6 +28,9 @@ import com.vitorpamplona.amethyst.commons.cordn.BlossomCordnBlobStore
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduler
+import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
+import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
+import com.vitorpamplona.amethyst.commons.hosting.OkHttpHostingHttp
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
 import com.vitorpamplona.amethyst.commons.model.preferences.DrawerSectionCollapsePreferences
@@ -101,6 +104,10 @@ class DesktopAppServices(
     override val otsSettings: OtsSettingsStore get() = modules.otsPrefs
 
     override val nip86Executor: Nip86Executor by lazy { Nip86Retriever(modules::okHttpClientForRelay) }
+
+    override val hostingHttp: HostingHttp by lazy { OkHttpHostingHttp(modules.roleBasedHttpClientBuilder::okHttpClientForNip05) }
+
+    override val hostingSecrets: HostingSecrets get() = modules.hostingSecrets
 
     override val nip46ClientStore: Nip46ClientStore get() = modules.nip46ClientStore
 

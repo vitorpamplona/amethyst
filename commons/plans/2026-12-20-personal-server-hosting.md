@@ -1,7 +1,9 @@
 # Deploy and run your own relays and Blossom server from Amethyst
 
 **Date:** 2026-12-20
-**Status:** Proposed, not started
+**Status:** In progress. Part A done; Part B's first slice built (2026-12-21): the setup script,
+the DigitalOcean adapter with a pasted token, setup and status screens. Not yet: OAuth, updates,
+adding the addresses to the lists, the Checkup change, and the real-account test (see "Built so far")
 **Modules:** commons (hosting, DM deletion), commonsUI (screens), assistant (tools), quartz (`DeletionIndex`)
 **Companion:** [`geode/plans/2026-12-20-personal-relay.md`](../../geode/plans/2026-12-20-personal-relay.md)
 (the server being deployed)
@@ -173,6 +175,49 @@ lost and offers an export. A custom domain, optional, makes a move invisible.
 Deploying and updating are ordinary code that works without an AI key. The assistant gets tools
 over the same actions: read status and logs, explain a failure, propose a fix. Anything that costs
 money, restarts the server or deletes data shows an approval card every time.
+
+## Built so far (2026-12-21)
+
+In `commons/hosting/` unless noted:
+
+- `HostingHttp` (OkHttp on Android and Desktop, Ktor on iOS) and `HostingSecrets` (the token and
+  the `Deployment` in each platform's `SecureKeyStorage`), both on `AppServices`.
+- `ServerRecipes.GEODE_PERSONAL`. Its image is a tag until the first geode release with
+  `[personal]` is out; then pin its digest. Caddy (`caddy:2.11`) is the TLS front.
+- `SetupScript`: the cloud-init script. It finds the address, adds swap (best effort), turns on
+  unattended upgrades and a firewall that allows only 80 and 443, writes `geode.toml` and the
+  Caddyfile through quoted heredocs, and runs both containers. geode runs with
+  `MALLOC_ARENA_MAX=2` and `MaxRAMPercentage=50`, its data on a Docker volume. Caddy gets a Let's
+  Encrypt certificate for the bare IP (`profile shortlived`). `PersonalServerSettings` lets only
+  hex keys, a plain relay address and a number into it.
+  Checked:
+  - shellcheck passes.
+  - The script ran in Ubuntu 24.04 with apt, docker and ufw stubbed, and wrote the files
+    intended.
+  - `caddy validate` accepts the Caddyfile.
+  - geode boots in personal mode from the generated `geode.toml`.
+- `HostingProvider`, and `DigitalOceanProvider`: account check, sizes with regions and prices,
+  droplet create with `user_data`, status, destroy.
+- `PersonalServerHosting`: the steps (pick host, sign in, pick plan, creating, running, failed).
+  It saves the `Deployment` the moment the host returns a machine and resumes from it. It
+  waits for NIP-11 over HTTPS, then reads `stats` (`PersonalServerStatus`, NIP-86 + NIP-98
+  through the existing `Nip86Executor`). The low-disk warning shows under 10% or 2 GB free.
+- `commonsUI` `settings/hosting/PersonalServerScreen` at `Route.PersonalServer`, listed in
+  Settings as "Your own server". Strings are in every locale.
+
+Open:
+
+- **OAuth.** It needs an OAuth app registered for Amethyst at DigitalOcean (the maintainer's
+  account). Check that it takes PKCE without a client secret. Until then the user makes and
+  pastes a token.
+- **Updates.** geode can't switch its own image: the container has no Docker socket, and
+  shouldn't. Candidate: an owner-only NIP-86 method writes the wanted digest to a file in the
+  data volume, and a small systemd path unit on the host (installed by the setup script) pulls
+  that digest, restarts, and rolls back if NIP-11 stops answering. It accepts only a digest of
+  the recipe's repository.
+- **Setup step 5.** Offer the addresses to the Home, Inbox, DM, Private and Blossom lists.
+- **The Checkup** treats the WoT inbox's refusal of a stranger as correct.
+- **The real-account test** by a person (below).
 
 ## Order
 

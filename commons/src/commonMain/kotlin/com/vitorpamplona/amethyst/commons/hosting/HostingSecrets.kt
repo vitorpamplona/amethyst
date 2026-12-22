@@ -1,0 +1,99 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.hosting
+
+import com.vitorpamplona.amethyst.commons.keystorage.PrivateKeyVault
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** One server the app created on the user's account, enough to find it again after a restart. */
+@Serializable
+data class Deployment(
+    val providerId: String,
+    val machineId: String,
+    val planId: String,
+    val regionId: String,
+    val recipeId: String,
+    val recipeVersion: String,
+    val monthlyPriceCents: Long,
+    val currency: String,
+    val createdAt: Long,
+    /** The machine's address, once the host has given it one. */
+    val host: String? = null,
+) {
+    val addresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
+}
+
+/**
+ * The provider token and the [Deployment] of each account, in the device's secure storage. The
+ * token is never synced, logged or shown; it lives only here.
+ */
+class HostingSecrets(
+    private val vault: PrivateKeyVault?,
+) {
+    val isAvailable: Boolean get() = vault != null
+
+    suspend fun token(
+        providerId: String,
+        owner: HexKey,
+    ): String? = vault?.get(tokenKey(providerId, owner))
+
+    suspend fun saveToken(
+        providerId: String,
+        owner: HexKey,
+        token: String,
+    ) {
+        requireNotNull(vault) { "No secure storage on this platform" }.save(tokenKey(providerId, owner), token)
+    }
+
+    suspend fun deleteToken(
+        providerId: String,
+        owner: HexKey,
+    ) {
+        vault?.delete(tokenKey(providerId, owner))
+    }
+
+    suspend fun deployment(owner: HexKey): Deployment? = vault?.get(deploymentKey(owner))?.let { runCatching { JSON.decodeFromString<Deployment>(it) }.getOrNull() }
+
+    suspend fun saveDeployment(
+        owner: HexKey,
+        deployment: Deployment,
+    ) {
+        requireNotNull(vault) { "No secure storage on this platform" }.save(deploymentKey(owner), JSON.encodeToString(Deployment.serializer(), deployment))
+    }
+
+    suspend fun deleteDeployment(owner: HexKey) {
+        vault?.delete(deploymentKey(owner))
+    }
+
+    companion object {
+        val None = HostingSecrets(null)
+        private val JSON = Json { ignoreUnknownKeys = true }
+
+        private fun tokenKey(
+            providerId: String,
+            owner: HexKey,
+        ) = "hosting-token-$providerId-$owner"
+
+        private fun deploymentKey(owner: HexKey) = "hosting-deployment-$owner"
+    }
+}
