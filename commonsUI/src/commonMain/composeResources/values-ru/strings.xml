@@ -5230,6 +5230,7 @@
     <string name="app_notification_added_to_group">Вас добавили в %1$s</string>
     <string name="app_notification_articles_channel_description">Уведомляет, когда кто-то упоминает или выделяет вас в статье</string>
     <string name="app_notification_articles_channel_message">%1$s упомянул(а) вас в статье</string>
+    <string name="app_notification_site_message">%1$s опубликовал(а) сайт, в котором упоминает вас</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s выделил(а) фрагмент вашей статьи</string>
     <string name="app_notification_articles_channel_name">Статьи и выделения</string>
     <string name="app_notification_articles_summary">Новые статьи</string>

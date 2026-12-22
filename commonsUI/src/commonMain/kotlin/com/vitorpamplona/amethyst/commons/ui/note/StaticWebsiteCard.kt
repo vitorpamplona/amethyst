@@ -57,12 +57,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.favorites.favoriteCoordinateOf
+import com.vitorpamplona.amethyst.commons.frontpage.AssistantPaper
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.napplet.isLaunchable
 import com.vitorpamplona.amethyst.commons.napplet.unsupportedRequired
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.front_page_printed_by_assistant
+import com.vitorpamplona.amethyst.commons.resources.front_page_title
 import com.vitorpamplona.amethyst.commons.resources.napplet_card_kind
 import com.vitorpamplona.amethyst.commons.resources.napplet_card_permissions
 import com.vitorpamplona.amethyst.commons.resources.napplet_card_unsupported
@@ -239,6 +243,29 @@ private fun SiteCard(
         icon = info.icon,
         onOpen = if (info.paths.isNotEmpty() && launcher.opensSites) ({ launcher.openSite(event, nav) }) else null,
         headerActions = { FavoriteToggleButton(coordinate, info.title ?: info.identifier ?: NSITE_LABEL, info.icon) },
+    )
+}
+
+/**
+ * The reader's Observer paper as their Assistant publishes it ([AssistantPaper]): the site card, named
+ * as the paper, whose Open shows the Observer screen on the newest edition. The paper's files are on
+ * the reader's own Blossom servers, which the site may not list, and the Observer screen reads them
+ * there and counts the day as printed.
+ */
+@Composable
+fun ObserverPaperCard(
+    event: NamedSiteEvent,
+    nav: INav,
+) {
+    val day = remember(event) { AssistantPaper.newestDay(event) }
+    StaticWebsiteCard(
+        title = stringResource(Res.string.front_page_title),
+        description = stringResource(Res.string.front_page_printed_by_assistant),
+        source = null,
+        servers = emptyList(),
+        identifier = event.identifier(),
+        isNapplet = false,
+        onOpen = { nav.nav(Route.FrontPage(day)) },
     )
 }
 

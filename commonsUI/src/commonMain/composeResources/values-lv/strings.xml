@@ -1906,6 +1906,7 @@
     <string name="app_notification_mark_read_label">Atzīmēt kā lasītu</string>
     <string name="app_notification_mentions_channel_description">Paziņo, kad kāds jūs piemin vai citē ierakstā</string>
     <string name="app_notification_mentions_channel_message">%1$s jūs pieminēja</string>
+    <string name="app_notification_site_message">%1$s publicēja vietni, kas jūs piemin</string>
     <string name="app_notification_mentions_channel_name">Pieminēšanas</string>
     <string name="app_notification_mentions_summary">Jaunas pieminēšanas</string>
     <string name="app_notification_reactions_channel_description">Paziņo, kad kāds reaģē uz jūsu ierakstu</string>

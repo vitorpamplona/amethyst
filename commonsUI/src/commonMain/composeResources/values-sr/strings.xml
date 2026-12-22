@@ -1894,6 +1894,7 @@
     <string name="app_notification_mark_read_label">Označi kao pročitano</string>
     <string name="app_notification_mentions_channel_description">Obaveštava vas kada vas neko pomene ili citira u objavi</string>
     <string name="app_notification_mentions_channel_message">%1$s vas je pomenuo</string>
+    <string name="app_notification_site_message">%1$s je objavio sajt koji vas pominje</string>
     <string name="app_notification_mentions_channel_name">Pominjanja</string>
     <string name="app_notification_mentions_summary">Nova pominjanja</string>
     <string name="app_notification_reactions_channel_description">Obaveštava vas kada neko reaguje na vašu objavu</string>

@@ -1988,6 +1988,7 @@
     <string name="app_notification_mark_read_label">تحديد كمقروء</string>
     <string name="app_notification_mentions_channel_description">يُعلمك عندما يذكرك شخص ما أو يستشهد بك في منشور</string>
     <string name="app_notification_mentions_channel_message">أشار إليك %1$s</string>
+    <string name="app_notification_site_message">نشر %1$s موقعًا يذكرك</string>
     <string name="app_notification_mentions_channel_name">الإشارات</string>
     <string name="app_notification_mentions_summary">إشارات جديدة</string>
     <string name="app_notification_reactions_channel_description">يُعلمك عندما يتفاعل شخص ما مع منشورك</string>

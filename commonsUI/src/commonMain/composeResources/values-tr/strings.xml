@@ -1878,6 +1878,7 @@
     <string name="app_notification_mark_read_label">Okundu İşaretle</string>
     <string name="app_notification_mentions_channel_description">Birisi sizi bir gönderide bahsettiğinde veya alıntıladığında bildirim alırsınız</string>
     <string name="app_notification_mentions_channel_message">%1$s sizi bahsetti</string>
+    <string name="app_notification_site_message">%1$s sizden bahseden bir site yayımladı</string>
     <string name="app_notification_mentions_channel_name">Bahsedilmeler</string>
     <string name="app_notification_mentions_summary">Yeni bahsedilmeler</string>
     <string name="app_notification_reactions_channel_description">Birisi gönderinize tepki verdiğinde bildirim alırsınız</string>

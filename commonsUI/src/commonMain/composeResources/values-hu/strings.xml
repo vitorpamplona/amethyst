@@ -3541,6 +3541,7 @@
     <string name="app_notification_added_to_group">Önt hozzáadták ehhez: %1$s</string>
     <string name="app_notification_articles_channel_description">Értesítés említésekről vagy kiemelésekről egy cikkben</string>
     <string name="app_notification_articles_channel_message">%1$s megemlítette Önt egy cikkben</string>
+    <string name="app_notification_site_message">%1$s közzétett egy oldalt, amely megemlíti Önt</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s kiemelte az Ön cikkét</string>
     <string name="app_notification_articles_channel_name">Cikkek és kiemelések</string>
     <string name="app_notification_articles_summary">Új cikkek</string>

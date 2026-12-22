@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.feeds.FilterByListParams
 import com.vitorpamplona.amethyst.commons.feeds.UniverseFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.rebuildFeed
 import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
+import com.vitorpamplona.amethyst.commons.frontpage.AssistantPaper
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.MAX_CLOCK_SKEW_SECS
@@ -91,6 +92,7 @@ import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEven
 import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
+import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nip64Chess.challenge.accept.LiveChessGameAcceptEvent
 import com.vitorpamplona.quartz.nip64Chess.move.LiveChessMoveEvent
@@ -152,6 +154,8 @@ class NotificationFeedFilter(
                 AddressableNormalVideoEvent.KIND,
                 WikiArticleEvent.KIND,
                 AttestationRequestEvent.KIND,
+                // A NIP-5A named site that tags me: the Observer paper my Assistant prints for me among them.
+                NamedSiteEvent.KIND,
             )
 
         // GitReplyEvent (kind 1622) is deprecated in favour of NIP-22 comments, but
@@ -329,6 +333,11 @@ class NotificationFeedFilter(
             }
 
             if (event is HighlightEvent) {
+                return true
+            }
+
+            // A named site carries no thread: the `p` the relay filter selected it by is the whole signal.
+            if (event is NamedSiteEvent) {
                 return true
             }
 
@@ -748,6 +757,10 @@ class NotificationFeedFilter(
         // Chess events bypass the follow filter — opponents may not be followed
         val isChessEvent = noteEvent is LiveChessGameAcceptEvent || noteEvent is LiveChessMoveEvent
 
+        // The Observer paper the runner my own schedule names prints for me: I chose that key, so
+        // neither the follow filter nor the Web of Trust stands between me and my morning paper.
+        val isMyAssistantPaper = noteEvent is NamedSiteEvent && AssistantPaper.isPaper(noteEvent, account.observerSchedule)
+
         // Concord community messages bypass the follow filter too: a reply/reaction that p-tags me
         // in a community I've joined is relevant whether or not I follow that member (fellow members
         // usually aren't follows). The p-tag gate below still applies, so only genuine replies /
@@ -794,7 +807,7 @@ class NotificationFeedFilter(
             // minutes fast would hide it.
             noteEvent != null && noteEvent.createdAt <= TimeUtils.now() + MAX_CLOCK_SKEW_SECS &&
             (noteEvent is ZapReceiptEvent || noteEvent is Bolt12ZapEvent || notifAuthor != loggedInUserHex) &&
-            (isChessEvent || isConcord || isReactionToMe || isThreadReplyToMe || filterParams.isGlobal() || notifAuthor == null || filterParams.isAuthorInFollows(notifAuthor)) &&
+            (isChessEvent || isMyAssistantPaper || isConcord || isReactionToMe || isThreadReplyToMe || filterParams.isGlobal() || notifAuthor == null || filterParams.isAuthorInFollows(notifAuthor)) &&
             (noteEvent.isTaggedUser(loggedInUserHex) || isNotifiablePublicChatReply(it, loggedInUserHex) || isReactionToMe || isThreadReplyToMe) &&
             (filterParams.isHiddenList || notifAuthor == null || !account.isHidden(notifAuthor)) &&
             (noteEvent !is EncryptedDmEvent || !account.isDecryptedContentHidden(noteEvent)) &&
@@ -807,7 +820,7 @@ class NotificationFeedFilter(
             // Curated (and the Everyone tab, unless the user turned it off) also applies the Web of
             // Trust, with the same exemptions as push. Last, so only notes that are notifications at
             // all pay for the lookup.
-            !(appliesTrust() && notifAuthor != null && account.curatedHidesByTrust(noteEvent, notifAuthor, inJoinedCommunity = isConcord))
+            !(appliesTrust() && !isMyAssistantPaper && notifAuthor != null && account.curatedHidesByTrust(noteEvent, notifAuthor, inJoinedCommunity = isConcord))
     }
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()

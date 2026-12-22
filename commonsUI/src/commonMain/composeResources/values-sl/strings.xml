@@ -3657,6 +3657,7 @@
     <string name="app_notification_added_to_group">Dodani ste bili v %1$s</string>
     <string name="app_notification_articles_channel_description">Obvesti vas, ko vas nekdo emeni ali označi v članku</string>
     <string name="app_notification_articles_channel_message">%1$s vas je omenil v članku</string>
+    <string name="app_notification_site_message">%1$s je objavil spletno mesto, ki vas omenja</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s je poudaril vaš članek</string>
     <string name="app_notification_articles_channel_name">Članki in poudarki</string>
     <string name="app_notification_articles_summary">Novi članki</string>

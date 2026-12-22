@@ -1833,6 +1833,7 @@
     <string name="app_notification_mark_read_label">Đánh dấu đã đọc</string>
     <string name="app_notification_mentions_channel_description">Thông báo khi có người nhắc đến hoặc trích dẫn bạn trong bài đăng</string>
     <string name="app_notification_mentions_channel_message">%1$s đã nhắc đến bạn</string>
+    <string name="app_notification_site_message">%1$s đã xuất bản một trang web nhắc đến bạn</string>
     <string name="app_notification_mentions_channel_name">Nhắc đến</string>
     <string name="app_notification_mentions_summary">Lượt nhắc đến mới</string>
     <string name="app_notification_reactions_channel_description">Thông báo khi có người phản ứng với bài đăng của bạn</string>

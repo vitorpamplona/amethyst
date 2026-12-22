@@ -1828,6 +1828,7 @@
     <string name="app_notification_mark_read_label">標記為已讀</string>
     <string name="app_notification_mentions_channel_description">當有人在貼文中提及或引用您時通知您</string>
     <string name="app_notification_mentions_channel_message">%1$s 提及了您</string>
+    <string name="app_notification_site_message">%1$s 發佈了一個提及您的網站</string>
     <string name="app_notification_mentions_channel_name">提及</string>
     <string name="app_notification_mentions_summary">新提及</string>
     <string name="app_notification_reactions_channel_description">當有人對您的貼文做出回應時通知您</string>

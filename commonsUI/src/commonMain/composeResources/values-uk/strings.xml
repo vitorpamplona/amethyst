@@ -1928,6 +1928,7 @@
     <string name="app_notification_mark_read_label">Позначити як прочитане</string>
     <string name="app_notification_mentions_channel_description">Сповіщає вас, коли хтось згадує або цитує вас у пості</string>
     <string name="app_notification_mentions_channel_message">%1$s згадав(ла) вас</string>
+    <string name="app_notification_site_message">%1$s опублікував(ла) сайт, у якому згадує вас</string>
     <string name="app_notification_mentions_channel_name">Згадки</string>
     <string name="app_notification_mentions_summary">Нові згадки</string>
     <string name="app_notification_reactions_channel_description">Сповіщає вас, коли хтось реагує на ваш пост</string>

@@ -3518,6 +3518,7 @@
     <string name="app_notification_added_to_group">Você foi adicionado a %1$s</string>
     <string name="app_notification_articles_channel_description">Notifica você quando alguém menciona ou destaca você em um artigo</string>
     <string name="app_notification_articles_channel_message">%1$s mencionou você em um artigo</string>
+    <string name="app_notification_site_message">%1$s publicou um site que menciona você</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s destacou seu artigo</string>
     <string name="app_notification_articles_channel_name">Artigos e destaques</string>
     <string name="app_notification_articles_summary">Novos artigos</string>

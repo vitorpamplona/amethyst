@@ -1856,6 +1856,7 @@
     <string name="app_notification_mark_read_label">Σήμανση ως αναγνωσμένο</string>
     <string name="app_notification_mentions_channel_description">Σας ειδοποιεί όταν κάποιος σας αναφέρει ή σας παραθέτει σε ανάρτηση</string>
     <string name="app_notification_mentions_channel_message">Ο %1$s σας ανέφερε</string>
+    <string name="app_notification_site_message">Ο %1$s δημοσίευσε έναν ιστότοπο που σας αναφέρει</string>
     <string name="app_notification_mentions_channel_name">Αναφορές</string>
     <string name="app_notification_mentions_summary">Νέες αναφορές</string>
     <string name="app_notification_reactions_channel_description">Σας ειδοποιεί όταν κάποιος αντιδρά στην ανάρτησή σας</string>

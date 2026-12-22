@@ -3629,6 +3629,7 @@
     <string name="app_notification_added_to_group">Byli jste přidáni do %1$s</string>
     <string name="app_notification_articles_channel_description">Upozorní vás, když vás někdo zmíní nebo zvýrazní v článku</string>
     <string name="app_notification_articles_channel_message">%1$s vás zmínil v článku</string>
+    <string name="app_notification_site_message">%1$s zveřejnil web, který vás zmiňuje</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s zvýraznil váš článek</string>
     <string name="app_notification_articles_channel_name">Články a zvýraznění</string>
     <string name="app_notification_articles_summary">Nové články</string>

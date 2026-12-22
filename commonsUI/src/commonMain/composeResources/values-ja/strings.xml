@@ -4914,6 +4914,7 @@
     <string name="app_notification_added_to_group">%1$s に追加されました</string>
     <string name="app_notification_articles_channel_description">誰かが記事であなたをメンションまたはハイライトしたときに通知します</string>
     <string name="app_notification_articles_channel_message">%1$s が記事であなたをメンションしました</string>
+    <string name="app_notification_site_message">%1$s があなたをメンションしたサイトを公開しました</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s があなたの記事をハイライトしました</string>
     <string name="app_notification_articles_channel_name">記事 &amp; ハイライト</string>
     <string name="app_notification_articles_summary">新しい記事</string>

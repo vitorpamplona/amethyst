@@ -1865,6 +1865,7 @@
     <string name="app_notification_mark_read_label">படித்ததாக குறி</string>
     <string name="app_notification_mentions_channel_description">யாரோ ஒரு இடுகையில் உங்களை குறிப்பிடும்போது அல்லது மேற்கோள் காட்டும்போது அறிவிக்கிறது</string>
     <string name="app_notification_mentions_channel_message">%1$s உங்களை குறிப்பிட்டார்</string>
+    <string name="app_notification_site_message">%1$s உங்களைக் குறிப்பிடும் ஒரு தளத்தை வெளியிட்டார்</string>
     <string name="app_notification_mentions_channel_name">குறிப்பீடுகள்</string>
     <string name="app_notification_mentions_summary">புதிய குறிப்பீடுகள்</string>
     <string name="app_notification_reactions_channel_description">யாரோ உங்கள் இடுகைக்கு எதிர்வினை செய்யும்போது அறிவிக்கிறது</string>
