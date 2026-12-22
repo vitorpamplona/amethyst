@@ -10564,6 +10564,9 @@
     <string name="marmot_pq_status_own_linker_gone">Cet appareil garde sa propre clé. Vos contacts voient une clé différente pour lui.</string>
     <string name="marmot_devices_pq_same_key">Utilise la clé de votre compte</string>
     <string name="marmot_devices_pq_waiting">En attente du partage de votre clé post-quantique</string>
+    <string name="marmot_devices_work_unreadable_title">La synchronisation des appareils est en pause</string>
+    <string name="marmot_devices_work_unreadable_body">Cet appareil ne peut pas lire sa liste de tâches pour vos autres appareils, comme l'historique des discussions qu'il leur doit encore ; ces tâches sont donc en pause. Recommencer efface la liste ; ces appareils risquent alors de manquer certains messages plus anciens.</string>
+    <string name="marmot_devices_work_unreadable_clear">Recommencer</string>
     <string name="marmot_devices_pq_other_key">Utilise une autre clé post-quantique</string>
     <string name="marmot_link_end_update_new_device">Vos appareils utilisent la protection post-quantique et le nouvel appareil ne la prend pas encore en charge. Mettez l'application à jour sur celui-ci, puis associez-le à nouveau.</string>
     <string name="marmot_link_end_update_this_device">Le nouvel appareil utilise la protection post-quantique, désactivée pour ce compte ici. Activez-la, puis associez à nouveau.</string>

@@ -10564,6 +10564,9 @@
     <string name="marmot_pq_status_own_linker_gone">Dit apparaat houdt zijn eigen sleutel. Contacten zien er een andere sleutel voor.</string>
     <string name="marmot_devices_pq_same_key">Gebruikt de sleutel van je account</string>
     <string name="marmot_devices_pq_waiting">Wacht op het delen van je post-kwantumsleutel</string>
+    <string name="marmot_devices_work_unreadable_title">Apparaatsynchronisatie is gepauzeerd</string>
+    <string name="marmot_devices_work_unreadable_body">Dit apparaat kan zijn takenlijst voor je andere apparaten niet lezen, zoals chatgeschiedenis die het ze nog verschuldigd is, dus dat werk is gepauzeerd. Opnieuw beginnen wist de lijst; die apparaten kunnen dan enkele eerdere berichten missen.</string>
+    <string name="marmot_devices_work_unreadable_clear">Opnieuw beginnen</string>
     <string name="marmot_devices_pq_other_key">Gebruikt een andere post-kwantumsleutel</string>
     <string name="marmot_link_end_update_new_device">Je apparaten gebruiken post-kwantumbescherming en het nieuwe apparaat ondersteunt die nog niet. Werk de app daar bij en koppel opnieuw.</string>
     <string name="marmot_link_end_update_this_device">Het nieuwe apparaat gebruikt post-kwantumbescherming, die hier voor dit account uit staat. Zet die aan en koppel daarna opnieuw.</string>

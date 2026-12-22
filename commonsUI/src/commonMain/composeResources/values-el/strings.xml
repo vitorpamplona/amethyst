@@ -3182,6 +3182,9 @@
     <string name="marmot_pq_status_own_linker_gone">Αυτή η συσκευή κρατά το δικό της κλειδί. Οι επαφές βλέπουν διαφορετικό κλειδί για αυτήν.</string>
     <string name="marmot_devices_pq_same_key">Χρησιμοποιεί το κλειδί του λογαριασμού σου</string>
     <string name="marmot_devices_pq_waiting">Αναμονή κοινοποίησης του μετακβαντικού κλειδιού σου</string>
+    <string name="marmot_devices_work_unreadable_title">Ο συγχρονισμός συσκευών είναι σε παύση</string>
+    <string name="marmot_devices_work_unreadable_body">Αυτή η συσκευή δεν μπορεί να διαβάσει τη λίστα εργασιών για τις άλλες συσκευές σου, όπως το ιστορικό συνομιλιών που τους οφείλει ακόμη, οπότε αυτή η εργασία είναι σε παύση. Η επανεκκίνηση καθαρίζει τη λίστα. Αυτές οι συσκευές μπορεί τότε να χάσουν κάποια παλαιότερα μηνύματα.</string>
+    <string name="marmot_devices_work_unreadable_clear">Έναρξη από την αρχή</string>
     <string name="marmot_devices_pq_other_key">Χρησιμοποιεί διαφορετικό μετακβαντικό κλειδί</string>
     <string name="marmot_link_end_update_new_device">Οι συσκευές σου χρησιμοποιούν μετακβαντική προστασία και η νέα συσκευή δεν την υποστηρίζει ακόμη. Ενημέρωσε εκεί την εφαρμογή και σύνδεσε ξανά.</string>
     <string name="marmot_link_end_update_this_device">Η νέα συσκευή χρησιμοποιεί μετακβαντική προστασία, που εδώ είναι ανενεργή για αυτόν τον λογαριασμό. Ενεργοποίησέ την και σύνδεσε ξανά.</string>

@@ -3517,6 +3517,9 @@
     <string name="marmot_pq_status_own_linker_gone">يحتفظ هذا الجهاز بمفتاحه الخاص. ترى جهات الاتصال مفتاحًا مختلفًا له.</string>
     <string name="marmot_devices_pq_same_key">يستخدم مفتاح حسابك</string>
     <string name="marmot_devices_pq_waiting">في انتظار مشاركة مفتاح ما بعد الكم الخاص بك</string>
+    <string name="marmot_devices_work_unreadable_title">مزامنة الأجهزة متوقفة مؤقتًا</string>
+    <string name="marmot_devices_work_unreadable_body">لا يستطيع هذا الجهاز قراءة قائمة المهام الخاصة بأجهزتك الأخرى، مثل سجل المحادثات الذي لا يزال مدينًا لها به، لذا توقفت هذه المهام مؤقتًا. البدء من جديد يمسح القائمة، وقد تفوّت تلك الأجهزة بعض الرسائل السابقة.</string>
+    <string name="marmot_devices_work_unreadable_clear">البدء من جديد</string>
     <string name="marmot_devices_pq_other_key">يستخدم مفتاح ما بعد الكم مختلفًا</string>
     <string name="marmot_link_end_update_new_device">تستخدم أجهزتك حماية ما بعد الكم، والجهاز الجديد لا يدعمها بعد. حدّث التطبيق هناك، ثم اربط مجددًا.</string>
     <string name="marmot_link_end_update_this_device">يستخدم الجهاز الجديد حماية ما بعد الكم، وهي متوقفة لهذا الحساب هنا. فعّلها، ثم اربط مجددًا.</string>

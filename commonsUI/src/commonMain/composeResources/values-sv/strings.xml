@@ -11718,6 +11718,9 @@
     <string name="marmot_pq_status_own_linker_gone">Den här enheten behåller sin egen nyckel. Kontakter ser en annan nyckel för den.</string>
     <string name="marmot_devices_pq_same_key">Använder ditt kontos nyckel</string>
     <string name="marmot_devices_pq_waiting">Väntar på att dela din postkvantnyckel</string>
+    <string name="marmot_devices_work_unreadable_title">Enhetssynkroniseringen är pausad</string>
+    <string name="marmot_devices_work_unreadable_body">Den här enheten kan inte läsa sin arbetslista för dina andra enheter, till exempel chatthistorik som den fortfarande är skyldig dem, så det arbetet är pausat. Att börja om rensar listan; de enheterna kan då missa några tidigare meddelanden.</string>
+    <string name="marmot_devices_work_unreadable_clear">Börja om</string>
     <string name="marmot_devices_pq_other_key">Använder en annan postkvantnyckel</string>
     <string name="marmot_link_end_update_new_device">Dina enheter använder postkvantskydd och den nya enheten stöder det inte än. Uppdatera appen där och länka sedan igen.</string>
     <string name="marmot_link_end_update_this_device">Den nya enheten använder postkvantskydd, som är avstängt för det här kontot här. Slå på det och länka sedan igen.</string>

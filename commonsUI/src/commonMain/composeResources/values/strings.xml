@@ -11828,6 +11828,9 @@
     <string name="marmot_devices_sign_in_removed">A removed device, %1$s</string>
     <string name="marmot_devices_unlinked_title">This device was unlinked</string>
     <string name="marmot_devices_unlinked_body">Another of your devices removed this one from your linked devices. It no longer gets your chats through them.</string>
+    <string name="marmot_devices_work_unreadable_title">Device sync is on hold</string>
+    <string name="marmot_devices_work_unreadable_body">This device can't read its list of work for your other devices, such as chat history it still owes them, so that work is paused. Starting over clears the list; those devices may then miss some earlier messages.</string>
+    <string name="marmot_devices_work_unreadable_clear">Start over</string>
     <string name="marmot_devices_failed_switch">Could not change the setting.</string>
     <string name="marmot_devices_failed_action">That did not work. Try again.</string>
     <string name="marmot_devices_switch_off_while_linked">This device is linked to your other devices, so this stays on. To unlink it, remove it from one of your other devices, or log out of this account here.</string>

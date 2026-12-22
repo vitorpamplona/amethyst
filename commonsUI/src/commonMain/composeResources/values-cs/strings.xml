@@ -12618,6 +12618,9 @@
     <string name="marmot_pq_status_own_linker_gone">Toto zařízení si ponechává vlastní klíč. Kontakty pro něj vidí jiný klíč.</string>
     <string name="marmot_devices_pq_same_key">Používá klíč vašeho účtu</string>
     <string name="marmot_devices_pq_waiting">Čeká na sdílení vašeho postkvantového klíče</string>
+    <string name="marmot_devices_work_unreadable_title">Synchronizace zařízení je pozastavena</string>
+    <string name="marmot_devices_work_unreadable_body">Toto zařízení nemůže přečíst seznam práce pro vaše další zařízení, například historii chatů, kterou jim ještě dluží, a tak je tato práce pozastavena. Začít znovu seznam vymaže; tato zařízení pak mohou přijít o některé starší zprávy.</string>
+    <string name="marmot_devices_work_unreadable_clear">Začít znovu</string>
     <string name="marmot_devices_pq_other_key">Používá jiný postkvantový klíč</string>
     <string name="marmot_link_end_update_new_device">Vaše zařízení používají postkvantovou ochranu a nové zařízení ji zatím nepodporuje. Aktualizujte tam aplikaci a propojte znovu.</string>
     <string name="marmot_link_end_update_this_device">Nové zařízení používá postkvantovou ochranu, která je pro tento účet zde vypnutá. Zapněte ji a pak propojte znovu.</string>

@@ -3228,6 +3228,9 @@
     <string name="marmot_pq_status_own_linker_gone">Bu qurilma o'z kalitini saqlaydi. Kontaktlar unga boshqa kalitni ko'radi.</string>
     <string name="marmot_devices_pq_same_key">Hisobingiz kalitidan foydalanadi</string>
     <string name="marmot_devices_pq_waiting">Kvantdan keyingi kalitingiz ulashilishi kutilmoqda</string>
+    <string name="marmot_devices_work_unreadable_title">Qurilmalar sinxronlashi to'xtatildi</string>
+    <string name="marmot_devices_work_unreadable_body">Bu qurilma boshqa qurilmalaringiz uchun ishlar ro'yxatini o'qiy olmayapti, masalan, ularga hali yuborilishi kerak bo'lgan suhbat tarixi, shuning uchun bu ishlar to'xtatildi. Qaytadan boshlash ro'yxatni tozalaydi; o'sha qurilmalarda ba'zi oldingi xabarlar bo'lmasligi mumkin.</string>
+    <string name="marmot_devices_work_unreadable_clear">Qaytadan boshlash</string>
     <string name="marmot_devices_pq_other_key">Boshqa kvantdan keyingi kalitdan foydalanadi</string>
     <string name="marmot_link_end_update_new_device">Qurilmalaringiz kvantdan keyingi himoyadan foydalanadi, yangi qurilma esa uni hali qo'llab-quvvatlamaydi. U yerda ilovani yangilang, so'ng qayta bog'lang.</string>
     <string name="marmot_link_end_update_this_device">Yangi qurilma kvantdan keyingi himoyadan foydalanadi, u esa bu yerda ushbu hisob uchun o'chirilgan. Uni yoqing, so'ng qayta bog'lang.</string>

@@ -11372,6 +11372,9 @@
     <string name="marmot_pq_status_own_linker_gone">Это устройство сохраняет свой ключ. Контакты видят для него другой ключ.</string>
     <string name="marmot_devices_pq_same_key">Использует ключ вашего аккаунта</string>
     <string name="marmot_devices_pq_waiting">Ожидает передачи вашего постквантового ключа</string>
+    <string name="marmot_devices_work_unreadable_title">Синхронизация устройств приостановлена</string>
+    <string name="marmot_devices_work_unreadable_body">Это устройство не может прочитать список задач для ваших других устройств, например историю чатов, которую оно им ещё должно, поэтому эти задачи приостановлены. Если начать заново, список очистится; тогда на этих устройствах могут отсутствовать некоторые прежние сообщения.</string>
+    <string name="marmot_devices_work_unreadable_clear">Начать заново</string>
     <string name="marmot_devices_pq_other_key">Использует другой постквантовый ключ</string>
     <string name="marmot_link_end_update_new_device">Ваши устройства используют постквантовую защиту, а новое устройство её пока не поддерживает. Обновите там приложение и привяжите заново.</string>
     <string name="marmot_link_end_update_this_device">Новое устройство использует постквантовую защиту, которая здесь выключена для этого аккаунта. Включите её, затем привяжите заново.</string>

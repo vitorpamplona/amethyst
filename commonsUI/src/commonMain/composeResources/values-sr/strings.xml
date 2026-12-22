@@ -3287,6 +3287,9 @@
     <string name="marmot_pq_status_own_linker_gone">Овај уређај задржава свој кључ. Контакти за њега виде други кључ.</string>
     <string name="marmot_devices_pq_same_key">Користи кључ вашег налога</string>
     <string name="marmot_devices_pq_waiting">Чека дељење вашег пост-квантног кључа</string>
+    <string name="marmot_devices_work_unreadable_title">Синхронизација уређаја је паузирана</string>
+    <string name="marmot_devices_work_unreadable_body">Овај уређај не може да прочита свој списак послова за ваше друге уређаје, као што је историја ћаскања коју им још дугује, па су ти послови паузирани. Почетак изнова брише списак; тим уређајима тада могу недостајати неке раније поруке.</string>
+    <string name="marmot_devices_work_unreadable_clear">Почни изнова</string>
     <string name="marmot_devices_pq_other_key">Користи други пост-квантни кључ</string>
     <string name="marmot_link_end_update_new_device">Ваши уређаји користе пост-квантну заштиту, а нови уређај је још не подржава. Ажурирајте апликацију тамо, па поново повежите.</string>
     <string name="marmot_link_end_update_this_device">Нови уређај користи пост-квантну заштиту, која је овде искључена за овај налог. Укључите је, па поново повежите.</string>

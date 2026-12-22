@@ -10161,6 +10161,9 @@
     <string name="marmot_pq_status_own_linker_gone">このデバイスは自分の鍵を使い続けます。連絡先にはこのデバイスの別の鍵が表示されます。</string>
     <string name="marmot_devices_pq_same_key">アカウントの鍵を使用中</string>
     <string name="marmot_devices_pq_waiting">ポスト量子鍵の共有を待っています</string>
+    <string name="marmot_devices_work_unreadable_title">デバイスの同期が一時停止しています</string>
+    <string name="marmot_devices_work_unreadable_body">このデバイスは、他のデバイス向けの作業リスト（まだ送っていないチャット履歴など）を読み取れないため、その作業を一時停止しています。やり直すとリストが消去され、それらのデバイスで以前のメッセージの一部が表示されない場合があります。</string>
+    <string name="marmot_devices_work_unreadable_clear">やり直す</string>
     <string name="marmot_devices_pq_other_key">別のポスト量子鍵を使用中</string>
     <string name="marmot_link_end_update_new_device">お使いのデバイスはポスト量子保護を使っていますが、新しいデバイスはまだ対応していません。そちらでアプリを更新してから、もう一度リンクしてください。</string>
     <string name="marmot_link_end_update_this_device">新しいデバイスはポスト量子保護を使っていますが、ここではこのアカウントでオフになっています。オンにしてから、もう一度リンクしてください。</string>

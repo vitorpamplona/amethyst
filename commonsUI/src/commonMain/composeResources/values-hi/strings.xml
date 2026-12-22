@@ -10564,6 +10564,9 @@
     <string name="marmot_pq_status_own_linker_gone">यह डिवाइस अपनी कुंजी रखता है। संपर्कों को इसके लिए अलग कुंजी दिखती है।</string>
     <string name="marmot_devices_pq_same_key">आपके खाते की कुंजी इस्तेमाल करता है</string>
     <string name="marmot_devices_pq_waiting">आपकी पोस्ट-क्वांटम कुंजी साझा करने की प्रतीक्षा</string>
+    <string name="marmot_devices_work_unreadable_title">डिवाइस सिंक रुका हुआ है</string>
+    <string name="marmot_devices_work_unreadable_body">यह डिवाइस आपके दूसरे डिवाइसों के लिए अपने काम की सूची नहीं पढ़ पा रहा है, जैसे चैट इतिहास जो उसे अभी उन्हें भेजना है, इसलिए वह काम रुका हुआ है। फिर से शुरू करने पर सूची मिट जाती है; तब उन डिवाइसों से कुछ पुराने संदेश छूट सकते हैं।</string>
+    <string name="marmot_devices_work_unreadable_clear">फिर से शुरू करें</string>
     <string name="marmot_devices_pq_other_key">अलग पोस्ट-क्वांटम कुंजी इस्तेमाल करता है</string>
     <string name="marmot_link_end_update_new_device">आपके डिवाइस पोस्ट-क्वांटम सुरक्षा इस्तेमाल करते हैं, और नया डिवाइस अभी इसे सपोर्ट नहीं करता। वहाँ ऐप अपडेट करें, फिर दोबारा लिंक करें।</string>
     <string name="marmot_link_end_update_this_device">नया डिवाइस पोस्ट-क्वांटम सुरक्षा इस्तेमाल करता है, जो यहाँ इस खाते के लिए बंद है। इसे चालू करें, फिर दोबारा लिंक करें।</string>
