@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,8 +67,16 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_COLORS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_FAB_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LINE_GAP_DP
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_OP_BADGE_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_TP_BADGE_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_UNREAD_DOTS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_YOU_BADGE_ENABLED
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.FontFamilyType
 import com.vitorpamplona.amethyst.commons.model.FontSizeType
@@ -119,14 +129,32 @@ import com.vitorpamplona.amethyst.commons.resources.settings_section_media
 import com.vitorpamplona.amethyst.commons.resources.settings_section_threads
 import com.vitorpamplona.amethyst.commons.resources.theme
 import com.vitorpamplona.amethyst.commons.resources.theme_description
+import com.vitorpamplona.amethyst.commons.resources.thread_badge_op
+import com.vitorpamplona.amethyst.commons.resources.thread_badge_tp
+import com.vitorpamplona.amethyst.commons.resources.thread_badge_you
+import com.vitorpamplona.amethyst.commons.resources.thread_color_default
+import com.vitorpamplona.amethyst.commons.resources.thread_color_off
+import com.vitorpamplona.amethyst.commons.resources.thread_color_opened_post
+import com.vitorpamplona.amethyst.commons.resources.thread_color_swatch_description
+import com.vitorpamplona.amethyst.commons.resources.thread_color_your_post
 import com.vitorpamplona.amethyst.commons.resources.thread_colors_enabled
 import com.vitorpamplona.amethyst.commons.resources.thread_colors_enabled_description
+import com.vitorpamplona.amethyst.commons.resources.thread_fab_enabled
+import com.vitorpamplona.amethyst.commons.resources.thread_fab_enabled_description
+import com.vitorpamplona.amethyst.commons.resources.thread_highlight_colors_description
+import com.vitorpamplona.amethyst.commons.resources.thread_highlight_colors_title
 import com.vitorpamplona.amethyst.commons.resources.thread_level_color_picker_title
 import com.vitorpamplona.amethyst.commons.resources.thread_level_colors
 import com.vitorpamplona.amethyst.commons.resources.thread_level_colors_description
 import com.vitorpamplona.amethyst.commons.resources.thread_level_swatch_description
 import com.vitorpamplona.amethyst.commons.resources.thread_line_gap
 import com.vitorpamplona.amethyst.commons.resources.thread_line_gap_description
+import com.vitorpamplona.amethyst.commons.resources.thread_pin_self_chain_enabled
+import com.vitorpamplona.amethyst.commons.resources.thread_pin_self_chain_enabled_description
+import com.vitorpamplona.amethyst.commons.resources.thread_role_badges_enabled
+import com.vitorpamplona.amethyst.commons.resources.thread_role_badges_enabled_description
+import com.vitorpamplona.amethyst.commons.resources.thread_unread_dots_enabled
+import com.vitorpamplona.amethyst.commons.resources.thread_unread_dots_enabled_description
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_complete_short
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_performance_short
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_simplified_short
@@ -136,6 +164,7 @@ import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering_description
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering_restart
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuRow
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.SpinnerSelectionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
@@ -285,15 +314,42 @@ private fun BooleanSwitchTile(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ThreadSettingsSection(sharedPrefs: UiSettingsFlow) {
     val colorsEnabled by sharedPrefs.threadColorsEnabled.collectAsState()
     val gapDp by sharedPrefs.threadLineGapDp.collectAsState()
     val levelColors by sharedPrefs.threadLevelColors.collectAsState()
+    val opBadgeEnabled by sharedPrefs.threadOpBadgeEnabled.collectAsState()
+    val tpBadgeEnabled by sharedPrefs.threadTpBadgeEnabled.collectAsState()
+    val youBadgeEnabled by sharedPrefs.threadYouBadgeEnabled.collectAsState()
+    val ownHighlightEnabled by sharedPrefs.threadOwnHighlightEnabled.collectAsState()
+    val focusedHighlightEnabled by sharedPrefs.threadFocusedHighlightEnabled.collectAsState()
+    val unreadDotsEnabled by sharedPrefs.threadUnreadDotsEnabled.collectAsState()
+    val fabEnabled by sharedPrefs.threadFabEnabled.collectAsState()
+    val pinSelfChainEnabled by sharedPrefs.threadPinSelfChainEnabled.collectAsState()
+    val opBadgeColor by sharedPrefs.threadOpBadgeColor.collectAsState()
+    val tpBadgeColor by sharedPrefs.threadTpBadgeColor.collectAsState()
+    val youBadgeColor by sharedPrefs.threadYouBadgeColor.collectAsState()
+    val ownHighlightColor by sharedPrefs.threadOwnHighlightColor.collectAsState()
+    val focusedPostColor by sharedPrefs.threadFocusedPostColor.collectAsState()
     val isDirty =
         colorsEnabled != DEFAULT_THREAD_COLORS_ENABLED ||
             gapDp != DEFAULT_THREAD_LINE_GAP_DP ||
-            levelColors != DEFAULT_THREAD_LEVEL_COLORS
+            levelColors != DEFAULT_THREAD_LEVEL_COLORS ||
+            opBadgeEnabled != DEFAULT_THREAD_OP_BADGE_ENABLED ||
+            tpBadgeEnabled != DEFAULT_THREAD_TP_BADGE_ENABLED ||
+            youBadgeEnabled != DEFAULT_THREAD_YOU_BADGE_ENABLED ||
+            ownHighlightEnabled != DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED ||
+            focusedHighlightEnabled != DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED ||
+            unreadDotsEnabled != DEFAULT_THREAD_UNREAD_DOTS_ENABLED ||
+            fabEnabled != DEFAULT_THREAD_FAB_ENABLED ||
+            pinSelfChainEnabled != DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED ||
+            opBadgeColor != null ||
+            tpBadgeColor != null ||
+            youBadgeColor != null ||
+            ownHighlightColor != null ||
+            focusedPostColor != null
 
     Column {
         SettingsSection(Res.string.settings_section_threads) {
@@ -317,6 +373,103 @@ private fun ThreadSettingsSection(sharedPrefs: UiSettingsFlow) {
                 levelColors = levelColors,
                 onPaletteChange = { sharedPrefs.threadLevelColors.tryEmit(it) },
             )
+            SettingsDivider()
+            SettingsBlockTile(
+                icon = MaterialSymbols.Forum,
+                title = stringRes(Res.string.thread_role_badges_enabled),
+                description = stringRes(Res.string.thread_role_badges_enabled_description),
+            ) {
+                val scheme = MaterialTheme.colorScheme
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ThreadBadgeToggleChip(
+                            label = Res.string.thread_badge_op,
+                            selected = opBadgeEnabled,
+                            onToggle = { sharedPrefs.threadOpBadgeEnabled.tryEmit(!opBadgeEnabled) },
+                        )
+                        ThreadBadgeToggleChip(
+                            label = Res.string.thread_badge_tp,
+                            selected = tpBadgeEnabled,
+                            onToggle = { sharedPrefs.threadTpBadgeEnabled.tryEmit(!tpBadgeEnabled) },
+                        )
+                        ThreadBadgeToggleChip(
+                            label = Res.string.thread_badge_you,
+                            selected = youBadgeEnabled,
+                            onToggle = { sharedPrefs.threadYouBadgeEnabled.tryEmit(!youBadgeEnabled) },
+                        )
+                    }
+                    ThreadColorSwatchesRow(
+                        entries =
+                            listOf(
+                                ThreadHighlightColorEntry(
+                                    key = "op",
+                                    label = stringRes(Res.string.thread_badge_op),
+                                    selectedColor = opBadgeColor,
+                                    defaultColor = scheme.primary,
+                                    enabled = opBadgeEnabled,
+                                    isHighlightOn = true,
+                                    onSelect = { sharedPrefs.threadOpBadgeColor.tryEmit(it) },
+                                ),
+                                ThreadHighlightColorEntry(
+                                    key = "tp",
+                                    label = stringRes(Res.string.thread_badge_tp),
+                                    selectedColor = tpBadgeColor,
+                                    defaultColor = scheme.secondary,
+                                    enabled = tpBadgeEnabled,
+                                    isHighlightOn = true,
+                                    onSelect = { sharedPrefs.threadTpBadgeColor.tryEmit(it) },
+                                ),
+                                ThreadHighlightColorEntry(
+                                    key = "you",
+                                    label = stringRes(Res.string.thread_badge_you),
+                                    selectedColor = youBadgeColor,
+                                    defaultColor = scheme.tertiary,
+                                    enabled = youBadgeEnabled,
+                                    isHighlightOn = true,
+                                    onSelect = { sharedPrefs.threadYouBadgeColor.tryEmit(it) },
+                                ),
+                            ),
+                    )
+                }
+            }
+            SettingsDivider()
+            ThreadHighlightPostsTile(
+                ownHighlightEnabled = ownHighlightEnabled,
+                focusedHighlightEnabled = focusedHighlightEnabled,
+                ownHighlightColor = ownHighlightColor,
+                focusedPostColor = focusedPostColor,
+                onOwnHighlightEnabled = { sharedPrefs.threadOwnHighlightEnabled.tryEmit(it) },
+                onFocusedHighlightEnabled = { sharedPrefs.threadFocusedHighlightEnabled.tryEmit(it) },
+                onOwnHighlightColor = { sharedPrefs.threadOwnHighlightColor.tryEmit(it) },
+                onFocusedPostColor = { sharedPrefs.threadFocusedPostColor.tryEmit(it) },
+            )
+            SettingsDivider()
+            SettingsSwitchTile(
+                icon = MaterialSymbols.Circle,
+                title = Res.string.thread_unread_dots_enabled,
+                description = Res.string.thread_unread_dots_enabled_description,
+                checked = unreadDotsEnabled,
+                onCheckedChange = { sharedPrefs.threadUnreadDotsEnabled.tryEmit(it) },
+            )
+            SettingsDivider()
+            SettingsSwitchTile(
+                icon = MaterialSymbols.ArrowUpward,
+                title = Res.string.thread_fab_enabled,
+                description = Res.string.thread_fab_enabled_description,
+                checked = fabEnabled,
+                onCheckedChange = { sharedPrefs.threadFabEnabled.tryEmit(it) },
+            )
+            SettingsDivider()
+            SettingsSwitchTile(
+                icon = MaterialSymbols.FilterAlt,
+                title = Res.string.thread_pin_self_chain_enabled,
+                description = Res.string.thread_pin_self_chain_enabled_description,
+                checked = pinSelfChainEnabled,
+                onCheckedChange = { sharedPrefs.threadPinSelfChainEnabled.tryEmit(it) },
+            )
         }
 
         Row(
@@ -329,12 +482,44 @@ private fun ThreadSettingsSection(sharedPrefs: UiSettingsFlow) {
                     sharedPrefs.threadColorsEnabled.tryEmit(DEFAULT_THREAD_COLORS_ENABLED)
                     sharedPrefs.threadLineGapDp.tryEmit(DEFAULT_THREAD_LINE_GAP_DP)
                     sharedPrefs.threadLevelColors.tryEmit(DEFAULT_THREAD_LEVEL_COLORS)
+                    sharedPrefs.threadOpBadgeEnabled.tryEmit(DEFAULT_THREAD_OP_BADGE_ENABLED)
+                    sharedPrefs.threadTpBadgeEnabled.tryEmit(DEFAULT_THREAD_TP_BADGE_ENABLED)
+                    sharedPrefs.threadYouBadgeEnabled.tryEmit(DEFAULT_THREAD_YOU_BADGE_ENABLED)
+                    sharedPrefs.threadOwnHighlightEnabled.tryEmit(DEFAULT_THREAD_OWN_HIGHLIGHT_ENABLED)
+                    sharedPrefs.threadFocusedHighlightEnabled.tryEmit(DEFAULT_THREAD_FOCUSED_HIGHLIGHT_ENABLED)
+                    sharedPrefs.threadUnreadDotsEnabled.tryEmit(DEFAULT_THREAD_UNREAD_DOTS_ENABLED)
+                    sharedPrefs.threadFabEnabled.tryEmit(DEFAULT_THREAD_FAB_ENABLED)
+                    sharedPrefs.threadPinSelfChainEnabled.tryEmit(DEFAULT_THREAD_PIN_SELF_CHAIN_ENABLED)
+                    sharedPrefs.threadOpBadgeColor.tryEmit(null)
+                    sharedPrefs.threadTpBadgeColor.tryEmit(null)
+                    sharedPrefs.threadYouBadgeColor.tryEmit(null)
+                    sharedPrefs.threadOwnHighlightColor.tryEmit(null)
+                    sharedPrefs.threadFocusedPostColor.tryEmit(null)
                 },
             ) {
                 Text(stringRes(Res.string.bottom_bar_settings_restore_default))
             }
         }
     }
+}
+
+@Composable
+private fun ThreadBadgeToggleChip(
+    label: StringResource,
+    selected: Boolean,
+    onToggle: () -> Unit,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onToggle,
+        leadingIcon =
+            if (selected) {
+                { Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+            } else {
+                null
+            },
+        label = { Text(stringRes(label)) },
+    )
 }
 
 @Composable
@@ -430,7 +615,7 @@ private fun ThreadLevelColorsTile(
 
                     ThreadColorPickerMenu(
                         expanded = isEditing,
-                        depth = depth,
+                        title = stringRes(Res.string.thread_level_color_picker_title, depth),
                         currentColor = currentColor,
                         isLight = isLight,
                         onDismiss = { editingIndex = null },
@@ -447,13 +632,176 @@ private fun ThreadLevelColorsTile(
     }
 }
 
+private data class ThreadHighlightColorEntry(
+    val key: String,
+    val label: String,
+    val selectedColor: ThreadLevelColor?,
+    val defaultColor: Color,
+    val enabled: Boolean,
+    val isHighlightOn: Boolean,
+    val onTurnOff: (() -> Unit)? = null,
+    val onSelect: (ThreadLevelColor?) -> Unit,
+)
+
+@Composable
+private fun ThreadHighlightPostsTile(
+    ownHighlightEnabled: Boolean,
+    focusedHighlightEnabled: Boolean,
+    ownHighlightColor: ThreadLevelColor?,
+    focusedPostColor: ThreadLevelColor?,
+    onOwnHighlightEnabled: (Boolean) -> Unit,
+    onFocusedHighlightEnabled: (Boolean) -> Unit,
+    onOwnHighlightColor: (ThreadLevelColor?) -> Unit,
+    onFocusedPostColor: (ThreadLevelColor?) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    SettingsBlockTile(
+        icon = MaterialSymbols.Tune,
+        title = stringRes(Res.string.thread_highlight_colors_title),
+        description = stringRes(Res.string.thread_highlight_colors_description),
+    ) {
+        ThreadColorSwatchesRow(
+            entries =
+                listOf(
+                    ThreadHighlightColorEntry(
+                        key = "own",
+                        label = stringRes(Res.string.thread_color_your_post),
+                        selectedColor = ownHighlightColor,
+                        defaultColor = scheme.tertiary,
+                        enabled = true,
+                        isHighlightOn = ownHighlightEnabled,
+                        onTurnOff = { onOwnHighlightEnabled(false) },
+                        onSelect = { color ->
+                            onOwnHighlightEnabled(true)
+                            onOwnHighlightColor(color)
+                        },
+                    ),
+                    ThreadHighlightColorEntry(
+                        key = "focused",
+                        label = stringRes(Res.string.thread_color_opened_post),
+                        selectedColor = focusedPostColor,
+                        defaultColor = scheme.primary,
+                        enabled = true,
+                        isHighlightOn = focusedHighlightEnabled,
+                        onTurnOff = { onFocusedHighlightEnabled(false) },
+                        onSelect = { color ->
+                            onFocusedHighlightEnabled(true)
+                            onFocusedPostColor(color)
+                        },
+                    ),
+                ),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThreadColorSwatchesRow(entries: List<ThreadHighlightColorEntry>) {
+    val scheme = MaterialTheme.colorScheme
+    val isLight = scheme.isLight
+    var editingKey by remember { mutableStateOf<String?>(null) }
+
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        entries.forEach { entry ->
+            val swatchColor =
+                when {
+                    !entry.isHighlightOn -> scheme.surfaceVariant
+                    entry.selectedColor != null -> entry.selectedColor.replyBarColor(isLight).copy(alpha = 1f)
+                    else -> entry.defaultColor
+                }
+            val colorName =
+                when {
+                    !entry.isHighlightOn -> stringRes(Res.string.thread_color_off)
+                    entry.selectedColor != null -> stringRes(entry.selectedColor.resourceId)
+                    else -> stringRes(Res.string.thread_color_default)
+                }
+            val isEditing = editingKey == entry.key && entry.enabled
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.widthIn(min = 52.dp),
+            ) {
+                Box {
+                    ColorSwatchCircle(
+                        visualSize = 34.dp,
+                        color = if (entry.enabled) swatchColor else swatchColor.copy(alpha = 0.4f),
+                        selected = isEditing,
+                        enabled = entry.enabled,
+                        description = stringRes(Res.string.thread_color_swatch_description, entry.label, colorName),
+                        role = Role.Button,
+                        onClick = { editingKey = entry.key },
+                    ) {
+                        when {
+                            !entry.isHighlightOn -> {
+                                Icon(
+                                    symbol = MaterialSymbols.Close,
+                                    contentDescription = null,
+                                    tint = scheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+
+                            entry.selectedColor != null -> {
+                                Icon(
+                                    symbol = MaterialSymbols.Done,
+                                    contentDescription = null,
+                                    tint = contentColorOnAccent(swatchColor).copy(alpha = if (entry.enabled) 1f else 0.5f),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    ThreadColorPickerMenu(
+                        expanded = isEditing,
+                        title = entry.label,
+                        currentColor = entry.selectedColor,
+                        isHighlightOn = entry.isHighlightOn,
+                        isLight = isLight,
+                        onDismiss = { editingKey = null },
+                        onTurnOff =
+                            entry.onTurnOff?.let { turnOff ->
+                                {
+                                    turnOff()
+                                    editingKey = null
+                                }
+                            },
+                        onResetToDefault = {
+                            entry.onSelect(null)
+                            editingKey = null
+                        },
+                        onSelect = { option ->
+                            entry.onSelect(option)
+                            editingKey = null
+                        },
+                    )
+                }
+                Text(
+                    text = entry.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (entry.enabled) scheme.onSurfaceVariant else scheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun ThreadColorPickerMenu(
     expanded: Boolean,
-    depth: Int,
-    currentColor: ThreadLevelColor,
+    title: String,
+    currentColor: ThreadLevelColor?,
+    isHighlightOn: Boolean = true,
     isLight: Boolean,
     onDismiss: () -> Unit,
+    onTurnOff: (() -> Unit)? = null,
+    onResetToDefault: (() -> Unit)? = null,
     onSelect: (ThreadLevelColor) -> Unit,
 ) {
     RoundedDropdownMenu(
@@ -466,16 +814,30 @@ private fun ThreadColorPickerMenu(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = stringRes(Res.string.thread_level_color_picker_title, depth),
+                    text = title,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
+                if (onTurnOff != null) {
+                    RoundedMenuRow(
+                        text = stringRes(Res.string.thread_color_off),
+                        checked = !isHighlightOn,
+                        onClick = onTurnOff,
+                    )
+                }
+                if (onResetToDefault != null) {
+                    RoundedMenuRow(
+                        text = stringRes(Res.string.thread_color_default),
+                        checked = isHighlightOn && currentColor == null,
+                        onClick = onResetToDefault,
+                    )
+                }
                 ThreadLevelColor.entries.chunked(5).forEach { rowColors ->
                     Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         rowColors.forEach { option ->
                             val optionColor = option.replyBarColor(isLight).copy(alpha = 1f)
-                            val selected = option == currentColor
+                            val selected = isHighlightOn && option == currentColor
                             ColorSwatchCircle(
                                 visualSize = 32.dp,
                                 color = optionColor,

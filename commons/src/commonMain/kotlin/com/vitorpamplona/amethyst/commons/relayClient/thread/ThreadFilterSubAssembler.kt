@@ -50,7 +50,7 @@ class ThreadFilterSubAssembler(
         // would give them the private root's id (and, for every recipient, who is in it).
         if (root.isKnownOnlyPrivately() || root.isInRoom()) return null
 
-        return filterEventsInThreadForRoot(root, since)
+        return filterEventsInThreadForRoot(root, since, includeQuotes = true)
     }
 
     override fun id(key: ThreadQueryState) = key.eventId

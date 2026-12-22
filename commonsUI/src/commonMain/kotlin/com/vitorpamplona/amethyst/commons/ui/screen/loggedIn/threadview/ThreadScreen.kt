@@ -20,20 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.thread_title
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.dal.ThreadFeedViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.datasources.ThreadFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -49,6 +45,7 @@ fun ThreadScreen(
             key = noteId + "NostrThreadFeedViewModel",
             factory = ThreadFeedViewModel.Factory(accountViewModel.account, noteId),
         )
+    val display = LocalDisplaySettings.current
 
     WatchLifecycleAndUpdateModel(feedViewModel)
     ThreadFilterAssemblerSubscription(noteId, accountViewModel)
@@ -62,12 +59,20 @@ fun ThreadScreen(
 
     DisappearingScaffold(
         isInvertedLayout = false,
+        allowBarHide = false,
         topBar = {
-            TopBarExtensibleWithBackButton(
-                title = { Text(stringRes(id = Res.string.thread_title)) },
+            ThreadTopBar(
+                viewModel = feedViewModel,
+                accountViewModel = accountViewModel,
                 nav = nav,
             )
         },
+        floatingButton =
+            if (display.threadFabEnabled) {
+                { ThreadProgressiveFab(viewModel = feedViewModel, noteId = noteId) }
+            } else {
+                null
+            },
         accountViewModel = accountViewModel,
     ) {
         ThreadFeedView(noteId, feedViewModel, accountViewModel, nav)
