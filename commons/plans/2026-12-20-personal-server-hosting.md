@@ -243,14 +243,19 @@ Added 2026-12-22:
   The record (`DeploymentRecord`: the deployment or none, and when it was set) goes out as a
   NIP-78 app-data event, `d` = `AmethystPersonalServer`, NIP-44 encrypted to the user's own key,
   on the outbox and private storage relays, on every change: made, addressed, updated,
-  destroyed or forgotten. The host token never goes. On opening the screen the newer of the
-  device's copy and the relays' wins; an older or missing remote copy is republished. A device
-  with the record but no token shows the server, adds it to lists and updates it (the owner's
-  key is enough for those), and asks for a host sign-in only to destroy it. Checked: the
-  reconciling in `DeploymentSyncTest` on a fake sync, and `AccountDeploymentSyncTest` on a real
-  `Account` and a recording client (published only to it: encrypted, `created_at` moving
-  forward, read back by a fresh account of the same key and not by another key). Not checked:
-  two real devices on real relays.
+  destroyed or forgotten. The host token never goes. It loads with Amethyst's synced settings:
+  the account's startup subscription asks for both `d` tags in one filter, so the record is in
+  the cache before the screen opens, and the screen makes no request of its own. The newer of
+  the device's copy and the cache's wins, also when one arrives while the screen is open
+  (`PersonalServerHosting.run`), except while the user is in a step (signing in, picking a plan,
+  connecting): the next open picks it up. An older copy from the relays gets this device's; none
+  at all is left alone, since the relays' copy may still be on its way. A device with the record
+  but no token shows the server, adds it to lists and updates it (the owner's key is enough for
+  those), and asks for a host sign-in only to destroy it. Checked: the reconciling in
+  `DeploymentSyncTest` on a fake sync, and `AccountDeploymentSyncTest` on a real `Account`
+  (the startup filter asks for the record; a publish is encrypted with `created_at` moving
+  forward; a record arriving in the cache is read and emitted; another key's is not). Not
+  checked: two real devices on real relays.
 
 Open:
 

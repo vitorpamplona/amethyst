@@ -24,10 +24,13 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Creating and watching one account's personal server, step by step, so every screen of it is a
@@ -123,6 +126,9 @@ class PersonalServerHosting(
     /** The adapter a saved deployment was made with. */
     fun provider(id: String): HostingProvider? = providers.firstOrNull { it.id == id }
 
+    /** The last record [load] or [run] saw from the relays, so the same one isn't handled twice. */
+    private var seenRemote: DeploymentRecord? = null
+
     /**
      * Where to start: the newer of this device's record and the one on the user's relays (a server
      * made, or destroyed, on another device), else the host list. The winner is kept on both sides.
@@ -130,16 +136,54 @@ class PersonalServerHosting(
     suspend fun load() {
         val local = secrets.record(owner)
         val remote = sync.fetch()
-        val latest = if (remote != null && (local == null || remote.at > local.at)) remote else local
-        if (latest != null && latest != local) secrets.saveRecord(owner, latest)
-        // This device knows something newer than the relays (made offline, or a publish that failed).
-        if (latest != null && latest == local && remote != latest) sync.publish(latest)
-        val saved = latest?.deployment
-        if (saved == null) {
+        seenRemote = remote
+        if (remote != null && (local == null || remote.at > local.at)) return adopt(remote)
+        // The relays hold an older copy: this device made the change offline, or its publish failed.
+        // Nothing seen is not older: the relays' copy may just not have arrived yet.
+        if (local != null && remote != null && remote.at < local.at) sync.publish(local)
+        open(local?.deployment)
+    }
+
+    /**
+     * [load], then the records that arrive from the user's relays while this lives (the account's
+     * startup subscription may still be loading, or another device changes the server). A newer
+     * one takes over unless the user is in the middle of a step; an older one gets this device's.
+     */
+    suspend fun run() =
+        coroutineScope {
+            var current = launch { load() }
+            sync.updates.collect { remote ->
+                if (remote == null || remote == seenRemote) return@collect
+                seenRemote = remote
+                val local = secrets.record(owner)
+                if (local != null && remote.at < local.at) {
+                    sync.publish(local)
+                } else if ((local == null || remote.at > local.at) && idle()) {
+                    current.cancelAndJoin()
+                    current = launch { adopt(remote) }
+                }
+            }
+        }
+
+    /** Steps a record from another device may replace: none where the user is typing or choosing. */
+    private fun idle(): Boolean =
+        when (val step = _step.value) {
+            is Step.Running -> !step.updating
+            is Step.Loading, is Step.PickProvider, is Step.Creating, is Step.Failed -> true
+            else -> false
+        }
+
+    private suspend fun adopt(remote: DeploymentRecord) {
+        secrets.saveRecord(owner, remote)
+        open(remote.deployment)
+    }
+
+    private suspend fun open(deployment: Deployment?) {
+        if (deployment == null) {
             _step.value = Step.PickProvider(providers)
             return
         }
-        resume(saved)
+        resume(deployment)
     }
 
     /** Saves [deployment] (null: there is none any more) here and on the user's relays. */

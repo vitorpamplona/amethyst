@@ -21,25 +21,28 @@
 package com.vitorpamplona.amethyst.commons.hosting
 
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.awaitCreatedAtToSupersede
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Where an account's [DeploymentRecord] lives besides this device, so every device the user signs
  * in on finds their server. Only the record goes: never a host token.
  */
 interface DeploymentSync {
-    /** The newest record on the user's relays, or null when there is none or they can't be asked. */
+    /** The newest record known from the user's relays, or null when none has arrived. */
     suspend fun fetch(): DeploymentRecord?
+
+    /** Each record that arrives from the user's relays after [fetch], as it arrives. */
+    val updates: Flow<DeploymentRecord?> get() = emptyFlow()
 
     /** Publishes [record]; a failure is logged, never thrown, since the device's own copy stands. */
     suspend fun publish(record: DeploymentRecord)
@@ -52,9 +55,11 @@ interface DeploymentSync {
 }
 
 /**
- * The record as a NIP-78 app-data event, NIP-44 encrypted to the user's own key, on their outbox
- * and private storage relays (the same places as Amethyst's synced settings, in its own event so
- * the two never merge). Relays see only that the user keeps an Amethyst server record.
+ * The record as a NIP-78 app-data event, NIP-44 encrypted to the user's own key. It travels like
+ * Amethyst's synced settings, in its own event so the two never merge: published to the outbox
+ * and private storage relays, and loaded with the settings by the account's startup subscription
+ * (`AmethystMetadataTagMapFilter`), so it is in the cache before the screen opens. Relays see
+ * only that the user keeps an Amethyst server record.
  */
 class AccountDeploymentSync(
     private val account: Account,
@@ -62,31 +67,26 @@ class AccountDeploymentSync(
     private val order = Mutex()
     private var lastPublishedAt = 0L
 
-    private fun relays(): Set<NormalizedRelayUrl> = account.outboxRelays.flow.value + account.privateStorageRelayList.flow.value
+    // Held so the cache keeps the note, and with it the event, while this lives.
+    private val note = account.cache.getOrCreateAddressableNote(AppSpecificDataEvent.createAddress(account.signer.pubKey, D_TAG))
 
-    override suspend fun fetch(): DeploymentRecord? {
-        val relays = relays()
-        if (relays.isEmpty()) return null
-        val client = account.client
-        // A REQ sent into a still-connecting socket reads as no record, so wait for one to connect.
-        relays.forEach { client.keepConnected(it) }
-        try {
-            withTimeoutOrNull(CONNECT_WAIT_MS) { client.connectedRelaysFlow().first { connected -> relays.any { it in connected } } }
-            val filter = Filter(kinds = listOf(AppSpecificDataEvent.KIND), authors = listOf(account.signer.pubKey), tags = mapOf("d" to listOf(D_TAG)), limit = 1)
-            val newest =
-                client
-                    .fetchAll(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = IDLE_TIMEOUT_MS)
-                    .filter { it.pubKey == account.signer.pubKey && it.kind == AppSpecificDataEvent.KIND }
-                    .maxByOrNull { it.createdAt }
-                    ?: return null
-            lastPublishedAt = maxOf(lastPublishedAt, newest.createdAt)
-            return HostingSecrets.decodeRecord(account.signer.decrypt(newest.content, newest.pubKey))
+    override suspend fun fetch(): DeploymentRecord? = decode(note.event)
+
+    override val updates: Flow<DeploymentRecord?> =
+        note
+            .flow()
+            .metadata.stateFlow
+            .distinctUntilChangedBy { it.note.event?.id }
+            .map { decode(it.note.event) }
+
+    private suspend fun decode(event: Event?): DeploymentRecord? {
+        if (event !is AppSpecificDataEvent || event.pubKey != account.signer.pubKey) return null
+        return try {
+            HostingSecrets.decodeRecord(account.signer.decrypt(event.content, event.pubKey))
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.w(TAG, "Could not read the server record", e)
-            return null
-        } finally {
-            relays.forEach { client.releaseConnection(it) }
+            null
         }
     }
 
@@ -94,7 +94,10 @@ class AccountDeploymentSync(
         if (!account.signer.isWriteable()) return
         try {
             // Two saves within a second (a machine, then its address) must not tie on created_at.
-            val createdAt = order.withLock { awaitCreatedAtToSupersede(lastPublishedAt).also { lastPublishedAt = it } }
+            val createdAt =
+                order.withLock {
+                    awaitCreatedAtToSupersede(maxOf(lastPublishedAt, note.event?.createdAt ?: 0L)).also { lastPublishedAt = it }
+                }
             val encrypted = account.signer.nip44Encrypt(HostingSecrets.encodeRecord(record), account.signer.pubKey)
             account.sendMyPublicAndPrivateOutbox(account.signer.sign(AppSpecificDataEvent.build(dTag = D_TAG, description = encrypted, createdAt = createdAt)))
         } catch (e: Exception) {
@@ -106,7 +109,5 @@ class AccountDeploymentSync(
     companion object {
         const val D_TAG = "AmethystPersonalServer"
         private const val TAG = "AccountDeploymentSync"
-        private const val CONNECT_WAIT_MS = 5_000L
-        private const val IDLE_TIMEOUT_MS = 4_000L
     }
 }

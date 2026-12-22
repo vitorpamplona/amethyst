@@ -209,7 +209,7 @@ fun PersonalServerScreen(
     val step by hosting.step.collectAsState()
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(hosting) { hosting.load() }
+    LaunchedEffect(hosting) { hosting.run() }
 
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.hosting_title), nav) },

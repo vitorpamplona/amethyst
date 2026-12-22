@@ -22,12 +22,18 @@ package com.vitorpamplona.amethyst.commons.hosting
 
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.muteSets.MuteSetScreenHarness
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.filterAccountInfoAndListsFromKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,7 +63,17 @@ class AccountDeploymentSyncTest {
         )
 
     @Test
-    fun aRecordPublishedOnOneDeviceIsReadOnAnother() =
+    fun theStartupSubscriptionAsksForTheRecord() {
+        val me = harness.keyPair.pubKey.toHexKey()
+        val filters = filterAccountInfoAndListsFromKey(RelayUrlNormalizer.normalize("wss://relay.example/"), listOf(me), null)
+        val asked = filters.map { it.filter }.filter { AppSpecificDataEvent.KIND in it.kinds.orEmpty() }
+        assertEquals(1, asked.size, "one filter for Amethyst's own app data")
+        assertEquals(listOf("AmethystSettings", AccountDeploymentSync.D_TAG), asked.single().tags?.get("d"))
+        assertEquals(2, asked.single().limit, "room for both events")
+    }
+
+    @Test
+    fun aPublishedRecordIsEncryptedAndMovesForward() =
         runBlocking {
             val sync = AccountDeploymentSync(harness.account())
             sync.publish(DeploymentRecord(made, 1000))
@@ -73,28 +89,35 @@ class AccountDeploymentSyncTest {
                 assertFalse("digitalocean" in event.content)
             }
             assertTrue(sent[1].createdAt > sent[0].createdAt)
+        }
 
-            // The other device: the same key, a fresh account, relays that hold what was sent.
-            harness.client.relays = sent
-            val read = AccountDeploymentSync(harness.account()).fetch()
-            assertEquals(DeploymentRecord(made.copy(recipeVersion = "2"), 2000), read)
+    @Test
+    fun aRecordFromTheRelaysIsReadFromTheCache() =
+        runBlocking {
+            // Made on the other device: signed with the same key, then arriving as relays deliver it.
+            val signer = NostrSignerInternal(harness.keyPair)
+            val record = DeploymentRecord(made, 2000)
+            val event =
+                signer.sign(
+                    AppSpecificDataEvent.build(
+                        dTag = AccountDeploymentSync.D_TAG,
+                        description = signer.nip44Encrypt(HostingSecrets.encodeRecord(record), signer.pubKey),
+                    ),
+                )
+
+            val sync = AccountDeploymentSync(harness.account())
+            assertNull(sync.fetch(), "nothing has arrived yet")
+            assertTrue(LocalCache.justConsume(event, null, false))
+            assertEquals(record, withTimeout(10_000) { sync.updates.filterNotNull().first() })
+            assertEquals(record, sync.fetch())
         }
 
     @Test
     fun anotherKeysRecordIsNotRead() =
         runBlocking {
             AccountDeploymentSync(harness.account()).publish(DeploymentRecord(made, 1000))
-            harness.client.relays = harness.published(AppSpecificDataEvent.KIND)
 
             val stranger = NostrSignerInternal(KeyPair())
             assertNull(AccountDeploymentSync(harness.account(signer = stranger, settings = AccountSettings(stranger.keyPair))).fetch())
-        }
-
-    @Test
-    fun noRecordAndUnreachableRelaysReadAsNone() =
-        runBlocking {
-            assertNull(AccountDeploymentSync(harness.account()).fetch())
-            harness.client.relays = null
-            assertNull(AccountDeploymentSync(harness.account()).fetch())
         }
 }

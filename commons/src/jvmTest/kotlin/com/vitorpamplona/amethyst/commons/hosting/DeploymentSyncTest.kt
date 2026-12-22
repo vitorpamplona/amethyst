@@ -21,6 +21,11 @@
 package com.vitorpamplona.amethyst.commons.hosting
 
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -32,6 +37,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The server record follows the user to every device; the host token never does. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeploymentSyncTest {
     private val owner = "a".repeat(64)
     private val settings = PersonalServerSettings(owner, null, null, 5)
@@ -41,6 +47,9 @@ class DeploymentSyncTest {
         var remote: DeploymentRecord? = null,
     ) : DeploymentSync {
         val published = mutableListOf<DeploymentRecord>()
+        val arriving = MutableSharedFlow<DeploymentRecord?>()
+
+        override val updates: Flow<DeploymentRecord?> = arriving
 
         override suspend fun fetch() = remote
 
@@ -136,10 +145,67 @@ class DeploymentSyncTest {
             assertIs<PersonalServerHosting.Step.Running>(here.step.value)
             assertEquals(made, sync.published.single().deployment)
 
-            // No relays to ask (offline): this device's copy stands, and is offered again.
-            val offline = FakeSync(null)
-            hosting(vault, offline, http()).load()
-            assertEquals(made, offline.published.single().deployment)
+            // Nothing from the relays yet: this device's copy stands, but isn't pushed over a copy
+            // that may still be on its way.
+            val nothingYet = FakeSync(null)
+            val later = hosting(vault, nothingYet, http())
+            later.load()
+            assertIs<PersonalServerHosting.Step.Running>(later.step.value)
+            assertTrue(nothingYet.published.isEmpty())
+        }
+
+    @Test
+    fun aRecordThatArrivesLateTakesOver() =
+        runTest {
+            // The screen opened before the startup subscription brought the record in.
+            val sync = FakeSync(null)
+            val here = hosting(InMemoryVault(), sync, http())
+            backgroundScope.launch { here.run() }
+            runCurrent()
+            assertIs<PersonalServerHosting.Step.PickProvider>(here.step.value)
+
+            sync.arriving.emit(DeploymentRecord(made, at = 100))
+            runCurrent()
+            assertEquals(made, assertIs<PersonalServerHosting.Step.Running>(here.step.value).deployment)
+
+            // Destroyed on the other device while this one watches it.
+            sync.arriving.emit(DeploymentRecord(null, at = 200))
+            runCurrent()
+            assertIs<PersonalServerHosting.Step.PickProvider>(here.step.value)
+            assertTrue(sync.published.isEmpty())
+        }
+
+    @Test
+    fun aLateRecordWaitsWhileTheUserIsInAStep() =
+        runTest {
+            val vault = InMemoryVault()
+            val sync = FakeSync(null)
+            val here = hosting(vault, sync, http())
+            backgroundScope.launch { here.run() }
+            runCurrent()
+            here.pickProvider(here.provider(DigitalOceanProvider.ID)!!)
+
+            sync.arriving.emit(DeploymentRecord(made, at = 100))
+            runCurrent()
+            assertIs<PersonalServerHosting.Step.SignIn>(here.step.value, "not pulled out of the sign-in")
+            assertNull(HostingSecrets(vault).record(owner), "the next open picks it up")
+        }
+
+    @Test
+    fun anOlderRecordThatArrivesGetsThisDevicesCopy() =
+        runTest {
+            val vault = InMemoryVault()
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(made, at = 300))
+            val sync = FakeSync(null)
+            val here = hosting(vault, sync, http())
+            backgroundScope.launch { here.run() }
+            runCurrent()
+            assertTrue(sync.published.isEmpty())
+
+            sync.arriving.emit(DeploymentRecord(null, at = 200))
+            runCurrent()
+            assertEquals(DeploymentRecord(made, at = 300), sync.published.single())
+            assertIs<PersonalServerHosting.Step.Running>(here.step.value)
         }
 
     @Test

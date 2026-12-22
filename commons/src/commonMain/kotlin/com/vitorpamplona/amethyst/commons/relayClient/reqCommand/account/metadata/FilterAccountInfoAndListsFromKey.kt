@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata
 
+import com.vitorpamplona.amethyst.commons.hosting.AccountDeploymentSync
 import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState.Companion.APP_SPECIFIC_DATA_D_TAG
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.filterUserAssertionsByAuthorInTheRelay
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
@@ -127,7 +128,9 @@ val AccountInfoAndListsFromKeyKinds2 =
     )
 
 val AmethystMetadataKinds = listOf(AppSpecificDataEvent.KIND)
-val AmethystMetadataTagMapFilter = mapOf("d" to listOf(APP_SPECIFIC_DATA_D_TAG))
+
+/** Amethyst's own app-data events: the synced settings and the personal server record. */
+val AmethystMetadataTagMapFilter = mapOf("d" to listOf(APP_SPECIFIC_DATA_D_TAG, AccountDeploymentSync.D_TAG))
 
 fun filterAccountInfoAndListsFromKey(
     relay: NormalizedRelayUrl,
@@ -177,7 +180,7 @@ fun filterAccountInfoAndListsFromKey(
                     kinds = AmethystMetadataKinds,
                     authors = pubkeys,
                     tags = AmethystMetadataTagMapFilter,
-                    limit = pubkeys.size,
+                    limit = AmethystMetadataTagMapFilter.getValue("d").size * pubkeys.size,
                     since = since,
                 ),
         ),
