@@ -1776,12 +1776,13 @@ class AccountMarmotActions(
      * The custom-emoji encryption every Marmot send shares with amy ([MarmotCustomEmojiAttacher]):
      * same download, upload, reuse per epoch, tag layout and limits.
      */
-    val customEmoji =
+    val customEmoji by lazy {
         MarmotCustomEmojiAttacher(
             manager = { account.marmotManager },
             port = { emojiMediaPort },
             signerPubKey = account.signer.pubKey,
         )
+    }
 
     /** See [MarmotCustomEmojiAttacher.encrypt]. */
     suspend fun encryptMarmotCustomEmoji(
