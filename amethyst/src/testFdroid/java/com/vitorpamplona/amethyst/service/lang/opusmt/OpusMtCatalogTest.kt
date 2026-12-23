@@ -51,6 +51,26 @@ class OpusMtCatalogTest {
     }
 
     @Test
+    fun `traditional Chinese targets use the cmn_Hant token`() {
+        assertEquals(">>cmn_Hant<<", OpusMtCatalog.route("en", "zh-TW")!!.single().targetToken)
+        assertEquals(">>cmn_Hant<<", OpusMtCatalog.route("en", "zh-Hant")!!.single().targetToken)
+        assertEquals(">>cmn_Hans<<", OpusMtCatalog.route("en", "zh-CN")!!.single().targetToken)
+        assertEquals(">>cmn_Hans<<", OpusMtCatalog.route("en", "zh-Hans-TW")!!.single().targetToken)
+        val pivot = OpusMtCatalog.route("es", "zh-HK")!!
+        assertEquals(listOf("Xenova/opus-mt-es-en", "Xenova/opus-mt-en-zh"), pivot.map { it.repo })
+        assertEquals(">>cmn_Hant<<", pivot.last().targetToken)
+        assertNull(OpusMtCatalog.route("zh", "zh-TW"))
+    }
+
+    @Test
+    fun `the device locale picks the Chinese script`() {
+        assertEquals("zh-TW", OpusMtCatalog.targetTag("zh", "zh-TW"))
+        assertEquals("zh", OpusMtCatalog.targetTag("zh", "en-US"))
+        assertEquals("pt", OpusMtCatalog.targetTag("pt", "zh-TW"))
+        assertEquals("zh-CN", OpusMtCatalog.targetTag("zh-CN", "zh-TW"))
+    }
+
+    @Test
     fun `uncovered or same-language pairs have no route`() {
         assertNull(OpusMtCatalog.route("en", "en"))
         assertNull(OpusMtCatalog.route("es", "es-MX"))

@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
@@ -163,7 +164,7 @@ object LanguageTranslatorService {
         val target = OpusMtCatalog.normalize(translateTo) ?: return null
         if (source == target || blocks(dontTranslateFrom, source)) return null
 
-        val route = OpusMtCatalog.route(source, target) ?: return null
+        val route = OpusMtCatalog.route(source, OpusMtCatalog.targetTag(translateTo, Locale.getDefault().toLanguageTag())) ?: return null
         route.forEach { ensureDownloaded(it, downloads, liveDownloads) }
 
         // The settings may have changed while the models downloaded: if the language is blocked

@@ -213,10 +213,35 @@ object OpusMtCatalog {
         val s = normalize(source) ?: return null
         val t = normalize(target) ?: return null
         if (s == t) return null
-        single(s, t)?.let { return listOf(it) }
+        val traditional = t == "zh" && isTraditionalChinese(target)
+        val intoTarget = { from: String -> if (traditional && from == "en") EN_TO_TRADITIONAL_CHINESE else single(from, t) }
+        intoTarget(s)?.let { return listOf(it) }
         if (s == "en" || t == "en") return null
         val first = single(s, "en") ?: return null
-        val second = single("en", t) ?: return null
+        val second = intoTarget("en") ?: return null
         return listOf(first, second)
+    }
+
+    // opus-mt-en-zh writes Simplified after >>cmn_Hans<< and Traditional after >>cmn_Hant<<.
+    private val EN_TO_TRADITIONAL_CHINESE = Model("Xenova/opus-mt-en-zh", ">>cmn_Hant<<")
+
+    /** Whether a Chinese language tag asks for Traditional characters: zh-Hant, zh-TW, zh-HK, zh-MO. */
+    fun isTraditionalChinese(tag: String): Boolean {
+        val parts = tag.lowercase().replace('_', '-').split('-')
+        if (parts.first() != "zh") return false
+        if ("hans" in parts) return false
+        return "hant" in parts || parts.any { it == "tw" || it == "hk" || it == "mo" }
+    }
+
+    /**
+     * The target tag to route with. The account stores only a language ("zh"), so for Chinese the
+     * device's locale ([deviceTag], such as "zh-TW") says which script to write.
+     */
+    fun targetTag(
+        translateTo: String,
+        deviceTag: String,
+    ): String {
+        if (normalize(translateTo) != "zh" || translateTo.contains('-') || translateTo.contains('_')) return translateTo
+        return if (normalize(deviceTag) == "zh") deviceTag else translateTo
     }
 }
