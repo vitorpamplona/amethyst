@@ -71,8 +71,14 @@ import kotlinx.coroutines.launch
 class RelayGroupMetadataViewModel : ViewModel() {
     private lateinit var account: Account
 
-    /** Non-null in edit mode; null while creating a new group. */
-    private var channel: RelayGroupChannel? = null
+    /**
+     * Non-null in edit mode; null while creating a new group.
+     *
+     * Snapshot state, like [relay]: [initEdit] runs after the first composition has already read
+     * [isNewGroup], and a plain var left that derived value at "create" for good, so editing a
+     * channel showed "New channel" and a Create button.
+     */
+    private var channel: RelayGroupChannel? by mutableStateOf(null)
     val isNewGroup by derivedStateOf { channel == null }
 
     /**
