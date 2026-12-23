@@ -44,7 +44,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
@@ -76,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.model.MIN_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.onchain.DustRecipientException
+import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawPlanner
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendError
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendStage
@@ -124,12 +124,13 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_to
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_use_note_split
 import com.vitorpamplona.amethyst.commons.resources.reload_mint_sats_amount
 import com.vitorpamplona.amethyst.commons.resources.send
+import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.namecoin.NamecoinResolutionRow
-import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
@@ -179,7 +180,8 @@ fun FeeEstimates.rateFor(tier: FeeTier): Double =
     }
 
 /**
- * Modal bottom sheet that drives a NIP-BC onchain zap.
+ * Modal that drives a NIP-BC onchain zap: a bottom sheet on a phone, a centered dialog on a
+ * wide window ([AdaptiveModal]).
  *
  * Layout (top to bottom):
  *   - Title row with close button
@@ -193,6 +195,10 @@ fun FeeEstimates.rateFor(tier: FeeTier): Double =
  * When [recipientPubKey] is null the user picks a recipient. When provided
  * (e.g. from a note's zap menu) the recipient is fixed and [zappedEvent]
  * attributes the zap to that event.
+ *
+ * A plain Bitcoin address (`bc1…`, `1…`, `3…`, `sp1…` or a `bitcoin:` link) typed, pasted or
+ * scanned into the recipient field has no Nostr user to zap, so the modal turns into
+ * [OnchainWithdrawDialog] for it, carrying the amount over: a plain send without a receipt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -204,7 +210,6 @@ fun OnchainZapSendDialog(
     prefillAmountSats: Long? = null,
     prefillComment: String = "",
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
     val userSuggestions =
@@ -224,6 +229,18 @@ fun OnchainZapSendDialog(
 
     var sending by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
+
+    // A Bitcoin address in the recipient field: pay it through the withdraw flow.
+    var payAddress by remember { mutableStateOf<String?>(null) }
+    payAddress?.let { destination ->
+        OnchainWithdrawDialog(
+            accountViewModel = accountViewModel,
+            onDismiss = onDismiss,
+            initialDestination = destination,
+            initialAmountSats = amountInput.trim().toLongOrNull(),
+        )
+        return
+    }
 
     // Pull pubkey-based zap splits off the zapped event. Lightning-address-only
     // splits are dropped because we can't derive a Taproot output from an
@@ -325,15 +342,16 @@ fun OnchainZapSendDialog(
             fees != null &&
             (!splitMode || (previewShares != null && belowDustShares.isEmpty()))
 
-    ModalBottomSheet(
+    val isLargeScreen = LocalScreenLayout.current.isLargeScreen
+    AdaptiveModal(
         onDismissRequest = { if (!sending) onDismiss() },
-        sheetState = sheetState,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight()
+                    // A phone's sheet fills the screen; a desktop dialog fits its content.
+                    .then(if (isLargeScreen) Modifier else Modifier.fillMaxHeight())
                     .imePaddingSafe()
                     .navigationBarsPadding(),
         ) {
@@ -406,6 +424,11 @@ fun OnchainZapSendDialog(
                                     },
                                     searchInput = searchInput,
                                     onSearchChange = { newValue ->
+                                        if (OnchainWithdrawPlanner.parseDestination(newValue.trim()) != null) {
+                                            userSuggestions.reset()
+                                            payAddress = newValue.trim()
+                                            return@RecipientSection
+                                        }
                                         searchInput = newValue
                                         if (newValue.length > 2) {
                                             userSuggestions.processCurrentWord(newValue)

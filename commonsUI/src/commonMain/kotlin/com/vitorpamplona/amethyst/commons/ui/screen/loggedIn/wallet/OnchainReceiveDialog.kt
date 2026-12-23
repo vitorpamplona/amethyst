@@ -42,7 +42,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,7 +72,7 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_copy_payment_
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_receive_amount_label
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_receive_network_note
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_receive_title
-import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
+import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -82,7 +81,7 @@ import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinUri
 
 /**
- * Bottom sheet for funding the NIP-BC wallet from another wallet or an exchange: the account's
+ * Modal (a bottom sheet on a phone, a centered dialog on a wide window) for funding the NIP-BC wallet from another wallet or an exchange: the account's
  * Taproot address as a BIP-21 QR code the other wallet scans, the address itself to copy, and an
  * optional amount that turns the code into a payment request (`bitcoin:<address>?amount=…`).
  */
@@ -92,7 +91,6 @@ fun OnchainReceiveDialog(
     address: String,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val orange = MaterialTheme.colorScheme.bitcoinColor
     val addressCopy = rememberCopyFeedback()
     val linkCopy = rememberCopyFeedback()
@@ -105,10 +103,7 @@ fun OnchainReceiveDialog(
     // parameters: query keys such as `amount` are case-sensitive in many wallets.
     val qrContents = remember(paymentUri, amountSats) { if (amountSats == null) paymentUri.uppercase() else paymentUri }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
+    AdaptiveModal(onDismissRequest = onDismiss) {
         Column(
             modifier =
                 Modifier

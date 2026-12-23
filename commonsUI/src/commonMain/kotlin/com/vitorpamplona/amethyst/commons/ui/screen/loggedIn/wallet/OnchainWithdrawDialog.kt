@@ -39,7 +39,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -97,10 +96,11 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_sile
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_success
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_total
+import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -116,27 +116,34 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Bottom sheet that withdraws from the NIP-BC wallet to another Bitcoin wallet: any standard
+ * Modal (a bottom sheet on a phone, a centered dialog on a wide window) that withdraws from the NIP-BC wallet to another Bitcoin wallet: any standard
  * mainnet address (`bc1q…`, `bc1p…`, `1…`, `3…`), typed, pasted, or scanned from the other
  * wallet's receive QR code (a BIP-21 `bitcoin:` URI's amount fills the amount field).
  *
  * A plain wallet send, not a zap: no kind:8333 receipt is published. Validation and the fee
  * preview come from [OnchainWithdrawPlanner], which runs the send path's own coin selection on
  * the wallet's cached UTXOs, so "Max" and the fee shown are what the transaction will carry.
+ *
+ * [initialDestination] and [initialAmountSats] prefill the form, as when an address lands in the
+ * zap sheet's recipient field; an amount in a `bitcoin:` link wins over [initialAmountSats].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnchainWithdrawDialog(
     accountViewModel: AccountViewModel,
     onDismiss: () -> Unit,
+    initialDestination: String = "",
+    initialAmountSats: Long? = null,
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val wallet = accountViewModel.account.onchainWalletState
     val senderPubKey = accountViewModel.account.signer.pubKey
 
-    var addressInput by rememberSaveable { mutableStateOf("") }
-    var amountInput by rememberSaveable { mutableStateOf("") }
+    var addressInput by rememberSaveable { mutableStateOf(initialDestination) }
+    var amountInput by rememberSaveable {
+        val requested = OnchainWithdrawPlanner.parseDestination(initialDestination)?.amountSats ?: initialAmountSats
+        mutableStateOf(requested?.toString().orEmpty())
+    }
     // While on, the amount follows the maximum as the fee tier or the balance changes.
     var sendMax by rememberSaveable { mutableStateOf(false) }
     var feeTier by remember { mutableStateOf(FeeTier.NORMAL) }
@@ -176,15 +183,16 @@ fun OnchainWithdrawDialog(
             OnchainWithdrawPlanner.check(addressInput, amountSats, feeRate, senderPubKey, funds?.utxos, canPaySilentPayments)
         }
 
-    ModalBottomSheet(
+    val isLargeScreen = LocalScreenLayout.current.isLargeScreen
+    AdaptiveModal(
         onDismissRequest = { if (!sending) onDismiss() },
-        sheetState = sheetState,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight()
+                    // A phone's sheet fills the screen; a desktop dialog fits its content.
+                    .then(if (isLargeScreen) Modifier else Modifier.fillMaxHeight())
                     .imePaddingSafe()
                     .navigationBarsPadding(),
         ) {
@@ -227,7 +235,7 @@ fun OnchainWithdrawDialog(
                         Column(
                             modifier =
                                 Modifier
-                                    .weight(1f)
+                                    .weight(1f, fill = !isLargeScreen)
                                     .verticalScroll(rememberScrollState())
                                     .padding(horizontal = 20.dp),
                         ) {
