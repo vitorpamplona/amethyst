@@ -111,6 +111,15 @@ interface MessageRoom : NotesGatherer {
         return true
     }
 
+    /**
+     * The reports on [note] the room shows its members beside the message: those that stayed in
+     * the room ([keepsReports]). A room that keeps none shows none.
+     */
+    fun reportsShownOn(
+        account: Account,
+        note: Note,
+    ): List<Note> = emptyList()
+
     /** The reports on [note] that [account], as an admin of this room, may dismiss. */
     fun reportsToDismiss(
         account: Account,

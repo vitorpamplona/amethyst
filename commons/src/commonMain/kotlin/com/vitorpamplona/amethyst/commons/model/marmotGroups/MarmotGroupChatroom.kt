@@ -40,7 +40,6 @@ import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.protocolCore.LocalOutboundGate
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
@@ -359,10 +358,13 @@ class MarmotGroupChatroom(
         note: Note,
     ): List<Note> {
         if (account.marmotManager?.isGroupAdmin(nostrGroupId) != true) return emptyList()
-        return note.reports.values
-            .flatten()
-            .filter { it.isPrivateRumor() && it.event is ReportEvent }
+        return inGroupReports(note)
     }
+
+    override fun reportsShownOn(
+        account: Account,
+        note: Note,
+    ): List<Note> = inGroupReports(note)
 
     override suspend fun dismissReports(
         account: Account,
