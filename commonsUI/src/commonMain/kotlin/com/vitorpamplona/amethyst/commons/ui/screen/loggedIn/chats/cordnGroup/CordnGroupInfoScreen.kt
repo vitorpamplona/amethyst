@@ -95,6 +95,7 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member_note
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member_placeholder
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_admin_badge
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_admins_kept
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_admins_only
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_coordinator
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_coordinator_key
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_coordinator_nprofile
@@ -423,19 +424,17 @@ private fun CordnGroupInfo(
 
             Text(stringRes(Res.string.cordn_info_members), style = MaterialTheme.typography.titleMedium)
 
-            // Said once, and only when it is true. An empty admin set is not "none
-            // configured" -- spec/01.md makes it permanently egalitarian, so the
-            // roster's missing badges are a decision rather than a group waiting to
-            // be set up. With admins present the badges below say who they are, and
-            // a count of them adds nothing.
-            if (admins.isEmpty()) {
-                Text(
-                    text = stringRes(Res.string.cordn_info_egalitarian),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
-                )
-            }
+            // Who may change this group, said as the policy enforces it
+            // (CordnGroupPolicy.authorizeCommit). An empty admin set is egalitarian: any
+            // member may add, remove and change the details -- and naming admins is a
+            // details change, so any member may also end it, as cordn-web lets them.
+            // With admins, only they can; the badges below say who they are.
+            Text(
+                text = stringRes(if (admins.isEmpty()) Res.string.cordn_info_egalitarian else Res.string.cordn_info_admins_only),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+            )
 
             members.forEach { member ->
                 Row(

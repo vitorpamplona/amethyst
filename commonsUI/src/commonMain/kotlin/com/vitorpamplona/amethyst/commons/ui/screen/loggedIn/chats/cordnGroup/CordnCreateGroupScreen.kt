@@ -532,8 +532,9 @@ fun CordnCreateGroupScreen(
                 }
 
                 // spec/01.md §5.3: leaving the admin list empty is not "set it up
-                // later", it is choosing draft.egalitarian permanently -- so it is offered
-                // as a decision here rather than described as one.
+                // later", it is choosing draft.egalitarian: every member administers,
+                // including naming admins later -- so it is offered as a decision here
+                // rather than described as one.
                 //
                 // With a draft.roster in hand the choice is the real one the web client
                 // makes: which of the people being added can add and remove others.
