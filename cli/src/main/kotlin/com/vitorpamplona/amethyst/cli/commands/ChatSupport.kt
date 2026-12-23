@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.tagChannelMessage
 import com.vitorpamplona.amethyst.commons.model.Channel
@@ -40,6 +41,9 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip40Expiration.expiration
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * What amy's chat verbs (`chat`, `relaygroup message|messages`) share: loading a channel's recent
@@ -61,6 +65,29 @@ internal object ChatSupport {
         if (filters.isEmpty()) return
         val byRelay = filters.groupBy({ it.relay }, { it.filter })
         notes.addAll(ctx.drain(byRelay, timeoutMs))
+    }
+
+    /**
+     * [load], but each relay is paged past its per-REQ cap (quartz's `fetchAllPages`, through
+     * [Context.drainAllPages]) until a filter's `limit` is reached, so `--limit 2000` returns 2000
+     * messages from a relay that answers 500 at a time. A filter whose `limit` is below [atLeast]
+     * (the app's 200-message window) is raised to it.
+     */
+    suspend fun loadAllPages(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        filters: List<RelayBasedFilter>,
+        timeoutMs: Long,
+        atLeast: Int? = null,
+    ) {
+        if (filters.isEmpty()) return
+        val byRelay =
+            filters.groupBy({ it.relay }) { relayFilter ->
+                val filter = relayFilter.filter
+                val limit = filter.limit
+                if (atLeast != null && limit != null && limit < atLeast) filter.copy(limit = atLeast) else filter
+            }
+        notes.addAll(ctx.drainAllPages(byRelay, idleTimeoutMs = timeoutMs))
     }
 
     /** The newest [limit] messages [channel] holds, oldest first. */
@@ -140,6 +167,28 @@ internal object ChatSupport {
             nickname = nickname,
             teleported = teleported,
         )
+    }
+
+    /**
+     * [template] signed as the app's chat composer sends it (`Account.sendMined`): mined first when
+     * the account's PoW settings mine its kind (public chat: kinds 42 and 1311), or at `--pow` when
+     * given ([pow], 0 not at all). Null, after reporting `timeout`, when `--pow-timeout` ran out:
+     * nothing may be published then.
+     */
+    suspend fun <T : Event> signMined(
+        ctx: Context,
+        template: EventTemplate<T>,
+        pow: NotePostFlags.Pow?,
+    ): Event? {
+        val account = ctx.account()
+        val signer = NotePostFlags.powSigner(ctx.signer, pow, template.kind) { account.powDifficultyFor(template.kind) }
+        if (signer === ctx.signer) return ctx.signer.sign(template)
+        return try {
+            withContext(Dispatchers.Default) { signer.sign(template) }
+        } catch (e: CancellationException) {
+            Output.error("timeout", "pow: did not reach the target within ${pow?.timeoutSec}s; nothing was published")
+            null
+        }
     }
 
     /** A `note1…`/`nevent1…`/hex event id, or null. */

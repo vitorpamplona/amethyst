@@ -44,10 +44,11 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
  *
  *  - default: kind:1 by the current account.
  *  - `--author USER`: kind:1 by the given user (npub/nprofile/64-hex/NIP-05).
- *  - `--following`: the app's Home over the current account's NIP-02 contact list
- *    ([HomeFeedLoader]): each follow asked on their own write relays with Home's
- *    filters, Home's "New threads" as `notes` and its replies as `conversations`,
- *    without whom the mute and block lists hide.
+ *  - `--following`: the app's Home over the loaded account's All Follows
+ *    ([HomeFeedLoader] over `Account.allFollows` and `Account.hiddenUsers`): each follow
+ *    asked on their own write relays with Home's filters, followed hashtags, geohashes
+ *    and communities too, Home's "New threads" as `notes` and its replies as
+ *    `conversations`, without what the account hides.
  *  - `--hashtag TAG`: kind:1 carrying the `t` tag TAG, from anyone the mute and
  *    block lists do not hide.
  *
@@ -86,6 +87,9 @@ object FeedCommand {
         // resolve without an account.
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
+
+            // An account's Home is the account's: everything it follows, under what it hides.
+            if (following && !ctx.anonymous) return accountHome(ctx, limit, since, until, timeoutSecs)
 
             val (authors, mode) =
                 when {
@@ -163,8 +167,60 @@ object FeedCommand {
     }
 
     /**
-     * `--following`: the app's Home, run by [HomeFeedLoader] (the outbox model, Home's filters,
-     * the mute and block lists). `notes` is the "New threads" tab, `conversations` the replies.
+     * `--following` for an account: the app's Home over the loaded [com.vitorpamplona.amethyst.commons.model.Account]'s
+     * own states, as its All Follows feed reads them. `Account.allFollows` (the kind 3 list, follow
+     * sets, starter packs, followed hashtags, geohashes and communities), `Account.hiddenUsers`
+     * (the mute and block lists, the subscribed mute sets' words, the synced hashtag limit), its
+     * blocked and proxy relays; [AccountSync.refreshHomeLists] brings those lists in first.
+     */
+    private suspend fun accountHome(
+        ctx: Context,
+        limit: Int,
+        since: Long?,
+        until: Long?,
+        timeoutSecs: Long,
+    ): Int {
+        val account = ctx.account()
+        AccountSync.refreshHomeLists(ctx, account, timeoutSecs * 1000)
+        val follows = account.allFollows.flow.settled()
+        val hidden = account.hiddenUsers.flow.settled()
+        val loader = HomeFeedLoader(NoteSupport.access(ctx), timeoutSecs * 1000)
+        val feed =
+            loader.load(
+                follows,
+                hidden,
+                limit,
+                since,
+                until,
+                blockedRelays = account.blockedRelayList.flow.value,
+                proxyRelays = account.proxyRelayList.flow.value,
+            )
+        val threads = render(ctx, feed.threads.mapNotNull { it.event }, timeoutSecs)
+        Output.emit(
+            mapOf(
+                "mode" to "following",
+                "authors" to follows.authors.sorted(),
+                "followed_hashtags" to follows.hashtags.sorted(),
+                "followed_geohashes" to follows.geotags.sorted(),
+                "followed_communities" to follows.communities.sorted(),
+                "hashtag" to null,
+                "queried_relays" to feed.queriedRelays.map { it.url },
+                "count" to threads.size,
+                "notes" to threads,
+                "conversations" to render(ctx, feed.conversations.mapNotNull { it.event }, timeoutSecs),
+                "hidden_users" to hidden.hiddenUsers.size,
+                "hidden_words" to hidden.hiddenWords.size,
+                "subscribed_words" to hidden.listWords.size,
+                "max_hashtags" to hidden.maxHashtagLimit,
+            ),
+        )
+        return 0
+    }
+
+    /**
+     * `--following` without an account: the app's Home, run by [HomeFeedLoader] (the outbox model,
+     * Home's filters, the mute and block lists) over [follows]. `notes` is the "New threads" tab,
+     * `conversations` the replies.
      */
     private suspend fun home(
         ctx: Context,

@@ -87,26 +87,7 @@ class EventBroadcaster(
     private val account: Account,
 ) {
     /** Where each event goes: the routing policy, shared with amy (see [BroadcastRelayPlanner]). */
-    val planner =
-        BroadcastRelayPlanner(
-            account.cache,
-            object : BroadcastRelaySource {
-                override fun userProfile() = account.userProfile()
-
-                override fun notificationRelays() = account.notificationRelays.flow.value
-
-                override fun broadcastRelays() = account.broadcastRelayList.flow.value
-
-                override fun outboxRelays() = account.outboxRelays.flow.value
-
-                override fun personalOutboxRelays() =
-                    account.nip65RelayList.outboxFlow.value +
-                        account.privateStorageRelayList.flow.value +
-                        account.localRelayList.flow.value
-
-                override fun everywhereRelays() = account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value
-            },
-        )
+    val planner = BroadcastRelayPlanner(account.cache, AccountBroadcastRelaySource(account))
 
     fun computeRelayListToBroadcast(event: Event): Set<NormalizedRelayUrl> = planner.computeRelayListToBroadcast(event)
 
@@ -432,4 +413,29 @@ class EventBroadcaster(
         if (relays.isEmpty() || events.isEmpty()) return
         events.forEach { account.client.publish(it, relays) }
     }
+}
+
+/**
+ * The account's relay choices, the ones [EventBroadcaster] routes with: the app's, and amy's
+ * over its one-shot note cache, whose own [User] it passes as [userProfile] (the planner
+ * recognises our events by that instance).
+ */
+class AccountBroadcastRelaySource(
+    private val account: Account,
+    private val userProfile: () -> User = { account.userProfile() },
+) : BroadcastRelaySource {
+    override fun userProfile() = userProfile.invoke()
+
+    override fun notificationRelays() = account.notificationRelays.flow.value
+
+    override fun broadcastRelays() = account.broadcastRelayList.flow.value
+
+    override fun outboxRelays() = account.outboxRelays.flow.value
+
+    override fun personalOutboxRelays() =
+        account.nip65RelayList.outboxFlow.value +
+            account.privateStorageRelayList.flow.value +
+            account.localRelayList.flow.value
+
+    override fun everywhereRelays() = account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value
 }

@@ -50,7 +50,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * [FileUploader] (and the [UploadOrchestrator] shim over it): a JVM file prepared, then sent
+ * [FileUploader]: a JVM file prepared, then sent
  * through the shared ServerUploader to fake Blossom servers.
  */
 class FileUploaderTest {
@@ -192,7 +192,7 @@ class FileUploaderTest {
             val strict = FakeServer("https://strict.test", fail = "Unsupported Media Type")
             val open = FakeServer("https://open.test")
             val cipher = AESGCM()
-            val result = UploadOrchestrator(strict) { url -> listOf(strict, open).first { url.startsWith(it.base) } }.uploadEncrypted(writeBytes("bin", plain), cipher, strict.base, signer, fallbackServerBaseUrls = listOf(open.base))
+            val result = uploader(strict, open).uploadEncrypted(writeBytes("bin", plain), cipher, strict.base, signer, fallbackServerBaseUrls = listOf(open.base))
 
             assertContentEquals(strict.sent.single(), open.sent.single())
             assertEquals(listOf<String?>("application/octet-stream"), open.types)
@@ -220,7 +220,7 @@ class FileUploaderTest {
     fun thePreparedFileWithoutQualityIsTheSourceItself() =
         runTest {
             val src = writeBytes("bin", byteArrayOf(1, 2, 3, 4))
-            UploadOrchestrator.withPreparedFile(src, stripExif = false, quality = null) { prepared, metadata ->
+            withPreparedMediaFile(src, stripExif = false, quality = null) { prepared, metadata ->
                 assertEquals(src.canonicalPath, prepared.canonicalPath)
                 assertEquals(sha256(byteArrayOf(1, 2, 3, 4)).toHexKey(), metadata.sha256)
             }

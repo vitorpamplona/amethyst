@@ -165,7 +165,7 @@ object RelayGroupReadCommands {
             val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs)
             val groupId = GroupId(gid, relay)
             val channel = notes.cache.getOrCreateRelayGroupChannel(groupId)
-            ChatSupport.load(ctx, notes, timelineFilters(groupId, limit, until), timeoutMs)
+            ChatSupport.loadAllPages(ctx, notes, timelineFilters(groupId, limit, until), timeoutMs)
             val messages = ChatSupport.messages(channel, limit)
             Output.emit(
                 mapOf(

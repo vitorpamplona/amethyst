@@ -143,9 +143,20 @@ object ActionSupport {
         relays: Set<NormalizedRelayUrl>,
         fields: (Event) -> Map<String, Any?>,
     ): Int {
-        val targets = relays.ifEmpty { ctx.outboxRelays() }
+        val targets = relays.ifEmpty { accountOutbox(ctx) }
         if (targets.isEmpty()) return RawEventSupport.noRelays()
         return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+    }
+
+    /**
+     * The loaded account's outbox, where the app's list and status edits go (NIP-65 write plus
+     * its private-storage, local and broadcast relays), or amy's default set for an account
+     * that has advertised none.
+     */
+    private suspend fun accountOutbox(ctx: Context): Set<NormalizedRelayUrl> {
+        val account = ctx.account()
+        AccountSync.awaitRoutingLists(ctx, account, everywhere = false)
+        return account.outboxRelays.current().ifEmpty { ctx.outboxRelays() }
     }
 
     /** The newest event of [kind] by [author] with `d` = [dTag], from the store or the query relays. */

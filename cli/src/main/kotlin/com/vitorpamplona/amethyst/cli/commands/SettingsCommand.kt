@@ -26,12 +26,10 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState
+import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
+import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
+import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 
 /**
  * `amy settings [get KEY | set KEY VALUE]`: the account's settings, the same [Account] settings
@@ -51,6 +49,8 @@ object SettingsCommand {
         val read: (Context, Account) -> String,
         /** Applies [value]; false when it was already set. */
         val write: (Context, Account, String) -> Boolean,
+        /** Whether [value] is one this key takes; [values] by default. */
+        val accepts: (String) -> Boolean = { it in values },
     )
 
     private val KEYS =
@@ -81,6 +81,65 @@ object SettingsCommand {
                 },
             ),
             Key(
+                name = "nip17",
+                synced = true,
+                values = listOf(ON, OFF),
+                read = { _, a -> if (ChatFeedType.NIP17 in a.settings.enabledChatFeeds.value) ON else OFF },
+                // Not setChatFeedEnabled: that queues the app's debounced publish, and this verb publishes itself.
+                write = { _, a, v ->
+                    val now = a.settings.enabledChatFeeds.value
+                    val next = if (v == ON) now + ChatFeedType.NIP17 else now - ChatFeedType.NIP17
+                    (next != now).also { if (it) a.settings.enabledChatFeeds.tryEmit(next) }
+                },
+            ),
+            Key(
+                name = "pow-difficulty",
+                synced = true,
+                values = listOf("0..${PoWPolicy.MAX_DIFFICULTY}"),
+                read = { _, a ->
+                    a.settings.syncedSettings.proofOfWork.difficulty.value
+                        .toString()
+                },
+                write = { _, a, v ->
+                    a.settings.syncedSettings.proofOfWork
+                        .updateDifficulty(v.toInt())
+                },
+                accepts = { v -> v.toIntOrNull()?.let { it in 0..PoWPolicy.MAX_DIFFICULTY } == true },
+            ),
+            Key(
+                name = "pow-categories",
+                synced = true,
+                values = listOf(PoWCategory.entries.joinToString(",") { it.id }, "none"),
+                read = { _, a ->
+                    PoWCategory.entries
+                        .filter { it in a.settings.syncedSettings.proofOfWork.enabledCategories.value }
+                        .joinToString(",") { it.id }
+                        .ifEmpty { "none" }
+                },
+                write = { _, a, v ->
+                    val wanted = if (v == "none") emptySet() else PoWCategory.fromIds(v.split(',').map { it.trim() })
+                    val prefs = a.settings.syncedSettings.proofOfWork
+                    (prefs.enabledCategories.value != wanted).also { if (it) prefs.enabledCategories.tryEmit(wanted) }
+                },
+                accepts = { v ->
+                    v == "none" || v.split(',').map { it.trim() }.let { ids -> ids.isNotEmpty() && ids.all { id -> PoWCategory.entries.any { it.id == id } } }
+                },
+            ),
+            Key(
+                name = "max-hashtags",
+                synced = true,
+                values = listOf("0..$MAX_HASHTAGS"),
+                read = { _, a ->
+                    a.settings.syncedSettings.security.maxHashtagLimit.value
+                        .toString()
+                },
+                write = { _, a, v ->
+                    a.settings.syncedSettings.security
+                        .updateMaxHashtagLimit(v.toInt())
+                },
+                accepts = { v -> v.toIntOrNull()?.let { it in 0..MAX_HASHTAGS } == true },
+            ),
+            Key(
                 name = AmyLocalSettings.RELAY_AUTH_ASK,
                 synced = false,
                 values = listOf(AmyLocalSettings.ALLOW, AmyLocalSettings.DENY),
@@ -103,6 +162,12 @@ object SettingsCommand {
         |                                 settings from your outbox first and publishes them
         |  keys: client-tag on|off (synced; NIP-89 tag on what you sign)
         |        relay-auth-policy always|never|custom (synced; NIP-42)
+        |        nip17 on|off (synced; Messages › NIP-17: off, `dm send` sends nothing)
+        |        pow-difficulty 0..40 (synced; NIP-13 bits mined into the categories below, 0 off)
+        |        pow-categories ID,ID…|none (synced; short_notes, comments, reports, long_form,
+        |                                 voice, reposts, reactions, public_chat, gift_wraps,
+        |                                 other_public)
+        |        max-hashtags 0..$MAX_HASHTAGS (synced; Home hides notes with more, 0 never)
         |        relay-auth-ask allow|deny (amy only: the answer to a NIP-42 question the
         |                                 custom policy leaves open, which the apps ask in a dialog)
         """.trimMargin()
@@ -146,6 +211,8 @@ object SettingsCommand {
         }
     }
 
+    private const val MAX_HASHTAGS = 100
+
     private fun keyFor(name: String): Key? = KEYS.firstOrNull { it.name == name }
 
     private fun unknownKey(name: String) = Output.error("bad_args", "unknown key '$name' (${KEYS.joinToString { it.name }})")
@@ -159,7 +226,7 @@ object SettingsCommand {
         val name = args.positional(0, "key")
         val key = keyFor(name) ?: return unknownKey(name)
         val value = args.positional(1, "value").lowercase()
-        if (value !in key.values) return Output.error("bad_args", "$name takes ${key.values.joinToString("|")}, not '$value'")
+        if (!key.accepts(value)) return Output.error("bad_args", "$name takes ${key.values.joinToString("|")}, not '$value'")
 
         Context.open(dataDir).use { ctx ->
             if (!key.synced) {
@@ -174,17 +241,9 @@ object SettingsCommand {
             val outbox = ctx.outboxRelays()
 
             // The newest blob first: the account applies it as it reaches the cache.
-            val filter =
-                Filter(
-                    authors = listOf(account.pubKey),
-                    kinds = listOf(AppSpecificDataEvent.KIND),
-                    tags = mapOf("d" to listOf(AppSpecificState.APP_SPECIFIC_DATA_D_TAG)),
-                    limit = 1,
-                )
-            val fetched = ctx.drainResult(outbox.associateWith { listOf(filter) }, timeoutMs)
+            val (fetched, newest) = AccountSync.readSyncedSettings(ctx, account, timeoutMs)
             if (!fetched.anyRelayServed) return Output.error("no_relays", "none of your outbox relays answered; the synced settings were not changed")
-            val newest = fetched.events.mapNotNull { it.second as? AppSpecificDataEvent }.maxByOrNull { it.createdAt }
-            if (newest != null && !awaitApplied(account, newest, timeoutMs)) {
+            if (newest != null && !AccountSync.awaitApplied(account, newest, timeoutMs)) {
                 return Output.error("not_applied", "could not read your synced settings (${newest.id}); nothing was changed")
             }
 
@@ -210,22 +269,4 @@ object SettingsCommand {
             return 0
         }
     }
-
-    /** Whether the account took [event] as its settings within [timeoutMs] (it decrypts on IO). */
-    private suspend fun awaitApplied(
-        account: Account,
-        event: AppSpecificDataEvent,
-        timeoutMs: Long,
-    ): Boolean =
-        withTimeoutOrNull(timeoutMs) {
-            while (account.settings.backupAppSpecificData?.id != event.id) {
-                // Older than one the account already holds: that one is the newest.
-                val held = account.settings.backupAppSpecificData
-                if (held != null && held.createdAt >= event.createdAt) return@withTimeoutOrNull true
-                delay(POLL_MS)
-            }
-            true
-        } ?: false
-
-    private const val POLL_MS = 50L
 }

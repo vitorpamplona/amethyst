@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip13Pow.pow
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupNAddrInvite
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
@@ -284,6 +285,7 @@ object RelayGroupCommands {
                     "relay" to relay.url,
                     "code" to code,
                     "published" to ack.values.any { it.accepted },
+                    "pow" to signed.pow(),
                     "pending" to ack.isPendingRequest(),
                 ) + listed.fields(),
             )
@@ -331,7 +333,7 @@ object RelayGroupCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "relaygroup message RELAY GROUP_ID <text> [--reply-to EVENT_ID] [--cw REASON] [--expiration TS] [--timeout S]"
+        val usage = "relaygroup message RELAY GROUP_ID <text> [--reply-to EVENT_ID] [--cw REASON] [--expiration TS] [--pow BITS [--pow-timeout S]] [--timeout S]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val gid = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val text = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
@@ -342,6 +344,7 @@ object RelayGroupCommands {
         val warning = args.flag("cw")
         val expiration = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix time") }
         val timeoutMs = args.timeoutMs(8)
+        val pow = NotePostFlags.parsePow(args)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -358,7 +361,7 @@ object RelayGroupCommands {
             val template =
                 ChatSupport.compose(ctx, notes, channel, text, reply, warning = warning, expiresAt = expiration, timeoutMs = timeoutMs)
                     ?: return Output.error("bad_args", "not a chat: $gid")
-            val signed = ctx.signer.sign(template)
+            val signed = ChatSupport.signMined(ctx, template, pow) ?: return 124
             notes.addMine(signed)
             val ack = ctx.publish(signed, channel.relays())
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
@@ -380,7 +383,7 @@ object RelayGroupCommands {
     /**
      * `relaygroup delete RELAY GROUP_ID`: the app's delete-group (kind 9008, owner/admin; the
      * relay drops the group and its messages for everyone), then the group leaves our kind-10009
-     * list, as the app does.
+     * list and is recorded in `RelayGroupDeletions`, as the app does.
      */
     private suspend fun deleteGroup(
         dataDir: DataDir,
@@ -399,6 +402,9 @@ object RelayGroupCommands {
             val ack = ctx.publish(signed, setOf(relay))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
             val listed = updateGroupList(ctx, relay, groupId, add = false)
+            // As the app's deleteRelayGroup: the deletion is remembered on this device, so the
+            // group stays out of the lists built from cached metadata, across runs.
+            ctx.graph.relayGroupDeletionStore.markDeletedAndSave(GroupId(groupId, relay))
             Output.emit(
                 mapOf("event_id" to signed.id, "kind" to signed.kind, "group_id" to groupId, "relay" to relay.url) +
                     RawEventSupport.ackFields(ack) + mapOf("unlisted" to listed.listed) + listed.fields().filterKeys { it != "listed" },

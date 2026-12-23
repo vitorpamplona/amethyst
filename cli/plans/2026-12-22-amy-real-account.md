@@ -64,7 +64,7 @@ prototype, so it is the lever if account verbs become the norm.
   obligations, ingest markers, device-group records) into those stores through their interfaces
   once, then moves the old files to `marmot/backup-<time>/`. The seed and the switches stay in
   `marmot/`. The account's own receive path (LocalCache → `GroupEventHandler`) now sees the
-  kind:445 amy's verbs drain, beside the verbs' own receive.
+  kind:445 amy's verbs drain (the third round makes it the only one).
 - Login: `LoginKeyParser` (commons) reads every form for the app and amy; amy keeps a bare hex as
   a pubkey (`--private` for a key). `bunker://` logs in through `BunkerLoginUseCase`.
 - Bunker: `amy bunker` runs the account's `Nip46SignerState` (transport key, secret, Connected
@@ -72,6 +72,38 @@ prototype, so it is the lever if account verbs become the norm.
   `--dev-transport-self` keeps the old driver. Every account load turns the signer off, so only
   `amy bunker` answers clients.
 - One `FileCashuKeysetCounterStore` per file per process (`forFile`).
+
+## Third round
+
+- Home: `notes feed --following` is `HomeFeedLoader` over the account's `allFollows` (kind 3,
+  follow sets, starter packs, interest hashtags, geohashes, communities) and `hiddenUsers` (mute
+  and block lists, the words of subscribed mute sets, the synced `maxHashtagLimit`), after
+  `AccountSync.refreshHomeLists` drains the own lists and the NIP-78 settings from the outbox.
+  The anonymous feed is unchanged.
+- DMs and public chats follow the account's synced settings: NIP-17 off refuses `dm send`
+  (`nip17_off`), gift wraps and kind 42 / live-chat / NIP-29 messages are mined at the account's
+  PoW difficulty for their category (`--pow 0` sends unmined). `amy settings` exposes `nip17`,
+  `pow-difficulty`, `pow-categories` and `max-hashtags`. `--pow` now mines under the client tag
+  (mined first, the tag added after had voided the work).
+- `dm send-file` uploads through `FileUploader`; the JVM `UploadOrchestrator` shim is gone.
+- Marmot: one path per kind:445. `Context.syncIncoming` opens a catch-up on the account's
+  `GroupEventHandler` (`beginCatchUp`/`finishCatchUp`): while it is open the handler defers the
+  445s LocalCache hands it; the policy's drain keeps the gift wraps, and the batch applies the
+  drained and deferred 445s once each, oldest first, after the Welcomes, settles convergence,
+  flushes, commits staged departures and returns the policy's cursors. The app never opens one.
+- Routing: `NoteSupport.planner` and `ActionSupport.sendSigned` use the account's relay choices
+  (`AccountBroadcastRelaySource`, which `EventBroadcaster` uses too): "everywhere" is the
+  follows' relays (those whose kind 10002 the store holds) plus all of the account's own and the
+  index ones; with no kind 10086 the index part stays amy's (`AMY_BOOTSTRAP_RELAYS`).
+  `keyPackagePublishRelays` is the account's `keyPackageRelayChoice` with amy's defaults. The
+  other `Context` relay sets keep their callers (anonymous reads, the fallbacks) and read the
+  account when it is loaded.
+- NIP-29: `relaygroup delete` records `RelayGroupDeletions` (saved before the run ends);
+  `relaygroup messages` and `chat list` page past a relay's per-REQ cap (`drainAllPages`).
+- `store stat` / `sweep-expired` report `by_kind` / `swept` on SQLite too.
+
+Startup of a post verb, this round (same Mac, same LAN relay, 6 runs each): `notes post` went
+from 1.18-1.22 s to 1.58-1.67 s, the account's load (~0.4 s) now that routing reads it.
 
 ## Not yet
 

@@ -33,12 +33,14 @@ import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmFileTemplate
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletionRecipients
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
+import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
 import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
-import com.vitorpamplona.amethyst.commons.service.upload.UploadOrchestrator
+import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadFailedException
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -87,7 +89,10 @@ object DmCommands {
         |    [--subject S] [--cw REASON]              composer does; several recipients make a group
         |    [--expiration TS] [--pow BITS]           room; --reply-to answers a DM in your inbox in
         |    [--reply-to EVENT_ID] [--timeout SECS]   its room: recipients may be left out, any given
-        |    [--strict]                               must be in that room; --pow mines each wrap;
+        |    [--strict]                               must be in that room; wraps are mined as your
+        |                                             PoW settings say (gift wraps), --pow BITS
+        |                                             overrides (0: not mined); nothing goes out
+        |                                             while NIP-17 is off (`amy settings`);
         |                                             --strict delivers only to kind:10050 inboxes
         |  dm react EVENT_ID EMOJI                    react (kind:7) to a DM in your inbox, wrapped
         |    [--timeout SECS] [--strict]              to everyone in its room
@@ -150,7 +155,7 @@ object DmCommands {
         val subject = args.flag("subject")
         val warning = args.flag("cw")
         val expiresAt = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix timestamp") }
-        val pow = powFlag(args) ?: return 2
+        val pow = (powFlag(args) as? PowFlag.Ok ?: return 2).bits
         val replyTo = args.flag("reply-to")
         val timeoutSecs = args.longFlag("timeout", 8)
         args.rejectUnknown()
@@ -239,7 +244,7 @@ object DmCommands {
                     ?: return Output.error("not_found", "no DM $targetId in your inbox")
             val room = target.groupMembers().filter { it != ctx.signer.pubKey }
             val notes = roomCache(ctx, target.groupMembers().toList())
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes), strict, pow = null)
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes), strict, pow = 0)
             val result = NIP17Factory().createReactionWithinGroup(emoji, EventHintBundle<Event>(target), room, ctx.signer)
             return sender.publish(result, extra = mapOf("target" to targetId, "content" to emoji))
         }
@@ -268,7 +273,7 @@ object DmCommands {
             if (target.pubKey != ctx.signer.pubKey) return Output.error("bad_args", "$targetId is not yours; only its author can delete it")
             val recipients = privateDeletionRecipients(target, ctx.signer.pubKey)
             val notes = roomCache(ctx, recipients + ctx.signer.pubKey)
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes), strict, pow = null)
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes), strict, pow = 0)
             val result = NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(listOf(target)), recipients, ctx.signer)
             return sender.publish(result, extra = mapOf("target" to targetId))
         }
@@ -287,15 +292,26 @@ object DmCommands {
             .distinct()
             .ifEmpty { null }
 
-    /** `--pow BITS`: null after reporting a bad value, else the difficulty (0: not mined). */
-    private fun powFlag(args: Args): Int? {
-        val raw = args.flag("pow") ?: return 0
+    /**
+     * `--pow BITS`: [PowFlag.Bad] after reporting a bad value; else the override (null without the
+     * flag: the account's gift-wrap PoW setting decides, as in the app; 0: not mined).
+     */
+    private fun powFlag(args: Args): PowFlag {
+        val raw = args.flag("pow") ?: return PowFlag.Ok(null)
         val bits = raw.toIntOrNull()
-        if (bits == null || bits < 1 || bits > MAX_POW) {
-            Output.error("bad_args", "--pow must be between 1 and $MAX_POW leading zero bits")
-            return null
+        if (bits == null || bits < 0 || bits > MAX_POW) {
+            Output.error("bad_args", "--pow must be between 0 and $MAX_POW leading zero bits")
+            return PowFlag.Bad
         }
-        return bits
+        return PowFlag.Ok(bits)
+    }
+
+    private sealed interface PowFlag {
+        class Ok(
+            val bits: Int?,
+        ) : PowFlag
+
+        object Bad : PowFlag
     }
 
     private const val MAX_POW = 40
@@ -332,9 +348,10 @@ object DmCommands {
     ) : Exception("no DM relays for $recipient")
 
     /**
-     * amy as the port of the app's NIP-17 sender: its signer, `--pow` for the wraps (mined here,
-     * there is no background queue), and a delivery that publishes each wrap where [planner] routes
-     * it and waits for the relays' OKs, reporting them per recipient.
+     * amy as the port of the app's NIP-17 sender: its signer, the account's Messages switch for
+     * NIP-17 and its gift-wrap PoW setting (`Account.powDifficultyFor`; `--pow` overrides it,
+     * mined here, there is no background queue), and a delivery that publishes each wrap where
+     * [planner] routes it and waits for the relays' OKs, reporting them per recipient.
      */
     private class CliSender(
         private val ctx: Context,
@@ -351,24 +368,30 @@ object DmCommands {
             extra: Map<String, Any?> = emptyMap(),
             send: suspend (Nip17SendPort) -> NIP17Factory.Result?,
         ): Int {
+            // Only a send reads the account's settings: a reaction or deletion inside a DM is not mined.
+            val account = ctx.account()
+            val difficulty = account.powDifficultyFor(GiftWrapEvent.KIND, pow)
             val port =
                 object : Nip17SendPort {
                     override val signer: NostrSigner = ctx.signer
 
-                    override fun wrapPowDifficulty() = pow?.takeIf { it > 0 }
+                    override fun nip17Enabled() = account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)
+
+                    override fun wrapPowDifficulty() = difficulty
 
                     override suspend fun deliver(result: NIP17Factory.Result) {
                         delivered = deliverAll(result)
                     }
                 }
+            if (!port.nip17Enabled()) return Output.error("nip17_off", "NIP-17 is off in your Messages settings, so the app would not send this; turn it on with `amy settings set nip17 on`")
             try {
-                if (pow != null && pow > 0) System.err.println("mining $pow bits on each gift wrap…")
+                if (difficulty != null) System.err.println("mining $difficulty bits on each gift wrap…")
                 if (send(port) == null) return Output.error("runtime", "nothing was sent")
             } catch (e: NoDmRelays) {
                 return noRelays(e.recipient)
             }
             val out = delivered ?: return Output.error("runtime", "nothing was sent")
-            Output.emit(out + extra)
+            Output.emit(out + extra + mapOf("pow" to difficulty))
             return 0
         }
 
@@ -472,7 +495,7 @@ object DmCommands {
     ): Int {
         val args = Args(rest, booleanFlags = BOOLEAN_FLAGS)
         val strict = strict(args)
-        val pow = powFlag(args) ?: return 2
+        val pow = (powFlag(args) as? PowFlag.Ok ?: return 2).bits
         val caption = args.flag("alt")
         val warning = args.flag("cw")
         args.rejectUnknown("file", "server", FLAG_MIME_TYPE, "key", "nonce", "hash", "original-hash", "size", "dim", "blurhash", "thumbhash", "keep-metadata")
@@ -514,8 +537,14 @@ object DmCommands {
         }
         val server = args.requireFlag("server")
         val cipher = AESGCM()
-        val orchestrator = UploadOrchestrator(ctx.blossom)
-        val uploaded = orchestrator.uploadEncrypted(file, cipher, server, ctx.signer, stripExif = !args.bool("keep-metadata"))
+        // The apps' upload: ServerUploader through FileUploader (one token, the served file checked).
+        val uploaded =
+            try {
+                FileUploader({ ctx.blossom }).uploadEncrypted(file, cipher, server, ctx.signer, stripExif = !args.bool("keep-metadata"))
+            } catch (e: UploadFailedException) {
+                Output.error("upload_failed", "Blossom server $server: ${e.message}")
+                return null
+            }
         val uploadedUrl =
             uploaded.blossom.url ?: run {
                 Output.error("upload_failed", "Blossom server $server returned no URL")
