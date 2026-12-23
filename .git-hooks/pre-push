@@ -68,6 +68,11 @@ TASKS=(
     :commonsUI:testAndroidHostTest
     :nestsClient:jvmTest
     :amethyst:testPlayDebugUnitTest
+    # The instrumented tests' and the benchmarks' sources: compiled, never run, so no device. No
+    # other task here compiles them, and warnings are errors, so they once broke unnoticed. CI's
+    # test-and-build-android job compiles them too, fdroid included.
+    :amethyst:compilePlayDebugAndroidTestKotlin
+    :benchmark:compileBenchmarkAndroidTestKotlin
     :cli:test
 )
 
