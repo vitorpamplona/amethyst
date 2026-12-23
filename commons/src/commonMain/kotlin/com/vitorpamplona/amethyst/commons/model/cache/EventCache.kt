@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.rendering.unknown.isStorableUnknownKin
 import com.vitorpamplona.amethyst.commons.rendering.unknown.unknownKindAddress
 import com.vitorpamplona.amethyst.commons.service.BundledInsert
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcPaymentTracker
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapReceiptCheck
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.buzz.aeEngrams.EngramEvent
@@ -438,7 +439,6 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
-import com.vitorpamplona.quartz.nip57Zaps.validate.ZapReceiptValidator
 import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
@@ -3309,21 +3309,7 @@ open class EventCache :
         val repliesTo = computeReplyTo(event)
 
         if (cachedInfo != null) {
-            val result =
-                ZapReceiptValidator.validate(
-                    receipt = event,
-                    expectedNostrPubkey = cachedInfo.nostrPubkey,
-                    expectedLnurl = recipientLnurl,
-                )
-            if (result is ZapReceiptValidator.Result.Invalid &&
-                result.reason != ZapReceiptValidator.Result.Reason.MISMATCHED_LNURL
-            ) {
-                Log.w("ZP") { "dropping zap receipt ${event.id}: ${result.reason} ${result.detail ?: ""}" }
-                return false
-            }
-            if (result is ZapReceiptValidator.Result.Invalid) {
-                Log.w("ZP") { "zap receipt ${event.id} has mismatched lnurl tag (accepting per SHOULD)" }
-            }
+            if (!acceptsReceipt(event, ZapReceiptCheck.judge(event, cachedInfo, recipientLnurl))) return false
 
             note.loadEvent(event, author, repliesTo)
             repliesTo.forEach { it.addZap(zapRequest, note) }
@@ -3367,21 +3353,7 @@ open class EventCache :
                     Log.w("ZP") { "could not fetch lnurlp for ${event.id}; not crediting" }
                     return@launch
                 }
-                val result =
-                    ZapReceiptValidator.validate(
-                        receipt = event,
-                        expectedNostrPubkey = info.nostrPubkey,
-                        expectedLnurl = recipientLnurl,
-                    )
-                if (result is ZapReceiptValidator.Result.Invalid &&
-                    result.reason != ZapReceiptValidator.Result.Reason.MISMATCHED_LNURL
-                ) {
-                    Log.w("ZP") { "dropping zap receipt ${event.id}: ${result.reason} ${result.detail ?: ""}" }
-                    return@launch
-                }
-                if (result is ZapReceiptValidator.Result.Invalid) {
-                    Log.w("ZP") { "zap receipt ${event.id} has mismatched lnurl tag (accepting per SHOULD)" }
-                }
+                if (!acceptsReceipt(event, ZapReceiptCheck.judge(event, info, recipientLnurl))) return@launch
                 repliesTo.forEach { it.addZap(zapRequest, note) }
             } catch (t: Throwable) {
                 currentCoroutineContext().ensureActive()
@@ -3391,6 +3363,28 @@ open class EventCache :
 
         return true
     }
+
+    /** False for a forged receipt, logging why; a mismatched `lnurl` tag is accepted (NIP-57 SHOULD). */
+    private fun acceptsReceipt(
+        event: ZapReceiptEvent,
+        verdict: ZapReceiptCheck.Verdict,
+    ): Boolean =
+        when (verdict) {
+            is ZapReceiptCheck.Verdict.Forged -> {
+                Log.w("ZP") { "dropping zap receipt ${event.id}: ${verdict.reason} ${verdict.detail ?: ""}" }
+                false
+            }
+
+            is ZapReceiptCheck.Verdict.Valid -> {
+                if (verdict.lnurlMismatch) Log.w("ZP") { "zap receipt ${event.id} has mismatched lnurl tag (accepting per SHOULD)" }
+                true
+            }
+
+            // judge() never answers this; verify() does, for a missing or unreachable provider.
+            is ZapReceiptCheck.Verdict.Unverifiable -> {
+                true
+            }
+        }
 
     /**
      * Look up the recipient's lnurl from their kind:0 metadata. The recipient is
