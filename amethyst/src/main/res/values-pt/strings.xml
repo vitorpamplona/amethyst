@@ -222,4 +222,9 @@
     <string name="front_page_print_step_fix">Corrigindo a página</string>
     <string name="front_page_print_step_check">Verificando citações, imagens e links</string>
     <string name="front_page_print_step_publish">Publicando seu The Observer</string>
+    <string name="relay_move_channel_name">Mudar de relay</string>
+    <string name="relay_move_channel_description">Você pode sair desta tela. A cópia continua.</string>
+    <string name="relay_move_notification_copying">Copiando para %1$s</string>
+    <string name="relay_move_notification_checking">Verificando %1$s…</string>
+    <string name="relay_move_notification_pause">Pausar</string>
 </resources>

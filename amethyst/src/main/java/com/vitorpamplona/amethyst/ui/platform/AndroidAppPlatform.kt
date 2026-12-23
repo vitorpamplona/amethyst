@@ -42,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.napplet.blobs.NappletBlobCache
 import com.vitorpamplona.amethyst.commons.napplet.blobs.NappletBlobPrefetcher
 import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcApp
+import com.vitorpamplona.amethyst.commons.speech.SpeechEngine
 import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.DeviceAroundMeLocationLabel
@@ -54,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.Toaster
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberDecryptedConcordImageModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
+import com.vitorpamplona.amethyst.commons.ui.wallet.WalletAppProbe
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.debugState
 import com.vitorpamplona.amethyst.favorites.FavoriteAppLauncher
@@ -62,6 +64,7 @@ import com.vitorpamplona.amethyst.napplet.NappletBrokerService
 import com.vitorpamplona.amethyst.napplet.NappletLauncher
 import com.vitorpamplona.amethyst.napplet.NappletWebViewProfiles
 import com.vitorpamplona.amethyst.napplet.WebSitePermissionRegistry
+import com.vitorpamplona.amethyst.service.tts.AndroidSpeech
 import com.vitorpamplona.amethyst.ui.call.CallActivity
 import com.vitorpamplona.amethyst.ui.call.rememberCallWithPermission
 import com.vitorpamplona.amethyst.ui.components.SelectNotificationProvider
@@ -120,6 +123,8 @@ object AndroidAppPlatform : AppPlatform {
 
     override val payToApps: PayToAppProbe get() = Amethyst.instance.payToApps
 
+    override val walletApps: WalletAppProbe get() = Amethyst.instance.walletApps
+
     override val releaseNotesId: String get() = BuildConfig.RELEASE_NOTES_ID
 
     override fun logDebugState() = debugState(Amethyst.instance.appContext)
@@ -175,6 +180,8 @@ object AndroidAppPlatform : AppPlatform {
 
     @Composable
     override fun SpeakNameButton(name: String) = DrawPlayName(name)
+
+    override val speech: SpeechEngine by lazy { AndroidSpeech(Amethyst.instance.appContext) }
 
     @Composable
     override fun NotificationProviderPrompt(sharedPrefs: UiSettingsFlow) = SelectNotificationProvider(sharedPrefs)

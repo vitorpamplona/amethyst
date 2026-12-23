@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -115,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMerger
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitPreparedMerge
 import com.vitorpamplona.amethyst.commons.nip34Git.status.GitMergeStatuses
 import com.vitorpamplona.amethyst.commons.ui.components.CommandLine
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -201,7 +201,7 @@ fun GitMergeDialog(
         title = { Text(titleOf(state, ready?.merge)) },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.heightIn(max = 460.dp).keyboardVerticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 when (state) {

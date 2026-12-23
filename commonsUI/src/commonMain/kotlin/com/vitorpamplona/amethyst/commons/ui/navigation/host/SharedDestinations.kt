@@ -67,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzForumPostS
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzForumThreadScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzInviteScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzNewDmScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzReportsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.JobBoardScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.WorkflowRunBoardScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnCreateGroupScreen
@@ -174,6 +175,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.ListOfPe
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.metadata.FollowPackMetadataScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.metadata.PeopleListMetadataScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.memberEdit.FollowListAndPackAndUserScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.quietFollows.QuietFollowsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.livestreams.LiveStreamsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.longs.LongsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.AddToMusicPlaylistSheet
@@ -218,7 +220,12 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayList.RelayList
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relayauth.RelayAuthSettingsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.AllRelayListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.RelayInformationScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupReportScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.eventsync.EventSyncScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.finder.RelayFinderScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.local.LocalRelaySyncScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.move.RelayMoveScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip43.RelayMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip86.RelayManagementScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.subscriptions.ActiveSubscriptionsScreen
@@ -261,6 +268,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.Cord
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CordnMigrateScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDeviceLinkScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDevicesScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotPq.MarmotPqIdentityScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.nip46.Nip46ConnectedAppsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.nip46.Nip46SignerScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.routstr.RoutstrSetupScreen
@@ -280,6 +288,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.CashuMintsSc
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.CashuWalletScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.CashuWalletSettingsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.OnchainTransactionsScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.PaymentOrderScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.ReloadMintScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.TopUpMintScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.WalletDetailScreen
@@ -351,6 +360,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.FollowPacks> { FollowPacksScreen(accountViewModel, nav) }
     composableFromEnd<Route.LiveStreams> { LiveStreamsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.AgentConsole> { AgentConsoleScreen(it.relayUrl, accountViewModel, nav) }
+    composableFromEndArgs<Route.BuzzReports> { BuzzReportsScreen(it.relayUrl, accountViewModel, nav) }
     composableFromEnd<Route.AgentAttestation> { AgentAttestationScreen(accountViewModel, nav) }
     composerArgs<Route.AgentPersonaEdit>(ComposerSize.FORM, NavFamily.END) { AgentPersonaEditScreen(it.slug, accountViewModel, nav) }
     composableFromEndArgs<Route.NestLobby> { NestLobbyScreen(it.addressValue, accountViewModel, nav) }
@@ -374,6 +384,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.OnchainTransactions> { OnchainTransactionsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletDetail> { WalletDetailScreen(it.walletId, accountViewModel, nav) }
     composableFromEnd<Route.WalletAdd> { AddWalletScreen(accountViewModel, nav) }
+    composableFromEnd<Route.PaymentOrder> { PaymentOrderScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletAddNwc> { AddNwcWalletScreen(accountViewModel, nav, it.nip47) }
     composableFromEnd<Route.CashuWalletMints> { CashuMintsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletAddClinkDebit> { AddClinkDebitWalletScreen(accountViewModel, nav, it.ndebit) }
@@ -384,6 +395,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.CashuMintRecommendations> { CashuMintRecommendationsScreen(accountViewModel, nav) }
     composableFromBottomArgs<Route.SendPayment> { SendPaymentScreen(it.userHex, it.method, it.lnAddressOverride, it.btcAddressOverride, accountViewModel, nav) }
     composableFromEnd<Route.Lists> { ListOfPeopleListsScreen(accountViewModel, nav) }
+    composableFromEnd<Route.QuietFollows> { QuietFollowsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.MyPeopleListView> { PeopleListScreen(it.dTag, accountViewModel, nav) }
     composableFromEndArgs<Route.MyFollowPackView> { FollowPackScreen(it.dTag, accountViewModel, nav) }
     composableFromBottomArgs<Route.PeopleListManagement> { FollowListAndPackAndUserScreen(it.userToAdd, accountViewModel, nav) }
@@ -463,6 +475,11 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.EditRelays> { AllRelayListScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ActiveSubscriptions> { ActiveSubscriptionsScreen(accountViewModel, nav) }
     composableFromEnd<Route.EventSync> { EventSyncScreen(accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayCheckup>(capWidth = false) { RelayCheckupScreen(accountViewModel, nav, it.roles.toSet()) }
+    composableFromEndArgs<Route.RelayCheckupReport> { RelayCheckupReportScreen(it.url, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayFinder> { RelayFinderScreen(it.role, it.replacing, accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayMove> { RelayMoveScreen(it.to, it.from, it.roles, accountViewModel, nav) }
+    composableFromEnd<Route.LocalRelaySync> { LocalRelaySyncScreen(accountViewModel, nav) }
     composableFromEnd<Route.DevTools> { DevToolsHubScreen(nav) }
     composableFromEndArgs<Route.DevToolsNip19> { Nip19ToolScreen(it.input, accountViewModel, nav) }
     composableFromEndArgs<Route.DevToolsEventInspector> { EventInspectorScreen(it.noteKey, nav) }
@@ -473,7 +490,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.RequestToVanish> { RequestToVanishScreen(accountViewModel, nav) }
     composableFromEnd<Route.VanishEvents> { VanishEventsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.EditMediaServers> { AllMediaServersScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.ManageBlossomBlobs> { BlossomBlobManagerScreen(accountViewModel, nav) }
+    composableFromEndArgs<Route.ManageBlossomBlobs>(capWidth = false) { BlossomBlobManagerScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ImportBlossomBlobs> { BlossomImportScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.EditNestsServers> { NestsServersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.CordnLink> { CordnLinkScreen(accountViewModel, nav, it.link) }
@@ -481,6 +498,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.CordnKeyPackages> { CordnKeyPackagesScreen(accountViewModel, nav) }
     composableFromEnd<Route.CordnHub> { CordnHubScreen(accountViewModel, nav) }
     composableFromEnd<Route.MarmotDevicesSettings> { MarmotDevicesScreen(accountViewModel, nav) }
+    composableFromEnd<Route.MarmotPqIdentitySettings> { MarmotPqIdentityScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.MarmotDeviceLink> { MarmotDeviceLinkScreen(it.asNewDevice, it.sessionId, accountViewModel, nav, move = it.move) }
     composableFromEnd<Route.CordnMigrate> { CordnMigrateScreen(accountViewModel, nav) }
     composableFromEnd<Route.EditFavoriteAlgoFeeds> { FavoriteAlgoFeedsListScreen(accountViewModel, nav) }

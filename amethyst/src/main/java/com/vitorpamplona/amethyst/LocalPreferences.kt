@@ -760,7 +760,7 @@ object LocalPreferences : AccountSessionStore {
                         remove(PrefKeys.CLINK_DEBIT_WALLETS)
                     }
 
-                    settings.defaultPaymentSourceId.value?.let {
+                    settings.legacyDefaultPaymentSourceId()?.let {
                         putString(PrefKeys.DEFAULT_PAYMENT_SOURCE_ID, it)
                     } ?: remove(PrefKeys.DEFAULT_PAYMENT_SOURCE_ID)
                     // Legacy NWC-only default key is superseded by DEFAULT_PAYMENT_SOURCE_ID.

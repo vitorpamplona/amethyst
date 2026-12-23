@@ -337,11 +337,11 @@ jobs:
   #   the sysroot, keyed per job because each job populates different
   #   per-library caches.
   # - gradle.properties asks for a 6 GB daemon heap, more than the host has.
-  #   These jobs cap it at 4 GB with the same `-D` override the Android jobs
-  #   use. That keeps the daemon off swap, but measured on CI it is not what
-  #   makes the difference: the runner's speed is. The Kotlin JVM daemon is not
-  #   involved; every compile and link task here is Kotlin/Native and runs
-  #   inside the Gradle daemon.
+  #   These jobs cap it at 4 GB with -Dorg.gradle.jvmargs. That keeps the
+  #   daemon off swap, but measured on CI it is not what makes the difference:
+  #   the runner's speed is. The Kotlin JVM daemon is not involved; every
+  #   compile and link task here is Kotlin/Native and runs inside the Gradle
+  #   daemon.
   test-commons-ios:
     # :commons gained iosArm64 + iosSimulatorArm64 targets in Phase 2 of the
     # iOS plan. Actual UI / lifecycle wiring will land with the iosApp module
@@ -582,9 +582,9 @@ jobs:
   # That job died with "the runner has received a shutdown signal" (SIGTERM,
   # exit 143) seven times across this workflow's history — the OOM killer taking
   # the runner agent on a 16GB box. Two attempts to fix it by tuning numbers
-  # have now been spent: capping both daemons to 4g traded the runner OOM for an
-  # R8/lintAnalyze "Java heap space", and --max-workers=3 survives a warm cache
-  # but still dies on a cold one.
+  # have now been spent: capping the Gradle daemon to 4g traded the runner OOM
+  # for an R8/lintAnalyze "Java heap space", and --max-workers=3 survives a warm
+  # cache but still dies on a cold one.
   #
   # This is the structural fix rather than a third number. lintAnalyze is the
   # single heaviest step in that job — measured at 13 of its 35 minutes on one
@@ -614,9 +614,9 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      # Same daemon cap as the sibling job: lintAnalyze draws on the Gradle
-      # daemon's heap, which is why the earlier 4g experiment broke it. Only the
-      # Kotlin daemon is trimmed.
+      # Same daemon heaps as the sibling job (see its memory note): lintAnalyze
+      # draws on the Gradle daemon's heap, which is why the earlier 4g experiment
+      # broke it.
       # .git-hooks/pre-push runs :amethyst:lintPlayDebug, the debug twin of these
       # two; change the variant in both places.
       #
@@ -626,16 +626,15 @@ jobs:
       - name: Compile Android Kotlin (gradle)
         run: |
           ./gradlew \
-            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
             --max-workers=3 \
             :amethyst:compileFdroidBenchmarkKotlin \
             :amethyst:compilePlayBenchmarkKotlin
+          echo "Kotlin daemon flags: $(ps -eo args | awk '/[K]otlinCompileDaemon/' | grep -oE -- '-(Xmx|XX:)[^ ]+' | xargs)"
           pkill -f KotlinCompileDaemon || true
 
       - name: Lint Android (gradle)
         run: |
           ./gradlew \
-            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
             --max-workers=3 \
             :amethyst:lintFdroidBenchmark \
             :amethyst:lintPlayBenchmark
@@ -700,25 +699,24 @@ jobs:
       # the JVM a second time in the workflow.
       #
       # Memory, CI-only. This job died five times mid-compile with "the runner has
-      # received a shutdown signal" (the OOM killer taking the runner agent) when the
-      # Kotlin daemon had 8g + 2g metaspace beside the Gradle daemon's 6g, so it capped
-      # the Kotlin daemon at 4g + 1g. Kotlin 2.5.0 needs 10g: one cold JVM compile of
-      # :commonsUI holds 7.5 GB live (gradle.properties), and :commonsUI's compiles now
-      # run one at a time (its build.gradle.kts) so only one is ever resident. The Gradle daemon keeps 6g: an earlier attempt
-      # capped both to 4g, and R8 and lintAnalyze then failed with
-      # "java.lang.OutOfMemoryError: Java heap space". gradle.properties asks 6g for
-      # local builds, since a cold local build at 4g stalled in full GCs; this job
-      # compiles with --max-workers=3 (below), so fewer compiles share the daemon.
+      # received a shutdown signal" (the OOM killer taking the runner agent). Three
+      # things below protect the 16 GB runner: --max-workers=3, compiling Kotlin in
+      # its own step, and stopping the Kotlin daemon after it. That daemon runs on
+      # the line in gradle.properties. The caps once passed here with
+      # -Dkotlin.daemon.jvmargs never reached it: the Kotlin plugin reads that name
+      # only as a Gradle property, and a -P would replace the whole line, GC flags
+      # included. The Gradle daemon keeps 6g: an earlier attempt capped it to 4g, and
+      # R8 and lintAnalyze then failed with "java.lang.OutOfMemoryError: Java heap
+      # space".
       #
-      # `--max-workers` is the second half, and it is about concurrency rather
-      # than ceilings. The heap numbers above are per-JVM limits; what actually
-      # tips a 16GB runner over is how many heavy JVMs are live at once. Gradle
-      # defaults max-workers to the core count (4 on ubuntu-latest) and
-      # org.gradle.parallel is on, so a cold run can have several kotlinc
-      # workers, a lint fork and a forked test JVM resident alongside the two
-      # daemons.
+      # `--max-workers` is about concurrency rather than ceilings: a heap limit is
+      # per JVM, and what actually tips a 16GB runner over is how many heavy JVMs
+      # are live at once. Gradle defaults max-workers to the core count (4 on
+      # ubuntu-latest) and org.gradle.parallel is on, so a cold run can have
+      # several kotlinc workers, a lint fork and a forked test JVM resident
+      # alongside the two daemons.
       #
-      # Cold is the case that matters. The 4g cap was first validated on a run
+      # Cold is the case that matters. An earlier fix was first validated on a run
       # that only changed this file, so it restored main's Gradle cache and
       # built almost nothing; the next PR run that touched `commons`
       # invalidated that cache, rebuilt from cold, and died the same way at
@@ -735,10 +733,10 @@ jobs:
       # its runner 54 minutes in. So the Kotlin
       # compiles run in their own invocation (the leaf tasks below pull in every upstream
       # module), the Kotlin daemon is stopped, and the tests and R8 find them up to date.
+      # The echo prints that daemon's real flags (blank if none ran) and cannot fail the step.
       - name: Compile Android Kotlin (gradle)
         run: |
           ./gradlew \
-            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
             --max-workers=3 \
             :commonsUI:compileAndroidHostTest \
             :amethyst:compileFdroidDebugUnitTestKotlin \
@@ -746,12 +744,12 @@ jobs:
             :amethyst:compileFdroidBenchmarkKotlin \
             :amethyst:compilePlayBenchmarkKotlin \
             -PdisableAbiSplits=true
+          echo "Kotlin daemon flags: $(ps -eo args | awk '/[K]otlinCompileDaemon/' | grep -oE -- '-(Xmx|XX:)[^ ]+' | xargs)"
           pkill -f KotlinCompileDaemon || true
 
       - name: Test + Build Android (gradle)
         run: |
           ./gradlew \
-            -Dkotlin.daemon.jvmargs="-Xmx10g -XX:MaxMetaspaceSize=1g" \
             --max-workers=3 \
             :commonsUI:testAndroidHostTest \
             :amethyst:testFdroidDebugUnitTest \

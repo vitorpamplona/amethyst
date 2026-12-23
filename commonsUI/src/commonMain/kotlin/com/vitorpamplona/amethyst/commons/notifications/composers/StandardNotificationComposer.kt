@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
+import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nip68Picture.PictureEvent
 import com.vitorpamplona.quartz.nip71Video.AddressableNormalVideoEvent
@@ -45,8 +46,9 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 
 /**
  * Picks the composer for the event kinds whose notification needs no platform decision:
- * zaps, reactions, reposts, badges, media, polls and articles, then the installed features' kinds
- * (git's code notifications, [com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeature.composeNotification]).
+ * zaps, reactions, reposts, badges, media, polls, articles and sites, then the installed features'
+ * kinds (git's code notifications,
+ * [com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeature.composeNotification]).
  * Returns null for any other kind; text notes, comments, messages and chess are routed by the
  * caller, which knows whether a note is a reply and whether a feature is on.
  */
@@ -83,6 +85,8 @@ object StandardNotificationComposer {
             is LongFormContentEvent,
             is WikiArticleEvent,
             -> ArticleNotificationComposer.compose(account, event)
+
+            is NamedSiteEvent -> SiteNotificationComposer.compose(account, event)
 
             // A feature's kind (git's code notifications): AmethystUiFeature.composeNotification.
             else -> AmethystUiFeatures.all.firstNotNullOfOrNull { it.composeNotification(account, event) }

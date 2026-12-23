@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -89,6 +88,7 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_none
 import com.vitorpamplona.amethyst.commons.resources.calendar_rsvp_section
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberFileSharer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -265,7 +265,7 @@ fun CalendarEventDetailScreen(
                     ).consumeWindowInsets(pad)
                     .imePaddingSafe()
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .keyboardVerticalScroll(rememberScrollState()),
         ) {
             when (event) {
                 is CalendarTimeSlotEvent,

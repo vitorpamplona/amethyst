@@ -177,6 +177,40 @@ object GroupMessageNotification {
         }
     }
 
+    /**
+     * [notifyWelcome] for a join through a kind 442 post-quantum Welcome. Its rumor is signed by an
+     * ephemeral key and backdated at random, so there is no inviter to show and no send time to
+     * age it by: the join itself is what is new, and a Welcome joins only once.
+     */
+    suspend fun notifyJoinedGroup(
+        context: Context,
+        account: Account,
+        nostrGroupId: String,
+        notificationId: String,
+    ) {
+        if (!context.notificationManager().areNotificationsEnabled()) return
+        if (MainActivity.isResumed) return
+
+        val chatroom = account.marmotGroupList.getOrCreateGroup(nostrGroupId)
+        val groupName = chatroom.displayName.value?.takeIf { it.isNotBlank() } ?: DEFAULT_PRIVATE_GROUP
+        val accountNpub = NotificationRoutes.accountNpub(account)
+        val uri = NotificationRoutes.marmotUri(nostrGroupId, accountNpub)
+
+        context.notificationManager().postConversation(
+            category = NotificationCategory.DIRECT_MESSAGE,
+            forAccount = notificationAccountFor(account),
+            id = notificationId,
+            senderName = chatroom.displayName.value?.takeIf { it.isNotBlank() } ?: DEFAULT_GROUP_NAME,
+            pictureUrl = null,
+            messageBody = loadStringRes(Res.string.app_notification_added_to_group, groupName),
+            time = TimeUtils.now(),
+            uri = uri,
+            applicationContext = context,
+            accountPictureUrl = account.userProfile().profilePicture(),
+            replyAction = null,
+        )
+    }
+
     private const val DEFAULT_GROUP_NAME = "Private group"
     private const val DEFAULT_PRIVATE_GROUP = "a private group"
 }

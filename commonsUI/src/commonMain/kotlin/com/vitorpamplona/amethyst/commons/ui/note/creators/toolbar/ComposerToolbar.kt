@@ -95,7 +95,8 @@ fun ComposerToolbar(
     // movableContentOf keeps what it composed, so a local provided around only one of the two
     // places it can land would not reliably reach buttons that already read the other value.
     val touchTarget = LocalMinimumInteractiveComponentSize.current
-    val toolTarget = if (wrapped && LocalAppPlatform.current.hasFinePointer) Dp.Unspecified else touchTarget
+    val inDialog = isComposerDialog()
+    val toolTarget = if ((wrapped || inDialog) && LocalAppPlatform.current.hasFinePointer) Dp.Unspecified else touchTarget
 
     val movableTools =
         remember {
@@ -120,7 +121,11 @@ fun ComposerToolbar(
                 modifier
                     .horizontalScroll(scrollState)
                     .fillMaxWidth()
-                    .height(50.dp),
+                    // In a dialog the strip is the card's footer: 40 dp leaves its icons about 8 dp
+                    // above the card's bottom edge (11 dp to the glyph), and the start padding
+                    // puts the first one as far from the side.
+                    .height(if (inDialog) 40.dp else 50.dp)
+                    .then(if (inDialog) Modifier.padding(start = 4.dp) else Modifier),
             verticalAlignment = CenterVertically,
         ) {
             movableTools(tools, false, toolTarget)

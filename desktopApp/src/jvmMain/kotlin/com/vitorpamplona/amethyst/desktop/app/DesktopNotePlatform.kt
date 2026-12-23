@@ -31,12 +31,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,7 +59,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import com.vitorpamplona.amethyst.commons.audio.MediaTracks
@@ -803,22 +804,24 @@ private fun DesktopPdfViewer(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
             PdfViewerContent(content = content, accountViewModel = accountViewModel, onDismiss = onDismiss, showPageButtons = true) {
+                val saving = content.url in SaveMediaAction.saving.collectAsState().value
                 OutlinedButton(
-                    // The view model's scope, not the dialog's: closing the viewer must not cancel a
-                    // download the user started.
-                    onClick = {
-                        accountViewModel.viewModelScope.launch {
-                            SaveMediaAction.saveMedia(content.url, extractFilename(content.url))
-                        }
-                    },
+                    // On the app's scope, not the dialog's: closing the viewer must not cancel a
+                    // download the user started. Disabled while it downloads.
+                    onClick = { SaveMediaAction.launchSave(content.url, extractFilename(content.url)) },
+                    enabled = !saving,
                     contentPadding = PaddingValues(horizontal = Size5dp),
                     colors = ButtonDefaults.outlinedButtonColors().copy(containerColor = MaterialTheme.colorScheme.background),
                 ) {
-                    Icon(
-                        symbol = MaterialSymbols.Download,
-                        modifier = Size20Modifier,
-                        contentDescription = stringRes(Res.string.save),
-                    )
+                    if (saving) {
+                        CircularProgressIndicator(modifier = Size20Modifier, strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            symbol = MaterialSymbols.Download,
+                            modifier = Size20Modifier,
+                            contentDescription = stringRes(Res.string.save),
+                        )
+                    }
                 }
             }
         }

@@ -40,6 +40,17 @@ interface MarmotGroupNotifier {
     )
 
     /**
+     * "You've been added to <group>" for a join through a kind 442 post-quantum Welcome: its seal
+     * and rumor are signed by an ephemeral key and its time is randomized, so it names neither
+     * the inviter nor when the invite was sent. [notificationId] is the rumor's id.
+     */
+    suspend fun notifyJoinedGroup(
+        nostrGroupId: String,
+        notificationId: String,
+        account: Account,
+    ) = Unit
+
+    /**
      * A new chat message, [innerEvent], arrived in the Marmot group [nostrGroupId] for [account].
      * Only called for an event [notifies] accepts.
      */

@@ -92,6 +92,8 @@ fun UserActionOptions(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    if (accountViewModel.isLoggedUser(baseAuthor)) return
+
     val isHidden by observeAccountIsHiddenUser(accountViewModel.account, baseAuthor)
     if (isHidden) {
         ShowUserButton { accountViewModel.show(baseAuthor) }

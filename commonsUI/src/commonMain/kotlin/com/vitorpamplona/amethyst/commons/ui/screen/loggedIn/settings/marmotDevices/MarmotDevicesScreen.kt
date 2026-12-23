@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -76,6 +75,9 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_move_this_des
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_moving
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_needs_signer
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_not_linked
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_pq_other_key
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_pq_same_key
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_pq_waiting
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remaining_chats
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remove_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remove_title
@@ -106,10 +108,14 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unavailable
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unlinked_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unlinked_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unnamed
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_body
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_clear
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_work_unreadable_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_mine
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_not_me
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDot
@@ -164,6 +170,7 @@ fun MarmotDevicesScreen(
             onRejectSignIn = { viewModel.rejectSignIn(it.slot) },
             onAcceptSignIn = { viewModel.acceptSignIn(it.slot) },
             onRename = { device, label -> viewModel.renameDevice(device.slot, label) },
+            onClearUnreadableWork = viewModel::clearUnreadableWork,
             modifier = Modifier.padding(padding),
         )
     }
@@ -199,6 +206,7 @@ fun MarmotDevicesContent(
     modifier: Modifier = Modifier,
     onAcceptSignIn: (SignIn) -> Unit = {},
     onRename: (LinkedDevice, String) -> Unit = { _, _ -> },
+    onClearUnreadableWork: () -> Unit = {},
 ) {
     var removing by remember { mutableStateOf<LinkedDevice?>(null) }
     var renaming by remember { mutableStateOf<LinkedDevice?>(null) }
@@ -207,7 +215,7 @@ fun MarmotDevicesContent(
     Column(
         modifier =
             modifier
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -248,6 +256,21 @@ fun MarmotDevicesContent(
             )
         }
 
+        if (snapshot.workUnreadable) {
+            Banner(
+                symbol = MaterialSymbols.Warning,
+                title = stringRes(Res.string.marmot_devices_work_unreadable_title),
+                body = stringRes(Res.string.marmot_devices_work_unreadable_body),
+                container = MaterialTheme.colorScheme.errorContainer,
+                content = MaterialTheme.colorScheme.onErrorContainer,
+                action = {
+                    TextButton(onClick = onClearUnreadableWork) {
+                        Text(stringRes(Res.string.marmot_devices_work_unreadable_clear), color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                },
+            )
+        }
+
         snapshot.remainingChats?.takeIf { it > 0 }?.let { remaining ->
             Banner(
                 symbol = MaterialSymbols.Sync,
@@ -264,7 +287,7 @@ fun MarmotDevicesContent(
             }
             snapshot.devices.forEachIndexed { index, device ->
                 if (index > 0) SettingsDivider()
-                DeviceRow(device, onRemove = { removing = device }, onRename = { renaming = device })
+                DeviceRow(device, snapshot.ownSlot, onRemove = { removing = device }, onRename = { renaming = device })
             }
         }
 
@@ -369,6 +392,7 @@ private const val MAX_LABEL_CHARS = 64
 @Composable
 private fun DeviceRow(
     device: LinkedDevice,
+    ownSlot: String?,
     onRemove: () -> Unit,
     onRename: () -> Unit,
 ) {
@@ -384,6 +408,20 @@ private fun DeviceRow(
                 add(stringRes(Res.string.marmot_devices_last_active, timeAgoNoDot(device.lastActiveAt)))
             } else if (device.linkedAt > 0) {
                 add(stringRes(Res.string.marmot_devices_linked_at, timeAgoNoDot(device.linkedAt)))
+            }
+            // In a post-quantum device group: whether this device carries the account's key yet.
+            if (!device.isThisDevice) {
+                when (device.sameAccountKey) {
+                    true -> {
+                        add(stringRes(Res.string.marmot_devices_pq_same_key))
+                    }
+
+                    false -> {
+                        add(stringRes(if (device.linkedBy == ownSlot) Res.string.marmot_devices_pq_waiting else Res.string.marmot_devices_pq_other_key))
+                    }
+
+                    null -> {}
+                }
             }
         }.joinToString(" · ")
 
@@ -530,6 +568,7 @@ internal fun Banner(
     container: Color,
     content: Color,
     modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -544,6 +583,7 @@ internal fun Banner(
         Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = content)
             body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = content) }
+            action?.invoke()
         }
     }
 }

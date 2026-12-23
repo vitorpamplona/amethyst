@@ -487,4 +487,136 @@ class RelayGroupChannelTest {
         assertEquals(c.pins, c.pinsWith(EventPin(msg2)), "re-pinning an already pinned id is a no-op")
         assertTrue(c.hasRelaySignedState())
     }
+
+    private fun onBuzz(block: () -> Unit) {
+        BuzzRelayDialect.clearForTesting()
+        BuzzCommunityMembership.clearForTesting()
+        BuzzRelayDialect.mark(relay)
+        try {
+            block()
+        } finally {
+            BuzzRelayDialect.clearForTesting()
+        }
+    }
+
+    @Test
+    fun buzzWriterPostsButCannotPinOrAdd() =
+        onBuzz {
+            // buzz 199778f42: a writer posts chat messages and reacts, but cannot pin, add people or read.
+            val c = channel()
+            c.updateGroupInfo(metadata(100, flags = listOf("private", "restricted", "closed")))
+            c.updateAdmins(admins(100, alice to listOf("owner")))
+            c.updateMembers(buzzMembers(100, alice to "owner", bob to "writer", carol to "member"))
+
+            assertTrue(c.isBuzzWriter(bob))
+            assertEquals("writer", c.buzzMemberRole(bob))
+            assertEquals(null, c.buzzMemberRole(carol))
+            assertTrue(c.canPost(bob))
+            assertFalse(c.canPin(bob))
+            assertFalse(c.canAddMembers(bob))
+            // A plain member may now add people to a private channel too (NOSTR.md kind:9000 row).
+            assertTrue(c.canAddMembers(carol))
+            assertTrue(c.canAddMembers(alice))
+        }
+
+    @Test
+    fun buzzAdminAddsLeavesAddsAndJoinsToOwnersAndAdmins() =
+        onBuzz {
+            // buzz d87e13874: `["admin_adds"]` on the 39000, with restricted + closed.
+            val c = channel()
+            c.updateGroupInfo(metadata(100, flags = listOf("public", "restricted", "closed", "admin_adds"), extra = listOf(arrayOf("join_role", "member"))))
+            c.updateAdmins(admins(100, alice to listOf("owner")))
+            c.updateMembers(buzzMembers(100, alice to "owner", bob to "member"))
+
+            assertTrue(c.isBuzzAdminAdds())
+            assertFalse(c.canSelfJoin())
+            assertTrue(c.canAddMembers(alice))
+            assertFalse(c.canAddMembers(bob), "a member may not add people while admin_adds is on")
+            assertFalse(c.canAddMembers(carol))
+            assertTrue(c.requiresMembershipToPost())
+            assertTrue(c.canPost(bob))
+            assertFalse(c.canPost(carol), "a non-member cannot post where they could not join")
+        }
+
+    @Test
+    fun buzzOpenChannelLetsAnyoneJoinAndAdd() =
+        onBuzz {
+            val c = channel()
+            c.updateGroupInfo(metadata(100, flags = listOf("public"), extra = listOf(arrayOf("join_role", "member"))))
+            c.updateMembers(buzzMembers(100, alice to "member", bob to "guest"))
+
+            assertTrue(c.canSelfJoin())
+            assertTrue(c.canAddMembers(alice))
+            assertFalse(c.canAddMembers(bob), "a guest cannot add anyone")
+            // In an open channel with join_role = member a non-member may add other people.
+            assertTrue(c.canAddMembers(carol))
+        }
+
+    @Test
+    fun buzzGroupTakesNoPostsAndNoJoins() =
+        onBuzz {
+            // buzz 59af4a0e8: a group is a list of people; admin_adds is on by default, and the relay
+            // publishes the flag (buzz-db group_metadata_tags).
+            val c = channel()
+            c.updateGroupInfo(metadata(100, flags = listOf("public", "admin_adds", "restricted", "closed"), extra = listOf(arrayOf("t", "group"), arrayOf("P", alice))))
+            c.updateAdmins(admins(100, alice to listOf("owner")))
+            c.updateMembers(buzzMembers(100, alice to "owner", bob to "member"))
+
+            assertTrue(c.isBuzzGroup())
+            assertTrue(c.isBuzzAdminAdds())
+            assertFalse(c.canPost(alice))
+            assertFalse(c.canPost(bob))
+            assertFalse(c.canSelfJoin())
+            assertTrue(c.canAddMembers(alice))
+            assertFalse(c.canAddMembers(bob))
+        }
+
+    @Test
+    fun buzzGroupWithAdminAddsOffTakesJoinsAndMembersAdds() =
+        onBuzz {
+            // buzz #10464: a group can turn admin_adds off; its 39000 then has no admin_adds,
+            // restricted or closed, and joins and members' adds follow join_role like any open channel.
+            val c = channel()
+            c.updateGroupInfo(
+                metadata(
+                    100,
+                    flags = listOf("public"),
+                    extra = listOf(arrayOf("handle", "design"), arrayOf("mentionable"), arrayOf("t", "group"), arrayOf("P", alice), arrayOf("t", "mentionable")),
+                ),
+            )
+            c.updateAdmins(admins(100, alice to listOf("owner")))
+            c.updateMembers(buzzMembers(100, alice to "owner", bob to "member"))
+
+            assertTrue(c.isBuzzGroup())
+            assertFalse(c.isBuzzAdminAdds())
+            assertTrue(c.canSelfJoin())
+            assertTrue(c.canAddMembers(bob), "a member adds people once admin_adds is off")
+            assertFalse(c.canPost(bob), "a group still takes no posts")
+            assertEquals("design", c.buzzGroupHandle())
+            assertTrue(c.isBuzzMentionableGroup())
+        }
+
+    @Test
+    fun buzzDmsGrowOnlyThroughTheirOwnCommand() =
+        onBuzz {
+            val c = channel()
+            c.updateGroupInfo(metadata(100, flags = listOf("private", "hidden"), extra = listOf(arrayOf("t", "dm"))))
+            c.updateMembers(buzzMembers(100, alice to "member", bob to "member"))
+
+            assertFalse(c.canSelfJoin())
+            assertFalse(c.canAddMembers(alice), "kind:9000 is refused in a DM; adds go through kind:41011")
+        }
+
+    @Test
+    fun nip29KeepsAddsWithModerators() {
+        BuzzRelayDialect.clearForTesting()
+        val c = channel()
+        c.updateGroupInfo(metadata(100, flags = listOf("public", "open")))
+        c.updateAdmins(admins(100, alice to listOf("admin")))
+        c.updateMembers(members(100, alice, bob))
+        assertTrue(c.canAddMembers(alice))
+        assertFalse(c.canAddMembers(bob))
+        assertTrue(c.canSelfJoin())
+        assertEquals(null, c.buzzMemberRole(bob))
+    }
 }

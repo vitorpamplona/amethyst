@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_nav_next_month
 import com.vitorpamplona.amethyst.commons.resources.calendar_nav_previous_month
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.formatLongDate
@@ -98,7 +99,7 @@ fun CalendarMonthView(
                     key = visibleMonth,
                     onSwipeLeft = { model.showMonth(visibleMonth.firstOfMonth(1)) },
                     onSwipeRight = { model.showMonth(visibleMonth.firstOfMonth(-1)) },
-                ),
+                ).keyboardScrollable(model.monthListState),
     ) {
         item(key = "month-nav") {
             CalendarNavigationHeader(

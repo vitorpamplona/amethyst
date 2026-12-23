@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.resources.search_help_title
 import com.vitorpamplona.amethyst.commons.resources.search_help_to_description
 import com.vitorpamplona.amethyst.commons.resources.search_help_words_description
 import com.vitorpamplona.amethyst.commons.resources.search_help_words_title
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -82,7 +82,7 @@ fun SearchSyntaxHelpDialog(onDismiss: () -> Unit) {
         text = {
             SelectionContainer {
                 Column(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).keyboardVerticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import com.vitorpamplona.amethyst.commons.actions.ConcordPinOutcome
 import com.vitorpamplona.amethyst.commons.model.Bolt12ZapFailure
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
+import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.notices.ActionFailed
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
@@ -33,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.notices.ClinkDebitFailed
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
+import com.vitorpamplona.amethyst.commons.notices.InvoicePaymentNotice
 import com.vitorpamplona.amethyst.commons.notices.LnurlFailureDetail
 import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.MuteSetSubscriptionNotice
@@ -40,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
 import com.vitorpamplona.amethyst.commons.notices.NwcFailure
+import com.vitorpamplona.amethyst.commons.notices.PeopleListNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
 import com.vitorpamplona.amethyst.commons.notices.RelayGroupCreateNotice
@@ -123,6 +126,7 @@ import com.vitorpamplona.amethyst.commons.resources.error_parsing_error_message
 import com.vitorpamplona.amethyst.commons.resources.error_parsing_json_from_lightning_address_check_the_user_s_lightning_setup_with_user
 import com.vitorpamplona.amethyst.commons.resources.error_parsing_json_from_lightning_address_s_invoice_fetch_check_the_user_s_lightning_setup_with_user
 import com.vitorpamplona.amethyst.commons.resources.error_unable_to_fetch_invoice
+import com.vitorpamplona.amethyst.commons.resources.follow_sets
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sats_from_it_should_have_been
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_quote_to_a_draft_note
@@ -131,6 +135,7 @@ import com.vitorpamplona.amethyst.commons.resources.lightning_amount_below_recei
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_boost_posts
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.marmot_emoji_upload_failed
+import com.vitorpamplona.amethyst.commons.resources.marmot_group_composer_reinitialized
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_default_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_media_epoch_moved
 import com.vitorpamplona.amethyst.commons.resources.missing_lud16
@@ -145,6 +150,7 @@ import com.vitorpamplona.amethyst.commons.resources.nutzap_not_sent_denied
 import com.vitorpamplona.amethyst.commons.resources.nutzap_sent_unrecorded
 import com.vitorpamplona.amethyst.commons.resources.payment_not_confirmed
 import com.vitorpamplona.amethyst.commons.resources.payment_paid_but_not_recorded
+import com.vitorpamplona.amethyst.commons.resources.people_list_not_found_description
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_error_title
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_not_supported
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_requires_nwc
@@ -327,6 +333,10 @@ fun UserNotice.text(): NoticeText =
             text(Res.string.hidden_words_lists_title, Res.string.mute_set_subscriptions_not_loaded_description)
         }
 
+        PeopleListNotice.NotFound -> {
+            text(Res.string.follow_sets, Res.string.people_list_not_found_description)
+        }
+
         NoteActionNotice.CannotQuoteDraft -> {
             text(Res.string.draft_note, Res.string.it_s_not_possible_to_quote_to_a_draft_note)
         }
@@ -481,6 +491,10 @@ fun UserNotice.text(): NoticeText =
             text(Res.string.marmot_group_default_name, Res.string.marmot_media_epoch_moved)
         }
 
+        MarmotNotice.GroupReInitialized -> {
+            text(Res.string.marmot_group_default_name, Res.string.marmot_group_composer_reinitialized)
+        }
+
         is Bolt12OfferNotice.PaymentFailed -> {
             NoticeText(Res.string.bolt12_offers, str(Res.string.bolt12_payment_failed, raw(detail)))
         }
@@ -541,6 +555,18 @@ fun UserNotice.text(): NoticeText =
 
         NoWalletFound -> {
             text(Res.string.error_dialog_zap_error, Res.string.no_wallet_found)
+        }
+
+        is InvoicePaymentNotice.NotPaid -> {
+            NoticeText(Res.string.error_dialog_pay_invoice_error, failure?.txt() ?: str(Res.string.no_wallet_found))
+        }
+
+        is InvoicePaymentNotice.Unclear -> {
+            NoticeText(Res.string.payment_not_confirmed, failure.txt())
+        }
+
+        is InvoicePaymentNotice.PaidWithNotice -> {
+            NoticeText(PAID_BUT_NOT_RECORDED, failure.txt())
         }
 
         is ZapNotice.MissingLnAddress -> {
@@ -809,6 +835,19 @@ fun CashuMeltNotice.txt(): NoticeTxt =
 
 /** The same message for a screen that shows it under a title of its own. */
 suspend fun CashuMeltNotice.loadText(): String = txt().loadText()
+
+/** Why a payer of the payment order did not pay. */
+fun PayerFailure.txt(): NoticeTxt =
+    when (this) {
+        is PayerFailure.Nwc -> failure.txt()
+        is PayerFailure.ClinkDebit -> detail?.let { raw(it) } ?: str(Res.string.clink_debit_no_response)
+        is PayerFailure.CashuMelt -> notice.txt()
+        is PayerFailure.Nutzap -> notice.text().message
+        is PayerFailure.Unexpected -> raw(detail)
+    }
+
+/** [txt], in words. */
+suspend fun PayerFailure.loadText(): String = txt().loadText()
 
 /** A nutzap the mint paid for but Nostr never carried, or carried without the wallet recording it. */
 private fun NutzapNotice.SendAborted.txt(): NoticeTxt =

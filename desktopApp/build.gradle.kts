@@ -68,6 +68,11 @@ dependencies {
     // Quartz Nostr library (will use JVM target)
     implementation(libs.quartz)
     implementation(libs.cordn)
+    // The secp256k1 JNI binding this app ships, declared here rather than taken from quartz so a
+    // fix in its native libraries ships without a quartz release (gradle/libs.versions.toml).
+    runtimeOnly(libs.secp256k1.kmp.jni.jvm)
+    // The account post-quantum seed store the app module hands to commons is marmot-kmp's type.
+    implementation(libs.marmot)
 
     // Commons library (headless) + its Compose UI half
     implementation(project(":commons"))
@@ -141,10 +146,6 @@ dependencies {
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.androidx.collection)
 
-    // Tor daemon (desktop embedded via kmp-tor)
-    implementation(libs.kmp.tor.runtime)
-    implementation(libs.kmp.tor.resource.exec.tor)
-
     // SLF4J no-op — silence "No SLF4J providers" warnings from transitive deps
     implementation(libs.slf4j.nop)
 
@@ -168,9 +169,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.okhttp)
-    // The device-group screens' tests build roster and sign-in states out of marmot-kmp's types,
-    // already on the runtime classpath through commons.
-    testImplementation(libs.marmot)
 
     // Compose UI testing (createComposeRule / onNodeWithText / etc.)
     testImplementation(libs.jetbrains.compose.ui.test.junit4)
@@ -339,11 +337,12 @@ compose.desktop {
         // WaylandDisplay names the window through its app_id instead.
         jvmArgs += "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED"
         // Lets the app ask a Wayland compositor whether it draws the window's title bar
-        // (WaylandDisplay.preferServerSideDecorations). Only the JetBrains Runtime has the package,
+        // (WaylandDisplay.preferServerSideDecorations), and read the touchscreen, which the runtime
+        // doesn't (WaylandTouch, through members that are not public: hence opens). Only the JetBrains Runtime has the package,
         // and a JDK without it warns at every start, so only builds on JBR (the JDK Gradle runs on,
         // which is the one the packages bundle) get it.
         if (File(System.getProperty("java.home"), "lib/libawt_wlawt.so").isFile) {
-            jvmArgs += "--add-exports=java.desktop/sun.awt.wl=ALL-UNNAMED"
+            jvmArgs += "--add-opens=java.desktop/sun.awt.wl=ALL-UNNAMED"
         }
 
         // Chromium (JCEF) for napplets reads the AWT peer of the window it draws into: sun.awt
@@ -383,8 +382,9 @@ compose.desktop {
         if (isMacHost) jvmArgs += "-Djava.library.path=\$APPDIR/resources"
 
         // Forward overrides from the gradle invocation to the launched app's JVM, so
-        // `./gradlew :desktopApp:run -Damethyst.dataDir=/tmp/amy` keeps a test profile apart.
-        listOf("amethyst.dataDir", "amethyst.debug", "amethyst.update.devCheck", "amethyst.update.pretendVersion").forEach { key ->
+        // `./gradlew :desktopApp:run -Damethyst.dataDir=/tmp/amy` keeps a test profile apart, and
+        // `-Damethyst.agentsDir` its coding-agent workstreams (tools/desktop-run passes both).
+        listOf("amethyst.dataDir", "amethyst.agentsDir", "amethyst.debug", "amethyst.update.devCheck", "amethyst.update.pretendVersion").forEach { key ->
             System.getProperty(key)?.let { jvmArgs += "-D$key=$it" }
         }
 
@@ -397,7 +397,7 @@ compose.desktop {
             // lacks; a module loaded by name or as a service it cannot see.
             modules(
                 "java.instrument",   // Runtime instrumentation (agent/profiler hooks)
-                "java.management",   // Required by kmp-tor TorRuntime
+                "java.management",   // java.lang.management (ScrollBenchmark's GC and thread counters)
                 "java.net.http",     // HttpClient (coding-agent proxies, device drivers)
                 "java.prefs",        // java.util.prefs (desktop persistence)
                 "java.sql",          // JDBC metadata (Jackson, SQLite driver)
@@ -639,10 +639,47 @@ fun registerRuntimeModulesCheck(variant: String) =
         }
     }
 
+// --- Arti, the built-in Tor ---
+//
+// The desktop runs Tor in-process: Arti built from tools/arti-build into one JNI library per OS
+// and CPU, committed under src/jvmMain/appResources/<os>-<arch>/ (the folder Compose packages into
+// that platform's app only, and that ArtiNative loads it from). A package built without its
+// platform's library would be whole except for Tor, so packaging fails instead, as Android's
+// verifyArtiAbis does for an ABI split without one. A dev `run` without it starts with the
+// built-in Tor off (DesktopTor.hasBuiltInTor).
+val composeHostOs =
+    System.getProperty("os.name").let { os ->
+        when {
+            os.startsWith("Mac") -> "macos"
+            os.startsWith("Windows") -> "windows"
+            else -> "linux"
+        }
+    }
+val composeHostArch = if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) "arm64" else "x64"
+val hostArtiLibrary =
+    layout.projectDirectory.file("src/jvmMain/appResources/$composeHostOs-$composeHostArch/${System.mapLibraryName("arti_android")}")
+
+val verifyDesktopArti =
+    tasks.register("verifyDesktopArti") {
+        group = "verification"
+        description = "Fail if the package being built has no Arti library for this OS and CPU."
+        val library = hostArtiLibrary.asFile
+        doLast {
+            if (!library.isFile) {
+                throw GradleException(
+                    "No Arti library for $composeHostOs-$composeHostArch at $library: the package would ship without Tor.\n" +
+                        "Build it on this platform with tools/arti-build/build-arti-desktop.sh, or take it from the " +
+                        "build-arti-desktop workflow's artifacts (tools/arti-build/README.md, \"Desktop\").",
+                )
+            }
+        }
+    }
+
 val verifyRuntimeModules = registerRuntimeModulesCheck("")
 val verifyReleaseRuntimeModules = registerRuntimeModulesCheck("Release")
 tasks.withType<AbstractJPackageTask>().configureEach {
     dependsOn(if ("Release" in name) verifyReleaseRuntimeModules else verifyRuntimeModules)
+    dependsOn(verifyDesktopArti)
 }
 
 // --- GStreamer in the .rpm (Linux) ---

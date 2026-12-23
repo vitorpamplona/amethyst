@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.geocaches.resources.geocache_tab_nearb
 import com.vitorpamplona.amethyst.commons.model.navigation.GeocacheTab
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nipCCGeocaching.ui.NewGeocacheButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.feeds.PagerStateKeys
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableFeedContentState
@@ -138,7 +139,7 @@ fun GeocachesScreen(
         accountViewModel = accountViewModel,
     ) {
         Column(Modifier.fillMaxSize()) {
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), userScrollEnabled = false) { page ->
+            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize().keyboardTabs(pagerState), userScrollEnabled = false) { page ->
                 when (tabs[page]) {
                     GeocacheTab.NEARBY -> {
                         // The screen already watches `nearby` (the Map tab reads it too), so don't watch it twice.

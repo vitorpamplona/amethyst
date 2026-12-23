@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.relayClient.AccountScopedQuery
 import com.vitorpamplona.amethyst.commons.relayClient.composeSubscriptionManagers.ComposeSubscriptionManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.buzz.BuzzLiveMentionsEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.buzz.BuzzMembershipEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.drafts.AccountDraftsEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.marmot.MarmotGroupEventsEoseManager
@@ -158,6 +159,9 @@ class AccountFilterAssembler(
             // and my hidden-DM snapshot (30622). Feeds both the channel-invite prompts and Buzz DM
             // discovery, which read them back out of LocalCache rather than each opening a `#p=me` REQ.
             BuzzMembershipEoseManager(client, ::preferredKeys),
+            // Buzz live mentions (NIP-LM): my mentions in any channel of a workspace that offers them,
+            // on a REQ of their own because the relay serves the marked filter only alone.
+            BuzzLiveMentionsEoseManager(client, ::preferredKeys),
         )
 
     /**

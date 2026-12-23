@@ -37,7 +37,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -115,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LocalReadOnlyPreview
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.ShowFullTextCache
 import com.vitorpamplona.amethyst.commons.ui.components.blockInteractions
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.ConnectedAccountRow
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -146,7 +146,7 @@ fun SignerConsentCard(
     Column(
         modifier =
             modifier
-                .verticalScroll(scrollState)
+                .keyboardVerticalScroll(scrollState)
                 .padding(vertical = 24.dp),
     ) {
         // Centered header: icon + title + description
@@ -541,7 +541,7 @@ fun BatchedConsentCard(
             modifier =
                 Modifier
                     .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()),
+                    .keyboardVerticalScroll(rememberScrollState()),
         ) {
             pending.forEach { p ->
                 val isExpanded = p.token in expanded
@@ -651,7 +651,7 @@ fun SignerConnectCard(
     Column(
         modifier =
             modifier
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(vertical = 24.dp),
     ) {
         // Centered header: icon + app name + connect subtitle

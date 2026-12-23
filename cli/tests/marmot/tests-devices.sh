@@ -48,20 +48,46 @@ K_NSEC=""
 
 wn_w() { "$WN_BIN" --socket "$W_SOCKET" "$@"; }
 wn_w2() { "$WN_BIN" --socket "$W2_SOCKET" "$@"; }
-amy_d() { HOME="$STATE_DIR" "$AMY_BIN" --account D --secret-backend plaintext --json "$@"; }
+# A device that runs 0x0020 links only into a 0x0020 device group (marmot#565, mdk#4237). The
+# device-group amy accounts take no AMY_MARMOT_CIPHERSUITES: each one's post-quantum setting is
+# turned to match wn's suites with `amy marmot pq-suite`, the path the link screen offers a user
+# after a refusal (tests-matrix.sh checks the refusals themselves), so 40-54 run on the suite wn
+# runs. DEVICES_PQ is "on" when wn runs 0x0020, else "off".
+DEVICES_PQ=""
+devices_pq() { if [[ ",${WN_SUPPORTED_CIPHERSUITES:-}," == *",0x0020,"* ]]; then echo on; else echo off; fi; }
+amy_d() { HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="" "$AMY_BIN" --account D --secret-backend plaintext --json "$@"; }
+# devices_match_suite ACCOUNT-RUNNER…: turns that amy account's setting to DEVICES_PQ.
+devices_match_suite() {
+  local out; out=$("$@" marmot pq-suite "${DEVICES_PQ:-$(devices_pq)}" 2>>"$LOG_FILE") || { warn "pq-suite ${DEVICES_PQ:-$(devices_pq)} failed: $out"; return 1; }
+  return 0
+}
+
+# fifo_say WORD: answers a confirmation over fd 7. A reader that already exited (the link ended
+# before its prompt) must not take the harness down with SIGPIPE: the write runs in a subshell.
+fifo_say() { ( printf '%s\n' "$1" >&7 ) 2>/dev/null || true; }
 
 # The result object of a wn --json reply, with or without the {ok,result} envelope.
 wn_result() { jq -c '.result // .'; }
 
+# wn_devices_gap ID: records ID as a gap, and succeeds, when this wn has no device groups
+# (MDK 0.17 builds them only with its dev-device-groups feature, off by default: wn here has none).
+wn_devices_gap() {
+  "$WN_BIN" devices --help >/dev/null 2>&1 && return 1
+  record_result "$1" gap "wn $(wn_version) has no device groups (MDK 0.17 builds them only with its dev-device-groups feature)"
+  return 0
+}
+
 devices_setup() {
   [[ -n "$K_HEX" ]] && return 0
   banner "Device groups — one account on W (wn), D (amy) and later W2 (wn)"
+  DEVICES_PQ=$(devices_pq)
+  info "wn ${WN_SUPPORTED_CIPHERSUITES:+runs $WN_SUPPORTED_CIPHERSUITES}${WN_SUPPORTED_CIPHERSUITES:-runs no 0x0020}: amy's device-group accounts turn post-quantum $DEVICES_PQ (amy marmot pq-suite $DEVICES_PQ)"
   local key nsec
   key=$("$AMY_BIN" --json key generate) || { fail_msg "amy key generate failed"; return 1; }
   nsec=$(printf '%s' "$key" | jq -r '.nsec')
   K_NSEC="$nsec"
   K_NPUB=$(printf '%s' "$key" | jq -r '.npub')
-  K_HEX=$(printf '%s' "$key" | jq -r '.hex')
+  K_HEX=$(printf '%s' "$key" | jq -r '.pubkey')
   info "K npub: $K_NPUB"
 
   mkdir -p "$W_DIR/logs" "$W2_DIR/logs"
@@ -76,6 +102,7 @@ devices_setup() {
   amy_d init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { fail_msg "amy init D failed"; return 1; }
   nsec=""
   amy_d relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
+  devices_match_suite amy_d || { fail_msg "amy pq-suite $DEVICES_PQ on D failed"; return 1; }
   amy_d marmot devices enable >>"$LOG_FILE" 2>&1 || { fail_msg "amy marmot devices enable failed"; return 1; }
   sleep 2
 }
@@ -121,6 +148,7 @@ devices_prelink_chat() {
 test_40_link_amy_new_to_wn_existing() {
   banner "Test 40 — link: wn W existing, amy D new, seven emoji compared"
   local id="40 device link wn existing -> amy new"
+  wn_devices_gap "$id" && return
   devices_setup || { record_result "$id" fail "setup failed"; return; }
   LAST_PAIRING_AT=$(date +%s)
   devices_prelink_chat || warn "the pre-link chat for test 41 could not be made"
@@ -138,18 +166,23 @@ test_40_link_amy_new_to_wn_existing() {
     prompt=$(printf '%s' "$status" | jq -r '[.prompts[]? | select(.state == "comparing")][0].prompt_id // empty')
     wncode=$(printf '%s' "$status" | jq -c '[.prompts[]? | select(.state == "comparing")][0].code // empty')
     [[ -n "$prompt" && -s "$codef" ]] && break
+    [[ -s "$rcf" ]] && break  # amy's link already ended: its output says why
     sleep 2
   done
+  if [[ -s "$rcf" && ( -z "$prompt" || ! -s "$codef" ) ]]; then
+    exec 7>&-
+    record_result "$id" fail "amy devices link ended before the codes: $(tail -c 300 "$out")"; return
+  fi
   if [[ -z "$prompt" || ! -s "$codef" ]]; then
-    echo no >&7; exec 7>&-
+    fifo_say no; exec 7>&-
     record_result "$id" fail "no code to compare (wn prompt '${prompt}', amy code file $( [[ -s $codef ]] && echo present || echo missing ))"; return
   fi
   if ! compare_codes "$codef" "$wncode"; then
-    echo no >&7; exec 7>&-
+    fifo_say no; exec 7>&-
     record_result "$id" fail "the seven emoji differ"; return
   fi
   local codes_at=$(( $(date +%s) - started ))
-  echo yes >&7
+  fifo_say yes
   wn_w devices link approve --label "amy" "$prompt" >>"$LOG_FILE" 2>&1 || warn "wn devices link approve returned nonzero"
   exec 7>&-
   while [[ ! -s "$rcf" && $(date +%s) -lt $(( started + 330 )) ]]; do sleep 2; done
@@ -173,6 +206,7 @@ test_40_link_amy_new_to_wn_existing() {
 test_41_prelink_chat_reaches_amy() {
   banner "Test 41 — a chat from before the link reaches D; messages cross"
   local id="41 pre-link chat reaches the new device"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no pre-link chat"; return; }
   local started=$(date +%s) deadline=$(( $(date +%s) + 240 )) joined=0
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -210,6 +244,7 @@ test_41_prelink_chat_reaches_amy() {
 test_42_link_wn_new_to_amy_existing() {
   banner "Test 42 — link: amy D existing, a fresh wn W2 new"
   local id="42 device link amy existing -> wn new"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   LAST_PAIRING_AT=$(date +%s)
   start_daemon W2 "$W2_DIR" "$W2_SOCKET"
@@ -231,7 +266,7 @@ test_42_link_wn_new_to_amy_existing() {
   # while W2 links, so the answer under test is amy's. Resumed, W reads the device group's Commit.
   local w_pid; w_pid=$(cat "$W_DIR/pid" 2>/dev/null)
   [[ -n "$w_pid" ]] && kill -STOP "$w_pid" 2>/dev/null
-  wn_w2 devices link start >>"$LOG_FILE" 2>&1 || { [[ -n "$w_pid" ]] && kill -CONT "$w_pid"; echo no >&7; exec 7>&-; record_result "$id" fail "wn devices link start failed"; return; }
+  wn_w2 devices link start >>"$LOG_FILE" 2>&1 || { [[ -n "$w_pid" ]] && kill -CONT "$w_pid"; fifo_say no; exec 7>&-; record_result "$id" fail "wn devices link start failed"; return; }
 
   local deadline=$(( started + 240 )) wncode=""
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -240,16 +275,16 @@ test_42_link_wn_new_to_amy_existing() {
     sleep 2
   done
   if [[ -z "$wncode" || ! -s "$codef" ]]; then
-    echo no >&7; exec 7>&-; [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
+    fifo_say no; exec 7>&-; [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
     record_result "$id" fail "no code to compare (wn $( [[ -n $wncode ]] && echo comparing || echo not-comparing ), amy code file $( [[ -s $codef ]] && echo present || echo missing ))"; return
   fi
   if ! compare_codes "$codef" "$wncode"; then
-    echo no >&7; exec 7>&-; wn_w2 devices link cancel >>"$LOG_FILE" 2>&1; [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
+    fifo_say no; exec 7>&-; wn_w2 devices link cancel >>"$LOG_FILE" 2>&1; [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
     record_result "$id" fail "the seven emoji differ"; return
   fi
   local codes_at=$(( $(date +%s) - started ))
   wn_w2 devices link confirm-match >>"$LOG_FILE" 2>&1 || warn "wn confirm-match returned nonzero"
-  echo yes >&7; exec 7>&-
+  fifo_say yes; exec 7>&-
   while [[ ! -s "$rcf" && $(date +%s) -lt $(( started + 330 )) ]]; do sleep 2; done
   [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
   local rc; rc=$(cat "$rcf" 2>/dev/null)
@@ -271,6 +306,7 @@ test_42_link_wn_new_to_amy_existing() {
 test_44_amy_adds_wn_device_to_chats() {
   banner "Test 44 — amy D, the approver, adds W2 to the chat; W2 reads a message"
   local id="44 approver amy adds the new wn device to a chat"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   local started=$(date +%s) deadline=$(( $(date +%s) + 180 )) in=0
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -298,6 +334,7 @@ test_44_amy_adds_wn_device_to_chats() {
 test_43_amy_removes_wn_device() {
   banner "Test 43 — amy D removes W2"
   local id="43 amy removes a wn device"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   local slot
   slot=$(wn_w2 --json devices list 2>/dev/null | wn_result | jq -r '.devices[]? | select(.is_this_device) | .slot_id_hex')
@@ -320,6 +357,7 @@ test_43_amy_removes_wn_device() {
 test_45_history_reaches_amy() {
   banner "Test 45 — history: D, added by W, gets the message from before the link"
   local id="45 history wn adder -> amy new device"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no pre-link chat"; return; }
   local started=$(date +%s)
   if amy_d marmot await message "$MLS_41" --match "before-link-41" --timeout 120 >/dev/null 2>>"$LOG_FILE"; then
@@ -333,6 +371,7 @@ test_45_history_reaches_amy() {
 test_46_history_reaches_wn() {
   banner "Test 46 — history: W2, added by amy D, gets messages from before it linked"
   local id="46 history amy adder -> wn new device"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   local deadline=$(( $(date +%s) + 120 )) saw=0
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -356,6 +395,7 @@ d_chat_field() {
 test_47_chat_settings_cross() {
   banner "Test 47 — archive and mute cross between amy D and wn W"
   local id="47 chat settings amy <-> wn"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   amy_d marmot devices pin "$MLS_41" on >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy pin failed"; return; }
   amy_d marmot devices archive "$MLS_41" on >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy archive failed"; return; }
@@ -383,6 +423,7 @@ test_47_chat_settings_cross() {
 test_48_read_position_reaches_amy() {
   banner "Test 48 — a read position from W reaches D"
   local id="48 read position wn -> amy"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   local before; before=$(d_chat_field read_at)
   wn_w chats mark-read "$MLS_41" >>"$LOG_FILE" 2>&1 || warn "wn chats mark-read returned nonzero"
@@ -400,6 +441,7 @@ test_48_read_position_reaches_amy() {
 test_49_renames_cross() {
   banner "Test 49 — D renames W and itself"
   local id="49 rename amy -> wn"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   local w_slot
   w_slot=$(wn_w --json devices list 2>/dev/null | wn_result | jq -r '.devices[]? | select(.is_this_device) | .slot_id_hex')
@@ -423,6 +465,7 @@ test_49_renames_cross() {
 test_50_that_was_me_persists() {
   banner "Test 50 — That was me stays answered in a later run"
   local id="50 That was me persists"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   local nsec="$K_NSEC"
   [[ "$nsec" == nsec1* ]] || { record_result "$id" skip "K's nsec is not in this run's memory"; return; }
@@ -448,6 +491,7 @@ test_50_that_was_me_persists() {
 test_51_archive_unpins() {
   banner "Test 51 — archiving a chat unpins it (here and from wn)"
   local id="51 archive unpins"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   amy_d marmot devices archive "$MLS_41" off >>"$LOG_FILE" 2>&1
   amy_d marmot devices pin "$MLS_41" on >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy pin failed"; return; }
@@ -481,7 +525,7 @@ test_51_archive_unpins() {
 }
 
 # amy_k <account> ARGS…: another amy device of K (M2, M3).
-amy_k() { local acct="$1"; shift; HOME="$STATE_DIR" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
+amy_k() { local acct="$1"; shift; HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
 M_READY=0
 
 # amy_link_pair <existing-acct> <new-acct> [move]: link two amy devices of K, codes compared after.
@@ -506,6 +550,7 @@ amy_link_pair() {
 test_52_move_amy_device() {
   banner "Test 52 — D moves from W's device group to a second one (M2, M3)"
   local id="52 move between device groups"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   local nsec="$K_NSEC"
   [[ "$nsec" == nsec1* ]] || { record_result "$id" skip "K's nsec is not in this run's memory"; return; }
@@ -513,6 +558,7 @@ test_52_move_amy_device() {
   for a in M2 M3; do
     amy_k "$a" init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init $a failed"; return; }
     amy_k "$a" relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
+    devices_match_suite amy_k "$a" || true
     amy_k "$a" marmot devices enable >>"$LOG_FILE" 2>&1
   done
   nsec=""
@@ -569,6 +615,7 @@ RUN_53=0
 test_53_rename_fork_recovers() {
   banner "Test 53 — two renames at once: the one that loses its fork is made again"
   local id="53 rename lost in a fork comes back"
+  wn_devices_gap "$id" && return
   [[ $M_READY -eq 1 ]] || { record_result "$id" skip "no second device group"; return; }
   RUN_53=$(( RUN_53 + 1 ))
   local la="Fork-A" lb="Fork-B"
@@ -622,6 +669,7 @@ test_53_rename_fork_recovers() {
 test_54_history_blossom_restart_attachment() {
   banner "Test 54 — a long history through Blossom, across restarts, with an attachment key"
   local id="54 history via Blossom across restarts"
+  wn_devices_gap "$id" && return
   [[ $M_READY -eq 1 && -n "$GROUP_41" ]] || { record_result "$id" skip "no second device group or chat"; return; }
   [[ -n "${BLOSSOM_PID:-}" ]] || { record_result "$id" skip "no blossom blob store"; return; }
   local nsec="$K_NSEC"
@@ -629,6 +677,7 @@ test_54_history_blossom_restart_attachment() {
   amy_k M4 init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init M4 failed"; return; }
   nsec=""
   amy_k M4 relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
+  devices_match_suite amy_k M4 || true
   amy_k M4 marmot devices enable >>"$LOG_FILE" 2>&1
   # K's Blossom server list (kind 10063): where a sibling uploads history.
   amy_k M2 event --kind 10063 --tags "[[\"server\",\"$BLOSSOM_URL\"]]" --relay "$RELAY_URL" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "could not publish K's Blossom list"; return; }
@@ -650,6 +699,7 @@ test_54_history_blossom_restart_attachment() {
   [[ -n "$w_pid" ]] && kill -STOP "$w_pid" 2>/dev/null
   amy_link_pair M2 M4
   local linked=$?
+  LAST_PAIRING_AT=$(date +%s)
   [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
   [[ $linked -eq 0 ]] || { record_result "$id" fail "M4 did not link"; start_blossom; return; }
   local deadline=$(( $(date +%s) + 180 )) owed="" in4=0

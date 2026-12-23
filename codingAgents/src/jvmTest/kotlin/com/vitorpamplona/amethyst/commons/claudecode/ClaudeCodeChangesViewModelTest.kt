@@ -34,7 +34,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -99,19 +99,10 @@ class ClaudeCodeChangesViewModelTest {
         assertEquals(0, result.code, result.output)
     }
 
-    private suspend fun ClaudeCodeChangesViewModel.loaded(scope: ChangesScope): ChangesState.Loaded =
-        withTimeout(10_000) {
-            while (true) {
-                val s = state.value
-                if (s is ChangesState.Loaded && s.scope == scope) return@withTimeout s
-                delay(10)
-            }
-            @Suppress("UNREACHABLE_CODE")
-            error("unreachable")
-        }
+    private suspend fun ClaudeCodeChangesViewModel.loaded(scope: ChangesScope): ChangesState.Loaded = withTimeout(LOAD_TIMEOUT_MS) { state.first { it is ChangesState.Loaded && it.scope == scope } as ChangesState.Loaded }
 
     @Test
-    fun switchingScopesShowsEachOnesChangesAndComesBackToTheSameRead() =
+    fun switchingScopesShowsEachOnesChangesAndComesBackToTheSameRead(): Unit =
         runBlocking {
             val service =
                 ClaudeCodeService(
@@ -146,8 +137,17 @@ class ClaudeCodeChangesViewModelTest {
             File(repo, "other.txt").writeText("x\n")
             git("add", "other.txt")
             withContext(main) { viewModel.reload() }
-            withTimeout(10_000) {
-                while ((viewModel.state.value as? ChangesState.Loaded)?.patch?.files?.size != 2) delay(10)
+            withTimeout(LOAD_TIMEOUT_MS) {
+                viewModel.state.first { (it as? ChangesState.Loaded)?.patch?.files?.size == 2 }
             }
         }
+
+    private companion object {
+        /**
+         * Each load runs real `git` subprocesses. On a loaded Windows CI runner spawning those
+         * took over 10 s (run 49587224261 timed out the first load), so the ceiling only guards
+         * against a hang; a healthy load returns the moment its state arrives.
+         */
+        const val LOAD_TIMEOUT_MS = 60_000L
+    }
 }

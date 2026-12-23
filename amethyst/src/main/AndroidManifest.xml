@@ -644,6 +644,13 @@
             android:stopWithTask="true"
             android:exported="false" />
 
+        <!-- Keeps the app running while it reads The Observer aloud with the screen off. -->
+        <service
+            android:name=".service.tts.SpeechForegroundService"
+            android:foregroundServiceType="mediaPlayback"
+            android:stopWithTask="true"
+            android:exported="false" />
+
         <!-- Keeps the NIP-13 mining queue schedulable after the user leaves the
              app: shortService gives a ~3 min guaranteed window with no special
              permission. Jobs are persisted, so a timeout only defers them. -->
@@ -658,6 +665,14 @@
              foreground, which "Sync all" (user-initiated in the manager) satisfies. -->
         <service
             android:name=".service.uploads.blossom.BlossomSyncForegroundService"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false"
+            android:exported="false" />
+
+        <!-- Keeps a Relay Move's copy and verify alive after the user leaves the app. dataSync:
+             a long transfer the user starts with the Start button, so always from the foreground. -->
+        <service
+            android:name=".service.relays.RelayMoveForegroundService"
             android:foregroundServiceType="dataSync"
             android:stopWithTask="false"
             android:exported="false" />

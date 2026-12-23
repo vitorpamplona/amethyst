@@ -227,13 +227,13 @@ object GitWorkspace {
             val branch = git(dir, "branch", "--show-current")?.trim()?.takeIf { it.isNotEmpty() }
             val base = baseOf(dir, branch)
             val from = base?.let { git(dir, "merge-base", it, "HEAD")?.trim() }?.takeIf { it.isNotEmpty() } ?: "HEAD"
-            git(dir, "diff", "--no-color", "--find-renames", from).orEmpty()
+            git(dir, "diff", "--no-color", "--no-ext-diff", "--find-renames", from).orEmpty()
         }
 
     /** What isn't committed yet: tracked files against HEAD. */
     suspend fun uncommittedDiff(dir: File): String =
         withContext(Dispatchers.IO) {
-            git(dir, "diff", "--no-color", "--find-renames", "HEAD").orEmpty()
+            git(dir, "diff", "--no-color", "--no-ext-diff", "--find-renames", "HEAD").orEmpty()
         }
 
     /** What one commit changed. */
@@ -242,7 +242,7 @@ object GitWorkspace {
         sha: String,
     ): String =
         withContext(Dispatchers.IO) {
-            git(dir, "show", "--no-color", "--find-renames", "--format=", sha).orEmpty()
+            git(dir, "show", "--no-color", "--no-ext-diff", "--find-renames", "--format=", sha).orEmpty()
         }
 
     /**

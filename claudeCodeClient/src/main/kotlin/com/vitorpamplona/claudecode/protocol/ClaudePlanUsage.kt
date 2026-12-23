@@ -88,11 +88,18 @@ object ClaudePlanUsage {
     private fun titled(word: String) = word.replace('_', ' ').replaceFirstChar { it.titlecase(Locale.ROOT) }
 
     /**
-     * `Current week (all models): 22% used · resets Dec 13 at 4am (America/New_York)`, with any
-     * `·`-separated notes around the reset (`42% used · day 6 of 7 · resets …`) skipped.
+     * `Current week (all models): 22% used`, the part of a `/usage` line that must be there. What
+     * follows is notes (`· day 6 of 7`) and the reset, in any order, and is read apart, so a new
+     * note can cost the reset but never the figure: a `/usage` reading lists every window, and a
+     * line dropped here would wipe that window from the meter.
      */
-    private val USAGE_LINE =
-        Regex("""^\s*Current (session|week)(?: \(([^)]+)\))?\s*:\s*(\d{1,3})% used(?:.*?\bresets ([^·]+?))?(?:\s*·.*)?\s*$""", RegexOption.IGNORE_CASE)
+    private val USAGE_LINE = Regex("""^\s*Current (session|week)(?: \(([^)]+)\))?\s*:\s*(\d{1,3})% used\b(.*)$""", RegexOption.IGNORE_CASE)
+
+    /** `resets Dec 13 at 4am (America/New_York)`, up to the next note. */
+    private val RESETS = Regex("""\bresets (.+)$""", RegexOption.IGNORE_CASE)
+
+    /** What starts a note: a lone symbol between spaces (`·`, `•`, `-`, `|`). */
+    private val NOTE_SEPARATOR = Regex("""\s+[^\w\s()]\s+""")
 
     /**
      * The windows in `/usage`'s text; null when it lists none (an API key, no plan). The text is
@@ -107,7 +114,16 @@ object ClaudePlanUsage {
                 .lineSequence()
                 .mapNotNull { line ->
                     val match = USAGE_LINE.matchEntire(line) ?: return@mapNotNull null
-                    val (period, rawScope, percent, resets) = match.destructured
+                    val (period, rawScope, percent, tail) = match.destructured
+                    val resets =
+                        RESETS
+                            .find(tail)
+                            ?.groupValues
+                            ?.get(1)
+                            ?.split(NOTE_SEPARATOR, limit = 2)
+                            ?.first()
+                            ?.trim()
+                            .orEmpty()
                     // "Sonnet only" is the event's `seven_day_sonnet`: the same key, so the two readings meet.
                     val scope = rawScope.replace(ONLY, "").takeUnless { it.isBlank() || it.equals("all models", ignoreCase = true) }
                     val session = period.equals("session", ignoreCase = true)

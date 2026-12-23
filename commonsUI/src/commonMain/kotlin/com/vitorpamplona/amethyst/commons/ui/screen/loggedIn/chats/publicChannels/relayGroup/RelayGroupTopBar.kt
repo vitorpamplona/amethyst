@@ -305,7 +305,9 @@ fun RelayGroupTopBar(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else if (!displayMembership.isMember() && (channel.requiresMembershipToPost() || (isBuzzRelay && !isDm))) {
+            } else if (!displayMembership.isMember() && channel.canSelfJoin() && (channel.requiresMembershipToPost() || (isBuzzRelay && !isDm))) {
+                // No Join where the relay refuses a self-join: a Buzz group or admin-only-adds channel
+                // (only its owners and admins add people) and a DM.
                 // A Buzz open channel takes posts from any workspace member, but channel membership
                 // is still what Buzz lists, counts and offers in its mention picker — its own client
                 // shows Join here too, so a reader can become a member.

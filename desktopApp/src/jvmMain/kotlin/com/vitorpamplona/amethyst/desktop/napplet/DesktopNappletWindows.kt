@@ -70,7 +70,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberDialogState
@@ -132,6 +131,7 @@ import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.ConsentInputG
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.SignerConnectCard
 import com.vitorpamplona.amethyst.commons.ui.connectedApps.consent.SignerConsentCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.desktop.platform.AppDialog
 import com.vitorpamplona.amethyst.desktop.platform.AppWindow
 import com.vitorpamplona.amethyst.desktop.platform.IconResources
 import com.vitorpamplona.amethyst.desktop.platform.applyNativeWindowChrome
@@ -444,7 +444,7 @@ internal fun AccessWindow(
                 WindowPosition(x.dp, y.dp)
             }
         }
-    DialogWindow(
+    AppDialog(
         onCloseRequest = onDone,
         state = rememberDialogState(size = size, position = position),
         title = stringRes(Res.string.browser_pill_access),
@@ -593,7 +593,7 @@ private fun ConsentWindow(
     content: @Composable () -> Unit,
 ) {
     val state = rememberDialogState(size = DpSize(CONSENT_WIDTH, CONSENT_START_HEIGHT), position = WindowPosition.Aligned(Alignment.Center))
-    DialogWindow(
+    AppDialog(
         onCloseRequest = onClose,
         state = state,
         title = stringRes(Res.string.napplet_desktop_permission_title, appTitle),

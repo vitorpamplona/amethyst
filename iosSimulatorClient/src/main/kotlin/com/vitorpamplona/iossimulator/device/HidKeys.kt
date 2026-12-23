@@ -97,6 +97,8 @@ object HidKeys {
 
     private fun press(button: IdbButton) = listOf(HidStep.Button(button, true), HidStep.Button(button, false))
 
+    private fun withCommand(usage: Int): List<HidStep> = listOf(HidStep.Key(COMMAND, true)) + tap(usage) + HidStep.Key(COMMAND, false)
+
     /**
      * What [key] is on an iPhone, or null for one it has no counterpart of ([DeviceKey.BACK]: iOS
      * goes back with a swipe from the left edge, which [com.vitorpamplona.iossimulator.device.SimulatorScreen] makes).
@@ -142,7 +144,11 @@ object HidKeys {
 
             DeviceKey.UP -> tap(82)
 
-            DeviceKey.PASTE -> listOf(HidStep.Key(COMMAND, true)) + tap(25) + HidStep.Key(COMMAND, false)
+            DeviceKey.COPY -> withCommand(6)
+
+            DeviceKey.CUT -> withCommand(27)
+
+            DeviceKey.PASTE -> withCommand(25)
 
             DeviceKey.BACK -> null
         }

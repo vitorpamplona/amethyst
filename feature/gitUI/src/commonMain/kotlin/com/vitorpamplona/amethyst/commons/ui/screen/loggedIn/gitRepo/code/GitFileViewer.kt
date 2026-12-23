@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RichTextViewer
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -187,7 +187,7 @@ private fun MarkdownFile(
         modifier =
             modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         RichTextViewer(
@@ -296,7 +296,7 @@ private fun CodeWithLineNumbers(
     val horizontalScroll = rememberScrollState()
     val gutterColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
 
-    Row(modifier.verticalScroll(verticalScroll)) {
+    Row(modifier.keyboardVerticalScroll(verticalScroll)) {
         if (blame != null) BlameGutter(blame, lineRanges.size, gutterColor)
         // Sticky line-number gutter (only the code area scrolls horizontally).
         Column(
@@ -421,7 +421,7 @@ private fun ImageFile(
     val context = LocalPlatformContext.current
     val request = remember(bytes) { ImageRequest.Builder(context).data(bytes).build() }
     Box(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        modifier = modifier.fillMaxSize().keyboardVerticalScroll(rememberScrollState()).padding(12.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         AsyncImage(

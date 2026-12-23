@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.feeds.CardFeedState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceGroupAttentionState
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.CombinedZap
 import com.vitorpamplona.amethyst.commons.model.Dao
@@ -72,13 +73,13 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChann
 import com.vitorpamplona.amethyst.commons.model.nip56Reports.UserReportWarningState
 import com.vitorpamplona.amethyst.commons.model.nip56Reports.dmReportWarningFor
 import com.vitorpamplona.amethyst.commons.model.observables.CreatedAtComparator
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentSource
 import com.vitorpamplona.amethyst.commons.model.privateChatLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.rooms.reactionsOfAuthorLike
 import com.vitorpamplona.amethyst.commons.model.rooms.roomFor
 import com.vitorpamplona.amethyst.commons.model.unwrapToNote
 import com.vitorpamplona.amethyst.commons.model.zapraiserStatus
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
-import com.vitorpamplona.amethyst.commons.notices.CashuMeltOutcome
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.EmojiListNotice
@@ -97,14 +98,18 @@ import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
-import com.vitorpamplona.amethyst.commons.service.ClinkDebitPayer
+import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
+import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.V4VPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
 import com.vitorpamplona.amethyst.commons.service.broadcast.BroadcastTracker
 import com.vitorpamplona.amethyst.commons.service.cashu.melt.MeltProcessor
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.amethyst.commons.service.notice
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.NoticingMediaUploader
@@ -128,6 +133,7 @@ import com.vitorpamplona.amethyst.commons.wot.sortedKeysByFollowsThenTrust
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaReferenceV2
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaV2Cipher
 import com.vitorpamplona.marmot.appComponents.GroupBlossomImageV1
+import com.vitorpamplona.marmot.appComponents.MessageRetentionV1
 import com.vitorpamplona.marmot.client.GroupMemberInfo
 import com.vitorpamplona.marmot.client.MarmotGroupIconChange
 import com.vitorpamplona.marmot.client.MarmotGroupIconUpload
@@ -135,9 +141,8 @@ import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MediaUploadKey
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.groups.MarmotEpochMovedException
+import com.vitorpamplona.marmot.groups.MarmotGroupReInitializedException
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
-import com.vitorpamplona.quartz.experimental.clink.debits.DebitResponse
-import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryReadingStateEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -176,7 +181,6 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.IErrorResponseLike
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PaySuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 import com.vitorpamplona.quartz.nip51Lists.PinListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.OldBookmarkListEvent
@@ -408,6 +412,39 @@ open class BaseAccountViewModel(
             clientBuilder = { buildCrawlClient() },
             scope = viewModelScope,
         )
+
+    /**
+     * Like [buildCrawlClient] but never answers a relay's AUTH: the Relay Checkup's privacy probes
+     * read through it to see what a stranger would get. The caller must `close()` it.
+     */
+    fun buildAnonymousCrawlClient(): INostrClient {
+        val customScope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob())
+        return BlockedRelayFilteringClient(
+            NostrClient(host.websocketBuilder, customScope, relayFrameDecoder()),
+            blockedRelays = { account.blockedRelayList.flow.value },
+        )
+    }
+
+    /** What the relay tools (Checkup, Finder, Move) need from this account. */
+    val relayToolsDeps by lazy {
+        RelayToolsDeps(
+            account = account,
+            scope = viewModelScope,
+            crawlClient = { buildCrawlClient() },
+            anonymousClient = { buildAnonymousCrawlClient() },
+            canDial = { host.websocketBuilder.canConnect(it) },
+            knownRelays = { crawlRelayDb() },
+            relayStats = host.relayStats,
+            relayHealth = host.relayHealth,
+            eventSync = eventSync,
+        )
+    }
+
+    /** The Relay Checkup, account-scoped so a run and its last report survive navigation. */
+    val relayCheckup by lazy { RelayCheckup(relayToolsDeps) }
+
+    /** Relay Move, account-scoped so a copy keeps going when the user leaves the screen. */
+    val relayMove by lazy { RelayMove(relayToolsDeps, relayCheckup) }
 
     val tempManualPaymentCache = LruCache<String, List<ZapPaymentHandler.Payable>>(5)
 
@@ -1337,6 +1374,9 @@ open class BaseAccountViewModel(
         onProgress: (percent: Float) -> Unit,
         onPayViaIntent: (ImmutableList<ZapPaymentHandler.Payable>) -> Unit,
         zapType: ZapReceiptEvent.ZapType? = null,
+        // False when the user picked Lightning on purpose: the nutzap route of the payment
+        // order then does not take the zap.
+        allowNutzap: Boolean = true,
     ) = launchSigner {
         // A podcast note (episode or show) can carry a Podcasting-2.0 value-for-value block. When it
         // does, "zapping" it means paying that split — lnaddress recipients go out as real zaps (with
@@ -1378,6 +1418,7 @@ open class BaseAccountViewModel(
             onProgress = onProgress,
             onPayViaIntent = onPayViaIntent,
             zapType = effectiveType,
+            allowNutzap = allowNutzap,
         )
     }
 
@@ -1390,16 +1431,22 @@ open class BaseAccountViewModel(
     fun canPayBolt12ViaNwc(): Boolean = account.zaps.canZapViaBolt12()
 
     /**
-     * Pays a recipient's BOLT12 [offer] over the default NWC wallet using the nwc#2
-     * `pay` method, wrapping it as a BIP321 `bitcoin:?lno=` instruction. This is a
-     * plain payment, not a NIP-B1 zap (no Nostr receipt); the outcome is surfaced as
-     * a toast. Callers should gate on [hasNwcWallet].
+     * Pays a recipient's BOLT12 [offer] using the nwc#2 `pay` method, wrapping it as a
+     * BIP321 `bitcoin:?lno=` instruction, from the first wallet in the payment order that
+     * advertises `pay` (an offer is all this dialog has). This is a plain payment, not a
+     * NIP-B1 zap (no Nostr receipt); the outcome is surfaced as a toast. Callers should
+     * gate on [canPayBolt12ViaNwc].
      */
     fun payBolt12OfferViaNwc(
         offer: String,
         amountMillisats: Long,
     ) = launchSigner {
-        account.zaps.sendNwcRequest(PayMethod.create("bitcoin:?lno=$offer", amountMillisats)) { response ->
+        val wallet = account.zaps.bolt12Wallet(recipientTakesBolt11 = false)
+        if (wallet == null) {
+            notices.notify(Bolt12OfferNotice.PaymentFailed(""))
+            return@launchSigner
+        }
+        account.zaps.sendNwcRequestToWallet(wallet, PayMethod.create("bitcoin:?lno=$offer", amountMillisats)) { response ->
             when (response) {
                 is PaySuccessResponse -> notices.notify(Bolt12OfferNotice.PaymentSent)
                 is IErrorResponseLike -> notices.notify(Bolt12OfferNotice.PaymentFailed(response.errorMessage() ?: ""))
@@ -1493,7 +1540,8 @@ open class BaseAccountViewModel(
      * recipient accepts (via their kind:10019) that we also have proofs at,
      * swaps proofs to P2PK-locked outputs, and publishes a kind:9321
      * referencing [note]. Errors are surfaced to [onError]; success is
-     * indicated by the resulting kind:9321 landing in the cache.
+     * indicated by the resulting kind:9321 landing in the cache. For the nutzap the user
+     * picked by hand; a zap that follows the payment order goes through [zap].
      */
     fun sendNutzap(
         baseNote: Note,
@@ -2232,6 +2280,14 @@ open class BaseAccountViewModel(
         pubkey: HexKey,
     ) = launchSigner { account.relayGroups.removeCommunityMember(relay, pubkey) }
 
+    /** Appoint ([enabled]) or revoke a Buzz community grant such as maintainer (kind 9034). Owner/admin only. */
+    fun setCommunityGrant(
+        relay: NormalizedRelayUrl,
+        pubkey: HexKey,
+        grant: String,
+        enabled: Boolean,
+    ) = launchSigner { account.relayGroups.setCommunityGrant(relay, pubkey, grant, enabled) }
+
     fun follow(users: List<User>) = launchSigner { account.follow(users) }
 
     fun follow(user: User) = launchPending(PendingActions.Key.Follow(user.pubkeyHex), true) { account.follow(user) }
@@ -2307,8 +2363,6 @@ open class BaseAccountViewModel(
     fun reactionChoices() = reactionChoicesFlow().value
 
     fun filterSpamFromStrangers() = account.settings.syncedSettings.security.filterSpamFromStrangers
-
-    fun toggleSendKind0ToLocalRelay(enabled: Boolean) = launchSyncedSetting { account.updateSendKind0EventsToLocalRelay(enabled) }
 
     fun updateWarnReports(warnReports: Boolean) = launchSyncedSetting { account.updateWarnReports(warnReports) }
 
@@ -2864,6 +2918,9 @@ open class BaseAccountViewModel(
             } catch (e: MarmotEpochMovedException) {
                 // The group moved on while the media uploaded: what it carries opens in no later epoch.
                 notices.notify(MarmotNotice.MediaEpochMoved)
+            } catch (e: MarmotGroupReInitializedException) {
+                // A ReInit ended the group: the chat is frozen and says so above the composer.
+                notices.notify(MarmotNotice.GroupReInitialized)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // The bubble already carries the failure and its retry; this
@@ -3067,6 +3124,27 @@ open class BaseAccountViewModel(
     /** This group's disappearing-message duration in seconds; 0 is off. */
     fun marmotRetentionSeconds(nostrGroupId: String): Long = account.marmotManager?.retentionSeconds(nostrGroupId) ?: 0L
 
+    /**
+     * Whether the group requires `0x8005`, so one commit can change its retention. A group made
+     * without it would need two (install the state, then promote it), which nothing here makes.
+     */
+    fun marmotRetentionChangeable(nostrGroupId: String): Boolean = account.marmotManager?.groupState(nostrGroupId)?.requires(MessageRetentionV1.COMPONENT_ID) == true
+
+    /**
+     * Change the group's disappearing-message duration (`0x8005`), in seconds; 0 turns it off.
+     * Admin-only at every member, and not retroactive: each message keeps the retention of the
+     * epoch that delivered it. Throws when the commit cannot be made, so the screen can say why.
+     */
+    suspend fun setMarmotRetentionSeconds(
+        nostrGroupId: String,
+        seconds: Long,
+    ) {
+        val manager = account.marmotManager ?: return
+        if (!account.isWriteable()) return
+        manager.setMessageRetention(nostrGroupId, seconds.coerceAtLeast(0L).toULong(), account.marmot.marmotGroupRelays(nostrGroupId).toList())
+        account.marmot.syncAndNotify(nostrGroupId)
+    }
+
     suspend fun publishMarmotKeyPackage() {
         account.marmot.publishMarmotKeyPackage()
     }
@@ -3227,7 +3305,11 @@ open class BaseAccountViewModel(
             is MarmotGroupIconChange.Keep -> {}
 
             is MarmotGroupIconChange.Clear -> {
-                manager.setGroupImage(nostrGroupId, null, relays)
+                // Removing an image the group does not hold is a Commit every member refuses
+                // (marmot#563), and marmot-kmp no longer stages one.
+                if (manager.groupView(nostrGroupId)?.image != null) {
+                    manager.setGroupImage(nostrGroupId, null, relays)
+                }
             }
 
             is MarmotGroupIconChange.Set -> {
@@ -3408,45 +3490,41 @@ open class BaseAccountViewModel(
             }
         }
 
-    fun sendZapPaymentRequestFor(
+    /**
+     * Pays [bolt11] through the payment order ([InvoicePayments]), or through [only] alone when
+     * the user picked one payer, and hands [onOutcome] what became of it on the main
+     * dispatcher, for a screen that shows the outcome itself.
+     */
+    fun payInvoice(
         bolt11: String,
-        zappedNote: Note?,
-        onSent: () -> Unit = {},
-        onTimeout: () -> Unit = {},
-        metadata: Map<String, Any?>? = null,
-        onResponse: (Response?) -> Unit,
+        only: PaymentSource? = null,
+        onOutcome: (InvoiceOutcome) -> Unit,
     ) = launchSigner {
-        account.zaps.sendZapPaymentRequestFor(bolt11, zappedNote, onTimeout, metadata, onResponse)
-        onSent()
+        val outcome = account.invoicePayments.pay(bolt11, only)
+        withContext(Dispatchers.Main) { onOutcome(outcome) }
     }
 
     /**
-     * Pays a single BOLT-11 through a CLINK debit pointer (kind 21002) — the debit-rail
-     * counterpart of [sendZapPaymentRequestFor]. [onResult] receives the decrypted
-     * response (`isOk()` with optional preimage, or a GFY failure), or null on timeout,
-     * delivered on the main dispatcher so UI callbacks (toasts, dialogs) are safe.
-     * Untested end-to-end.
+     * Pays [bolt11] through the payment order and tells the user through [notices] whatever
+     * did not settle cleanly. An invoice no in-app payer paid goes to [onWalletApp] when the
+     * user lets one ([AccountSettings.walletAppFallback]); the default opens a wallet app on
+     * the device. [onPaid] gets the preimage, when the payer returned one. Both run on the
+     * main dispatcher.
      */
-    fun payInvoiceViaClinkDebit(
-        pointer: NDebit,
+    fun payInvoiceAndReport(
         bolt11: String,
-        onResult: (DebitResponse?) -> Unit,
+        onWalletApp: () -> Unit = { if (!host.openLightningWallet(bolt11)) notices.notify(NoWalletFound) },
+        onPaid: (preimage: String?) -> Unit = {},
     ) = launchSigner {
-        val response = ClinkDebitPayer.payInvoice(account, host.moneyOpRelays, pointer, bolt11)
-        withContext(Dispatchers.Main) { onResult(response) }
-    }
-
-    /**
-     * Pays a single BOLT-11 by melting NIP-60 ecash — the cashu-rail counterpart of
-     * [payInvoiceViaClinkDebit] / [sendZapPaymentRequestFor]. Synchronous settlement:
-     * [onResult] receives a [CashuMeltOutcome] on the main dispatcher.
-     */
-    fun payInvoiceViaCashuMelt(
-        bolt11: String,
-        onResult: (CashuMeltOutcome) -> Unit,
-    ) = launchSigner {
-        val outcome = account.cashuWalletState.payInvoice(bolt11)
-        withContext(Dispatchers.Main) { onResult(outcome) }
+        val outcome = account.invoicePayments.pay(bolt11)
+        val toWalletApp = outcome is InvoiceOutcome.Refused && account.settings.walletAppFallback()
+        if (!toWalletApp) outcome.notice()?.let { notices.notify(it) }
+        withContext(Dispatchers.Main) {
+            when {
+                outcome is InvoiceOutcome.Paid -> onPaid(outcome.preimage)
+                toWalletApp -> onWalletApp()
+            }
+        }
     }
 
     fun getInteractiveStoryReadingState(dATag: String): AddressableNote = LocalCache.getOrCreateAddressableNote(InteractiveStoryReadingStateEvent.createAddress(account.signer.pubKey, dATag))

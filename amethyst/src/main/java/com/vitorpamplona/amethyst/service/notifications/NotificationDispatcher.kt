@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.service.notifications.renderers.BuzzDmNotification
 import com.vitorpamplona.amethyst.service.notifications.renderers.GroupMessageNotification
+import com.vitorpamplona.quartz.buzz.audience.earnsAttention
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
 import com.vitorpamplona.quartz.experimental.notifications.wake.WakeUpEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
@@ -58,6 +59,7 @@ import com.vitorpamplona.quartz.nip34Git.status.GitStatusOpenEvent
 import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
+import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nip64Chess.challenge.accept.LiveChessGameAcceptEvent
 import com.vitorpamplona.quartz.nip64Chess.move.LiveChessMoveEvent
@@ -155,6 +157,8 @@ class NotificationDispatcher(
                 HighlightEvent.KIND,
                 LongFormContentEvent.KIND,
                 WikiArticleEvent.KIND,
+                // A NIP-5A named site that tags me, the Assistant's Observer paper among them.
+                NamedSiteEvent.KIND,
                 LiveChessGameAcceptEvent.KIND,
                 LiveChessMoveEvent.KIND,
                 WakeUpEvent.KIND,
@@ -203,6 +207,8 @@ class NotificationDispatcher(
             if (event.createdAt < dispatcherSince) return false
             if (event.createdAt < TimeUtils.fifteenMinutesAgo()) return false
             if (event is WakeUpEvent) return true
+            // Buzz's ["audience","agents"]: for agents only, so no person is notified (Buzz DMs included).
+            if (!event.earnsAttention()) return false
 
             // getNoteIfExists(event), not (event.id), so AddressableEvent kinds (LongFormContent,
             // WikiArticle, LiveChess*, AddressableNormalVideo/AddressableShortVideo) resolve to
@@ -321,6 +327,20 @@ class NotificationDispatcher(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e(TAG, "Failed to dispatch Welcome notification ${event.id}", e)
+        }
+    }
+
+    /** [notifyWelcome] for a join through a kind 442 post-quantum Welcome, which names no inviter. */
+    override suspend fun notifyJoinedGroup(
+        nostrGroupId: String,
+        notificationId: String,
+        account: Account,
+    ) {
+        try {
+            consumer.notifyJoinedGroup(nostrGroupId, notificationId, account)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.e(TAG, "Failed to dispatch post-quantum Welcome notification $notificationId", e)
         }
     }
 

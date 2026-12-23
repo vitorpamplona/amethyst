@@ -45,7 +45,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -65,6 +64,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -126,6 +126,9 @@ import com.vitorpamplona.amethyst.commons.resources.wot_effect_notifications_tit
 import com.vitorpamplona.amethyst.commons.resources.wot_effect_replies_body
 import com.vitorpamplona.amethyst.commons.resources.wot_effect_replies_title
 import com.vitorpamplona.amethyst.commons.resources.wot_error_title
+import com.vitorpamplona.amethyst.commons.resources.wot_house_default_action
+import com.vitorpamplona.amethyst.commons.resources.wot_house_default_body
+import com.vitorpamplona.amethyst.commons.resources.wot_house_default_title
 import com.vitorpamplona.amethyst.commons.resources.wot_in_use
 import com.vitorpamplona.amethyst.commons.resources.wot_last_updated
 import com.vitorpamplona.amethyst.commons.resources.wot_manual_add_key
@@ -149,6 +152,7 @@ import com.vitorpamplona.amethyst.commons.resources.wot_of_scored
 import com.vitorpamplona.amethyst.commons.resources.wot_off_body
 import com.vitorpamplona.amethyst.commons.resources.wot_off_title
 import com.vitorpamplona.amethyst.commons.resources.wot_open_website
+import com.vitorpamplona.amethyst.commons.resources.wot_people_in_house_view
 import com.vitorpamplona.amethyst.commons.resources.wot_people_in_network
 import com.vitorpamplona.amethyst.commons.resources.wot_private_entry_explainer
 import com.vitorpamplona.amethyst.commons.resources.wot_private_entry_title
@@ -173,6 +177,7 @@ import com.vitorpamplona.amethyst.commons.resources.wot_setup_sharing_graph
 import com.vitorpamplona.amethyst.commons.resources.wot_setup_signing_in
 import com.vitorpamplona.amethyst.commons.resources.wot_sync_now
 import com.vitorpamplona.amethyst.commons.resources.wot_syncing
+import com.vitorpamplona.amethyst.commons.resources.wot_turn_off
 import com.vitorpamplona.amethyst.commons.resources.wot_use_provider
 import com.vitorpamplona.amethyst.commons.resources.wot_waiting_wifi_body
 import com.vitorpamplona.amethyst.commons.resources.wot_waiting_wifi_title
@@ -180,6 +185,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -242,6 +248,8 @@ class WebOfTrustUiState(
     val isPrivate: Boolean,
     /** Copying another user's rows, in the hand-written fallback. */
     val copy: WebOfTrustCopy = WebOfTrustCopy.Idle,
+    /** [provider] is the house view that stands in while the user has no kind 10040 of their own. */
+    val usesHouseDefault: Boolean = false,
 )
 
 /** What the Web of Trust screen can ask for. */
@@ -279,6 +287,7 @@ fun WebOfTrustScreen(
     val viewModel: WebOfTrustViewModel =
         rememberViewModel(key = "wot-${account.signer.pubKey}", factory = WebOfTrustViewModel.Factory(account, accountViewModel.host.trustProviderHttp, accountViewModel.nip05ClientBuilder()))
     val provider by account.trustProviderList.liveUserRankProvider.collectAsStateWithLifecycle()
+    val usesHouseDefault by account.trustProviderList.usesHouseDefault.collectAsStateWithLifecycle()
     val network by account.trustNetwork.network.collectAsStateWithLifecycle()
     val status by account.trustNetwork.status.collectAsStateWithLifecycle()
     val minScore by account.trustNetwork.minTrustScore.collectAsStateWithLifecycle()
@@ -331,6 +340,7 @@ fun WebOfTrustScreen(
                         setup = setup,
                         isPrivate = isPrivate,
                         copy = copy,
+                        usesHouseDefault = usesHouseDefault,
                     ),
                 actions = actions,
                 providerAvatar = { UserPicture(it.pubkey, 40.dp, accountViewModel = accountViewModel, nav = nav) },
@@ -494,17 +504,19 @@ fun WebOfTrustContent(
         modifier =
             modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(contentPadding)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         val network = state.network
         if (state.provider != null && network != null) {
-            NetworkHero(network, state.minScore, actions.onMinScoreChange)
+            NetworkHero(network, state.minScore, actions.onMinScoreChange, isHouseView = state.usesHouseDefault)
         } else {
             StatusHero(state, actions.onDownloadNow)
         }
+
+        if (state.usesHouseDefault) HouseDefaultCallout(state, actions)
 
         state.provider?.let { ProviderSection(it, state, actions, providerAvatar) }
 
@@ -526,6 +538,8 @@ private fun NetworkHero(
     network: TrustNetwork,
     minScore: Int,
     onMinScoreChange: (Int) -> Unit,
+    /** The network is Brainstorm's default view, not one ranked from the user's follows. */
+    isHouseView: Boolean = false,
 ) {
     // Local while dragging, so the count and the bars follow the thumb; saved (and synced) on release.
     var dragging by remember(minScore) { mutableFloatStateOf(minScore.toFloat()) }
@@ -551,7 +565,7 @@ private fun NetworkHero(
                     color = scheme.primary,
                 )
                 Text(
-                    pluralStringRes(Res.plurals.wot_people_in_network, inNetwork),
+                    pluralStringRes(if (isHouseView) Res.plurals.wot_people_in_house_view else Res.plurals.wot_people_in_network, inNetwork),
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurface,
                 )
@@ -839,6 +853,58 @@ private fun ProviderSection(
     }
 }
 
+/**
+ * Right under the hero while the house view stands in for the user's own list: says whose view it
+ * is (the same for everyone), and leads to the sign-up that ranks from the user's follows. Turning
+ * it off, the quiet way out, publishes an empty kind 10040, which every device then reads as "no
+ * Web of Trust".
+ */
+@Composable
+private fun HouseDefaultCallout(
+    state: WebOfTrustUiState,
+    actions: WebOfTrustActions,
+) {
+    val scheme = MaterialTheme.colorScheme
+    // The provider whose default view this is, when Amethyst can sign the user up with it.
+    val signUp = state.provider?.let { provider -> state.guidedProviders.firstOrNull { it.serves(provider) } }
+    val busy = state.setup is WebOfTrustSetup.Running || state.setup is WebOfTrustSetup.Saving
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(scheme.tertiaryContainer)
+            .padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+    ) {
+        Text(
+            stringRes(Res.string.wot_house_default_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = scheme.onTertiaryContainer,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        Text(
+            stringRes(Res.string.wot_house_default_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onTertiaryContainer,
+            modifier = Modifier.padding(top = 4.dp, end = 8.dp),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (signUp != null) {
+                Button(onClick = { actions.onSetUp(signUp) }, enabled = !busy) {
+                    Text(stringRes(Res.string.wot_house_default_action))
+                }
+            }
+            TextButton(onClick = actions.onRemoveProvider, enabled = !busy) {
+                Text(stringRes(Res.string.wot_turn_off), color = scheme.onTertiaryContainer)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ProviderMenu(
     canRedownload: Boolean,
@@ -920,10 +986,12 @@ private fun ChooseProviderSection(
     var showManual by remember { mutableStateOf(manualExpanded) }
     val busy = state.setup is WebOfTrustSetup.Running || state.setup is WebOfTrustSetup.Saving
 
-    SettingsSection(if (state.provider != null) Res.string.wot_section_change_provider else Res.string.wot_section_choose_provider) {
+    // On the house view nothing was chosen yet: "Switch" would read as leaving Brainstorm.
+    SettingsSection(if (state.provider != null && !state.usesHouseDefault) Res.string.wot_section_change_provider else Res.string.wot_section_choose_provider) {
         state.guidedProviders.forEachIndexed { index, provider ->
             if (index > 0) SettingsDivider()
-            val inUse = state.provider?.let(provider::serves) == true
+            // The house view is not a sign-up: Brainstorm stays "Set up" while it stands in.
+            val inUse = !state.usesHouseDefault && state.provider?.let(provider::serves) == true
             GuidedProviderRow(provider, state.setup, inUse = inUse, enabled = !busy, onOpenSite = actions.onOpenSite) { actions.onSetUp(provider) }
         }
         SettingsDivider()

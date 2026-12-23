@@ -294,6 +294,8 @@
     <string name="send_payment_method">Receive on</string>
     <string name="send_payment_from">Pay from</string>
     <string name="send_payment_source_external">Another wallet app</string>
+    <string name="send_payment_source_order">Automatic: %1$s first</string>
+    <string name="send_payment_from_change">Change</string>
     <string name="send_payment_source_onchain_wallet">On-chain wallet</string>
     <string name="send_payment_source_cashu_wallet">Cashu wallet</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -387,11 +389,20 @@
     <string name="website">Website</string>
     <string name="lightning_address">Lightning Address</string>
     <string name="send_a_direct_message">Send a Direct Message</string>
+    <string name="edit_profile">Edit Profile</string>
+    <string name="show_my_posts_in_home">Show my posts in Home</string>
+    <string name="hide_my_posts_in_home">Hide my posts in Home</string>
     <string name="edits_the_user_s_metadata">Edits the User's Metadata</string>
     <string name="unblock">Unblock</string>
     <string name="copy_user_id">Copy User ID</string>
     <string name="unblock_user">Unblock User</string>
     <string name="user_is_blocked_hidden">This user is blocked/muted. Their posts are hidden.</string>
+    <string name="spam_flagged_title">Flagged as spam</string>
+    <string name="spam_flagged_explainer">Amethyst hid this user because the same post was repeated 5 or more times in the last 3 months. If you unblock them, the spam filter won't flag them again.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Seen %1$d time</item>
+        <item quantity="other">Seen %1$d times</item>
+    </plurals>
     <string name="npub_hex_username">npub, username, text</string>
     <string name="clear">Clear</string>
     <string name="app_logo">App Logo</string>
@@ -452,6 +463,7 @@
     <string name="concord_private_channel_no_key">This is a private channel and you don't hold its key, so you can't read it or post here.</string>
     <string name="concord_private_channel_cut">You no longer have access to this private channel: its key was rotated without you, so you can't read new messages or post here.</string>
     <string name="concord_banned_notice">You're banned from this community, so you can't post here and your messages are hidden from everyone.</string>
+    <string name="concord_restricted_channel_notice">Only this channel's writers can post here, and Amethyst can't post as a writer yet.</string>
     <string name="concord_pinned_title">Pinned messages</string>
     <string name="concord_pinned_empty">No pinned messages in this channel yet.</string>
     <string name="concord_pinned_unavailable">This channel's pins are sealed under a key you don't hold, so they can't be shown here, and pinning is paused until they can be read.</string>
@@ -887,6 +899,440 @@
     <string name="relay_auth_session_section">Just for now</string>
     <string name="relay_auth_session_row_desc">Logged in until you restart Amethyst</string>
     <string name="relay_auth_forget_session">Forget this login</string>
+
+    <!-- Relay Checkup (commons/plans/2026-12-12-relay-checkup-finder-migration.md §4). Keep its keys in this block. -->
+    <string name="relay_checkup_title">Relay Checkup</string>
+    <string name="relay_checkup_search_keywords">relay, relays, checkup, check, health, test, diagnose, outbox, inbox, dm, indexer, search, broadcast, private, find, move, copy, sync, backup</string>
+    <string name="relay_checkup_run_again">Run again</string>
+    <string name="relay_checkup_stop">Stop</string>
+    <string name="relay_checkup_start">Check my relays</string>
+    <string name="relay_checkup_intro_title">Are your relays doing their job?</string>
+    <string name="relay_checkup_intro_body">The checkup connects to every relay in your lists and tests what each one is for: whether it keeps your posts, accepts replies from strangers, keeps your DMs private and gives other apps your latest relay lists. It takes about a minute.</string>
+    <string name="relay_checkup_intro_note">It sends a few short-lived test events, and never changes your lists without asking.</string>
+    <string name="relay_checkup_metered_warning">You appear to be on mobile data. The checkup downloads a few megabytes from your relays.</string>
+    <string name="relay_checkup_metered_confirm">Check anyway</string>
+    <string name="relay_checkup_row_all_healthy">All relays healthy</string>
+    <string name="relay_checkup_row_never_run">Check my relays</string>
+    <string name="relay_checkup_mark_description">Last checkup: %1$s</string>
+
+    <string name="relay_checkup_failure_title">The checkup could not run</string>
+    <string name="relay_checkup_failure_no_relays">You have no relays in your lists yet. Add some in the relay settings, then run the checkup.</string>
+    <string name="relay_checkup_failure_offline">You seem to be offline. Connect to the internet and try again.</string>
+    <string name="relay_checkup_failure_signer">Your signer could not sign the test events. Unlock it, then try again.</string>
+    <string name="relay_checkup_try_again">Try again</string>
+    <string name="relay_checkup_open_relay_settings">Open Relay Settings</string>
+
+    <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
+    <string name="relay_checkup_checked_just_now">checked just now</string>
+    <plurals name="relay_checkup_checked_minutes_ago">
+        <item quantity="one">checked %1$d minute ago</item>
+        <item quantity="other">checked %1$d minutes ago</item>
+    </plurals>
+    <plurals name="relay_checkup_checked_hours_ago">
+        <item quantity="one">checked %1$d hour ago</item>
+        <item quantity="other">checked %1$d hours ago</item>
+    </plurals>
+    <plurals name="relay_checkup_checked_days_ago">
+        <item quantity="one">checked %1$d day ago</item>
+        <item quantity="other">checked %1$d days ago</item>
+    </plurals>
+
+    <string name="relay_checkup_findability_title">Your profile and lists</string>
+    <string name="relay_checkup_kind_profile">Profile</string>
+    <string name="relay_checkup_kind_follows">Follow list</string>
+    <string name="relay_checkup_kind_relay_list">Relay list</string>
+    <string name="relay_checkup_kind_dm_relays">DM relays</string>
+    <string name="relay_checkup_kind_key_package_relays">KeyPackage relays</string>
+    <string name="relay_checkup_kind_other">Kind %1$d</string>
+    <string name="relay_checkup_send_latest">Send latest lists</string>
+    <string name="relay_checkup_sending">Sending…</string>
+    <plurals name="relay_checkup_sent_to">
+        <item quantity="one">Sent to %1$d relay</item>
+        <item quantity="other">Sent to %1$d relays</item>
+    </plurals>
+    <string name="relay_checkup_nothing_to_send">Every relay already has your latest lists.</string>
+    <string name="relay_checkup_send_nothing_known">The app has no copy of these lists to send.</string>
+    <string name="relay_checkup_send_took_one">%1$s now has your latest lists.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s accepted them but still does not serve them.</string>
+    <string name="relay_checkup_send_refused_one">%1$s refused them: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s refused them.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay accepted them but still does not serve them</item>
+        <item quantity="other">%1$d relays accepted them but still do not serve them</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay refused them</item>
+        <item quantity="other">%1$d relays refused them</item>
+    </plurals>
+
+    <string name="relay_checkup_role_outbox_sub">Other apps read your posts, profile and lists from these.</string>
+    <string name="relay_checkup_role_inbox_sub">Replies, mentions, reactions and zaps for you land here. Anyone must be able to send to them.</string>
+    <string name="relay_checkup_role_dm_inbox_sub">DMs to you are delivered here. They should take anyone's DM and show it only to you.</string>
+    <string name="relay_checkup_role_key_package_sub">Others read your key packages here to add you to group chats.</string>
+    <string name="relay_checkup_role_private_home_sub">Your drafts and private app data. Nobody else should be able to read them.</string>
+    <string name="relay_checkup_role_indexer_sub">The app asks these where other people post, and they tell other apps where you post.</string>
+    <string name="relay_checkup_role_search_sub">Used to search for people and posts. They should find your profile.</string>
+    <string name="relay_checkup_role_broadcast_sub">Your posts are also sent here. They only need to accept them.</string>
+    <string name="relay_checkup_role_proxy_sub">These replace your follows' relays when loading your feeds.</string>
+    <string name="relay_checkup_role_favorite_sub">Relays you browse as feeds.</string>
+    <string name="relay_checkup_role_trusted_sub">Relays you trust to connect to without Tor.</string>
+    <string name="relay_checkup_role_local_sub">A relay on this device or your network that keeps a copy of your events.</string>
+    <string name="relay_checkup_role_short_outbox">Outbox</string>
+    <string name="relay_checkup_role_short_inbox">Inbox</string>
+    <string name="relay_checkup_role_short_dm_inbox">DM Inbox</string>
+    <string name="relay_checkup_role_short_key_package">KeyPackage</string>
+    <string name="relay_checkup_role_short_private_home">Private Home</string>
+    <string name="relay_checkup_role_short_indexer">Indexer</string>
+    <string name="relay_checkup_role_short_search">Search</string>
+    <string name="relay_checkup_role_short_broadcast">Broadcast</string>
+    <string name="relay_checkup_role_short_proxy">Proxy</string>
+    <string name="relay_checkup_role_short_favorite">Favorites</string>
+    <string name="relay_checkup_role_short_trusted">Trusted</string>
+    <string name="relay_checkup_role_short_local">Local</string>
+
+    <string name="relay_checkup_verdict_good">Good</string>
+    <string name="relay_checkup_verdict_slow">Slow</string>
+    <string name="relay_checkup_verdict_missing_data">Missing</string>
+    <string name="relay_checkup_verdict_stale">Outdated</string>
+    <string name="relay_checkup_verdict_leaky">Not private</string>
+    <string name="relay_checkup_verdict_read_only">Refuses posts</string>
+    <string name="relay_checkup_verdict_paid">Paid</string>
+    <string name="relay_checkup_verdict_needs_login">Login refused</string>
+    <string name="relay_checkup_verdict_offline">Offline</string>
+    <string name="relay_checkup_verdict_not_tested">Not checked yet</string>
+    <string name="relay_checkup_pill_up_to_date">Up to date</string>
+    <plurals name="relay_checkup_pill_issues">
+        <item quantity="one">%1$d issue</item>
+        <item quantity="other">%1$d issues</item>
+    </plurals>
+
+    <string name="relay_checkup_advice_empty">You have no relays here. 3 is the ideal number.</string>
+
+    <plurals name="relay_checkup_holds_notes">
+        <item quantity="one">%1$s of %2$s post</item>
+        <item quantity="other">%1$s of %2$s posts</item>
+    </plurals>
+    <plurals name="relay_checkup_holds_notifications">
+        <item quantity="one">%1$s of %2$s notification</item>
+        <item quantity="other">%1$s of %2$s notifications</item>
+    </plurals>
+    <plurals name="relay_checkup_holds_dms">
+        <item quantity="one">%1$s of %2$s DM</item>
+        <item quantity="other">%1$s of %2$s DMs</item>
+    </plurals>
+    <plurals name="relay_checkup_holds_invite_keys">
+        <item quantity="one">%1$s of %2$s key package</item>
+        <item quantity="other">%1$s of %2$s key packages</item>
+    </plurals>
+    <plurals name="relay_checkup_holds_private_items">
+        <item quantity="one">%1$s of %2$s private item</item>
+        <item quantity="other">%1$s of %2$s private items</item>
+    </plurals>
+    <plurals name="relay_checkup_holds_lists">
+        <item quantity="one">%1$s of %2$s list</item>
+        <item quantity="other">%1$s of %2$s lists</item>
+    </plurals>
+    <plurals name="relay_checkup_holds_events">
+        <item quantity="one">%1$s of %2$s event</item>
+        <item quantity="other">%1$s of %2$s events</item>
+    </plurals>
+    <plurals name="relay_checkup_missing_notes">
+        <item quantity="one">Missing %1$s post</item>
+        <item quantity="other">Missing %1$s posts</item>
+    </plurals>
+    <plurals name="relay_checkup_missing_notifications">
+        <item quantity="one">Missing %1$s notification</item>
+        <item quantity="other">Missing %1$s notifications</item>
+    </plurals>
+    <plurals name="relay_checkup_missing_dms">
+        <item quantity="one">Missing %1$s DM</item>
+        <item quantity="other">Missing %1$s DMs</item>
+    </plurals>
+    <plurals name="relay_checkup_missing_invite_keys">
+        <item quantity="one">Missing %1$s key package</item>
+        <item quantity="other">Missing %1$s key packages</item>
+    </plurals>
+    <plurals name="relay_checkup_missing_private_items">
+        <item quantity="one">Missing %1$s private item</item>
+        <item quantity="other">Missing %1$s private items</item>
+    </plurals>
+    <plurals name="relay_checkup_missing_lists">
+        <item quantity="one">Missing %1$s list</item>
+        <item quantity="other">Missing %1$s lists</item>
+    </plurals>
+    <plurals name="relay_checkup_missing_events">
+        <item quantity="one">Missing %1$s event</item>
+        <item quantity="other">Missing %1$s events</item>
+    </plurals>
+    <string name="relay_checkup_keeps_since">keeps only since %1$s</string>
+    <string name="relay_checkup_line_private">Log in to read</string>
+    <string name="relay_checkup_line_slow">Slow to answer</string>
+    <string name="relay_checkup_line_old_copy">Old copy: %1$s</string>
+    <string name="relay_checkup_line_missing_lists">Missing: %1$s</string>
+    <string name="relay_checkup_line_leaky_dms">Anyone can see when you get DMs</string>
+    <string name="relay_checkup_line_leaky_private">Anyone can read your private data</string>
+    <string name="relay_checkup_line_leaky">Serves your events to anyone without logging in</string>
+    <string name="relay_checkup_line_refuses_strangers">Refuses replies from strangers</string>
+    <string name="relay_checkup_line_refuses_stranger_dms">Refuses DMs from strangers</string>
+    <string name="relay_checkup_line_refuses_posts">Refuses your posts</string>
+    <string name="relay_checkup_line_paid">Paid relay: pay to post here</string>
+    <string name="relay_checkup_line_needs_login">Turned the app away, even after it logged in</string>
+    <string name="relay_checkup_line_finds_you">Finds your profile</string>
+    <string name="relay_checkup_line_no_search">Does not support search</string>
+    <plurals name="relay_checkup_line_sample">
+        <item quantity="one">%1$d recent event</item>
+        <item quantity="other">%1$d recent events</item>
+    </plurals>
+
+    <string name="relay_checkup_reach_connected">Connected</string>
+    <string name="relay_checkup_reach_auth_required">Needs you to log in to read</string>
+    <string name="relay_checkup_reach_refused">Refused the app's request</string>
+    <string name="relay_checkup_reach_offline">Could not connect</string>
+    <string name="relay_checkup_reach_timeout">Did not answer in time</string>
+    <string name="relay_checkup_reach_blocked">You blocked this relay</string>
+    <string name="relay_checkup_reach_waiting_for_tor">Waiting for Tor</string>
+
+    <string name="relay_checkup_write_accepted">OK</string>
+    <string name="relay_checkup_write_accepted_in">OK in %1$d ms</string>
+    <string name="relay_checkup_write_after_login">OK after logging in</string>
+    <string name="relay_checkup_write_auth_required">Needs you to log in</string>
+    <string name="relay_checkup_write_rate_limited">Too many requests, try later</string>
+    <string name="relay_checkup_write_payment_required">Needs payment</string>
+    <string name="relay_checkup_write_restricted">Only for its members</string>
+    <string name="relay_checkup_write_pow">Asks for proof of work</string>
+    <string name="relay_checkup_write_rejected">Rejected</string>
+    <string name="relay_checkup_write_no_answer">No answer</string>
+    <string name="relay_checkup_write_unreachable">Could not connect</string>
+    <string name="relay_checkup_write_not_tested">Not tested</string>
+
+    <plurals name="relay_checkup_copy_n_missing">
+        <item quantity="one">Copy %1$s missing</item>
+        <item quantity="other">Copy %1$s missing</item>
+    </plurals>
+    <string name="relay_checkup_copy_missing">Copy missing</string>
+    <string name="relay_checkup_replace_relay">Replace %1$s</string>
+    <string name="relay_checkup_replace_private">Replace with a private relay</string>
+    <string name="relay_checkup_find_a_relay">Find a relay</string>
+    <string name="relay_checkup_keep">Keep anyway</string>
+    <string name="relay_checkup_log_in">Login settings</string>
+    <string name="relay_checkup_open_payment">Open payment page</string>
+    <string name="relay_checkup_check_again">Check again</string>
+
+    <string name="relay_checkup_advanced">Advanced</string>
+    <string name="relay_checkup_gather_all">Relay Sync…</string>
+    <string name="relay_checkup_gather_all_sub">Find your events on every relay the app has seen and send them to the right relays.</string>
+
+    <plurals name="relay_checkup_checking">
+        <item quantity="one">Checking %1$d relay</item>
+        <item quantity="other">Checking %1$d relays</item>
+    </plurals>
+    <plurals name="relay_checkup_done_count">
+        <item quantity="one">%1$d done</item>
+        <item quantity="other">%1$d done</item>
+    </plurals>
+    <string name="relay_checkup_section_now">Now</string>
+    <string name="relay_checkup_phase_waiting">Waiting…</string>
+    <string name="relay_checkup_phase_connecting">Connecting…</string>
+    <string name="relay_checkup_phase_logging_in">Logging in…</string>
+    <string name="relay_checkup_phase_reading_info">Reading relay info…</string>
+    <string name="relay_checkup_phase_comparing_notes">Comparing your posts…</string>
+    <string name="relay_checkup_phase_comparing_dms">Comparing your DMs…</string>
+    <string name="relay_checkup_phase_comparing_events">Comparing your events…</string>
+    <string name="relay_checkup_phase_writing">Sending a test post…</string>
+    <string name="relay_checkup_phase_writing_as_stranger">Sending a test message as a stranger…</string>
+    <string name="relay_checkup_phase_reading_dms_anonymously">Trying to read your DMs without logging in…</string>
+    <string name="relay_checkup_phase_reading_anonymously">Trying to read your data without logging in…</string>
+    <string name="relay_checkup_phase_searching">Searching for your profile…</string>
+    <string name="relay_checkup_phase_done">Done</string>
+
+    <string name="relay_checkup_select_relay">Select a relay to see its report.</string>
+
+    <string name="relay_checkup_report_good">Doing its job</string>
+    <string name="relay_checkup_report_slow">Works, but slowly</string>
+    <string name="relay_checkup_report_missing_data">Missing some of your events</string>
+    <string name="relay_checkup_report_stale">Has old copies of your lists</string>
+    <string name="relay_checkup_report_leaky_dms">Not private enough for DMs</string>
+    <string name="relay_checkup_report_leaky">Not private enough</string>
+    <string name="relay_checkup_report_read_only">Does not accept your events</string>
+    <string name="relay_checkup_report_paid">A paid relay</string>
+    <string name="relay_checkup_report_needs_login">Won't let the app in</string>
+    <string name="relay_checkup_report_offline">Could not connect</string>
+    <string name="relay_checkup_report_not_tested">Not checked yet</string>
+    <string name="relay_checkup_used_for">Used for: %1$s</string>
+    <string name="relay_checkup_report_not_found">This relay was not part of the last checkup.</string>
+    <string name="relay_checkup_check_this_relay">Check this relay</string>
+    <string name="relay_checkup_info">Info</string>
+    <string name="relay_checkup_connection">Connection</string>
+    <string name="relay_checkup_evidence">Evidence</string>
+    <string name="relay_checkup_measured_by_app">Measured while you used the app</string>
+    <string name="relay_checkup_relay_rules">Relay info</string>
+
+    <string name="relay_checkup_check_connects">Connects</string>
+    <string name="relay_checkup_check_relay_info">Relay info</string>
+    <string name="relay_checkup_check_relay_info_missing">none</string>
+    <string name="relay_checkup_check_free">Free, no payment</string>
+    <string name="relay_checkup_check_paid">Paid relay</string>
+    <string name="relay_checkup_yes">yes</string>
+    <string name="relay_checkup_no">no</string>
+    <string name="relay_checkup_check_accepts_your_posts">Accepts your posts</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Accepts a reaction from a stranger</string>
+    <string name="relay_checkup_check_accepts_stranger_dm">Accepts a DM from a stranger</string>
+    <string name="relay_checkup_check_accepts_others">Accepts posts from others</string>
+    <string name="relay_checkup_check_has_lists">Has your profile and lists</string>
+    <string name="relay_checkup_all_current">all up to date</string>
+    <string name="relay_checkup_optional_current">Also has it, a bonus</string>
+    <string name="relay_checkup_optional_stale">Has an old copy, not required</string>
+    <string name="relay_checkup_optional_missing">Doesn't keep it, not required</string>
+    <string name="relay_checkup_check_has_notes">Has your posts</string>
+    <string name="relay_checkup_check_has_notifications">Has your notifications</string>
+    <string name="relay_checkup_check_has_dms">Has your DMs</string>
+    <string name="relay_checkup_check_has_invite_keys">Has your key packages</string>
+    <string name="relay_checkup_check_has_private_items">Has your drafts and private data</string>
+    <string name="relay_checkup_check_has_events">Has your events</string>
+    <string name="relay_checkup_count_of">%1$s of %2$s</string>
+    <string name="relay_checkup_count_of_estimate">about %1$s of %2$s</string>
+    <string name="relay_checkup_check_oldest">Oldest it keeps</string>
+    <string name="relay_checkup_check_hides">Hides them from others</string>
+    <string name="relay_checkup_refused_anonymous">refused an anonymous reader</string>
+    <plurals name="relay_checkup_served_anonymous">
+        <item quantity="one">served %1$d to an anonymous reader</item>
+        <item quantity="other">served %1$d to an anonymous reader</item>
+    </plurals>
+    <string name="relay_checkup_check_public_read">Anyone can read them</string>
+    <string name="relay_checkup_refused_without_login">refused without logging in</string>
+    <string name="relay_checkup_refused_after_login">refused even after logging in</string>
+    <string name="relay_checkup_check_supports_search">Supports search</string>
+    <string name="relay_checkup_check_finds_you">Finds your profile</string>
+    <string name="relay_checkup_check_sample">Serves recent events</string>
+
+    <string name="relay_checkup_verdict_not_delivered">Not delivered</string>
+    <string name="relay_checkup_verdict_trusted_only">Trusted only</string>
+    <string name="relay_checkup_verdict_strangers_pay">Pay to reach</string>
+    <string name="relay_checkup_verdict_no_delete">Can't delete</string>
+    <string name="relay_checkup_verdict_public">Public</string>
+    <string name="relay_checkup_verdict_partial_index">Incomplete</string>
+    <string name="relay_checkup_verdict_poor_index">Few lists</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Accepted a stranger's mention but never delivered it to you</string>
+    <string name="relay_checkup_line_not_delivered_dm">Accepted a stranger's DM but never delivered it to you</string>
+    <string name="relay_checkup_line_not_delivered_private">Accepted your private data but never gave it back</string>
+    <string name="relay_checkup_line_trusted_only">Only people this relay trusts can reach you</string>
+    <string name="relay_checkup_line_restricted_read">Restricts who can read here, you included</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Anyone who logs in can download your DMs</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Anyone who logs in can read your private data</string>
+    <string name="relay_checkup_line_strangers_pay">Strangers must pay to reach you</string>
+    <string name="relay_checkup_line_no_delete">Doesn't let you delete DMs sent to you</string>
+    <string name="relay_checkup_line_public">Other people's posts are here: a public relay, not private storage</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Has %1$d of %2$d of your follows' relay lists</item>
+        <item quantity="other">Has %1$d of %2$d of your follows' relay lists</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d outdated</item>
+        <item quantity="other">%1$d outdated</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Posts from %1$d person you follow</item>
+        <item quantity="other">Posts from %1$d people you follow</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">No posts from people you follow</string>
+    <string name="relay_checkup_about">about %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">about %1$s older</item>
+        <item quantity="other">about %1$s older</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Doesn't deliver what it accepts</string>
+    <string name="relay_checkup_report_trusted_only">Only people it trusts reach you here</string>
+    <string name="relay_checkup_report_strangers_pay">Strangers pay to reach you here</string>
+    <string name="relay_checkup_report_no_delete">Doesn't let you delete DMs</string>
+    <string name="relay_checkup_report_public">A public relay, not private storage</string>
+    <string name="relay_checkup_report_index">Missing your follows' relay lists</string>
+    <string name="relay_checkup_explain_not_delivered">The relay said it took the event but never passed it on, so what people send you here may never reach you.</string>
+    <string name="relay_checkup_explain_trusted_only">This relay only takes events from people it trusts, such as your web of trust or its members. That keeps spam out, but you won't get replies, mentions or DMs from anyone else here.</string>
+    <string name="relay_checkup_explain_strangers_pay">This relay charges people to post. You won't get replies, mentions or DMs here from anyone who hasn't paid.</string>
+    <string name="relay_checkup_explain_no_delete">Relays should let you delete DMs sent to you. This one kept a DM after you asked to delete it.</string>
+    <string name="relay_checkup_explain_public">Private storage should hold only your own data and show it only to you. This relay serves other people's posts, so it is a public relay.</string>
+    <string name="relay_checkup_explain_index">The app asks this relay where the people you follow post. It is missing many of their relay lists, so some of their posts may not load.</string>
+    <string name="relay_checkup_check_delivers_mentions">Delivers mentions to you</string>
+    <string name="relay_checkup_check_delivers_dms">Delivers DMs to you</string>
+    <string name="relay_checkup_check_gives_back">Gives your data back</string>
+    <string name="relay_checkup_check_hides_logged_in">Hides them from other logged-in people</string>
+    <string name="relay_checkup_refused_stranger">refused someone else's login</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">served %1$d to someone else's login</item>
+        <item quantity="other">served %1$d to someone else's login</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Lets you delete them</string>
+    <string name="relay_checkup_check_only_yours">Holds only your data</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">posts from %1$d other person</item>
+        <item quantity="other">posts from %1$d other people</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Has your follows' relay lists</string>
+    <string name="relay_checkup_check_follows_posts">Serves posts from people you follow</string>
+
+    <string name="relay_checkup_explain_leaky_dms">Your DMs are encrypted, but anyone can see when and how often you get them. DM inbox relays should ask you to log in before they hand out your DMs.</string>
+    <string name="relay_checkup_explain_leaky_private">Your drafts and private data are encrypted, but anyone can see that they exist and when they change. This relay should ask you to log in before it hands them out.</string>
+    <string name="relay_checkup_explain_missing">This relay does not have all your events. Copying refills it, but if it deletes old events on its own it will lose them again. Consider a relay that keeps history.</string>
+    <string name="relay_checkup_explain_stale">This relay has an older copy of your lists, so other apps may send replies and DMs to relays you no longer use.</string>
+    <string name="relay_checkup_explain_read_only_inbox">This relay refuses events from strangers, so their replies and DMs may never reach you.</string>
+    <string name="relay_checkup_explain_read_only">This relay refuses your events, so anything sent there is lost.</string>
+    <string name="relay_checkup_explain_paid">This relay charges to post. Pay on its page, or pick a free relay.</string>
+    <string name="relay_checkup_explain_needs_login">The app logs in to relays that ask, and this one still refused it. Check that Amethyst may log in to it in the login settings, or replace it.</string>
+    <string name="relay_checkup_explain_offline">The app could not connect to this relay. If it stays down, replace it.</string>
+    <string name="relay_checkup_explain_slow">This relay answers slowly, which slows down your feeds and your posts.</string>
+    <string name="relay_checkup_line_login_to_read">Turns readers away, even after they log in</string>
+    <string name="relay_checkup_report_login_to_read">Hides your events from other apps</string>
+    <string name="relay_checkup_explain_login_to_read">Other people's apps can't read your events here, even after they log in. These relays should hand them to anyone.</string>
+    <string name="relay_checkup_check_older_history">Older history (estimate)</string>
+    <string name="relay_checkup_kept">kept</string>
+    <string name="relay_checkup_kept_note">You chose to keep this relay as it is. It won't count as a problem until something changes.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d of %2$d relay working</item>
+        <item quantity="other">%1$d of %2$d relays working</item>
+    </plurals>
+    <string name="relay_checkup_section_fix">To fix</string>
+    <string name="relay_checkup_section_no_answer">Didn't respond</string>
+    <string name="relay_checkup_no_answer_sub">They may be down, or blocked on your network or Tor. The app keeps waiting on relays in your lists, so removing the ones that are gone makes it faster.</string>
+    <string name="relay_checkup_remove_no_answer">Remove from my lists</string>
+    <string name="relay_checkup_removing">Removing…</string>
+    <string name="relay_checkup_remove_title">Remove relays that didn't respond?</string>
+    <string name="relay_checkup_remove_body">They come out of every list they are in. You can add them back any time in Relay Settings.</string>
+    <string name="relay_checkup_remove_kept">Kept in %1$s, where no other relay is left. Find a replacement there first.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Removed %1$d relay from your lists</item>
+        <item quantity="other">Removed %1$d relays from your lists</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Could not save %1$s. Try again.</string>
+    <string name="relay_checkup_section_notes">Good to know</string>
+    <string name="relay_checkup_optional_private_home">Add a relay here to turn on saving your drafts to it, so nothing is lost.</string>
+    <string name="relay_checkup_section_lists">Your lists</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d thing to fix</item>
+        <item quantity="other">%1$d things to fix</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay didn't respond</item>
+        <item quantity="other">%1$d relays didn't respond</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Out of date on %1$d relay</item>
+        <item quantity="other">Out of date on %1$d relays</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">Your %1$d relay is healthy</item>
+        <item quantity="other">Your %1$d relays are healthy</item>
+    </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relay not checked</item>
+        <item quantity="other">%1$d relays not checked</item>
+    </plurals>
+    <string name="relay_checkup_check_list">Check</string>
+    <string name="relay_checkup_check_list_again">Check this list again</string>
+    <string name="relay_checkup_lists_to_check">Lists to check</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Checking</string>
+    <!-- End of Relay Checkup -->
+
     <string name="relay_auth_event_title">Relay login</string>
     <string name="relay_auth_event_explainer">Not a post. It logs you in to this relay: whoever holds it can read what the relay only shows to you, like your private messages.</string>
     <string name="relay_auth_event_unusual_relay">This is not a plain relay address. Check it before signing.</string>
@@ -1750,6 +2196,10 @@
     <string name="relay_group_join_to_post">Join this group to send messages.</string>
     <string name="relay_group_invite_only_to_post">This group is invite-only — you need an invite to post.</string>
     <string name="buzz_channel_guests_cannot_post">Only members can post in this channel. You can read and follow along.</string>
+    <string name="buzz_channel_admin_adds_only">Only the owners and admins of this channel can add people. Ask one of them to add you.</string>
+    <string name="buzz_members_managed_by">Members managed by %1$s</string>
+    <string name="buzz_members_managed_by_detail">Joining, leaving and member changes are requests it decides.</string>
+    <string name="buzz_group_takes_no_posts">This is a group, a list of people. It takes no messages.</string>
     <string name="messages_new_message_to">To</string>
     <string name="messages_new_message_subject_caption">Topic of the conversation</string>
     <string name="messages_new_message_to_caption">@User1, @User2, @User3</string>
@@ -1896,8 +2346,28 @@
     <string name="wallet_filter_all">All</string>
     <string name="wallet_filter_zaps">Zaps</string>
     <string name="wallet_filter_non_zaps">Non-Zaps</string>
-    <string name="wallet_default">Default</string>
-    <string name="wallet_set_default">Set as Default</string>
+    <string name="wallet_how_amethyst_pays">How Amethyst pays</string>
+    <string name="pay_order_summary_first">%1$s pays first</string>
+    <string name="pay_order_summary_then">%1$s first, then %2$s</string>
+    <string name="pay_order_summary_app">A wallet app on this device pays</string>
+    <string name="pay_order_summary_app_named">Opens in %1$s</string>
+    <string name="pay_order_summary_nothing">Nothing is set to pay</string>
+    <string name="pay_order_explainer">Amethyst tries these in order and uses the first one that can pay. When one refuses before any money moves (not enough balance, over its budget, an invoice it cannot pay), the next one pays the same invoice. When it is not clear whether a payment went through, Amethyst stops and tells you, so nobody is paid twice.</string>
+    <string name="pay_order_empty">Add a wallet to pay from inside Amethyst.</string>
+    <string name="pay_order_route_nutzap">Ecash nutzap</string>
+    <string name="pay_order_route_nutzap_desc">Free and instant, when the recipient takes ecash at a mint you hold</string>
+    <string name="pay_order_route_melt">Ecash over Lightning</string>
+    <string name="pay_order_route_melt_desc">Pays any Lightning invoice from your ecash, plus the mint's fee</string>
+    <string name="pay_order_route_nwc_desc">Nostr Wallet Connect</string>
+    <string name="pay_order_route_clink_desc">CLINK debit</string>
+    <string name="pay_order_move_up">Move %1$s up</string>
+    <string name="pay_order_move_down">Move %1$s down</string>
+    <string name="pay_order_use">Use %1$s</string>
+    <string name="pay_order_app_title">Then a wallet app</string>
+    <string name="pay_order_app_desc">When nothing above pays, open the invoice in a wallet app on this device</string>
+    <string name="pay_order_app_title_named">Then %1$s</string>
+    <string name="pay_order_app_desc_none">No app on this device opens Lightning invoices. Install a wallet app to pay there when nothing above can.</string>
+    <string name="pay_order_onchain_note">On-chain bitcoin is never picked for you: it costs a miner fee and pays from a public address, so you choose it when you zap.</string>
     <string name="wallet_remove">Remove</string>
     <string name="wallet_remove_confirm">Remove this wallet?</string>
     <string name="wallet_remove_confirm_description">This will remove the wallet connection. You can always add it back later.</string>
@@ -2127,7 +2597,6 @@
     <string name="onchain_send_min_warning">Minimum on-chain zap is %1$s sats — smaller amounts are eaten by miner fees. Use a Lightning zap instead.</string>
     <string name="onchain_send_comment_label">Comment (optional)</string>
     <string name="onchain_send_priority">Priority</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Loading fee estimates…</string>
     <string name="onchain_send_button_amount">Send %1$s sats</string>
     <string name="onchain_send_dont_split">Don't split — pay one recipient instead</string>
@@ -2384,7 +2853,7 @@
     <string name="show_nprofile_as_a_qr_code">Show nprofile as a QR code</string>
     <string name="dm_relays_not_found">Set up your Private Inbox relays</string>
     <string name="dm_relays_not_found_description">This setting lets everybody know which relays to use when sending messages to you. Without them you might miss some messages.</string>
-    <string name="dm_relays_not_found_examples2">Good options are:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)\n - relay.0xchat.com (free)</string>
+    <string name="dm_relays_not_found_examples2">Good options are:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)</string>
     <string name="dm_relays_not_found_editing">Insert between 1–3 relays to serve as your private inbox. DM Inbox relays should accept any message from anyone, but only allow you to download them.</string>
     <string name="dm_relays_not_found_create_now">Set up now</string>
     <string name="recipient_missing_dm_relays">DM inbox relays not found. Messages cannot be delivered until they configure their relay list.</string>
@@ -2917,6 +3386,9 @@
     <string name="relay_members_invite_code">Invite code</string>
     <string name="relay_members_invite_code_hint">This relay admits members with an invite code from its operator</string>
     <string name="relay_members_unverifiable">This relay does not publish its identity key (NIP-11 self), so its member list cannot be verified</string>
+    <string name="relay_members_maintainer">Maintainer</string>
+    <string name="relay_members_make_maintainer">Make maintainer</string>
+    <string name="relay_members_remove_maintainer">Remove maintainer</string>
     <string name="relay_membership_list">Relay membership list</string>
     <string name="relay_member_added">Member added to relay</string>
     <plurals name="relay_members_added">
@@ -2975,6 +3447,7 @@
         <item quantity="other">%1$d emojis</item>
     </plurals>
     <string name="emoji_copy_shortcode">Copy</string>
+    <string name="emoji_copy_url">Copy URL</string>
     <string name="emoji_list_not_loaded_title">Emoji list not loaded yet</string>
     <string name="emoji_list_not_loaded_description">Your emoji list has not arrived from your relays, and adding a pack now could replace it. Try again once your relays connect.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Your subscriptions have not arrived from your relays, and changing them now could replace them. Try again once your relays connect.</string>
@@ -2997,7 +3470,6 @@
     <string name="add_emoji_fab">Add emoji</string>
     <string name="emoji_add_dialog_title">Add custom emoji</string>
     <string name="emoji_remove_dialog_title">Remove :%1$s:?</string>
-    <string name="emoji_long_press_hint">Long-press an emoji to remove it</string>
     <string name="emoji_pack_is_in_list">"%1$s" is in your emoji list</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" is not in your emoji list</string>
     <string name="emoji_pack_actions_dialog_title">Emoji pack actions</string>
@@ -3058,7 +3530,7 @@
     <string name="marmot_retention_1d">1 day</string>
     <string name="marmot_retention_1w">1 week</string>
     <string name="marmot_retention_active">Messages disappear after %1$s</string>
-    <string name="marmot_retention_footer">Messages are deleted from every member's device after this long. It cannot be changed later.</string>
+    <string name="marmot_retention_footer">Messages are deleted from every member's device after this long.</string>
     <string name="marmot_disband_group">Disband group</string>
     <string name="marmot_disband_group_confirm">Disband "%1$s" for everyone? The conversation ends for every member and cannot be reopened — a new group would have to be created.</string>
     <string name="marmot_disband_group_action">Disband</string>
@@ -3298,6 +3770,7 @@
     <string name="app_notification_articles_channel_description">Notifies you when somebody mentions or highlights you in an article</string>
     <string name="app_notification_articles_channel_id" translatable="false">ArticlesID</string>
     <string name="app_notification_articles_channel_message">%1$s mentioned you in an article</string>
+    <string name="app_notification_site_message">%1$s published a site that mentions you</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s highlighted your article</string>
     <string name="app_notification_articles_channel_name">Articles &amp; Highlights</string>
     <string name="app_notification_articles_summary">New articles</string>
@@ -3928,6 +4401,135 @@
     <string name="errors">Errors</string>
     <string name="event_sync_search_keywords" translatable="false">negentropy, sync, reconcile, backfill</string>
     <string name="event_sync_title">Relay Sync</string>
+
+    <!-- Relay Finder (plan §5). Keep its keys in this block. -->
+    <string name="relay_finder_title">Find a relay</string>
+    <string name="relay_finder_best_match">Best match</string>
+    <string name="relay_finder_title_outbox">Find an outbox relay</string>
+    <string name="relay_finder_title_inbox">Find an inbox relay</string>
+    <string name="relay_finder_title_dm">Find a DM inbox relay</string>
+    <string name="relay_finder_title_key_package">Find a KeyPackage relay</string>
+    <string name="relay_finder_title_private">Find a private home relay</string>
+    <string name="relay_finder_title_search">Find a search relay</string>
+    <string name="relay_finder_title_indexer">Find an indexer relay</string>
+    <string name="relay_finder_title_broadcast">Find a broadcast relay</string>
+    <string name="relay_finder_title_proxy">Find a proxy relay</string>
+    <string name="relay_finder_title_favorite">Find a favorite relay feed</string>
+    <string name="relay_finder_good_outbox">A good outbox relay accepts your posts, keeps them, and lets anyone read them without logging in. Other apps look for what you write here.</string>
+    <string name="relay_finder_good_inbox">A good inbox relay accepts replies, mentions and zaps from anyone, so people can reach you.</string>
+    <string name="relay_finder_good_dm">A good DM inbox relay accepts DMs from anyone but only gives them to you after you log in.</string>
+    <string name="relay_finder_good_key_package">A good KeyPackage relay keeps your key packages and lets anyone read them, so people can add you to private groups.</string>
+    <string name="relay_finder_good_private">A good private home relay keeps your drafts and private data and only gives them to you after you log in.</string>
+    <string name="relay_finder_good_search">A good search relay answers searches for people and posts.</string>
+    <string name="relay_finder_good_indexer">A good indexer holds the profiles and relay lists of many people, so apps can find where everyone posts.</string>
+    <string name="relay_finder_good_broadcast">A good broadcast relay accepts your posts and passes them on to more people.</string>
+    <string name="relay_finder_good_proxy">A proxy relay gathers the posts of the people you follow, so the app talks to one relay instead of many.</string>
+    <string name="relay_finder_good_favorite">A relay feed is a relay whose public feed you want to browse.</string>
+    <string name="relay_finder_pick_broadcast">Pick a broadcast relay.</string>
+    <string name="relay_finder_pick_proxy">Pick a proxy relay.</string>
+    <string name="relay_finder_pick_favorite">Pick a relay to browse.</string>
+    <string name="relay_finder_replacing">Replacing %1$s.</string>
+    <string name="relay_finder_filter_follows">Used by follows</string>
+    <string name="relay_finder_filter_free">Free</string>
+    <string name="relay_finder_filter_paid">Paid</string>
+    <plurals name="relay_finder_used_by_follows">
+        <item quantity="one">Used by %1$d person you follow</item>
+        <item quantity="other">Used by %1$d people you follow</item>
+    </plurals>
+    <string name="relay_finder_source_known">Already used by the app</string>
+    <string name="relay_finder_source_nip66">Found by relay monitors</string>
+    <string name="relay_finder_run_by">Run by %1$s</string>
+    <string name="relay_finder_free">free</string>
+    <string name="relay_finder_paid">paid</string>
+    <string name="relay_finder_in_your_list">Already in your list</string>
+    <string name="relay_finder_fit_great">Great fit</string>
+    <string name="relay_finder_fit_good">Good fit</string>
+    <string name="relay_finder_fit_poor">Poor fit</string>
+    <string name="relay_finder_fit_unknown">Not checked yet</string>
+    <string name="relay_finder_fails_reachable">Could not connect</string>
+    <string name="relay_finder_fails_own_write">Refuses your posts</string>
+    <string name="relay_finder_fails_stranger_write">Refuses replies from strangers</string>
+    <string name="relay_finder_fails_free_or_payable">Paid relay with no payment page</string>
+    <string name="relay_finder_fails_open_read">People must log in to read it</string>
+    <string name="relay_finder_fails_open_read_logged_in">Turns readers away, even after they log in</string>
+    <string name="relay_finder_fails_auth_to_read">Anyone can read what it holds</string>
+    <string name="relay_finder_fails_auth_to_read_dm">Anyone can read DMs here</string>
+    <string name="relay_finder_fails_keeps_history">Deletes old posts</string>
+    <string name="relay_finder_fails_searchable">Does not answer searches</string>
+    <string name="relay_finder_fails_indexes">Holds few relay lists</string>
+    <string name="relay_finder_fails_delivers">Doesn't deliver what it accepts</string>
+    <string name="relay_finder_fails_keeps_others_out">A public relay: other people's posts are here</string>
+    <string name="relay_finder_fails_lets_you_delete">Doesn't let you delete DMs sent to you</string>
+    <string name="relay_finder_check_connects">Connects</string>
+    <string name="relay_finder_check_own_write">Accepts your posts</string>
+    <string name="relay_finder_check_stranger_write">Accepts a reaction from a stranger</string>
+    <string name="relay_finder_check_stranger_dm">Accepts a stranger's DM</string>
+    <string name="relay_finder_check_login_to_read">Asks you to log in to read</string>
+    <string name="relay_finder_check_open_read">Anyone can read</string>
+    <string name="relay_finder_check_search">Supports search</string>
+    <string name="relay_finder_check_holds">Has your events</string>
+    <string name="relay_finder_check_replaceables">Has your profile and lists</string>
+    <string name="relay_finder_check_sample">Serves recent events</string>
+    <string name="relay_finder_check_paid">Paid relay</string>
+    <string name="relay_finder_value_ms">%1$d ms</string>
+    <string name="relay_finder_value_ok_in">OK in %1$d ms</string>
+    <string name="relay_finder_value_ok">OK</string>
+    <string name="relay_finder_value_yes">yes</string>
+    <string name="relay_finder_value_no">no</string>
+    <string name="relay_finder_value_refused">refused</string>
+    <plurals name="relay_finder_value_served">
+        <item quantity="one">served %1$d event</item>
+        <item quantity="other">served %1$d events</item>
+    </plurals>
+    <string name="relay_finder_value_of">%1$d of %2$d</string>
+    <string name="relay_finder_reach_connected">connected</string>
+    <string name="relay_finder_reach_auth">asks you to log in</string>
+    <string name="relay_finder_reach_refused">refused</string>
+    <string name="relay_finder_reach_offline">offline</string>
+    <string name="relay_finder_reach_timeout">did not answer in time</string>
+    <string name="relay_finder_reach_blocked">you blocked it</string>
+    <string name="relay_finder_reach_tor">waiting for Tor</string>
+    <string name="relay_finder_write_auth">asks you to log in</string>
+    <string name="relay_finder_write_rate_limited">too many requests</string>
+    <string name="relay_finder_write_payment">needs payment</string>
+    <string name="relay_finder_write_restricted">only for its members</string>
+    <string name="relay_finder_write_pow">asks for proof of work</string>
+    <string name="relay_finder_write_rejected">rejected</string>
+    <string name="relay_finder_write_no_answer">no answer</string>
+    <string name="relay_finder_write_unreachable">could not connect</string>
+    <string name="relay_finder_write_not_tested">not tested</string>
+    <string name="relay_finder_price_year">%1$s / year</string>
+    <string name="relay_finder_price_month">%1$s / month</string>
+    <string name="relay_finder_price_once">%1$s once</string>
+    <plurals name="relay_finder_price_days">
+        <item quantity="one">%1$s every %2$d day</item>
+        <item quantity="other">%1$s every %2$d days</item>
+    </plurals>
+    <string name="relay_finder_add">Add</string>
+    <string name="relay_finder_replace">Replace</string>
+    <string name="relay_finder_evidence_holds">Holds %1$d% of your events</string>
+    <string name="relay_finder_test">Check</string>
+    <string name="relay_finder_testing">Checking…</string>
+    <string name="relay_finder_discovering">Looking for more relays…</string>
+    <string name="relay_finder_empty_title">No relays found yet</string>
+    <string name="relay_finder_empty_body">Nobody you follow lists a relay for this, and the relay monitors did not answer. Try again later, or add a relay by hand in your relay settings.</string>
+    <string name="relay_finder_empty_body_follows">None of the people you follow list a relay of this kind yet. Add a relay by hand in your relay settings.</string>
+    <string name="relay_finder_empty_filtered">No relay matches these filters.</string>
+    <string name="relay_finder_show_all">Show all</string>
+    <string name="relay_finder_saved_title">Saved</string>
+    <string name="relay_finder_saved_body">%1$s is now in your list.</string>
+    <string name="relay_finder_saved_copy_body">%1$s is now in your list. Copy your events there so people find them on it too.</string>
+    <string name="relay_finder_copy_events">Copy my events there</string>
+    <string name="relay_finder_add_another">Add another</string>
+    <string name="relay_finder_done">Done</string>
+    <string name="relay_finder_save_failed">Could not save your list. Try again.</string>
+    <string name="relay_finder_not_checked">Not checked yet</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Aim for %2$d. You have %1$d now.</item>
+        <item quantity="other">Aim for %2$d. You have %1$d now.</item>
+    </plurals>
+    <!-- End of Relay Finder -->
+
     <string name="events_from_you">events from you</string>
     <string name="events_to_you">events to you</string>
     <string name="expand">Expand</string>
@@ -3940,6 +4542,8 @@
     <string name="failed_to_save_the_pdf">Failed to save the PDF</string>
     <string name="failed_to_save_the_video">Failed to save the video</string>
     <string name="failed_to_save_the_audio">Failed to save the audio</string>
+    <string name="file_saved_to_files">File saved to Files</string>
+    <string name="failed_to_save_the_file">Failed to save the file</string>
     <string name="failed_to_upload_encrypted_media_message">Many servers do not accept encrypted files on free accounts. You can retry without encryption.</string>
     <string name="failed_to_upload_encrypted_media_title">Encrypted upload failed</string>
     <string name="failed_to_upload_media">Uploading error: %1$s</string>
@@ -4406,6 +5010,34 @@
     <string name="live_streams">Live Streams</string>
     <string name="local_section">Local Relays</string>
     <string name="local_section_device_or_lan_explainer">Relays on this device or your local network. This list stays on this device.</string>
+    <string name="local_relay_everything_explainer">Amethyst reads from your local relays on every screen and copies everything it sends and receives to them.</string>
+    <string name="local_relay_sync_title">Sync to Local Relays</string>
+    <string name="local_relay_sync_description">Copy your posts, mentions and messages from your relays to your local relays</string>
+    <string name="local_relay_sync_explainer">New events reach your local relays as they arrive. This copies what came before: everything you posted, from your outbox relays; everything that mentions you, from your inbox relays; and your messages, from your DM inbox relays. Relays that support NIP-77 only send what is missing. Amethyst also syncs in the background every few hours.</string>
+    <string name="local_relay_sync_now">Sync now</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d event copied</item>
+        <item quantity="other">%1$d events copied</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">event copied</item>
+        <item quantity="other">events copied</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d of %2$d relay done</item>
+        <item quantity="other">%1$d of %2$d relays done</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Last sync: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Waiting</string>
+    <string name="local_relay_sync_status_syncing">Syncing</string>
+    <string name="local_relay_sync_status_done">Done</string>
+    <string name="local_relay_sync_status_paged">Done, without NIP-77</string>
+    <string name="local_relay_sync_status_failed">Failed: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Add a local relay first.</string>
+    <string name="local_relay_sync_no_sources">You have no outbox, inbox or DM inbox relays to copy from.</string>
+    <string name="local_relay_sync_unavailable">Sync is not available in this version.</string>
+    <string name="local_relay_sync_unreachable">Could not reach %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sync cancelled.</string>
     <string name="location_change_place">Change place on the map</string>
     <string name="location_channels">Location Channels</string>
     <string name="location_pick_on_map">Pick a place on the map</string>
@@ -4540,9 +5172,11 @@
     <string name="marmot_enable_encrypted_media_needs_server">Add a Blossom media server in Settings first — the group needs somewhere to upload attachments to.</string>
     <string name="marmot_encrypted_media_enabled_toast">This group now uses encrypted attachments</string>
     <string name="marmot_failed_to_add_user">Failed to add %1$s: %2$s</string>
+    <string name="marmot_invitee_lacks_pq_suite">This chat uses post-quantum protection, and their app does not support it yet. Ask them to update it.</string>
     <string name="marmot_failed_to_create_group">Failed to create group: %1$s</string>
     <string name="marmot_failed_to_disband">Could not disband the group: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Could not switch this group to encrypted attachments: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Could not change disappearing messages: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Failed to grant admin: %1$s</string>
     <string name="marmot_failed_to_leave_group">Failed to leave group: %1$s</string>
     <string name="marmot_failed_to_remove_member">Failed to remove member: %1$s</string>
@@ -4552,6 +5186,7 @@
     <string name="marmot_group_composer_disbanding">This group is being ended. You can still read it.</string>
     <string name="marmot_group_composer_leaving">You are leaving this group.</string>
     <string name="marmot_group_composer_removed">You are no longer a member of this group.</string>
+    <string name="marmot_group_composer_reinitialized">This group was restarted with new settings, which this app cannot follow yet. You can still read it, but not send to it.</string>
     <string name="marmot_group_disbanded_toast">Group disbanded</string>
     <string name="marmot_group_disbanding_toast">Ending the group. It finishes once the group agrees.</string>
     <string name="marmot_group_info_updated">Group info updated</string>
@@ -5025,6 +5660,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin chain backend is not configured</string>
     <string name="onchain_send_error_broadcast">Could not broadcast the transaction</string>
     <string name="onchain_send_error_build">Could not build the transaction</string>
+    <string name="onchain_send_error_fee_changed">Your balance changed since the preview and the fee went up. Nothing was sent. Review the new fee and try again.</string>
     <string name="onchain_send_error_load_utxos">Could not load your Bitcoin balance</string>
     <string name="onchain_send_error_publish_receipt">Payment sent, but the zap receipt could not be published</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -5279,6 +5915,103 @@
     <string name="private_note_visible_to">Visible to</string>
     <string name="private_outbox_section">Private Home Relays</string>
     <string name="private_outbox_section_explainer">Insert between 1–3 relays to store events no one else can see, like your Drafts and/or app settings. Ideally, these relays are either local or require authentication before downloading each user's content.</string>
+
+    <!-- Relay Move (plan §6). Keep its keys in this block. -->
+    <string name="relay_move_title">Move relay</string>
+    <string name="relay_move_step_plan">Plan</string>
+    <string name="relay_move_step_copy">Copy</string>
+    <string name="relay_move_step_switch">Switch</string>
+    <string name="relay_move_step_check">Check</string>
+    <string name="relay_move_from">From</string>
+    <string name="relay_move_to">To</string>
+    <string name="relay_move_from_anywhere">Every relay that has your events</string>
+    <string name="relay_move_pick_destination">Which relay should hold your events?</string>
+    <string name="relay_move_change_destination">Change</string>
+    <string name="relay_move_relay_checking">Checking…</string>
+    <string name="relay_move_relay_paid">Paid relay</string>
+    <string name="relay_move_relay_free">Free relay</string>
+    <string name="relay_move_relay_login">Asks you to log in</string>
+    <string name="relay_move_before_title">Before we start</string>
+    <string name="relay_move_check_running">Checking %1$s…</string>
+    <string name="relay_move_check_online">%1$s is online</string>
+    <string name="relay_move_check_offline">Could not connect to %1$s</string>
+    <string name="relay_move_check_accepts">%1$s accepts your posts</string>
+    <string name="relay_move_check_refuses">%1$s refuses your posts</string>
+    <string name="relay_move_check_write_unknown">A test post was not tried</string>
+    <string name="relay_move_check_paid_active">Your subscription is active</string>
+    <string name="relay_move_check_paid_unpaid">This relay asks for payment first</string>
+    <string name="relay_move_check_ok">OK</string>
+    <plurals name="relay_move_check_sources">
+        <item quantity="one">Copy from %1$s relay that may have your events</item>
+        <item quantity="other">Copy from %1$s relays that may have your events</item>
+    </plurals>
+    <string name="relay_move_roles_title">What to copy</string>
+    <string name="relay_move_role_outbox">Posts &amp; lists</string>
+    <string name="relay_move_role_inbox">Replies to me</string>
+    <string name="relay_move_role_dm">DMs</string>
+    <string name="relay_move_role_private">Drafts &amp; private data</string>
+    <string name="relay_move_role_key_package">Key packages</string>
+    <string name="relay_move_start">Start copying</string>
+    <string name="relay_move_fail_refuses">%1$s refuses your posts, so it can't hold them. Pay or log in there first, or pick another relay.</string>
+    <string name="relay_move_fail_offline">%1$s can't be reached right now. Try again later, or pick another relay.</string>
+    <string name="relay_move_fail_no_sources">The app doesn't know any relay with your events yet.</string>
+    <string name="relay_move_fail_list">Your relay list could not be saved. Try again.</string>
+    <string name="relay_move_check_again">Check again</string>
+    <string name="relay_move_copying_title">Copying to %1$s</string>
+    <string name="relay_move_paused_title">Paused: copying to %1$s</string>
+    <string name="relay_move_looking">Looking for your events…</string>
+    <string name="relay_move_negentropy">Using fast sync with %1$s</string>
+    <string name="relay_move_sources_title">Sources</string>
+    <plurals name="relay_move_source_new">
+        <item quantity="one">%1$s new</item>
+        <item quantity="other">%1$s new</item>
+    </plurals>
+    <string name="relay_move_source_page">page %1$d · %2$s</string>
+    <string name="relay_move_source_reading">Reading</string>
+    <string name="relay_move_source_waiting">Waiting</string>
+    <string name="relay_move_source_done">Done</string>
+    <string name="relay_move_source_failed">Could not connect</string>
+    <plurals name="relay_move_source_more">
+        <item quantity="one">%1$s more</item>
+        <item quantity="other">%1$s more</item>
+    </plurals>
+    <string name="relay_move_source_more_line">Relays the app has seen your events on</string>
+    <string name="relay_move_pause">Pause</string>
+    <string name="relay_move_resume">Resume</string>
+    <string name="relay_move_leave_hint">You can leave this screen. The copy keeps going.</string>
+    <string name="relay_move_has_everything">%1$s has everything</string>
+    <plurals name="relay_move_missing">
+        <item quantity="one">%1$s is missing %2$s event</item>
+        <item quantity="other">%1$s is missing %2$s events</item>
+    </plurals>
+    <string name="relay_move_holds_summary">%1$s of %2$s events</string>
+    <string name="relay_move_copy_summary">%1$s copied · %2$s already there</string>
+    <plurals name="relay_move_refused_summary">
+        <item quantity="one">%1$s event was refused</item>
+        <item quantity="other">%1$s events were refused</item>
+    </plurals>
+    <string name="relay_move_copy_again">Copy again</string>
+    <string name="relay_move_switch_title">Switch your list</string>
+    <string name="relay_move_switch_add">Add %1$s</string>
+    <string name="relay_move_switch_remove">Remove %1$s</string>
+    <string name="relay_move_switch_keep">Keep %1$s too</string>
+    <string name="relay_move_switch_indexers">Tell the relays other apps use to find you</string>
+    <plurals name="relay_move_switch_indexers_count">
+        <item quantity="one">%1$s relay</item>
+        <item quantity="other">%1$s relays</item>
+    </plurals>
+    <string name="relay_move_switch_note">Within minutes, your followers' apps will start looking for your posts here.</string>
+    <string name="relay_move_remove_old">Remove the old relay</string>
+    <string name="relay_move_keep_old">Keep the old relay</string>
+    <string name="relay_move_switch">Switch</string>
+    <string name="relay_move_done">Done</string>
+    <string name="relay_move_done_switched">Your lists now use %1$s.</string>
+    <string name="relay_move_done_filled">%1$s now holds your events.</string>
+    <string name="relay_move_progress_detail">%1$s already there · %2$s refused</string>
+    <string name="relay_move_remove_old_hint">Your apps stop using %1$s. Your events stay on it.</string>
+    <string name="relay_move_keep_old_hint">Your apps use both relays until you remove %1$s.</string>
+    <!-- End of Relay Move -->
+
     <string name="private_rumor_info_description">This note was delivered privately and is not signed. Only the tagged participants can see it, and nobody can prove to outsiders who wrote it.</string>
     <string name="private_rumor_info_title">Private Note</string>
     <string name="profanity_hateful_speech">Profanity / Hateful speech</string>
@@ -5631,8 +6364,6 @@
     <string name="security_section_filtering_preferences">Filtering preferences</string>
     <string name="security_spamming_users_empty">No accounts have been flagged as spam in this session.</string>
     <string name="send">Send</string>
-    <string name="send_kind0_to_local_relay_description">Send all received profile (kind 0) events to your local relay</string>
-    <string name="send_kind0_to_local_relay_title">Forward profiles to local relay</string>
     <string name="send_payment_cashu_balance">Spendable for this recipient: %1$s sats</string>
     <string name="send_payment_failed">Payment failed</string>
     <string name="send_payment_onchain_txid">Transaction: %1$s</string>
@@ -5784,7 +6515,7 @@
     <string name="ui_feature_set_type_simplified">Simplified</string>
     <string name="ui_feature_set_type_simplified_short">Simple</string>
     <string name="ui_preferences">UI Preferences</string>
-    <string name="ui_preferences_search_keywords" translatable="false">application, dark mode, light mode, theme, accent color, font, font size, language, appearance, ui mode, simple, fast, post layout, indented, full width, borderless, edge to edge, twitter, chat layout, chat bubbles, compact, irc, twitch, open, assistant, immersive scrolling, hide nav bars, navigation layout, stack, deck, columns, workspaces, tabs, windows, image preview, video playback, videos, autoplay, url preview, link preview, profile picture, media, data, wi-fi, updates, update, upgrade, version, download, wayland, xwayland, x11, graphics card, gpu, rendering, smooth scrolling</string>
+    <string name="ui_preferences_search_keywords" translatable="false">application, dark mode, light mode, theme, accent color, font, font size, language, appearance, ui mode, simple, fast, post layout, indented, full width, borderless, edge to edge, twitter, chat layout, chat bubbles, compact, irc, twitch, open, assistant, immersive scrolling, hide nav bars, navigation layout, stack, deck, columns, workspaces, tabs, windows, image preview, video playback, videos, autoplay, url preview, link preview, profile picture, media, data, wi-fi, updates, update, upgrade, version, download, wayland, xwayland, x11, graphics card, gpu, rendering, smooth scrolling, colored thread lines, thread line spacing, thread level colors, thread colors, reply lines, thread depth, gap</string>
     <string name="ui_style">UI Mode</string>
     <string name="ui_style_description">Choose the post style</string>
     <string name="note_layout">Post Layout</string>
@@ -6923,6 +7654,16 @@
     <string name="wot_downloading_progress_unknown">%1$s verified</string>
     <string name="wot_waiting_wifi_title">Waiting for Wi-Fi</string>
     <string name="wot_waiting_wifi_body">A large download. It starts on Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Still setting up your account</string>
+    <string name="wot_setting_up_account_body">Your Web of Trust is still loading. Until it is ready, some messages and notifications here may be spam.</string>
+    <string name="wot_house_default_title">Brainstorm's default view</string>
+    <string name="wot_house_default_action">Set up my own</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">person in Brainstorm's default view</item>
+        <item quantity="other">people in Brainstorm's default view</item>
+    </plurals>
+    <string name="wot_house_default_body">Everyone without a Web of Trust of their own sees this same view, ranked from Brainstorm's starting accounts. Set up your Brainstorm account to rank people from the people you follow.</string>
+    <string name="wot_turn_off">Turn off Web of Trust</string>
     <string name="wot_download_now">Download now</string>
     <string name="wot_no_scores_title">Computing your scores</string>
     <string name="wot_no_scores_body">Usually a few minutes. Amethyst checks again later.</string>
@@ -7995,6 +8736,7 @@
     </plurals>
     <string name="kc_proto_keypackage_title">Group chat key package</string>
     <string name="kc_proto_keypackage_legacy">Legacy</string>
+    <string name="kc_proto_keypackage_post_quantum">Post-quantum</string>
     <string name="kc_proto_mls_version_meta">MLS %1$s</string>
     <string name="kc_proto_cashu_mint_quote_title">Cashu deposit quote</string>
     <string name="kc_proto_cashu_history_title">Cashu wallet activity</string>
@@ -9493,6 +10235,15 @@
     <string name="front_page_banner_probe">Printing your Observer…</string>
     <string name="front_page_needs_device_key">Prints on its own only with your key on this device</string>
     <string name="front_page_pick_time">Print at</string>
+    <string name="front_page_listen">Listen</string>
+    <string name="front_page_listen_story">Story %1$d of %2$d</string>
+    <string name="front_page_listen_previous">Previous story</string>
+    <string name="front_page_listen_next">Next story</string>
+    <string name="front_page_listen_speed">Reading speed: %1$s</string>
+    <string name="front_page_listen_stop">Stop reading</string>
+    <string name="front_page_listen_no_engine">This device has no text-to-speech voice. Install one, then press play again.</string>
+    <string name="front_page_listen_no_language">This device has no voice for the paper's language. Add one in its text-to-speech settings, then press play again.</string>
+    <string name="front_page_listen_failed">The voice stopped working. Press play to try again.</string>
     <string name="front_page_ready_title">Today's Observer is ready</string>
     <string name="front_page_needs_you_title">Your Observer is waiting</string>
     <string name="front_page_needs_you_body">Open Amethyst to print today's Observer.</string>
@@ -10092,6 +10843,9 @@
     <string name="marmot_devices_status_leaving">Signing out</string>
     <string name="marmot_devices_status_moved">Moved</string>
     <string name="marmot_devices_last_active">Active %1$s</string>
+    <string name="marmot_devices_pq_same_key">Uses your account's key</string>
+    <string name="marmot_devices_pq_waiting">Waiting to share your post-quantum key</string>
+    <string name="marmot_devices_pq_other_key">Uses a different post-quantum key</string>
     <string name="marmot_devices_linked_at">Linked %1$s</string>
     <string name="marmot_devices_not_linked">This device is not linked to any other yet.</string>
     <string name="marmot_devices_remove_title">Remove %1$s?</string>
@@ -10111,6 +10865,9 @@
     <string name="marmot_devices_sign_in_removed">A removed device, %1$s</string>
     <string name="marmot_devices_unlinked_title">This device was unlinked</string>
     <string name="marmot_devices_unlinked_body">Another of your devices removed this one from your linked devices. It no longer gets your chats through them.</string>
+    <string name="marmot_devices_work_unreadable_title">Device sync is on hold</string>
+    <string name="marmot_devices_work_unreadable_body">This device can't read its list of work for your other devices, such as chat history it still owes them, so that work is paused. Starting over clears the list; those devices may then miss some earlier messages.</string>
+    <string name="marmot_devices_work_unreadable_clear">Start over</string>
     <string name="marmot_devices_failed_switch">Could not change the setting.</string>
     <string name="marmot_devices_failed_action">That did not work. Try again.</string>
     <string name="marmot_devices_switch_off_while_linked">This device is linked to your other devices, so this stays on. To unlink it, remove it from one of your other devices, or log out of this account here.</string>
@@ -10146,13 +10903,20 @@
     <string name="marmot_link_end_answered_elsewhere">Another of your devices answered.</string>
     <string name="marmot_link_end_cannot_link">This request cannot be linked: its device could not be found.</string>
     <string name="marmot_link_end_link_failed">The emoji matched, but adding the device failed.</string>
+    <string name="marmot_link_end_update_new_device">Your devices use post-quantum protection, and the new device does not support it yet. Update the app there, then link again.</string>
+    <string name="marmot_link_end_update_this_device">The new device uses post-quantum protection, which is off for this account here. Turn it on, then link again.</string>
+    <string name="marmot_link_end_update_other_device">Your other device could not link this one with post-quantum protection. Update the app there, or turn post-quantum protection off here, then link again.</string>
+    <string name="marmot_link_end_new_device_classical">The new device does not support post-quantum protection, and this device links only with it. Update the app on the new device, or turn post-quantum protection off here, then link again.</string>
+    <string name="marmot_link_end_classical_device_group">Your devices are linked without post-quantum protection, so a device that uses it cannot join them. Turn post-quantum protection off on the new device, then link again.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Your other device could not link this one. If it uses post-quantum protection, it links only devices that use it too: turn it on here, then link again.</string>
+    <string name="marmot_link_pq_settings">Post-quantum settings</string>
     <string name="marmot_link_done">Done</string>
     <string name="marmot_link_request_title">Link a new device?</string>
     <string name="marmot_link_request_body">A new device signed in to this account asks to join your devices. Compare the emoji only if you just started this on it.</string>
     <string name="marmot_link_request_compare">Compare emoji</string>
     <string name="marmot_link_request_ignore">Ignore</string>
     <string name="marmot_sign_in_title">New sign-in to your account</string>
-    <string name="marmot_sign_in_body">A device that is not one of your linked devices signed in to this account (%1$s). Was it you?</string>
+    <string name="marmot_sign_in_body">A device that is not one of your linked devices signed in to %1$s on %2$s (%3$s ago). Was it you?</string>
     <string name="marmot_sign_in_mine">That was me</string>
     <string name="marmot_sign_in_not_me">Not me</string>
     <string name="sas_emoji_0">Dog</string>
@@ -10566,6 +11330,20 @@
     <string name="assistant_card_zap_person_at">Zap %1$s to %2$s at %3$s, from your connected wallet</string>
     <string name="assistant_card_zap_poll_consensus">Consensus at %1$s.</string>
     <string name="assistant_card_zap_poll_range">Each vote: between %1$s and %2$s.</string>
+    <string name="settings_section_threads">Threads</string>
+    <string name="thread_colors_enabled">Colored thread lines</string>
+    <string name="thread_colors_enabled_description">Use distinct colors for nested reply bars</string>
+    <string name="thread_line_gap">Thread line spacing</string>
+    <string name="thread_line_gap_description">Gap in dp between nested reply bars</string>
+    <string name="thread_level_colors">Thread level colors</string>
+    <string name="thread_level_colors_description">Tap a circle to choose its color. Repeats after seven levels.</string>
+    <string name="thread_level_color_picker_title">Thread depth %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (depth %1$d)</string>
+    <string name="thread_color_teal">Teal</string>
+    <string name="thread_color_amber">Amber</string>
+    <string name="thread_color_coral">Coral</string>
+    <string name="thread_color_cyan">Cyan</string>
+    <string name="thread_color_gray">Gray</string>
     <plurals name="assistant_card_closes_in_hours">
         <item quantity="one">Closes in %1$d hour.</item>
         <item quantity="other">Closes in %1$d hours.</item>
@@ -10712,4 +11490,235 @@
     <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
     <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
     <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
+    <string name="relay_group_section_groups">Groups</string>
+    <string name="buzz_channel_flag_unlisted_desc">Hidden from the channel list of people who are not members. Anyone with the link can still open and join it.</string>
+    <string name="buzz_reports_show_resolved">Show resolved</string>
+    <string name="buzz_reports_empty_open">No open reports</string>
+    <string name="buzz_reports_empty_all">No reports yet</string>
+    <string name="buzz_reports_error">Could not load the reports: %1$s</string>
+    <string name="buzz_report_refused">The relay refused it: %1$s</string>
+    <string name="buzz_report_reported_by">Reported by %1$s</string>
+    <string name="buzz_report_delete">Delete message</string>
+    <string name="buzz_report_escalate">Escalate</string>
+    <string name="buzz_report_status_open">Open</string>
+    <string name="buzz_report_status_resolved">Resolved</string>
+    <string name="buzz_report_status_dismissed">Dismissed</string>
+    <string name="marmot_agent_state_running">Running</string>
+    <string name="marmot_agent_state_waiting">Waiting</string>
+    <string name="marmot_agent_state_done">Done</string>
+    <string name="marmot_agent_state_failed">Failed</string>
+    <string name="marmot_agent_state_declined">Declined</string>
+    <string name="marmot_agent_state_cancelled">Cancelled</string>
+    <string name="marmot_pq_title">Post-quantum identity</string>
+    <string name="marmot_pq_entry_desc">Your post-quantum key for Marmot groups, and key changes of the people in them</string>
+    <string name="marmot_pq_search_keywords">post-quantum, quantum, ML-DSA, key, fingerprint, identity, Marmot, security</string>
+    <string name="marmot_pq_explainer">Marmot groups can prove each member's account with a post-quantum key as well as with the Nostr key, so a future quantum computer cannot pass as anyone. This device keeps your key. It is never in a backup.</string>
+    <string name="marmot_pq_suite_section">Post-quantum chats and devices</string>
+    <string name="marmot_pq_suite_switch">Post-quantum protection</string>
+    <string name="marmot_pq_suite_switch_desc">On, this device joins post-quantum chats and links only devices that use post-quantum protection too. Turn it off to link with an app that does not support it yet, such as an older White Noise. Chats you are already in keep working either way.</string>
+    <string name="marmot_pq_suite_refused_device_group">Your devices are linked with post-quantum protection, so it stays on here. To turn it off, remove this device from your linked devices first.</string>
+    <string name="marmot_pq_section_mine">Your key</string>
+    <string name="marmot_pq_fingerprint">Fingerprint</string>
+    <string name="marmot_pq_status_active">Active on this device</string>
+    <string name="marmot_pq_status_new">Created on this device. If you had one before, people in your groups are asked to confirm the new one.</string>
+    <string name="marmot_pq_status_loading">Loading the key…</string>
+    <string name="marmot_pq_status_unavailable">This device's key store did not answer, so no invites or group updates are sent until it does. Unlock the device and try again.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Until then this device publishes no KeyPackage, so no one can add you to a new Marmot group through it.</string>
+    <string name="marmot_pq_status_none">This account cannot sign here, so it has no post-quantum key on this device.</string>
+    <string name="marmot_pq_status_shared">Shared by %1$s, the device that linked this one</string>
+    <string name="marmot_pq_status_waiting">Waiting for %1$s to share your account's key. Until it does, this device is not added to new chats.</string>
+    <string name="marmot_pq_status_own_founder">Your other devices take this key when you link them from here.</string>
+    <string name="marmot_pq_status_own_classical">Your devices are linked without post-quantum protection, so each keeps its own key. Reset and link them again once every device supports it.</string>
+    <string name="marmot_pq_status_own_linker_gone">This device keeps its own key. Contacts see a different key for it.</string>
+    <string name="marmot_pq_retry">Try again</string>
+    <string name="marmot_pq_section_alerts">Key changes</string>
+    <string name="marmot_pq_alerts_none">No key changes to review</string>
+    <string name="marmot_pq_alert_changed">%1$s has a new post-quantum key</string>
+    <string name="marmot_pq_alert_downgrade">%1$s stopped proving a post-quantum key</string>
+    <string name="marmot_pq_alert_changed_body">This happens when they lose or reinstall a device, but also when someone else controls their account. Compare the new fingerprint with them in person or on a call before you confirm it.</string>
+    <string name="marmot_pq_alert_downgrade_body">Their app may be out of date, or someone may be pushing the group back to classical keys. Check with them.</string>
+    <string name="marmot_pq_alert_old_key">Before: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Now: %1$s</string>
+    <string name="marmot_pq_confirm">Confirm new key</string>
+    <string name="marmot_pq_dismiss">Dismiss</string>
+    <string name="marmot_pq_confirm_title">Confirm the new key of %1$s?</string>
+    <string name="marmot_pq_confirm_body">Confirm only after %1$s told you, outside this app, that this fingerprint is theirs.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d invite waits for a key confirmation</item>
+        <item quantity="other">%1$d invites wait for a key confirmation</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Confirm the new keys below to join. The invite waits here until you do, even after a restart.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">This device remembers the post-quantum key of %1$d person</item>
+        <item quantity="other">This device remembers the post-quantum keys of %1$d people</item>
+    </plurals>
+    <string name="marmot_pq_failed">That did not work. Try again.</string>
+    <string name="marmot_pq_group_title">Post-quantum identities</string>
+    <string name="marmot_pq_group_required">Required: every member proves their account with a post-quantum key.</string>
+    <string name="marmot_pq_group_not_required">Not required: members prove their accounts with classical keys only.</string>
+    <string name="marmot_pq_group_require">Require post-quantum identities</string>
+    <string name="marmot_pq_group_drop_classical">Stop requiring the classical proof</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d member has no post-quantum key yet and needs to update their app first.</item>
+        <item quantity="other">%1$d members have no post-quantum key yet and need to update their apps first.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">This device has no post-quantum key, so it cannot require them.</string>
+    <string name="marmot_pq_group_blocked_other">This group cannot require post-quantum identities yet.</string>
+    <string name="marmot_pq_group_confirm_body">Every member, and everyone added later, will have to prove a post-quantum key. This cannot be undone.</string>
+    <string name="marmot_pq_group_push_warning">Push notifications through the older push protocol stop in this group.</string>
+    <string name="marmot_pq_member_key">Post-quantum key %1$s</string>
+    <string name="marmot_pq_member_none">No post-quantum key</string>
+    <string name="marmot_pq_member_changed">Key changed: check with them</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d member changed their post-quantum key</item>
+        <item quantity="other">%1$d members changed their post-quantum keys</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Check with them before you share anything sensitive here.</string>
+    <string name="marmot_pq_review">Review</string>
+    <string name="wallet_onchain_withdraw">Withdraw</string>
+    <string name="wallet_onchain_receive_title">Receive bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Send only bitcoin (BTC), on the Bitcoin network, to this address. A deposit shows as pending until its first confirmation.</string>
+    <string name="wallet_onchain_receive_amount_label">Amount to request (optional)</string>
+    <string name="wallet_onchain_copy_payment_link">Copy payment link</string>
+    <string name="wallet_onchain_withdraw_title">Withdraw bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… or 3… address, or bitcoin: link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Not a Bitcoin mainnet address</string>
+    <string name="wallet_onchain_withdraw_own_address">This is your own wallet's address</string>
+    <string name="wallet_onchain_withdraw_request_from">Payment request: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Silent payment: the recipient gets a new address that no one else can link to them</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Your signer can't pay silent payment addresses. Use a regular Bitcoin address.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Available: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats are still confirming and can't be sent yet</string>
+    <string name="wallet_onchain_withdraw_below_dust">The minimum for this address is %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">At this fee you can send at most %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Total</string>
+    <string name="wallet_onchain_withdraw_button">Withdraw %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Withdrawal sent</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin payments can't be undone. Check the address before you send.</string>
+    <string name="wallet_onchain_address_type_legacy">Legacy address</string>
+    <string name="wallet_onchain_address_type_script">Script address</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit address</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot address</string>
+    <string name="wallet_onchain_address_type_silent_payment">Silent payment address</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Quiet follows</string>
+    <string name="quiet_follows_entry_description">Find the people you follow who stopped posting</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d person hasn't posted in %2$s</item>
+        <item quantity="other">%1$d people haven't posted in %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 months</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 to 12 months</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 to 2 years</string>
+    <string name="quiet_follows_bucket_over_two_years">Over 2 years</string>
+    <string name="quiet_follows_bucket_no_posts_found">No posts found</string>
+    <string name="quiet_follows_no_posts">No posts</string>
+    <string name="quiet_follows_unfollow_count">Unfollow %1$d</string>
+    <string name="quiet_follows_move_count">Move %1$d to %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d unfollowed</item>
+        <item quantity="other">%1$d unfollowed</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d moved to %2$s</item>
+        <item quantity="other">%1$d moved to %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Undo</string>
+    <string name="quiet_follows_checking">Checking %1$d of %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d follow couldn't be checked</item>
+        <item quantity="other">%1$d follows couldn't be checked</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Everyone you follow posted recently</string>
+    <string name="quiet_follows_default_list_name">Dormant</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Move %1$d person</item>
+        <item quantity="other">Move %1$d people</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+    <string name="quiet_follows_new_list">New list</string>
+    <string name="quiet_follows_new_list_name">List name</string>
+    <string name="quiet_follows_will_be_created">Will be created</string>
+    <string name="quiet_follows_keep_following">Keep following</string>
+    <string name="quiet_follows_add_privately">Add privately</string>
+    <string name="quiet_follows_select_group">Select everyone in %1$s</string>
+    <string name="quiet_follows_selected">Selected</string>
+    <string name="quiet_follows_not_selected">Not selected</string>
+    <string name="quiet_follows_choose_list">Choose a list</string>
+    <string name="quiet_follows_show_all">Show all %1$d</string>
+    <string name="quiet_follows_keep_following_description">Add them to the list without unfollowing</string>
+    <string name="quiet_follows_add_privately_description">Only you can see who is on the list</string>
+    <string name="quiet_follows_move_short">Move %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Unfollow everyone selected?</string>
+    <string name="quiet_follows_unfollow_confirm_body">They won't be saved to any list. To keep track of them, move them to a list instead.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d moved to %2$s and unfollowed</item>
+        <item quantity="other">%1$d moved to %2$s and unfollowed</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Move and unfollow %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relays had nothing signed by them. That can be a relay problem rather than a closed account, so they start unselected.</string>
+    <string name="quiet_follows_effect_unfollows">Unfollows them</string>
+    <string name="quiet_follows_effect_keeps">Keeps following them</string>
+    <string name="quiet_follows_private">Private</string>
+    <string name="quiet_follows_public">Public</string>
+    <string name="quiet_follows_wait_for_check">Ready once the check finishes</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">hasn't posted in %1$s</item>
+        <item quantity="other">haven't posted in %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">out of %1$d follow</item>
+        <item quantity="other">out of %1$d follows</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Posted recently</string>
+    <string name="lists_follow_sets_empty">No follow lists yet</string>
+    <string name="lists_follow_packs_empty">No follow packs yet</string>
+    <string name="people_list_not_found_description">This list is not on this device. It may have been deleted, or it has not arrived from your relays yet.</string>
+    <string name="blossom_zoom_in">Zoom in</string>
+    <string name="blossom_zoom_out">Zoom out</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
+    <string name="claude_code_permission_merge">Merge this pull request?</string>
+    <string name="assistant_card_merge_into">Merge “%1$s” into %2$s (%3$s)</string>
+    <string name="assistant_card_merge_by">By %1$s, at commit %2$s</string>
+    <string name="assistant_card_merge_method">Method: %1$s</string>
+    <string name="assistant_card_merge_checks">Checks passed: %1$s, failed: %2$s, running: %3$s</string>
+    <string name="assistant_card_merge_changes_requested">A reviewer asked for changes</string>
+    <string name="assistant_card_merge_signed_as">Signed as %1$s and pushed to: %2$s</string>
+    <string name="assistant_card_merge_resolves">Marks these issues resolved: %1$s</string>
+    <string name="assistant_card_merge_not_pushed_to">You still have to push to: %1$s</string>
+    <string name="claude_code_permission_repository">Allow this change to a repository?</string>
+    <string name="assistant_card_repository_close">Close “%1$s” (%2$s)</string>
+    <string name="assistant_card_repository_resolve">Mark “%1$s” as merged or resolved (%2$s)</string>
+    <string name="assistant_card_repository_approve">Approve “%1$s” (%2$s), at commit %3$s</string>
+    <string name="assistant_card_repository_request_changes">Request changes on “%1$s” (%2$s), at commit %3$s</string>
+    <string name="assistant_card_repository_review_comment">Review “%1$s” (%2$s) with a comment, at commit %3$s</string>
+    <string name="assistant_card_repository_change_base">Change where “%1$s” (%2$s) merges: from %3$s to %4$s</string>
+    <string name="assistant_card_repository_ci_rerun">Run “%1$s” again (%2$s, branch %3$s)</string>
+    <string name="assistant_card_repository_ci_rerun_failed">Run the failed jobs of “%1$s” again (%2$s, branch %3$s)</string>
+    <string name="assistant_card_repository_ci_cancel">Cancel “%1$s” (%2$s, branch %3$s)</string>
+    <string name="assistant_card_repository_ci_start">Start the workflow %1$s in %2$s, on %3$s</string>
+    <string name="assistant_card_repository_release">Create the release %1$s in %2$s, at commit %3$s</string>
+    <string name="assistant_card_repository_release_draft">Saved as a draft, not published yet</string>
+    <string name="assistant_card_repository_release_prerelease">Marked as a pre-release</string>
+    <string name="assistant_card_repository_tag">Create the tag %1$s in %2$s, at commit %3$s</string>
+    <string name="assistant_card_repository_delete_branch">Delete the branch %1$s of %2$s, now at commit %3$s</string>
+    <string name="assistant_card_repository_unmerged">Commits that are not in %1$s: %2$s</string>
+    <string name="assistant_card_repository_create_private">Create the private repository %1$s</string>
+    <string name="assistant_card_repository_create_public">Create the public repository %1$s</string>
+    <string name="assistant_card_repository_fork">Fork %1$s into %2$s</string>
+    <string name="assistant_card_repository_sync">Update %1$s of %2$s with the commits of %3$s</string>
+    <string name="assistant_card_repository_announce">Publish the new Nostr repository %1$s</string>
+    <string name="assistant_card_repository_announce_change">Change the announcement of the Nostr repository %1$s</string>
+    <string name="assistant_card_repository_state">Sign the branches of the Nostr repository %1$s</string>
+    <string name="assistant_card_repository_details">Details: %1$s</string>
+    <string name="assistant_card_repository_signed_as">Signed as %1$s</string>
 </resources>

@@ -20,9 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * A video player's report is what the picture looks like, so a `dim` the uploader got wrong (the
@@ -58,5 +60,33 @@ class MediaAspectRatioCacheTest {
         assertEquals(1.5f, MediaAspectRatioCache.videoRatio(url, 1.5f))
         MediaAspectRatioCache.addMeasured(url, 480, 720)
         assertEquals(anamorphic, MediaAspectRatioCache.videoRatio(url, 1.5f))
+    }
+
+    /**
+     * An image reports its size from a SideEffect on every recomposition. Storing the ratio a slot
+     * already holds must not count as a change, or the report recomposes the image that made it,
+     * which reports again: a recomposition every frame for as long as the image is on screen.
+     */
+    @Test
+    fun storingTheSameRatioAgainChangesNothing() {
+        val url = "https://example.com/same-again.jxl"
+        // The slot a card reads before the size is known.
+        MediaAspectRatioCache.get(url)
+        val changes = mutableListOf<Any>()
+        val observer = Snapshot.registerApplyObserver { changed, _ -> changes.addAll(changed) }
+        try {
+            // Each report applied as its own snapshot, so the observer hears what it changed.
+            Snapshot.withMutableSnapshot { MediaAspectRatioCache.add(url, 640, 640) }
+            assertTrue(changes.isNotEmpty(), "the first size is a change")
+
+            changes.clear()
+            Snapshot.withMutableSnapshot { MediaAspectRatioCache.add(url, 640, 640) }
+            assertTrue(changes.isEmpty(), "the same size again is not")
+
+            Snapshot.withMutableSnapshot { MediaAspectRatioCache.add(url, 640, 480) }
+            assertTrue(changes.isNotEmpty(), "a new size is")
+        } finally {
+            observer.dispose()
+        }
     }
 }

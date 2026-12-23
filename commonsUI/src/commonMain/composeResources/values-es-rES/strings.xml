@@ -106,4 +106,28 @@
     <string name="wallet">Cartera</string>
     <string name="wallet_connect_pay_invoice_error_error">El proveedor de conexión de monedero devolvió el siguiente error: %1$s</string>
     <string name="what_s_on_your_mind">¿Qué tienes en mente?</string>
+    <string name="relay_checkup_failure_no_relays">Aún no tienes relés en tus listas. Añade algunos en la configuración de relés y luego haz la revisión.</string>
+    <string name="relay_checkup_role_key_package_sub">Otros leen aquí tus paquetes de claves para añadirte a chats de grupo.</string>
+    <string name="relay_checkup_send_nothing_known">La aplicación no tiene una copia de estas listas para enviar.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s las ha aceptado, pero sigue sin servirlas.</string>
+    <string name="relay_checkup_send_refused_one">%1$s las ha rechazado: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s las ha rechazado.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relé las ha aceptado, pero sigue sin servirlas</item>
+        <item quantity="other">%1$d relés las han aceptado, pero siguen sin servirlas</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relé las ha rechazado</item>
+        <item quantity="other">%1$d relés las han rechazado</item>
+    </plurals>
+    <string name="relay_finder_good_key_package">Un buen relé de KeyPackage guarda tus paquetes de claves y deja que cualquiera los lea, para que la gente pueda añadirte a grupos privados.</string>
+    <string name="relay_finder_add">Añadir</string>
+    <string name="relay_finder_empty_body">Nadie a quien sigues usa un relé para esto, y los monitores de relés no respondieron. Inténtalo más tarde o añade un relé a mano en tu configuración de relés.</string>
+    <string name="relay_finder_add_another">Añadir otro</string>
+    <string name="relay_move_switch_add">Añadir %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Primero añade un relé local.</string>
+    <string name="pay_order_summary_app">Paga una app de monedero en este dispositivo</string>
+    <string name="pay_order_empty">Añade un monedero para pagar desde Amethyst.</string>
+    <string name="pay_order_app_title">Después, una app de monedero</string>
+    <string name="pay_order_app_desc">Si nada de lo anterior paga, abrir la factura en una app de monedero en este dispositivo</string>
 </resources>

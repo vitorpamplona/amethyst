@@ -67,7 +67,7 @@ abstract class SingleSubNoEoseCacheEoseManager<T>(
     override fun updateSubscriptions(keys: Set<T>) {
         val uniqueSubscribedAccounts = keys.distinctBy { distinct(it) }
         val newFilters =
-            updateFilter(uniqueSubscribedAccounts)
+            withLocalRelays(updateFilter(uniqueSubscribedAccounts))
                 ?.ifEmpty { null }
                 // Attribute to the account that owns this subscription, once, here — rather than
                 // threading a pubkey through every filter builder underneath. Builders that already

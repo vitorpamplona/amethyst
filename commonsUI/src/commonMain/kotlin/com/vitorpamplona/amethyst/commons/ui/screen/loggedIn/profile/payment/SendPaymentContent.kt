@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.payment
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,9 +35,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -53,10 +55,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -81,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.resources.send_payment_done
 import com.vitorpamplona.amethyst.commons.resources.send_payment_failed
 import com.vitorpamplona.amethyst.commons.resources.send_payment_fixed_price
 import com.vitorpamplona.amethyst.commons.resources.send_payment_from
+import com.vitorpamplona.amethyst.commons.resources.send_payment_from_change
 import com.vitorpamplona.amethyst.commons.resources.send_payment_message_recipient
 import com.vitorpamplona.amethyst.commons.resources.send_payment_method
 import com.vitorpamplona.amethyst.commons.resources.send_payment_method_cashu
@@ -91,6 +100,7 @@ import com.vitorpamplona.amethyst.commons.resources.send_payment_no_methods
 import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_section
 import com.vitorpamplona.amethyst.commons.resources.send_payment_try_again
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -148,7 +158,8 @@ data class ZapTypeOption(
 /**
  * One "Pay from" choice: an in-app wallet (NWC, CLINK debit, on-chain, cashu)
  * or the hand-off to another wallet app on the system ([isExternal]).
- * [isCashu] swaps the generic wallet icon for the Cashu mark.
+ * [isCashu] swaps the generic wallet icon for the Cashu mark; [icon], when set, is the wallet
+ * app's own launcher icon.
  */
 @Immutable
 data class PaymentFromUi(
@@ -156,6 +167,7 @@ data class PaymentFromUi(
     val name: String,
     val isExternal: Boolean = false,
     val isCashu: Boolean = false,
+    val icon: ImageBitmap? = null,
 )
 
 /**
@@ -265,6 +277,7 @@ fun SendPaymentContent(
     fromSources: ImmutableList<PaymentFromUi>?,
     selectedFromId: String?,
     onSelectFrom: (String) -> Unit,
+    fromSummary: String?,
     presetAmounts: ImmutableList<Long>,
     amountInput: String,
     onAmountChange: (String) -> Unit,
@@ -294,7 +307,7 @@ fun SendPaymentContent(
         modifier =
             modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .imePaddingSafe()
                 .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -323,6 +336,7 @@ fun SendPaymentContent(
             FromSelector(
                 sources = fromSources,
                 selectedId = selectedFromId,
+                summary = fromSummary,
                 enabled = editing,
                 onSelect = onSelectFrom,
             )
@@ -544,21 +558,47 @@ private fun MethodChip(
 }
 
 /**
- * "Pay from" chips: the wallet that will be charged. A single entry renders
- * as a disabled chip — it still tells the user where the money comes from,
- * there's just nothing to choose. The external entry hands the invoice to
- * another wallet app on the system (which confirms on its own).
+ * "Pay from": the wallet that will be charged. With a [summary] (the payment
+ * order picks the wallet) it shows one line saying who pays and a Change
+ * link; the chips, one per wallet, open only when the user asks for them, as
+ * picking a wallet by hand gives up the order's fallback. A single entry
+ * renders as a disabled chip — it still tells the user where the money comes
+ * from, there's just nothing to choose. The external entry hands the invoice
+ * to another wallet app on the system (which confirms on its own).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FromSelector(
     sources: ImmutableList<PaymentFromUi>,
     selectedId: String?,
+    summary: String?,
     enabled: Boolean,
     onSelect: (String) -> Unit,
 ) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionLabel(stringRes(Res.string.send_payment_from))
+
+        if (summary != null && !expanded && sources.size > 1) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    symbol = MaterialSymbols.AccountBalanceWallet,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { expanded = true }, enabled = enabled) {
+                    Text(stringRes(Res.string.send_payment_from_change))
+                }
+            }
+            return@Column
+        }
 
         ChipFlowRow {
             sources.forEach { source ->
@@ -567,7 +607,14 @@ private fun FromSelector(
                     enabled = enabled && sources.size > 1,
                     onClick = { onSelect(source.id) },
                     leadingIcon = {
-                        if (source.isCashu) {
+                        val appIcon = source.icon
+                        if (appIcon != null) {
+                            Image(
+                                bitmap = appIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp).clip(CircleShape),
+                            )
+                        } else if (source.isCashu) {
                             Icon(
                                 imageVector = CustomHashTagIcons.Cashu,
                                 contentDescription = null,
@@ -839,6 +886,7 @@ private fun SendPaymentLightningPreview() {
             fromSources = previewFromSources,
             selectedFromId = "nwc-1",
             onSelectFrom = {},
+            fromSummary = null,
             presetAmounts = persistentListOf(100L, 500L, 1_000L, 5_000L),
             amountInput = "1000",
             onAmountChange = {},
@@ -875,6 +923,7 @@ private fun SendPaymentClinkFixedPreview() {
             fromSources = previewFromSources,
             selectedFromId = "nwc-1",
             onSelectFrom = {},
+            fromSummary = null,
             presetAmounts = persistentListOf(100L, 500L, 1_000L),
             amountInput = "2100",
             onAmountChange = {},
@@ -911,6 +960,7 @@ private fun SendPaymentInProgressPreview() {
             fromSources = previewFromSources,
             selectedFromId = "nwc-1",
             onSelectFrom = {},
+            fromSummary = null,
             presetAmounts = persistentListOf(100L, 500L),
             amountInput = "500",
             onAmountChange = {},
@@ -947,6 +997,7 @@ private fun SendPaymentSuccessPreview() {
             fromSources = previewFromSources,
             selectedFromId = "nwc-1",
             onSelectFrom = {},
+            fromSummary = null,
             presetAmounts = persistentListOf(100L, 500L),
             amountInput = "1000",
             onAmountChange = {},
@@ -983,6 +1034,7 @@ private fun SendPaymentFailurePreview() {
             fromSources = previewFromSources,
             selectedFromId = "nwc-1",
             onSelectFrom = {},
+            fromSummary = null,
             presetAmounts = persistentListOf(10_000L, 50_000L),
             amountInput = "10000",
             onAmountChange = {},

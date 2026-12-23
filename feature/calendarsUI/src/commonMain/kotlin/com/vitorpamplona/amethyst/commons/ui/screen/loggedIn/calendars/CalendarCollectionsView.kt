@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.IcsExport
 import com.vitorpamplona.amethyst.commons.nip52Calendar.ui.CalendarEmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberFileSharer
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.ScrollStateKeys
@@ -141,7 +142,7 @@ private fun CollectionsBody(
         // Reserve top space for the surrounding [DisappearingScaffold]'s top bar — without this
         // the first card scrolls under it on the initial render.
         contentPadding = rememberFeedContentPadding(FeedPadding),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().keyboardScrollable(listState),
     ) {
         items(items.list, key = { it.idHex }) { note ->
             CalendarCollectionCard(note, accountViewModel, nav)

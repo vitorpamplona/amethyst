@@ -30,6 +30,27 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MediaMetadataReaderTest {
+    @Test
+    fun computeReadsStillWebpDimensionsAndHashes() {
+        val bytes = requireNotNull(javaClass.getResourceAsStream("/upload/still-lossy-1600x900.webp")).use { it.readBytes() }
+        val meta = MediaMetadataReader.compute(bytes, "image/webp")
+        assertEquals(1600, meta.width)
+        assertEquals(900, meta.height)
+        assertNotNull(meta.blurhash)
+        assertNotNull(meta.thumbhash)
+    }
+
+    @Test
+    fun computeKeepsTheSizeButSkipsDecodingAWebpAboveThePixelCap() {
+        // A lossless WebP decodes at full size whatever the subsampling: decoding this header
+        // would fill a gigabyte. The size still comes from the header.
+        val meta = MediaMetadataReader.compute(losslessWebpHeader(16383, 16383), "image/webp")
+        assertEquals(16383, meta.width)
+        assertEquals(16383, meta.height)
+        assertNull(meta.blurhash)
+        assertNull(meta.thumbhash)
+    }
+
     // --- guessMimeType ---
 
     @Test
@@ -169,4 +190,21 @@ class MediaMetadataReaderTest {
         ImageIO.write(img, "png", file)
         return file
     }
+
+    /** A VP8L header for a [width] x [height] image, with no pixel data behind it. */
+    private fun losslessWebpHeader(
+        width: Int,
+        height: Int,
+    ): ByteArray {
+        val bits = (width - 1) or ((height - 1) shl 14)
+        // Signature and size, then zeros: the reader pulls 8 bytes at a time, so a bare 5-byte
+        // header ends the stream before the size is read. 21 bytes of chunk plus a pad byte.
+        val chunk = ByteArray(22)
+        chunk[0] = 0x2f
+        for (i in 0 until 4) chunk[1 + i] = (bits shr (8 * i)).toByte()
+        val riffSize = 4 + 8 + chunk.size
+        return "RIFF".toByteArray() + le32(riffSize) + "WEBPVP8L".toByteArray() + le32(21) + chunk
+    }
+
+    private fun le32(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte(), (v shr 16).toByte(), (v shr 24).toByte())
 }

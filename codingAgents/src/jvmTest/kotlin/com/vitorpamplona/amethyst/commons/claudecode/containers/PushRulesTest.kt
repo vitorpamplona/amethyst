@@ -52,8 +52,8 @@ class PushRulesTest {
 
     @Test
     fun deletionsTagsAndOtherRefsAreRefused() {
-        assertEquals("agent/demo: deleting a branch is the user's to do", refusal(RefUpdate(a, zero, "refs/heads/agent/demo")))
-        assertEquals("refs/tags/v1: publishing a tag is the user's to do", refusal(RefUpdate(zero, a, "refs/tags/v1")))
+        assertEquals("agent/demo: deleting a branch is the user's to do; if they asked you to, call delete_branch", refusal(RefUpdate(a, zero, "refs/heads/agent/demo")))
+        assertEquals("refs/tags/v1: publishing a tag is the user's to do; if they asked you to, call create_tag", refusal(RefUpdate(zero, a, "refs/tags/v1")))
         assertEquals("refs/notes/x: only branches are pushed", refusal(RefUpdate(zero, a, "refs/notes/x")))
     }
 

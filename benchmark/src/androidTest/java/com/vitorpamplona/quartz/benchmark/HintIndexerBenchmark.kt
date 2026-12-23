@@ -56,7 +56,7 @@ class HintIndexerBenchmark {
     @Test
     fun relayUriHashcode() {
         benchmarkRule.measureRepeated {
-            "wss://relay.bitcoin.social".hashCode()
+            val _ = "wss://relay.bitcoin.social".hashCode()
         }
     }
 
@@ -65,9 +65,10 @@ class HintIndexerBenchmark {
         val indexer = HintIndexer()
 
         keys.forEach { key ->
-            (0..5).map {
-                indexer.addKey(key, relays.random())
-            }
+            val _ =
+                (0..5).map {
+                    indexer.addKey(key, relays.random())
+                }
         }
 
         val key = keys.random()
@@ -82,9 +83,10 @@ class HintIndexerBenchmark {
         benchmarkRule.measureRepeated {
             val indexer = HintIndexer()
             keys.forEach { key ->
-                (0..5).map {
-                    indexer.addKey(key, relays.random())
-                }
+                val _ =
+                    (0..5).map {
+                        indexer.addKey(key, relays.random())
+                    }
             }
         }
     }

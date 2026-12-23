@@ -25,15 +25,17 @@ import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
  * Streams `identity.changed` pushes to an applet that registered `napplet.identity.onChanged`. It
- * collects the active user's public key ([pubKey]) and, on every *subsequent* change (the current
- * value is dropped — the applet already has it via `getPublicKey`), encodes and pushes the new key
- * (or `""` when no account is signed in) to the caller-supplied sink.
+ * collects the active user's public key ([pubKey]) and pushes every value that differs from what
+ * the applet last heard, starting from the key its `getPublicKey` snapshot returned (`boundPubKey`):
+ * the new key, or `""` when no account is signed in, to the caller-supplied sink.
+ *
+ * The baseline is that snapshot, not the first value collected: the collector starts on another
+ * thread, so a change landing before it runs is the first value it sees, and dropping that one
+ * would leave the applet believing in an account that is gone.
  *
  * Watches are keyed by the trusted launch token so concurrent surfaces cannot replace each other's
  * streams. A watch starts only after that surface successfully obtains its public-key snapshot.
@@ -56,10 +58,13 @@ class NappletIdentityWatch(
             val id = watchId
             scope
                 .launch {
-                    pubKey(boundPubKey)
-                        .distinctUntilChanged()
-                        .drop(1)
-                        .collect { push(NappletProtocolJson.encodeIdentityChanged(it)) }
+                    var known = boundPubKey
+                    pubKey(boundPubKey).collect { key ->
+                        if (key != known) {
+                            known = key
+                            push(NappletProtocolJson.encodeIdentityChanged(key))
+                        }
+                    }
                 }.also { job ->
                     job.invokeOnCompletion { jobs.remove(id, job) }
                 }

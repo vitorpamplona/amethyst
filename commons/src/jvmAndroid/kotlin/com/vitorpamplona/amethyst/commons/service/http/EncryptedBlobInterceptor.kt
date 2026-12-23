@@ -28,7 +28,30 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 class EncryptedBlobInterceptor(
     val cache: EncryptionKeyCache,
 ) : Interceptor {
-    private fun Response.decryptOrNullWithErrorCorrection(info: DecryptInformation): Response? {
+    companion object {
+        /**
+         * Set on a response this interceptor decrypted. A blob whose key doesn't open it comes
+         * through unchanged, so whoever writes the body to a file checks this first.
+         */
+        const val DECRYPTED_HEADER = "X-Amethyst-Decrypted"
+
+        fun wasDecrypted(response: Response): Boolean = response.header(DECRYPTED_HEADER) != null
+
+        /** Set on a decrypted response whose event declared a type: the plaintext's type. */
+        const val DECLARED_TYPE_HEADER = "X-Amethyst-Declared-Type"
+
+        /**
+         * The type the event declared for the plaintext, or null. Unlike the Content-Type, never
+         * the server's, which labels the ciphertext it stored.
+         */
+        fun declaredType(response: Response): String? = if (wasDecrypted(response)) response.header(DECLARED_TYPE_HEADER) else null
+    }
+
+    /**
+     * The body decrypted or, when [info] doesn't open it, the ciphertext as it came, unmarked
+     * ([DECRYPTED_HEADER]). Either way a fresh body: the original is read and closed here.
+     */
+    private fun Response.decryptWithErrorCorrection(info: DecryptInformation): Response {
         // The whole blob has to be in memory to decrypt it (the AEAD tag covers
         // all of it), but read the body once and close it: peekBody(MAX) used to
         // buffer a second full copy and left the original stream — and its
@@ -37,11 +60,7 @@ class EncryptedBlobInterceptor(
         val contentType = body.contentType()
         val bytes = body.use { it.bytes() }
 
-        val decrypted = info.decryptBlob(bytes)
-
-        if (decrypted == null) {
-            return null
-        }
+        val decrypted = info.decryptBlob(bytes) ?: return newBuilder().body(bytes.toResponseBody(contentType)).build()
 
         return newBuilder()
             .apply {
@@ -56,7 +75,13 @@ class EncryptedBlobInterceptor(
                 // Fixes the size of the body array
                 header("content-length", decrypted.size.toString())
                 // Trusts the mimetype from the event is better than the mimetype from the server
-                info.mimeType?.let { header("content-type", it) }
+                info.mimeType?.let {
+                    header("content-type", it)
+                    header(DECLARED_TYPE_HEADER, it)
+                }
+                // Tells a save that these are the plain bytes, not the ciphertext the
+                // interceptor hands on when the key doesn't open the blob.
+                header(DECRYPTED_HEADER, "1")
             }.build()
     }
 
@@ -84,7 +109,7 @@ class EncryptedBlobInterceptor(
         }
 
         if (response.isSuccessful) {
-            return response.decryptOrNullWithErrorCorrection(encryptionKeys) ?: response
+            return response.decryptWithErrorCorrection(encryptionKeys)
         } else {
             // Log redirections to be able to use the cipher.
             response.header("Location")?.let {

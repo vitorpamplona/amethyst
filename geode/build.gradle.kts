@@ -109,6 +109,9 @@ tasks.withType<Test>().configureEach {
 
 dependencies {
     api(libs.quartz)
+    // The secp256k1 JNI binding this app ships, declared here rather than taken from quartz so a
+    // fix in its native libraries ships without a quartz release (gradle/libs.versions.toml).
+    runtimeOnly(libs.secp256k1.kmp.jni.jvm)
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)

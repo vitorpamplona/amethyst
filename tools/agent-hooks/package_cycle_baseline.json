@@ -1,6 +1,6 @@
 {
   "commons": {
-    "lines": 274250,
+    "lines": 293435,
     "members": [
       "account",
       "actions",
@@ -14,6 +14,7 @@
       "chats",
       "communities",
       "connectedApps",
+      "content",
       "cordn",
       "discover",
       "drafts",
@@ -65,10 +66,10 @@
       "wiki",
       "wot"
     ],
-    "packages": 62
+    "packages": 63
   },
   "commonsUI": {
-    "lines": 402361,
+    "lines": 419921,
     "members": [
       "account",
       "appupdate",
@@ -200,6 +201,7 @@
       "ui.spellcheck",
       "ui.text",
       "ui.theme",
+      "ui.thread",
       "ui.tor",
       "ui.uploads",
       "ui.wallet",
@@ -208,6 +210,6 @@
       "walletScrutiny",
       "wiki"
     ],
-    "packages": 137
+    "packages": 138
   }
 }

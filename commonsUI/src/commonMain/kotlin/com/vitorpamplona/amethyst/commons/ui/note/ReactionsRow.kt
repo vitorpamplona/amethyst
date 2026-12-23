@@ -116,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeReplyTo
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentTargetTypes
 import com.vitorpamplona.amethyst.commons.model.zap.CashuRailStatus
 import com.vitorpamplona.amethyst.commons.model.zap.RailCapability
@@ -166,7 +167,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.UserBas
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.layouts.NoteHorizontalPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.note.CASHU_PREFERRED_BELOW_SATS
 import com.vitorpamplona.amethyst.commons.ui.note.ChangeReactionIcon
 import com.vitorpamplona.amethyst.commons.ui.note.CommentIcon
 import com.vitorpamplona.amethyst.commons.ui.note.ExpandLessIcon
@@ -174,7 +174,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.ExpandMoreIcon
 import com.vitorpamplona.amethyst.commons.ui.note.LikeIcon
 import com.vitorpamplona.amethyst.commons.ui.note.LikedIcon
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
-import com.vitorpamplona.amethyst.commons.ui.note.ONCHAIN_PREFERRED_ABOVE_SATS
 import com.vitorpamplona.amethyst.commons.ui.note.ObserveZapAmountText
 import com.vitorpamplona.amethyst.commons.ui.note.OutlinedZapIcon
 import com.vitorpamplona.amethyst.commons.ui.note.RenderBoostGallery
@@ -246,6 +245,8 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
+import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nipA0VoiceMessages.BaseVoiceEvent
@@ -1497,21 +1498,30 @@ fun zapClick(
         }
 
         choices.size == 1 -> {
-            // One-tap fast path is Lightning-only. If the recipient can't
-            // receive Lightning (no lud16/lud06, and no BOLT12 offer our wallet
-            // can pay), firing a zap here would just fail — open the picker
-            // instead so the rail-aware chip can route to cashu / on-chain / reload.
+            // One-tap fast path, through the payment order: a nutzap where the order ranks it
+            // and the wallet can fund it, else Lightning, each falling back to the next. If the
+            // recipient can take neither (no lud16/lud06, no BOLT12 offer our wallet can pay, no
+            // funded nutzap), firing a zap here would just fail: open the picker instead so the
+            // rail-aware chip can route to cashu / on-chain / reload.
             val caps =
                 RailCapabilityResolver.peek(
                     baseNote,
                     accountViewModel.account.cashuWalletState,
                     bolt12Payable = accountViewModel.account.zaps.canZapViaBolt12(),
                 )
-            if (caps.hasLightning) {
+            val amountSats = choices.first()
+            val canNutzap =
+                PaymentOrder.nutzapEnabled(accountViewModel.account.settings.paymentRoutes()) &&
+                    // A nutzap pays the author alone: a zap split goes over Lightning.
+                    baseNote.event?.zapSplitSetup().isNullOrEmpty() &&
+                    // A kind:9321 is public: a private or anonymous zap never goes as one.
+                    accountViewModel.defaultZapType() == ZapReceiptEvent.ZapType.PUBLIC &&
+                    caps.cashuStatus(amountSats) == CashuRailStatus.FUNDED
+            if (caps.hasLightning || canNutzap) {
                 onZapStarts()
                 accountViewModel.zap(
                     baseNote,
-                    choices.first() * 1000,
+                    amountSats * 1000,
                     null,
                     "",
                     onError = onError,
@@ -2136,8 +2146,14 @@ fun observeZapRailCapability(
     }
     val onchainFunds by onchainWallet.funds.collectAsStateWithLifecycle()
 
+    // The payment order decides which rail the chip starts on.
+    val settings = accountViewModel.account.settings
+    val paymentRoutesFlow = remember(settings) { settings.paymentRoutesFlow() }
+    val paymentRoutes by paymentRoutesFlow.collectAsStateWithLifecycle(settings.paymentRoutes())
+
     return remember(
         baseNote,
+        paymentRoutes,
         offersInAppWallets,
         onchainEnabled,
         onchainFunds,
@@ -2162,9 +2178,9 @@ fun observeZapRailCapability(
             )
         val withOnchain =
             if (onchainEnabled) {
-                rc.copy(onchainMaxSpendableSats = onchainFunds?.maxSpendableSats)
+                rc.copy(onchainMaxSpendableSats = onchainFunds?.maxSpendableSats, prefersNutzap = PaymentOrder.prefersNutzap(paymentRoutes))
             } else {
-                rc.copy(hasOnchain = false)
+                rc.copy(hasOnchain = false, prefersNutzap = PaymentOrder.prefersNutzap(paymentRoutes))
             }
         // Nutzaps spend the ecash the app holds: off where the build offers no in-app wallet
         // (AppPlatform.offersInAppWallets, App Store guideline 3.1.5(i)), whatever wallet the
@@ -2263,6 +2279,7 @@ fun ZapAmountChoicePopup(
                 railCapability = railCapability,
                 onLightningZap = { amountInSats ->
                     onZapStarts()
+                    // The user picked Lightning: the nutzap route does not take it.
                     accountViewModel.zap(
                         baseNote,
                         amountInSats * 1000,
@@ -2272,6 +2289,7 @@ fun ZapAmountChoicePopup(
                         onError,
                         onProgress,
                         onPayViaIntent,
+                        allowNutzap = false,
                     )
                     visibilityState.targetState = false
                 },
@@ -2529,10 +2547,9 @@ private fun PayToHandoffChip(
  *    miner fee. That last check uses the cached balance, so it is skipped
  *    while the balance is still unknown; the send path re-validates for real.
  *
- * Tapping the amount fires the amount-tiered default rail: under
- * [CASHU_PREFERRED_BELOW_SATS] cashu, over [ONCHAIN_PREFERRED_ABOVE_SATS]
- * on-chain, and Lightning in between (falling back through the other rails when
- * the tier's rail isn't available). That default logo sits to the left of the
+ * Tapping the amount fires the rail the payment order picks: cashu when the
+ * order ranks the nutzap first and the wallet can fund it, else Lightning
+ * (falling back through the other rails when that one isn't available). That default logo sits to the left of the
  * amount in colour; the alternatives follow on the right in monochrome and can
  * be tapped to force their rail. Long-press opens the amount-preset editor. A
  * pill with no payable rail is not rendered.
@@ -2556,9 +2573,10 @@ private fun UnifiedZapAmountChip(
 
     if (!cashuReady && !cashuReloadable && !lightningReady && !onchainReady) return
 
-    // Default rail is amount-tiered: tiny zaps lean on cashu (Lightning min/fees
-    // make sub-10-sat payments awkward), large zaps settle on-chain, and the
-    // middle ground defaults to Lightning, with the remaining rails as fallbacks.
+    // The starting rail follows the payment order: an ecash nutzap when the order ranks it
+    // above every Lightning payer and the wallet can fund this amount, else Lightning, with
+    // the other rails as fallbacks. On-chain is never picked for the user while another rail
+    // can pay: it costs a miner fee and pays from a public address.
     val present =
         buildList {
             if (cashuReady) add(ZapRail.CASHU)
@@ -2568,9 +2586,7 @@ private fun UnifiedZapAmountChip(
         }
     val preferred =
         when {
-            amountInSats < CASHU_PREFERRED_BELOW_SATS && cashuReady -> ZapRail.CASHU
-            amountInSats < CASHU_PREFERRED_BELOW_SATS && cashuReloadable -> ZapRail.RELOAD
-            amountInSats > ONCHAIN_PREFERRED_ABOVE_SATS && onchainReady -> ZapRail.ONCHAIN
+            railCapability.prefersNutzap && cashuReady -> ZapRail.CASHU
             lightningReady -> ZapRail.LIGHTNING
             cashuReady -> ZapRail.CASHU
             cashuReloadable -> ZapRail.RELOAD
@@ -2579,8 +2595,8 @@ private fun UnifiedZapAmountChip(
     // The rails are one connected segmented toggle (shared surfaceVariant track).
     // Tapping a rail only *selects* it — switching never moves money. The selected
     // segment is the only one that shows the amount (+ a send arrow) and is the
-    // only thing that, when tapped, actually sends. Starts on the amount-tier
-    // default.
+    // only thing that, when tapped, actually sends. Starts on the payment order's
+    // pick.
     var selectedRail by remember(preferred, present) {
         mutableStateOf(if (preferred in present) preferred else present.first())
     }

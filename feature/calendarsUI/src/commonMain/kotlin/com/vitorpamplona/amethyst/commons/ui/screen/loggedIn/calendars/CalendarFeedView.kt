@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.calendarEndSeconds
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.calendarStartSeconds
 import com.vitorpamplona.amethyst.commons.nip52Calendar.ui.CalendarEmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchScrollToTop
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
@@ -98,7 +99,7 @@ private fun CalendarFeedLoadedBody(
     LazyColumn(
         state = listState,
         contentPadding = rememberFeedContentPadding(FeedPadding),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().keyboardScrollable(listState),
     ) {
         if (split.upcoming.isNotEmpty()) {
             item(key = "section-upcoming") {

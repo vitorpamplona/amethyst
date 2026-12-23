@@ -68,7 +68,10 @@ class UpdateZapAmountViewModel : ViewModel() {
 
         this.showPayToChip = uiSettings().showPayToZapChip.value
 
-        val nip47 = accountViewModel.account.settings.defaultZapPaymentRequest()
+        val nip47 =
+            accountViewModel.account.settings
+                .editableNwcWallet()
+                ?.uri
 
         this.walletConnectPubkey = nip47?.pubKeyHex?.let { TextFieldValue(it) } ?: TextFieldValue("")
         this.walletConnectRelay = nip47?.relayUri?.url?.let { TextFieldValue(it) } ?: TextFieldValue("")
@@ -152,7 +155,10 @@ class UpdateZapAmountViewModel : ViewModel() {
     private fun uiSettings() = accountViewModel.settings.uiSettingsFlow
 
     fun hasChanged(): Boolean {
-        val defaultUri = accountViewModel.account.settings.defaultZapPaymentRequest()
+        val defaultUri =
+            accountViewModel.account.settings
+                .editableNwcWallet()
+                ?.uri
         return (
             selectedZapType != accountViewModel.account.settings.syncedSettings.zaps.defaultZapType.value ||
                 amountSet != accountViewModel.account.settings.syncedSettings.zaps.zapAmountChoices.value ||

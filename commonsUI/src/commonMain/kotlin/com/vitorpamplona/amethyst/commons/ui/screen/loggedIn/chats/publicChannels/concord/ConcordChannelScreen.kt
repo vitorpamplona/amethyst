@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_banned_notice
 import com.vitorpamplona.amethyst.commons.resources.concord_dissolved_read_only
 import com.vitorpamplona.amethyst.commons.resources.concord_private_channel_cut
 import com.vitorpamplona.amethyst.commons.resources.concord_private_channel_no_key
+import com.vitorpamplona.amethyst.commons.resources.concord_restricted_channel_notice
 import com.vitorpamplona.amethyst.commons.resources.concord_send_image_title
 import com.vitorpamplona.amethyst.commons.resources.concord_timer_active
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_many
@@ -326,6 +327,10 @@ fun ConcordChannelScreen(
                 // CORD-04 §4: every reader drops a banned author's messages, so the composer is gone;
                 // say why instead of leaving the bottom of the screen silently empty.
                 ConcordReadOnlyNotice(Res.string.concord_banned_notice)
+            } else if (channel.writersOnly) {
+                // CORD-03 §1: a restricted Channel takes posts at its writer address, which Amethyst
+                // can't write as yet; anything posted at the read address would be held from everyone.
+                ConcordReadOnlyNotice(Res.string.concord_restricted_channel_notice)
             } else if (!channel.keyHeld) {
                 // CORD-03 §1: a Private Channel is keyed independently; without its key there is no
                 // plane only its members can read, so nothing may be posted (never to the root plane).

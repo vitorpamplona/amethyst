@@ -26,6 +26,10 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 jni = "0.22"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time", "macros"] }
 anyhow = "1"
+# Both already in the tree through Arti (same versions, Cargo.lock): `tracing` to forward Arti's own
+# WARN/ERROR events to the log callback, `futures` for the bootstrap-status stream.
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+futures = { version = "0.3", default-features = false, features = ["std"] }
 
 [profile.release]
 opt-level = "z"

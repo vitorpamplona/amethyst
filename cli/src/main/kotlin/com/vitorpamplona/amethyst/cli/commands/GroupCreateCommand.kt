@@ -28,6 +28,7 @@ import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
 import com.vitorpamplona.marmot.appComponents.MessageRetentionV1
 import com.vitorpamplona.marmot.mip01Groups.MarmotGroupData
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 
 object GroupCreateCommand {
@@ -53,9 +54,23 @@ object GroupCreateCommand {
                         "--disappearing-secs must be a positive whole number of seconds",
                     )
             }
+        // The group's MLS ciphersuite (`0x0001` by default, `0x0020` for the post-quantum suite),
+        // fixed for its lifetime; it must be one AMY_MARMOT_CIPHERSUITES turns on.
+        val suiteArg = args.flag("ciphersuite", "")!!
+        val ciphersuite =
+            if (suiteArg.isEmpty()) {
+                MlsCiphersuite.DEFAULT
+            } else {
+                Context.parseCiphersuites(suiteArg)?.singleOrNull()?.let { MlsCiphersuite.fromId(it) }
+                    ?: return Output.error("bad_args", "--ciphersuite must be one ciphersuite id, such as 0x0020")
+            }
         args.rejectUnknown()
+        if (legacy && ciphersuite != MlsCiphersuite.DEFAULT) return Output.error("bad_args", "a --legacy group runs only 0x0001")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            if (ciphersuite.id !in ctx.marmot.supportedCiphersuites) {
+                return Output.error("bad_args", "ciphersuite ${ciphersuite.code} is not turned on: set ${Context.CIPHERSUITES_ENV}")
+            }
             val gid = RandomInstance.bytes(32).toHexKey()
             val outboxUrls = ctx.outboxRelays().map { it.url }
 
@@ -97,13 +112,14 @@ object GroupCreateCommand {
                 val devices = ctx.marmotDevices
                 if (devices != null && disappearingSecs == null) {
                     // Device groups on: the chat starts with this account's linked devices in it.
-                    devices.createChat(gid, outboxUrls, if (name.isEmpty()) null else GroupProfileV1(name, ""))
+                    devices.createChat(gid, outboxUrls, if (name.isEmpty()) null else GroupProfileV1(name, ""), ciphersuite = ciphersuite)
                 } else {
                     ctx.marmot.createCurrentProfileGroup(
                         nostrGroupId = gid,
                         relays = outboxUrls,
                         profile = if (name.isEmpty()) null else GroupProfileV1(name, ""),
                         retention = disappearingSecs?.let { MessageRetentionV1(it) },
+                        ciphersuite = ciphersuite,
                     )
                 }
             }
@@ -114,6 +130,15 @@ object GroupCreateCommand {
                     "mls_group_id" to ctx.marmot.mlsGroupIdHex(gid),
                     "name" to name,
                     "profile" to if (legacy) "legacy" else "current",
+                    "ciphersuite" to
+                        ctx.marmot.groupManager
+                            .getGroup(gid)
+                            ?.let {
+                                "0x" +
+                                    it.cipherSuite.id
+                                        .toString(16)
+                                        .padStart(4, '0')
+                            },
                     "epoch" to ctx.marmot.groupEpoch(gid),
                 ),
             )

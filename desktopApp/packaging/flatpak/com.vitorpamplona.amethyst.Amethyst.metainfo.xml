@@ -85,7 +85,14 @@
   <supports>
     <control>pointing</control>
     <control>keyboard</control>
+    <control>touch</control>
   </supports>
+
+  <!-- Logical pixels of the shortest side: a phone held upright. Without it, software centers
+       assume 768 and mark the app as not fit for phones. -->
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
 
   <!-- Screenshots of the Linux desktop app, as Flathub requires. Each URL is
        pinned to the commit that added the image, so the listing never changes

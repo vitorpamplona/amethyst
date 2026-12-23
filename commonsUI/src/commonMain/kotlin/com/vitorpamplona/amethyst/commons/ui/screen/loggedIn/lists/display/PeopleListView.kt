@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.remove_user_from_the_list
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserComposeNoAction
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -57,7 +58,7 @@ fun PeopleListView(
     val listState = rememberLazyListState()
 
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.keyboardScrollable(listState),
         contentPadding = FeedPadding,
         state = listState,
     ) {

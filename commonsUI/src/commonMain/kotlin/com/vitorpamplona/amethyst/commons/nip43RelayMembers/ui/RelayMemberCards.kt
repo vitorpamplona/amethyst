@@ -140,8 +140,9 @@ fun RelayLeaveRequestCard() {
 fun RelayRoleChips(
     roles: List<RelayRole>,
     modifier: Modifier = Modifier,
+    trailing: List<RelayRole> = emptyList(),
 ) {
-    if (roles.isEmpty()) return
+    if (roles.isEmpty() && trailing.isEmpty()) return
     val sorted = remember(roles) { roles.sortedWith(compareBy<RelayRole>({ it.order ?: Int.MAX_VALUE }, { it.label ?: it.id })) }
     FlowRow(
         modifier = modifier,
@@ -149,6 +150,8 @@ fun RelayRoleChips(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         sorted.forEach { RelayRoleChip(it) }
+        // Chips that follow the roles in the order given, e.g. a Buzz member's grants.
+        trailing.forEach { RelayRoleChip(it) }
     }
 }
 

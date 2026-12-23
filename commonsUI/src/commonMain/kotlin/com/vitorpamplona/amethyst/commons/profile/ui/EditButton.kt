@@ -20,9 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.profile.ui
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,10 +33,12 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.edits_the_user_s_metadata
+import com.vitorpamplona.amethyst.commons.resources.edit_profile
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.ZeroPadding
+import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
+import com.vitorpamplona.amethyst.commons.ui.theme.ButtonPadding
+import com.vitorpamplona.amethyst.commons.ui.theme.Size18Modifier
 
 @Composable
 fun EditButton(nav: INav) {
@@ -50,16 +54,21 @@ fun InnerEditButtonPreview() {
 @Composable
 fun InnerEditButton(onClick: () -> Unit) {
     FilledTonalButton(
-        modifier =
-            Modifier
-                .padding(horizontal = 3.dp)
-                .width(50.dp),
+        modifier = Modifier.padding(horizontal = 3.dp),
         onClick = onClick,
-        contentPadding = ZeroPadding,
+        shape = ButtonBorder,
+        contentPadding = ButtonPadding,
     ) {
         Icon(
             symbol = MaterialSymbols.EditNote,
-            contentDescription = stringRes(Res.string.edits_the_user_s_metadata),
+            contentDescription = null,
+            modifier = Size18Modifier,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringRes(Res.string.edit_profile),
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

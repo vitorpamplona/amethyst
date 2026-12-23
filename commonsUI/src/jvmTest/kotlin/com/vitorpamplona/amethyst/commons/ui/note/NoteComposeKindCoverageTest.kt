@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note
 
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordSealPageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
@@ -57,6 +58,9 @@ class NoteComposeKindCoverageTest {
                 // Not a text kind either: the subscription list (the mute sets an account applies)
                 // is account data that never appears in a feed, so it has no card and needs none.
                 SubscribedMuteSetsListEvent::class.java,
+                // A page of a locked Concord channel's sealed history: a rumor on the channel's
+                // encrypted plane, fetched by wrap id. It is no chat kind, so it never becomes a note.
+                ConcordSealPageEvent::class.java,
             )
 
         /** EventFactory.kt within quartz's sources: a `commonMain/kotlin` dir, or a sources jar (`commonMain/…`). */

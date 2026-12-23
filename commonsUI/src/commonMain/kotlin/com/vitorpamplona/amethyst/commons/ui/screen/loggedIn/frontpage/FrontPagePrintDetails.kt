@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -94,6 +93,7 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_step_waiting
 import com.vitorpamplona.amethyst.commons.resources.front_page_step_writing
 import com.vitorpamplona.amethyst.commons.resources.front_page_step_writing_section
 import com.vitorpamplona.amethyst.commons.ui.broadcast.formatElapsedTime
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -156,7 +156,7 @@ fun PrintDetailsToggle(
         // A long print's log scrolls in its place rather than pushing the page away.
         if (open) {
             val shown by log.collectAsStateWithLifecycle()
-            PrintDetails(shown, Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 4.dp, bottom = 8.dp))
+            PrintDetails(shown, Modifier.heightIn(max = 360.dp).keyboardVerticalScroll(rememberScrollState()).padding(start = 12.dp, end = 4.dp, bottom = 8.dp))
         }
     }
 }
@@ -220,7 +220,7 @@ fun PrintDetails(
                         .heightIn(max = 180.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(scheme.surfaceContainerHighest)
-                        .verticalScroll(scroll)
+                        .keyboardVerticalScroll(scroll)
                         .padding(10.dp),
             )
         }

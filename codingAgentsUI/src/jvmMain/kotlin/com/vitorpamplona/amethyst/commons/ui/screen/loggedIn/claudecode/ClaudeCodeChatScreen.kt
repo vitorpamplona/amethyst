@@ -138,12 +138,14 @@ import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeChatViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.GitHubPullRequests
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorkInfo
+import com.vitorpamplona.amethyst.commons.claudecode.MergeToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.NostrRepoRef
 import com.vitorpamplona.amethyst.commons.claudecode.NoticeKind
 import com.vitorpamplona.amethyst.commons.claudecode.PrepareStep
 import com.vitorpamplona.amethyst.commons.claudecode.Preparing
 import com.vitorpamplona.amethyst.commons.claudecode.PublishedArtifact
 import com.vitorpamplona.amethyst.commons.claudecode.PublishedArtifacts
+import com.vitorpamplona.amethyst.commons.claudecode.RepositoryToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ReviewItem
 import com.vitorpamplona.amethyst.commons.claudecode.ReviewLocation
 import com.vitorpamplona.amethyst.commons.claudecode.ReviewPrompt
@@ -152,6 +154,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.SentImage
 import com.vitorpamplona.amethyst.commons.claudecode.ToolKind
 import com.vitorpamplona.amethyst.commons.claudecode.ToolView
 import com.vitorpamplona.amethyst.commons.claudecode.ToolViews
+import com.vitorpamplona.amethyst.commons.claudecode.WorkstreamToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
 import com.vitorpamplona.amethyst.commons.claudecode.firstPromptLine
 import com.vitorpamplona.amethyst.commons.claudecode.hasOpenWork
@@ -230,7 +233,9 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_creat
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_create_this
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_keys
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_keys_deny
+import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_merge
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_publish
+import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_repository
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_republish
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_run
 import com.vitorpamplona.amethyst.commons.resources.claude_code_permission_setting
@@ -1808,6 +1813,14 @@ private fun PermissionCard(
                             stringRes(Res.string.amethyst_assistant_permission_screen, LocalAgentName.current)
                         }
 
+                        described != null && request.toolName.startsWith(MERGE_TOOLS_PREFIX) -> {
+                            stringRes(Res.string.claude_code_permission_merge)
+                        }
+
+                        described != null && (request.toolName.startsWith(REPOSITORY_TOOLS_PREFIX) || request.toolName.startsWith(WORKSTREAM_TOOLS_PREFIX)) -> {
+                            stringRes(Res.string.claude_code_permission_repository)
+                        }
+
                         described != null -> {
                             stringRes(Res.string.claude_code_permission_setting)
                         }
@@ -2551,6 +2564,9 @@ internal fun sentImagesToView(
     return viewable.filterNotNull().toImmutableList() to shown
 }
 
-/** How the agent names the assistant's account tools: `mcp__amethyst-account__…`. */
+/** How the agent names the app's own tools: `mcp__amethyst-account__…`. */
+private val MERGE_TOOLS_PREFIX = "mcp__${MergeToolServer.NAME}__"
+private val REPOSITORY_TOOLS_PREFIX = "mcp__${RepositoryToolServer.NAME}__"
+private val WORKSTREAM_TOOLS_PREFIX = "mcp__${WorkstreamToolServer.NAME}__"
 private val ACCOUNT_TOOLS_PREFIX = "mcp__${AccountToolServer.NAME}__"
 private val SCREEN_TOOLS_PREFIX = "mcp__${ScreenToolServer.NAME}__"

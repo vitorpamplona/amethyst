@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentItem
+import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentVersions
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAppEvent
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotMessageEdit
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageEditEvent
@@ -137,6 +139,20 @@ fun Note.latestMarmotEdit(): Note? {
             if (MarmotMessageEdit.isAuthorized(edit, authorHex)) edit to note else null
         }
     val winner = MarmotMessageEdit.selectOverlay(candidates.map { it.first }) ?: return null
+    return candidates.first { it.first === winner }.second
+}
+
+/**
+ * The current version of a Marmot agent item (a kind 1009 carrying the whole item again), or null
+ * when this is not an agent item or its first event is still current: Marmot's rule
+ * ([MarmotAgentVersions.current]), so every client shows the same state. Only the item's author's
+ * account may version it and the highest `v` wins. A version is the item's state, not an edit:
+ * it is never shown as one.
+ */
+fun Note.currentMarmotAgentVersion(): Note? {
+    val first = event?.takeIf { it.kind == MarmotAgentItem.KIND } ?: return null
+    val candidates = edits.mapNotNull { note -> note.event?.let { it to note } }
+    val winner = MarmotAgentVersions.current(first, candidates.map { it.first }) ?: return null
     return candidates.first { it.first === winner }.second
 }
 

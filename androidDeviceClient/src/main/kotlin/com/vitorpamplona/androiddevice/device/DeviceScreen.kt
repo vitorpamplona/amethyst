@@ -74,8 +74,12 @@ class EmulatorScreen(
     }
 
     override suspend fun key(key: DeviceKey) {
-        // The emulator's keyboard has no paste or wake key: those go through adb.
-        if (key == DeviceKey.PASTE || key == DeviceKey.WAKE) adb.key(serial, key) else controller.key(key.w3c)
+        when (key) {
+            // The emulator's keyboard has none of these: they go through adb.
+            DeviceKey.COPY, DeviceKey.CUT, DeviceKey.PASTE, DeviceKey.WAKE -> adb.key(serial, key)
+
+            else -> controller.key(key.w3c)
+        }
     }
 
     override suspend fun type(text: String) {

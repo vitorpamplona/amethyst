@@ -671,15 +671,26 @@ kind:10040 out-of-band.
 
 ### Groups (Marmot / MLS)
 
+amy runs the post-quantum MLS ciphersuite `0x0020` (ML-KEM-768+X25519, ChaCha20-Poly1305,
+SHA-384, ML-DSA-44) beside the classical `0x0001` by default, as the app does: a KeyPackage of each,
+the `0x0020` one in its derived slot, both listed in its leaves, and device groups linked on
+`0x0020` (`cli/tests/marmot/tests-pq-suite.sh`). `AMY_MARMOT_CIPHERSUITES` overrides the list;
+`AMY_MARMOT_CIPHERSUITES=0x0001` plays a client without the post-quantum suite. `group create`
+founds on `0x0001` unless `--ciphersuite` says otherwise, since amy creates a group before it knows
+who joins and scripts pick the suite they test. The app does the same for a chat founded alone, so
+a classical-only invitee can still join; only a chat founded with linked devices that all run
+`0x0020` starts post-quantum (`MarmotCiphersuites.founding`).
+
 | Command | What it does |
 |---|---|
-| `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you. |
-| `amy marmot key-package check NPUB` | Look up someone else's KeyPackage on relays. |
-| `amy marmot group create [--name X]` | New empty group with you as sole admin. |
+| `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; also one per extra ciphersuite (`0x0020` by default, see above) in its derived slot (`ciphersuite_key_packages`). |
+| `amy marmot key-package check NPUB [--ciphersuite 0x0020]` | Look up someone else's KeyPackage on relays (`0x0001` unless `--ciphersuite`); shows its `ciphersuite`, `slot` and the `leaf_ciphersuites` its leaf lists. |
+| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on `0x0001` unless `--ciphersuite` names a suite this run runs (`0x0020` by default). |
 | `amy marmot group list` | All groups you're a member of. |
 | `amy marmot group show GID` | Members, admins, epoch, metadata. |
 | `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite. |
 | `amy marmot group rename GID NAME` | Commit a metadata change. |
+| `amy marmot group set-description GID TEXT` | Commit a new group description; the name stays. `describe` is an alias. |
 | `amy marmot group promote / demote / remove GID NPUB` | Admin verbs. |
 | `amy marmot group set-retention GID SECS` | Disappearing messages, in seconds (`0` disables). Not retroactive: each message keeps the expiry pinned from the epoch that delivered it. |
 | `amy marmot group leave GID` | Self-remove. |
@@ -688,6 +699,7 @@ kind:10040 out-of-band.
 | `amy marmot devices link --new \| --existing [--confirm yes\|no\|stdin] [--code-file PATH] [--label L] [--timeout SECS] [--settle SECS]` | Link with the seven-emoji comparison (`features/device-pairing.md`), as the new device or the one approving it. Prints the code on stderr (and to `--code-file` as JSON); `--confirm stdin` reads `yes`/`no` once the user compared. Pairing secrets live only in this run. |
 | `amy marmot devices sync [--timeout SECS]` | One pass: own pairing gift wraps, the group catch-up and the device-group duties (heartbeat, private KeyPackages, adding siblings to chats). |
 | `amy marmot devices remove SLOT` | Remove a linked device from the device group and its leaves from every chat; deletes its KeyPackage slot. |
+| `amy marmot devices clear-work --yes` | When `list` shows `work_unreadable` (the device group's work record cannot be read), start that work over: the histories this device still owes its siblings and the deliveries it keeps are dropped. |
 | `amy marmot group disband GID --yes` | End the group for every member. Terminal and irreversible — a replacement conversation is a new group with a new id — so `--yes` is required. |
 | `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group. |
 | `amy marmot message list GID [--limit N]` | Decrypted inner events, oldest first. Default `--limit 50`. Each row carries `edited`, `deleted` and the pinned `expires_at`. |
@@ -705,15 +717,15 @@ screen speaks.
 |---|---|
 | `amy relaygroup list` | Your joined groups, from your kind:10009 list (public + private). |
 | `amy relaygroup browse RELAY` | Every group a relay hosts (its 39000-39003 directory). |
-| `amy relaygroup info RELAY GID` | A group's metadata + admin/member roster. |
-| `amy relaygroup create RELAY --name X [--about A] [--picture URL] [--banner URL] [--parent GID] [--private] [--closed] [--forum]` | Create a group (publishes 9007 + 9002, built as the app builds them); prints the new `group_id`. `--parent` nests it under a subgroup-capable relay's group. On a Buzz relay (its NIP-11 `software` is Buzz) the id is a UUID, the 9007 carries the name, visibility and channel type (`--forum`, else stream). A refused 9007 exits `rejected` with the relay's reason. |
-| `amy relaygroup join RELAY GID [--code CODE]` | Request to join (9021) and add it to your kind:10009 list. |
+| `amy relaygroup info RELAY GID` | A group's metadata + admin/member roster. On Buzz also `channel_type`, `join_role`, `admin_adds`, `labels`, a group's `handle` and `mentionable`, the `membership_authority` its 39000 names (NIP-MA; on a relay advertising `buzz-membership-authority`, `members` is then that key's well-formed 39002, not the relay's), and the `guests` and `writers` of its 39002. |
+| `amy relaygroup create RELAY --name X [--about A] [--picture URL] [--banner URL] [--parent GID] [--private] [--closed] [--forum\|--group] [--admin-adds] [--handle H] [--mentionable]` | Create a group (publishes 9007 + 9002, built as the app builds them); prints the new `group_id`. `--parent` nests it under a subgroup-capable relay's group. On a Buzz relay (its NIP-11 `software` is Buzz) the id is a UUID, the 9007 carries the name, visibility and channel type (`--forum`; `--group` for a Buzz group, a list of people that takes no posts, on relays advertising `buzz-groups`; else stream), and `--admin-adds` turns on admin-only adds (only owners and admins add people; relays advertising `buzz-admin-adds`). A group has admin-only adds on unless an edit turns them off; `--handle` sets the `@handle` people mention it by (else the relay derives one from the name) and `--mentionable` lets them (buzz #10472). A refused 9007 exits `rejected` with the relay's reason. |
+| `amy relaygroup join RELAY GID [--code CODE]` | Request to join (9021) and add it to your kind:10009 list. `pending` is true when the relay stored it for the channel's membership authority to decide (NIP-MA's `pending:` OK); the same field is on `leave`, `put-user` and `remove-user`. |
 | `amy relaygroup join naddr1…[?invite=CODE]` | Same, from NIP-29's shareable group identifier; the `?invite=` suffix becomes the join `code`. |
 | `amy relaygroup leave RELAY GID` | Leave (9022) and drop it from your kind:10009 list. |
 | `amy relaygroup message RELAY GID TEXT` | Post a kind:9 chat message into the group. |
-| `amy relaygroup edit RELAY GID [--name X] [--about A] [--picture URL] [--banner URL] [--parent GID\|--root] [--private\|--public] [--closed\|--open]` | Edit metadata (9002, admin only). Reads the current 39000 and changes only what you pass: picture, banner, subgroup links, other flags and unknown tags are carried over. |
+| `amy relaygroup edit RELAY GID [--name X] [--about A] [--picture URL] [--banner URL] [--parent GID\|--root] [--private\|--public] [--closed\|--open] [--admin-adds true\|false] [--unlisted true\|false] [--handle H] [--mentionable true\|false]` | Edit metadata (9002, admin only). Reads the current 39000 and changes only what you pass: picture, banner, subgroup links, other flags and unknown tags are carried over. `--admin-adds` (Buzz only) turns admin-only adds on or off, a group's included; `--handle` and `--mentionable` change a group's mention settings. |
 | `amy relaygroup invite RELAY GID --code CODE` | Mint an invite code (9009, moderator). |
-| `amy relaygroup put-user RELAY GID PUBKEY [--role admin\|moderator] [--buzz-role owner\|admin\|member\|guest\|bot]` | Add or promote a user (9000, moderator). On Buzz, only `--buzz-role` sets a role (sent as the `role` tag with a bare `p`, since Buzz reads `p[2]` first and refuses NIP-29 roles there); without it an existing member keeps theirs. |
+| `amy relaygroup put-user RELAY GID PUBKEY [--role admin\|moderator] [--buzz-role owner\|admin\|member\|guest\|bot\|writer]` | Add or promote a user (9000, moderator). `writer` is Buzz's write-only role (posts, never reads). On Buzz, only `--buzz-role` sets a role (sent as the `role` tag with a bare `p`, since Buzz reads `p[2]` first and refuses NIP-29 roles there); without it an existing member keeps theirs. |
 | `amy relaygroup remove-user RELAY GID PUBKEY` | Kick a user (9001, moderator). |
 | `amy relaygroup pin RELAY GID REF` / `unpin …` | Add/remove a pin (9010, moderator). REF is a note1/nevent1/hex id (`e`) or naddr1/`kind:pubkey:d` (`a`); the rest of the current 39005 list (signed by the relay's NIP-11 `self`) is kept; if that list cannot be read the command aborts (`timeout` → 124, `fetch_failed`/`no_relay_key` → 1) rather than overwrite it. |
 | `amy relaygroup pin` / `unpin` on Buzz | Buzz pins are NIP-PM: one 40010 pin / 40011 unpin command naming the message (by id; no `a` pins), allowed to anyone who may post in the channel. The relay rewrites its relay-signed 30623 list, read back into `pins`. |
@@ -729,15 +741,21 @@ and `commons` aggregator the app uses.
 
 | Command | What it does |
 | --- | --- |
-| `amy buzz post RELAY GID <text>` | Post a channel message into a workspace: kind:9 in Buzz's tag shape, what Buzz's own clients write. |
-| `amy buzz read RELAY GID [--limit N] [--timeout SECS]` | Read the recent human-visible timeline (kinds 9 / 40002 / 40099). |
+| `amy buzz post RELAY GID <text> [--mention P,P] [--mention-group H,H]` | Post a channel message into a workspace: kind:9 in Buzz's tag shape, what Buzz's own clients write. `--mention-group` mentions mentionable groups by handle: a `g` tag per group and `@H` in the text where missing; refused (`unsupported`) on a relay without `buzz-mentionable-groups`, as Buzz's CLI refuses it. |
+| `amy buzz read RELAY GID [--limit N] [--kinds K,K…] [--with-edits] [--timeout SECS]` | Read the recent human-visible timeline (kinds 9 / 40002 / 40099, or `--kinds`). `--with-edits` adds each row's `tags` and `edited_content`, the newest kind:40003 edit by the same author. |
+| `amy buzz forum post RELAY GID <text>` | Post a forum thread (kind:45001) in a Buzz forum channel. |
+| `amy buzz forum comment RELAY GID ROOT <text> [--parent ID]` | Comment on a forum post (kind:45003; `--parent` for a reply to a comment, default the root). |
+| `amy buzz forum vote RELAY GID TARGET up\|down` | Vote on a forum post or comment (kind:45002). |
+| `amy buzz forum read RELAY GID [--root ID] [--timeout SECS]` | The channel's posts, or with `--root` one post's comments and votes. |
+| `amy buzz canvas get RELAY GID` | The channel's canvas head (kind:40100): content, author, id. |
+| `amy buzz canvas set RELAY GID <markdown> [--expected ID\|none]` | Write the canvas against an expected head (default: the head just fetched); Buzz refuses a stale one. |
 | `amy buzz attest AGENT [--kind K] [--after UNIX] [--before UNIX]` | Sign a NIP-OA attestation authorizing AGENT (offline; needs a local key). Prints the `auth` tag to hand to the agent operator. |
 | `amy buzz console [--relays R,R] [--timeout SECS]` | Fetch my kind:44200 turn metrics (`#p`=me), decrypt, and aggregate fleet + per-agent cost/tokens. |
 | `amy buzz personas [--relays R,R] [--timeout SECS]` | List my kind:30175 persona definitions (newest per slug). |
 | `amy buzz dm list [--relays R,R] [--limit N] [--timeout SECS]` | List my DMs: discover channels I'm in via kind:44100 member-added notifications (`#p`=me), keep the ones a kind:40099 `dm_created` marks as DMs. (The deployed relay does not emit kind:41001.) |
 | `amy buzz dm open RELAY PUBKEY [PUBKEY…]` | Open (or re-surface) a DM (kind:41010): at most 9 people counting me, agents not counted (the relay enforces it). The relay assigns the channel id and returns it in its OK (`channel_id`). |
 | `amy buzz dm hide RELAY CHANNEL` | Hide a DM from my sidebar (kind:41012); re-opening it un-hides. |
-| `amy buzz dm add-member RELAY CHANNEL PUBKEY [--history ask\|include\|exclude]` | Add someone to a DM (kind:41011). The default, `ask` (as in the app), lets the relay decide where there is nothing to decide (a DM of one person forks a new DM without history; people who already share a DM land there) and otherwise fails with `needs_history_choice`: send again with `include` (the DM grows in place and PUBKEY sees its history) or `exclude` (no tag: the relay finds or creates the DM of this DM's people plus PUBKEY). `--include-history` is the old spelling of `--history include`. `channel_id` is the DM the conversation is in now. |
+| `amy buzz dm add-member RELAY CHANNEL PUBKEY [--history ask\|include\|exclude\|agents]` | Add someone to a DM (kind:41011). The default, `ask` (as in the app), lets the relay decide where there is nothing to decide (a DM of one person forks a new DM without history; people who already share a DM land there) and otherwise fails with `needs_history_choice`: send again with `include` (the DM grows in place and PUBKEY sees its history) or `exclude` (no tag: the relay finds or creates the DM of this DM's people plus PUBKEY). `agents` (relays advertising `buzz-dm-agents`) adds an agent to this very DM with its history, and is refused for a person (`only agents join this DM in place`). `--include-history` is the old spelling of `--history include`. `channel_id` is the DM the conversation is in now. |
 | `amy buzz job request RELAY <text> [--agent PUBKEY] [--channel GID]` | File an agent job (kind:43001): ask an agent to do a task, optionally targeting an agent (`p`) and/or scoping to a channel (`h`). |
 | `amy buzz job list RELAY [--channel GID] [--mine\|--assigned] [--limit N] [--timeout SECS]` | List jobs and their folded state (REQUESTED/ACCEPTED/IN_PROGRESS/COMPLETED/FAILED/CANCELLED). `--mine` = jobs I requested; `--assigned` = jobs targeting me. |
 | `amy buzz job show RELAY JOBID [--timeout SECS]` | Show one job's full lifecycle (request + every reply, folded). |
@@ -768,8 +786,9 @@ author** — every 46010 gate names its approver in a `p` tag — and matched to
 | `amy buzz workflow trigger RELAY WFID --task TEXT --channel GID` | Trigger a run (kind:46020). Prints the `run_id` (= the trigger event id = the approval token). |
 | `amy buzz workflow list RELAY --channel GID [--timeout SECS]` | List a channel's runs, folded to state (TRIGGERED/RUNNING/AWAITING_APPROVAL/APPROVED/COMPLETED/FAILED/DENIED), awaiting-approval first. |
 | `amy buzz workflow show RELAY RUNID [--timeout SECS]` | Show one run's folded state + lifecycle (resolves the channel from the trigger, then folds it). |
-| `amy buzz workflow approve RELAY RUNID [--note N]` | Grant a run's approval gate (kind:46030, `d`=run id). Resumes the paused run. |
-| `amy buzz workflow deny RELAY RUNID [--note N]` | Deny a run's approval gate (kind:46031). The run is terminal (DENIED); the runner discards the unshipped work. |
+| `amy buzz workflow def RELAY --channel GID --yaml TEXT [--name N] [--id UUID]` | Publish a workflow definition (kind:30620; Buzz wants a UUID `d`, a random one by default). |
+| `amy buzz workflow approve RELAY (RUNID \| --token UUID) [--note N]` | Grant a run's approval gate (kind:46030). `d` = the run id (amy's runner), or with `--token` the hex SHA-256 of a Buzz relay-issued approval token, which is what buzz-relay looks up. |
+| `amy buzz workflow deny RELAY (RUNID \| --token UUID) [--note N]` | Deny a run's approval gate (kind:46031), `d` as for approve. The run is terminal (DENIED); the runner discards the unshipped work. |
 | `amy buzz workflow run RELAY --exec CMD --channel GID --approver NPUB [--on-approve CMD] [--worktree REPODIR] [--base-ref REF] [--accept-from npub,…] [--poll SECS] [--once]` | Run the **runner**. Per new trigger: emits triggered (46001) → step-started (46002) → runs `sh -c CMD` inside a fresh `git worktree`+branch (task on stdin; `BUZZ_RUN/CHANNEL/RELAY/AGENT/REQUESTER/BRANCH/WORKTREE/BASE_REF` in env) → step-completed (46003) → posts the **approval gate** (46010, addressed to `--approver`). On a later poll, when the approver publishes a grant it runs `--on-approve CMD` (the push + open-PR step) and emits completed (46005, carrying the PR url); a deny discards the worktree. Restart-safe: runs still at the gate are rebuilt from the run id on startup. |
 
 > **Permissions (same three-layer model as jobs).** Buzz gates *who can trigger/approve*
@@ -1063,6 +1082,7 @@ the last facet removes R entirely.
 | `amy relay add URL` / `remove URL` | Fan-out to the transport lists (nip65 `both` + `dm` + `key-package`). |
 | `amy relay list` | Print every configured relay bucket. |
 | `amy relay publish-lists` | Broadcast every configured relay list to the union of your relays. |
+| `amy relay checkup [--roles outbox,inbox,dm,key-package,private,indexer,search,broadcast,proxy,feeds] [--timeout SECS]` | The app's Relay Checkup (commons `RelayCheckup`) over the account's relay lists as the local store holds them: per relay, the connection, NIP-11, the user's own ephemeral write (roles the user writes to), a stranger's write (inbox: a tagged 20166; DM inbox: an empty, expiring 1059, both from a throwaway key), the role's events compared with the role's other relays, an anonymous read (DM and private relays must refuse it, outbox and key package relays must serve it), and a NIP-50 search. Prints `roles` (count advice), `findability` (0/3/10002/10050/10051 on indexers + outboxes), `relays` (verdict per role, every check, raw `evidence`) and `problem_count`. `--timeout` (default 180 s) stops the run and reports what finished, exiting 124. Exits 1 when the run could not check (`failure`: no relays, offline, signer). |
 | `amy relay probe [--timeout SECS] [--concurrency N]` | The relay census: mass-connect every relay the local store knows (all stored kind:10002 relays + the reachability cache) in parallel waves and record live/dead + measured `rtt-open` into the NIP-66 reachability cache (kind:30166). Reachability-aware commands (`graperank crawl`/`refresh`) read it to skip dead relays and pre-connect live ones. (`amy graperank probe` remains as an alias.) |
 
 ### Local store maintenance

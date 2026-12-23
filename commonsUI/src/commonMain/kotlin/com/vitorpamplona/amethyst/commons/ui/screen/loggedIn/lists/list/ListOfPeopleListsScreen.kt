@@ -94,7 +94,7 @@ fun ListOfPeopleListsScreen(
                     bottom = paddingValues.calculateBottomPadding(),
                 ).fillMaxHeight(),
         ) {
-            AllPeopleListFeedView(list, pack, listState, nav)
+            AllPeopleListFeedView(list, pack, accountViewModel, listState, nav)
         }
     }
 }

@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +61,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityGrants
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityStanding
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip43RelayMembers.ui.RelayRoleChips
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
@@ -72,6 +75,9 @@ import com.vitorpamplona.amethyst.commons.resources.relay_members_invite_code_hi
 import com.vitorpamplona.amethyst.commons.resources.relay_members_join_sent
 import com.vitorpamplona.amethyst.commons.resources.relay_members_leave_sent
 import com.vitorpamplona.amethyst.commons.resources.relay_members_loading
+import com.vitorpamplona.amethyst.commons.resources.relay_members_maintainer
+import com.vitorpamplona.amethyst.commons.resources.relay_members_make_maintainer
+import com.vitorpamplona.amethyst.commons.resources.relay_members_remove_maintainer
 import com.vitorpamplona.amethyst.commons.resources.relay_members_request_join
 import com.vitorpamplona.amethyst.commons.resources.relay_members_request_leave
 import com.vitorpamplona.amethyst.commons.resources.relay_members_title
@@ -84,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.buzz.relayAdmin.tags.CommunityGrant
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.fetchAsFlow
@@ -123,6 +130,10 @@ fun RelayMembersScreen(
     var joinRequestSent by remember { mutableStateOf(false) }
     var leaveRequestSent by remember { mutableStateOf(false) }
     var inviteCode by remember { mutableStateOf("") }
+    // Buzz community standings (role + grants, e.g. maintainer) from the same 13534 roster, and
+    // whether the relay takes kind:9034 grant changes (NIP-11 `buzz-community-maintainers`).
+    var standings by remember { mutableStateOf<Map<HexKey, BuzzCommunityStanding>>(emptyMap()) }
+    var grantsSupported by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     // NIP-43 lists (13534) and roles (33534) MUST be signed by the relay's NIP-11 `self`. Resolve it
@@ -134,7 +145,10 @@ fun RelayMembersScreen(
             var relaySelf: HexKey? = null
             LocalCache.appHost.nip11Cache.loadRelayInfo(
                 relay = normalizedRelayUrl,
-                onInfo = { relaySelf = it.self },
+                onInfo = {
+                    relaySelf = it.self
+                    grantsSupported = it.supportsExtension(CommunityGrant.NIP11_EXTENSION)
+                },
                 onError = { _, _, _ -> },
             )
 
@@ -178,6 +192,7 @@ fun RelayMembersScreen(
                         .mapValues { (_, versions) -> versions.maxBy { it.createdAt }.role() }
 
                 val memberList = membershipEvent?.membersWithRoles() ?: emptyList()
+                standings = membershipEvent?.let { BuzzCommunityGrants.standingsOf(it) } ?: emptyMap()
                 members = memberList
                 val nowMember = memberList.any { it.pubKey == accountViewModel.account.signer.pubKey }
                 if (nowMember != isMember) {
@@ -293,6 +308,8 @@ fun RelayMembersScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
+                val myStanding = standings[accountViewModel.account.signer.pubKey]
+                val maintainerLabel = stringRes(Res.string.relay_members_maintainer)
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(members, key = { it.pubKey }) { member ->
                         val user = remember(member.pubKey) { accountViewModel.account.cache.getOrCreateUser(member.pubKey) }
@@ -303,16 +320,44 @@ fun RelayMembersScreen(
                                 nav = nav,
                             )
                             // Role ids without a published 33534 definition still show, by id.
+                            // A Buzz grant shows as one more chip, after the roles.
+                            val standing = standings[member.pubKey]
+                            val isMaintainer = standing?.isMaintainer() == true
                             val memberRoles = remember(member, roles) { member.roles.map { roles[it] ?: RelayRole(it) } }
+                            val grantChips =
+                                remember(isMaintainer, maintainerLabel) {
+                                    listOfNotNull(if (isMaintainer) RelayRole(CommunityGrant.MAINTAINER, label = maintainerLabel) else null)
+                                }
                             RelayRoleChips(
                                 roles = memberRoles,
+                                trailing = grantChips,
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                             )
+                            if (grantsSupported && BuzzCommunityGrants.mayChangeGrants(myStanding, standing)) {
+                                MaintainerToggle(
+                                    isMaintainer = isMaintainer,
+                                    onToggle = { accountViewModel.setCommunityGrant(normalizedRelayUrl, member.pubKey, CommunityGrant.MAINTAINER, !isMaintainer) },
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** An owner's or admin's switch for a member's Buzz maintainer grant (kind:9034). */
+@Composable
+private fun MaintainerToggle(
+    isMaintainer: Boolean,
+    onToggle: () -> Unit,
+) {
+    TextButton(
+        onClick = onToggle,
+        modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
+    ) {
+        Text(stringRes(if (isMaintainer) Res.string.relay_members_remove_maintainer else Res.string.relay_members_make_maintainer))
     }
 }
 

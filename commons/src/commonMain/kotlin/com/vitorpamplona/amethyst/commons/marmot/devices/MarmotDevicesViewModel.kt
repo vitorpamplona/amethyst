@@ -52,6 +52,7 @@ enum class DeviceActionFailure {
     RENAME,
     SIGN_IN,
     LINK,
+    CLEAR_WORK,
 }
 
 /**
@@ -128,6 +129,9 @@ class MarmotDevicesViewModel(
 
     /** "They don't match", or "Ignore" on the prompt. */
     fun rejectLink(sessionId: HexKey) = run(DeviceActionFailure.LINK) { it.rejectLink(sessionId) }
+
+    /** "Start over" on an unreadable device-group work record ([MarmotDevicesSnapshot.workUnreadable]). */
+    fun clearUnreadableWork() = run(DeviceActionFailure.CLEAR_WORK) { check(it.clearUnreadableWork()) { "Could not clear the work record" } }
 
     fun clearFailure() {
         _failure.value = null

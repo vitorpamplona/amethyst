@@ -147,6 +147,8 @@ private fun FollowsYouChip(
     user: User,
     accountViewModel: AccountViewModel,
 ) {
+    if (accountViewModel.isLoggedUser(user)) return
+
     val followsMe by observeUserIsFollowing(user, accountViewModel.account.userProfile(), accountViewModel)
 
     if (followsMe) {

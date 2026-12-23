@@ -90,10 +90,15 @@ class PushNotificationReceiverService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         scope.launch(Dispatchers.IO) {
             Log.d("PushNotificationService", "PushNotificationReceiverService.onNewToken")
-            // if the app is running, try to get tor. if not, goes open web.
-            PushNotificationUtils.checkAndInit(token, LocalPreferences.allSavedAccounts()) {
-                Amethyst.instance.okHttpClients.getHttpClient(Amethyst.instance.torManager.isSocksReady())
-            }
+            // The role builder decides from the saved Tor policy, not from whether Tor is up right now:
+            // a cold process has no SOCKS port yet, and picking the open web then would register the
+            // accounts from this device's IP. With Tor required and not running, the proxied client
+            // fails instead, and the next app start registers again over Tor.
+            PushNotificationUtils.checkAndInit(
+                token,
+                LocalPreferences.allSavedAccounts(),
+                Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForPushRegistration,
+            )
             NotificationCategory.ZAP.ensureChannel(applicationContext)
             NotificationCategory.DIRECT_MESSAGE.ensureChannel(applicationContext)
         }

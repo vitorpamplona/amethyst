@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_backend_not_configured
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_broadcast
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_build
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_fee_changed
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_load_utxos
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_publish_receipt
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_publish_receipt_partial
@@ -78,6 +79,7 @@ private fun OnchainZapSendError.messageRes(): StringResource =
         OnchainZapSendError.SIGN_FAILED -> Res.string.onchain_send_error_sign
         OnchainZapSendError.BROADCAST_FAILED -> Res.string.onchain_send_error_broadcast
         OnchainZapSendError.RECEIPT_PUBLISH_FAILED -> Res.string.onchain_send_error_publish_receipt
+        OnchainZapSendError.FEE_ABOVE_PREVIEW -> Res.string.onchain_send_error_fee_changed
     }
 
 fun OnchainZapSendStage.labelRes(): StringResource =

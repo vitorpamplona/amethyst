@@ -218,6 +218,18 @@ abstract class BasicRelaySetupInfoModel : ViewModel() {
         markModified()
     }
 
+    /** Replaces the list with [defaults], what a section's "Default" button does. */
+    fun resetTo(defaults: Collection<NormalizedRelayUrl>) {
+        val torEvaluation = accountViewModel.host.torRelayEvaluation.value
+        _relays.update {
+            defaults
+                .map { relaySetupInfoBuilder(it, forcesTor = torEvaluation.useTor(it)) }
+                .distinctBy { it.relay }
+        }
+        markModified()
+        loadRelayDocuments()
+    }
+
     fun togglePaidRelay(
         relay: BasicRelaySetupInfo,
         paid: Boolean,

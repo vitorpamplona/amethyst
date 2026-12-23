@@ -35,9 +35,10 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
  * appearing in any per-channel roster, so [RelayGroupChannel.membershipOf] consults this as a
  * fallback — otherwise a community member (e.g. an admin) reads as `NONE` and is wrongly gated.
  *
- * Roles are intentionally dropped: Quartz's `MemberTag`/`PTag` parsers expose only the pubkey, and
- * for the participation gate plain membership is enough — mapping a community member to `MEMBER`
- * (never channel `ADMIN`) avoids over-granting per-channel moderation.
+ * For the participation gate plain membership is enough — a community member maps to channel
+ * `MEMBER` (never channel `ADMIN`), which avoids over-granting per-channel moderation. The snapshot's
+ * community role and grants ([BuzzCommunityStanding]) are kept beside it for the screens that show
+ * or change them ([standingOf]); a delta adds a member with no known standing until the next snapshot.
  *
  * Ordering is last-writer-wins on `created_at`: the newest snapshot-or-delta a relay has emitted
  * wins, and older out-of-order arrivals are ignored. Buzz republishes the 13534 snapshot after every
@@ -52,6 +53,9 @@ object BuzzCommunityMembership {
     private class Roster {
         val members = HashSet<HexKey>()
 
+        /** Role and grants per member, from the last snapshot. */
+        val standing = HashMap<HexKey, BuzzCommunityStanding>()
+
         /** `created_at` of the last snapshot-or-delta applied; guards against out-of-order arrivals. */
         var version = 0L
     }
@@ -64,21 +68,31 @@ object BuzzCommunityMembership {
         pubkey: HexKey,
     ): Boolean = lock.withLock { rosters[relay]?.members?.contains(pubkey) == true }
 
+    /** [pubkey]'s community role and grants on [relay] per the last roster snapshot, or null when unknown. */
+    fun standingOf(
+        relay: NormalizedRelayUrl,
+        pubkey: HexKey,
+    ): BuzzCommunityStanding? = lock.withLock { rosters[relay]?.standing?.get(pubkey) }
+
     /**
-     * Apply a full roster snapshot (kind 13534). Replaces the relay's member set when [createdAt] is at
-     * least as new as the last applied event. Returns true when the effective set changed.
+     * Apply a full roster snapshot (kind 13534). Replaces the relay's member set (and, with
+     * [standing], each member's role and grants) when [createdAt] is at least as new as the last
+     * applied event. Returns true when the member set or a standing changed.
      */
     fun updateSnapshot(
         relay: NormalizedRelayUrl,
         members: Set<HexKey>,
         createdAt: Long,
+        standing: Map<HexKey, BuzzCommunityStanding> = emptyMap(),
     ): Boolean =
         lock.withLock {
             val roster = rosters.getOrPut(relay) { Roster() }
             if (createdAt < roster.version) return false
-            val changed = roster.members != members
+            val changed = roster.members != members || roster.standing != standing
             roster.members.clear()
             roster.members.addAll(members)
+            roster.standing.clear()
+            roster.standing.putAll(standing)
             roster.version = createdAt
             changed
         }
@@ -98,7 +112,10 @@ object BuzzCommunityMembership {
             if (createdAt < roster.version) return false
             var changed = false
             if (add.isNotEmpty()) changed = roster.members.addAll(add) || changed
-            if (remove.isNotEmpty()) changed = roster.members.removeAll(remove) || changed
+            if (remove.isNotEmpty()) {
+                changed = roster.members.removeAll(remove) || changed
+                remove.forEach { roster.standing.remove(it) }
+            }
             roster.version = createdAt
             changed
         }

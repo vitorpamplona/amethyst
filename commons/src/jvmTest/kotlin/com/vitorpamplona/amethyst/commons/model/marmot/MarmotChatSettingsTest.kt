@@ -45,6 +45,12 @@ class MarmotChatSettingsTest {
         ) {
             saved[name] = bytes
         }
+
+        override suspend fun delete(name: String) {
+            saved.remove(name)
+        }
+
+        override suspend fun names() = saved.keys.toSet()
     }
 
     private val a = "aa".repeat(32)

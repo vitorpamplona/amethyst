@@ -94,6 +94,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.ShowFullTextCache
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.features.FeatureKindSlots
 import com.vitorpamplona.amethyst.commons.ui.features.FeatureThreadParts
@@ -164,6 +165,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.publishedAtWorthShowing
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.RenderFeedState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.nip28PublicChat.PublicChatChannelHeader
+import com.vitorpamplona.amethyst.commons.ui.screen.rememberReplyLevelStyle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
@@ -177,7 +179,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
-import com.vitorpamplona.amethyst.commons.ui.theme.lessImportantLink
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.selectedNote
 import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
@@ -366,9 +367,10 @@ fun RenderThreadFeed(
     val density = LocalDensity.current
     // A NIP read here jumps to its sections; the top padding is the part a top bar covers.
     val anchors = rememberMarkdownAnchors(listState) { with(density) { contentPadding.calculateTopPadding().toPx() } }
+    val replyLevelStyle = rememberReplyLevelStyle()
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().markdownAnchorViewport(anchors),
+        modifier = Modifier.fillMaxSize().markdownAnchorViewport(anchors).keyboardScrollable(listState),
         contentPadding = contentPadding,
         state = listState,
     ) {
@@ -395,13 +397,8 @@ fun RenderThreadFeed(
                 Modifier
                     .drawReplyLevel(
                         level = level,
-                        color = MaterialTheme.colorScheme.placeholderText,
-                        selected =
-                            if (item.idHex == noteId) {
-                                MaterialTheme.colorScheme.lessImportantLink
-                            } else {
-                                MaterialTheme.colorScheme.placeholderText
-                            },
+                        style = replyLevelStyle,
+                        isFocused = item.idHex == noteId,
                     )
 
             if (index == 0) {

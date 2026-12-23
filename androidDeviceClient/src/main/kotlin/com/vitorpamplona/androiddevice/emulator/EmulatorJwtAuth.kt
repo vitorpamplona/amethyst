@@ -146,7 +146,7 @@ class EmulatorJwtAuth(
 
         /** The methods the device panel calls, named in `aud` because the allow list protects them. */
         val DEFAULT_AUDIENCES: List<String> =
-            listOf("getStatus", "getScreenshot", "streamScreenshot", "sendTouch", "sendKey", "setClipboard", "setPhysicalModel")
+            listOf("getStatus", "getScreenshot", "streamScreenshot", "sendTouch", "sendKey", "setClipboard", "getClipboard", "streamClipboard", "setPhysicalModel")
                 .map { METHOD_PREFIX + it }
 
         private const val LIFETIME_S = 3_600L
