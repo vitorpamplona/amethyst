@@ -22,8 +22,9 @@ package com.vitorpamplona.amethyst.commons.marmot
 
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotEmojiMediaPort
+import com.vitorpamplona.amethyst.commons.service.http.KtorHttpPort
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
-import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -55,7 +56,7 @@ class KtorMarmotHistoryBlobs(
     /** The client for a request to this URL: the upload role's, so a Tor-routed server gets Tor. */
     private val clientFor: (url: String) -> HttpClient,
 ) : MarmotHistoryBlobs {
-    private val blossom = KtorBlossomClient(clientFor)
+    private val blossom = BlossomClient(KtorHttpPort(clientFor))
 
     override suspend fun upload(ciphertext: ByteArray): List<String>? {
         val targets = servers().distinct().take(MAX_SERVERS)
@@ -146,7 +147,7 @@ class KtorMarmotEmojiMediaService(
         val server = defaultServer().ifBlank { return null }
         val hash = sha256(ciphertext).toHexKey()
         val auth = uploadAuth(hash, ciphertext.size.toLong())
-        return KtorBlossomClient(uploadClientFor)
+        return BlossomClient(KtorHttpPort(uploadClientFor))
             .upload(bytes = ciphertext, contentType = OPAQUE, serverBaseUrl = server, authHeader = auth, onProgress = null)
             .url
     }
