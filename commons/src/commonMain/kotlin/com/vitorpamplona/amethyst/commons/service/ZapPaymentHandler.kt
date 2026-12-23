@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.CashuMeltZapEntry
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentAttempt
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
@@ -39,19 +38,14 @@ import com.vitorpamplona.amethyst.commons.notices.ZapNotice
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapPlanner
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorCode
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcTransactionMetadata
-import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
-import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
-import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetupLnAddress
-import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
-import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
-import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.mapNotNullAsync
@@ -68,7 +62,6 @@ import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
-import kotlin.math.round
 
 class ZapPaymentHandler(
     val account: Account,
@@ -133,62 +126,23 @@ class ZapPaymentHandler(
         allowNutzap: Boolean = true,
     ) = withContext(Dispatchers.IO) {
         val noteEvent = note.event
-        val zapSplitSetup = noteEvent?.zapSplitSetup()
 
+        // Who the zap pays, the same way amy's `zap event` resolves it (ZapPlanner.recipients):
+        // split tags, live-activity hosts, an app's own lud16, else the author.
         val unverifiedZapsToSend =
-            when {
-                !zapSplitSetup.isNullOrEmpty() -> {
-                    zapSplitSetup.map { setup ->
-                        when (setup) {
-                            is ZapSplitSetupLnAddress -> {
-                                UnverifiedZapSplitSetup(
-                                    lnAddress = setup.lnAddress,
-                                    weight = setup.weight,
-                                )
-                            }
-
-                            is ZapSplitSetup -> {
-                                val user = LocalCache.checkGetOrCreateUser(setup.pubKeyHex)
-                                UnverifiedZapSplitSetup(
-                                    lnAddress = user?.lnAddress(),
-                                    weight = setup.weight,
-                                    relay = setup.relay,
-                                    user = user,
-                                    bolt12Offer = user?.bolt12Offers()?.firstOrNull(),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                noteEvent is LiveActivitiesEvent && noteEvent.hasHost() -> {
-                    noteEvent.hosts().map {
-                        val user = LocalCache.checkGetOrCreateUser(it.pubKey)
-                        val lnAddress = user?.lnAddress()
-                        UnverifiedZapSplitSetup(lnAddress, relay = it.relayHint, user = user, bolt12Offer = user?.bolt12Offers()?.firstOrNull())
-                    }
-                }
-
-                noteEvent is AppDefinitionEvent -> {
-                    val appLud16 = noteEvent.appMetaData()?.lnAddress()
-                    if (appLud16 != null) {
-                        listOf(UnverifiedZapSplitSetup(appLud16))
-                    } else {
-                        val author = note.author
-                        listOf(UnverifiedZapSplitSetup(author?.lnAddress(), user = author, bolt12Offer = author?.bolt12Offers()?.firstOrNull()))
-                    }
-                }
-
-                else -> {
-                    val author = note.author
-                    listOf(
-                        UnverifiedZapSplitSetup(
-                            lnAddress = author?.lnAddress(),
-                            user = author,
-                            bolt12Offer = author?.bolt12Offers()?.firstOrNull(),
-                        ),
+            if (noteEvent != null) {
+                ZapPlanner.recipients(noteEvent, account.zaps.zapContext).map { recipient ->
+                    UnverifiedZapSplitSetup(
+                        lnAddress = recipient.lnAddress,
+                        weight = recipient.weight,
+                        relay = recipient.relay,
+                        user = recipient.pubKey?.let { account.cache.checkGetOrCreateUser(it) },
+                        bolt12Offer = recipient.bolt12Offer,
                     )
                 }
+            } else {
+                val author = note.author
+                listOf(UnverifiedZapSplitSetup(author?.lnAddress(), user = author, bolt12Offer = author?.bolt12Offers()?.firstOrNull()))
             }
 
         // BOLT12: a recipient who publishes a kind:10058 offer is zapped over BOLT12 when an
@@ -467,15 +421,11 @@ class ZapPaymentHandler(
             is PayerFailure.Unexpected -> InvoiceNotice.Unexpected(detail)
         }
 
-    private suspend fun calculateZapValue(
+    private fun calculateZapValue(
         amountMilliSats: Long,
         weight: Double,
         totalWeight: Double,
-    ): Long {
-        val shareValue = amountMilliSats * (weight / totalWeight)
-        val roundedZapValue = round(shareValue / 1000f).toLong() * 1000
-        return roundedZapValue
-    }
+    ): Long = ZapPlanner.shareMillisats(amountMilliSats, weight, totalWeight)
 
     class ZapRequestReady(
         val inputSetup: MyZapSplitSetup,
@@ -493,34 +443,24 @@ class ZapPaymentHandler(
         totalWeight: Double = zapsToSend.sumOf { it.weight },
     ): List<ZapRequestReady> =
         mapNotNullAsync(zapsToSend) { next: MyZapSplitSetup ->
-            // makes sure the author receives the zap event
-            val authorRelayList = note.author?.inboxRelays()?.toSet() ?: emptySet()
-
-            // makes sure the zap split user receives the zap event
-            val userRelayList = next.user?.inboxRelays()?.toSet() ?: emptySet()
-
+            // Per NIP-57 §6: the zap request SHOULD carry `amount` (in msats) and `lnurl` so the
+            // recipient's LNURL provider, and clients reading the receipt, can validate them under
+            // Appendix F. The receipt relays are ZapPlanner's: the sender's inbox (or the room's
+            // host for group content) plus the recipient's and the author's inboxes.
             val noteEvent = note.event
-
-            // Per NIP-57 §6: the zap request SHOULD carry `amount` (in msats) and
-            // `lnurl` so the recipient's LNURL provider — and clients reading the
-            // resulting receipt — can validate them under Appendix F.
             val splitAmount = calculateZapValue(totalAmountMilliSats, next.weight, totalWeight)
-            val splitLnurl = LnurlForm.toUrl(next.lnAddress)?.let(LnurlForm::urlToBech32)
-
             val zapRequest =
-                if (zapType != ZapReceiptEvent.ZapType.NONZAP && noteEvent != null) {
-                    account.zaps.createZapRequestFor(
-                        event = noteEvent,
-                        pollOption = pollOption,
+                noteEvent?.let {
+                    ZapPlanner.eventZapRequest(
+                        ctx = account.zaps.zapContext,
+                        event = it,
+                        toUser = next.user?.pubkeyHex,
+                        amountMillisats = splitAmount,
+                        lnAddress = next.lnAddress,
                         message = message,
                         zapType = zapType,
-                        toUser = next.user,
-                        additionalRelays = userRelayList + authorRelayList,
-                        amountMillisats = splitAmount,
-                        lnurl = splitLnurl,
+                        pollOption = pollOption,
                     )
-                } else {
-                    null
                 }
 
             ZapRequestReady(next, zapRequest)
