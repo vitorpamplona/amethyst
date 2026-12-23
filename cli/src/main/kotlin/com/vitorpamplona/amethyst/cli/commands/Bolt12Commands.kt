@@ -60,12 +60,14 @@ object Bolt12Commands {
         |  bolt12 offer get USER              fetch + show a user's kind:10058 offers
         |    [--timeout SECS]
         |  bolt12 offer set LNO1 [LNO1 …]     publish your own kind:10058 offer list
-        |  bolt12 intent USER SATS --offer LNO1 [--comment X]
-        |  bolt12 intent event EVENT-ID SATS --offer LNO1 [--comment X]
+        |  bolt12 intent USER SATS --offer LNO1 [--comment X] [--anon]
+        |  bolt12 intent event EVENT SATS --offer LNO1 [--comment X] [--anon]
         |                                     sign a 9737 intent; prints its id + payer_note
-        |  bolt12 zap --intent JSON --proof LNP1
+        |                                     (--anon: a throwaway key, printed as anon_key)
+        |  bolt12 zap --intent JSON --proof LNP1 [--anon-key HEX]
         |                                     wrap a signed intent + settled proof into a
-        |                                     kind:9736, validate, and publish
+        |                                     kind:9736, validate, and publish where the app
+        |                                     would; `amy zap --with nwc` does all of it
         """.trimMargin()
 
     suspend fun dispatch(

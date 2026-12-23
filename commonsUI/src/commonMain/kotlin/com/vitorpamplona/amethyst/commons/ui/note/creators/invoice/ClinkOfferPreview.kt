@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.clink.ClinkOfferFlow
 import com.vitorpamplona.amethyst.commons.clink.OfferInvoiceAmount
 import com.vitorpamplona.amethyst.commons.clink.ui.loadText
 import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
@@ -77,8 +78,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.experimental.clink.common.SatRange
-import com.vitorpamplona.quartz.experimental.clink.offers.OfferErrorCode
-import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NOffer
 import com.vitorpamplona.quartz.experimental.clink.pointers.OfferPriceType
 import kotlinx.coroutines.launch
@@ -176,55 +175,41 @@ fun ClinkOfferPreview(
 
         val amountRequired = needsAmount
 
-        suspend fun runOfferRequest(
-            useOffer: NOffer,
-            followMoved: Boolean,
-        ) {
-            val amount = if (amountRequired) amountInput.toLongOrNull() else useOffer.price
+        suspend fun runOfferRequest(useOffer: NOffer) {
+            val result =
+                ClinkOfferFlow.fetchInvoice(
+                    transport = ClinkOfferPayer.transport(accountViewModel.account, accountViewModel.host.moneyOpRelays),
+                    offer = useOffer,
+                    amountFor = { if (amountRequired) amountInput.toLongOrNull() else it.price },
+                )
+            // A relocated offer is followed once; the replacement is what the card pays from now on.
+            activeOffer = result.offer
+            requesting = false
 
-            val response = ClinkOfferPayer.requestInvoice(accountViewModel.account, accountViewModel.host.moneyOpRelays, useOffer, amountSats = amount)
-
-            val bolt11 = response?.bolt11
-            val movedTo =
-                if (response?.code == OfferErrorCode.EXPIRED_OR_MOVED && followMoved) {
-                    response.latest?.let { ClinkPointerParser.parse(it) as? NOffer }
-                } else {
-                    null
-                }
-
-            when {
-                bolt11 != null -> {
-                    requesting = false
-                    when (val checked = OfferInvoiceAmount.check(useOffer, amount, bolt11)) {
+            when (result) {
+                is ClinkOfferFlow.Result.Invoice -> {
+                    when (val checked = result.check) {
                         // A variable price is approved in the dispatcher's confirmation, which shows
                         // the invoice's amount (an external wallet app shows it too).
-                        is OfferInvoiceAmount.Matches, is OfferInvoiceAmount.NeedsApproval -> payingInvoice = bolt11
+                        is OfferInvoiceAmount.Matches, is OfferInvoiceAmount.NeedsApproval -> payingInvoice = result.bolt11
 
                         is OfferInvoiceAmount.Rejected -> errorMessage = checked.loadText()
                     }
                 }
 
-                // Follow a relocated offer once, paying the replacement pointer.
-                movedTo != null -> {
-                    activeOffer = movedTo
-                    runOfferRequest(movedTo, followMoved = false)
-                }
-
-                response?.code == OfferErrorCode.INVALID_AMOUNT -> {
-                    // Reveal the amount field (or refine it) with the service's range.
-                    requesting = false
-                    needsAmount = true
-                    amountRange = response.range
-                    errorMessage =
-                        response.error?.takeIf { it.isNotBlank() }
-                            ?: loadStringRes(Res.string.clink_offer_invalid_amount)
+                is ClinkOfferFlow.Result.Refused -> {
+                    if (result.invalidAmount) {
+                        // Reveal the amount field (or refine it) with the service's range.
+                        needsAmount = true
+                        amountRange = result.response.range
+                        errorMessage = result.response.error?.takeIf { it.isNotBlank() } ?: loadStringRes(Res.string.clink_offer_invalid_amount)
+                    } else {
+                        errorMessage = result.response.error?.takeIf { it.isNotBlank() } ?: loadStringRes(Res.string.error_dialog_pay_invoice_error)
+                    }
                 }
 
                 else -> {
-                    requesting = false
-                    errorMessage =
-                        response?.error?.takeIf { it.isNotBlank() }
-                            ?: loadStringRes(Res.string.error_dialog_pay_invoice_error)
+                    errorMessage = loadStringRes(Res.string.error_dialog_pay_invoice_error)
                 }
             }
         }
@@ -237,7 +222,7 @@ fun ClinkOfferPreview(
             enabled = !requesting && (!amountRequired || (amountInput.toLongOrNull() ?: 0L) > 0L),
             onClick = {
                 requesting = true
-                scope.launch { runOfferRequest(activeOffer, followMoved = true) }
+                scope.launch { runOfferRequest(activeOffer) }
             },
             shape = ButtonBorder,
         ) {

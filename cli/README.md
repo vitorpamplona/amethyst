@@ -583,9 +583,9 @@ amy's on-relay events match the app's. NUT-13 counters persist in
 | `amy cashu receive complete QUOTE_ID` | Poll the quote; once the invoice is settled, mint proofs (kind:7375 + kind:7376). (`resume` is a deprecated alias.) |
 | `amy cashu receive token TOKEN` | Redeem a `cashuB…` token into the wallet. |
 | `amy cashu receive nutzap-sweep [--mint URL]` | Redeem inbound NIP-61 nutzaps locked to your wallet key. |
-| `amy cashu send ln INVOICE [--mint URL]` | Melt proofs to pay a bolt11 (scrubs stale proofs first). |
-| `amy cashu send token SATS [--mint URL] [--memo S]` | Export a `cashuB…` token of SATS. |
-| `amy cashu send nutzap USER SATS [--zapped EVENT_ID] [--message S]` | Send a P2PK-locked nutzap to USER (resolves their kind:10019). |
+| `amy cashu send ln INVOICE [--mint URL]` | Melt proofs to pay a bolt11, through the app's `CashuSpender`: the mint that covers the invoice with fee slack unless `--mint` names one, the mint's spend lock, stale proofs scrubbed first, and a melt quote refused (`payment_failed`, nothing spent) unless it matches the invoice and its fee fits the slack. |
+| `amy cashu send token SATS [--mint URL] [--memo S]` | Export a `cashuB…` token of SATS (scrubbed first, under the mint's spend lock). |
+| `amy cashu send nutzap USER SATS [--zapped EVENT_ID] [--message S] [--mint URL]` | Send a P2PK-locked nutzap to USER (resolves their kind:10019) from the shared mint, by exact URL, where you hold the most, as the app picks; `--mint` when it is shared. |
 | `amy cashu maintenance scrub [--mint URL]` | NUT-07 + NIP-09 prune of spent proofs. |
 | `amy cashu maintenance restore MINT_URL` | NUT-09 restore unspent proofs from the wallet seed. |
 | `amy cashu maintenance migrate-keysets [--mint URL]` | Consolidate proofs onto each mint's active keyset. |
@@ -643,7 +643,7 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 | `amy notes react EVENT [--content +\|-\|EMOJI] [--pow BITS]` | NIP-25 reaction (default `+`). As in the app, a reaction you already sent is not sent again (`already_reacted`), and one to a private note or NIP-17 group message is gift-wrapped to its participants (`private: true`). |
 | `amy notes repost EVENT [--pow BITS]` | NIP-18 repost: kind:6 for a kind:1, kind:16 for anything else; skipped (`already_reposted`) when you reposted it in the last 5 minutes, as in the app. |
 | `amy delete EVENT…` (also `notes delete`) | NIP-09 deletion requests for your own events, any kind; sent to your outbox, every relay a target was seen on, and everywhere the target was routed when published (e.g. the inboxes a reply notified), the routing the app's delete uses. NIP-29 group content gets its own kind:5 per group, carrying the group's `h` tag and sent only to the group's host (pass `--relay HOST` when amy hasn't seen the host). Refuses events signed by someone else (`forbidden`). Over 200 targets are split into several kind:5s; all are published, and if only some are refused it exits 1 with `partial` and the per-event results. The interaction verbs and `delete` exit 1 with `read_only` up front on an npub-only account. |
-| `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N] [--since TS] [--until TS]` | What others did that involves you, newest first, each with a `type` and the actor in `from` (the zapper for zaps). Reactions and reposts count only when they target your own note. DMs are `amy dm list`. |
+| `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N] [--since TS] [--until TS]` | What others did that involves you, newest first, each with a `type` and the actor in `from` (the zapper for zaps). Zap receipts are checked as the app checks them (NIP-57 Appendix F, against your LNURL provider's `nostrPubkey`): a forged one is dropped, and `verified` says whether the provider vouched for the rest. Reactions and reposts count only when they target your own note. DMs are `amy dm list`. |
 | `amy profile show [USER]` | Print kind:0 metadata. USER accepts npub/nprofile/hex/NIP-05; defaults to self. |
 | `amy profile edit --name … --about … --picture URL [--picture-meta 'dim=WxH m=…'] [--github PROOF_URL] …` | The profile screen's edit: patches your newest kind:0 (NIP-68 picture/banner metadata as `imeta`) and puts the NIP-39 identity proofs in kind:10011, both sent everywhere you are known. |
 | `amy follow USER` / `amy unfollow USER` | Add/remove USER from your kind:3 contact list (fetches the freshest list first). |
@@ -1074,25 +1074,60 @@ amy schedule list
 
 ### Zaps (NIP-57)
 
-Builds the kind:9734 zap request and fetches a BOLT11 invoice from the
-recipient's Lightning service. No auto-payment by default — paste the
-invoice into a wallet — unless you pass `--with NDEBIT`, which settles each
-fetched invoice in-place through a CLINK debit pointer (kind:21002); the
-output then also reports `paid` + the preimage.
+`amy zap` runs the app's own zap path (`commons/service/zaps/ZapPlanner` over a
+`OneShotZapContext`): the same recipients (zap-split tags, including splits that
+name only a Lightning address; a live activity's hosts; an app's `lud16`; else
+the author), the same shares, the same `amount` and `lnurl` tags, and the same
+receipt relays: your NIP-65 **inbox** (or a NIP-29 room's host relays for group
+content) plus the recipients' and author's inboxes. The invoice comes from the
+recipient's LNURL service through the app's `LightningInvoiceResolver`.
+`zap_request_id` is reported only when that service accepted the request (it
+advertises `allowsNostr`); `zap_request_sent: false` means no receipt will come.
+
+No payment by default: paste the invoice into a wallet. `--with NDEBIT` settles
+each invoice through a CLINK debit pointer (kind:21002); `--with nwc[:WALLET]`
+through a wallet stored with `amy nwc add`, with NWC-06 metadata naming the
+payee. With an NWC wallet that pays offers (`pay`) and a recipient who
+publishes a BOLT12 offer, the zap goes over BOLT12 first, as in the app, and
+falls back to BOLT11 when the wallet refuses the offer before paying. The
+output then reports `paid` + `preimage` (or `bolt12_zap_id`) per recipient;
+`pay_unconfirmed: true` means the wallet did not answer in time and may still
+pay: do not zap again.
 
 | Command | What it does |
 |---|---|
-| `amy zap user USER SATS [--comment X] [--anon\|--private] [--with NDEBIT] [--timeout SECS]` | Profile zap: build the zap request and fetch a BOLT11 from USER's LN service. |
-| `amy zap event EVENT-ID SATS [--comment X] [--anon\|--private] [--with NDEBIT] [--timeout SECS]` | Same, attributed to a specific event (must be in the local store). Zap splits are honored — one invoice per recipient. |
+| `amy zap user USER SATS [--comment X] [--anon\|--private\|--nonzap] [--with NDEBIT\|nwc[:WALLET]] [--timeout SECS]` | Profile zap: sign the zap request and fetch (and with `--with`, pay) a BOLT11 from USER's LN service. `--nonzap` pays without a zap request, so no receipt is published. |
+| `amy zap event EVENT SATS [--poll-option N] [...]` | Same for an event: hex, `note1`, `nevent1` or `naddr1`, from the store or fetched. Zap splits are honored, one invoice per recipient; `unpayable` lists recipients with no Lightning address. `--poll-option N` votes in a zap poll. |
+
+### Nostr Wallet Connect (NIP-47)
+
+The Wallet screen's `NwcWalletService`: the same requests, NIP-44/NIP-04
+negotiation from the wallet's kind:13194 info, metadata dropped unless the
+wallet advertises NWC-06, and the same reading of the answers. Connection
+secrets are stored where the account key is (`nwc.json` keeps only the public
+parts).
+
+| Command | What it does |
+|---|---|
+| `amy nwc add URI [--name N]` | Store a `nostr+walletconnect://` connection, checked as the app's add-wallet screen checks it (a valid wallet pubkey, a relay and a 64-hex secret); a bad one exits 2 with `bad_args`. |
+| `amy nwc list` / `amy nwc remove WALLET` | Stored wallets (no secrets) / forget one and its secret. |
+| `amy nwc balance [--wallet W] [--timeout SECS]` | `get_balance`, in sats. |
+| `amy nwc history [--wallet W] [--offset N] [--limit N]` | `list_transactions`, a page at a time, with `has_more`. |
+| `amy nwc pay BOLT11\|LNADDRESS [--sats N] [--wallet W]` | `pay_invoice`; a lightning address is resolved to an invoice of `--sats` first. A timeout exits 124 with `payment_unconfirmed`. |
+| `amy nwc invoice SATS [--description S] [--wallet W]` | `make_invoice`. |
+
+WALLET is a stored wallet's name or id; the first stored wallet when omitted.
 
 ### BOLT12 zaps (NIP-B1)
 
-BOLT12 zaps (kinds 9736/9737, offers in kind:10058). amy has no NWC payment
-rail, so sending is a **two-step, out-of-band** flow: `bolt12 intent` signs the
-kind:9737 and prints its `payer_note`; you pay the offer elsewhere putting that
-note in the invoice request's `invreq_payer_note`; then `bolt12 zap` wraps the
-same signed intent and the settled `lnp` proof into a kind:9736 (validated
-before publishing).
+BOLT12 zaps (kinds 9736/9737, offers in kind:10058). `amy zap --with nwc` sends
+one end to end when the wallet can pay offers. Without such a wallet, sending is
+a **two-step, out-of-band** flow: `bolt12 intent` signs the kind:9737 and prints
+its `payer_note`; you pay the offer elsewhere putting that note in the invoice
+request's `invreq_payer_note`; then `bolt12 zap` wraps the same signed intent
+and the settled `lnp` proof into a kind:9736 (validated before publishing, and
+published where the app publishes one). `--anon` signs with a throwaway key,
+as the app's anonymous zap does.
 
 | Command | What it does |
 |---|---|
@@ -1100,8 +1135,21 @@ before publishing).
 | `amy bolt12 verify EVENT-ID` | Validate a kind:9736 zap in the local store — reports `valid`, `crypto_verified`, recipient, amount, payment hash. |
 | `amy bolt12 offer get USER [--timeout SECS]` | Fetch + show a user's kind:10058 BOLT12 offers. |
 | `amy bolt12 offer set LNO1 [LNO1 …]` | Publish your own kind:10058 offer list. |
-| `amy bolt12 intent [event] TARGET SATS --offer LNO1 [--comment X]` | Sign a kind:9737 intent for a user (or event); prints its `intent_id`, `payer_note`, and `intent_json`. |
-| `amy bolt12 zap --intent JSON --proof LNP1` | Wrap a signed intent + settled payer proof into a kind:9736, validate, and publish. |
+| `amy bolt12 intent [event] TARGET SATS --offer LNO1 [--comment X] [--anon]` | Sign a kind:9737 intent for a user (or an event: hex, `note1`, `nevent1`, `naddr1`); prints its `intent_id`, `payer_note`, `intent_json` and, with `--anon`, the throwaway `anon_key`. |
+| `amy bolt12 zap --intent JSON --proof LNP1 [--anon-key HEX]` | Wrap a signed intent + settled payer proof into a kind:9736, validate, and publish. |
+
+### On-chain zaps (NIP-BC)
+
+| Command | What it does |
+|---|---|
+| `amy onchain zap user\|event TARGET SATS [--fee-rate SAT/VB] [--comment X] [--explorer URL]` | The app's `OnchainZapSender`: pay the recipient's Taproot address from yours, broadcast, and publish the kind:8333 receipt where the app would. The explorer is the app's default unless `--explorer` names an Esplora (a regtest one for tests). A failure after broadcast is `paid_unrecorded`. |
+
+### Payment targets (NIP-A3)
+
+| Command | What it does |
+|---|---|
+| `amy payment-targets list [USER]` | A user's kind:10133 payment targets (yours by default). |
+| `amy payment-targets add TYPE AUTHORITY` / `remove TYPE AUTHORITY` | Edit yours with the Payment Targets screen's rules (canonical types such as `btc`→`bitcoin`, trimmed, no duplicates, other tags kept) and publish. |
 
 ### CLINK Offers
 
@@ -1109,8 +1157,8 @@ before publishing).
 |---|---|
 | `amy offer info NOFFER` | Decode a `noffer1…` pointer (pubkey, relays, price type/amount). Local, no network. |
 | `amy offer discover NIP05` | Resolve a profile's advertised offer from its NIP-05 `.well-known` (e.g. `bob@example.com`). |
-| `amy offer request NOFFER [--amount SATS] [--timeout SECS] [--follow] [--payer-data K=V,…]` | kind:21001 round-trip: publish the request to the pointer's relays and print the returned BOLT11. `--amount` is required for spontaneous offers; fixed offers default to the pointer's price. `--follow` chases an "Expired or Moved" (code 3) reply to the `latest` pointer. `--payer-data` attaches payer fields (e.g. `email=a@b.c`) for offers that require them — Lightning.Pub answers "Invalid Offer" (code 1) when they are missing. |
-| `amy offer pay NOFFER --with NDEBIT [--amount SATS] [--max-amount SATS] [--timeout SECS]` | Fetch the invoice and settle it end-to-end through a CLINK debit pointer (kind:21002). Pays only an invoice for the amount asked for (`--amount`, or a fixed offer's price), else exits 1 with `wrong_amount`. A variable-price offer, which the service prices at request time, pays an invoice of up to `--max-amount` sats; without it, or above it, it exits 1 with `needs_approval` and the service's price in `invoice_sats`. Only a reply signed by the offer's key is accepted. |
+| `amy offer request NOFFER [--amount SATS] [--timeout SECS] [--follow] [--payer-data K=V,…]` | kind:21001 round-trip through the app's `ClinkOfferFlow`: publish the request, signed with a throwaway key as the app does, to the pointer's relays and print the returned BOLT11 and its `amount_check`. `--amount` is required for spontaneous offers; fixed offers default to the pointer's price. `--follow` chases an "Expired or Moved" (code 3) reply to the `latest` pointer. `--payer-data` attaches payer fields (e.g. `email=a@b.c`) for offers that require them — Lightning.Pub answers "Invalid Offer" (code 1) when they are missing. |
+| `amy offer pay NOFFER --with NDEBIT [--amount SATS] [--max-amount SATS] [--timeout SECS]` | Fetch the invoice and settle it end-to-end through a CLINK debit pointer (kind:21002). Pays only an invoice for the amount asked for (`--amount`, or a fixed offer's price), else exits 1 with `wrong_amount`. A variable-price offer, which the service prices at request time, pays an invoice of up to `--max-amount` sats; without it, or above it, it exits 1 with `needs_approval` and the service's price in `invoice_sats`. Only a reply signed by the offer's key is accepted; a moved offer is followed once, as in the app. |
 
 ### CLINK Debits
 

@@ -31,18 +31,22 @@ import androidx.appfunctions.AppFunctionServiceEntryPoint
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.actions.FollowActions
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
-import com.vitorpamplona.amethyst.commons.actions.ZapActions
 import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.payments.describe
+import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
+import com.vitorpamplona.amethyst.commons.notices.describe
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
 import com.vitorpamplona.amethyst.commons.search.QueryParser
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
-import com.vitorpamplona.amethyst.commons.service.lnurl.LightningAddressResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapContext
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapPlanner
 import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -51,7 +55,6 @@ import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirmDetailed
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -1391,17 +1394,20 @@ abstract class AmethystAppFunctions : AppFunctionService() {
                         "Try chain=\"onchain\" instead if they have NIP-BC enabled on their account.",
                 )
 
+        // The app's own zap path (ZapPlanner): the receipt goes to our and the recipient's
+        // inboxes, the request carries `amount` and `lnurl`.
         val zapRequest =
-            ZapActions.buildUserZapRequest(
-                signer = account.signer,
-                recipientPubkey = recipientPub,
-                amountMillisats = ZapActions.satsToMillisats(sats),
-                inboxRelays = account.nip65RelayList.inboxFlow.value,
-                comment = comment,
+            ZapPlanner.profileZapRequest(
+                ctx = account.zaps.zapContext,
+                recipientPubKey = recipientPub,
+                amountMillisats = sats * 1000L,
+                lnAddress = lnAddress,
+                message = comment,
                 zapType = ZapReceiptEvent.ZapType.PUBLIC,
             )
 
-        val invoice = fetchInvoiceOrThrow(lnAddress, sats, comment, zapRequest)
+        val fetched = fetchInvoiceOrThrow(lnAddress, sats * 1000L, comment, zapRequest)
+        val invoice = fetched.bolt11
 
         // If the user has a Nostr Wallet Connect wallet configured, pay
         // the invoice automatically over NIP-47 so Gemini can answer
@@ -1419,7 +1425,8 @@ abstract class AmethystAppFunctions : AppFunctionService() {
             amountSats = sats,
             comment = comment,
             invoice = invoice,
-            zapRequestId = zapRequest.id,
+            // Only a request the LNURL service took (it advertises allowsNostr) leads to a receipt.
+            zapRequestId = fetched.sentRequest?.id ?: "",
             nwcAttempted = nwc != null,
             nwcPaid = nwc?.success == true,
             nwcPreimage = nwc?.preimage,
@@ -1587,69 +1594,52 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
         val client = Amethyst.instance.client.taggedAs(SubPurpose.PROFILE_METADATA, ASSISTANT)
-        val totalMsats = ZapActions.satsToMillisats(cappedSats)
+        val totalMsats = cappedSats * 1000L
 
-        // Lookups for the split resolver — first try the local cache,
-        // then fall back to a one-shot network drain.
-        val lookupLnAddress: suspend (HexKey) -> String? = { pk ->
-            account.cache
-                .checkGetOrCreateUser(pk)
-                ?.metadataOrNull()
-                ?.lnAddress()
-                ?: fetchProfileForZap(client, account, pk)
-        }
-        val lookupInboxRelays: suspend (HexKey) -> Set<NormalizedRelayUrl> = { pk ->
-            account.cache
-                .checkGetOrCreateUser(pk)
-                ?.inboxRelays()
-                ?.toSet()
-                .orEmpty()
-        }
+        // The zap button's recipients and requests (ZapPlanner), with a one-shot network lookup
+        // for a recipient whose profile isn't cached yet.
+        val zapContext =
+            object : ZapContext by account.zaps.zapContext {
+                override suspend fun lnAddressOf(pubKey: HexKey): String? = account.zaps.zapContext.lnAddressOf(pubKey) ?: fetchProfileForZap(client, account, pubKey)
+            }
 
-        val requests =
-            ZapActions.buildEventZapRequestsForSplits(
-                signer = account.signer,
-                zappedEvent = event,
-                totalAmountMillisats = totalMsats,
-                senderInboxRelays = account.nip65RelayList.inboxFlow.value,
-                lookupLnAddress = lookupLnAddress,
-                lookupInboxRelays = lookupInboxRelays,
-                comment = trimmedComment,
-                zapType = ZapReceiptEvent.ZapType.PUBLIC,
-            )
-        if (requests.isEmpty()) {
+        val recipients = ZapPlanner.recipients(event, zapContext)
+        val planned = ZapPlanner.planEventZap(zapContext, event, recipients, totalMsats, trimmedComment, ZapReceiptEvent.ZapType.PUBLIC)
+        if (planned.isEmpty()) {
             throw AppFunctionInvalidArgumentException(
                 "No payable recipients — neither the author nor any zap-split recipient has a usable Lightning address.",
             )
         }
 
         val invoices =
-            requests.map { req ->
-                val shareSats = req.amountMillisats / 1000
+            planned.map { share ->
+                val shareSats = share.amountMillisats / 1000
                 val invoiceResult =
                     runCatchingCancellable {
                         fetchInvoiceOrThrow(
-                            lnAddress = req.recipient.lnAddress,
-                            sats = shareSats,
+                            lnAddress = share.lnAddress,
+                            milliSats = share.amountMillisats,
                             comment = trimmedComment,
-                            zapRequest = req.request,
+                            zapRequest = share.request,
                         )
                     }
-                val invoice = invoiceResult.getOrNull()
+                val fetched = invoiceResult.getOrNull()
+                val invoice = fetched?.bolt11
                 // Try NWC for every invoice that came back. Failed splits
                 // stay as a manual invoice with nwcError set — the others
                 // still go through.
                 val nwc = invoice?.let { payViaDefaultSourceOrNull(account, it, note) }
+                val recipientPub = share.recipient.pubKey
                 ZapInvoice(
-                    recipientNpub = req.recipient.pubkey?.let { NPub.create(it) },
-                    recipientPubkeyHex = req.recipient.pubkey,
-                    recipientDisplayName = req.recipient.pubkey?.let { displayNameOf(it) },
-                    lnAddress = req.recipient.lnAddress,
-                    weight = req.recipient.weight,
+                    recipientNpub = recipientPub?.let { NPub.create(it) },
+                    recipientPubkeyHex = recipientPub,
+                    recipientDisplayName = recipientPub?.let { displayNameOf(it) },
+                    lnAddress = share.lnAddress,
+                    weight = share.recipient.weight,
                     amountSats = shareSats,
                     invoice = invoice,
                     invoiceError = invoiceResult.exceptionOrNull()?.message,
-                    zapRequestId = req.request.id,
+                    zapRequestId = fetched?.sentRequest?.id ?: "",
                     nwcAttempted = nwc != null,
                     nwcPaid = nwc?.success == true,
                     nwcPreimage = nwc?.preimage,
@@ -1740,32 +1730,20 @@ abstract class AmethystAppFunctions : AppFunctionService() {
      */
     private suspend fun fetchInvoiceOrThrow(
         lnAddress: String,
-        sats: Long,
+        milliSats: Long,
         comment: String,
-        zapRequest: ZapRequestEvent,
-    ): String {
-        // Compute the LNURL-pay endpoint so we can ask the privacy-aware
-        // HttpClient builder for the right OkHttpClient for that host.
-        val endpointUrl =
-            LnurlForm.toUrl(lnAddress)
-                ?: throw AppFunctionInvalidArgumentException("Couldn't resolve LN address '$lnAddress' to an LNURL-pay URL.")
-        val client = Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForMoney(endpointUrl)
-        val resolver = LightningAddressResolver(httpClient = client)
-        val result =
-            resolver.fetchInvoice(
-                lnAddress = lnAddress,
-                milliSats = ZapActions.satsToMillisats(sats),
-                message = comment,
-                zapRequest = zapRequest,
-            )
-        return when (result) {
-            is LightningAddressResolver.Result.Success -> {
-                result.invoice
-            }
-
-            is LightningAddressResolver.Result.Error -> {
-                throw AppFunctionInvalidArgumentException("Lightning service rejected the zap: ${result.message}")
-            }
+        zapRequest: ZapRequestEvent?,
+    ): ZapPlanner.ZapInvoice {
+        if (LnurlForm.toUrl(lnAddress) == null) {
+            throw AppFunctionInvalidArgumentException("Couldn't resolve LN address '$lnAddress' to an LNURL-pay URL.")
+        }
+        // The privacy-aware client for that host (Tor / money routing), per URL.
+        val transport = OkHttpLnurlTransport { url -> Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForMoney(url) }
+        val planned = ZapPlanner.PlannedZap(ZapPlanner.Recipient(null, lnAddress), lnAddress, milliSats, zapRequest)
+        return try {
+            ZapPlanner.fetchInvoice(LightningInvoiceResolver(transport), planned, comment)
+        } catch (e: LightningInvoiceResolver.LightningAddressError) {
+            throw AppFunctionInvalidArgumentException("Lightning service rejected the zap: ${(e.notice as? InvoiceNotice)?.describe() ?: e.notice}")
         }
     }
 

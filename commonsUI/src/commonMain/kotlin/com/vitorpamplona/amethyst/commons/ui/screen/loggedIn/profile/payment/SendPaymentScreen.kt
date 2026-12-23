@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.clink.ClinkOfferFlow
 import com.vitorpamplona.amethyst.commons.clink.OfferInvoiceAmount
 import com.vitorpamplona.amethyst.commons.clink.ui.ClinkVariablePriceDialog
 import com.vitorpamplona.amethyst.commons.clink.ui.loadText
@@ -126,8 +127,6 @@ import com.vitorpamplona.amethyst.commons.util.DecimalPatternFormatter
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.experimental.clink.common.SatRange
-import com.vitorpamplona.quartz.experimental.clink.offers.OfferErrorCode
-import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NOffer
 import com.vitorpamplona.quartz.experimental.clink.pointers.OfferPriceType
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
@@ -544,47 +543,36 @@ private fun SendPaymentLoaded(
     suspend fun runClinkOfferRequest(
         useOffer: NOffer,
         amount: Long?,
-        followMoved: Boolean,
     ) {
-        val response = ClinkOfferPayer.requestInvoice(accountViewModel.account, accountViewModel.host.moneyOpRelays, useOffer, amountSats = amount)
+        val result =
+            ClinkOfferFlow.fetchInvoice(
+                transport = ClinkOfferPayer.transport(accountViewModel.account, accountViewModel.host.moneyOpRelays),
+                offer = useOffer,
+                amountFor = { amount },
+            )
+        // A relocated offer is followed once; the replacement is what this screen pays from now on.
+        activeOffer = result.offer
 
-        val bolt11 = response?.bolt11
-        val movedTo =
-            if (response?.code == OfferErrorCode.EXPIRED_OR_MOVED && followMoved) {
-                response.latest?.let { ClinkPointerParser.parse(it) as? NOffer }
-            } else {
-                null
-            }
-
-        when {
-            bolt11 != null -> {
-                when (val checked = OfferInvoiceAmount.check(useOffer, amount, bolt11)) {
-                    is OfferInvoiceAmount.Matches -> payBolt11(bolt11)
-                    is OfferInvoiceAmount.NeedsApproval -> pendingVariablePrice = bolt11 to checked.sats
+        when (result) {
+            is ClinkOfferFlow.Result.Invoice -> {
+                when (val checked = result.check) {
+                    is OfferInvoiceAmount.Matches -> payBolt11(result.bolt11)
+                    is OfferInvoiceAmount.NeedsApproval -> pendingVariablePrice = result.bolt11 to checked.sats
                     is OfferInvoiceAmount.Rejected -> stage = PaymentFlowStage.Failure(checked.loadText())
                 }
             }
 
-            // Follow a relocated offer once, paying the replacement pointer.
-            movedTo != null -> {
-                activeOffer = movedTo
-                runClinkOfferRequest(movedTo, amount, followMoved = false)
-            }
-
-            response?.code == OfferErrorCode.INVALID_AMOUNT -> {
-                clinkRange = response.range
-                stage =
-                    PaymentFlowStage.Failure(
-                        response.error?.takeIf { it.isNotBlank() }
-                            ?: loadStringRes(Res.string.clink_offer_invalid_amount),
-                    )
+            is ClinkOfferFlow.Result.Refused -> {
+                if (result.invalidAmount) {
+                    clinkRange = result.response.range
+                    stage = PaymentFlowStage.Failure(result.response.error?.takeIf { it.isNotBlank() } ?: loadStringRes(Res.string.clink_offer_invalid_amount))
+                } else {
+                    stage = PaymentFlowStage.Failure(result.response.error?.takeIf { it.isNotBlank() } ?: invoiceErrorLabel)
+                }
             }
 
             else -> {
-                stage =
-                    PaymentFlowStage.Failure(
-                        response?.error?.takeIf { it.isNotBlank() } ?: invoiceErrorLabel,
-                    )
+                stage = PaymentFlowStage.Failure(invoiceErrorLabel)
             }
         }
     }
@@ -593,7 +581,7 @@ private fun SendPaymentLoaded(
         val offer = activeOffer ?: return
         stage = PaymentFlowStage.InProgress(requestingInvoiceNostrLabel)
         val requestAmount = if (offer.priceType == OfferPriceType.FIXED) offer.price else amount
-        scope.launch { runClinkOfferRequest(offer, requestAmount, followMoved = true) }
+        scope.launch { runClinkOfferRequest(offer, requestAmount) }
     }
 
     suspend fun sendCashu(amount: Long) {

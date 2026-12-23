@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip60Cashu
 
+import com.vitorpamplona.amethyst.commons.cashu.CashuSpender
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.MeltFunding
 import com.vitorpamplona.amethyst.commons.cashu.MeltPlanner
@@ -68,10 +69,8 @@ import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nip87Ecash.recommendation.MintRecommendationEvent
-import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.Secp256k1InstanceKotlin
-import com.vitorpamplona.quartz.utils.compareToValue
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
@@ -212,7 +211,7 @@ class CashuWalletState(
     private val redeemMutex = Mutex()
 
     /**
-     * One [Mutex] per mint URL, guarding every spend path that selects proofs from
+     * One lock per mint URL ([CashuSpender]), guarding every spend path that selects proofs from
      * [_tokenEntries]: zap melts ([meltInvoiceAt]), the manual melt ([meltToLightning]),
      * [sendNutzap], [sendAsToken], [rebalance]'s melt and [migrateStaleKeysets]. Proof
      * selection is not transactional at the mint — two concurrent spends that both
@@ -221,13 +220,13 @@ class CashuWalletState(
      * mints paying in parallel. Not reentrant: the locked entry points must never call
      * each other, only the `*Unlocked` cores.
      */
-    private val spendMutexes = ConcurrentMap<String, Mutex>()
+    private val spender = CashuSpender(ops)
 
-    /** Runs [block] under the mint's spend lock; see [spendMutexes]. */
+    /** Runs [block] under the mint's spend lock ([CashuSpender.withSpendLock], shared with amy). */
     private suspend fun <T> withSpendLock(
         mintUrl: String,
         block: suspend () -> T,
-    ): T = spendMutexes.getOrPut(mintUrl) { Mutex() }.withLock { block() }
+    ): T = spender.withSpendLock(mintUrl, block)
 
     /**
      * Nutzap event ids whose redemption swap has already completed at
@@ -1273,44 +1272,8 @@ class CashuWalletState(
     fun peekNutzapFunding(recipientPubKey: HexKey): NutzapFunding? {
         val ourMints = _mints.value.toSet()
         if (ourMints.isEmpty()) return null
-
         val info = cache.getOrCreateUser(recipientPubKey).nutzapInfo() ?: return null
-
-        val recipientPubkeyHex = info.p2pkPubkey() ?: return null
-        val sharedMints = info.mints().map { it.mintUrl }.filter { it in ourMints }
-        if (sharedMints.isEmpty()) return null
-
-        // One pass over the entries, not one per shared mint. This runs inside
-        // a composable `remember {}` on every zap chip, so it is per rendered
-        // note — and `_tokenEntries` is no longer the handful of events a
-        // truncated relay delivery used to leave behind, it is the wallet's
-        // whole proof set. The old filter-per-mint form was
-        // O(sharedMints × entries) with a throwaway list allocated per mint.
-        val entries = _tokenEntries.value
-        val satsPerMint = HashMap<String, Long>(sharedMints.size)
-        var totalWalletSats = 0L
-        entries.forEach { entry ->
-            val amount = entry.content.totalAmount()
-            totalWalletSats += amount
-            val mint = entry.content.mint
-            if (mint in ourMints) satsPerMint[mint] = (satsPerMint[mint] ?: 0L) + amount
-        }
-
-        var bestMint = sharedMints.first()
-        var bestMintSats = 0L
-        for (mint in sharedMints) {
-            val balance = satsPerMint[mint] ?: 0L
-            if (balance > bestMintSats) {
-                bestMintSats = balance
-                bestMint = mint
-            }
-        }
-
-        return NutzapFunding(
-            target = NutzapTarget(mintUrl = bestMint, recipientP2pkPubkeyHex = recipientPubkeyHex),
-            bestSingleMintSats = bestMintSats,
-            totalWalletSats = totalWalletSats,
-        )
+        return CashuSpender.nutzapFunding(ourMints, _tokenEntries.value, info)
     }
 
     /**
@@ -1899,44 +1862,8 @@ class CashuWalletState(
             scrubLocallyStaleProofs(mintUrl)
             // The plan was optimistic: a quote that does not match the invoice, or costs
             // more than the fee slack, is refused here, before anything is spent.
-            val quote =
-                try {
-                    ops.requestMeltQuote(mintUrl, invoice)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    throw MeltNotPaidException(CashuMeltNotice.NoQuote(describeMintError(e)), e)
-                }
-            validateMeltQuote(mintUrl, invoice, quote)
+            val quote = spender.checkedMeltQuote(mintUrl, invoice, ::describeMintError)
             meltToLightningUnlocked(mintUrl, quote)
-        }
-    }
-
-    /**
-     * The automatic melt's trust boundary: it pays without the user seeing the numbers, so
-     * the quote must match the invoice and its fee must fit the plan's slack
-     * ([MeltPlanner.quoteRefusal]). A mint that inflates either could otherwise pull the
-     * whole per-mint balance into a melt. Both checks run before anything is spent, so a
-     * rejection is a [MeltNotPaidException]: the user is told, and nothing needs unwinding.
-     */
-    private suspend fun validateMeltQuote(
-        mintUrl: String,
-        invoice: String,
-        quote: MeltQuoteBolt11ResponseDto,
-    ) {
-        val invoiceSats = LnInvoiceUtil.getAmountInSats(invoice)
-        val floorSats = invoiceSats.toLongValue()
-        val ceilSats =
-            if (invoiceSats.compareToValue(BigDecimal(floorSats)) == 0) floorSats else floorSats + 1
-
-        // The mint's NUT-02 input fee on the swapped-down inputs; 0 when the lookup fails.
-        val inputFeeSats =
-            runCatchingCancellable { ops.activeKeysetInputFeeFor(mintUrl, quote.amount + quote.feeReserve) }
-                .onFailure { Log.w("CashuWallet") { "input-fee lookup failed for $mintUrl; skipping that half of the quote check" } }
-                .getOrDefault(0L)
-
-        MeltPlanner.quoteRefusal(floorSats, ceilSats, quote.amount, quote.feeReserve, inputFeeSats)?.let { refusal ->
-            throw MeltNotPaidException(refusal)
         }
     }
 
@@ -1947,10 +1874,7 @@ class CashuWalletState(
      */
     override fun planMeltFunding(amountsSats: List<Long>): MeltFunding {
         if (!started) return MeltFunding.NotReady
-        val balances =
-            _tokenEntries.value
-                .groupBy { it.content.mint }
-                .mapValues { (_, entries) -> entries.sumOf { it.content.totalAmount() } }
+        val balances = CashuSpender.balances(_tokenEntries.value)
         return MeltPlanner.plan(amountsSats, balances)?.let { MeltFunding.Planned(it) }
             ?: MeltFunding.TooShort(heldSats = balances.values.sum())
     }

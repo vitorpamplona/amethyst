@@ -85,8 +85,11 @@ import com.vitorpamplona.amethyst.cli.commands.NipCommand
 import com.vitorpamplona.amethyst.cli.commands.NotesCommands
 import com.vitorpamplona.amethyst.cli.commands.NotificationsCommand
 import com.vitorpamplona.amethyst.cli.commands.NsiteCommands
+import com.vitorpamplona.amethyst.cli.commands.NwcCommands
 import com.vitorpamplona.amethyst.cli.commands.OfferCommands
+import com.vitorpamplona.amethyst.cli.commands.OnchainCommands
 import com.vitorpamplona.amethyst.cli.commands.OutboxCommand
+import com.vitorpamplona.amethyst.cli.commands.PaymentTargetsCommand
 import com.vitorpamplona.amethyst.cli.commands.Podcast20Commands
 import com.vitorpamplona.amethyst.cli.commands.PodcastCommands
 import com.vitorpamplona.amethyst.cli.commands.PollVoteCommand
@@ -458,6 +461,18 @@ private suspend fun dispatch(argv: Array<String>): Int {
             DebitCommands.dispatch(dataDir, tail)
         }
 
+        "nwc" -> {
+            NwcCommands.dispatch(dataDir, tail)
+        }
+
+        "payment-targets" -> {
+            PaymentTargetsCommand.dispatch(dataDir, tail)
+        }
+
+        "onchain" -> {
+            OnchainCommands.dispatch(dataDir, tail)
+        }
+
         "event" -> {
             EventCommand.run(dataDir, tail)
         }
@@ -705,7 +720,7 @@ private fun printVerbList() {
         |               dvm app bookmark pin list pack
         |  releases:    releases
         |  games:       chess
-        |  payments:    cashu offer debit
+        |  payments:    cashu offer debit nwc bolt12 onchain payment-targets
         |  signing:     bunker signer
         |  agents:      agent schedule
         """.trimMargin(),
@@ -1226,13 +1241,32 @@ private fun printUsage() {
         |  fof sync [--timeout SECS]                  refresh your follows' kind:3 from the index relays
         |                                              so the next get/list is current (`wot` = alias).
         |
-        |Zaps (NIP-57):
-        |  zap user USER SATS               build a profile zap-request, fetch a BOLT11
-        |    [--comment X] [--anon|--private]  invoice from the recipient's LN service
-        |    [--timeout SECS]                   (no auto-payment — paste invoice into a wallet)
-        |  zap event EVENT-ID SATS           same, but attribute the zap to a specific
-        |    [--comment X] [--anon|--private]  event (must be in local store)
-        |    [--timeout SECS]
+        |Zaps (NIP-57, NIP-B1):
+        |  zap user USER SATS               sign the zap request, fetch a BOLT11 from USER's
+        |    [--comment X]                     LN service (not paid unless --with)
+        |    [--anon|--private|--nonzap]
+        |    [--with NDEBIT|nwc[:WALLET]]      pay through a CLINK debit or a stored NWC wallet
+        |    [--timeout SECS]                  (BOLT12 first when the wallet pays offers)
+        |  zap event EVENT SATS              same for an event (hex, note1, nevent1, naddr1);
+        |    [--poll-option N] [...]           splits honored, --poll-option votes in a poll
+        |
+        |Nostr Wallet Connect (NIP-47):
+        |  nwc add URI [--name N]            store a wallet (secret kept like the account key)
+        |  nwc list | nwc remove WALLET      stored wallets, without secrets
+        |  nwc balance [--wallet W]          get_balance
+        |  nwc history [--wallet W]          list_transactions [--offset N] [--limit N]
+        |  nwc pay BOLT11|LNADDRESS          pay_invoice [--sats N] [--wallet W]
+        |  nwc invoice SATS                  make_invoice [--description S] [--wallet W]
+        |
+        |On-chain zaps (NIP-BC):
+        |  onchain zap user|event TARGET SATS pay their Taproot address, publish the kind:8333
+        |    [--fee-rate N] [--comment X]      receipt (--explorer URL: another Esplora)
+        |    [--explorer URL]
+        |
+        |Payment targets (NIP-A3):
+        |  payment-targets list [USER]       a user's kind:10133 targets (yours by default)
+        |  payment-targets add TYPE AUTH     add one (btc→bitcoin, cashapp→cashme), publish
+        |  payment-targets remove TYPE AUTH  remove one, publish
         |
         |BOLT12 zaps (NIP-B1):
         |  bolt12 decode LNO1|LNP1           decode a BOLT12 offer or payer proof
@@ -1240,9 +1274,10 @@ private fun printUsage() {
         |  bolt12 offer get USER             fetch + show a user's kind:10058 offers
         |  bolt12 offer set LNO1 [LNO1 …]    publish your own kind:10058 offer list
         |  bolt12 intent [event] TARGET SATS sign a 9737 intent; prints its payer_note
-        |    --offer LNO1 [--comment X]        (pay the offer out-of-band with that note)
+        |    --offer LNO1 [--comment X]        (pay the offer out-of-band with that note;
+        |    [--anon]                          --anon signs with a throwaway key)
         |  bolt12 zap --intent JSON          wrap a signed intent + settled proof into a
-        |    --proof LNP1                      kind:9736, validate, and publish
+        |    --proof LNP1 [--anon-key HEX]     kind:9736, validate, and publish
         |
         |CLINK Offers:
         |  offer info NOFFER                          decode a noffer1… pointer (local, no network)
