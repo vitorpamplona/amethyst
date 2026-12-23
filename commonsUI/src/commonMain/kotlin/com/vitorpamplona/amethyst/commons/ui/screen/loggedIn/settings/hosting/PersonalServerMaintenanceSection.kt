@@ -20,18 +20,21 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,7 +46,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.hosting.Deployment
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
@@ -51,23 +53,21 @@ import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMaintenance
 import com.vitorpamplona.amethyst.commons.hosting.ServerLogs
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
+import com.vitorpamplona.amethyst.commons.hosting.worthOffering
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
-import com.vitorpamplona.amethyst.commons.resources.hosting_done
+import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_geode
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_host
-import com.vitorpamplona.amethyst.commons.resources.hosting_logs_none
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_setup
-import com.vitorpamplona.amethyst.commons.resources.hosting_logs_show
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_updates
 import com.vitorpamplona.amethyst.commons.resources.hosting_maintenance_error
 import com.vitorpamplona.amethyst.commons.resources.hosting_maintenance_sign_in
 import com.vitorpamplona.amethyst.commons.resources.hosting_maintenance_title
-import com.vitorpamplona.amethyst.commons.resources.hosting_plan_price
-import com.vitorpamplona.amethyst.commons.resources.hosting_plan_specs
 import com.vitorpamplona.amethyst.commons.resources.hosting_reboot_pending
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize_desc
@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_resizing
 import com.vitorpamplona.amethyst.commons.resources.hosting_restart
 import com.vitorpamplona.amethyst.commons.resources.hosting_restart_text
 import com.vitorpamplona.amethyst.commons.resources.hosting_restarting
+import com.vitorpamplona.amethyst.commons.resources.hosting_sign_in_here
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_cost
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_cost_price
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_delete
@@ -86,7 +87,13 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_none
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_take
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_taking
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshots
+import com.vitorpamplona.amethyst.commons.resources.refresh
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
+import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
+import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
 import com.vitorpamplona.amethyst.commons.ui.note.dateAndTimeOfDay
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsDivider
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
@@ -98,7 +105,9 @@ import kotlin.math.roundToLong
 /**
  * The running server's logs (any device of the owner's) and, on the device that holds the host's
  * token, its maintenance: restart, snapshots and size. The same calls as the assistant's server
- * tools ([PersonalServerMaintenance]).
+ * tools ([PersonalServerMaintenance]). Each one is a row; logs, snapshots and sizes open in a
+ * dialog, so nothing long sits on the page. The jobs live here, not in the dialogs, so closing one
+ * doesn't stop a snapshot that takes minutes.
  */
 @Composable
 internal fun PersonalServerMaintenanceSections(
@@ -106,25 +115,161 @@ internal fun PersonalServerMaintenanceSections(
     deployment: Deployment,
     providerName: String,
     signedInHere: Boolean,
+    onSignInHere: () -> Unit,
     onResized: () -> Unit,
 ) {
-    Logs(maintenance)
-    if (!deployment.isManaged) return
-    if (!signedInHere) {
-        Text(stringRes(Res.string.hosting_maintenance_sign_in, providerName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        return
+    val scope = rememberCoroutineScope()
+    val host = deployment.isManaged && signedInHere
+
+    var logs by remember { mutableStateOf<ServerLogs?>(null) }
+    var logsJob by remember { mutableStateOf<Job>(Job.Idle) }
+    var restartJob by remember { mutableStateOf<Job>(Job.Idle) }
+    var snapshots by remember { mutableStateOf<List<MachineSnapshot>?>(null) }
+    var snapshotJob by remember { mutableStateOf<Job>(Job.Idle) }
+    var deleting by remember { mutableStateOf(emptySet<String>()) }
+    // The host's listing still shows a deleted snapshot for a while: hide it here meanwhile.
+    var deleted by remember { mutableStateOf(emptySet<String>()) }
+    var sizes by remember { mutableStateOf<List<HostingPlan>?>(null) }
+    var resizeJob by remember { mutableStateOf<Job>(Job.Idle) }
+
+    var dialog by remember { mutableStateOf<MaintenanceDialog?>(null) }
+    var confirmRestart by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<MachineSnapshot?>(null) }
+    var confirmResize by remember { mutableStateOf<HostingPlan?>(null) }
+
+    fun loadLogs() {
+        logsJob = Job.Running
+        scope.launch { logsJob = attempt { logs = maintenance.logs() } }
     }
-    SettingsSection(Res.string.hosting_maintenance_title) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Restart(maintenance)
-            Snapshots(maintenance, deployment, providerName)
-            Resize(maintenance, deployment, providerName, onResized)
+
+    fun reloadSnapshots() {
+        scope.launch { attempt { snapshots = maintenance.snapshots() }.let { if (it is Job.Failed) snapshotJob = it } }
+    }
+    LaunchedEffect(maintenance, host) { if (host) reloadSnapshots() }
+
+    val shownSnapshots = snapshots?.filter { it.id !in deleted }
+
+    MaintenanceCard(
+        managed = deployment.isManaged,
+        signedInHere = signedInHere,
+        providerName = providerName,
+        rebootPending = logs?.rebootRequired == true,
+        restartJob = restartJob,
+        snapshotJob = snapshotJob,
+        snapshotCount = shownSnapshots?.size,
+        resizeJob = resizeJob,
+        onLogs = {
+            dialog = MaintenanceDialog.LOGS
+            if (logs == null && logsJob != Job.Running) loadLogs()
+        },
+        onRestart = { confirmRestart = true },
+        onSnapshots = { dialog = MaintenanceDialog.SNAPSHOTS },
+        onResize = {
+            dialog = MaintenanceDialog.SIZES
+            if (sizes == null && resizeJob != Job.Running) {
+                resizeJob = Job.Idle
+                scope.launch {
+                    attempt {
+                        sizes =
+                            maintenance
+                                .sizes()
+                                .distinctBy { it.id }
+                                .worthOffering(keep = deployment.planId)
+                                .take(MAX_SIZES)
+                    }.let { if (it is Job.Failed) resizeJob = it }
+                }
+            }
+        },
+        onSignInHere = onSignInHere,
+    )
+
+    when (dialog) {
+        MaintenanceDialog.LOGS -> {
+            HostingDialog(stringRes(Res.string.hosting_logs_title), onDismiss = { dialog = null }) {
+                LogsContent(logs, logsJob, onRefresh = ::loadLogs)
+            }
+        }
+
+        MaintenanceDialog.SNAPSHOTS -> {
+            HostingDialog(stringRes(Res.string.hosting_snapshots), onDismiss = { dialog = null }) {
+                val price = maintenance.provider(deployment)?.snapshotPricePerGbMonth
+                SnapshotsContent(
+                    snapshots = shownSnapshots,
+                    cost = if (price != null) stringRes(Res.string.hosting_snapshot_cost_price, providerName, price) else stringRes(Res.string.hosting_snapshot_cost, providerName),
+                    job = snapshotJob,
+                    deleting = deleting,
+                    onTake = {
+                        snapshotJob = Job.Running
+                        scope.launch {
+                            snapshotJob = attempt { maintenance.snapshot() }
+                            reloadSnapshots()
+                        }
+                    },
+                    onDelete = { confirmDelete = it },
+                )
+            }
+        }
+
+        MaintenanceDialog.SIZES -> {
+            var picked by remember(deployment.planId) { mutableStateOf(deployment.planId) }
+            val keepsDisk = maintenance.provider(deployment)?.resizeKeepsDisk != false
+            HostingDialog(
+                stringRes(Res.string.hosting_resize),
+                onDismiss = { dialog = null },
+                action = {
+                    val target = sizes?.firstOrNull { it.id == picked }
+                    Button(onClick = { confirmResize = target }, enabled = target != null && target.id != deployment.planId && resizeJob != Job.Running) {
+                        Text(stringRes(Res.string.hosting_resize_move))
+                    }
+                },
+            ) {
+                ResizeContent(sizes, (resizeJob as? Job.Failed)?.reason, picked, keepsDisk, enabled = resizeJob != Job.Running) { picked = it.id }
+            }
+        }
+
+        null -> {}
+    }
+
+    if (confirmRestart) {
+        Confirm(text = stringRes(Res.string.hosting_restart_text), action = stringRes(Res.string.hosting_restart), onDismiss = { confirmRestart = false }) {
+            confirmRestart = false
+            restartJob = Job.Running
+            scope.launch { restartJob = attempt { maintenance.reboot() } }
+        }
+    }
+    confirmDelete?.let { snapshot ->
+        Confirm(text = stringRes(Res.string.hosting_snapshot_delete_text), action = stringRes(Res.string.hosting_snapshot_delete), onDismiss = { confirmDelete = null }) {
+            confirmDelete = null
+            deleting = deleting + snapshot.id
+            scope.launch {
+                val result = attempt { maintenance.deleteSnapshot(snapshot.id) }
+                deleting = deleting - snapshot.id
+                if (result is Job.Failed) snapshotJob = result else deleted = deleted + snapshot.id
+                reloadSnapshots()
+            }
+        }
+    }
+    confirmResize?.let { plan ->
+        Confirm(
+            text = stringRes(Res.string.hosting_resize_text, providerName, formatPrice(plan.monthlyPriceCents, plan.currency)),
+            action = stringRes(Res.string.hosting_resize_move),
+            onDismiss = { confirmResize = null },
+        ) {
+            confirmResize = null
+            dialog = null
+            resizeJob = Job.Running
+            scope.launch {
+                resizeJob = attempt { maintenance.resize(plan.id) }
+                if (resizeJob == Job.Done) onResized()
+            }
         }
     }
 }
 
+private enum class MaintenanceDialog { LOGS, SNAPSHOTS, SIZES }
+
 /** One maintenance job at a time per control: idle, running, done, or what went wrong. */
-private sealed interface Job {
+internal sealed interface Job {
     data object Idle : Job
 
     data object Running : Job
@@ -146,225 +291,223 @@ private suspend fun attempt(block: suspend () -> Unit): Job =
         Job.Failed(e.message ?: e::class.simpleName.orEmpty())
     }
 
+/** The rows: logs for every server, and the host's tools on the device that holds its token. */
 @Composable
-private fun JobLine(
+internal fun MaintenanceCard(
+    managed: Boolean,
+    signedInHere: Boolean,
+    providerName: String,
+    rebootPending: Boolean,
+    restartJob: Job,
+    snapshotJob: Job,
+    snapshotCount: Int?,
+    resizeJob: Job,
+    onLogs: () -> Unit,
+    onRestart: () -> Unit,
+    onSnapshots: () -> Unit,
+    onResize: () -> Unit,
+    onSignInHere: () -> Unit,
+) {
+    if (rebootPending) HostingBanner(stringRes(Res.string.hosting_reboot_pending), BannerTone.WARN, MaterialSymbols.RestartAlt)
+    SettingsSection(Res.string.hosting_maintenance_title) {
+        HostingRow(MaterialSymbols.Terminal, stringRes(Res.string.hosting_logs_title), onClick = onLogs) { Chevron() }
+        if (!managed) return@SettingsSection
+        SettingsDivider()
+        if (!signedInHere) {
+            HostingRow(
+                MaterialSymbols.Key,
+                stringRes(Res.string.hosting_sign_in_here, providerName),
+                stringRes(Res.string.hosting_maintenance_sign_in, providerName),
+                onClick = onSignInHere,
+            ) { Chevron() }
+            return@SettingsSection
+        }
+        JobRow(MaterialSymbols.RestartAlt, Res.string.hosting_restart, restartJob, Res.string.hosting_restarting, onRestart)
+        SettingsDivider()
+        JobRow(MaterialSymbols.History, Res.string.hosting_snapshots, snapshotJob, Res.string.hosting_snapshot_taking, onSnapshots, count = snapshotCount, opensWhileRunning = true)
+        SettingsDivider()
+        JobRow(MaterialSymbols.OpenInFull, Res.string.hosting_resize, resizeJob, Res.string.hosting_resizing, onResize)
+    }
+}
+
+/** A row whose job shows on it: what it is doing under the title, and a spinner, a check or a cross. */
+@Composable
+private fun JobRow(
+    icon: MaterialSymbol,
+    title: StringResource,
     job: Job,
     running: StringResource,
+    onClick: () -> Unit,
+    count: Int? = null,
+    /** Whether the row still opens while its job runs: the snapshots' dialog shows the job. */
+    opensWhileRunning: Boolean = false,
 ) {
-    when (job) {
-        Job.Idle -> {}
-
-        Job.Running -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(20.dp))
-                Text(stringRes(running), style = MaterialTheme.typography.bodyMedium)
+    val supporting =
+        when (job) {
+            Job.Running -> stringRes(running)
+            is Job.Failed -> stringRes(Res.string.hosting_maintenance_error, job.reason)
+            else -> null
+        }
+    HostingRow(icon, stringRes(title), supporting, enabled = job != Job.Running || opensWhileRunning, onClick = onClick) {
+        when (job) {
+            Job.Running -> {
+                SmallSpinner()
             }
-        }
 
-        Job.Done -> {
-            Text(stringRes(Res.string.hosting_done), style = MaterialTheme.typography.bodyMedium)
-        }
+            Job.Done -> {
+                Icon(MaterialSymbols.CheckCircle, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            }
 
-        is Job.Failed -> {
-            Text(stringRes(Res.string.hosting_maintenance_error, job.reason), color = MaterialTheme.colorScheme.error)
+            is Job.Failed -> {
+                Icon(MaterialSymbols.Error, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+            }
+
+            Job.Idle -> {
+                if (count != null && count > 0) CountPill(count)
+                Chevron()
+            }
         }
     }
 }
 
 @Composable
-private fun Logs(maintenance: PersonalServerMaintenance) {
-    val scope = rememberCoroutineScope()
-    var logs by remember { mutableStateOf<ServerLogs?>(null) }
-    var job by remember { mutableStateOf<Job>(Job.Idle) }
+private fun CountPill(count: Int) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.padding(end = 6.dp)) {
+        Text(count.toString(), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+    }
+}
 
-    SettingsSection(Res.string.hosting_logs_title) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val shown = logs
-            if (shown?.rebootRequired == true) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(MaterialSymbols.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Text(stringRes(Res.string.hosting_reboot_pending), style = MaterialTheme.typography.bodyMedium)
+/** [M3ActionDialog] with a close button, and an [action] beside it when there is one. */
+@Composable
+private fun HostingDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    M3ActionDialog(title = title, onDismiss = onDismiss) {
+        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onDismiss) { Text(stringRes(if (action != null) Res.string.cancel else Res.string.close)) }
+            action?.invoke()
+        }
+    }
+}
+
+/** The server's logs, one at a time behind chips, each in a box that scrolls on its own. */
+@Composable
+internal fun LogsContent(
+    logs: ServerLogs?,
+    job: Job,
+    onRefresh: () -> Unit,
+) {
+    val tabs =
+        logs
+            ?.let {
+                listOfNotNull(
+                    it.host?.let { lines -> Res.string.hosting_logs_host to lines },
+                    Res.string.hosting_logs_geode to it.geode,
+                    it.updates?.let { lines -> Res.string.hosting_logs_updates to lines },
+                    it.setup?.let { lines -> Res.string.hosting_logs_setup to lines },
+                )
+            }.orEmpty()
+    var shown by remember { mutableStateOf(0) }
+
+    Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tabs.forEachIndexed { index, (label, _) ->
+                    FilterChip(selected = index == shown, onClick = { shown = index }, label = { Text(stringRes(label)) })
                 }
             }
-            if (shown != null) {
-                SelectionContainer {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LogBlock(Res.string.hosting_logs_host, shown.host)
-                        LogBlock(Res.string.hosting_logs_geode, shown.geode.takeLast(SHOWN_LINES))
-                        LogBlock(Res.string.hosting_logs_updates, shown.updates)
-                        LogBlock(Res.string.hosting_logs_setup, shown.setup)
+            if (job == Job.Running) {
+                CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
+            } else {
+                IconButton(onClick = onRefresh) { Icon(MaterialSymbols.Refresh, contentDescription = stringRes(Res.string.refresh), modifier = Modifier.size(20.dp)) }
+            }
+        }
+        if (logs?.rebootRequired == true) HostingBanner(stringRes(Res.string.hosting_reboot_pending), BannerTone.WARN, MaterialSymbols.RestartAlt)
+        if (job is Job.Failed) HostingBanner(stringRes(Res.string.hosting_maintenance_error, job.reason), BannerTone.ERROR)
+        tabs.getOrNull(shown)?.let { (_, lines) -> LogView(lines, maxHeight = 360.dp) }
+    }
+}
+
+@Composable
+internal fun SnapshotsContent(
+    snapshots: List<MachineSnapshot>?,
+    cost: String,
+    job: Job,
+    deleting: Set<String>,
+    onTake: () -> Unit,
+    onDelete: (MachineSnapshot) -> Unit,
+) {
+    Text(cost, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+    if (job is Job.Failed) Column(Modifier.padding(horizontal = 12.dp)) { HostingBanner(stringRes(Res.string.hosting_maintenance_error, job.reason), BannerTone.ERROR) }
+    M3ActionSection {
+        when {
+            snapshots == null -> {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) { SmallSpinner() }
+            }
+
+            snapshots.isEmpty() -> {
+                Text(stringRes(Res.string.hosting_snapshot_none), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+            }
+
+            else -> {
+                snapshots.forEachIndexed { index, snapshot ->
+                    if (index > 0) SettingsDivider()
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(snapshot.createdAt?.let { dateAndTimeOfDay(it) } ?: snapshot.name, style = MaterialTheme.typography.bodyMedium)
+                            snapshot.sizeGb?.let {
+                                Text(formatFileSize((it * GIB).roundToLong()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        if (snapshot.id in deleting || !snapshot.ready) {
+                            CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            IconButton(onClick = { onDelete(snapshot) }, enabled = job != Job.Running) {
+                                Icon(MaterialSymbols.Delete, contentDescription = stringRes(Res.string.hosting_snapshot_delete), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
                     }
                 }
             }
-            if (job is Job.Failed) JobLine(job, Res.string.hosting_logs_show)
-            OutlinedButton(
-                onClick = {
-                    job = Job.Running
-                    scope.launch {
-                        job = attempt { logs = maintenance.logs() }
-                    }
-                },
-                enabled = job != Job.Running,
-            ) {
-                if (shown != null) Icon(MaterialSymbols.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringRes(Res.string.hosting_logs_show), modifier = Modifier.padding(start = if (shown != null) 8.dp else 0.dp))
+        }
+    }
+    M3ActionSection {
+        if (job == Job.Running) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallSpinner()
+                Text(stringRes(Res.string.hosting_snapshot_taking), style = MaterialTheme.typography.bodyMedium)
             }
+        } else {
+            M3ActionRow(MaterialSymbols.Add, stringRes(Res.string.hosting_snapshot_take), onClick = onTake)
         }
     }
 }
 
 @Composable
-internal fun LogBlock(
-    title: StringResource,
-    lines: List<String>?,
+internal fun ResizeContent(
+    sizes: List<HostingPlan>?,
+    /** Why the sizes or the last move failed. */
+    error: String?,
+    picked: String,
+    keepsDisk: Boolean,
+    enabled: Boolean,
+    onPick: (HostingPlan) -> Unit,
 ) {
-    if (lines == null) return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringRes(title), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            if (lines.isEmpty()) stringRes(Res.string.hosting_logs_none) else lines.joinToString("\n"),
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-        )
-    }
-}
-
-@Composable
-private fun Restart(maintenance: PersonalServerMaintenance) {
-    val scope = rememberCoroutineScope()
-    var job by remember { mutableStateOf<Job>(Job.Idle) }
-    var confirm by remember { mutableStateOf(false) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { confirm = true }, enabled = job != Job.Running) { Text(stringRes(Res.string.hosting_restart)) }
-        JobLine(job, Res.string.hosting_restarting)
-    }
-    if (confirm) {
-        Confirm(text = stringRes(Res.string.hosting_restart_text), action = stringRes(Res.string.hosting_restart), onDismiss = { confirm = false }) {
-            confirm = false
-            job = Job.Running
-            scope.launch { job = attempt { maintenance.reboot() } }
-        }
-    }
-}
-
-@Composable
-private fun Snapshots(
-    maintenance: PersonalServerMaintenance,
-    deployment: Deployment,
-    providerName: String,
-) {
-    val scope = rememberCoroutineScope()
-    var snapshots by remember { mutableStateOf<List<MachineSnapshot>?>(null) }
-    var job by remember { mutableStateOf<Job>(Job.Idle) }
-    var deleting by remember { mutableStateOf<MachineSnapshot?>(null) }
-
-    fun reload() {
-        scope.launch { attempt { snapshots = maintenance.snapshots() }.let { if (it is Job.Failed) job = it } }
-    }
-    LaunchedEffect(maintenance) { reload() }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringRes(Res.string.hosting_snapshots), style = MaterialTheme.typography.titleSmall)
-        val price = maintenance.provider(deployment)?.snapshotPricePerGbMonth
-        Text(
-            if (price != null) stringRes(Res.string.hosting_snapshot_cost_price, providerName, price) else stringRes(Res.string.hosting_snapshot_cost, providerName),
+            stringRes(if (keepsDisk) Res.string.hosting_resize_desc else Res.string.hosting_resize_desc_disk_grows),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        val list = snapshots
-        if (list != null && list.isEmpty()) Text(stringRes(Res.string.hosting_snapshot_none), style = MaterialTheme.typography.bodyMedium)
-        list?.forEach { snapshot ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(snapshot.createdAt?.let { dateAndTimeOfDay(it) } ?: snapshot.name, style = MaterialTheme.typography.bodyMedium)
-                    snapshot.sizeGb?.let { Text(formatFileSize((it * GIB).roundToLong()), style = MaterialTheme.typography.bodySmall) }
-                }
-                TextButton(onClick = { deleting = snapshot }, enabled = snapshot.ready && job != Job.Running) {
-                    Text(stringRes(Res.string.hosting_snapshot_delete), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        }
-        OutlinedButton(
-            onClick = {
-                job = Job.Running
-                scope.launch {
-                    job = attempt { maintenance.snapshot() }
-                    reload()
-                }
-            },
-            enabled = job != Job.Running,
-        ) { Text(stringRes(Res.string.hosting_snapshot_take)) }
-        JobLine(job, Res.string.hosting_snapshot_taking)
-    }
-    deleting?.let { snapshot ->
-        Confirm(text = stringRes(Res.string.hosting_snapshot_delete_text), action = stringRes(Res.string.hosting_snapshot_delete), onDismiss = { deleting = null }) {
-            deleting = null
-            scope.launch {
-                attempt { maintenance.deleteSnapshot(snapshot.id) }.let { if (it is Job.Failed) job = it }
-                reload()
-            }
-        }
-    }
-}
-
-@Composable
-private fun Resize(
-    maintenance: PersonalServerMaintenance,
-    deployment: Deployment,
-    providerName: String,
-    onResized: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    var sizes by remember { mutableStateOf<List<HostingPlan>?>(null) }
-    var picked by remember(deployment.planId) { mutableStateOf(deployment.planId) }
-    var job by remember { mutableStateOf<Job>(Job.Idle) }
-    var confirm by remember { mutableStateOf<HostingPlan?>(null) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringRes(Res.string.hosting_resize), style = MaterialTheme.typography.titleSmall)
-        val keepsDisk = maintenance.provider(deployment)?.resizeKeepsDisk != false
-        Text(stringRes(if (keepsDisk) Res.string.hosting_resize_desc else Res.string.hosting_resize_desc_disk_grows), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val list = sizes
-        if (list == null) {
-            OutlinedButton(
-                onClick = {
-                    job = Job.Running
-                    scope.launch {
-                        job = attempt { sizes = maintenance.sizes().distinctBy { it.id }.take(MAX_SIZES) }.let { if (it is Job.Done) Job.Idle else it }
-                    }
-                },
-                enabled = job != Job.Running,
-            ) { Text(stringRes(Res.string.hosting_resize)) }
-        } else {
-            list.forEach { plan ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = plan.id == picked, onClick = { picked = plan.id }, enabled = job != Job.Running)
-                    Column {
-                        Text(stringRes(Res.string.hosting_plan_price, formatPrice(plan.monthlyPriceCents, plan.currency)), style = MaterialTheme.typography.bodyMedium)
-                        Text(stringRes(Res.string.hosting_plan_specs, formatFileSize(plan.memoryMb * MIB), formatFileSize(plan.diskGb * GIB_BYTES)), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-            val target = list.firstOrNull { it.id == picked }
-            Button(onClick = { confirm = target }, enabled = target != null && target.id != deployment.planId && job != Job.Running) {
-                Text(stringRes(Res.string.hosting_resize_move))
-            }
-        }
-        JobLine(job, Res.string.hosting_resizing)
-    }
-    confirm?.let { plan ->
-        Confirm(
-            text = stringRes(Res.string.hosting_resize_text, providerName, formatPrice(plan.monthlyPriceCents, plan.currency)),
-            action = stringRes(Res.string.hosting_resize_move),
-            onDismiss = { confirm = null },
-        ) {
-            confirm = null
-            job = Job.Running
-            scope.launch {
-                job = attempt { maintenance.resize(plan.id) }
-                if (job == Job.Done) onResized()
-            }
+        error?.let { HostingBanner(stringRes(Res.string.hosting_maintenance_error, it), BannerTone.ERROR) }
+        if (sizes == null && error == null) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) { SmallSpinner() }
+        } else if (sizes != null) {
+            PlanGrid(sizes, picked, enabled, onPick)
         }
     }
 }
@@ -384,8 +527,4 @@ private fun Confirm(
     )
 }
 
-private const val SHOWN_LINES = 50
 private const val MAX_SIZES = 6
-private const val MIB = 1024L * 1024
-private const val GIB = 1024.0 * 1024 * 1024
-private const val GIB_BYTES = 1024L * MIB
