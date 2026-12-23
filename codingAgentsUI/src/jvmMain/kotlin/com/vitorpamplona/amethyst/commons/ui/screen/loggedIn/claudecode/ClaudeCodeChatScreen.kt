@@ -716,15 +716,19 @@ fun ClaudeCodeChatScreen(
                                     )
                                     return@let
                                 }
-                                PermissionCard(
-                                    request = request,
-                                    card = state.permissionCards[request.requestId],
-                                    note = state.permissionNotes[request.requestId],
-                                    cwd = state.cwd,
-                                    onAllow = { viewModel.approve(request, always = false) },
-                                    onAllowAlways = { viewModel.approve(request, always = true) },
-                                    onDeny = { viewModel.deny(request) },
-                                )
+                                // The card sits below the transcript, outside its locals: it gets its own.
+                                val cardBody: @Composable (ApprovalCard) -> Unit = remember(accountViewModel, nav) { { card -> ApprovalCardBody(card, accountViewModel, nav, MaterialTheme.typography.bodyLarge) } }
+                                CompositionLocalProvider(LocalApprovalCardBody provides cardBody) {
+                                    PermissionCard(
+                                        request = request,
+                                        card = state.permissionCards[request.requestId],
+                                        note = state.permissionNotes[request.requestId],
+                                        cwd = state.cwd,
+                                        onAllow = { viewModel.approve(request, always = false) },
+                                        onAllowAlways = { viewModel.approve(request, always = true) },
+                                        onDeny = { viewModel.deny(request) },
+                                    )
+                                }
                             }
 
                             // The agent's plan stays in view while there is work left in it.
@@ -1036,8 +1040,7 @@ private fun Messages(
     Box(modifier.fillMaxWidth()) {
         SelectionContainer(Modifier.fillMaxSize()) {
             val noteCards: @Composable (String, List<Note>) -> Unit = remember(accountViewModel, nav) { { tool, notes -> AssistantNoteCards(tool, notes, accountViewModel, nav) } }
-            val cardBody: @Composable (ApprovalCard) -> Unit = remember(accountViewModel, nav) { { card -> ApprovalCardBody(card, accountViewModel, nav, MaterialTheme.typography.bodyLarge) } }
-            CompositionLocalProvider(LocalOpenImage provides onOpenImage, LocalNoteCards provides noteCards, LocalApprovalCardBody provides cardBody) {
+            CompositionLocalProvider(LocalOpenImage provides onOpenImage, LocalNoteCards provides noteCards) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
