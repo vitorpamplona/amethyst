@@ -52,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzDmRegistry
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHuddleLivenessState
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzOpenLinks
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzWorkspaceStates
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -411,7 +412,14 @@ fun RelayGroupTopBar(
                                 text = { Text(stringRes(Res.string.quick_action_share)) },
                                 onClick = {
                                     menuOpen = false
-                                    textSharer.shareRelayGroupLink(naddr, shareLinkTitle, shareChooserTitle)
+                                    // A Buzz channel opens from the relay's own `/open/channel/<id>` page,
+                                    // which hands it to the Buzz app; a web viewer's naddr link means nothing there.
+                                    val buzzLink = if (isBuzzRelay) BuzzOpenLinks.channel(channel.groupId.relayUrl, channel.groupId.id) else null
+                                    if (buzzLink != null) {
+                                        textSharer.share(buzzLink, shareLinkTitle, shareChooserTitle)
+                                    } else {
+                                        textSharer.shareRelayGroupLink(naddr, shareLinkTitle, shareChooserTitle)
+                                    }
                                 },
                                 modifier = RoundedMenuItemModifier,
                             )
