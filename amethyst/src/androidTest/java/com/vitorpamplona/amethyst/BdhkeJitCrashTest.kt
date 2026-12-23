@@ -66,6 +66,9 @@ import org.junit.runner.RunWith
  *   adb pull /data/tombstones/tombstone_NN /tmp/
  */
 @RunWith(AndroidJUnit4::class)
+// Secp256k1 is quartz's deprecated wrapper over schnorr256k1-kotlin. Calling that library directly needs it
+// on this module's compile classpath (quartz brings it at runtime only). Quartz 3.0.0 removes the wrapper.
+@Suppress("DEPRECATION")
 class BdhkeJitCrashTest {
     private val tag = "BdhkeJitCrashTest"
 
