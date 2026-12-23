@@ -114,4 +114,20 @@ class SearchPostsByTextTest {
         // event of that kind, which the builder refuses for exactly that reason.
         assertTrue(filtersFor("kind:article").isEmpty())
     }
+
+    @Test
+    fun aGroupScopedSearchAlsoAsksTheGroupsHostRelay() {
+        // A channel's messages live on its host relay; the account's search relays have never seen them.
+        val host = RelayUrlNormalizer.normalizeOrNull("ws://buzz.example.test:7890")!!
+        val hosts = mapOf("0b6f3c1e-4a2d-4c8e-9f10-2a3b4c5d6e7f" to listOf(host))
+        val relays = searchRelaysFor("group:0b6f3c1e-4a2d-4c8e-9f10-2a3b4c5d6e7f private channel", setOf(relay)) { hosts[it].orEmpty() }
+        assertEquals(setOf(relay, host), relays)
+
+        // An unscoped search stays on the search relays.
+        assertEquals(setOf(relay), searchRelaysFor("private channel", setOf(relay)) { hosts[it].orEmpty() })
+
+        // And the host relay gets the `#h`-scoped NIP-50 filter.
+        val onHost = searchPostsByText("group:0b6f3c1e-4a2d-4c8e-9f10-2a3b4c5d6e7f private channel", host).map { it.filter }
+        assertTrue(onHost.any { it.tags?.get("h") == listOf("0b6f3c1e-4a2d-4c8e-9f10-2a3b4c5d6e7f") && it.search == "private channel" })
+    }
 }
