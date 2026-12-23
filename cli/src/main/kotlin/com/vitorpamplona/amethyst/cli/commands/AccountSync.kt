@@ -139,9 +139,18 @@ internal object AccountSync {
     ) {
         val follows = if (everywhere) account.kind3FollowList.flow.value.authors else emptySet()
         if (follows.isNotEmpty()) {
-            ctx.store
-                .query<Event>(Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = follows.toList()))
-                .forEach { ctx.graph.cache.justConsume(it, null, false) }
+            val relayLists = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = follows.toList())
+            val stored = ctx.store.query<Event>(relayLists)
+            stored.forEach { ctx.graph.cache.justConsume(it, null, false) }
+            // The follows the store knows nothing of: their kind:10002 from the index relays, as
+            // the app's relay-list loading would have them. Fetched once; the store keeps them.
+            val missing = follows - stored.mapTo(HashSet()) { it.pubKey }
+            if (missing.isNotEmpty()) {
+                val fetch = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = missing.toList())
+                ctx
+                    .drain((ctx.indexRelays() + ctx.bootstrapRelays()).associateWith { listOf(fetch) }, FOLLOW_LISTS_IDLE_MS)
+                    .forEach { (relay, event) -> ctx.graph.cache.justConsume(event, relay, false) }
+            }
         }
         withTimeoutOrNull(timeoutMs) {
             val private = account.privateStorageRelayList
@@ -166,6 +175,7 @@ internal object AccountSync {
 
     private const val POLL_MS = 50L
     private const val ROUTING_SETTLE_MS = 2_000L
+    private const val FOLLOW_LISTS_IDLE_MS = 3_000L
 }
 
 /**

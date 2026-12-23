@@ -23,10 +23,12 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
@@ -41,6 +43,19 @@ import java.io.File
  * event on the command line and loading it (store first, then the relays). No event building.
  */
 object ActionSupport {
+    /**
+     * [event] with the relay hint the app's `Note.toEventHint` would write: amy's store keeps no
+     * record of which relay served it, so its author's write relay stands in
+     * ([EventLocator.storedHints]).
+     */
+    suspend fun <T : Event> hinted(
+        ctx: Context,
+        event: T,
+    ): EventHintBundle<T> {
+        val relay = EventLocator.storedHints(NoteSupport.access(ctx), event).firstOrNull()
+        return EventHintBundle(event, relay, relay)
+    }
+
     /** An addressable event as typed: `naddr1…` (with its relays) or `<kind>:<pubkey>:<d>`. */
     fun address(input: String): RawEventSupport.AddressRef? {
         val trimmed = input.trim().removePrefix("nostr:")

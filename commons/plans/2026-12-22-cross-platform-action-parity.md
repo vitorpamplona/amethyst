@@ -161,6 +161,24 @@ platforms keep compress, strip and URI I/O.
 2. `tools/agent-hooks/action_layer_check.py` (pre-push and CI): flag `[A-Z]\w*Event\.(build|create\w*)\(`, `signer\.sign\(`, `signAndSend\w*\(` in `commonsUI`, `amethyst`, `iosApp`, `desktopApp`, and in `cli` for kinds a commons action covers. Seed an allowlist with today's files so it only blocks growth; shrink it as Phase 1 lands. Also flag `Mirrors` comments in `cli/`.
 3. Parity tests: each commons action gets a `commons/jvmTest` that drives it the way `Account` does and the way amy does and asserts equal tags and relay sets, so the `cli/tests` harnesses become end-to-end tests of the app's path.
 
+### Fourth round: the small gaps
+
+- `amy poll results POLL`: the poll and its votes go through an `EventCache`, so the tally is the
+  app's `PollResponsesCache` (one vote per person, NIP-88's window, single choice reads the first
+  option).
+- Relay hints: on a store hit `EventLocator` falls back to the author's NIP-65 write relays
+  (`storedHints`), and the cli verbs that built a bare `EventHintBundle` use
+  `ActionSupport.hinted`, so votes, reactions, labels, approvals and git events carry the relay
+  slot the app's `Note.toEventHint` writes.
+- DMs on a local relay: `Nip17WrapRelays.resolve` dials a local relay of the recipient's kind:10050
+  or NIP-65 inbox when it is also one of ours (notification plus outbox relays). We dial it anyway,
+  so it aims nothing new at our machine or LAN; two accounts on one localhost or home relay now
+  reach each other, in the app and in amy.
+- A NIP-22 reply no longer tags the parent's author twice (`replyBuilder` writes the reply `p`;
+  the composer's notify list leaves it out).
+- "Everywhere" publishes: `AccountSync.awaitRoutingLists` fetches the follows' kind:10002 that
+  amy's store lacks from the index relays before planning.
+
 ## Unverified
 
 - Per-command cost of a headless `Account` in amy.

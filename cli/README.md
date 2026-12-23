@@ -466,6 +466,7 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy user-status set TEXT [--type general\|music] [--url URL] [--expiration UNIX]` / `amy user-status clear [--type T]` | Your NIP-38 kind:30315 status. |
 | `amy edit EVENT TEXT\|- [--summary WHY]` | A NIP-41 kind:1010 edit of a note; on someone else's note it is a proposal that notifies the author. |
 | `amy poll vote POLL OPTION[,OPTION]` | A NIP-88 kind:1018 vote; codes that are not the poll's options are dropped. Sent to the poll's relays and your outbox. |
+| `amy poll results POLL` | The count the app's poll card shows: votes per option (share of voters), who voted, the leader, and the votes NIP-88 does not count (late, backdated, ignored). Read from the poll's relays, its author's inbox and your outbox. |
 | `amy dvm request DVM` | A NIP-90 kind:5300 content-discovery request, sent to the DVM's inbox (else where it was seen). |
 | `amy app recommend\|unrecommend APP` | Add or drop an app in your NIP-89 kind:31989 recommendations for each kind it handles. |
 | `amy bookmark add\|remove EVENT [--private]` | Your NIP-51 kind:10003 bookmarks (an addressable event is bookmarked by address). |

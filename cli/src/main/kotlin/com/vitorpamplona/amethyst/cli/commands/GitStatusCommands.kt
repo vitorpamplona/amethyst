@@ -137,7 +137,7 @@ object GitStatusCommands {
         val repo = repoAddress?.let { GitSupport.fetchRepo(this, it, args) }
         val authority = repoAddress?.let { GitSupport.authorityFor(this, it, repo, args) } ?: GitAuthority.EMPTY
         val template =
-            GitTemplates.status(kind, EventHintBundle(target), signer.pubKey, authority, content, mergeCommit, appliedAsCommits, appliedPatches)
+            GitTemplates.status(kind, ActionSupport.hinted(this, target), signer.pubKey, authority, content, mergeCommit, appliedAsCommits, appliedPatches)
                 ?: error("unreachable status kind $kind")
         val signed = signer.sign(template)
         val targets = GitSupport.deliveryTargets(this, repo, args)

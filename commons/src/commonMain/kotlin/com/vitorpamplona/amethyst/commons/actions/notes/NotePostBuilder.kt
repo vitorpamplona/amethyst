@@ -238,7 +238,12 @@ class NotePostBuilder(
 
             CommentEvent.replyBuilder(tagger.message, eventHint) {
                 eventHint.event.groupId()?.let { hTag(it) }
-                tagger.pTagsWithHints(cache.relayHints)?.let { notify(it) }
+                // replyBuilder already writes the parent's author as the reply `p`.
+                tagger
+                    .pTagsWithHints(cache.relayHints)
+                    ?.filter { it.pubKey != eventHint.event.pubKey }
+                    ?.ifEmpty { null }
+                    ?.let { notify(it) }
 
                 messageTags(tagger.message)
 

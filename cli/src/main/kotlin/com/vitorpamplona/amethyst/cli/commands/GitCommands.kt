@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
@@ -306,7 +305,7 @@ object GitCommands {
             val repo = GitSupport.fetchRepo(ctx, addr, args) ?: return Output.error("not_found", "no repository announcement found for $coord")
             // The issue the app's "New issue" screen writes, filed under every confirmed maintainer.
             val authority = GitSupport.authorityFor(ctx, addr, repo, args)
-            val template = GitTemplates.issue(subject, body, EventHintBundle(repo), topics.map { it.removePrefix("#") }, authority)
+            val template = GitTemplates.issue(subject, body, ActionSupport.hinted(ctx, repo), topics.map { it.removePrefix("#") }, authority)
             val signed = ctx.signer.sign(template)
             val targets = GitSupport.deliveryTargets(ctx, repo, args)
             val ack = ctx.publish(signed, targets)

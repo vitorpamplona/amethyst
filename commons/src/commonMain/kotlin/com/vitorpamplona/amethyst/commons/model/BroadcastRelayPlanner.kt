@@ -454,7 +454,13 @@ class BroadcastRelayPlanner(
      */
     fun computeGiftWrapRelays(wrap: GiftWrapEvent): Nip17WrapRelaySet {
         val receiver = wrap.recipientPubKey() ?: return Nip17WrapRelaySet(emptySet(), Nip17WrapRelaySource.NONE)
-        return Nip17WrapRelays.resolve(cache, receiver, source.userProfile().pubkeyHex, source::notificationRelays)
+        return Nip17WrapRelays.resolve(
+            cache,
+            receiver,
+            source.userProfile().pubkeyHex,
+            myRelays = { source.notificationRelays() + source.outboxRelays() },
+            notificationRelays = source::notificationRelays,
+        )
     }
 
     /**

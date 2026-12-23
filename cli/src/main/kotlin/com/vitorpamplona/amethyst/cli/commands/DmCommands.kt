@@ -409,7 +409,7 @@ object DmCommands {
 
         private fun noRelays(target: HexKey): Int {
             val who = if (target == ctx.signer.pubKey) "your account ($target)" else target
-            val hint = if (strict) "it has no usable kind:10050 (local relays in it are not dialed); drop --strict to also use its NIP-65 inbox or where it was seen" else "nothing about it is known (no kind:10050, kind:10002 or relay hint)"
+            val hint = if (strict) "it has no usable kind:10050 (a local relay in it is dialed only when it is in your lists too); drop --strict to also use its NIP-65 inbox or where it was seen" else "nothing about it is known (no kind:10050, kind:10002 or relay hint)"
             return Output.error("no_dm_relays", "nowhere to deliver to $who: $hint; nothing was sent")
         }
 

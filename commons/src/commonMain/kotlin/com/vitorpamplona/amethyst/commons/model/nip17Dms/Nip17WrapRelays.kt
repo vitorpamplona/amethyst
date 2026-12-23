@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip17Dms
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -55,7 +56,7 @@ class Nip17WrapRelaySet(
  * here) and `amy dm`:
  *
  *  1. the recipient's kind:10050, the relays a NIP-17 client should use, without the local relays
- *     of someone else's list;
+ *     of someone else's list (unless they are in [resolve]'s `myRelays` too);
  *  2. without one, for our own copy, our notification relays (NIP-65 inbox plus local relays);
  *  3. for someone else, their NIP-65 read relays;
  *  4. then the relays the cache has seen them on.
@@ -68,13 +69,17 @@ object Nip17WrapRelays {
         cache: EventCache,
         recipient: HexKey,
         me: HexKey,
+        myRelays: (() -> Set<NormalizedRelayUrl>)? = null,
         notificationRelays: () -> Set<NormalizedRelayUrl>,
     ): Nip17WrapRelaySet {
+        // Someone else's local relays are skipped unless they are ours too (OthersRelays.kt).
+        val mine by lazy(LazyThreadSafetyMode.NONE) { (myRelays ?: notificationRelays)() }
+
         val dmInbox =
             cache
                 .getOrCreateUser(recipient)
                 .dmInboxRelayList()
-                ?.dialableRelays()
+                ?.dialableRelays(mine)
                 ?.ifEmpty { null }
         if (dmInbox != null) return Nip17WrapRelaySet(dmInbox.toSet(), Nip17WrapRelaySource.KIND_10050)
 
@@ -83,8 +88,8 @@ object Nip17WrapRelays {
         val inbox =
             cache
                 .getUserIfExists(recipient)
-                ?.inboxRelays()
-                ?.ifEmpty { null }
+                ?.authorRelayList()
+                ?.dialableReadRelays(mine)
                 ?.toSet()
         if (inbox != null) return Nip17WrapRelaySet(inbox, Nip17WrapRelaySource.NIP65_INBOX)
 

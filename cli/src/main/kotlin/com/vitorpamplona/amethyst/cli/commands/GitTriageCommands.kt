@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
@@ -78,7 +77,7 @@ object GitTriageCommands {
             val repliesFilter = Filter(kinds = listOf(CommentEvent.KIND), authors = listOf(ctx.signer.pubKey), tags = mapOf("E" to listOf(target.id)))
             ctx.drain(GitSupport.readTargets(ctx, repoOf(ctx, target, args), args).associateWith { listOf(repliesFilter) })
             val mine = GitTemplates.myInlineComments(ctx.store.query<Event>(repliesFilter), ctx.signer.pubKey)
-            val template = GitTemplates.review(verdict, summary, EventHintBundle(target), mine.map { EventHintBundle(it) })
+            val template = GitTemplates.review(verdict, summary, ActionSupport.hinted(ctx, target), mine.map { ActionSupport.hinted(ctx, it) })
             send(ctx, target, args, template, mapOf("verdict" to verdict.code, "quoted_comments" to mine.size))
         }
     }
@@ -97,7 +96,7 @@ object GitTriageCommands {
             ctx.prepare()
             val target = GitSupport.fetchEvent(ctx, id, args) ?: return@use Output.error("not_found", "no event found for $ref")
             val comment = GitSupport.fetchEvent(ctx, commentId, args) as? CommentEvent ?: return@use Output.error("not_found", "no comment (kind 1111) found for $commentRef")
-            send(ctx, target, args, GitTemplates.resolveThread(EventHintBundle(target), EventHintBundle(comment)), mapOf("thread" to comment.id))
+            send(ctx, target, args, GitTemplates.resolveThread(ActionSupport.hinted(ctx, target), ActionSupport.hinted(ctx, comment)), mapOf("thread" to comment.id))
         }
     }
 

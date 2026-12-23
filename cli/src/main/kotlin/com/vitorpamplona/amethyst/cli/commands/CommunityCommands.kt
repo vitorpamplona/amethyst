@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.ModeratorTag
@@ -117,7 +116,7 @@ object CommunityCommands {
             val inbox = ActionSupport.inboxesOf(ctx, args, listOf(post.pubKey))
             val targets = RawEventSupport.relayFlag(args).ifEmpty { CommunityTemplates.approvalRelays(ctx.outboxRelays(), community, ref.relays, inbox) }
             args.rejectUnknown("relay")
-            val signed = ctx.signer.sign(CommunityTemplates.approval(EventHintBundle(post), EventHintBundle(community)))
+            val signed = ctx.signer.sign(CommunityTemplates.approval(ActionSupport.hinted(ctx, post), ActionSupport.hinted(ctx, community)))
             RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind, "community" to ref.address.toValue(), "post" to post.id))
         }
     }

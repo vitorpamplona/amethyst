@@ -160,6 +160,22 @@ class DmMessageTemplateTest {
         }
 
     @Test
+    fun aLocalRelayOfSomeoneElseIsDialedOnlyWhenItIsOursToo() =
+        runBlocking<Unit> {
+            val cache = EventCache()
+            val local = relay("ws://127.0.0.1:7798")
+            val friendSigner = NostrSignerInternal(friend)
+            cache.justConsume(DmRelayListEvent.create(listOf(local), friendSigner), null, true)
+
+            val notOurs = Nip17WrapRelays.resolve(cache, friendHex, meHex) { setOf(relay("wss://mine.example.com")) }
+            assertTrue(local !in notOurs.relays, "someone else's localhost relay is not dialed")
+
+            val ours = Nip17WrapRelays.resolve(cache, friendHex, meHex, myRelays = { setOf(local) }) { emptySet() }
+            assertEquals(Nip17WrapRelaySource.KIND_10050, ours.source)
+            assertEquals(setOf(local), ours.relays, "a local relay we use ourselves is fair game")
+        }
+
+    @Test
     fun theSenderMinesEachWrapWhenAsked() =
         runBlocking<Unit> {
             val signer = NostrSignerInternal(me)

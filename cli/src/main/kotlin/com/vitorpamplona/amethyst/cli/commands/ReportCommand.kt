@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.moderation.actions.ReportTemplates
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 
 /**
@@ -73,7 +72,7 @@ object ReportCommand {
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val event = ActionSupport.event(ctx, args, target) ?: return@use Output.error("not_found", "no event $target (name a user as npub, nprofile or NIP-05)")
-            val template = ReportTemplates.hashtagLabel(EventHintBundle(event), hashtag) ?: return@use Output.error("bad_args", "an empty hashtag")
+            val template = ReportTemplates.hashtagLabel(ActionSupport.hinted(ctx, event), hashtag) ?: return@use Output.error("bad_args", "an empty hashtag")
             ActionSupport.broadcastLikeTheApp(ctx, template, relays, { mapOf("labeled" to event.id) })
         }
     }
