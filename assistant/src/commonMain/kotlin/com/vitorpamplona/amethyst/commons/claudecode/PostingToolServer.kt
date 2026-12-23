@@ -54,7 +54,6 @@ import com.vitorpamplona.quartz.experimental.zapPolls.minAmount
 import com.vitorpamplona.quartz.experimental.zapPolls.tags.PollOptionTag
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -795,7 +794,8 @@ class PostingToolServer(
             }
             // A group's comment goes only to the group's relay, which the composer picks: hand it over.
             if (parent.isGroupScoped()) return HostToolResult("That note is in a relay group: open the composer with open_composer (type comment) instead.", isError = true)
-            val signed = ReplyActions.commentOn(EventHintBundle(parent), tagger.message, account.signer, mentions)
+            // The composer's comment: the thread's members and the text's mentions notified.
+            val signed = ReplyActions.reply(ReplyActions.replyOptions(parentNote, text, account.cache).copy(asComment = true), account.signer, account.cache)
             account.broadcaster.refuseIfCitesPrivateNote(signed.tags, signed.content)
             account.cache.justConsumeMyOwnEvent(signed)
             account.client.publish(signed, account.computeRelayListToBroadcast(signed))
