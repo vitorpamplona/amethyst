@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
@@ -1657,7 +1658,9 @@ class AccountMarmotActions(
      * policy naming servers the uploader does not use would describe a group
      * nobody can actually post media to. An account without one uploads to the
      * default list (the same one the upload picker offers and falls back
-     * through), so that is what its policy names.
+     * through), so that is what its policy names. In a local-only run
+     * ([LocalOnlyNetwork]) only reachable servers count, so a lab account with no
+     * local Blossom server creates groups without a policy.
      */
     fun marmotMediaPolicyServers(): List<String> =
         account.blossomServers.flow.value
@@ -1673,7 +1676,11 @@ class AccountMarmotActions(
                 } catch (e: IllegalArgumentException) {
                     null
                 }
-            }.distinct()
+            }
+            // A local-only test run names no server it cannot reach: other members would
+            // upload this group's media to it.
+            .filter { LocalOnlyNetwork.allowsUrl(it) }
+            .distinct()
             .take(EncryptedMediaPolicyV2.MAX_ENTRIES)
 
     suspend fun enableMarmotEncryptedMediaV2(nostrGroupId: HexKey) {
