@@ -523,16 +523,24 @@ events.
 │   ├── aliases.json                     # local name → npub map (init writes a self-entry)
 │   ├── cashu.json                       # NIP-60 NUT-13 counters: {"keyset_counters":{"<id>":<long>}}
 │   ├── concord.json                     # Concord community secrets (ConcordStore)
+│   ├── app/                             # the apps' AppGraph for this account (`ctx.account()`, AmyGraph.kt):
+│   │   ├── datastore/                   #   settings records, roster, shared settings (DataStore)
+│   │   ├── secret.key                   #   amy's own key for the encrypted settings secrets
+│   │   ├── accounts/<hex>/              #   per-account stores (NIP-42 overrides, ...) and Marmot's, the
+│   │   │                                #   apps' encrypted ones (mls_groups/, messages, KeyPackages,
+│   │   │                                #   obligations, device group; AmyMarmotStores.kt)
+│   │   ├── relay_health.json            #   relay latencies (RelayLatencyMonitor)
+│   │   └── amy.properties               #   amy-only settings (`amy settings set relay-auth-ask`)
 │   ├── wot/                             # `amy trust`: the NIP-85 network index, the apps' format
 │   │   ├── network-v2.bin               #   the index (TrustNetworkStore)
 │   │   ├── network-ids-v2.bin           #   event ids + tombstones, read only by syncs
 │   │   ├── partial-network*-v2.bin      #   a cut-off first download, resumed by the next
 │   │   └── observers/<hex>/             #   `--observer` networks, same layout, read-only
 │   └── marmot/
-│       ├── keypackages.bundle           # MLS KeyPackage bundles (NostrSignerInternal)
-│       └── groups/
-│           ├── <gid>.mls                # MLS group state per group
-│           └── <gid>.log                # decrypted inner events (one JSON per line)
+│       ├── pq-seed.json                 # the post-quantum (ML-DSA-44) seed (AmyPqSeedStore)
+│       ├── device-groups.enabled        # `amy marmot devices enable`; the pq-suite marker sits here too
+│       └── backup-<time>/               # the old unencrypted state (groups/, keypackages.bundle, …),
+│                                        #   moved here once by MarmotStoreMigration
 └── bob/ ...                             # additional accounts sit alongside
 ```
 

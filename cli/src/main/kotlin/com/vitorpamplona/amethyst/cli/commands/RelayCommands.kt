@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -140,15 +141,29 @@ object RelayCommands {
         val kind: Int,
         val aliases: Set<String>,
         val read: suspend (Context, HexKey) -> List<NormalizedRelayUrl>,
+        /** A first version of the list, dated [Long] (after any version stored). */
         val build: suspend (Context, List<NormalizedRelayUrl>, Long) -> Event,
+        /**
+         * The next version of a stored list, as the apps build it: the account's list state keeps
+         * public entries public and private ones private, dated after the version it holds.
+         */
+        val update: suspend (Account, List<NormalizedRelayUrl>) -> Event,
     ) {
         fun matches(token: String) = token == noun || token in aliases
 
-        /** The next version of this list, dated after the one stored ([Context.nextReplaceableCreatedAt]). */
+        /**
+         * The next version of this list, dated after the one stored. A stored version with entries
+         * goes through the account ([update]); without one the apps' builder would date the new list
+         * `now`, which ties an emptied version from the same second, so [build] dates it with
+         * [Context.nextReplaceableCreatedAt].
+         */
         suspend fun next(
             ctx: Context,
             relays: List<NormalizedRelayUrl>,
-        ): Event = build(ctx, relays, ctx.nextReplaceableCreatedAt(kind))
+        ): Event {
+            val stored = ctx.latestReplaceable(ctx.identity.pubKeyHex, kind)
+            return if (stored != null && stored.tags.isNotEmpty()) update(ctx.account(), relays) else build(ctx, relays, ctx.nextReplaceableCreatedAt(kind))
+        }
     }
 
     private val FLATS: List<Flat> =
@@ -164,6 +179,7 @@ object RelayCommands {
                 // local relay report as no configuration at all.
                 read = { c, pk -> c.dmInboxOf(pk)?.allRelays().orEmpty() },
                 build = { c, r, at -> DmRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.dmRelayList.saveRelayList(r) },
             ),
             Flat(
                 "key-package",
@@ -172,6 +188,7 @@ object RelayCommands {
                 setOf("keypackage", "key_package"),
                 read = { c, pk -> c.keyPackageRelaysOf(pk)?.allRelays().orEmpty() },
                 build = { c, r, at -> KeyPackageRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.keyPackageRelayList.saveRelayList(r) },
             ),
             Flat(
                 "search",
@@ -180,6 +197,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, SearchRelayListEvent.KIND) as? SearchRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> SearchRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.searchRelayList.saveRelayList(r) },
             ),
             Flat(
                 "private",
@@ -188,6 +206,7 @@ object RelayCommands {
                 setOf("private-outbox", "private_outbox", "nip37"),
                 read = { c, pk -> (c.latestReplaceable(pk, PrivateOutboxRelayListEvent.KIND) as? PrivateOutboxRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> PrivateOutboxRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.privateStorageRelayList.saveRelayList(r) },
             ),
             Flat(
                 "blocked",
@@ -196,6 +215,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, BlockedRelayListEvent.KIND) as? BlockedRelayListEvent)?.relays(c.signer).orEmpty() },
                 build = { c, r, at -> BlockedRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.blockedRelayList.saveRelayList(r) },
             ),
             Flat(
                 "trusted",
@@ -204,6 +224,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, TrustedRelayListEvent.KIND) as? TrustedRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> TrustedRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.trustedRelayList.saveRelayList(r) },
             ),
             Flat(
                 "proxy",
@@ -212,6 +233,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, ProxyRelayListEvent.KIND) as? ProxyRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> ProxyRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.proxyRelayList.saveRelayList(r) },
             ),
             Flat(
                 "indexer",
@@ -220,6 +242,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, IndexerRelayListEvent.KIND) as? IndexerRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> IndexerRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.indexerRelayList.saveRelayList(r) },
             ),
             Flat(
                 "broadcast",
@@ -228,6 +251,7 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, BroadcastRelayListEvent.KIND) as? BroadcastRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> BroadcastRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.broadcastRelayList.saveRelayList(r) },
             ),
             Flat(
                 "feeds",
@@ -236,6 +260,7 @@ object RelayCommands {
                 setOf("favorites", "relay_feeds"),
                 read = { c, pk -> (c.latestReplaceable(pk, FavoriteRelayListEvent.KIND) as? FavoriteRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> FavoriteRelayListEvent.create(r, c.signer, createdAt = at) },
+                update = { a, r -> a.favoriteRelayList.saveRelayList(r) },
             ),
         )
 
@@ -790,7 +815,7 @@ object RelayCommands {
         val before = readNip65(ctx, self)
         val after = transform(before)
         if (infoKey(before) == infoKey(after)) return false
-        ctx.verifyAndStore(AdvertisedRelayListEvent.create(after, ctx.signer, createdAt = ctx.nextReplaceableCreatedAt(AdvertisedRelayListEvent.KIND)))
+        ctx.verifyAndStore(ctx.account().nip65RelayList.saveRelayList(after))
         return true
     }
 

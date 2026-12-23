@@ -22,44 +22,36 @@ package com.vitorpamplona.amethyst.cli
 
 import com.sun.management.UnixOperatingSystemMXBean
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
-import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
-import com.vitorpamplona.amethyst.cli.stores.FileDeviceGroupBlobs
-import com.vitorpamplona.amethyst.cli.stores.FileIngestDedupStore
-import com.vitorpamplona.amethyst.cli.stores.FileKeyPackageBundleStore
-import com.vitorpamplona.amethyst.cli.stores.FileMarmotMessageStore
-import com.vitorpamplona.amethyst.cli.stores.FileMlsGroupStateStore
-import com.vitorpamplona.amethyst.cli.stores.FilePublishObligationStore
+import com.vitorpamplona.amethyst.cli.commands.SignerGateConsent
+import com.vitorpamplona.amethyst.cli.stores.MarmotStoreMigration
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
+import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
-import com.vitorpamplona.amethyst.commons.marmot.MarmotDevicePlatform
+import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
+import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
-import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageRelays
-import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
-import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
-import com.vitorpamplona.amethyst.commons.model.marmot.devices.BlossomHistoryBlobs
-import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListDecryptionCache
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
+import com.vitorpamplona.amethyst.commons.relayClient.auth.UserAuthChoice
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.marmot.RecipientRelayFetcher
-import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
-import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
 import com.vitorpamplona.marmot.client.MarmotManager
-import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotSyncPolicy
-import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeSendPolicy
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
-import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
@@ -97,15 +89,27 @@ import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
+import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
+import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayObserver
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayReachabilityStore
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dispatcher
@@ -116,6 +120,7 @@ import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -236,13 +241,13 @@ class Context(
         )
 
     /**
-     * The account's signer. For a local account this is a [NostrSignerInternal]
-     * over the stored key; for a NIP-46 bunker account it is a
-     * [NostrSignerRemote] that delegates signing/encryption to the remote
-     * signer over [client]. The remote signer's subscription + connect
-     * handshake are driven from [prepare].
+     * The key's own signer, without the app's decorators: a [NostrSignerInternal] over the stored
+     * key, or for a NIP-46 bunker account a [NostrSignerRemote] that delegates signing/encryption
+     * to the remote signer over [client] (its subscription + connect handshake are driven from
+     * [prepare]). Sign with [signer]; this one is for signing someone else's template (amy as a
+     * bunker or a NIP-5F signer) and for asking what kind of key the account holds.
      */
-    val signer: NostrSigner =
+    val baseSigner: NostrSigner =
         identity.bunker?.let { b ->
             NostrSignerRemote(
                 signer = NostrSignerInternal(identity.clientKeyPair()),
@@ -258,6 +263,37 @@ class Context(
                 it.bindUserPubkey(identity.pubKeyHex)
             }
         } ?: NostrSignerInternal(identity.keyPair())
+
+    /** The bunker account's remote signer, or null for a local key. */
+    val remoteSigner: NostrSignerRemote? get() = baseSigner as? NostrSignerRemote
+
+    /** The account's local signer (it holds the key), or null for a bunker or a read-only account. */
+    val localSigner: NostrSignerInternal? get() = (baseSigner as? NostrSignerInternal)?.takeIf { it.keyPair.privKey != null }
+
+    /**
+     * The account's signer, as the apps sign: [baseSigner] with the NIP-89 client tag
+     * (`["client","Amethyst"]`) while the account's synced client-tag setting is on (`amy settings
+     * set client-tag on|off`). The loaded [account] decides; before it is loaded, the value the last
+     * run that loaded it saw ([AmyLocalSettings.clientTagMirror]), else the app's default, on.
+     */
+    val signer: NostrSigner =
+        NostrSignerWithClientTag(
+            inner = baseSigner,
+            clientName = AMETHYST_CLIENT_TAG_NAME,
+            disabled = { !clientTagEnabled() },
+        )
+
+    private val clientTagMirror: Boolean? by lazy { if (anonymous) null else AmyLocalSettings(dataDir).clientTagMirror }
+
+    private fun clientTagEnabled(): Boolean =
+        accountValue
+            ?.settings
+            ?.syncedSettings
+            ?.security
+            ?.addClientTag
+            ?.value
+            ?: clientTagMirror
+            ?: true
 
     /**
      * Client-wide tally of relay feedback — NOTICE frames, CLOSED reasons
@@ -309,7 +345,7 @@ class Context(
 
     /** The bunker account's AUTH answers; null for a local key. See [BunkerRelayAuth]. */
     private val bunkerAuth: BunkerRelayAuth? =
-        (signer as? NostrSignerRemote)?.let { remote ->
+        remoteSigner?.let { remote ->
             BunkerRelayAuth(timeoutMs = REMOTE_AUTH_TIMEOUT_MS) { template -> remote.sign(template) }
                 .also { client.addConnectionListener(it) }
         }
@@ -330,12 +366,104 @@ class Context(
         RelayAuthenticator(
             client = client,
             signWithAllLoggedInUsers = { relay, template, interactive ->
+                // Once a verb loaded the account, the graph's AuthCoordinator answers for it, through
+                // the account's RelayAuthPermissionLedger (its policy, per-relay overrides, grants).
                 val accountAuth =
-                    bunkerAuth?.answer(relay, template, interactive)
-                        ?: runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
+                    when {
+                        accountValue != null -> emptyList()
+                        else -> bunkerAuth?.answer(relay, template, interactive) ?: runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
+                    }
                 accountAuth + concordAuth.signAuths(relay, template)
             },
         )
+
+    // ---------------------------------------------------------------- the app graph
+
+    /** Where the graph's nodes and the account run their background work; cancelled by [close]. */
+    private val graphScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val graphLazy = lazy { AppGraph(AmyPlatformFactories(this, graphScope)) }
+
+    /**
+     * The service graph the apps run (`commons/.../graph/AppGraph`), over this run's [client]:
+     * the cache's shell, the relay listeners, the accounts cache and the session manager. Built
+     * on first use, by [account]: a verb that never needs the account pays nothing for it.
+     */
+    val graph: AppGraph by graphLazy
+
+    private val accountLock = Mutex()
+
+    /** Answers the account's NIP-46 consent dialogs while `amy bunker` runs ([SignerGateConsent]); declines otherwise. */
+    val nip46Consent = SignerGateConsent()
+
+    @Volatile
+    private var accountValue: Account? = null
+
+    /** The account, if a verb already loaded it with [account]; null otherwise. */
+    val loadedAccount: Account? get() = accountValue
+
+    /**
+     * The real [Account] the apps run, for this identity: its settings (saved under `app/`), its
+     * signer wrapped as the apps wrap it (the NIP-89 client tag, by the account's setting), its
+     * relay-list states over the events the store holds, and its NIP-42 ledger, which answers
+     * relays from then on ([relayAuth] steps aside). Built once per run; the first call costs the
+     * graph and the account (see `cli/plans/2026-12-22-amy-real-account.md`).
+     *
+     * Prefer it over the [Context] helpers in new verbs: `ctx.account().outboxRelays.current()`,
+     * `account.<x>RelayList.saveRelayList(...)`, `account.settings`. Fails for an anonymous run.
+     */
+    suspend fun account(): Account {
+        accountValue?.let { return it }
+        return accountLock.withLock { accountValue ?: buildAccount().also { accountValue = it } }
+    }
+
+    private suspend fun buildAccount(): Account {
+        check(!anonymous) { "this command needs an account: run `amy login` or `amy create` first" }
+        val platform = graph.platform as AmyPlatformFactories
+        val sessionStore = platform.sessionStore
+        val settings =
+            sessionStore.loadAccountConfigFromEncryptedStorage(identity.npub)
+                ?: sessionStore.setDefaultAccount(AccountSettings(keyPair = identity.keyPair()))
+        // amy is a bunker only while `amy bunker` runs, which turns it on: never on a load, so an
+        // interrupted bunker run does not leave every later verb answering NIP-46 clients.
+        settings.changeNip46SignerEnabled(false)
+
+        // The account's own lists, from the store, before the account reads them: its relay-list
+        // states then start from the user's lists instead of the defaults.
+        val own = store.query<Event>(Filter(authors = listOf(identity.pubKeyHex)))
+        own.forEach { event -> if (event.isOwnListKind()) graph.cache.justConsume(event, null, false) }
+
+        // Marmot state amy kept unencrypted in `marmot/` moves into the account's stores first, once.
+        MarmotStoreMigration
+            .migrateIfNeeded(dataDir, File(dataDir.appDir, "accounts/${identity.pubKeyHex}"), platform.marmotEncryption)
+            ?.let { backup -> System.err.println("[marmot] moved this account's Marmot state into the app's encrypted stores; the old files are in $backup") }
+
+        // The base signer: the accounts cache wraps it for the client tag, as for the apps.
+        val account = graph.accountsCache.loadAccount(baseSigner, settings)
+        account.marmotManager?.let { configureMarmot(it) }
+        graph.authCoordinator.subscribe(ScreenAuthAccount(account))
+        answerAuthPrompts(account)
+
+        // The relay-list states map on IO; wait (briefly) until the outbox shows what was just read.
+        withTimeoutOrNull(ACCOUNT_SETTLE_TIMEOUT_MS) {
+            account.outboxRelays.flow.first { it == account.outboxRelays.current() }
+        }
+        return account
+    }
+
+    /**
+     * Answers the relay-auth questions the ledger cannot settle on its own (a CUSTOM policy's
+     * uncovered cases): amy has no dialog, so `amy settings set relay-auth-ask allow|deny` decides,
+     * for this run only (allow, the default, is how amy always answered).
+     */
+    private fun answerAuthPrompts(account: Account) {
+        val choice = if (AmyLocalSettings(dataDir).relayAuthAsk == AmyLocalSettings.DENY) UserAuthChoice.DISMISS else UserAuthChoice.ALLOW_ONCE
+        graphScope.launch {
+            graph.authCoordinator.promptBus.prompts.collect { prompt ->
+                if (prompt.askingAccount == account.pubKey && !prompt.isResolved) prompt.respond(choice)
+            }
+        }
+    }
 
     /**
      * NIP-05 resolver for turning `alice@damus.io`-style identifiers into pubkeys.
@@ -369,15 +497,6 @@ class Context(
             }.getOrNull()
         }
 
-    // Lazy so an anonymous read (no account dir) never materialises the
-    // per-account marmot stores — constructing them would `mkdir` group dirs
-    // under the shared root. Real accounts build them on first marmot use.
-    private val mlsStore by lazy { FileMlsGroupStateStore(dataDir.groupsDir) }
-    private val keyPackageStore by lazy { FileKeyPackageBundleStore(dataDir.keyPackageBundleFile) }
-    private val messageStore by lazy { FileMarmotMessageStore(dataDir.groupsDir) }
-    private val publishObligationStore by lazy { FilePublishObligationStore(dataDir.publishObligationsDir) }
-    private val ingestDedupStore by lazy { FileIngestDedupStore(dataDir.ingestDedupFile) }
-
     /**
      * Shared Nostr event store for this run, opened via [StoreFactory]
      * (SQLite by default, or the FS tree when `AMY_STORE=fs`). Lazy so
@@ -407,58 +526,38 @@ class Context(
     @Volatile
     var commitBarrier: File? = null
 
-    /** Fully-wired manager. Call [prepare] once before use to load persisted state. */
-    val marmot: MarmotManager by lazy {
-        MarmotManager(
-            signer,
-            mlsStore,
-            messageStore,
-            keyPackageStore,
-            // Publish-before-apply: a group-state change becomes canonical only
-            // once a relay in the group's own scope returns OK true. Anything
-            // weaker (queued, sent, no error yet) is explicitly not success.
-            MarmotPublisher { event, relays ->
-                commitBarrier?.let { if (event.kind == GroupEvent.KIND) CommitBarrier.await(it) }
-                client.publishAndConfirm(event, dialable(relays), untilFirstAccept = true)
-            },
-            publishObligationStore,
-            ingestDedupStore,
-            deviceGroupConfig =
-                if (deviceGroupsEnabled) {
-                    DeviceGroupBlobStores(deviceGroupBlobs).config(deviceGroupRelays.map { it.url }, client = "amy", platform = MarmotDevicePlatform.name())
-                } else {
-                    null
-                },
-        ).also { manager ->
-            // The MLS ciphersuites this run supports: the account's post-quantum setting, as the
-            // app's (`amy marmot pq-suite on|off`, on by default: [MarmotCiphersuites.DEFAULT]).
-            // `AMY_MARMOT_CIPHERSUITES` overrides it for a run; `0x0001` plays a client without it.
-            manager.supportedCiphersuites = ciphersuitesFor(System.getenv(CIPHERSUITES_ENV), postQuantumSwitch.isEnabled())
-            // A run per command keeps no timer: a leaf whose post-quantum key changed (kind 478, a lost
-            // seed) is refreshed in the run that sees it, not after the app's random 0 to 15 minutes.
-            manager.pqKeyChangeRefreshWindowSecs = 0
-            // The account's post-quantum identity (`0x8011`), on for every account that holds a key.
-            // `AMY_MARMOT_PQ=off` plays a client without it. Classical groups it founds stay on {0x8009},
-            // as MDK 0.24's app founds them while push v1 lives (`NewGroupPqSelection.DEFAULT`);
-            // `AMY_MARMOT_NEW_GROUP_PQ=require` founds them on {0x8011} when every invitee carries it,
-            // `keep-v2` pins today's default (interop tests use all three).
-            if (System.getenv("AMY_MARMOT_PQ") != "off" && dataDir.loadIdentityFileOrNull()?.secret != null) {
-                manager.pqIdentity = AccountPqIdentity(AmyPqSeedStore(dataDir), signer.pubKey)
-            }
-            manager.peerPqKeyPins = PeerPqKeyPins(MarmotPqPinBlobStore(deviceGroupBlobs), signer.pubKey)
-            manager.heldWelcomeStore = MarmotHeldWelcomeBlobStore(deviceGroupBlobs)
-            when (System.getenv("AMY_MARMOT_NEW_GROUP_PQ")) {
-                "keep-v2" -> manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.KEEP_V2
-                "require" -> manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.REQUIRE_PQ_WHEN_ALL_CARRY
-            }
-            // Ratchet trees by reference go through the account's Blossom servers too, on [okhttp].
-            val mode = TreeReferenceMode.fromEnv()
-            if (mode != TreeReferenceMode.OFF) {
-                manager.ratchetTreeBlobs = BlossomHistoryBlobs({ accountBlossomServers() }, signer) { okhttp }
-                manager.ratchetTreeSendPolicy = mode.policy
-                manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(deviceGroupBlobs))
-            }
+    /**
+     * The account's [MarmotManager] (`ctx.account().marmotManager`), the one the apps run, on the
+     * apps' encrypted stores ([AmyMarmotStores]). The first use loads the account and waits until
+     * its Marmot state is restored; a run that never touches Marmot pays nothing for it.
+     */
+    val marmot: MarmotManager
+        get() = marmotAccount().marmotManager ?: error("this account has no Marmot")
+
+    /** The loaded account, loading it (and waiting for its Marmot restore) on first use from non-suspending code. */
+    private fun marmotAccount(): Account {
+        loadedAccount?.takeIf { it.marmotRestored.isCompleted }?.let { return it }
+        check(!anonymous) { "Marmot needs an account: run `amy login` or `amy create` first" }
+        // The verbs read `ctx.marmot` as a property; the account loads on IO threads meanwhile.
+        return runBlocking(Dispatchers.IO) { account().also { it.marmotRestored.await() } }
+    }
+
+    /** The settings amy's Marmot runs with beyond the account's own: its env vars and one-shot runs. */
+    private fun configureMarmot(manager: MarmotManager) {
+        // A run per command keeps no timer: a leaf whose post-quantum key changed (kind 478, a lost
+        // seed) is refreshed in the run that sees it, not after the app's random 0 to 15 minutes.
+        manager.pqKeyChangeRefreshWindowSecs = 0
+        // Classical groups it founds stay on {0x8009}, as MDK 0.24's app founds them while push v1
+        // lives (`NewGroupPqSelection.DEFAULT`); `AMY_MARMOT_NEW_GROUP_PQ=require` founds them on
+        // {0x8011} when every invitee carries it, `keep-v2` pins today's default (interop tests use all three).
+        when (System.getenv("AMY_MARMOT_NEW_GROUP_PQ")) {
+            "keep-v2" -> manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.KEEP_V2
+            "require" -> manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.REQUIRE_PQ_WHEN_ALL_CARRY
         }
+        // Ratchet trees by reference (`AMY_MARMOT_TREE_REFERENCE`); `off` also stops advertising it.
+        val mode = TreeReferenceMode.fromEnv()
+        manager.ratchetTreeSendPolicy = mode.policy
+        if (mode == TreeReferenceMode.OFF) manager.ratchetTreeBlobs = null
     }
 
     /**
@@ -498,34 +597,9 @@ class Context(
     /** The account's post-quantum suite setting: the app's own marker file, in amy's Marmot directory. */
     val postQuantumSwitch: MarmotPostQuantumSuiteSwitch get() = MarmotPostQuantumSuiteSwitch(dataDir.marmotDir.toOkioPath())
 
-    /** Where a device group this device creates lives; resolved in [prepare], before [marmot] is built. */
-    private var deviceGroupRelays: Set<NormalizedRelayUrl> = emptySet()
-
-    /** Marmot device groups (`amy marmot devices`), or null while the switch is off. */
-    val marmotDevices: MarmotDevices? by lazy {
-        if (!deviceGroupsEnabled) return@lazy null
-        MarmotDevices(
-            manager = marmot,
-            signer = signer,
-            transport = CliMarmotDevicesTransport(this),
-            keyPackageRelays = { keyPackageRelays() },
-            signInAnswers = deviceGroupBlobs,
-            onSmallState = { state ->
-                marmotChatSettings.applySmallState(
-                    state,
-                    marmot,
-                    skip = { id -> marmotDevices?.isDeviceGroup(id) == true },
-                    // A sibling's archive unpins here too, and that unpin goes back to the siblings.
-                    onLocalChange = { id, setting, value -> marmotDevices?.changeSetting(id, setting, value) },
-                )
-            },
-            // Imported history is already in the message store, which every `marmot message` verb reads.
-            onHistoryImported = { imports -> System.err.println("imported history: ${imports.sumOf { it.events.size }} message(s) in ${imports.size} chat(s)") },
-            // Long histories go through the account's Blossom servers (kind 10063), on [okhttp], so
-            // `AMY_LOCAL_ONLY` keeps them on loopback too.
-            historyBlobs = BlossomHistoryBlobs({ accountBlossomServers() }, signer) { okhttp },
-        )
-    }
+    /** Marmot device groups (`amy marmot devices`): the account's, or null while the switch is off. */
+    val marmotDevices: MarmotDevices?
+        get() = if (deviceGroupsEnabled) marmotAccount().marmotDevices else null
 
     /** This account's Blossom servers (its kind 10063), from its outbox relays, in its order. */
     suspend fun accountBlossomServers(timeoutMs: Long = 4_000): List<String> {
@@ -535,11 +609,8 @@ class Context(
         return (latestReplaceable(self, BlossomServersEvent.KIND) as? BlossomServersEvent)?.servers().orEmpty()
     }
 
-    /** This account's own device-group records and chat settings, owner-only files. */
-    private val deviceGroupBlobs by lazy { FileDeviceGroupBlobs(dataDir.deviceGroupDir) }
-
     /** Pin, mute and archive of this account's Marmot chats (`amy marmot devices chats|pin|mute|archive`). */
-    val marmotChatSettings: MarmotChatSettings by lazy { MarmotChatSettings(deviceGroupBlobs) }
+    val marmotChatSettings: MarmotChatSettings get() = marmotAccount().marmotChatSettings
 
     // ------------------------------------------------------------------
     // Cashu (NIP-60 / NIP-61) — shared wallet code from commons
@@ -581,16 +652,11 @@ class Context(
      */
     suspend fun prepare() {
         if (prepared) return
-        // Anonymous runs have no account and therefore no marmot state to
-        // restore (and touching `marmot` would allocate the per-account stores).
-        if (deviceGroupsEnabled) deviceGroupRelays = outboxRelays()
-        if (!anonymous) marmot.restoreAll()
-        if (!anonymous) marmotChatSettings.load()
-        marmotDevices?.start(announce = false)
+        // Marmot is the account's: restored when a verb first reads `marmot` (see [marmotAccount]).
         client.connect()
         // A bunker account must open its NIP-46 response subscription and run
         // the connect handshake before any signing/encryption call.
-        (signer as? NostrSignerRemote)?.let {
+        remoteSigner?.let {
             it.openSubscription()
             it.connect()
             askToSwitchRelays(it)
@@ -674,9 +740,14 @@ class Context(
      * publish from", which mirrors `User.outboxRelays()` in the
      * Android app.
      */
-    suspend fun outboxRelays(): Set<NormalizedRelayUrl> =
-        relaysOf(identity.pubKeyHex)?.allWriteRelaysNorm()?.takeIf { it.isNotEmpty() }?.toSet()
-            ?: fallbackRelays(DefaultNIP65RelaySet)
+    suspend fun outboxRelays(): Set<NormalizedRelayUrl> {
+        val nip65 =
+            relaysOf(identity.pubKeyHex)?.allWriteRelaysNorm()?.takeIf { it.isNotEmpty() }?.toSet()
+                ?: return fallbackRelays(DefaultNIP65RelaySet)
+        // With the account loaded, the apps' outbox: NIP-65 write plus the private-storage (10013),
+        // local and broadcast relays (AccountOutboxRelayState).
+        return loadedAccount?.outboxRelays?.current()?.plus(nip65) ?: nip65
+    }
 
     /**
      * NIP-65 *write* relays only, with no fallback: where a NIP-FA key list and NIP-FB tasks are
@@ -793,21 +864,19 @@ class Context(
     suspend fun anyRelays(): Set<NormalizedRelayUrl> = outboxRelays() + inboxRelays() + keyPackageRelays()
 
     /**
-     * Index relays — the shared, app-global set used to fetch profile
-     * metadata (kind 0) and follow lists (kind 3). Mirrors the Desktop
-     * app's `LocalRelayCategories.indexRelays` by reading from the same
-     * `java.util.prefs` node
-     * (`com/vitorpamplona/amethyst/relays/index`). Falls back to the
-     * shipping defaults when the user hasn't configured anything.
-     *
-     * This is what `amy wot sync` uses; `outboxRelays()` /
-     * `inboxRelays()` remain for callers that want relay lists derived
-     * from NIP-65 identity semantics.
+     * Index relays: where profiles (kind 0), follow lists (kind 3) and relay lists are looked up.
+     * The account's kind 10086, as the apps read it (public and private entries; an empty list is
+     * the user saying "none" and is kept), or the apps' [DefaultIndexerRelayList] when there is
+     * none. `amy relay indexer add|remove` edits that list. `AMY_BOOTSTRAP_RELAYS` replaces the
+     * default, as everywhere amy falls back to a public set.
      */
-    fun indexRelays(): Set<NormalizedRelayUrl> =
-        com.vitorpamplona.amethyst.commons.relays.index
-            .PreferencesIndexRelays()
-            .effective()
+    suspend fun indexRelays(): Set<NormalizedRelayUrl> {
+        loadedAccount?.let { account ->
+            account.indexerRelayList.getIndexerRelayList()?.let { return account.indexerRelayList.decryptionCache.relays(it) }
+        }
+        val list = latestReplaceable(identity.pubKeyHex, IndexerRelayListEvent.KIND) as? IndexerRelayListEvent
+        return list?.let { IndexerRelayListDecryptionCache(signer).relays(it) } ?: fallbackRelays(DefaultIndexerRelayList)
+    }
 
     /**
      * Where [author]'s events are found: our outbox, plus for someone else their NIP-65 outbox
@@ -851,13 +920,38 @@ class Context(
      * and the pool would wait out its timeout. Every relay funnel here (publish, the drains, the page
      * walks, request/response, the Marmot publisher) filters through it.
      */
-    suspend fun dialable(relays: Collection<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = LocalOnly.dialable(relays)
+    suspend fun dialable(relays: Collection<NormalizedRelayUrl>): Set<NormalizedRelayUrl> {
+        val blocked = blockedRelays()
+        return LocalOnly.dialable(if (blocked.isEmpty()) relays else relays.filterNot { it in blocked })
+    }
 
     /** [filters] keyed only by the relays [dialable] keeps. */
     suspend fun <V> dialable(filters: Map<NormalizedRelayUrl, V>): Map<NormalizedRelayUrl, V> {
-        if (!LocalOnly.enabled) return filters
+        if (!LocalOnly.enabled && blockedRelays().isEmpty()) return filters
         val keep = dialable(filters.keys)
         return filters.filterKeys { it in keep }
+    }
+
+    @Volatile
+    private var blockedCache: Set<NormalizedRelayUrl>? = null
+
+    /**
+     * The relays the account blocked (kind 10006), which no funnel dials, as the apps'
+     * BlockedRelayFilteringClient does: the loaded account's list, or else the stored list, its
+     * private entries too when the key is local (a bunker would be asked on every run, so a bunker
+     * account without the loaded account skips only the public ones).
+     */
+    suspend fun blockedRelays(): Set<NormalizedRelayUrl> {
+        loadedAccount?.let { return it.blockedRelayList.flow.value }
+        blockedCache?.let { return it }
+        val list = if (anonymous) null else latestReplaceable(identity.pubKeyHex, BlockedRelayListEvent.KIND) as? BlockedRelayListEvent
+        val relays =
+            when {
+                list == null -> emptyList()
+                localSigner != null -> runCatchingCancellable { list.relays(signer) }.getOrElse { list.publicRelays() }
+                else -> list.publicRelays()
+            }
+        return relays.toSet().also { blockedCache = it }
     }
 
     /**
@@ -875,10 +969,14 @@ class Context(
         // truth — even if every relay rejects, we want our own outbound
         // event in the local cache.
         verifyAndStore(event)
-        // Under AMY_LOCAL_ONLY a refused relay is answered here, without dialing it: the socket
-        // would only fail, and the pool would wait out the timeout on it.
+        // A blocked relay, or under AMY_LOCAL_ONLY a refused one, is answered here without dialing
+        // it: the user said never to, or the socket would only fail and the pool wait out its timeout.
         val allowed = dialable(relayList)
-        val refusedResults = (relayList - allowed).associateWith { PublishResult(false, "${LocalOnly.ENV}: not on this machine or its private network") }
+        val blocked = blockedRelays()
+        val refusedResults =
+            (relayList - allowed).associateWith { relay ->
+                if (relay in blocked) PublishResult(false, "blocked: in your blocked relay list (kind 10006)") else PublishResult(false, "${LocalOnly.ENV}: not on this machine or its private network")
+            }
         if (allowed.isEmpty()) return refusedResults
 
         // NIP-42 write path: an auth-required relay refuses the FIRST publish `auth-required:`, and the
@@ -1064,7 +1162,11 @@ class Context(
      * [verifyAndInsert] sink so the CLI and the GrapeRank crawler apply the exact
      * same verify-then-store policy.
      */
-    suspend fun verifyAndStore(event: Event): Boolean = store.verifyAndInsert(event)
+    suspend fun verifyAndStore(event: Event): Boolean =
+        store.verifyAndInsert(event).also { stored ->
+            // The loaded account reads its lists from the cache: the next edit in this run builds on this one.
+            if (stored && accountValue != null && event.pubKey == identity.pubKeyHex) graph.cache.justConsumeMyOwnEvent(event)
+        }
 
     // ------------------------------------------------------------------
     // Cache-first reads from [store]
@@ -1232,12 +1334,12 @@ class Context(
             drain = { filters, timeoutMs -> drain(filters, timeoutMs) },
             publish = { event, relayList ->
                 // A rotated KeyPackage of a linked device is announced in its roster entry first.
-                if (event is KeyPackageEvent) marmotDevices?.beforeKeyPackagePublish(event)
+                if (event is KeyPackageEvent) loadedAccount?.marmotDevices?.beforeKeyPackagePublish(event)
                 publish(event, relayList)
             },
             log = { System.err.println("[cli] $it") },
             publishAndConfirm = { event, relayList ->
-                if (event is KeyPackageEvent) marmotDevices?.beforeKeyPackagePublish(event)
+                if (event is KeyPackageEvent) loadedAccount?.marmotDevices?.beforeKeyPackagePublish(event)
                 publish(event, relayList).values.any { it.accepted }
             },
         )
@@ -1308,11 +1410,25 @@ class Context(
     override fun close() {
         // Nothing to persist for an anonymous run (no account dir to write into).
         if (!anonymous) dataDir.saveRunState(state)
+        // The account's settings are saved after a debounce: write them now, then stop its work.
+        accountValue?.let { account ->
+            // Marmot's receive ratchets are written after a burst; write them now, before the scope goes.
+            val _ = runCatching { runBlocking { withTimeoutOrNull(ACCOUNT_SETTLE_TIMEOUT_MS) { account.flushMarmotReceivedState() } } }
+            val _ = runCatching { runBlocking { withTimeoutOrNull(ACCOUNT_SETTLE_TIMEOUT_MS) { graph.platform.saveAccountSettings(account.settings) } } }
+            val tag = account.settings.syncedSettings.security.addClientTag.value
+            if (tag != clientTagMirror) {
+                runCatching { AmyLocalSettings(dataDir).set(AmyLocalSettings.CLIENT_TAG_MIRROR, tag.toString()) }
+                    .onFailure { Log.w("Context", "could not save the client-tag setting", it) }
+            }
+            graph.authCoordinator.destroy()
+            graph.accountsCache.removeAccount(account.pubKey)
+        }
+        graphScope.cancel()
         // Persist the DNS cache (shared dir, account-independent) so the next run's
         // connection storm starts with every known host pre-resolved. Best-effort:
         // a failed save must never break the run it is summarizing.
         val _ = runCatching { dnsStore.save() }
-        (signer as? NostrSignerRemote)?.let {
+        remoteSigner?.let {
             try {
                 it.closeSubscription()
             } catch (_: Exception) {
@@ -1353,6 +1469,9 @@ class Context(
          * an offline harness's accounts stay on its own relays even when nobody advertised a list.
          */
         fun fallbackRelays(defaults: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = bootstrapOverride() ?: defaults
+
+        /** How long [account] waits for its relay-list states to settle, and [close] for its settings to save. */
+        private const val ACCOUNT_SETTLE_TIMEOUT_MS = 2_000L
 
         /** Replaces [bootstrapRelays]' seed set, comma-separated. */
         const val BOOTSTRAP_ENV = "AMY_BOOTSTRAP_RELAYS"
@@ -1476,3 +1595,10 @@ class Context(
             }
     }
 }
+
+/**
+ * The account's own lists and settings, which [Context.account] files into the cache before the
+ * account reads them: metadata, follows, every replaceable list (10000-19999) and the addressable
+ * ones (the NIP-78 settings, NIP-51 sets).
+ */
+private fun Event.isOwnListKind(): Boolean = kind == 0 || kind == 3 || kind in 10_000..19_999 || kind in 30_000..39_999

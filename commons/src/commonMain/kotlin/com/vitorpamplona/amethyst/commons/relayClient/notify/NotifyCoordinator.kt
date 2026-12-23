@@ -34,7 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.AuthCmd
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.Command
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.Log
-import java.util.concurrent.ConcurrentHashMap
+import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 
 /**
  * Routes relay `NOTIFY` payment prompts to the account they actually concern.
@@ -64,7 +64,7 @@ class NotifyCoordinator(
     private val signerOfAuthEvent = LruCache<HexKey, HexKey>(AUTH_EVENT_CACHE)
 
     // relay -> pubkey of the auth the relay most recently rejected there (the one it will bill).
-    private val billedPubkeyAt = ConcurrentHashMap<NormalizedRelayUrl, HexKey>()
+    private val billedPubkeyAt = ConcurrentMap<NormalizedRelayUrl, HexKey>()
 
     private val listener =
         object : RelayConnectionListener {

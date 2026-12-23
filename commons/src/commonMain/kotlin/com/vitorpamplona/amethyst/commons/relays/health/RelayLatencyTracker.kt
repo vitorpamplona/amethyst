@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.health
 
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.ClosedMessage
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.EoseMessage
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.EventMessage
@@ -30,10 +32,10 @@ import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.Command
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.ReqCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Per-relay rolling-window latency tracker.
@@ -59,7 +61,8 @@ import java.util.concurrent.ConcurrentHashMap
  * user's mental model of "how fast was the actual publish".
  *
  * **Threading**: All public methods are non-suspending and safe to call from any thread.
- * Pending maps are [ConcurrentHashMap]s; samples are guarded by per-buffer `synchronized`.
+ * The pending maps are guarded by one [KmpLock] (each hold is a map lookup or a short sweep);
+ * the sample rings guard themselves.
  *
  * **Lifecycle**: This tracker owns no [kotlinx.coroutines.CoroutineScope]. The
  * [RelayHealthStore] is responsible for calling [sweep] periodically and reading [snapshot]
@@ -71,18 +74,21 @@ class RelayLatencyTracker(
     val okTtlMs: Long = DEFAULT_OK_TTL_MS,
     val reqTtlMs: Long = DEFAULT_REQ_TTL_MS,
 ) : RelayLatencyProvider {
-    // Per-relay pending maps. `Long` is `currentTimeMillis()` at the time of the send.
-    private val pendingEventId = ConcurrentHashMap<NormalizedRelayUrl, MutableMap<String, Long>>()
-    private val pendingSubId = ConcurrentHashMap<NormalizedRelayUrl, MutableMap<String, Long>>()
+    // Guards every map below. The rings themselves lock on their own, so a sample push never
+    // waits on a sweep of another relay's pending entries for longer than a map lookup.
+    private val lock = KmpLock()
+
+    // Per-relay pending maps, in insertion order. `Long` is the wall-clock millis of the send.
+    private val pendingEventId = HashMap<NormalizedRelayUrl, LinkedHashMap<String, Long>>()
+    private val pendingSubId = HashMap<NormalizedRelayUrl, LinkedHashMap<String, Long>>()
 
     // Tracks which sub-ids have already produced a FIRST_RESULT sample so subsequent
     // EVENT messages for the same sub-id short-circuit cheaply (no map lookup beyond
     // the per-relay set).
-    private val firstResultSeen = ConcurrentHashMap<NormalizedRelayUrl, MutableSet<String>>()
+    private val firstResultSeen = HashMap<NormalizedRelayUrl, MutableSet<String>>()
 
     // samples[relay][metric] -> ring buffer of latency in ms.
-    private val samples =
-        ConcurrentHashMap<NormalizedRelayUrl, ConcurrentHashMap<LatencyMetric, LatencyRingBuffer>>()
+    private val samples = HashMap<NormalizedRelayUrl, HashMap<LatencyMetric, LatencyRingBuffer>>()
 
     // ------ Recording API ------
 
@@ -94,7 +100,7 @@ class RelayLatencyTracker(
         relay: NormalizedRelayUrl,
         cmd: Command,
         success: Boolean,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = TimeUtils.nowMillis(),
     ) {
         if (!success) return
         when (cmd) {
@@ -103,13 +109,17 @@ class RelayLatencyTracker(
             }
 
             is ReqCmd -> {
-                putPending(pendingSubId, relay, cmd.subId, nowMs)
-                firstResultSeen[relay]?.remove(cmd.subId)
+                lock.withLock {
+                    putPendingLocked(pendingSubId, relay, cmd.subId, nowMs)
+                    firstResultSeen[relay]?.remove(cmd.subId)
+                }
             }
 
             is CloseCmd -> {
-                pendingSubId[relay]?.remove(cmd.subId)
-                firstResultSeen[relay]?.remove(cmd.subId)
+                lock.withLock {
+                    pendingSubId[relay]?.remove(cmd.subId)
+                    firstResultSeen[relay]?.remove(cmd.subId)
+                }
             }
 
             else -> {}
@@ -120,32 +130,41 @@ class RelayLatencyTracker(
     fun recordIncoming(
         relay: NormalizedRelayUrl,
         msg: Message,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = TimeUtils.nowMillis(),
     ) {
         when (msg) {
             is OkMessage -> {
-                val sentAt = pendingEventId[relay]?.remove(msg.eventId) ?: return
+                val sentAt = lock.withLock { pendingEventId[relay]?.remove(msg.eventId) } ?: return
                 ringFor(relay, LatencyMetric.OK_ACK).push((nowMs - sentAt).toInt().coerceAtLeast(0))
             }
 
             is EoseMessage -> {
-                val sentAt = pendingSubId[relay]?.remove(msg.subId) ?: return
+                val sentAt =
+                    lock.withLock {
+                        firstResultSeen[relay]?.remove(msg.subId)
+                        pendingSubId[relay]?.remove(msg.subId)
+                    } ?: return
                 ringFor(relay, LatencyMetric.EOSE).push((nowMs - sentAt).toInt().coerceAtLeast(0))
-                firstResultSeen[relay]?.remove(msg.subId)
             }
 
             is EventMessage -> {
-                val seenSet = firstResultSeen.computeIfAbsent(relay) { newConcurrentSet() }
-                if (msg.subId in seenSet) return
-                val sentAt = pendingSubId[relay]?.get(msg.subId) ?: return
-                seenSet.add(msg.subId)
+                val sentAt =
+                    lock.withLock {
+                        val seenSet = firstResultSeen.getOrPut(relay) { HashSet() }
+                        if (msg.subId in seenSet) return
+                        val sentAt = pendingSubId[relay]?.get(msg.subId) ?: return
+                        seenSet.add(msg.subId)
+                        sentAt
+                    }
                 ringFor(relay, LatencyMetric.FIRST_RESULT)
                     .push((nowMs - sentAt).toInt().coerceAtLeast(0))
             }
 
             is ClosedMessage -> {
-                pendingSubId[relay]?.remove(msg.subId)
-                firstResultSeen[relay]?.remove(msg.subId)
+                lock.withLock {
+                    pendingSubId[relay]?.remove(msg.subId)
+                    firstResultSeen[relay]?.remove(msg.subId)
+                }
             }
 
             else -> {}
@@ -163,9 +182,11 @@ class RelayLatencyTracker(
 
     /** Called from `RelayConnectionListener.onDisconnected`. Drops all pending entries. */
     fun recordDisconnect(relay: NormalizedRelayUrl) {
-        pendingEventId[relay]?.clear()
-        pendingSubId[relay]?.clear()
-        firstResultSeen[relay]?.clear()
+        lock.withLock {
+            pendingEventId[relay]?.clear()
+            pendingSubId[relay]?.clear()
+            firstResultSeen[relay]?.clear()
+        }
     }
 
     // ------ TTL sweep ------
@@ -174,47 +195,36 @@ class RelayLatencyTracker(
      * Expires pending entries older than the configured TTLs and records the TTL value as the
      * sample (per the brainstorm: "punish silent relays"). Idempotent and cheap.
      *
-     * The per-relay pending maps are `Collections.synchronizedMap(LinkedHashMap)` — their
-     * individual reads and writes are thread-safe, but iteration is NOT: per
-     * `Collections.synchronizedMap` javadoc, the caller MUST hold the returned map's
-     * monitor while iterating. Directly iterating triggers a
-     * `ConcurrentModificationException` when a producer thread (network dispatcher)
-     * mutates the map while the sweep is walking it — reliably reproduced on macOS
-     * during any relay-add on Amethyst Desktop as of 2026-07-06.
-     *
-     * Fix: iterate under `synchronized(pending)` blocks so the network dispatcher
-     * waits until sweep releases the monitor. The sweep is O(pending), typically
-     * ~single-digit entries per relay, so the hold time is negligible.
+     * Walks the pending maps under [lock], so a network thread recording a send waits until the
+     * sweep is done instead of changing a map the sweep is iterating (on the desktop that threw
+     * `ConcurrentModificationException` during any relay-add, 2026-07-06). The sweep is
+     * O(pending), typically single-digit entries per relay. The TTL samples are pushed after
+     * the lock is released.
      */
     override fun sweep(nowMs: Long) {
-        // Per-relay pending maps are `Collections.synchronizedMap(LinkedHashMap)` — the
-        // Javadoc requires holding the wrapper's monitor while iterating, or a concurrent
-        // put/remove from putPending/recordSent/recordIncoming/recordDisconnect throws CME.
-        for ((relay, pending) in pendingEventId) {
-            synchronized(pending) {
+        val expired = ArrayList<Pair<NormalizedRelayUrl, LatencyMetric>>()
+        lock.withLock {
+            for ((relay, pending) in pendingEventId) {
                 val it = pending.entries.iterator()
                 while (it.hasNext()) {
                     val (_, sentAt) = it.next()
                     if (nowMs - sentAt >= okTtlMs) {
-                        ringFor(relay, LatencyMetric.OK_ACK).push(okTtlMs.toInt())
+                        expired.add(relay to LatencyMetric.OK_ACK)
                         it.remove()
                     }
                 }
             }
-        }
-        for ((relay, pending) in pendingSubId) {
-            synchronized(pending) {
+            for ((relay, pending) in pendingSubId) {
                 val it = pending.entries.iterator()
                 while (it.hasNext()) {
                     val entry = it.next()
-                    val sentAt = entry.value
-                    if (nowMs - sentAt >= reqTtlMs) {
-                        ringFor(relay, LatencyMetric.EOSE).push(reqTtlMs.toInt())
+                    if (nowMs - entry.value >= reqTtlMs) {
+                        expired.add(relay to LatencyMetric.EOSE)
                         // Record a FIRST_RESULT TTL sample only if the relay never emitted any
                         // matching event for this sub-id.
                         val seenSet = firstResultSeen[relay]
                         if (seenSet == null || entry.key !in seenSet) {
-                            ringFor(relay, LatencyMetric.FIRST_RESULT).push(reqTtlMs.toInt())
+                            expired.add(relay to LatencyMetric.FIRST_RESULT)
                         }
                         seenSet?.remove(entry.key)
                         it.remove()
@@ -222,15 +232,19 @@ class RelayLatencyTracker(
                 }
             }
         }
+        expired.forEach { (relay, metric) ->
+            ringFor(relay, metric).push(if (metric == LatencyMetric.OK_ACK) okTtlMs.toInt() else reqTtlMs.toInt())
+        }
     }
 
     // ------ Snapshot ------
 
     /** Immutable snapshot of all tracked relays' current rolling-window medians. */
     override fun snapshot(): ImmutableMap<NormalizedRelayUrl, RelayLatencySnapshot> {
-        if (samples.isEmpty()) return persistentMapOf()
-        val out = HashMap<NormalizedRelayUrl, RelayLatencySnapshot>(samples.size)
-        for ((relay, perMetric) in samples) {
+        val rings = ringsSnapshot()
+        if (rings.isEmpty()) return persistentMapOf()
+        val out = HashMap<NormalizedRelayUrl, RelayLatencySnapshot>(rings.size)
+        for ((relay, perMetric) in rings) {
             val builder = HashMap<LatencyMetric, MetricSample>(perMetric.size)
             for ((metric, ring) in perMetric) {
                 val median = ring.snapshotMedian() ?: continue
@@ -248,9 +262,10 @@ class RelayLatencyTracker(
      * layer to encode the rings into the packed `lat_<url>` Preferences key.
      */
     override fun samplesForPersistence(): Map<NormalizedRelayUrl, Map<LatencyMetric, IntArray>> {
-        if (samples.isEmpty()) return emptyMap()
-        val out = HashMap<NormalizedRelayUrl, Map<LatencyMetric, IntArray>>(samples.size)
-        for ((relay, perMetric) in samples) {
+        val rings = ringsSnapshot()
+        if (rings.isEmpty()) return emptyMap()
+        val out = HashMap<NormalizedRelayUrl, Map<LatencyMetric, IntArray>>(rings.size)
+        for ((relay, perMetric) in rings) {
             val inner = HashMap<LatencyMetric, IntArray>(perMetric.size)
             for ((metric, ring) in perMetric) {
                 val arr = ring.snapshotSamples()
@@ -277,38 +292,47 @@ class RelayLatencyTracker(
 
     // ------ Internals ------
 
+    /** A copy of the ring index, so the rings are read outside [lock]. */
+    private fun ringsSnapshot(): List<Pair<NormalizedRelayUrl, List<Pair<LatencyMetric, LatencyRingBuffer>>>> =
+        lock.withLock {
+            samples.map { (relay, perMetric) -> relay to perMetric.map { it.key to it.value } }
+        }
+
     private fun ringFor(
         relay: NormalizedRelayUrl,
         metric: LatencyMetric,
     ): LatencyRingBuffer =
-        samples
-            .computeIfAbsent(relay) { ConcurrentHashMap() }
-            .computeIfAbsent(metric) { LatencyRingBuffer(ringCapacity) }
+        lock.withLock {
+            samples
+                .getOrPut(relay) { HashMap() }
+                .getOrPut(metric) { LatencyRingBuffer(ringCapacity) }
+        }
 
     private fun putPending(
-        store: ConcurrentHashMap<NormalizedRelayUrl, MutableMap<String, Long>>,
+        store: HashMap<NormalizedRelayUrl, LinkedHashMap<String, Long>>,
+        relay: NormalizedRelayUrl,
+        key: String,
+        nowMs: Long,
+    ) = lock.withLock { putPendingLocked(store, relay, key, nowMs) }
+
+    private fun putPendingLocked(
+        store: HashMap<NormalizedRelayUrl, LinkedHashMap<String, Long>>,
         relay: NormalizedRelayUrl,
         key: String,
         nowMs: Long,
     ) {
-        val perRelay = store.computeIfAbsent(relay) { synchronizedLinkedMap() }
-        synchronized(perRelay) {
-            // Cap protects against adversarial relays that open thousands of sub-ids — TTL
-            // sweep is the primary expiry mechanism; this is a safety net.
-            if (perRelay.size >= maxPendingPerRelay && key !in perRelay) {
-                val first = perRelay.entries.iterator()
-                if (first.hasNext()) {
-                    val _ = first.next()
-                    first.remove()
-                }
+        val perRelay = store.getOrPut(relay) { LinkedHashMap() }
+        // Cap protects against adversarial relays that open thousands of sub-ids — TTL
+        // sweep is the primary expiry mechanism; this is a safety net.
+        if (perRelay.size >= maxPendingPerRelay && key !in perRelay) {
+            val first = perRelay.entries.iterator()
+            if (first.hasNext()) {
+                val _ = first.next()
+                first.remove()
             }
-            perRelay[key] = nowMs
         }
+        perRelay[key] = nowMs
     }
-
-    private fun synchronizedLinkedMap(): MutableMap<String, Long> = java.util.Collections.synchronizedMap(java.util.LinkedHashMap<String, Long>(16, 0.75f, false))
-
-    private fun newConcurrentSet(): MutableSet<String> = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
 
     companion object {
         const val DEFAULT_MAX_PENDING_PER_RELAY: Int = 256

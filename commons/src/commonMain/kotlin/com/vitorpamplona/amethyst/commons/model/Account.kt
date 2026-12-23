@@ -451,6 +451,7 @@ import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -614,6 +615,14 @@ class Account(
     val marmotPostQuantumSwitch: PostQuantumSuiteSwitch? = null,
     /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
     val marmotDevicePlatform: String = "",
+    /**
+     * Whether Marmot publishes on its own: KeyPackages (kept on the relays, following the relay
+     * lists), this device's announcement and the device-group timers, leaf refreshes and tree-blob
+     * upkeep. False restores and receives only; a front end whose commands publish (amy) says so.
+     */
+    val marmotPublishesOnItsOwn: Boolean = true,
+    /** Runs before Marmot publishes each event: a front end's test hook (amy's commit barrier); null in the apps. */
+    val marmotBeforePublish: (suspend (Event) -> Unit)? = null,
     /**
      * Blossom for device-group history bundles too long to travel inline, over the app's HTTP
      * routes; null on a front end without one. Built with the account, not with a screen.
@@ -1429,7 +1438,10 @@ class Account(
                 // `publishAndConfirm` is exactly that "at least one
                 // acknowledged accept" rule; a plain `publish` would report
                 // success for bytes nobody took.
-                MarmotPublisher { event, relays -> client.publishAndConfirm(event, relays, untilFirstAccept = true) },
+                MarmotPublisher { event, relays ->
+                    marmotBeforePublish?.invoke(event)
+                    client.publishAndConfirm(event, relays, untilFirstAccept = true)
+                },
                 marmotPublishObligationStore,
                 marmotIngestDedupStore,
                 scope = scope,
@@ -1474,6 +1486,13 @@ class Account(
                 }
             }
         }
+
+    /**
+     * Completes once the Marmot state is restored (groups, chat settings, device groups and the
+     * stored messages); at once without Marmot. For a front end that must not use [marmotManager]
+     * before (amy, whose commands start right away).
+     */
+    val marmotRestored = CompletableDeferred<Unit>()
 
     /**
      * Writes Marmot receive state after each burst of live events, which marmot-kmp otherwise writes
@@ -2236,6 +2255,146 @@ class Account(
         if (finalTags === template.tags) return template
 
         return EventTemplate(template.createdAt, template.kind, finalTags, template.content)
+    }
+
+    /**
+     * Restores Marmot at start: groups, chat settings, device groups, the stored messages, and,
+     * when it publishes on its own ([marmotPublishesOnItsOwn]), its KeyPackage, timers and loops.
+     */
+    private suspend fun restoreMarmot(marmotManager: MarmotManager) {
+        marmotChatSettings.load()
+        marmotManager.restoreAll()
+
+        // Device groups (behind their switch): load trust, announce this device, run the timers.
+        marmotDevices?.let { devices ->
+            runCatchingCancellable { devices.start(announce = marmotPublishesOnItsOwn) }.onFailure { Log.w("Account", "Marmot device groups failed to start", it) }
+            if (marmotPublishesOnItsOwn) {
+                // Each time this device comes to trust a device group (at start, or once a link
+                // joins), its own pins, mutes and archives go to the siblings that hold none.
+                scope.launch(Dispatchers.IO) {
+                    devices.state
+                        .map { it.linked }
+                        .distinctUntilChanged()
+                        .filter { it }
+                        .collect { runCatchingCancellable { marmot.seedMarmotSmallState() }.onFailure { e -> Log.w("Account", "seeding the Marmot small state failed", e) } }
+                }
+                scope.launch(Dispatchers.IO) {
+                    while (isActive) {
+                        delay(MARMOT_DEVICE_GROUP_TICK_MS)
+                        // One failed tick (a store read, the trust record) must not stop the timers.
+                        runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
+                    }
+                }
+            }
+        }
+
+        // The ratchet tree blobs this device uploaded: stored again where a host lost them,
+        // and deleted with their own keys once their 30 days are over.
+        if (marmotPublishesOnItsOwn && marmotManager.ratchetTreeBlobLedger != null) {
+            scope.launch(Dispatchers.IO) {
+                while (isActive) {
+                    runCatchingCancellable { marmotManager.maintainRatchetTreeBlobs() }
+                        .onFailure { Log.w("Account", "Marmot tree blob maintenance failed", it) }
+                    delay(MARMOT_TREE_BLOB_MAINTENANCE_MS)
+                }
+            }
+        }
+
+        // Ensure the local user has a KeyPackage published to relays
+        // so other users can invite them to groups. Without this,
+        // freshly installed accounts (and accounts that never opened
+        // the Marmot Group screen) would never have an active
+        // KeyPackage on the relays, and any inviter trying to add
+        // them would fail with "No KeyPackage found".
+        //
+        // The KeyPackage bundle (private keys included) is persisted
+        // by KeyPackageRotationManager via marmotKeyPackageStore, so
+        // restoreAll() above has already restored any previously
+        // generated bundles. Only generate-and-publish if no active
+        // bundle exists in memory after restore. Launched, not awaited: it
+        // waits on relay confirmations, and the group history below must
+        // not wait on the network.
+        //
+        // Without a KeyPackage store (iOS until its stores persist) the private keys would
+        // be gone at the next launch, leaving a KeyPackage whose invites nobody can open, and
+        // each launch would publish another. Such an account advertises none.
+        if (!marmotPublishesOnItsOwn) {
+            Log.d("Account") { "Marmot publishes on command only: no KeyPackage of its own" }
+        } else if (marmotKeyPackageStore != null) {
+            scope.launch(Dispatchers.IO) { marmot.ensureMarmotKeyPackagePublished() }
+
+            // A first login publishes before the account's relay lists have loaded; once they
+            // do (and whenever they change), the KeyPackages follow them to the chosen relays.
+            scope.launch(Dispatchers.IO) { marmot.runMarmotKeyPackageRelayWatcher() }
+        } else {
+            Log.i("Account") { "No KeyPackage store: not publishing Marmot KeyPackages" }
+        }
+
+        // The device group follows the account's relay list the same way.
+        if (marmotPublishesOnItsOwn && marmotDevices != null) scope.launch(Dispatchers.IO) { marmot.runMarmotDeviceGroupRelayWatcher() }
+
+        // Refresh our leaf in groups where it predates support for a
+        // component, after the randomized delay the spec asks for.
+        if (marmotPublishesOnItsOwn) scope.launch(Dispatchers.IO) { marmot.runMarmotLeafRefreshLoop() }
+
+        // Imported device-group history is read, even when the app died before showing it:
+        // its chats' last-read times move past it before any of it is indexed.
+        marmotImportedHistoryReads.load().forEach { (groupId, upTo) -> marmot.markMarmotChatReadUpTo(groupId, upTo) }
+
+        // Sync MIP-01 metadata from restored groups to chatrooms and
+        // re-hydrate decrypted messages from persistent storage.
+        // Note: Marmot MLS application messages cannot be re-decrypted
+        // after the ratchet advances, so persisted plaintext is the
+        // only way to restore group history across restarts.
+        marmotManager.activeGroupIds().forEach { groupId ->
+            if (marmotDevices?.isDeviceGroup(groupId) == true) {
+                // Still subscribed (its kind 445s run the device group), never a chatroom.
+                marmotGroupList.notifyGroupChanged(groupId)
+                return@forEach
+            }
+            val chatroom = marmotGroupList.getOrCreateGroup(groupId)
+            marmotManager.syncMetadataTo(groupId, chatroom)
+            // Force the kind:445 EOSE manager to re-poll its filter
+            // set so the restored group's per-`h`-tag subscription
+            // is actually sent to relays. Without this, restored
+            // groups would never receive new messages until the user
+            // explicitly created/joined another group.
+            marmotGroupList.notifyGroupChanged(groupId)
+
+            val storedMessages = marmotManager.loadStoredMessages(groupId)
+            if (storedMessages.isNotEmpty()) {
+                Log.d("Account") {
+                    "Restoring ${storedMessages.size} Marmot message(s) for group $groupId"
+                }
+                storedMessages.forEach { json ->
+                    try {
+                        val innerEvent =
+                            com.vitorpamplona.quartz.nip01Core.core.Event
+                                .fromJson(json)
+                        // wasVerified=true: MIP-03 inner events are
+                        // unsigned rumors (empty sig), authenticated
+                        // via the MLS credential-identity check in
+                        // GroupEventHandler when first decrypted.
+                        // Running Nostr sig verify here (justVerify
+                        // via wasVerified=false) would silently drop
+                        // kind:7 reactions / kind:5 deletions since
+                        // they never carry a Schnorr signature.
+                        // Same indexing as live decryption, so a restored
+                        // kind:1009 edit is re-linked to its message too.
+                        val innerNote = marmot.indexMarmotGroupInnerEvent(groupId, innerEvent).note
+                        marmotGroupList.addMessage(groupId, innerNote)
+                        marmot.applyMarmotModeration(groupId, innerEvent)
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.w(
+                            "Account",
+                            "Failed to restore persisted Marmot message for $groupId",
+                            e,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -5331,136 +5490,14 @@ class Account(
             marmotGroupList.isHidden = { id -> marmotDevices?.isDeviceGroup(id) == true }
 
             scope.launch(Dispatchers.IO) {
-                marmotChatSettings.load()
-                marmotManager.restoreAll()
-
-                // Device groups (behind their switch): load trust, announce this device, run the timers.
-                marmotDevices?.let { devices ->
-                    runCatchingCancellable { devices.start() }.onFailure { Log.w("Account", "Marmot device groups failed to start", it) }
-                    // Each time this device comes to trust a device group (at start, or once a link
-                    // joins), its own pins, mutes and archives go to the siblings that hold none.
-                    scope.launch(Dispatchers.IO) {
-                        devices.state
-                            .map { it.linked }
-                            .distinctUntilChanged()
-                            .filter { it }
-                            .collect { runCatchingCancellable { marmot.seedMarmotSmallState() }.onFailure { e -> Log.w("Account", "seeding the Marmot small state failed", e) } }
-                    }
-                    scope.launch(Dispatchers.IO) {
-                        while (isActive) {
-                            delay(MARMOT_DEVICE_GROUP_TICK_MS)
-                            // One failed tick (a store read, the trust record) must not stop the timers.
-                            runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
-                        }
-                    }
-                }
-
-                // The ratchet tree blobs this device uploaded: stored again where a host lost them,
-                // and deleted with their own keys once their 30 days are over.
-                if (marmotManager.ratchetTreeBlobLedger != null) {
-                    scope.launch(Dispatchers.IO) {
-                        while (isActive) {
-                            runCatchingCancellable { marmotManager.maintainRatchetTreeBlobs() }
-                                .onFailure { Log.w("Account", "Marmot tree blob maintenance failed", it) }
-                            delay(MARMOT_TREE_BLOB_MAINTENANCE_MS)
-                        }
-                    }
-                }
-
-                // Ensure the local user has a KeyPackage published to relays
-                // so other users can invite them to groups. Without this,
-                // freshly installed accounts (and accounts that never opened
-                // the Marmot Group screen) would never have an active
-                // KeyPackage on the relays, and any inviter trying to add
-                // them would fail with "No KeyPackage found".
-                //
-                // The KeyPackage bundle (private keys included) is persisted
-                // by KeyPackageRotationManager via marmotKeyPackageStore, so
-                // restoreAll() above has already restored any previously
-                // generated bundles. Only generate-and-publish if no active
-                // bundle exists in memory after restore. Launched, not awaited: it
-                // waits on relay confirmations, and the group history below must
-                // not wait on the network.
-                //
-                // Without a KeyPackage store (iOS until its stores persist) the private keys would
-                // be gone at the next launch, leaving a KeyPackage whose invites nobody can open, and
-                // each launch would publish another. Such an account advertises none.
-                if (marmotKeyPackageStore != null) {
-                    scope.launch(Dispatchers.IO) { marmot.ensureMarmotKeyPackagePublished() }
-
-                    // A first login publishes before the account's relay lists have loaded; once they
-                    // do (and whenever they change), the KeyPackages follow them to the chosen relays.
-                    scope.launch(Dispatchers.IO) { marmot.runMarmotKeyPackageRelayWatcher() }
-                } else {
-                    Log.i("Account") { "No KeyPackage store: not publishing Marmot KeyPackages" }
-                }
-
-                // The device group follows the account's relay list the same way.
-                if (marmotDevices != null) scope.launch(Dispatchers.IO) { marmot.runMarmotDeviceGroupRelayWatcher() }
-
-                // Refresh our leaf in groups where it predates support for a
-                // component, after the randomized delay the spec asks for.
-                scope.launch(Dispatchers.IO) { marmot.runMarmotLeafRefreshLoop() }
-
-                // Imported device-group history is read, even when the app died before showing it:
-                // its chats' last-read times move past it before any of it is indexed.
-                marmotImportedHistoryReads.load().forEach { (groupId, upTo) -> marmot.markMarmotChatReadUpTo(groupId, upTo) }
-
-                // Sync MIP-01 metadata from restored groups to chatrooms and
-                // re-hydrate decrypted messages from persistent storage.
-                // Note: Marmot MLS application messages cannot be re-decrypted
-                // after the ratchet advances, so persisted plaintext is the
-                // only way to restore group history across restarts.
-                marmotManager.activeGroupIds().forEach { groupId ->
-                    if (marmotDevices?.isDeviceGroup(groupId) == true) {
-                        // Still subscribed (its kind 445s run the device group), never a chatroom.
-                        marmotGroupList.notifyGroupChanged(groupId)
-                        return@forEach
-                    }
-                    val chatroom = marmotGroupList.getOrCreateGroup(groupId)
-                    marmotManager.syncMetadataTo(groupId, chatroom)
-                    // Force the kind:445 EOSE manager to re-poll its filter
-                    // set so the restored group's per-`h`-tag subscription
-                    // is actually sent to relays. Without this, restored
-                    // groups would never receive new messages until the user
-                    // explicitly created/joined another group.
-                    marmotGroupList.notifyGroupChanged(groupId)
-
-                    val storedMessages = marmotManager.loadStoredMessages(groupId)
-                    if (storedMessages.isNotEmpty()) {
-                        Log.d("Account") {
-                            "Restoring ${storedMessages.size} Marmot message(s) for group $groupId"
-                        }
-                        storedMessages.forEach { json ->
-                            try {
-                                val innerEvent =
-                                    com.vitorpamplona.quartz.nip01Core.core.Event
-                                        .fromJson(json)
-                                // wasVerified=true: MIP-03 inner events are
-                                // unsigned rumors (empty sig), authenticated
-                                // via the MLS credential-identity check in
-                                // GroupEventHandler when first decrypted.
-                                // Running Nostr sig verify here (justVerify
-                                // via wasVerified=false) would silently drop
-                                // kind:7 reactions / kind:5 deletions since
-                                // they never carry a Schnorr signature.
-                                // Same indexing as live decryption, so a restored
-                                // kind:1009 edit is re-linked to its message too.
-                                val innerNote = marmot.indexMarmotGroupInnerEvent(groupId, innerEvent).note
-                                marmotGroupList.addMessage(groupId, innerNote)
-                                marmot.applyMarmotModeration(groupId, innerEvent)
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                Log.w(
-                                    "Account",
-                                    "Failed to restore persisted Marmot message for $groupId",
-                                    e,
-                                )
-                            }
-                        }
-                    }
+                try {
+                    restoreMarmot(marmotManager)
+                } finally {
+                    marmotRestored.complete(Unit)
                 }
             }
+        } else {
+            marmotRestored.complete(Unit)
         }
 
         // Direct Invites (CORD-05 §6) on our DM relays arrive live through the account's gift-wrap

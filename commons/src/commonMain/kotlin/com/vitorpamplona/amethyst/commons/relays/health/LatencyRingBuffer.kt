@@ -20,9 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.health
 
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
+
 /**
  * Fixed-capacity ring of `Int` millisecond samples. New pushes overwrite the oldest sample
- * once full. Thread-safe via `synchronized(this)` — push is called from relay-network threads,
+ * once full. Thread-safe via one [KmpLock] — push is called from relay-network threads,
  * [snapshotMedian] and [snapshotSamples] are called from the [RelayHealthStore] classifier
  * coroutine on the 60 s tick.
  *
@@ -37,36 +40,27 @@ class LatencyRingBuffer(
         require(capacity > 0) { "capacity must be > 0; got $capacity" }
     }
 
+    private val lock = KmpLock()
     private val data = IntArray(capacity)
     private var nextIndex = 0
     private var filled = 0
 
     /** Number of valid samples currently in the buffer (0..capacity). */
     val size: Int
-        @Synchronized get() = filled
+        get() = lock.withLock { filled }
 
     /** Append a sample. If the buffer is full the oldest sample is overwritten. */
-    @Synchronized
-    fun push(ms: Int) {
-        data[nextIndex] = ms
-        nextIndex = (nextIndex + 1) % capacity
-        if (filled < capacity) filled++
-    }
+    fun push(ms: Int) =
+        lock.withLock {
+            data[nextIndex] = ms
+            nextIndex = (nextIndex + 1) % capacity
+            if (filled < capacity) filled++
+        }
 
     /** Median of the current samples in ms, or `null` if empty. */
-    @Synchronized
     fun snapshotMedian(): Int? {
-        if (filled == 0) return null
-        val copy = IntArray(filled)
-        if (filled < capacity) {
-            // Buffer not yet full: valid samples are at [0, filled).
-            System.arraycopy(data, 0, copy, 0, filled)
-        } else {
-            // Buffer full: nextIndex points at oldest, wrap-copy in order.
-            val tailLen = capacity - nextIndex
-            System.arraycopy(data, nextIndex, copy, 0, tailLen)
-            if (nextIndex > 0) System.arraycopy(data, 0, copy, tailLen, nextIndex)
-        }
+        val copy = snapshotSamples()
+        if (copy.isEmpty()) return null
         copy.sort()
         val n = copy.size
         return if (n % 2 == 1) copy[n / 2] else copy[n / 2 - 1]
@@ -76,31 +70,33 @@ class LatencyRingBuffer(
      * Returns the live samples as a fresh `IntArray` (chronological order from oldest to
      * newest). Used by the persistence layer to encode the buffer.
      */
-    @Synchronized
-    fun snapshotSamples(): IntArray {
-        if (filled == 0) return EMPTY
-        val out = IntArray(filled)
-        if (filled < capacity) {
-            System.arraycopy(data, 0, out, 0, filled)
-        } else {
-            val tailLen = capacity - nextIndex
-            System.arraycopy(data, nextIndex, out, 0, tailLen)
-            if (nextIndex > 0) System.arraycopy(data, 0, out, tailLen, nextIndex)
+    fun snapshotSamples(): IntArray =
+        lock.withLock {
+            if (filled == 0) return@withLock EMPTY
+            val out = IntArray(filled)
+            if (filled < capacity) {
+                // Buffer not yet full: valid samples are at [0, filled).
+                data.copyInto(out, 0, 0, filled)
+            } else {
+                // Buffer full: nextIndex points at oldest, wrap-copy in order.
+                val tailLen = capacity - nextIndex
+                data.copyInto(out, 0, nextIndex, capacity)
+                if (nextIndex > 0) data.copyInto(out, tailLen, 0, nextIndex)
+            }
+            out
         }
-        return out
-    }
 
     /**
      * Replaces the current contents with [samples] (used to restore from persisted state).
      * Only the most recent [capacity] entries of [samples] are kept.
      */
-    @Synchronized
-    fun restore(samples: IntArray) {
-        val src = if (samples.size > capacity) samples.copyOfRange(samples.size - capacity, samples.size) else samples
-        for (i in src.indices) data[i] = src[i]
-        filled = src.size
-        nextIndex = src.size % capacity
-    }
+    fun restore(samples: IntArray) =
+        lock.withLock {
+            val src = if (samples.size > capacity) samples.copyOfRange(samples.size - capacity, samples.size) else samples
+            for (i in src.indices) data[i] = src[i]
+            filled = src.size
+            nextIndex = src.size % capacity
+        }
 
     companion object {
         const val DEFAULT_CAPACITY: Int = 50

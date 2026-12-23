@@ -102,7 +102,7 @@ object SignerCommand {
             Runtime.getRuntime().addShutdownHook(cleanup)
 
             val gate = SignerGate.fromArgs(args, "signer")
-            val server = Nip5fSignerServer(listener, CliSignerHost(dataDir, ctx.signer, gate))
+            val server = Nip5fSignerServer(listener, CliSignerHost(dataDir, ctx.baseSigner, gate))
             Output.emit(mapOf("socket" to socket.toString(), "pubkey" to ctx.signer.pubKey))
             System.err.println("[signer] signing as ${ctx.signer.pubKey.take(8)}… at $socket")
             gate.logPolicy(SignerGate.permsOf(args))
