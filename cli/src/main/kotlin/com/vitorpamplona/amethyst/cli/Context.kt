@@ -32,12 +32,14 @@ import com.vitorpamplona.amethyst.cli.stores.FilePublishObligationStore
 import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
+import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.marmot.MarmotDevicePlatform
 import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageRelays
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.BlossomHistoryBlobs
@@ -55,7 +57,6 @@ import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotSyncPolicy
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeSendPolicy
-import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
@@ -94,7 +95,9 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
+import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayObserver
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayReachabilityStore
@@ -745,6 +748,47 @@ class Context(
         keyPackageRelaysOf(identity.pubKeyHex)?.allRelays()?.takeIf { it.isNotEmpty() }?.toSet()
             ?: outboxRelays()
 
+    /**
+     * Where this account publishes its kind:30443 KeyPackages: the app's choice
+     * ([MarmotKeyPackageRelays.choose], as `AccountMarmotActions.keyPackageRelayChoice`) over
+     * amy's lists. Its NIP-65 write set (null with no kind:10002), the other outbox relays the
+     * user picked (kind:10013 private outbox and kind:10088 broadcast list, their private parts
+     * decrypted; amy has no local relays), the app's defaults with no kind:10002, and the account's
+     * kind:10051.
+     */
+    suspend fun keyPackagePublishRelays(): Set<NormalizedRelayUrl> {
+        val me = identity.pubKeyHex
+        val privateOutbox = latestReplaceable(me, PrivateOutboxRelayListEvent.KIND) as? PrivateOutboxRelayListEvent
+        val broadcast = latestReplaceable(me, BroadcastRelayListEvent.KIND) as? BroadcastRelayListEvent
+        val otherChosen =
+            buildSet {
+                privateOutbox?.let { list ->
+                    addAll(list.publicRelays())
+                    if (list.content.isNotBlank()) decryptedOrNull { list.privateRelays(signer) }?.let(::addAll)
+                }
+                broadcast?.let { list ->
+                    addAll(list.publicRelays())
+                    if (list.content.isNotBlank()) decryptedOrNull { list.decryptPrivateRelays(signer) }?.let(::addAll)
+                }
+            }
+        return MarmotKeyPackageRelays
+            .choose(
+                nip65Write = relaysOf(me)?.let { it.allWriteRelaysNorm()?.toSet() ?: emptySet() },
+                otherChosen = otherChosen,
+                defaults = fallbackRelays(Constants.eventFinderRelays),
+                keyPackageList = keyPackageRelaysOf(me)?.allRelays()?.toSet().orEmpty(),
+            ).relays
+    }
+
+    private suspend fun <T> decryptedOrNull(block: suspend () -> T?): T? =
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+
     /** Union of all three buckets. */
     suspend fun anyRelays(): Set<NormalizedRelayUrl> = outboxRelays() + inboxRelays() + keyPackageRelays()
 
@@ -1135,13 +1179,21 @@ class Context(
     }
 
     /**
-     * The shared Marmot catch-up policy (gift-wrap 2-day lookback, per-group
-     * `since` cursors, MIP-00 consumed-KeyPackage rotation), wired to the
-     * CLI's pieces: [drain] for the one-shot subscription, [RunState] for the
-     * persisted cursors, and [publish] for the rotation replacements. The
-     * policy itself lives in `commons` ([MarmotSyncPolicy]) so the CLI and the
-     * Android app apply identical rules. Lazy so an anonymous run never
-     * materialises [marmot] (which would allocate the per-account stores).
+     * marmot-kmp's one-shot Marmot catch-up ([MarmotSyncPolicy]: gift-wrap 2-day lookback,
+     * per-group `since` cursors, Welcomes before group events oldest first, convergence settled
+     * before the run ends, MIP-00 consumed-KeyPackage rotation), wired to the CLI's pieces: [drain]
+     * for the one-shot subscription, [RunState] for the persisted cursors, and [publish] for the
+     * rotation replacements. Lazy so an anonymous run never materialises [marmot].
+     *
+     * The app does not run this class. It catches up through its live subscriptions:
+     * `DecryptAndIndexProcessor.processMarmotWelcomeFlow` for Welcomes and the group-event
+     * receiver for kind:445, with the same 2-day gift-wrap lookback (`filterGiftWrapsToPubkey`).
+     * Both end in the same `MarmotManager` ingest, which decides joins, holds and replays; what
+     * differs is only the loop that feeds it, a long-lived subscription there and one drain per
+     * command here, which is why each keeps its own. The relay choice of what follows a join is
+     * shared: a consumed KeyPackage's replacement goes to [keyPackagePublishRelays], the app's
+     * `keyPackageRelayChoice`. A Welcome that fails for a reason that can pass is retried by the
+     * app with backoff; here, by the next run, whose lookback fetches it again.
      */
     private val marmotSyncPolicy: MarmotSyncPolicy by lazy {
         MarmotSyncPolicy(
@@ -1170,7 +1222,8 @@ class Context(
 
                     override suspend fun outboxRelays() = this@Context.outboxRelays()
 
-                    override suspend fun keyPackageRelays() = this@Context.keyPackageRelays()
+                    // Only the rotation reads this (unioned with the outbox): the app's KeyPackage relays.
+                    override suspend fun keyPackageRelays() = this@Context.keyPackagePublishRelays()
 
                     override suspend fun anyRelays() = this@Context.anyRelays()
 
@@ -1196,7 +1249,7 @@ class Context(
      * in the device group first. Returns the ids a relay took.
      */
     suspend fun replaceStaleKeyPackages(): List<HexKey> {
-        val relays = KeyPackageFetcher.publishRelaysFor(outboxRelays(), keyPackageRelays()).ifEmpty { anyRelays() }
+        val relays = keyPackagePublishRelays()
         return marmot.replaceStaleKeyPackages(relays.toList()).mapNotNull { event ->
             marmotDevices?.beforeKeyPackagePublish(event)
             val ack = publish(event, relays)

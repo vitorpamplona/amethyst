@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.marmot.appComponents.AppComponentIds
 import com.vitorpamplona.marmot.appComponents.NostrWelcomeWrapKeyV1
@@ -69,39 +70,43 @@ object KeyPackageCommands {
     private suspend fun publish(dataDir: DataDir): Int {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            // NIP-65 write set plus any legacy kind:10051, as the rotation path publishes.
-            val relays = KeyPackageFetcher.publishRelaysFor(ctx.outboxRelays(), ctx.keyPackageRelays()).ifEmpty { ctx.anyRelays() }
+            // The app's KeyPackage relays (AccountMarmotActions.keyPackageRelayChoice).
+            val relays = ctx.keyPackagePublishRelays()
             if (relays.isEmpty()) return Output.error("no_relays", "configure relays first")
 
-            val event = ctx.marmot.generateKeyPackageEvent(relays.toList())
-            // A linked device names it in its roster entry first (`device-group.md` "Slot announcements").
-            ctx.marmotDevices?.beforeKeyPackagePublish(event)
-            val ack = ctx.publish(event, relays)
-            RawEventSupport.publishGuard(ack, event.id)?.let { return it }
-            // Confirmed by a relay: starts the grace period of any bundle this displaced.
-            ctx.marmot.confirmKeyPackagePublished(event)
-            // Then one KeyPackage per other ciphersuite turned on, each in its derived secondary
-            // slot (`foundation/key-packages.md`): always a fresh one, as the primary is.
-            val suiteEvents = ArrayList<Map<String, Any?>>()
-            for (id in ctx.marmot.supportedCiphersuites.filter { it != MlsCiphersuite.DEFAULT.id }) {
-                val suite = MlsCiphersuite.fromId(id) ?: continue
-                val suiteEvent = ctx.marmot.generateKeyPackageEvent(relays.toList(), suite)
-                ctx.marmotDevices?.beforeKeyPackagePublish(suiteEvent)
-                val suiteAck = ctx.publish(suiteEvent, relays)
-                RawEventSupport.publishGuard(suiteAck, suiteEvent.id)?.let { return it }
-                ctx.marmot.confirmKeyPackagePublished(suiteEvent)
-                suiteEvents.add(mapOf("ciphersuite" to suite.code, "event_id" to suiteEvent.id, "slot" to suiteEvent.dTag()))
+            // A fresh KeyPackage, then one per other ciphersuite turned on, each in its derived
+            // secondary slot (`foundation/key-packages.md`): the app's steps, shared.
+            val publisher = CliKeyPackagePublisher(ctx)
+            try {
+                MarmotKeyPackageUpkeep.publishFresh(ctx.marmot, relays, publisher)
+            } catch (e: CliKeyPackagePublisher.Refused) {
+                return e.exitCode
             }
+            val (event, ack) = publisher.published.first()
+            val suiteEvents =
+                publisher.published.drop(1).map { (suiteEvent, _) ->
+                    mapOf("ciphersuite" to suiteCode(suiteEvent.content), "event_id" to suiteEvent.id, "slot" to suiteEvent.dTag())
+                }
             Output.emit(
                 mapOf(
                     "event_id" to event.id,
                     "kind" to event.kind,
                     "ciphersuite_key_packages" to suiteEvents,
+                    "relays" to relays.map { it.url },
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0
         }
     }
+
+    /** The `0x…` code of a KeyPackage's own ciphersuite, from its [content]. */
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun suiteCode(content: String): String? =
+        try {
+            MlsCiphersuite.fromId(KeyPackageUtils.decodeKeyPackage(Base64.decode(content)).cipherSuite)?.code
+        } catch (e: Exception) {
+            null
+        }
 
     @OptIn(ExperimentalEncodingApi::class)
     private fun leafCiphersuites(content: String): List<String> =

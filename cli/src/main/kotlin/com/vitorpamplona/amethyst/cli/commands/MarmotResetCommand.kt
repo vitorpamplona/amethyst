@@ -20,9 +20,11 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 
 /**
  * `amy marmot reset [--yes]` — wipe all local Marmot state.
@@ -73,6 +75,62 @@ object MarmotResetCommand {
                 mapOf(
                     "reset" to true,
                     "wiped_groups" to groupIds,
+                ),
+            )
+            return 0
+        }
+    }
+
+    /**
+     * `amy marmot group reset GID [--yes]`: drop this device's copy of one group it fell out of
+     * sync with and make sure a KeyPackage is out for the admin's re-invite, the app's "Reset
+     * this chat" ([MarmotKeyPackageUpkeep.resetOutOfSyncGroup], as
+     * `AccountMarmotActions.resetOutOfSyncMarmotGroup`). Publishes nothing to the group. Without
+     * `--yes` it prints what it would do and exits 2.
+     */
+    suspend fun resetGroup(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest, booleanFlags = setOf("yes"))
+        val confirmed = args.bool("yes")
+        args.rejectUnknown()
+        val input = args.positionalOrNull(0) ?: return Output.error("bad_args", "group reset <group_id> [--yes]")
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val gid = ctx.resolveGroupId(input)
+            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
+            val outOfSync = ctx.marmot.isOutOfSync(gid)
+            if (!confirmed) {
+                Output.emit(
+                    mapOf(
+                        "dry_run" to true,
+                        "group_id" to gid,
+                        "out_of_sync" to outOfSync,
+                        "detail" to "pass --yes to drop this device's copy of the group and wait for a re-invite",
+                    ),
+                )
+                return 2
+            }
+            val publisher = CliKeyPackagePublisher(ctx)
+            try {
+                MarmotKeyPackageUpkeep.resetOutOfSyncGroup(
+                    manager = ctx.marmot,
+                    nostrGroupId = gid,
+                    relays = { ctx.keyPackagePublishRelays() },
+                    publisher = publisher,
+                    afterReset = { ctx.state.groupSince.remove(gid) },
+                )
+            } catch (e: CliKeyPackagePublisher.Refused) {
+                return e.exitCode
+            }
+            Output.emit(
+                mapOf(
+                    "reset" to true,
+                    "group_id" to gid,
+                    "was_out_of_sync" to outOfSync,
+                    "awaiting_reinvite" to true,
+                    "key_packages_published" to publisher.published.map { it.first.id },
                 ),
             )
             return 0

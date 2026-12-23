@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
-import androidx.collection.LruCache
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
@@ -28,12 +27,13 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageReach
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageRelays
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotWelcomeRelays
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.importedHistoryReadUpTo
 import com.vitorpamplona.amethyst.commons.model.marmot.isReadMarmotMessage
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotEmojiMediaPort
-import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotEmojiUploadCache
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotPollRumors
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.syncMetadataTo
@@ -46,13 +46,9 @@ import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.marmot.WelcomeDelivery
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaPolicyV2
-import com.vitorpamplona.marmot.appComponents.EncryptedMediaReferenceV2
-import com.vitorpamplona.marmot.appComponents.EncryptedMediaV2
 import com.vitorpamplona.marmot.appComponents.GroupAvatarUrlV1
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
-import com.vitorpamplona.marmot.appComponents.MarmotMediaType
 import com.vitorpamplona.marmot.appComponents.MarmotWebUrl
-import com.vitorpamplona.marmot.appComponents.MediaLocatorV2
 import com.vitorpamplona.marmot.appComponents.MessageRetentionV1
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
@@ -79,6 +75,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
@@ -89,9 +86,6 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -738,12 +732,12 @@ class AccountMarmotActions(
      * recipient's DM inbox in case the cache has not loaded that contact yet.
      */
     fun welcomeRelays(delivery: WelcomeDelivery): Set<NormalizedRelayUrl> =
-        account.broadcaster.computeRelayListToBroadcast(delivery.giftWrapEvent) +
-            account.outboxRelays.flow.value +
-            account.cache
-                .getOrCreateUser(delivery.recipientPubKey)
-                .dmInboxRelays()
-                .orEmpty()
+        MarmotWelcomeRelays.choose(
+            delivery = delivery,
+            wrapRoute = account.broadcaster::computeRelayListToBroadcast,
+            cache = account.cache,
+            ownOutbox = account.outboxRelays.flow.value,
+        )
 
     /**
      * Relays where this account publishes kind:30443 KeyPackage events.
@@ -1041,20 +1035,11 @@ class AccountMarmotActions(
         Log.d("MarmotDbg") {
             "publishMarmotKeyPackage: generating + publishing KeyPackage event → ${relays.size} relay(s): ${relays.map { it.url }}"
         }
-        val event = manager.generateKeyPackageEvent(relays.toList())
-        Log.d("MarmotDbg") {
-            "publishMarmotKeyPackage: signed kind:${event.kind} id=${event.id.take(8)}… authored=${event.pubKey.take(8)}…"
-        }
-        account.cache.justConsumeMyOwnEvent(event)
-        // A fresh mint can displace an earlier bundle in the same slot, so the
-        // confirmation starts that bundle's grace period like a rotation does.
-        publishKeyPackage(manager, event, relays)
-        // Each other ciphersuite this device runs goes into its derived secondary slot, once the
-        // primary that lists it is out (`foundation/key-packages.md`). None while only 0x0001 runs.
-        manager.generateSuiteKeyPackageEvents(relays.toList()).forEach { suiteEvent ->
-            account.cache.justConsumeMyOwnEvent(suiteEvent)
-            publishKeyPackage(manager, suiteEvent, relays)
-        }
+        // A fresh mint can displace an earlier bundle in the same slot, so the confirmation starts
+        // that bundle's grace period like a rotation does. Each other ciphersuite this device runs
+        // goes into its derived secondary slot once the primary that lists it is out; amy's
+        // `marmot key-package publish` runs the same steps ([MarmotKeyPackageUpkeep.publishFresh]).
+        MarmotKeyPackageUpkeep.publishFresh(manager, relays, keyPackagePublisher(manager))
         // Same as the rotation path: we have just changed who owns the newest
         // KeyPackage, so any cached answer is stale by construction.
         lastOwnerCheck = null
@@ -1067,6 +1052,7 @@ class AccountMarmotActions(
      */
     suspend fun resetOutOfSyncMarmotGroup(nostrGroupId: HexKey) {
         val manager = account.marmotManager ?: return
+        // The same reset `amy marmot group reset` runs ([MarmotKeyPackageUpkeep.resetOutOfSyncGroup]).
         manager.resetOutOfSyncGroup(nostrGroupId)
         val chatroom = account.marmotGroupList.getOrCreateGroup(nostrGroupId)
         chatroom.isOutOfSync.value = false
@@ -1074,6 +1060,40 @@ class AccountMarmotActions(
         account.marmotGroupList.notifyGroupChanged(nostrGroupId)
         ensureMarmotKeyPackagePublished()
     }
+
+    /**
+     * The app's side of [MarmotKeyPackageUpkeep]: a KeyPackage enters the cache, is announced
+     * in the device group and retried until a relay confirms it ([publishKeyPackage]); a slot
+     * deletion also goes where earlier KeyPackages were held.
+     */
+    private fun keyPackagePublisher(manager: MarmotManager) =
+        object : MarmotKeyPackageUpkeep.Publisher {
+            override suspend fun publishKeyPackage(
+                event: KeyPackageEvent,
+                relays: Set<NormalizedRelayUrl>,
+            ) {
+                Log.d("MarmotDbg") { "publishing KeyPackage kind:${event.kind} id=${event.id.take(8)}… → ${relays.size} relay(s)" }
+                account.cache.justConsumeMyOwnEvent(event)
+                publishKeyPackage(manager, event, relays)
+            }
+
+            override suspend fun publishSlotDeletion(
+                deletion: DeletionRequestEvent,
+                relays: Set<NormalizedRelayUrl>,
+            ): Boolean {
+                val targets = relays + keyPackageReach.held().flatMap { it.second }
+                account.cache.justConsumeMyOwnEvent(deletion)
+                val accepted =
+                    account.client
+                        .publishAndCollectResults(deletion, targets)
+                        .values
+                        .any { it.accepted }
+                if (!accepted) {
+                    Log.w("MarmotDbg") { "no relay took the deletion of a turned-off ciphersuite's KeyPackage slot; retried on the next pass" }
+                }
+                return accepted
+            }
+        }
 
     /**
      * Ensure the local user has at least one active KeyPackage bundle and
@@ -1100,53 +1120,18 @@ class AccountMarmotActions(
             Log.d("MarmotDbg") {
                 "ensureMarmotKeyPackagePublished: hasActiveKeyPackages=$hasBundle for ${account.signer.pubKey.take(8)}…"
             }
-            if (hasBundle) {
-                val relays = keyPackagePublishRelays()
-                // A suite the user turned off (the post-quantum setting): its slot is deleted first,
-                // so no inviter picks that KeyPackage while the primary is replaced without it.
-                publishDroppedCiphersuiteSlotDeletion(manager, relays)
-                // A KeyPackage minted by an older release advertises fewer app
-                // components than this one supports. Replace it, so an inviter
-                // can add us to a group that requires a newly supported one
-                // (`foundation/key-packages.md`).
-                manager.replaceStaleKeyPackages(relays.toList()).forEach { event ->
-                    Log.d("MarmotDbg") { "ensureMarmotKeyPackagePublished: replacing stale KeyPackage → ${event.id.take(8)}…" }
-                    account.cache.justConsumeMyOwnEvent(event)
-                    publishKeyPackage(manager, event, relays)
-                }
+            if (!hasBundle) {
+                // A fresh one waits for the relay lists, so it is not published to the defaults only.
+                publishMarmotKeyPackage()
                 return
             }
-            Log.d("MarmotDbg") {
-                "ensureMarmotKeyPackagePublished: no active bundle — generating + publishing now"
-            }
-            publishMarmotKeyPackage()
+            // A suite the user turned off has its slot deleted first; then every KeyPackage minted by
+            // an older release (fewer app components) or under another post-quantum key is replaced.
+            // amy runs the same decisions ([MarmotKeyPackageUpkeep.ensurePublished]).
+            MarmotKeyPackageUpkeep.ensurePublished(manager, keyPackagePublishRelays(), keyPackagePublisher(manager))
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.w("MarmotDbg", "ensureMarmotKeyPackagePublished failed: ${e.message}", e)
-        }
-    }
-
-    /**
-     * The NIP-09 deletion of the KeyPackage slot of a ciphersuite this device turned off, to the
-     * relays its KeyPackages went to; once one takes it, the slot is retired. Nothing when no suite
-     * was turned off.
-     */
-    private suspend fun publishDroppedCiphersuiteSlotDeletion(
-        manager: MarmotManager,
-        relays: Set<NormalizedRelayUrl>,
-    ) {
-        val deletion = manager.droppedCiphersuiteSlotDeletion() ?: return
-        val targets = relays + keyPackageReach.held().flatMap { it.second }
-        account.cache.justConsumeMyOwnEvent(deletion)
-        val accepted =
-            account.client
-                .publishAndCollectResults(deletion, targets)
-                .values
-                .any { it.accepted }
-        if (accepted) {
-            manager.confirmDroppedCiphersuiteSlotsDeleted(deletion)
-        } else {
-            Log.w("MarmotDbg") { "no relay took the deletion of a turned-off ciphersuite's KeyPackage slot; retried on the next pass" }
         }
     }
 
@@ -1343,8 +1328,13 @@ class AccountMarmotActions(
         // strongest suite they all run (`0x0020` by default), one founded alone on `0x0001`
         // ([MarmotCiphersuites.founding]). A later invitee needs a KeyPackage of that suite.
         val devices = account.marmotDevices
-        val withDevices = devices != null && disappearingMessageSecs == null && devices.state.value.linked
-        val ciphersuite = MarmotCiphersuites.founding(manager.supportedCiphersuites, alone = !withDevices)
+        val ciphersuite =
+            MarmotCiphersuites.foundingForNewChat(
+                supported = manager.supportedCiphersuites,
+                deviceGroupsOn = devices != null,
+                devicesLinked = devices?.state?.value?.linked == true,
+                retention = disappearingMessageSecs != null,
+            )
         if (devices != null && disappearingMessageSecs == null) {
             // With device groups on, the chat starts with this account's linked devices in it.
             devices.createChat(nostrGroupId, relays, profile, ciphersuite = ciphersuite)
@@ -1524,7 +1514,7 @@ class AccountMarmotActions(
         // (which iterates account.marmotGroupList.rooms) stops surfacing the group.
         account.marmotGroupList.removeGroup(nostrGroupId)
         account.marmotChatSettings.forget(nostrGroupId)
-        emojiUploads.forget(nostrGroupId)
+        customEmoji.forget(nostrGroupId)
         departure.selfRemove?.let { account.client.publish(it.signedEvent, groupRelays) }
     }
 
@@ -1548,7 +1538,7 @@ class AccountMarmotActions(
         account.marmotManager?.resetAllState()
         for (groupId in account.marmotGroupList.allGroupIds()) {
             account.marmotGroupList.removeGroup(groupId)
-            emojiUploads.forget(groupId)
+            customEmoji.forget(groupId)
         }
     }
 
@@ -1783,141 +1773,30 @@ class AccountMarmotActions(
     var emojiMediaPort: MarmotEmojiMediaPort? = null
 
     /**
-     * Pack pictures already downloaded, by URL: a pack is a handful of small images used over and
-     * over, so each is fetched once. Bounded by bytes; the port caps every download.
+     * The custom-emoji encryption every Marmot send shares with amy ([MarmotCustomEmojiAttacher]):
+     * same download, upload, reuse per epoch, tag layout and limits.
      */
-    private val emojiImages =
-        object : LruCache<String, MarmotEmojiMediaPort.Image>(EMOJI_IMAGE_CACHE_BYTES) {
-            override fun sizeOf(
-                key: String,
-                value: MarmotEmojiMediaPort.Image,
-            ) = value.bytes.size
-        }
+    val customEmoji =
+        MarmotCustomEmojiAttacher(
+            manager = { account.marmotManager },
+            port = { emojiMediaPort },
+            signerPubKey = account.signer.pubKey,
+        )
 
-    private val emojiUploads = MarmotEmojiUploadCache()
-
-    /**
-     * Encrypt the picture of [emoji] as an `encrypted-media-v2` attachment of
-     * [nostrGroupId] and upload it, the way MDK sends a custom emoji: the
-     * picture travels as ciphertext and the group sees only the reference.
-     *
-     * Encrypted under the current epoch's media key, which [AttachedEmoji.epoch] names: the message
-     * carrying it must go out pinned to that epoch (see [sendMarmotGroupMessage]).
-     * Returns null when the platform has no port, the image cannot be fetched,
-     * or no blob server takes it.
-     */
+    /** See [MarmotCustomEmojiAttacher.encrypt]. */
     suspend fun encryptMarmotCustomEmoji(
         nostrGroupId: HexKey,
         emoji: EmojiUrlTag,
-    ): AttachedEmoji? {
-        val manager = account.marmotManager ?: return null
-        val port = emojiMediaPort ?: return null
-        return try {
-            val key = manager.mediaUploadKey(nostrGroupId) ?: return null
-            emojiUploads.get(nostrGroupId, key.epoch, emoji.url)?.let { return AttachedEmoji(it, key.epoch) }
-            val image = emojiImages[emoji.url] ?: port.download(emoji.url)?.also { emojiImages.put(emoji.url, it) } ?: return null
-            val mediaType =
-                image.contentType
-                    ?.substringBefore(';')
-                    ?.trim()
-                    ?.let { MarmotMediaType.canonicalize(it) }
-                    ?.takeIf { it.startsWith("image/") }
-                    ?: mediaTypeFromUrl(emoji.url)
-                    ?: return null
-            val filename = emojiFilename(emoji.code, mediaType)
-            val sealed = EncryptedMediaV2.encrypt(image.bytes, key.mediaSecret, mediaType, filename)
-            val url = port.uploadCiphertext(sealed.ciphertext) ?: return null
-            val reference =
-                EncryptedMediaReferenceV2(
-                    locators = listOf(MediaLocatorV2(EncryptedMediaPolicyV2.INITIAL_LOCATOR_KIND, url)),
-                    ciphertextSha256 = sealed.ciphertextSha256,
-                    plaintextSha256 = sealed.plaintextSha256,
-                    nonce = sealed.nonce,
-                    mediaType = mediaType,
-                    filename = filename,
-                )
-            emojiUploads.remember(nostrGroupId, key.epoch, emoji.url, reference)
-            AttachedEmoji(reference, key.epoch)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Log.w("MarmotDbg", "encryptMarmotCustomEmoji: could not attach :${emoji.code}: in ${nostrGroupId.take(8)}", e)
-            null
-        }
-    }
+    ): AttachedEmoji? = customEmoji.encrypt(nostrGroupId, emoji)
 
-    /**
-     * [rumor] (a kind:9 or kind:7 Marmot payload) with every custom emoji in
-     * [emojis] attached MDK's way: one `imeta` per picture, and an `emoji` tag
-     * naming it by the reference's first locator. An emoji whose picture could
-     * not be attached is left out, so its `:shortcode:` shows as text rather
-     * than pointing receivers at a URL they must never fetch.
-     *
-     * Every picture is encrypted under one epoch, returned with the payload: send it pinned to
-     * that epoch. A commit that lands while the pictures upload leaves them behind, so they are
-     * attached again, once, under the new one.
-     */
+    /** See [MarmotCustomEmojiAttacher.attach]. */
     suspend fun withEncryptedCustomEmoji(
         nostrGroupId: HexKey,
         rumor: Event,
         emojis: List<EmojiUrlTag>,
-        /**
-         * A cap on all of the event's tags, for kinds MDK bounds that way (a poll: MarmotPolls.MAX_TAGS).
-         * Null applies a message's limits on its extra tags.
-         */
         maxTotalTags: Int? = null,
-        /** Called when at least one emoji could not be attached and goes out as text. */
         onEmojiNotAttached: () -> Unit = {},
-    ): PinnedRumor {
-        if (emojis.isEmpty()) return PinnedRumor(rumor, null)
-        val distinct = emojis.distinctBy { it.code }
-        val base = rumor.tags.filter { !(it.isNotEmpty() && it[0] == MarmotCustomEmoji.TAG_EMOJI) }
-        // Only as many as the tag count can take, before any download or upload: a poll spends two
-        // tags per emoji (imeta + emoji), a message's limit counts the emoji tags alone.
-        val room = if (maxTotalTags != null) (maxTotalTags - base.size) / 2 else MarmotCustomEmoji.MAX_MESSAGE_TAGS - base.size
-        val wanted = distinct.take(room.coerceAtLeast(0))
-
-        // In parallel: each one is a download and an upload, and one slow host should not
-        // hold the others back.
-        suspend fun attachAll() =
-            coroutineScope {
-                wanted
-                    .map { emoji -> async { encryptMarmotCustomEmoji(nostrGroupId, emoji)?.let { emoji.code to it } } }
-                    .awaitAll()
-                    .filterNotNull()
-            }
-
-        var attached = attachAll()
-        if (attached.any { (_, it) -> it.epoch != currentMarmotEpoch(nostrGroupId) }) attached = attachAll()
-        // Still split after a second try (commits in a row): keep the newest epoch's, the only
-        // ones a send can still carry.
-        val epoch = attached.maxOfOrNull { (_, it) -> it.epoch }
-        val kept = attached.filter { (_, it) -> it.epoch == epoch }
-
-        val imetas = kept.map { (_, it) -> it.reference.toImetaTag() }
-        val emojiTags =
-            kept.map { (code, it) ->
-                arrayOf(
-                    MarmotCustomEmoji.TAG_EMOJI,
-                    code,
-                    it.reference.locators
-                        .first()
-                        .value,
-                )
-            }
-        // MDK refuses to SEND past its limits on a message's extra tags (the
-        // imeta rows are counted apart), and so must we, or a peer that one day
-        // enforces them on receive drops the message.
-        val fits =
-            if (maxTotalTags != null) {
-                imetas.size + emojiTags.size + base.size <= maxTotalTags
-            } else {
-                MarmotCustomEmoji.withinTagLimits(emojiTags + base)
-            }
-        if (kept.size < distinct.size || (!fits && kept.isNotEmpty())) onEmojiNotAttached()
-        val tags = if (fits) imetas + emojiTags + base else base
-        val template = EventTemplate<Event>(rumor.createdAt, rumor.kind, tags.toTypedArray(), rumor.content)
-        return PinnedRumor(RumorAssembler.assembleRumor(account.signer.pubKey, template), if (fits) epoch else null)
-    }
+    ): PinnedRumor = customEmoji.attach(nostrGroupId, rumor, emojis, maxTotalTags, onEmojiNotAttached)
 
     /**
      * React to a Marmot message, carrying a custom emoji as an encrypted
@@ -2050,31 +1929,6 @@ class AccountMarmotActions(
         return true
     }
 
-    private fun mediaTypeFromUrl(url: String): String? =
-        when (url.substringBefore('?').substringAfterLast('.', "").lowercase()) {
-            "png" -> "image/png"
-            "jpg", "jpeg" -> "image/jpeg"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            "avif" -> "image/avif"
-            "svg" -> "image/svg+xml"
-            else -> null
-        }
-
-    private fun emojiFilename(
-        code: String,
-        mediaType: String,
-    ): String {
-        val ext =
-            when (mediaType) {
-                "image/jpeg" -> "jpg"
-                "image/svg+xml" -> "svg"
-                else -> mediaType.substringAfter('/').substringBefore('+')
-            }
-        val safe = code.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.ifEmpty { "emoji" }.take(200)
-        return "$safe.$ext"
-    }
-
     companion object {
         /**
          * [target], when an authorized admin removal in [nostrGroupId] may drop it from the cache:
@@ -2142,21 +1996,6 @@ class AccountMarmotActions(
         }
     }
 }
-
-/** A custom emoji's picture attached to a group message, and the epoch whose media key encrypted it. */
-class AttachedEmoji(
-    val reference: EncryptedMediaReferenceV2,
-    val epoch: Long,
-)
-
-/** A Marmot payload ready to send, and the epoch its attachments were encrypted in; null when it has none. */
-class PinnedRumor(
-    val rumor: Event,
-    val epoch: Long?,
-)
-
-/** Pack pictures kept in memory for re-sending, in bytes. */
-private const val EMOJI_IMAGE_CACHE_BYTES = 4 * 1024 * 1024
 
 /**
  * [AccountMarmotActions.fetchKeyPackageAndAddMember] found KeyPackages of [memberPubKey], but none
