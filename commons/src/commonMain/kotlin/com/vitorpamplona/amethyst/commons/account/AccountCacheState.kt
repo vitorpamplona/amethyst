@@ -516,6 +516,8 @@ class AccountCacheState(
             // An override (a test's) leaves no setting to change; otherwise the account's own choice.
             marmotCiphersuites = marmotCiphersuites ?: MarmotCiphersuites.of(stores.marmotPostQuantumSwitch?.isEnabled() ?: true),
             marmotPostQuantumSwitch = stores.marmotPostQuantumSwitch.takeIf { marmotCiphersuites == null },
+            marmotPublishesOnItsOwn = stores.marmotPublishesOnItsOwn,
+            marmotBeforePublish = stores.marmotBeforePublish,
             powQueue = powQueue,
             relayAuthPermissionStore = relayAuthPermissionStore,
             signerPermissionStore = signerPermissionStore,
