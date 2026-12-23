@@ -230,6 +230,9 @@ class DataDir(
     val stateFile = File(root, "state.json")
     val aliasesFile = File(root, "aliases.json")
 
+    /** Follows no relay held a kind:10002 for, and when that was found ([RelayListMisses]). */
+    val relayListMissesFile = File(root, "relay-list-misses.json")
+
     /** Clients logged in to `amy signer` (NIP-5F): their ids, which are hashes of their secrets. */
     val localSignerFile = File(root, "local-signer.json")
     val cashuFile = File(root, "cashu.json")

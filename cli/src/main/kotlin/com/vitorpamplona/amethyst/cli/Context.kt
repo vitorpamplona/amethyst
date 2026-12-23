@@ -102,6 +102,7 @@ import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -428,9 +429,11 @@ class Context(
         settings.changeNip46SignerEnabled(false)
 
         // The account's own lists, from the store, before the account reads them: its relay-list
-        // states then start from the user's lists instead of the defaults.
-        val own = store.query<Event>(Filter(authors = listOf(identity.pubKeyHex)))
-        own.forEach { event -> if (event.isOwnListKind()) graph.cache.justConsume(event, null, false) }
+        // states then start from the user's lists instead of the defaults. Only the kinds its
+        // states read, and verified already: the store checked each event when it took it.
+        store
+            .query<Event>(Filter(authors = listOf(identity.pubKeyHex), kinds = AccountSync.ACCOUNT_STATE_KINDS))
+            .forEach { event -> graph.cache.justConsume(event, null, true) }
 
         // Marmot state amy kept unencrypted in `marmot/` moves into the account's stores first, once.
         MarmotStoreMigration
@@ -446,6 +449,15 @@ class Context(
         // The relay-list states map on IO; wait (briefly) until the outbox shows what was just read.
         withTimeoutOrNull(ACCOUNT_SETTLE_TIMEOUT_MS) {
             account.outboxRelays.flow.first { it == account.outboxRelays.current() }
+        }
+        // The blocked relays decrypt on IO too, and every dial and publish asks them ([blockedRelays]):
+        // wait until the state shows the stored list, or a verb could dial a relay the user blocked.
+        // A bunker answers over the network, so it gets longer; past that [blockedRelays] still
+        // adds what the stored list says without asking the signer.
+        withTimeoutOrNull(if (remoteSigner != null) REMOTE_BLOCKED_LIST_TIMEOUT_MS else ACCOUNT_SETTLE_TIMEOUT_MS) {
+            val blocked = account.blockedRelayList
+            val stored = blocked.normalizeBlockedRelayListWithBackup(blocked.blockedListNote)
+            blocked.flow.first { it == stored }
         }
         return account
     }
@@ -533,12 +545,20 @@ class Context(
     val marmot: MarmotManager
         get() = marmotAccount().marmotManager ?: error("this account has no Marmot")
 
-    /** The loaded account, loading it (and waiting for its Marmot restore) on first use from non-suspending code. */
+    /**
+     * The loaded account, loading it and restoring its Marmot state on first use. amy's account
+     * restores Marmot only when asked ([AmyPlatformFactories.eagerAccountBackgroundWork]), so a
+     * verb that never touches Marmot does not pay for it.
+     *
+     * Not `suspend`, on purpose: some 200 call sites in the Marmot verbs read `ctx.marmot` as a
+     * property, many of them inside non-suspending lambdas. The blocking happens once per run, on
+     * the first read; every later read returns at once.
+     */
     private fun marmotAccount(): Account {
         loadedAccount?.takeIf { it.marmotRestored.isCompleted }?.let { return it }
         check(!anonymous) { "Marmot needs an account: run `amy login` or `amy create` first" }
         // The verbs read `ctx.marmot` as a property; the account loads on IO threads meanwhile.
-        return runBlocking(Dispatchers.IO) { account().also { it.marmotRestored.await() } }
+        return runBlocking(Dispatchers.IO) { account().also { it.awaitMarmotRestored() } }
     }
 
     /** The settings amy's Marmot runs with beyond the account's own: its env vars and one-shot runs. */
@@ -902,26 +922,38 @@ class Context(
         return filters.filterKeys { it in keep }
     }
 
+    /** The stored kind 10006 [storedBlockedRelays] last read, by id, and its relays. */
     @Volatile
-    private var blockedCache: Set<NormalizedRelayUrl>? = null
+    private var blockedCache: Pair<HexKey, Set<NormalizedRelayUrl>>? = null
 
     /**
      * The relays the account blocked (kind 10006), which no funnel dials, as the apps'
-     * BlockedRelayFilteringClient does: the loaded account's list, or else the stored list, its
-     * private entries too when the key is local (a bunker would be asked on every run, so a bunker
-     * account without the loaded account skips only the public ones).
+     * BlockedRelayFilteringClient does: the loaded account's list, together with the stored one
+     * ([storedBlockedRelays]), so a list the account state has not decrypted yet, or one a drain
+     * stored later in this run, still counts.
      */
     suspend fun blockedRelays(): Set<NormalizedRelayUrl> {
-        loadedAccount?.let { return it.blockedRelayList.flow.value }
-        blockedCache?.let { return it }
-        val list = if (anonymous) null else latestReplaceable(identity.pubKeyHex, BlockedRelayListEvent.KIND) as? BlockedRelayListEvent
+        val stored = storedBlockedRelays()
+        val loaded = loadedAccount?.blockedRelayList?.flow?.value ?: return stored
+        return if (stored.isEmpty()) loaded else loaded + stored
+    }
+
+    /**
+     * The newest kind 10006 the store holds, read again when a newer one arrives: its private
+     * entries too when the key is local (a bunker would be asked on every run, so a bunker
+     * account counts only the public ones here; its loaded account decrypts the rest).
+     */
+    private suspend fun storedBlockedRelays(): Set<NormalizedRelayUrl> {
+        if (anonymous) return emptySet()
+        val list = latestReplaceable(identity.pubKeyHex, BlockedRelayListEvent.KIND) as? BlockedRelayListEvent ?: return emptySet()
+        blockedCache?.let { (id, relays) -> if (id == list.id) return relays }
         val relays =
             when {
-                list == null -> emptyList()
                 localSigner != null -> runCatchingCancellable { list.relays(signer) }.getOrElse { list.publicRelays() }
                 else -> list.publicRelays()
-            }
-        return relays.toSet().also { blockedCache = it }
+            }.toSet()
+        blockedCache = list.id to relays
+        return relays
     }
 
     /**
@@ -1361,7 +1393,11 @@ class Context(
             marmotSyncPolicy.syncIncoming(timeoutMs)
         } finally {
             drainedGroupEvents = null
-            state.groupSince.putAll(groupEvents.finishCatchUp(drained) { state.groupSince[it] })
+            // Even when the sync was cancelled: the held-back kind:445s must still be applied and
+            // the gate reopened, or the run ends with them unapplied and the cursors unmerged.
+            withContext(NonCancellable) {
+                state.groupSince.putAll(groupEvents.finishCatchUp(drained) { state.groupSince[it] })
+            }
         }
         // What the device group queued while ingesting (hand-offs, small state) leaves before the run ends.
         marmotDevices?.afterIngest()
@@ -1400,14 +1436,29 @@ class Context(
      */
     fun marmotGroupRelays(nostrGroupId: HexKey): Set<NormalizedRelayUrl> = marmot.groupRelays(nostrGroupId).toSet()
 
+    /** Runs [write] for [close], bounded by [timeoutMs]; a timeout or a failure is logged, never thrown. */
+    private fun writeOnClose(
+        what: String,
+        timeoutMs: Long,
+        write: suspend () -> Unit,
+    ) {
+        try {
+            val done = runBlocking { withTimeoutOrNull(timeoutMs) { write() } }
+            if (done == null) Log.w("Context") { "could not write $what within $timeoutMs ms: this run's changes to it may be lost" }
+        } catch (e: Exception) {
+            Log.w("Context", "could not write $what", e)
+        }
+    }
+
     override fun close() {
         // Nothing to persist for an anonymous run (no account dir to write into).
         if (!anonymous) dataDir.saveRunState(state)
         // The account's settings are saved after a debounce: write them now, then stop its work.
         accountValue?.let { account ->
-            // Marmot's receive ratchets are written after a burst; write them now, before the scope goes.
-            val _ = runCatching { runBlocking { withTimeoutOrNull(ACCOUNT_SETTLE_TIMEOUT_MS) { account.flushMarmotReceivedState() } } }
-            val _ = runCatching { runBlocking { withTimeoutOrNull(ACCOUNT_SETTLE_TIMEOUT_MS) { graph.platform.saveAccountSettings(account.settings) } } }
+            // Marmot's receive ratchets are written after a burst; write them now, before the scope
+            // goes. A lost write means re-deriving keys a peer already moved past, so it gets longer.
+            writeOnClose("the Marmot receive state", MARMOT_FLUSH_TIMEOUT_MS) { account.flushMarmotReceivedState() }
+            writeOnClose("the account settings", ACCOUNT_SETTLE_TIMEOUT_MS) { graph.platform.saveAccountSettings(account.settings) }
             val tag = account.settings.syncedSettings.security.addClientTag.value
             if (tag != clientTagMirror) {
                 runCatching { AmyLocalSettings(dataDir).set(AmyLocalSettings.CLIENT_TAG_MIRROR, tag.toString()) }
@@ -1465,6 +1516,12 @@ class Context(
 
         /** How long [account] waits for its relay-list states to settle, and [close] for its settings to save. */
         private const val ACCOUNT_SETTLE_TIMEOUT_MS = 2_000L
+
+        /** How long [account] waits for a bunker to decrypt the blocked relay list. */
+        private const val REMOTE_BLOCKED_LIST_TIMEOUT_MS = 10_000L
+
+        /** How long [close] waits for Marmot's receive state to reach the disk. */
+        private const val MARMOT_FLUSH_TIMEOUT_MS = 15_000L
 
         /** Replaces [bootstrapRelays]' seed set, comma-separated. */
         const val BOOTSTRAP_ENV = "AMY_BOOTSTRAP_RELAYS"
@@ -1588,10 +1645,3 @@ class Context(
             }
     }
 }
-
-/**
- * The account's own lists and settings, which [Context.account] files into the cache before the
- * account reads them: metadata, follows, every replaceable list (10000-19999) and the addressable
- * ones (the NIP-78 settings, NIP-51 sets).
- */
-private fun Event.isOwnListKind(): Boolean = kind == 0 || kind == 3 || kind in 10_000..19_999 || kind in 30_000..39_999

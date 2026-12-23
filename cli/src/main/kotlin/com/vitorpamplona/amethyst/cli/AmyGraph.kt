@@ -152,6 +152,12 @@ class AmyPlatformFactories(
 
     override val cordnBlobCipher: (() -> CordnBlobCipher)? = null
 
+    /**
+     * A run is one verb: Marmot restores when a verb first reads it (`Context.marmot`, or the
+     * first Marmot event a drain brings), and no NWC backup watcher or Concord sweep runs.
+     */
+    override val eagerAccountBackgroundWork: Boolean = false
+
     override fun otsResolver(): OtsResolver = EmptyOtsResolverBuilder.build()
 
     override val encryptionKeyCache = EncryptionKeyCache()
