@@ -105,8 +105,9 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   `amy.home` system-property override)
 ├── Context.kt                 # per-run wiring: signer + NostrClient +
 │                              #   MarmotManager + publish/drain helpers;
-│                              #   syncIncoming delegates to the shared
-│                              #   commons/marmot/MarmotSyncPolicy
+│                              #   syncIncoming: marmot-kmp's MarmotSyncPolicy
+│                              #   for Welcomes, the account's GroupEventHandler
+│                              #   catch-up for kind:445
 ├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs
 ├── StoreStats.kt              # shared store-size reporting (status, store stat)
 ├── OperatorKeys.kt            # ~/.amy/operator/ GrapeRank operator keys
@@ -304,7 +305,8 @@ contract.
   `invalid_event` (event/template fails id or signature checks),
   `http_error`, `bad_response`, `not_found`, `exists`, `read_only`,
   `no_identity`, `bad_account`, `signer_error`, `decrypt_failed`.
-- **Relay routing:** `no_relays`, `no_dm_relays`, `no_inbox_relays`,
+- **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
+  account's synced NIP-17 switch is off), `no_inbox_relays`,
   `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
   `no_relay_served` (`fetch`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
