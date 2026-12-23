@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.nests.actions.NestTemplates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nest_edit_title
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_body
@@ -95,7 +96,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.NestViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.ParticipantGrid
 import com.vitorpamplona.quartz.nip21UriScheme.toNostrUri
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag
 import kotlinx.coroutines.launch
 
 /**
@@ -611,7 +611,7 @@ private fun NestTopAppBar(
  * other field verbatim (room name, summary, image, service, endpoint,
  * participants). Returns true on success.
  *
- * Reuses [EditNestViewModel.buildEditTemplate] so the close-on-leave
+ * Uses [NestTemplates.close] so the close-on-leave
  * path emits the same shape as the explicit Edit → Close room action.
  * Decoupled from [EditNestViewModel] state so the host's unsaved
  * edits in the Edit sheet (if any) cannot accidentally leak into the
@@ -620,27 +620,13 @@ private fun NestTopAppBar(
 private suspend fun closeMeetingSpace(
     accountViewModel: AccountViewModel,
     event: MeetingSpaceEvent,
-): Boolean {
-    val verbatim =
-        EditNestViewModel.FormState(
-            dTag = event.dTag(),
-            roomName = event.room().orEmpty(),
-            summary = event.summary().orEmpty(),
-            imageUrl = event.image().orEmpty(),
-            endpointUrl = event.endpoint().orEmpty(),
-            serviceUrl = event.service().orEmpty(),
-            isPublishing = false,
-            error = null,
-        )
-    return try {
-        val template =
-            EditNestViewModel.buildEditTemplate(event, verbatim, StatusTag.STATUS.ENDED)
-        accountViewModel.account.signAndComputeBroadcast(template)
+): Boolean =
+    try {
+        accountViewModel.account.signAndComputeBroadcast(NestTemplates.close(event))
         true
     } catch (_: Throwable) {
         false
     }
-}
 
 /**
  * Build an `nostr:naddr1...` URI for the room and hand it to the
