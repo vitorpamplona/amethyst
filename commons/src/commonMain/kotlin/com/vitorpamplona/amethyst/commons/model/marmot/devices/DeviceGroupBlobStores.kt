@@ -26,7 +26,6 @@ import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutboxStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrustStore
-import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWork
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWorkStore
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupConfig
 import com.vitorpamplona.marmot.features.deviceGroup.PrivateKeyPackageStore
@@ -46,9 +45,15 @@ interface DeviceGroupBlobs {
         name: String,
         bytes: ByteArray,
     )
+
+    /** Deletes [name]; one that is not there is no error. Throws when it is still there after. */
+    suspend fun delete(name: String)
+
+    /** The names of every record here. */
+    suspend fun names(): Set<String>
 }
 
-/** marmot-kmp's device-group stores over [blobs], one blob each. */
+/** marmot-kmp's device-group stores over [blobs], one blob each but for [work]. */
 class DeviceGroupBlobStores(
     val blobs: DeviceGroupBlobs,
 ) {
@@ -77,12 +82,7 @@ class DeviceGroupBlobStores(
      * Owed histories, deliveries waiting for their chat or blob, roster edits a fork may undo and
      * imported attachment keys, so a restart keeps them (marmot-kmp's versioned `DeviceGroupWork`).
      */
-    val work: DeviceGroupWorkStore =
-        object : DeviceGroupWorkStore {
-            override suspend fun load(): DeviceGroupWork? = blobs.load(WORK)?.let { DeviceGroupWork.decode(it) }
-
-            override suspend fun save(work: DeviceGroupWork) = blobs.save(WORK, work.encode())
-        }
+    val work: DeviceGroupWorkStore = DeviceGroupWorkBlobStore(blobs)
 
     /**
      * Answers and proposals the device group queued that no relay has accepted yet (marmot-kmp's
@@ -123,7 +123,7 @@ class DeviceGroupBlobStores(
         const val TRUST = "device_group_trust"
         const val PRIVATE_KEY_PACKAGES = "private_key_packages"
         const val ACCOUNT_SYNC = "account_sync"
-        const val WORK = "device_group_work"
+        const val WORK = DeviceGroupWorkBlobStore.RECORD
         const val OUTBOX = "device_group_outbox"
     }
 }

@@ -42,6 +42,12 @@ class MarmotImportedHistoryReadsTest {
         ) {
             saved[name] = bytes
         }
+
+        override suspend fun delete(name: String) {
+            saved.remove(name)
+        }
+
+        override suspend fun names() = saved.keys.toSet()
     }
 
     private val chat = "cc".repeat(32)
@@ -62,6 +68,10 @@ class MarmotImportedHistoryReadsTest {
             name: String,
             bytes: ByteArray,
         ): Unit = throw IllegalStateException("disk full")
+
+        override suspend fun delete(name: String): Unit = throw IllegalStateException("disk full")
+
+        override suspend fun names() = emptySet<String>()
     }
 
     @Test
