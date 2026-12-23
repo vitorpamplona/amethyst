@@ -159,13 +159,21 @@ object ZapCommand {
                 }
 
                 "nwc" -> {
-                    nwcPayer(dataDir, null) ?: return Output.error("no_wallet", "no NWC wallet stored; run `amy nwc add URI`")
+                    when (val usable = nwcPayer(dataDir, null)) {
+                        null -> return Output.error("no_wallet", "no NWC wallet stored; run `amy nwc add URI`")
+                        is AmyNwcStore.Usable.Broken -> return Output.error("bad_wallet", usable.message)
+                        is AmyNwcStore.Usable.Ok -> Payer.Nwc(usable.entry)
+                    }
                 }
 
                 else -> {
                     if (with.startsWith("nwc:")) {
                         val name = with.removePrefix("nwc:")
-                        nwcPayer(dataDir, name) ?: return Output.error("no_wallet", "no stored NWC wallet named $name")
+                        when (val usable = nwcPayer(dataDir, name)) {
+                            null -> return Output.error("no_wallet", "no stored NWC wallet named $name")
+                            is AmyNwcStore.Usable.Broken -> return Output.error("bad_wallet", usable.message)
+                            is AmyNwcStore.Usable.Ok -> Payer.Nwc(usable.entry)
+                        }
                     } else {
                         (ClinkPointerParser.parse(with) as? NDebit)?.takeIf { it.relays.isNotEmpty() }?.let { Payer.Debit(it) }
                             ?: return Output.error("bad_args", "--with must be a valid ndebit pointer with a relay, or nwc[:WALLET]")
@@ -179,9 +187,9 @@ object ZapCommand {
     private fun nwcPayer(
         dataDir: DataDir,
         name: String?,
-    ): Payer.Nwc? {
+    ): AmyNwcStore.Usable? {
         val store = AmyNwcStore(dataDir)
-        return store.find(name)?.let { Payer.Nwc(store.entry(it)) }
+        return store.find(name)?.let { store.usable(it) }
     }
 
     private suspend fun zapUser(

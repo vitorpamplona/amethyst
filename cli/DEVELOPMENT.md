@@ -331,7 +331,8 @@ contract.
   `paid_unrecorded` (paid; only the wallet's records failed).
 - **CLINK / zaps:** `bad_pointer`, `offer_error`, `debit_error`,
   `no_lightning`, `needs_approval`, `wrong_amount`.
-- **NWC (`amy nwc`, `zap --with nwc`):** `no_wallet`, `wallet_error` (the
+- **NWC (`amy nwc`, `zap --with nwc`):** `no_wallet`, `bad_wallet` (a stored
+  wallet fails the add check: remove it and add it again), `wallet_error` (the
   wallet answered with an error; payload carries its `code`), `not_supported`
   (the wallet's info does not offer the method), `payment_unconfirmed` (no
   answer in time: it may still pay, do not pay again). `onchain zap` reuses

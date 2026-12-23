@@ -22,7 +22,9 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.secrets.IdentitySecret
 import com.vitorpamplona.amethyst.commons.model.NwcReply
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcConnectionCheck
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.toConnectionString
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcRequestPolicy
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcTransport
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -113,6 +115,31 @@ internal class AmyNwcStore(
         val relay = checkNotNull(RelayUrlNormalizer.normalizeOrNull(wallet.relay)) { "wallet ${wallet.name} has an invalid relay ${wallet.relay}" }
         val secret = checkNotNull(resolveSecret(wallet)) { "could not read the secret of wallet ${wallet.name}" }
         return NwcWalletEntryNorm(wallet.id, wallet.name, Nip47WalletConnect.Nip47URINorm(wallet.pubKeyHex, relay, secret, wallet.lud16))
+    }
+
+    /** A stored wallet's entry, or why it cannot be used; checked as `nwc add` checks a new one. */
+    sealed interface Usable {
+        data class Ok(
+            val entry: NwcWalletEntryNorm,
+        ) : Usable
+
+        data class Broken(
+            val message: String,
+        ) : Usable
+    }
+
+    /**
+     * [entry], but a wallet stored before `nwc add` checked it, edited by hand or whose secret
+     * cannot be read comes back [Usable.Broken] instead of failing deep in a request.
+     */
+    fun usable(wallet: Wallet): Usable {
+        if (RelayUrlNormalizer.normalizeOrNull(wallet.relay) == null) return Usable.Broken("stored wallet ${wallet.name} has an invalid relay ${wallet.relay}")
+        if (resolveSecret(wallet) == null) return Usable.Broken("could not read the secret of stored wallet ${wallet.name}")
+        val entry = entry(wallet)
+        return when (val checked = NwcConnectionCheck.check(entry.uri.toConnectionString())) {
+            is NwcConnectionCheck.Result.Valid -> Usable.Ok(entry)
+            is NwcConnectionCheck.Result.Invalid -> Usable.Broken("stored wallet ${wallet.name}: ${checked.message}; remove it and add it again")
+        }
     }
 
     companion object {

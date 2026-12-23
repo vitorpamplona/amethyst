@@ -70,7 +70,7 @@ class Bolt12ZapSenderTest {
             val first = Bolt12ZapSender.prepare(me, them.pubKey, event, offer, 21_000L, "", ZapReceiptEvent.ZapType.ANONYMOUS)
             val second = Bolt12ZapSender.prepare(me, them.pubKey, event, offer, 21_000L, "", ZapReceiptEvent.ZapType.ANONYMOUS)
             assertNotEquals(me.pubKey, first.intent!!.pubKey)
-            assertNotEquals(first.intent!!.pubKey, second.intent!!.pubKey, "a fresh key every time")
+            assertNotEquals(first.intent.pubKey, second.intent!!.pubKey, "a fresh key every time")
         }
 
     @Test

@@ -1017,7 +1017,7 @@ parts).
 
 | Command | What it does |
 |---|---|
-| `amy nwc add URI [--name N]` | Store a `nostr+walletconnect://` connection. |
+| `amy nwc add URI [--name N]` | Store a `nostr+walletconnect://` connection, checked as the app's add-wallet screen checks it (a valid wallet pubkey, a relay and a 64-hex secret); a bad one exits 2 with `bad_args`. |
 | `amy nwc list` / `amy nwc remove WALLET` | Stored wallets (no secrets) / forget one and its secret. |
 | `amy nwc balance [--wallet W] [--timeout SECS]` | `get_balance`, in sats. |
 | `amy nwc history [--wallet W] [--offset N] [--limit N]` | `list_transactions`, a page at a time, with `has_more`. |

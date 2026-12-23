@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupState
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcConnectionCheck
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accessibility_scan_qr_code
 import com.vitorpamplona.amethyst.commons.resources.back
@@ -86,7 +87,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.DoubleHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Size24Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47DeepLink
-import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -277,7 +277,12 @@ fun AddNwcWalletScreen(
             Button(
                 onClick = {
                     try {
-                        val parsed = Nip47WalletConnect.parse(nwcUri.trim())
+                        // The same check `amy nwc add` runs: pubkey, relay, secret and a usable key pair.
+                        val parsed =
+                            when (val checked = NwcConnectionCheck.check(nwcUri)) {
+                                is NwcConnectionCheck.Result.Valid -> checked.uri
+                                is NwcConnectionCheck.Result.Invalid -> throw IllegalArgumentException(checked.message)
+                            }
                         if (walletViewModel.addWallet(walletName.trim(), parsed)) {
                             // One chance to opt in while the wallet is fresh; "Not now" also hides the card.
                             if (!backupEnabled && !backupCardDismissed) {

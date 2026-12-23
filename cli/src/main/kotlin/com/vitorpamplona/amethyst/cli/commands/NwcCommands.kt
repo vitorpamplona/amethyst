@@ -27,13 +27,13 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.invoiceResolver
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcConnectionCheck
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
 import com.vitorpamplona.amethyst.commons.notices.describe
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcResult
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
-import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -91,13 +91,12 @@ object NwcCommands {
         val raw = args.positional(0, "uri").trim()
         val name = args.flag("name")
         args.rejectUnknown()
+        // The add-wallet screen's check: pubkey, relay and secret, and a usable key pair.
         val uri =
-            try {
-                Nip47WalletConnect.parse(raw)
-            } catch (e: Exception) {
-                return Output.error("bad_args", "not a nostr+walletconnect:// connection string")
+            when (val checked = NwcConnectionCheck.check(raw)) {
+                is NwcConnectionCheck.Result.Valid -> checked.uri
+                is NwcConnectionCheck.Result.Invalid -> return Output.error("bad_args", checked.message)
             }
-        if (uri.secret.isNullOrBlank()) return Output.error("bad_args", "the connection string has no secret")
         val store = AmyNwcStore(dataDir)
         val wallet =
             store.add(Uuid.random().toString(), name?.ifBlank { null } ?: "Lightning Wallet", uri)
@@ -282,7 +281,11 @@ object NwcCommands {
     ): Int {
         val store = AmyNwcStore(dataDir)
         val stored = store.find(which) ?: return Output.error("no_wallet", if (which == null) "no NWC wallet stored; run `amy nwc add URI`" else "no stored wallet named $which")
-        val entry = store.entry(stored)
+        val entry =
+            when (val usable = store.usable(stored)) {
+                is AmyNwcStore.Usable.Ok -> usable.entry
+                is AmyNwcStore.Usable.Broken -> return Output.error("bad_wallet", usable.message)
+            }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             return block(ctx, entry, NwcWalletService(CliNwcTransport(ctx, timeoutMs)))
