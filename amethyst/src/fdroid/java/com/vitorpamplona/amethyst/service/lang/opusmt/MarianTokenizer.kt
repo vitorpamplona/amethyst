@@ -175,6 +175,7 @@ class MarianTokenizer(
             val specials = HashSet<Int>()
             var eos = 0
             var pad = vocab.size - 1
+            var unk: Int? = null
             (root["added_tokens"] as? JsonArray)?.forEach { el ->
                 val t = el as JsonObject
                 val id = t["id"]!!.jsonPrimitive.int
@@ -183,10 +184,13 @@ class MarianTokenizer(
                 when (content) {
                     "</s>" -> eos = id
                     "<pad>" -> pad = id
+                    "<unk>" -> unk = id
                 }
             }
-            val unk = model["unk_id"]?.jsonPrimitive?.int ?: 1
-            return MarianTokenizer(pieces, scores, unk, eos, pad, specials)
+            // The OPUS-MT exports declare "unk_id": 2, which is "," (or ".") in their vocabularies,
+            // so the id of the <unk> added token wins over it.
+            val unkId = unk ?: model["unk_id"]?.jsonPrimitive?.int ?: 1
+            return MarianTokenizer(pieces, scores, unkId, eos, pad, specials)
         }
     }
 }

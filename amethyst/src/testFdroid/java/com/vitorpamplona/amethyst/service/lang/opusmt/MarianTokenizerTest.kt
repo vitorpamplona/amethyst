@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.service.lang.opusmt
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class MarianTokenizerTest {
@@ -67,5 +68,30 @@ class MarianTokenizerTest {
         assertEquals("hola hola!", tokenizer.decode(listOf(9, 2, 2, 8, 0)))
         assertEquals(0, tokenizer.eos)
         assertEquals(9, tokenizer.pad)
+    }
+
+    @Test
+    fun `unk comes from added_tokens, not the export's unk_id`() {
+        // Same layout as the OPUS-MT exports: unk_id points at ",", the real <unk> is id 1.
+        val export =
+            MarianTokenizer.parse(
+                """
+                {
+                  "added_tokens": [
+                    {"id": 0, "content": "</s>", "special": true},
+                    {"id": 1, "content": "<unk>", "special": true},
+                    {"id": 4, "content": "<pad>", "special": true}
+                  ],
+                  "model": {
+                    "type": "Unigram",
+                    "unk_id": 2,
+                    "vocab": [["</s>", 0.0], ["<unk>", 0.0], [",", -1.0], ["▁hola", -1.0], ["<pad>", 0.0]]
+                  }
+                }
+                """.trimIndent(),
+            )
+        val ids = export.encode("⛏️ hola ⛏️").toList()
+        assertEquals(listOf(1L, 3L, 1L, 0L), ids)
+        assertFalse(2L in ids)
     }
 }
