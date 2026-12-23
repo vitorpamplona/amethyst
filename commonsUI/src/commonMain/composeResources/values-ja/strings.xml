@@ -5391,7 +5391,6 @@
     <string name="desktop_notification_repost">%1$s がリポストしました</string>
     <string name="desktop_notification_reaction">%1$s がリアクションしました</string>
     <string name="desktop_notification_follow">%1$s があなたをフォローしました</string>
-    <string name="desktop_upload_server_not_supported">デスクトップのアップロード先は Blossom サーバーです。メディアサーバー設定で選択してください。</string>
     <string name="desktop_menu_help">ヘルプ</string>
     <string name="desktop_menu_website">Amethyst ウェブサイト</string>
     <string name="desktop_menu_window">ウィンドウ</string>

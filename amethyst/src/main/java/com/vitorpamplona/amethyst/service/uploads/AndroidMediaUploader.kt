@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.service.uploads
 
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -34,56 +35,48 @@ import androidx.exifinterface.media.ExifInterface
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
-import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
-import com.vitorpamplona.amethyst.commons.model.mediaServers.blossomUploadOrder
-import com.vitorpamplona.amethyst.commons.notices.UploadNotice
+import com.vitorpamplona.amethyst.commons.service.http.HttpBody
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
+import com.vitorpamplona.amethyst.commons.service.http.OkHttpPort
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
-import com.vitorpamplona.amethyst.commons.service.upload.BlossomIdenticalMediaException
-import com.vitorpamplona.amethyst.commons.service.upload.BlossomPaymentException
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
-import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
+import com.vitorpamplona.amethyst.commons.service.upload.stream
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCompressionPreview
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageDownloader
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageFileStats
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaCompressorResult
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploadResult
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.PreviewHashes
+import com.vitorpamplona.amethyst.commons.service.uploads.ServerUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.StripDecision
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadBlob
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadError
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState.UploadingFinalState
 import com.vitorpamplona.amethyst.commons.service.uploads.VideoCompressionSupport
 import com.vitorpamplona.amethyst.commons.service.uploads.VideoTrim
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Uploader
+import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
+import com.vitorpamplona.amethyst.commons.service.uploads.uploadAccount
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoHdrInfo
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
-import com.vitorpamplona.amethyst.service.uploads.blossom.BlossomUploader
-import com.vitorpamplona.amethyst.service.uploads.nip96.upload
+import com.vitorpamplona.amethyst.commons.ui.uploads.uploadFailureText
 import com.vitorpamplona.crypto.SymmetricCipher
-import com.vitorpamplona.quartz.buzz.media.BuzzMediaSanitizer
+import com.vitorpamplona.crypto.sha2.sha256StreamWithCount
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
-import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
-import com.vitorpamplona.quartz.nipB7Blossom.BlossomAuthorizationEvent
-import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.utils.Log
-import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.coroutines.executeAsync
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
@@ -99,6 +92,18 @@ class AndroidMediaUploader(
     private val appContext: Context,
 ) : MediaUploader {
     override val videoCompression: VideoCompressionSupport get() = VideoCompressionSupport.Supported
+
+    /** Every request on the app's upload-role OkHttp clients, each URL on its own route (Tor or not). */
+    private val uploadPort by lazy { OkHttpPort(Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForUploads) }
+
+    private val servers by lazy {
+        ServerUploader(
+            blossomFor = { BlossomClient(uploadPort) },
+            nip96 = HttpPortNip96(uploadPort),
+            describeImage = { bytes, mime -> withContext(Dispatchers.IO) { PreviewMetadataCalculator.computeFromBytes(bytes, mime ?: "image/*", null) } },
+            failureText = ::uploadFailureText,
+        )
+    }
 
     /** The temp files this uploader wrote already sanitized, which its metadata strip leaves alone. */
     internal val sanitizedTempFiles = SanitizedTempFiles()
@@ -123,7 +128,7 @@ class AndroidMediaUploader(
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
-    ): UploadingFinalState = withContext(Dispatchers.IO) { Job(progress, ::strip).upload(uri, mimeType, alt, contentWarningReason, compressionQuality, server, account, appContext, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner) }
+    ): UploadingFinalState = withContext(Dispatchers.IO) { Job(progress, ::strip, servers).upload(uri, mimeType, alt, contentWarningReason, compressionQuality, server, account, appContext, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner) }
 
     override suspend fun uploadEncrypted(
         progress: UploadOrchestrator,
@@ -140,7 +145,7 @@ class AndroidMediaUploader(
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
-    ): UploadingFinalState = withContext(Dispatchers.IO) { Job(progress, ::strip).uploadEncrypted(uri, mimeType, alt, contentWarningReason, compressionQuality, encrypt, server, account, appContext, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner) }
+    ): UploadingFinalState = withContext(Dispatchers.IO) { Job(progress, ::strip, servers).uploadEncrypted(uri, mimeType, alt, contentWarningReason, compressionQuality, encrypt, server, account, appContext, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner) }
 
     override suspend fun compressIfNeeded(
         progress: UploadOrchestrator,
@@ -149,13 +154,15 @@ class AndroidMediaUploader(
         compressionQuality: CompressorQuality,
         useH265: Boolean,
         convertGifToMp4: Boolean,
-    ): MediaCompressorResult = withContext(Dispatchers.IO) { Job(progress, ::strip).compressIfNeeded(uri, mimeType, compressionQuality, appContext, useH265, convertGifToMp4) }
+    ): MediaCompressorResult = withContext(Dispatchers.IO) { Job(progress, ::strip, servers).compressIfNeeded(uri, mimeType, compressionQuality, appContext, useH265, convertGifToMp4) }
 
     /** One upload's run: the pipeline, reporting into [progress]. */
     private class Job(
         val progress: UploadOrchestrator,
         /** The metadata strip: [AndroidMediaUploader.strip]. */
         val strip: suspend (Uri, String?) -> StrippingResult,
+        /** The shared upload orchestration, the one iOS, the desktop and amy run too. */
+        val servers: ServerUploader,
     ) {
         fun error(
             error: UploadError,
@@ -174,451 +181,45 @@ class AndroidMediaUploader(
             to: Double,
         ) = progress.uploadProgress(from, to)
 
-        private suspend fun uploadNIP96(
-            fileUri: Uri,
-            contentType: String?,
-            size: Long?,
-            alt: String?,
-            contentWarningReason: String?,
-            serverBaseUrl: String,
-            contentTypeForResult: String?,
-            originalHash: String?,
-            account: Account,
-            forcedSigner: NostrSigner?,
-            context: Context,
-        ): UploadingFinalState {
-            updateState(0.2, UploadingState.Uploading)
-            return try {
-                val result =
-                    Nip96Uploader().upload(
-                        uri = fileUri,
-                        contentType = contentType,
-                        size = size,
-                        alt = alt,
-                        sensitiveContent = contentWarningReason,
-                        serverBaseUrl = serverBaseUrl,
-                        okHttpClient = Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForUploads,
-                        onProgress = { percent: Float ->
-                            updateState(0.4 + (0.2 * percent), UploadingState.ServerProcessing)
-                        },
-                        onUploadProgress = uploadProgress(from = 0.2, to = 0.4),
-                        httpAuth =
-                            if (forcedSigner != null) {
-                                { url, method, body -> forcedSigner.sign(HTTPAuthorizationEvent.build(url, method, body)) }
-                            } else {
-                                account::createHTTPAuthorization
-                            },
-                        context = context,
-                    )
-
-                verifyHeader(
-                    uploadResult = result,
-                    localContentType = contentType,
-                    originalContentType = contentTypeForResult,
-                    originalHash = originalHash,
-                    okHttpClient = Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForUploads,
-                )
-            } catch (_: SignerExceptions.ReadOnlyException) {
-                error(UploadError.LOGIN_WITH_PRIVATE_KEY)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                error(UploadError.FAILED_TO_UPLOAD_MEDIA, e.message ?: e.javaClass.simpleName)
-            }
-        }
-
-        /** The pixel size of the image at [url], read from its header only, or null when it can't be read. */
-        private suspend fun servedDimensions(
-            url: String,
-            okHttpClient: (String) -> OkHttpClient,
-        ): Pair<Int, Int>? =
-            try {
-                val request =
-                    Request
-                        .Builder()
-                        .url(url)
-                        .get()
-                        .build()
-                okHttpClient(url).newCall(request).executeAsync().use { response ->
-                    withContext(Dispatchers.IO) {
-                        if (!response.isSuccessful) return@withContext null
-                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        response.body.byteStream().use { BitmapFactory.decodeStream(it, null, bounds) }
-                        if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth to bounds.outHeight else null
-                    }
-                }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w("UploadOrchestrator", "Could not read the size of $url", e)
-                null
-            }
-
-        /** [state] with [notice] added to its result, set as the progress state. */
-        private fun withNotice(
-            state: UploadingState.Finished,
-            notice: UploadNotice,
-        ): UploadingFinalState {
-            val result = state.result as? UploadOrchestrator.OrchestratorResult.ServerResult ?: return state
-            return finish(result.withNotice(notice))
-        }
-
         /**
-         * Tries [selected], then the rest of the servers the picker offered (see
-         * [blossomUploadOrder]) until one stores the blob. Every server gets the same blob, so they
-         * share one hash, one set of preview hashes and one signed upload token: the file is read
-         * and the signer is asked once, and a signer that refused, timed out or is read-only stops
-         * the fallback instead of prompting again per server. Attempts
-         * don't publish their errors; when every server fails, the error shown is the selected
-         * server's, the one the user chose and will recognize.
+         * [uri] as the shared [ServerUploader] sends it: streamed from the content resolver on every
+         * attempt, hashed once, its preview hashes read once, whichever servers it goes to.
          */
-        private suspend fun uploadBlossomWithFallback(
-            selected: ServerName,
-            account: Account,
-            uploadTo: suspend (serverBaseUrl: String, shared: SharedUpload) -> UploadingFinalState,
-        ): UploadingFinalState {
-            val order = blossomUploadOrder(selected, account.blossomServers.hostNameFlow.value)
-            val shared = SharedUpload()
-            var firstError: UploadingState.Error? = null
-            for (server in order) {
-                when (val result = uploadTo(server.baseUrl, shared)) {
-                    is UploadingState.Finished -> {
-                        val refused = firstError ?: return result
-                        // Not the server the user picked: say where it went, and why.
-                        val notice =
-                            UploadNotice.UploadedToAnotherServer(
-                                chosenServer = BlossomServerUrl.domain(selected.baseUrl),
-                                usedServer = BlossomServerUrl.domain(server.baseUrl),
-                                reason = refused.params.firstOrNull(),
-                            )
-                        return withNotice(result, notice)
-                    }
-
-                    is UploadingState.Error -> {
-                        if (firstError == null) firstError = result
-                        if (shared.signerFailed) return result.also { updateState(0.0, it) }
-                        Log.w("UploadOrchestrator", "Upload to ${server.baseUrl} failed, trying the next server")
-                    }
-                }
-            }
-            return firstError!!.also { updateState(0.0, it) }
-        }
-
-        private class SanitizedBlob(
-            val file: File,
-            val uri: Uri,
-            val size: Long,
-        )
-
-        /**
-         * A copy of [uri] without the metadata a Buzz workspace refuses (HTTP 422: EXIF/XMP/ICC
-         * segments, PNG text chunks, trailing bytes), or null when there was nothing to remove or
-         * the format isn't one [BuzzMediaSanitizer] rewrites. The caller deletes the file.
-         */
-        private fun sanitizeForBuzzWorkspace(
+        private fun blobOf(
             uri: Uri,
             contentType: String?,
             context: Context,
-        ): SanitizedBlob? {
-            if (!BuzzMediaSanitizer.handles(contentType)) return null
-            val original = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-            val clean = BuzzMediaSanitizer.sanitize(original, contentType)
-            if (clean.contentEquals(original)) return null
-            val file = File.createTempFile("buzz-upload-", ".bin", context.cacheDir)
-            file.writeBytes(clean)
-            return SanitizedBlob(file, Uri.fromFile(file), clean.size.toLong())
-        }
-
-        /**
-         * What every server tried for one blob shares: its [BlossomUploader.PreparedBlob], read
-         * once, and the upload token, signed at most once. A signer that returned no token is asked
-         * again on the next server; only a token or a signer failure is kept.
-         */
-        private class SharedUpload {
-            private var outcome: Result<BlossomAuthorizationEvent>? = null
-            private var prepared: BlossomUploader.PreparedBlob? = null
-
-            fun blob(prepare: () -> BlossomUploader.PreparedBlob): BlossomUploader.PreparedBlob = prepared ?: prepare().also { prepared = it }
-
-            var signerFailed = false
-                private set
-
-            suspend fun get(sign: suspend () -> BlossomAuthorizationEvent?): BlossomAuthorizationEvent? {
-                outcome?.let { return it.getOrThrow() }
-                return try {
-                    sign()?.also { outcome = Result.success(it) }
-                } catch (e: SignerExceptions) {
-                    signerFailed = true
-                    outcome = Result.failure(e)
-                    throw e
+            local: PreviewHashes? = null,
+            plainMimeType: String? = null,
+            plainHash: String? = null,
+        ): UploadBlob {
+            val resolver = context.contentResolver
+            val type = contentType ?: resolver.getType(uri)
+            val (hash, size) =
+                checkNotNull(resolver.openInputStream(uri)) { "Can't open the image input stream" }.use { stream ->
+                    val (hashBytes, totalBytes) = sha256StreamWithCount(stream)
+                    hashBytes.toHexKey() to totalBytes
                 }
-            }
+            val body = HttpBody.stream(type, size) { resolver.openInputStream(uri) ?: throw IOException("Can't open the image input stream") }
+            return UploadBlob(body, hash, context.fileNameOf(uri), local ?: PreviewMetadataCalculator.computeFromUri(context, uri, type), plainMimeType, plainHash)
         }
 
-        private suspend fun uploadBlossom(
-            fileUri: Uri,
-            contentType: String?,
-            size: Long?,
+        private suspend fun send(
+            blob: () -> UploadBlob,
+            server: ServerName,
+            account: Account,
             alt: String?,
             contentWarningReason: String?,
-            serverBaseUrl: String,
-            contentTypeForResult: String?,
-            originalHash: String?,
-            account: Account,
             forcedSigner: NostrSigner?,
-            context: Context,
-            shared: SharedUpload,
-            buzzWorkspace: Boolean = false,
         ): UploadingFinalState {
-            updateState(0.2, UploadingState.Uploading)
-            // BUD-05: route through /media (optimize) when the user opted in. The forced-signer
-            // path (e.g. NIP-46 draft signing) always uses the bit-exact /upload, and so does a
-            // Buzz workspace, whose relay checks the imeta `x` against the blob it stored.
-            val useMedia = !buzzWorkspace && forcedSigner == null && account.settings.optimizeMediaOnUpload.value
-            return try {
-                val blob = shared.blob { BlossomUploader().prepare(fileUri, contentType, context) }
-                // Set when the server already held an identical image and refused this one.
-                var identicalCopy: BlossomIdenticalMediaException? = null
-                val result =
-                    try {
-                        BlossomUploader()
-                            .upload(
-                                uri = fileUri,
-                                contentType = contentType,
-                                alt = alt,
-                                sensitiveContent = contentWarningReason,
-                                serverBaseUrl = serverBaseUrl,
-                                okHttpClient = Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForUploads,
-                                // Use a t=media token when optimizing via /media, otherwise a plain
-                                // t=upload token. Tokens are intentionally NOT server-scoped on the
-                                // upload path: some servers reject an upload whose auth carries a
-                                // `server` tag, and upload-token replay is not the threat scoping
-                                // guards against (delete tokens are — those stay scoped).
-                                httpAuth = { hash, size, alt ->
-                                    shared.get {
-                                        when {
-                                            // Buzz's strict mode demands exactly one `server` tag naming the
-                                            // workspace and a token that expires within 60s of signing.
-                                            buzzWorkspace -> {
-                                                val now = TimeUtils.now()
-                                                BlossomAuthorizationEvent.createUploadAuth(
-                                                    hash = hash,
-                                                    size = size,
-                                                    alt = alt,
-                                                    signer = forcedSigner ?: account.signer,
-                                                    servers = listOf(serverBaseUrl),
-                                                    createdAt = now,
-                                                    expiration = now + BUZZ_UPLOAD_TOKEN_SECS,
-                                                )
-                                            }
-
-                                            forcedSigner != null -> {
-                                                BlossomAuthorizationEvent.createUploadAuth(hash, size, alt, forcedSigner)
-                                            }
-
-                                            useMedia -> {
-                                                account.createBlossomMediaAuth(hash, size, alt)
-                                            }
-
-                                            else -> {
-                                                account.createBlossomUploadAuth(hash, size, alt)
-                                            }
-                                        }
-                                    }
-                                },
-                                context = context,
-                                useMediaEndpoint = useMedia,
-                                onProgress = uploadProgress(from = 0.2, to = 0.6),
-                                prepared = blob,
-                            )
-                    } catch (e: BlossomIdenticalMediaException) {
-                        // nostr.download keeps one copy of a picture: it refuses this file because it
-                        // holds one it finds identical, and names it. Link to that copy rather than
-                        // move to a server the user did not pick; verifyHeader downloads it and checks
-                        // it hashes to the name. A workspace or a /media upload never takes this path.
-                        if (buzzWorkspace || useMedia) throw e
-                        identicalCopy = e
-                        BlossomUploader().convertToMediaResult(BlossomClient.heldDescriptor(e.existingHash, blob.size, contentType, serverBaseUrl, BlossomClient.extensionFor(contentType))).mergeLocalMetadata(blob.localMetadata)
-                    }
-
-                val finalState =
-                    if (buzzWorkspace) {
-                        // The workspace already bound the stored blob to our X-SHA-256 and the token's
-                        // `x`, and its /media reads need a signed GET this client doesn't send — so take
-                        // its descriptor rather than downloading the blob back to hash it again.
-                        trustWorkspaceDescriptor(result, contentType, size, contentTypeForResult, originalHash)
-                    } else {
-                        verifyHeader(
-                            uploadResult = result,
-                            localContentType = contentType,
-                            okHttpClient = Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForUploads,
-                            originalHash = originalHash,
-                            originalContentType = contentTypeForResult,
-                            // A Blossom URL names its blob by hash, so the server must serve exactly
-                            // the blob its descriptor reports.
-                            expectedHash = result.sha256,
-                            // /upload stores the exact bytes: a descriptor naming the hash we sent
-                            // confirms them, so only that the server serves them is left to check.
-                            // /media may have transformed them, so that one is downloaded.
-                            sent = blob.takeIf { !useMedia && result.sha256.equals(it.hash, ignoreCase = true) },
-                        )
-                    }
-
-                // The server's word is all that makes its copy this picture: one of another size is not.
-                val copyDim = identicalCopy?.let { servedDimensions(BlossomServerUrl.blob(serverBaseUrl, it.existingHash), Amethyst.instance.roleBasedHttpClientBuilder::okHttpClientForUploads) }
-                val localDim = blob.localMetadata?.dim
-                if (identicalCopy != null && finalState is UploadingState.Finished && copyDim != null && localDim != null && copyDim != localDim.width to localDim.height) {
-                    Log.w("UploadOrchestrator") { "$serverBaseUrl's identical copy is ${copyDim.first}x${copyDim.second}, not ${localDim.width}x${localDim.height}" }
-                    return UploadingState.Error(UploadError.FAILED_TO_UPLOAD_MEDIA, arrayOf(identicalCopy.message ?: serverBaseUrl))
+            val ready =
+                try {
+                    blob()
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    return error(UploadError.FAILED_TO_UPLOAD_MEDIA, e.message ?: e.javaClass.simpleName)
                 }
-
-                // Nothing to tell the user: the picture they chose is on the server they chose.
-                if (identicalCopy != null && finalState is UploadingState.Finished) {
-                    Log.d("UploadOrchestrator") { "$serverBaseUrl refused the upload as identical to ${identicalCopy.existingHash}; using that copy" }
-                }
-
-                // BUD-04: replicate the blob to the user's other Blossom servers for redundancy.
-                // Fire-and-forget on the account scope AFTER the upload is finished: mirroring is
-                // pure background redundancy, so it must never delay, alter, or fail the upload the
-                // user already completed, and must not touch the on-screen progress state.
-                if (finalState is UploadingState.Finished && BlossomUploadMirror.wanted(account, buzzWorkspace, forcedSigner)) {
-                    account.scope.launch(Dispatchers.IO) {
-                        try {
-                            mirrorToOtherServers(result, serverBaseUrl, account)
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            Log.w("UploadOrchestrator", "Background mirror failed", e)
-                        }
-                    }
-                }
-
-                finalState
-            } catch (_: SignerExceptions.ReadOnlyException) {
-                UploadingState.Error(UploadError.LOGIN_WITH_PRIVATE_KEY, emptyArray())
-            } catch (e: BlossomPaymentException) {
-                // BUD-07: the server wants payment before it will store the blob.
-                UploadingState.Error(UploadError.BLOSSOM_PAYMENT_REQUIRED, arrayOf(e.payment.reason ?: serverBaseUrl))
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                UploadingState.Error(UploadError.FAILED_TO_UPLOAD_MEDIA, arrayOf(e.message?.ifBlank { null } ?: e.javaClass.simpleName))
-            }
-        }
-
-        /** BUD-04: asks the account's other Blossom servers to pull the blob just uploaded. */
-        private suspend fun mirrorToOtherServers(
-            result: MediaUploadResult,
-            primaryServerBaseUrl: String,
-            account: Account,
-        ) = BlossomUploadMirror.mirror(result.url, result.sha256, result.size, result.type, primaryServerBaseUrl, account) { target ->
-            BlossomClient(Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForUploads(target))
-        }
-
-        private fun trustWorkspaceDescriptor(
-            uploadResult: MediaUploadResult,
-            localContentType: String?,
-            localSize: Long?,
-            originalContentType: String?,
-            originalHash: String?,
-        ): UploadingFinalState {
-            val url = uploadResult.url
-            val hash = uploadResult.sha256
-            if (url.isNullOrBlank() || hash.isNullOrBlank()) return error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
-            val fileHeader =
-                FileHeader(
-                    mimeType = uploadResult.type ?: localContentType,
-                    hash = hash,
-                    size = (uploadResult.size ?: localSize)?.toInt() ?: 0,
-                    dim = uploadResult.dimension,
-                    blurHash = uploadResult.blurHash,
-                )
-            return finish(UploadOrchestrator.OrchestratorResult.ServerResult(fileHeader, url, uploadResult.magnet, hash, originalContentType, originalHash))
-        }
-
-        /**
-         * Confirms the server serves the upload and builds its header from what it serves.
-         *
-         * When the server reported storing exactly the bytes sent ([sent]: a Blossom `/upload`
-         * whose descriptor names the hash computed before sending), a `HEAD` request is enough:
-         * the hash and size are already known, and downloading the whole file back would double the
-         * data the upload costs. Otherwise, or when the server has no `HEAD`, the file is downloaded
-         * and hashed, and must hash to [expectedHash] when one is given.
-         */
-        private suspend fun verifyHeader(
-            uploadResult: MediaUploadResult,
-            localContentType: String?,
-            originalContentType: String?,
-            originalHash: String?,
-            okHttpClient: (String) -> OkHttpClient,
-            expectedHash: String? = null,
-            sent: BlossomUploader.PreparedBlob? = null,
-        ): UploadingFinalState {
-            val url = uploadResult.url
-            if (url.isNullOrBlank()) {
-                return error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
-            }
-
-            updateState(0.6, UploadingState.Downloading)
-
-            if (sent != null) {
-                when (val check = ImageDownloader().waitUntilServed(url, okHttpClient)) {
-                    null -> {
-                        return error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER)
-                    }
-
-                    is ImageDownloader.ServedCheck.Served -> {
-                        if (check.size != null && check.size != sent.size) {
-                            Log.w("UploadOrchestrator") { "$url serves ${check.size} bytes, not the uploaded ${sent.size}" }
-                            return error(UploadError.SERVER_RETURNED_DIFFERENT_FILE, BlossomServerUrl.domain(url))
-                        }
-                        return finishVerified(uploadResult, url, sent.hash, sent.size, localContentType ?: check.contentType, originalContentType, originalHash)
-                    }
-
-                    ImageDownloader.ServedCheck.HeadNotSupported -> {}
-                }
-            }
-
-            // Use streaming verification for memory efficiency with large files
-            val verification =
-                ImageDownloader().waitAndVerifyStream(url, okHttpClient)
-                    ?: return error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER)
-
-            updateState(0.8, UploadingState.Hashing)
-
-            if (expectedHash != null && !verification.hash.equals(expectedHash, ignoreCase = true)) {
-                Log.w("UploadOrchestrator") { "$url serves ${verification.hash}, not the uploaded $expectedHash" }
-                return error(UploadError.SERVER_RETURNED_DIFFERENT_FILE, BlossomServerUrl.domain(url))
-            }
-
-            return finishVerified(uploadResult, url, verification.hash, verification.size, localContentType ?: verification.contentType, originalContentType, originalHash)
-        }
-
-        private fun finishVerified(
-            uploadResult: MediaUploadResult,
-            url: String,
-            hash: String,
-            size: Long,
-            localContentType: String?,
-            originalContentType: String?,
-            originalHash: String?,
-        ): UploadingFinalState {
-            // Blurhash and dimensions come from the upload result, which already merged the local ones.
-            val fileHeader =
-                FileHeader(
-                    mimeType = uploadResult.type ?: localContentType,
-                    hash = hash,
-                    size = size.toInt(),
-                    dim = uploadResult.dimension,
-                    blurHash = uploadResult.blurHash,
-                )
-
-            return finish(
-                UploadOrchestrator.OrchestratorResult.ServerResult(
-                    fileHeader,
-                    url,
-                    uploadResult.magnet,
-                    uploadResult.sha256,
-                    originalContentType,
-                    originalHash,
-                ),
-            )
+            return servers.upload(progress, ready, server, account.uploadAccount(), alt, contentWarningReason, forcedSigner)
         }
 
         suspend fun compressIfNeeded(
@@ -716,30 +317,7 @@ class AndroidMediaUploader(
             if (compressed.uri != finalUri) deleteTempUri(compressed.uri, uri)
 
             try {
-                return when (server.type) {
-                    ServerType.NIP96 -> {
-                        uploadNIP96(finalUri, compressed.contentType, compressed.size, alt, contentWarningReason, server.baseUrl, null, null, account, forcedSigner, context)
-                    }
-
-                    ServerType.Blossom -> {
-                        uploadBlossomWithFallback(server, account) { baseUrl, shared ->
-                            uploadBlossom(finalUri, compressed.contentType, compressed.size, alt, contentWarningReason, baseUrl, null, null, account, forcedSigner, context, shared)
-                        }
-                    }
-
-                    // Private to the workspace: never retried on, or mirrored to, a public server.
-                    ServerType.BuzzWorkspace -> {
-                        val clean = sanitizeForBuzzWorkspace(finalUri, compressed.contentType, context)
-                        try {
-                            uploadBlossom(clean?.uri ?: finalUri, compressed.contentType, clean?.size ?: compressed.size, alt, contentWarningReason, server.baseUrl, null, null, account, forcedSigner, context, SharedUpload(), buzzWorkspace = true)
-                                .also { if (it is UploadingState.Error) updateState(0.0, it) }
-                        } finally {
-                            clean?.file?.let { file ->
-                                if (!file.delete()) Log.w("UploadOrchestrator") { "Failed to delete sanitized temp file: ${file.path}" }
-                            }
-                        }
-                    }
-                }
+                return send({ blobOf(finalUri, compressed.contentType, context) }, server, account, alt, contentWarningReason, forcedSigner)
             } finally {
                 deleteTempUri(finalUri, uri)
             }
@@ -780,6 +358,15 @@ class AndroidMediaUploader(
 
             if (compressed.uri != finalUri) deleteTempUri(compressed.uri, uri)
 
+            // The plaintext's dimensions and preview hashes, for the imeta: the ciphertext has none.
+            val local =
+                try {
+                    PreviewMetadataCalculator.computeFromUri(context, finalUri, compressed.contentType ?: mimeType)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    null
+                }
+
             val encrypted =
                 try {
                     EncryptFiles().encryptFile(context, finalUri, encrypt)
@@ -792,25 +379,10 @@ class AndroidMediaUploader(
                     deleteTempUri(finalUri, uri)
                 }
 
+            // The same encrypted file goes to every server tried, so its key, nonce and hash stay
+            // valid whichever one ends up holding it.
             try {
-                return when (server.type) {
-                    ServerType.NIP96 -> {
-                        uploadNIP96(encrypted.uri, encrypted.contentType, encrypted.size, alt, contentWarningReason, server.baseUrl, compressed.contentType, encrypted.originalHash, account, forcedSigner, context)
-                    }
-
-                    // The same encrypted file goes to every server tried, so its key, nonce and
-                    // hash stay valid whichever one ends up holding it.
-                    ServerType.Blossom -> {
-                        uploadBlossomWithFallback(server, account) { baseUrl, shared ->
-                            uploadBlossom(encrypted.uri, encrypted.contentType, encrypted.size, alt, contentWarningReason, baseUrl, compressed.contentType, encrypted.originalHash, account, forcedSigner, context, shared)
-                        }
-                    }
-
-                    ServerType.BuzzWorkspace -> {
-                        uploadBlossom(encrypted.uri, encrypted.contentType, encrypted.size, alt, contentWarningReason, server.baseUrl, compressed.contentType, encrypted.originalHash, account, forcedSigner, context, SharedUpload(), buzzWorkspace = true)
-                            .also { if (it is UploadingState.Error) updateState(0.0, it) }
-                    }
-                }
+                return send({ blobOf(encrypted.uri, encrypted.contentType, context, local ?: PreviewHashes.EMPTY, compressed.contentType ?: mimeType, encrypted.originalHash) }, server, account, alt, contentWarningReason, forcedSigner)
             } finally {
                 deleteTempUri(encrypted.uri, uri)
             }
@@ -1090,11 +662,7 @@ class AndroidMediaUploader(
 
     override suspend fun probeHdr(uri: MediaUri): VideoHdrInfo? = withContext(Dispatchers.IO) { VideoCompressionHelper.probeHdr(appContext, uri) }
 
-    override fun displayName(uri: MediaUri): String? =
-        appContext.contentResolver.query(uri, null, null, null, null)?.use {
-            val idx = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (idx >= 0 && it.moveToFirst()) it.getString(idx) else null
-        }
+    override fun displayName(uri: MediaUri): String? = appContext.fileNameOf(uri)
 
     override fun discardTempFile(uri: MediaUri) {
         sanitizedTempFiles.forget(uri)
@@ -1117,10 +685,20 @@ class AndroidMediaUploader(
     override suspend fun readBytes(uri: MediaUri): ByteArray? = withContext(Dispatchers.IO) { appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
 }
 
-/** Lifetime of a Buzz workspace upload token; Buzz rejects one that outlives 60s from signing. */
-private const val BUZZ_UPLOAD_TOKEN_SECS = 55L
-
 /** The most pixels a crop is decoded at (4096 x 4096, 64 MB as ARGB): more is sampled down. */
 private const val CROP_MAX_PIXELS = 4096L * 4096L
 
 private const val CROP_JPEG_QUALITY = 92
+
+/** The picker's name for [uri] (`DISPLAY_NAME`), or a file URI's own name. */
+private fun Context.fileNameOf(uri: Uri): String? =
+    if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+        runCatching {
+            contentResolver.query(uri, null, null, null, null)?.use {
+                val idx = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0 && it.moveToFirst()) it.getString(idx) else null
+            }
+        }.getOrNull()
+    } else {
+        uri.path?.let(::File)?.name
+    }

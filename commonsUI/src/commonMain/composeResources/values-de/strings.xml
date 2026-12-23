@@ -4580,7 +4580,6 @@
     <string name="desktop_notification_repost">%1$s hat repostet</string>
     <string name="desktop_notification_reaction">%1$s hat reagiert</string>
     <string name="desktop_notification_follow">%1$s folgt dir jetzt</string>
-    <string name="desktop_upload_server_not_supported">Uploads am Desktop gehen an Blossom-Server. Wähle einen in deinen Medienserver-Einstellungen.</string>
     <string name="desktop_menu_help">Hilfe</string>
     <string name="desktop_menu_website">Amethyst-Website</string>
     <string name="desktop_menu_window">Fenster</string>

@@ -5535,7 +5535,6 @@
     <string name="desktop_notification_repost">%1$s impulsó</string>
     <string name="desktop_notification_reaction">%1$s reaccionó</string>
     <string name="desktop_notification_follow">%1$s te siguió</string>
-    <string name="desktop_upload_server_not_supported">Las subidas desde el escritorio van a servidores Blossom. Elige uno en los ajustes de servidores multimedia.</string>
     <string name="desktop_menu_help">Ayuda</string>
     <string name="desktop_menu_website">Sitio web de Amethyst</string>
     <string name="desktop_menu_window">Ventana</string>

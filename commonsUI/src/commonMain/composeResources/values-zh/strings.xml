@@ -5738,7 +5738,6 @@
     <string name="desktop_notification_repost">%1$s 转发了</string>
     <string name="desktop_notification_reaction">%1$s 做出了回应</string>
     <string name="desktop_notification_follow">%1$s 关注了您</string>
-    <string name="desktop_upload_server_not_supported">桌面版上传至 Blossom 服务器。请在媒体服务器设置中选择一个。</string>
     <string name="desktop_menu_help">帮助</string>
     <string name="desktop_menu_website">Amethyst 网站</string>
     <string name="desktop_menu_window">窗口</string>
