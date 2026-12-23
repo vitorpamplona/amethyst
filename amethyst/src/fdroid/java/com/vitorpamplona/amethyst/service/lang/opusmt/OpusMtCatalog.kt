@@ -155,6 +155,12 @@ object OpusMtCatalog {
     /** Every language that can be translated from or into, for settings and blocklists. */
     val languages: Set<String> = toEnglish + fromEnglish + romanceToEnglish + fromEnglishWithToken.keys + "en" + "no"
 
+    /** Whether a note detected as [code] has a model to translate it with (into English, at least). */
+    fun canTranslateFrom(code: String): Boolean {
+        val s = normalize(code) ?: return false
+        return s == "en" || single(s, "en") != null || direct.any { it.startsWith("$s-") }
+    }
+
     /** Folds codes from Locale / language identification into the catalog's spelling. */
     fun normalize(tag: String?): String? {
         if (tag.isNullOrBlank()) return null

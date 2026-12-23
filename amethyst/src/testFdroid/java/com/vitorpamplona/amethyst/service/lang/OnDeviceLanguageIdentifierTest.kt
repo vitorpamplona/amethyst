@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.service.lang
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OnDeviceLanguageIdentifierTest {
@@ -32,5 +33,24 @@ class OnDeviceLanguageIdentifierTest {
         assertEquals("pt", OnDeviceLanguageIdentifier.identify("Bom dia a todos, estou muito feliz por estar aqui no Nostr."))
         assertEquals("ja", OnDeviceLanguageIdentifier.identify("おはようございます。今日はいい天気ですね。"))
         assertEquals("en", OnDeviceLanguageIdentifier.identify("Good morning everyone, the relays are running smoothly today."))
+    }
+
+    @Test
+    fun `languages without a model are not taken for a neighbour`() {
+        val slovak = "Dobrý deň, dnes som si nastavil nový relé a všetko funguje veľmi dobre, ďakujem vám všetkým."
+        val croatian = "Dobro jutro svima, danas sam postavio novi relej i sve radi jako dobro, hvala vam puno."
+        val bulgarian = "Днес времето в София е хубаво и аз съм много щастлив, че съм тук с всички вас, приятели. Ъгълът на улицата е пълен с хора, които чакат автобуса."
+        assertEquals("sk", OnDeviceLanguageIdentifier.detect(slovak))
+        assertEquals("hr", OnDeviceLanguageIdentifier.detect(croatian))
+        assertEquals("bg", OnDeviceLanguageIdentifier.detect(bulgarian))
+        assertNull(OnDeviceLanguageIdentifier.identify(slovak))
+        assertNull(OnDeviceLanguageIdentifier.identify(croatian))
+        assertNull(OnDeviceLanguageIdentifier.identify(bulgarian))
+    }
+
+    @Test
+    fun `neighbours with a model still resolve`() {
+        assertEquals("cs", OnDeviceLanguageIdentifier.identify("Dobrý den, dnes jsem si nastavil nové relé a všechno funguje velmi dobře, děkuji vám všem."))
+        assertEquals("ru", OnDeviceLanguageIdentifier.identify("Доброе утро всем, сегодня я настроил новое реле и всё работает очень хорошо, спасибо вам."))
     }
 }

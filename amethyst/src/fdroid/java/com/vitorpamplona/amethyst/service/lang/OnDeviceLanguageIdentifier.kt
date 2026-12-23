@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.service.lang
 
 import com.optimaize.langdetect.LanguageDetector
 import com.optimaize.langdetect.LanguageDetectorBuilder
-import com.optimaize.langdetect.i18n.LdLocale
 import com.optimaize.langdetect.ngram.NgramExtractors
 import com.optimaize.langdetect.profiles.LanguageProfileReader
 import com.optimaize.langdetect.text.CommonTextObjectFactories
@@ -30,20 +29,16 @@ import com.vitorpamplona.amethyst.service.lang.opusmt.OpusMtCatalog
 
 /**
  * Offline language identification for the F-Droid flavor (ML Kit's identifier is Google-only).
- * Uses the n-gram profiles bundled in optimaize language-detector (Apache-2.0), loaded only for
- * the languages the translation catalog covers, so the detector never names a language there is
- * no model for. Returns null when unsure; callers then leave the text as written.
+ * Uses every n-gram profile bundled in optimaize language-detector (Apache-2.0). They all compete,
+ * so a language the catalog has no model for (Slovak, Croatian, Bulgarian...) is recognized as
+ * itself instead of being pushed onto a close neighbour that has one; such a note then gets null,
+ * as does one the detector isn't sure about, and callers leave the text as written.
  */
 object OnDeviceLanguageIdentifier {
     private const val MIN_PROBABILITY = 0.80
 
     private val detector: LanguageDetector by lazy {
-        val reader = LanguageProfileReader()
-        val profiles =
-            OpusMtCatalog.languages.mapNotNull { code ->
-                val profileCode = if (code == "zh") "zh-CN" else code
-                runCatching { reader.readBuiltIn(LdLocale.fromString(profileCode)) }.getOrNull()
-            }
+        val profiles = LanguageProfileReader().readAllBuiltIn()
         LanguageDetectorBuilder
             .create(NgramExtractors.standard())
             .withProfiles(profiles)
@@ -57,8 +52,17 @@ object OnDeviceLanguageIdentifier {
         detector
     }
 
-    /** ISO 639-1 code of [text]'s language, or null when no language is clearly ahead. */
+    /**
+     * ISO 639-1 code of [text]'s language, or null when no language is clearly ahead or the one
+     * that is can't be translated from.
+     */
     fun identify(text: String): String? {
+        val code = detect(text) ?: return null
+        return code.takeIf { OpusMtCatalog.canTranslateFrom(it) }
+    }
+
+    /** The language [text] is clearly in, whether or not the catalog covers it. */
+    fun detect(text: String): String? {
         val best = detector.getProbabilities(textFactory.forText(text)).firstOrNull() ?: return null
         if (best.probability < MIN_PROBABILITY) return null
         return OpusMtCatalog.normalize(best.locale.language)

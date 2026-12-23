@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.service.lang.opusmt
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,6 +65,12 @@ class OpusMtCatalogTest {
         assertEquals("no", OpusMtCatalog.normalize("nb"))
         assertEquals("pt", OpusMtCatalog.normalize("pt_BR"))
         assertNull(OpusMtCatalog.normalize("und"))
+    }
+
+    @Test
+    fun `only languages with a model can be translated from`() {
+        listOf("en", "es", "pt", "ca", "no", "nb", "zh-TW", "ja").forEach { assertTrue(it, OpusMtCatalog.canTranslateFrom(it)) }
+        listOf("sk", "hr", "bg", "he", "und", "xx").forEach { assertFalse(it, OpusMtCatalog.canTranslateFrom(it)) }
     }
 
     @Test
