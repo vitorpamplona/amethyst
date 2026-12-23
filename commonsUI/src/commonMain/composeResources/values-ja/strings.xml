@@ -9334,7 +9334,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">「%1$s」についてアシスタントに質問</string>
     <string name="claude_code_permission_setting">Claude が設定を変更しようとしています</string>
-    <string name="claude_code_settings_starter_data">Amethyst がモバイルデータを多く使うのはなぜ？</string>
+    <string name="claude_code_settings_starter_catch_up">今日の見逃しは？</string>
     <string name="claude_code_settings_starter_text">文字を大きく読みやすくして</string>
     <string name="claude_code_settings_starter_notifications">通知が多すぎます。何を変えればいい？</string>
     <string name="claude_code_settings_starter_privacy">プライバシーに関わる設定はどれ？</string>

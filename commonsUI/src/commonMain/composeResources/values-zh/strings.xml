@@ -9371,7 +9371,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">向助手询问“%1$s”</string>
     <string name="claude_code_permission_setting">Claude 想要更改一项设置</string>
-    <string name="claude_code_settings_starter_data">为什么 Amethyst 消耗这么多移动数据？</string>
+    <string name="claude_code_settings_starter_catch_up">今天我错过了什么？</string>
     <string name="claude_code_settings_starter_text">让文字更大、更易读</string>
     <string name="claude_code_settings_starter_notifications">我的通知太多了。可以改些什么？</string>
     <string name="claude_code_settings_starter_privacy">哪些设置与我的隐私有关？</string>

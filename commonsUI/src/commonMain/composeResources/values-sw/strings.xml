@@ -2998,6 +2998,7 @@
     <string name="assistant_card_emoji_pack_add">Ongeza kifurushi cha emoji %1$s kwenye orodha yako ya emoji.</string>
     <string name="assistant_card_emoji_pack_remove">Ondoa kifurushi cha emoji %1$s kwenye orodha yako ya emoji.</string>
     <string name="assistant_card_follow_pack_all">Fuata kila mtu katika %1$s ambaye bado humfuati.</string>
+    <string name="claude_code_settings_starter_catch_up">Nimekosa nini leo?</string>
     <string name="assistant_undo">Tendua</string>
     <string name="assistant_undone">Imetenduliwa</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s huenda asiupate: programu haikupata relay anazopokelea ujumbe wa faragha.</string>

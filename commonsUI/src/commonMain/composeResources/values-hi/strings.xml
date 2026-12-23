@@ -9642,7 +9642,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">“%1$s” के विषय में सहायक से पूछें</string>
     <string name="claude_code_permission_setting">Claude एक स्थापना विकल्प परिवर्तित करना चाहता है</string>
-    <string name="claude_code_settings_starter_data">Amethyst इतना अधिक चलदूरभाष तथ्यांश क्यों उपयोग करता है?</string>
+    <string name="claude_code_settings_starter_catch_up">आज मुझसे क्या छूट गया?</string>
     <string name="claude_code_settings_starter_text">लेख को बडा तथा पढने में सरल बनाएँ</string>
     <string name="claude_code_settings_starter_notifications">मेरी सूचनाएँ अति कोलाहलपूर्ण हैं। मैं क्या परिवर्तित कर सकता हूँ?</string>
     <string name="claude_code_settings_starter_privacy">कौन से स्थापना विकल्प मेरी गोपनीयता के लिए महत्वपूर्ण हैं?</string>

@@ -3051,6 +3051,7 @@
     <string name="assistant_card_emoji_pack_add">Dodaj paket emodžija %1$s na vašu listu emodžija.</string>
     <string name="assistant_card_emoji_pack_remove">Ukloni paket emodžija %1$s sa vaše liste emodžija.</string>
     <string name="assistant_card_follow_pack_all">Prati sve u %1$s koje još ne pratite.</string>
+    <string name="claude_code_settings_starter_catch_up">Šta sam danas propustio?</string>
     <string name="assistant_undo">Opozovi</string>
     <string name="assistant_undone">Opozvano</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s to možda neće dobiti: aplikacija nije našla relee na kojima prima privatne poruke.</string>

@@ -3005,6 +3005,7 @@
     <string name="assistant_card_emoji_pack_add">%1$s emoji to'plamini emoji ro'yxatingizga qo'shish.</string>
     <string name="assistant_card_emoji_pack_remove">%1$s emoji to'plamini emoji ro'yxatingizdan olib tashlash.</string>
     <string name="assistant_card_follow_pack_all">%1$s dagi hali kuzatmayotgan hammani kuzatish.</string>
+    <string name="claude_code_settings_starter_catch_up">Bugun nimalarni oʻtkazib yubordim?</string>
     <string name="assistant_undo">Bekor qilish</string>
     <string name="assistant_undone">Bekor qilindi</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s buni olmasligi mumkin: ilova u shaxsiy xabarlarni qabul qiladigan relay topmadi.</string>

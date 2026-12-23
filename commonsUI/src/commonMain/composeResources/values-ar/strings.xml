@@ -3242,6 +3242,7 @@
     <string name="assistant_card_emoji_pack_add">أضف حزمة الرموز التعبيرية %1$s إلى قائمة رموزك.</string>
     <string name="assistant_card_emoji_pack_remove">أزل حزمة الرموز التعبيرية %1$s من قائمة رموزك.</string>
     <string name="assistant_card_follow_pack_all">تابع كل من في %1$s ممن لا تتابعهم بعد.</string>
+    <string name="claude_code_settings_starter_catch_up">ما الذي فاتني اليوم؟</string>
     <string name="assistant_undo">تراجع</string>
     <string name="assistant_undone">تم التراجع</string>
     <string name="assistant_card_messages_may_not_arrive">قد لا يصل إلى %1$s: لم يجد التطبيق أي مرحلات يستقبلون عليها الرسائل الخاصة.</string>

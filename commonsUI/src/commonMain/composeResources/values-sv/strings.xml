@@ -9981,7 +9981,7 @@
     <string name="claude_code_context_used_little">under 1 % av kontexten</string>
     <string name="claude_code_settings_assistant_ask">Fråga assistenten om ”%1$s”</string>
     <string name="claude_code_permission_setting">Claude vill ändra en inställning</string>
-    <string name="claude_code_settings_starter_data">Varför använder Amethyst så mycket mobildata?</string>
+    <string name="claude_code_settings_starter_catch_up">Vad har jag missat i dag?</string>
     <string name="claude_code_settings_starter_text">Gör texten större och lättare att läsa</string>
     <string name="claude_code_settings_starter_notifications">Mina aviseringar stör för mycket. Vad kan jag ändra?</string>
     <string name="claude_code_settings_starter_privacy">Vilka inställningar spelar roll för min integritet?</string>

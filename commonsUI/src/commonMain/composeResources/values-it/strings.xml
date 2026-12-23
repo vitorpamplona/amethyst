@@ -2968,6 +2968,7 @@
     <string name="assistant_card_emoji_pack_add">Aggiungi il pacchetto di emoji %1$s alla tua lista di emoji.</string>
     <string name="assistant_card_emoji_pack_remove">Rimuovi il pacchetto di emoji %1$s dalla tua lista di emoji.</string>
     <string name="assistant_card_follow_pack_all">Segui tutti in %1$s che non segui ancora.</string>
+    <string name="claude_code_settings_starter_catch_up">Cosa mi sono perso oggi?</string>
     <string name="assistant_undo">Annulla</string>
     <string name="assistant_undone">Annullato</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s potrebbe non riceverlo: l'app non ha trovato relay dove riceve i messaggi privati.</string>

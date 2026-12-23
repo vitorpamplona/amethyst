@@ -3071,6 +3071,7 @@
     <string name="assistant_card_emoji_pack_add">Pievienot emocijzīmju paku %1$s jūsu emocijzīmju sarakstam.</string>
     <string name="assistant_card_emoji_pack_remove">Noņemt emocijzīmju paku %1$s no jūsu emocijzīmju saraksta.</string>
     <string name="assistant_card_follow_pack_all">Sekot visiem no %1$s, kuriem vēl nesekojat.</string>
+    <string name="claude_code_settings_starter_catch_up">Ko es šodien palaidu garām?</string>
     <string name="assistant_undo">Atsaukt</string>
     <string name="assistant_undone">Atsaukts</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s to var nesaņemt: lietotne neatrada releju, kur šī persona saņem privātas ziņas.</string>

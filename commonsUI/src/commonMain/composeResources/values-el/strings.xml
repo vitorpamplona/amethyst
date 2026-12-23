@@ -2959,6 +2959,7 @@
     <string name="assistant_card_emoji_pack_add">Προσθήκη του πακέτου emoji %1$s στη λίστα emoji σας.</string>
     <string name="assistant_card_emoji_pack_remove">Αφαίρεση του πακέτου emoji %1$s από τη λίστα emoji σας.</string>
     <string name="assistant_card_follow_pack_all">Ακολουθήστε όλους στο %1$s που δεν ακολουθείτε ακόμη.</string>
+    <string name="claude_code_settings_starter_catch_up">Τι έχασα σήμερα;</string>
     <string name="assistant_undo">Αναίρεση</string>
     <string name="assistant_undone">Αναιρέθηκε</string>
     <string name="assistant_card_messages_may_not_arrive">Ο/Η %1$s ίσως δεν το λάβει: η εφαρμογή δεν βρήκε αναμεταδότες όπου λαμβάνει ιδιωτικά μηνύματα.</string>

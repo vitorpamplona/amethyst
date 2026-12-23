@@ -3031,6 +3031,7 @@
     <string name="assistant_card_emoji_pack_add">Tambahkan paket emoji %1$s ke daftar emoji Anda.</string>
     <string name="assistant_card_emoji_pack_remove">Hapus paket emoji %1$s dari daftar emoji Anda.</string>
     <string name="assistant_card_follow_pack_all">Ikuti semua orang di %1$s yang belum Anda ikuti.</string>
+    <string name="claude_code_settings_starter_catch_up">Apa yang terlewat hari ini?</string>
     <string name="assistant_undo">Urungkan</string>
     <string name="assistant_undone">Diurungkan</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s mungkin tidak menerimanya: aplikasi tidak menemukan relay tempat ia menerima pesan pribadi.</string>

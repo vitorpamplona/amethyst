@@ -3093,6 +3093,7 @@
     <string name="assistant_card_emoji_pack_add">%1$s எமோஜி தொகுப்பை உங்கள் எமோஜி பட்டியலில் சேர்.</string>
     <string name="assistant_card_emoji_pack_remove">%1$s எமோஜி தொகுப்பை உங்கள் எமோஜி பட்டியலிலிருந்து நீக்கு.</string>
     <string name="assistant_card_follow_pack_all">%1$s இல் நீங்கள் இன்னும் பின்தொடராத அனைவரையும் பின்தொடர்.</string>
+    <string name="claude_code_settings_starter_catch_up">இன்று நான் எதைத் தவறவிட்டேன்?</string>
     <string name="assistant_undo">செயல்தவிர்</string>
     <string name="assistant_undone">செயல்தவிர்க்கப்பட்டது</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s இதைப் பெறாமல் போகலாம்: அவர் தனிப்பட்ட செய்திகளைப் பெறும் ரிலேக்களை ஆப் கண்டுபிடிக்கவில்லை.</string>

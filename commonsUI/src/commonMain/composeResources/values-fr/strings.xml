@@ -9694,7 +9694,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">Demander à l'assistant à propos de « %1$s »</string>
     <string name="claude_code_permission_setting">Claude veut modifier un paramètre</string>
-    <string name="claude_code_settings_starter_data">Pourquoi Amethyst consomme-t-il autant de données mobiles ?</string>
+    <string name="claude_code_settings_starter_catch_up">Qu'est-ce que j'ai manqué aujourd'hui ?</string>
     <string name="claude_code_settings_starter_text">Agrandir le texte et le rendre plus lisible</string>
     <string name="claude_code_settings_starter_notifications">Mes notifications sont trop nombreuses. Que puis-je changer ?</string>
     <string name="claude_code_settings_starter_privacy">Quels paramètres comptent pour ma confidentialité ?</string>

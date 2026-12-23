@@ -10414,7 +10414,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">Спросить ассистента о «%1$s»</string>
     <string name="claude_code_permission_setting">Claude хочет изменить настройку</string>
-    <string name="claude_code_settings_starter_data">Почему Amethyst расходует так много мобильного трафика?</string>
+    <string name="claude_code_settings_starter_catch_up">Что я сегодня пропустил?</string>
     <string name="claude_code_settings_starter_text">Сделай текст крупнее и удобнее для чтения</string>
     <string name="claude_code_settings_starter_notifications">Слишком много уведомлений. Что можно изменить?</string>
     <string name="claude_code_settings_starter_privacy">Какие настройки важны для моей приватности?</string>

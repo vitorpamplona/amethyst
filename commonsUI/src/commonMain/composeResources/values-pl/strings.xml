@@ -10360,7 +10360,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">Zapytaj asystenta o „%1$s”</string>
     <string name="claude_code_permission_setting">Claude chce zmienić ustawienie</string>
-    <string name="claude_code_settings_starter_data">Dlaczego Amethyst zużywa tyle danych mobilnych?</string>
+    <string name="claude_code_settings_starter_catch_up">Co mnie dziś ominęło?</string>
     <string name="claude_code_settings_starter_text">Powiększ tekst i ułatw jego czytanie</string>
     <string name="claude_code_settings_starter_notifications">Moje powiadomienia są zbyt uciążliwe. Co mogę zmienić?</string>
     <string name="claude_code_settings_starter_privacy">Które ustawienia mają znaczenie dla mojej prywatności?</string>

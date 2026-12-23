@@ -2998,6 +2998,7 @@
     <string name="assistant_card_emoji_pack_add">Lisää emojipaketti %1$s emojiluetteloosi.</string>
     <string name="assistant_card_emoji_pack_remove">Poista emojipaketti %1$s emojiluettelostasi.</string>
     <string name="assistant_card_follow_pack_all">Seuraa kaikkia ryhmässä %1$s, joita et vielä seuraa.</string>
+    <string name="claude_code_settings_starter_catch_up">Mitä missasin tänään?</string>
     <string name="assistant_undo">Kumoa</string>
     <string name="assistant_undone">Kumottu</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s ei ehkä saa sitä: sovellus ei löytänyt välityspalvelimia, joilla hän vastaanottaa yksityisviestejä.</string>

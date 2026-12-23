@@ -3217,6 +3217,7 @@
     <string name="assistant_card_emoji_pack_add">Додати набір емодзі %1$s до вашого списку емодзі.</string>
     <string name="assistant_card_emoji_pack_remove">Прибрати набір емодзі %1$s з вашого списку емодзі.</string>
     <string name="assistant_card_follow_pack_all">Підписатися на всіх із %1$s, на кого ви ще не підписані.</string>
+    <string name="claude_code_settings_starter_catch_up">Що я сьогодні пропустив?</string>
     <string name="assistant_undo">Скасувати</string>
     <string name="assistant_undone">Скасовано</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s може не отримати повідомлення: застосунок не знайшов реле, де ця людина отримує особисті повідомлення.</string>

@@ -3093,6 +3093,7 @@
     <string name="assistant_card_emoji_pack_add">Aldoni la emoĝian pakaĵon %1$s al via emoĝia listo.</string>
     <string name="assistant_card_emoji_pack_remove">Forigi la emoĝian pakaĵon %1$s el via emoĝia listo.</string>
     <string name="assistant_card_follow_pack_all">Sekvi ĉiujn en %1$s, kiujn vi ankoraŭ ne sekvas.</string>
+    <string name="claude_code_settings_starter_catch_up">Kion mi maltrafis hodiaŭ?</string>
     <string name="assistant_undo">Malfari</string>
     <string name="assistant_undone">Malfarita</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s eble ne ricevos ĝin: la aplikaĵo trovis neniun relajson, kie tiu ricevas privatajn mesaĝojn.</string>

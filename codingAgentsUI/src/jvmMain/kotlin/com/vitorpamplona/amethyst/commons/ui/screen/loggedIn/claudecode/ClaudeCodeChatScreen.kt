@@ -263,7 +263,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_run_app
 import com.vitorpamplona.amethyst.commons.resources.claude_code_run_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_session_missing
 import com.vitorpamplona.amethyst.commons.resources.claude_code_session_panel
-import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_data
+import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_catch_up
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_notifications
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_privacy
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_text
@@ -1467,7 +1467,7 @@ private fun SettingsAssistantIntro(onStarter: (String) -> Unit) {
         )
         Spacer(Modifier.size(4.dp))
         listOf(
-            stringRes(Res.string.claude_code_settings_starter_data),
+            stringRes(Res.string.claude_code_settings_starter_catch_up),
             stringRes(Res.string.claude_code_settings_starter_text),
             stringRes(Res.string.claude_code_settings_starter_notifications),
             stringRes(Res.string.claude_code_settings_starter_privacy),

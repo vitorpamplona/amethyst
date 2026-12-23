@@ -3016,6 +3016,7 @@
     <string name="assistant_card_emoji_pack_add">%1$s ইমোজি প্যাকটি আপনার ইমোজি তালিকায় যোগ করুন।</string>
     <string name="assistant_card_emoji_pack_remove">%1$s ইমোজি প্যাকটি আপনার ইমোজি তালিকা থেকে সরান।</string>
     <string name="assistant_card_follow_pack_all">%1$s-এর মধ্যে যাদের আপনি এখনও ফলো করেন না, তাদের সবাইকে ফলো করুন।</string>
+    <string name="claude_code_settings_starter_catch_up">আজ আমি কী কী মিস করেছি?</string>
     <string name="assistant_undo">পূর্বাবস্থায় ফেরান</string>
     <string name="assistant_undone">ফেরানো হয়েছে</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s হয়তো এটি পাবেন না: অ্যাপটি এমন কোনো রিলে খুঁজে পায়নি যেখানে তাঁরা ব্যক্তিগত বার্তা পান।</string>

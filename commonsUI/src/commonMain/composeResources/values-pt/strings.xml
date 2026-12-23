@@ -9982,7 +9982,7 @@
     <string name="claude_code_context_used_little">menos de 1% do contexto</string>
     <string name="claude_code_settings_assistant_ask">Perguntar ao assistente sobre “%1$s”</string>
     <string name="claude_code_permission_setting">O Claude quer alterar uma configuração</string>
-    <string name="claude_code_settings_starter_data">Por que o Amethyst usa tantos dados móveis?</string>
+    <string name="claude_code_settings_starter_catch_up">O que eu perdi hoje?</string>
     <string name="claude_code_settings_starter_text">Deixe o texto maior e mais fácil de ler</string>
     <string name="claude_code_settings_starter_notifications">Minhas notificações são barulhentas demais. O que posso mudar?</string>
     <string name="claude_code_settings_starter_privacy">Quais configurações importam para a minha privacidade?</string>

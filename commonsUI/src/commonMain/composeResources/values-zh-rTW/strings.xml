@@ -2959,6 +2959,7 @@
     <string name="assistant_card_emoji_pack_add">將表情包 %1$s 加入您的表情清單。</string>
     <string name="assistant_card_emoji_pack_remove">從您的表情清單中移除表情包 %1$s。</string>
     <string name="assistant_card_follow_pack_all">追蹤 %1$s 中您尚未追蹤的所有人。</string>
+    <string name="claude_code_settings_starter_catch_up">今天我錯過了什麼？</string>
     <string name="assistant_undo">復原</string>
     <string name="assistant_undone">已復原</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s 可能收不到：應用程式找不到對方接收私人訊息的中繼。</string>

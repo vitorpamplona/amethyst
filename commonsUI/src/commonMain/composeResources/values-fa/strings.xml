@@ -3093,6 +3093,7 @@
     <string name="assistant_card_emoji_pack_add">بسته ایموجی %1$s را به فهرست ایموجی‌های خود اضافه کنید.</string>
     <string name="assistant_card_emoji_pack_remove">بسته ایموجی %1$s را از فهرست ایموجی‌های خود حذف کنید.</string>
     <string name="assistant_card_follow_pack_all">همه کسانی را در %1$s که هنوز دنبال نمی‌کنید دنبال کنید.</string>
+    <string name="claude_code_settings_starter_catch_up">امروز چه چیزهایی را از دست دادم؟</string>
     <string name="assistant_undo">واگرد</string>
     <string name="assistant_undone">واگردانده شد</string>
     <string name="assistant_card_messages_may_not_arrive">ممکن است %1$s آن را دریافت نکند: برنامه هیچ رله‌ای پیدا نکرد که پیام‌های خصوصی را در آن دریافت کند.</string>

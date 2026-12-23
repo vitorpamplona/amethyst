@@ -2926,6 +2926,7 @@
     <string name="assistant_card_emoji_pack_add">Thêm gói emoji %1$s vào danh sách emoji của bạn.</string>
     <string name="assistant_card_emoji_pack_remove">Xóa gói emoji %1$s khỏi danh sách emoji của bạn.</string>
     <string name="assistant_card_follow_pack_all">Theo dõi mọi người trong %1$s mà bạn chưa theo dõi.</string>
+    <string name="claude_code_settings_starter_catch_up">Hôm nay tôi đã bỏ lỡ gì?</string>
     <string name="assistant_undo">Hoàn tác</string>
     <string name="assistant_undone">Đã hoàn tác</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s có thể không nhận được: ứng dụng không tìm thấy relay nào nơi người này nhận tin nhắn riêng.</string>

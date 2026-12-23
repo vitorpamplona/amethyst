@@ -10689,7 +10689,7 @@
     <string name="claude_code_context_used_little">méně než 1 % kontextu</string>
     <string name="claude_code_settings_assistant_ask">Zeptat se asistenta na „%1$s“</string>
     <string name="claude_code_permission_setting">Claude chce změnit nastavení</string>
-    <string name="claude_code_settings_starter_data">Proč Amethyst spotřebovává tolik mobilních dat?</string>
+    <string name="claude_code_settings_starter_catch_up">Co mi dnes uniklo?</string>
     <string name="claude_code_settings_starter_text">Zvětšete text, aby se lépe četl</string>
     <string name="claude_code_settings_starter_notifications">Upozornění mě příliš ruší. Co můžu změnit?</string>
     <string name="claude_code_settings_starter_privacy">Která nastavení jsou důležitá pro mé soukromí?</string>

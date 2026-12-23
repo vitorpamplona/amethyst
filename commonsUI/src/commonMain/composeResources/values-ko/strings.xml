@@ -2940,6 +2940,7 @@
     <string name="assistant_card_emoji_pack_add">이모지 팩 %1$s을(를) 내 이모지 목록에 추가합니다.</string>
     <string name="assistant_card_emoji_pack_remove">이모지 팩 %1$s을(를) 내 이모지 목록에서 제거합니다.</string>
     <string name="assistant_card_follow_pack_all">%1$s에서 아직 팔로우하지 않은 모든 사람을 팔로우합니다.</string>
+    <string name="claude_code_settings_starter_catch_up">오늘 놓친 게 뭐예요?</string>
     <string name="assistant_undo">실행 취소</string>
     <string name="assistant_undone">취소됨</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s 님은 받지 못할 수 있습니다: 이 사람이 비공개 메시지를 받는 릴레이를 찾지 못했습니다.</string>

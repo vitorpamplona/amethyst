@@ -3093,6 +3093,7 @@
     <string name="assistant_card_emoji_pack_add">%1$s emoji paketinin emoji listenize eklenmesi.</string>
     <string name="assistant_card_emoji_pack_remove">%1$s emoji paketinin emoji listenizden kaldırılması.</string>
     <string name="assistant_card_follow_pack_all">%1$s içinde henüz takip etmediğiniz herkesin takip edilmesi.</string>
+    <string name="claude_code_settings_starter_catch_up">Bugün neleri kaçırdım?</string>
     <string name="assistant_undo">Geri al</string>
     <string name="assistant_undone">Geri alındı</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s bunu almayabilir: uygulama, bu kişinin özel mesaj aldığı bir röle bulamadı.</string>

@@ -3031,6 +3031,7 @@
     <string name="assistant_card_emoji_pack_add">เพิ่มชุดอีโมจิ %1$s ลงในรายการอีโมจิของคุณ</string>
     <string name="assistant_card_emoji_pack_remove">นำชุดอีโมจิ %1$s ออกจากรายการอีโมจิของคุณ</string>
     <string name="assistant_card_follow_pack_all">ติดตามทุกคนใน %1$s ที่คุณยังไม่ได้ติดตาม</string>
+    <string name="claude_code_settings_starter_catch_up">วันนี้ฉันพลาดอะไรไปบ้าง?</string>
     <string name="assistant_undo">เลิกทำ</string>
     <string name="assistant_undone">เลิกทำแล้ว</string>
     <string name="assistant_card_messages_may_not_arrive">%1$s อาจไม่ได้รับ: แอปไม่พบรีเลย์ที่บุคคลนี้ใช้รับข้อความส่วนตัว</string>
