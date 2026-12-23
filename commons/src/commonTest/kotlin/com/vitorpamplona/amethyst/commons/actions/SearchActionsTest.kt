@@ -23,10 +23,10 @@ package com.vitorpamplona.amethyst.commons.actions
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.relayClient.search.searchPostsByText
 import com.vitorpamplona.amethyst.commons.search.RenderableKinds
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -87,6 +87,7 @@ class SearchActionsTest {
     fun searchNotesFilters_matchTheSearchScreen() {
         val relay = RelayUrlNormalizer.normalizeOrNull("wss://relay.example.com")!!
         val query = "kind:30023 nostr since:2024-01-01"
+
         fun fields(f: Filter) = listOf(f.kinds, f.authors, f.tags, f.since, f.until, f.limit, f.search)
         val screen = searchPostsByText(query, relay).map { fields(it.filter) }
         val shared = SearchActions.searchNotesFilters(query).map { fields(it) }

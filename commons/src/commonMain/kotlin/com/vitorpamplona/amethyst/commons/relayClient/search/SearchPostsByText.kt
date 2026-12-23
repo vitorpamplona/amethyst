@@ -48,19 +48,19 @@ fun searchPostsByText(
 ): List<RelayBasedFilter> {
     // The one note-search filter builder: amy's `search note` and AppFunctions ask the same REQs.
     return SearchActions.searchNotesFilters(searchString, limit = 100).map { filter ->
-            RelayBasedFilter(
-                relay = relay,
-                filter =
-                    ExplainedFilter(
-                        purpose = SubPurpose.SEARCH,
-                        kinds = filter.kinds,
-                        authors = filter.authors,
-                        tags = filter.tags,
-                        since = filter.since,
-                        until = filter.until,
-                        limit = filter.limit,
-                        search = filter.search,
-                    ),
-            )
-        }
+        RelayBasedFilter(
+            relay = relay,
+            filter =
+                ExplainedFilter(
+                    purpose = SubPurpose.SEARCH,
+                    kinds = filter.kinds,
+                    authors = filter.authors,
+                    tags = filter.tags,
+                    since = filter.since,
+                    until = filter.until,
+                    limit = filter.limit,
+                    search = filter.search,
+                ),
+        )
+    }
 }

@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
-import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
@@ -309,7 +308,6 @@ class ShortNoteTemplatePinTest {
         return event.tags
             .filter { it[0] != "alt" && it[0] != "client" }
             .map { tag -> tag.joinToString(", ", "[", "]") { all[it] ?: it } }
-            .also { println("PIN kind=${event.kind} content=${event.content} tags=$it") }
     }
 
     private suspend fun signed(

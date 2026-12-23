@@ -32,7 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.vitorpamplona.amethyst.commons.actions.ReplyActions
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePoll
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePollOption
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
 import com.vitorpamplona.amethyst.commons.audio.RecordingResult
 import com.vitorpamplona.amethyst.commons.audio.VoiceAnonymizationController
 import com.vitorpamplona.amethyst.commons.audio.VoicePreset
@@ -49,8 +52,6 @@ import com.vitorpamplona.amethyst.commons.model.composer.IZapRaiser
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.composer.PreviewState
 import com.vitorpamplona.amethyst.commons.model.composer.SplitBuilder
-import com.vitorpamplona.amethyst.commons.model.composer.messageTags
-import com.vitorpamplona.amethyst.commons.model.composer.pTagsWithHints
 import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
 import com.vitorpamplona.amethyst.commons.model.composer.toZapSplitSetup
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
@@ -109,7 +110,6 @@ import com.vitorpamplona.quartz.experimental.zapPolls.closedAt
 import com.vitorpamplona.quartz.experimental.zapPolls.consensusThreshold
 import com.vitorpamplona.quartz.experimental.zapPolls.maxAmount
 import com.vitorpamplona.quartz.experimental.zapPolls.minAmount
-import com.vitorpamplona.quartz.experimental.zapPolls.tags.PollOptionTag
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -122,25 +122,16 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
 import com.vitorpamplona.quartz.nip01Core.tags.people.toPTag
-import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
-import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
-import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
-import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip10Notes.tags.markedETags
 import com.vitorpamplona.quartz.nip10Notes.tags.notify
 import com.vitorpamplona.quartz.nip10Notes.tags.prepareETagsAsReplyTo
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip14Subject.subject
-import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
-import com.vitorpamplona.quartz.nip29RelayGroups.hTag
-import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
-import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
@@ -151,13 +142,10 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetupLnAddress
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
-import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
-import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
-import com.vitorpamplona.quartz.nip88Polls.poll.tags.OptionTag
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip94FileMetadata.alt
@@ -771,11 +759,7 @@ open class ShortNotePostViewModel :
             mutedNotifies = emptySet()
             notifyProvenance = emptyMap()
             replyingTo?.let { replyNote ->
-                if (replyNote.event is BaseThreadedEvent) {
-                    this.eTags = (replyNote.replyTo ?: emptyList()).plus(replyNote)
-                } else {
-                    this.eTags = listOf(replyNote)
-                }
+                this.eTags = NotePostBuilder.threadNotes(replyNote)
 
                 if (replyNote.event !is CommunityDefinitionEvent) {
                     this.pTags = threadMembers(replyNote, this.eTags)
@@ -896,21 +880,12 @@ open class ShortNotePostViewModel :
         }
     }
 
-    // Everyone taking part in the thread gets a Notify chip: whoever the parent
-    // already p-tags, plus the author of every note in the reply chain. Members
-    // the user doesn't want to ping are muted via their chip's bell, not removed.
+    // Everyone taking part in the thread gets a Notify chip (NotePostBuilder.threadMembers, the
+    // rule amy notifies by). Members the user doesn't want to ping are muted via their chip's bell.
     private fun threadMembers(
         replyNote: Note,
         threadNotes: List<Note>?,
-    ): List<User> {
-        val mentions =
-            (replyNote.event as? TextNoteEvent)
-                ?.mentions()
-                ?.map { LocalCache.getOrCreateUser(it.pubKey) }
-                ?: emptyList()
-        val authors = threadNotes?.mapNotNull { it.author } ?: emptyList()
-        return (mentions + authors + listOfNotNull(replyNote.author)).distinct()
-    }
+    ): List<User> = NotePostBuilder.threadMembers(replyNote, threadNotes, LocalCache)
 
     private fun loadFromDraft(draftEvent: TextNoteEvent) {
         canAddInvoice = accountViewModel.userProfile().lnAddress() != null
@@ -1588,17 +1563,6 @@ open class ShortNotePostViewModel :
             }
         }
 
-        val tagger =
-            NewMessageTagger(
-                MediaMarkers.strip(message.text.toString()).trim(),
-                activeAudience(),
-                eTags,
-                accountViewModel,
-            )
-        tagger.run()
-
-        val zapReceiver = if (wantsForwardZapTo) forwardZapTo.value.toZapSplitSetup() else null
-
         val geoHash =
             if (wantsToAddGeoHash) {
                 // A map-picked geohash wins over the live GPS fix.
@@ -1606,163 +1570,63 @@ open class ShortNotePostViewModel :
             } else {
                 null
             }
-        val localZapRaiserAmount = if (wantsZapRaiser) zapRaiserAmount.value else null
 
-        val emojis = account.emoji.findEmojiTags(tagger.message)
-        val urls = findURLs(tagger.message)
         iMetaAttachments.awaitLinkedImages()
-        val usedAttachments = iMetaAttachments.filterIsIn(urls.toSet())
-
-        val contentWarningReason = if (wantsToMarkAsSensitive) contentWarningDescription else null
-        val localExpirationDate = if (wantsExpirationDate) expirationDate else null
-        val subjectValue = subject.text.toString().trim()
 
         val threadTarget = groupThreadTarget
-        return if (threadTarget != null) {
-            // NIP-29 kind-11 group thread. The title is the required subject field (no first-line
-            // fallback); the body is the full message. Scoped to the group by `h`; the host relay
-            // authorizes the write.
-            ThreadEvent.build(tagger.message, subjectValue) {
-                hTag(threadTarget.groupId)
-                // `p` mentions for everyone cited in the body, so a named member is notified and the
-                // `nostr:` reference resolves — matching the Poll/ZapPoll branches below.
-                pTags(tagger.directMentionsUsers.map { it.toPTag() })
-
-                messageTags(tagger.message)
-
-                geoHash?.let { geohash(it) }
-                contentWarningReason?.let { contentWarning(it) }
-                localExpirationDate?.let { expiration(it) }
-
-                emojis(emojis)
-                imetas(usedAttachments)
-            }
-        } else if (wantsPoll) {
-            val options = taggedPollOptions()
-            if (options.isEmpty()) return null
-
-            val quotes = pollQuotes(tagger, options)
-            val relays =
-                accountViewModel.account.nip65RelayList.outboxFlow.value
-                    .toList()
-
-            PollEvent.build(tagger.message, options.map { OptionTag(it.code, it.tagger.message) }, pollClosesAt(), relays, pollType) {
-                pTags(pollMentions(tagger, options).map { it.toPTag() })
-                quotes(quotes)
-                hashtags(findHashtags(tagger.message))
-
-                geoHash?.let { geohash(it) }
-                localZapRaiserAmount?.let { zapraiser(it) }
-                zapReceiver?.let { zapSplits(it) }
-                contentWarningReason?.let { contentWarning(it) }
-                localExpirationDate?.let { expiration(it) }
-
-                emojis(pollEmojis(emojis, options))
-                imetas(usedAttachments)
-            }
-        } else if (wantsZapPoll) {
-            val options = taggedPollOptions()
-            if (options.isEmpty()) return null
-
-            ZapPollEvent.build(tagger.message, options.mapIndexed { index, option -> PollOptionTag(index, option.tagger.message) }) {
-                pollClosesAt()?.let { closedAt(it) }
-                zapPollValueMinimum?.let { minAmount(it) }
-                zapPollValueMaximum?.let { maxAmount(it) }
-                zapPollConsensusThreshold?.let { consensusThreshold(it / 100.0) }
-
-                pTags(pollMentions(tagger, options).map { it.toPTag() })
-                quotes(pollQuotes(tagger, options))
-                hashtags(findHashtags(tagger.message))
-
-                geoHash?.let { geohash(it) }
-                localZapRaiserAmount?.let { zapraiser(it) }
-                zapReceiver?.let { zapSplits(it) }
-                contentWarningReason?.let { contentWarning(it) }
-                localExpirationDate?.let { expiration(it) }
-
-                emojis(pollEmojis(emojis, options))
-                imetas(usedAttachments)
-            }
-        } else if (!wantsPrivateNote && shouldReplyAsComment()) {
-            // A private reply stays a kind 1: only a kind 1 is gift-wrapped (sendTemplate), and
-            // a private parent (an Amethyst root rumor carries the client tag) would otherwise
-            // turn the reply into a public comment.
-            // NIP-22: replies to a brand-new Amethyst kind-1 thread root are sent as
-            // kind 1111 Comments instead of kind 1 replies.
-            val eventHint = originalNote?.toEventHint<Event>() ?: return null
-
-            CommentEvent.replyBuilder(tagger.message, eventHint) {
-                tagger.pTagsWithHints(LocalCache.relayHints)?.let { notify(it) }
-
-                messageTags(tagger.message)
-
-                geoHash?.let { geohash(it) }
-                localZapRaiserAmount?.let { zapraiser(it) }
-                zapReceiver?.let { zapSplits(it) }
-                contentWarningReason?.let { contentWarning(it) }
-                localExpirationDate?.let { expiration(it) }
-
-                emojis(emojis)
-                imetas(usedAttachments)
-            }
-        } else {
-            TextNoteEvent.build(tagger.message) {
-                val replyingTo = originalNote?.toEventHint<TextNoteEvent>()
-                val forkingFrom = forkedFromNote?.toEventHint<TextNoteEvent>()
-
-                if (replyingTo != null || forkingFrom != null) {
-                    val tags = prepareETagsAsReplyTo(replyingTo, forkingFrom)
-                    // fixes wrong tags from previous clients
-                    tags.forEach {
-                        val note = LocalCache.getNoteIfExists(it.eventId)
-                        val ourAuthor = note?.author?.pubkeyHex
-                        val ourHint = note?.relayHintUrl()
-                        if (it.author == null || it.author?.isBlank() == true) {
-                            it.author = ourAuthor
-                        } else {
-                            if (ourAuthor != null && it.author != ourAuthor) {
-                                it.author = ourAuthor
-                            }
-                        }
-                        if (it.relay == null) {
-                            it.relay = ourHint
-                        } else {
-                            if (ourHint != null && it.relay != ourHint) {
-                                it.relay = ourHint
-                            }
-                        }
-                    }
-                    markedETags(tags)
+        val subjectValue = subject.text.toString().trim()
+        val poll =
+            when {
+                threadTarget != null -> {
+                    null
                 }
 
-                tagger.pTagsWithHints(LocalCache.relayHints)?.let { notify(it) }
+                wantsPoll -> {
+                    NotePoll.Choice(
+                        options = pollOptionsToSend().map { NotePollOption(it.code, it.label) },
+                        closesAt = pollClosesAt(),
+                        relays =
+                            account.nip65RelayList.outboxFlow.value
+                                .toList(),
+                        type = pollType,
+                    )
+                }
 
-                messageTags(tagger.message)
+                wantsZapPoll -> {
+                    NotePoll.Zap(
+                        options = pollOptionsToSend().map { NotePollOption(it.code, it.label) },
+                        closesAt = pollClosesAt(),
+                        minAmount = zapPollValueMinimum,
+                        maxAmount = zapPollValueMaximum,
+                        consensusThreshold = zapPollConsensusThreshold?.let { it / 100.0 },
+                    )
+                }
 
-                if (wantsSubject && subjectValue.isNotBlank()) subject(subjectValue)
-
-                geoHash?.let { geohash(it) }
-                localZapRaiserAmount?.let { zapraiser(it) }
-                zapReceiver?.let { zapSplits(it) }
-                contentWarningReason?.let { contentWarning(it) }
-                localExpirationDate?.let { expiration(it) }
-
-                emojis(emojis)
-                imetas(usedAttachments)
+                else -> {
+                    null
+                }
             }
-        }
-    }
 
-    /**
-     * NIP-22: a reply should be a kind 1111 Comment (instead of a kind 1 reply) when
-     * the note being replied to is a kind 1 [TextNoteEvent], is the root of a new
-     * thread, and was itself posted from Amethyst ([ReplyActions.repliesAsComment],
-     * shared with amy). Forks keep using kind 1.
-     */
-    private fun shouldReplyAsComment(): Boolean {
-        if (forkedFromNote != null) return false
-        val replyingToEvent = originalNote?.event ?: return false
-        return ReplyActions.repliesAsComment(replyingToEvent)
+        // The kind-1 / comment / poll / group-thread templates are commons' (amy builds the same).
+        return NotePostBuilder(LocalCache, dao = accountViewModel, emojiTags = account.emoji::findEmojiTags).build(
+            NotePostOptions(
+                message = MediaMarkers.strip(message.text.toString()).trim(),
+                audience = activeAudience(),
+                threadNotes = eTags,
+                replyingTo = originalNote,
+                forkedFrom = forkedFromNote,
+                privateNote = wantsPrivateNote,
+                subject = if (threadTarget != null || wantsSubject) subjectValue else null,
+                geohash = geoHash,
+                zapRaiser = if (wantsZapRaiser) zapRaiserAmount.value else null,
+                zapSplits = if (wantsForwardZapTo) forwardZapTo.value.toZapSplitSetup() else null,
+                contentWarning = if (wantsToMarkAsSensitive) contentWarningDescription else null,
+                expiration = if (wantsExpirationDate) expirationDate else null,
+                attachments = iMetaAttachments.iMetaAttachments,
+                poll = poll,
+                groupThreadId = threadTarget?.groupId,
+            ),
+        )
     }
 
     /** Records [uploaded]'s `imeta` (with this file's [alt] and content warning) and returns its URL. */
@@ -2220,35 +2084,6 @@ open class ShortNotePostViewModel :
      * only goes out once [isPollReady].
      */
     private fun pollOptionsToSend(): List<PollOptionDraft> = filledPollOptions().ifEmpty { pollOptions }
-
-    /** An option and its text run through the same tagger as the message: `@` mentions become `nostr:` references. */
-    private class TaggedPollOption(
-        val code: String,
-        val tagger: NewMessageTagger,
-    )
-
-    private suspend fun taggedPollOptions(): List<TaggedPollOption> =
-        pollOptionsToSend().map { option ->
-            TaggedPollOption(option.code, NewMessageTagger(option.label, dao = accountViewModel).also { it.run() })
-        }
-
-    /** Everyone the question or an option mentions, so the poll notifies them and renders their names. */
-    private fun pollMentions(
-        tagger: NewMessageTagger,
-        options: List<TaggedPollOption>,
-    ): Set<User> = tagger.directMentionsUsers + options.flatMap { it.tagger.directMentionsUsers }
-
-    /** The notes the question or an option cites, so readers can fetch and show them. */
-    private fun pollQuotes(
-        tagger: NewMessageTagger,
-        options: List<TaggedPollOption>,
-    ) = (findNostrUris(tagger.message) + options.flatMap { findNostrUris(it.tagger.message) }).distinct()
-
-    /** The custom emojis of the question and of every option: the card draws an option's `:code:` from these tags. */
-    private fun pollEmojis(
-        messageEmojis: List<EmojiUrlTag>,
-        options: List<TaggedPollOption>,
-    ): List<EmojiUrlTag> = (messageEmojis + options.flatMap { accountViewModel.account.emoji.findEmojiTags(it.tagger.message) }).distinctBy { it.code }
 
     private fun isPollReady(): Boolean =
         filledPollOptions().size >= MIN_POLL_OPTIONS &&
