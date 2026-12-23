@@ -25,6 +25,8 @@ import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
+import com.vitorpamplona.amethyst.commons.badges.actions.BadgeTemplates
+import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.InMemoryNip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.InMemoryNostrSignerPermissionStore
@@ -33,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermi
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DEFAULT_TRUST_OBSERVER
 import com.vitorpamplona.amethyst.commons.defaults.DefaultTrustObserverRelays
+import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
 import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EventProcessor
@@ -319,7 +322,6 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
@@ -408,7 +410,6 @@ import com.vitorpamplona.quartz.nip68Picture.pictureIMeta
 import com.vitorpamplona.quartz.nip71Video.VideoMeta
 import com.vitorpamplona.quartz.nip71Video.VideoNormalEvent
 import com.vitorpamplona.quartz.nip71Video.VideoShortEvent
-import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprovalEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.ModeratorTag
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.RelayTag
@@ -2963,11 +2964,11 @@ class Account(
         val postHint = post.toEventHint<Event>() ?: return
         val communityHint = community.toEventHint<CommunityDefinitionEvent>() ?: return
 
-        val template = CommunityPostApprovalEvent.build(postHint, communityHint)
+        val template = CommunityTemplates.approval(postHint, communityHint)
 
         val signedEvent = signer.sign(template)
 
-        val relays = outboxRelays.flow.value + commEvent.relayUrls() + community.relays + (post.author?.inboxRelays() ?: emptyList())
+        val relays = CommunityTemplates.approvalRelays(outboxRelays.flow.value, commEvent, community.relays, post.author?.inboxRelays() ?: emptyList())
 
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, relays)
@@ -3026,15 +3027,7 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val template =
-            BadgeDefinitionEvent.build(
-                badgeId = badgeId,
-                name = name,
-                imageUrl = imageUrl,
-                imageDimensions = imageDim,
-                description = description,
-                thumbs = thumbs,
-            )
+        val template = BadgeTemplates.definition(badgeId, name, imageUrl, imageDim, description, thumbs)
         val signedEvent = signer.sign(template)
 
         cache.justConsumeMyOwnEvent(signedEvent)
@@ -3057,17 +3050,11 @@ class Account(
         awardees: List<PTag>,
     ) {
         if (!isWriteable()) return
-        if (awardees.isEmpty()) return
 
-        val aTag = ATag(definition.kind, definition.pubKey, definition.dTag(), null)
-        val template = BadgeAwardEvent.build(aTag, awardees)
+        val template = BadgeTemplates.award(definition, awardees) ?: return
         val signedEvent = signer.sign(template)
 
-        val relays =
-            outboxRelays.flow.value +
-                awardees
-                    .flatMap { cache.getOrCreateUser(it.pubKey).inboxRelays() ?: emptyList() }
-                    .toSet()
+        val relays = BadgeTemplates.awardRelays(outboxRelays.flow.value, awardees.flatMap { cache.getOrCreateUser(it.pubKey).inboxRelays() ?: emptyList() })
 
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, relays)
@@ -3084,16 +3071,7 @@ class Account(
     ): CommunityDefinitionEvent? {
         if (!isWriteable()) return null
 
-        val template =
-            CommunityDefinitionEvent.build(
-                name = name,
-                description = description,
-                moderators = moderators,
-                image = image,
-                rules = rules,
-                relays = relays,
-                dTag = dTag,
-            )
+        val template = CommunityTemplates.definition(name, description, moderators, image, rules, relays, dTag)
         val signedEvent = signer.sign(template)
 
         cache.justConsumeMyOwnEvent(signedEvent)
@@ -3173,16 +3151,9 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val aTag = ATag(definition.kind, definition.pubKey, definition.dTag(), null)
-        val eTag = ETag(award.id)
-
         val signedEvent =
             profileBadgesMutex.withLock {
-                val current = loadCurrentAcceptedBadges()
-                if (current.any { it.badgeAward.eventId == award.id }) return
-                val updated = current + AcceptedBadge(aTag, eTag)
-
-                val template = ProfileBadgesEvent.build(updated, createdAt = nextProfileBadgesCreatedAt())
+                val template = BadgeTemplates.accept(loadCurrentAcceptedBadges(), award, definition, nextProfileBadgesCreatedAt() - 1) ?: return
                 val signed = signer.sign(template)
                 cache.justConsumeMyOwnEvent(signed)
                 signed
@@ -3196,11 +3167,7 @@ class Account(
 
         val signedEvent =
             profileBadgesMutex.withLock {
-                val current = loadCurrentAcceptedBadges()
-                val updated = current.filterNot { it.badgeAward.eventId == award.id }
-                if (updated.size == current.size) return
-
-                val template = ProfileBadgesEvent.build(updated, createdAt = nextProfileBadgesCreatedAt())
+                val template = BadgeTemplates.unaccept(loadCurrentAcceptedBadges(), award.id, nextProfileBadgesCreatedAt() - 1) ?: return
                 val signed = signer.sign(template)
                 cache.justConsumeMyOwnEvent(signed)
                 signed
@@ -3466,13 +3433,13 @@ class Account(
 
         val extraRelays = cache.getAddressableNoteIfExists(DraftWrapEvent.createAddressTag(signer.pubKey, draftTag))?.relays ?: emptyList()
 
-        val rumor = RumorAssembler.assembleRumor(signer.pubKey, template)
-        val draftEvent = DraftWrapEvent.create(draftTag, rumor, signer)
-        draftsDecryptionCache.preload(draftEvent, rumor)
+        val wrapped = DraftTemplates.wrap(draftTag, template, signer)
+        val draftEvent = wrapped.wrap
+        draftsDecryptionCache.preload(draftEvent, wrapped.rumor)
 
         cache.justConsumeMyOwnEvent(draftEvent)
 
-        val relayList = (privateStorageRelayList.flow.value + localRelayList.flow.value + extraRelays).toSet()
+        val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
         if (relayList.isNotEmpty()) {
             client.publish(draftEvent, relayList)
         }

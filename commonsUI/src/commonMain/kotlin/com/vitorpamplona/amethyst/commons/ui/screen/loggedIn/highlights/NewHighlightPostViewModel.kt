@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.highlights.actions.HighlightTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
@@ -40,16 +41,8 @@ import com.vitorpamplona.amethyst.commons.ui.text.currentWord
 import com.vitorpamplona.amethyst.commons.ui.text.replaceCurrentWord
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
 import com.vitorpamplona.quartz.nip01Core.tags.people.toPTag
-import com.vitorpamplona.quartz.nip01Core.tags.references.references
-import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
-import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
-import com.vitorpamplona.quartz.nip10Notes.content.findURLs
-import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
-import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
 
 /**
  * Backs the "New Highlight" composer. A NIP-84 highlight is a quoted passage (the event
@@ -183,31 +176,23 @@ class NewHighlightPostViewModel :
         val tagger = NewMessageTagger(message.text.toString().trim(), null, null, dao)
         tagger.run()
 
-        val commentText = tagger.message.ifBlank { null }
-        val mentions = tagger.directMentionsUsers.map { it.toPTag() }
-        val emojiTags = account.emoji.findEmojiTags(tagger.message)
-        val urls = findURLs(tagger.message)
-        val tags = findHashtags(tagger.message)
-        val quotes = findNostrUris(tagger.message)
+        val template =
+            HighlightTemplates.highlight(
+                HighlightTemplates.Source(
+                    quote = quote,
+                    url = url,
+                    prefix = prefix,
+                    suffix = suffix,
+                    context = context,
+                    address = sourceAddress,
+                    eventId = sourceEventId,
+                    author = author,
+                ),
+                comment = tagger.message,
+                mentions = tagger.directMentionsUsers.map { it.toPTag() },
+                emojis = account.emoji.findEmojiTags(tagger.message),
+            ) ?: return
 
-        account.signAndComputeBroadcast(
-            HighlightEvent.build(
-                quote = quote.trim(),
-                url = url.trim().ifBlank { null },
-                prefix = prefix,
-                suffix = suffix,
-                comment = commentText,
-                context = context,
-                address = sourceAddress,
-                event = sourceEventId,
-                author = author,
-            ) {
-                if (mentions.isNotEmpty()) pTags(mentions)
-                references(urls)
-                hashtags(tags)
-                quotes(quotes)
-                emojis(emojiTags)
-            },
-        )
+        account.signAndComputeBroadcast(template)
     }
 }
