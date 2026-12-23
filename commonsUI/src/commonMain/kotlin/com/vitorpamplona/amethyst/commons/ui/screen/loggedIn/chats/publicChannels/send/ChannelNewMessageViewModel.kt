@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.composer.SplitBuilder
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
+import com.vitorpamplona.amethyst.commons.model.isUnchangedByBuzzEdit
 import com.vitorpamplona.amethyst.commons.model.latestBuzzEdit
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
@@ -401,6 +402,14 @@ open class ChannelNewMessageViewModel :
         pendingBuzzInviteMentions = emptyList()
         val template = createTemplate() ?: return
         val channelRelays = channel?.relays() ?: emptySet()
+
+        // A Buzz edit that changes nothing would only add an empty "(edited)" revision: close the
+        // edit instead of sending it.
+        val buzzEdit = editingBuzzMessage.value
+        if (buzzEdit != null && template.kind == StreamMessageEditEvent.KIND && buzzEdit.isUnchangedByBuzzEdit(template.content, template.tags)) {
+            onUiThread { cancel() }
+            return
+        }
 
         // Buzz auto-invite runs ONLY on a real send (never draft auto-save), before the message goes
         // out so the relay accepts the mention. No-op unless this is a Buzz relay group the user

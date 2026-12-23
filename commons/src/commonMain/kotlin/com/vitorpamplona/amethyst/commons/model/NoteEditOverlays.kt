@@ -26,11 +26,13 @@ import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentItem
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentVersions
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAppEvent
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotMessageEdit
+import com.vitorpamplona.quartz.buzz.stream.BuzzEditTagOverlay
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageEditEvent
 import com.vitorpamplona.quartz.buzz.stream.buzzOnBehalfOf
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatRules
 import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip40Expiration.isExpirationBefore
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -121,6 +123,28 @@ fun Note.latestBuzzEdit(users: (HexKey) -> User? = LocalCache::getUserIfExists):
         // idHex tie-break so a same-second pair resolves identically on every client.
         .maxWithOrNull(compareBy({ it.createdAt() ?: 0L }, { it.idHex }))
 }
+
+/**
+ * Whether a Buzz edit (kind 40003) carrying [content] and [tags] would change nothing this message
+ * shows: the same text as its newest edit (or the original), with the same attachments (`imeta`) and
+ * custom emoji ([BuzzEditTagOverlay]). Sending one only adds an empty "(edited)" revision, so the
+ * composer drops it instead.
+ */
+fun Note.isUnchangedByBuzzEdit(
+    content: String,
+    tags: TagArray,
+): Boolean {
+    val original = event ?: return false
+    val latest = latestBuzzEdit()?.event
+    if ((latest?.content ?: original.content) != content) return false
+    val shown = BuzzEditTagOverlay.apply(original.tags, latest?.tags)
+    return EDIT_VISIBLE_TAGS.all { name -> shown.valuesOf(name) == tags.valuesOf(name) }
+}
+
+/** The tags an edit replaces on screen: attachments and custom emoji. */
+private val EDIT_VISIBLE_TAGS = listOf("imeta", "emoji")
+
+private fun TagArray.valuesOf(name: String): Set<List<String>> = filter { it.getOrNull(0) == name }.mapTo(HashSet()) { it.toList() }
 
 /**
  * The kind-1009 Marmot edit overlaying this message, or null: Marmot's rule
