@@ -62,7 +62,11 @@ Don't re-invent what exists: user identifiers via `ctx.requireUserHex` (or quart
 (`EventRendererRegistry`, `json/JsonEventFormatter`); event lookup and loading via commons
 `relayClient/oneshot/` (`OneShotNoteCache`, `EventLocator`, `ThreadLoader`, `NotificationsLoader`,
 over `OneShotRelayAccess`; amy's adapter is `NoteSupport.access(ctx)`); builders in commons
-`actions/` and `model/`.
+`actions/` and `model/`. Payments run the app's code, never a copy: zaps through
+`service/zaps/ZapPlanner` over `ctx.zapContext()` (`PaymentSupport.kt`), NWC through
+`service/nwc/NwcWalletService` over `CliNwcTransport` (`NwcSupport.kt`), CLINK through
+`clink/ClinkOfferFlow`/`ClinkDebitFlow` over `ctx.clinkTransport()`, Cashu spends through
+`cashu/CashuSpender`.
 
 ## Relay checks
 

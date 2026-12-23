@@ -330,7 +330,12 @@ contract.
   pay another way), `payment_unconfirmed` (may still pay: do not pay again) and
   `paid_unrecorded` (paid; only the wallet's records failed).
 - **CLINK / zaps:** `bad_pointer`, `offer_error`, `debit_error`,
-  `no_lightning`.
+  `no_lightning`, `needs_approval`, `wrong_amount`.
+- **NWC (`amy nwc`, `zap --with nwc`):** `no_wallet`, `wallet_error` (the
+  wallet answered with an error; payload carries its `code`), `not_supported`
+  (the wallet's info does not offer the method), `payment_unconfirmed` (no
+  answer in time: it may still pay, do not pay again). `onchain zap` reuses
+  `payment_failed` and `paid_unrecorded` (broadcast, receipt not published).
 - **Blossom / nsite:** `upload_failed`, `hash_mismatch`,
   `aggregate_mismatch`.
 - **Agent keys / scheduled tasks:** `key_rejected` (the provider refused the
