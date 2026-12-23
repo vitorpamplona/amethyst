@@ -210,7 +210,7 @@ class ModelStore(
 
     fun isInstalled(model: OpusMtCatalog.Model): Boolean {
         val marker = File(dir(model), COMPLETE_MARKER)
-        return marker.exists() && runCatching { marker.readText().trim() }.getOrNull() == pinOf(model).commit
+        return marker.exists() && runCatching { marker.readText().trim() }.getOrNull() == pinOf(model).marker
     }
 
     /** Downloads and verifies every file of [model]; on a failed check the whole folder goes. */
@@ -221,12 +221,18 @@ class ModelStore(
         if (isInstalled(model)) return
         val dir = dir(model)
         val marker = File(dir, COMPLETE_MARKER)
-        if (marker.exists()) {
-            // Installed from another commit: none of its files can be trusted for this one.
-            dir.deleteRecursively()
-        }
-        dir.mkdirs()
         val pin = pinOf(model)
+        // Installed for another pin (another commit, or another set of files): files the new pin
+        // still names are kept only if they pass its size and SHA-256 check below, so an upgrade
+        // that only swaps one file downloads only that file.
+        if (marker.exists() && !marker.delete()) throw IOException("Could not reset ${marker.path}")
+        // Anything the pin doesn't name goes, such as the decoder an older build used, also when
+        // that build's install was interrupted and never wrote a marker. Resumable parts stay.
+        val wanted = pin.files.flatMapTo(HashSet()) { listOf(it.localName, it.localName + ".part") }
+        dir.listFiles()?.forEach { file ->
+            if (file.name !in wanted && !file.deleteRecursively()) Log.w(TAG) { "Could not delete ${file.path}" }
+        }
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Could not create ${dir.path}")
         try {
             for (file in pin.files) {
                 val dest = File(dir, file.localName)
@@ -242,12 +248,13 @@ class ModelStore(
             delete(model)
             throw e
         }
-        marker.writeText(pin.commit)
+        marker.writeText(pin.marker)
     }
 
     fun delete(model: OpusMtCatalog.Model): Boolean = dir(model).deleteRecursively()
 
     companion object {
+        private const val TAG = "ModelStore"
         const val COMPLETE_MARKER = ".complete"
     }
 }
