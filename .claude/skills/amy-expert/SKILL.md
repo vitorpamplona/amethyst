@@ -64,6 +64,14 @@ Don't re-invent what exists: user identifiers via `ctx.requireUserHex` (or quart
 over `OneShotRelayAccess`; amy's adapter is `NoteSupport.access(ctx)`); builders in commons
 `actions/` and `model/`.
 
+A content verb builds its event with the commons `*Templates` object the app's screen uses
+(`nip34Git/actions/GitTemplates`, `articles/actions/ArticleTemplates`, `nests/actions/NestTemplates`,
+`badges/actions/BadgeTemplates`, …: pure, returning an `EventTemplate`), signs it with `ctx.signer`
+and sends it with `RawEventSupport.publishAndEmit` (or `NoteSupport.planner` for the app's broadcast
+routing). Naming and loading an addressable target goes through `commands/ActionSupport.kt`. If the
+app builds the event inside a composable or ViewModel, move the builder into such an object first
+and point both at it; never rebuild the tags in `cli/`.
+
 ## Relay checks
 
 Every relay query, publish or relay debugging step goes through the repo-built `amy`

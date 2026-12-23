@@ -22,12 +22,16 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.commands.AdminCommand
 import com.vitorpamplona.amethyst.cli.commands.AgentCommands
+import com.vitorpamplona.amethyst.cli.commands.ArticleCommands
 import com.vitorpamplona.amethyst.cli.commands.AwaitCommands
+import com.vitorpamplona.amethyst.cli.commands.BadgeCommands
 import com.vitorpamplona.amethyst.cli.commands.BlossomCommands
 import com.vitorpamplona.amethyst.cli.commands.Bolt12Commands
 import com.vitorpamplona.amethyst.cli.commands.BunkerCommand
 import com.vitorpamplona.amethyst.cli.commands.BuzzCommands
+import com.vitorpamplona.amethyst.cli.commands.CalendarCommands
 import com.vitorpamplona.amethyst.cli.commands.ChessCommands
+import com.vitorpamplona.amethyst.cli.commands.CommunityCommands
 import com.vitorpamplona.amethyst.cli.commands.ConcordCommands
 import com.vitorpamplona.amethyst.cli.commands.CordnCommands
 import com.vitorpamplona.amethyst.cli.commands.CountCommand
@@ -46,11 +50,13 @@ import com.vitorpamplona.amethyst.cli.commands.FetchCommand
 import com.vitorpamplona.amethyst.cli.commands.FilterCommand
 import com.vitorpamplona.amethyst.cli.commands.FofCommand
 import com.vitorpamplona.amethyst.cli.commands.FollowCommand
+import com.vitorpamplona.amethyst.cli.commands.GeocacheCommands
 import com.vitorpamplona.amethyst.cli.commands.GeochatCommands
 import com.vitorpamplona.amethyst.cli.commands.GiftCommands
 import com.vitorpamplona.amethyst.cli.commands.GitCommands
 import com.vitorpamplona.amethyst.cli.commands.GrapeRankCommand
 import com.vitorpamplona.amethyst.cli.commands.GroupCommands
+import com.vitorpamplona.amethyst.cli.commands.HighlightCommand
 import com.vitorpamplona.amethyst.cli.commands.InitCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyPackageCommands
@@ -67,6 +73,7 @@ import com.vitorpamplona.amethyst.cli.commands.MessageCommands
 import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
 import com.vitorpamplona.amethyst.cli.commands.NamecoinCommand
 import com.vitorpamplona.amethyst.cli.commands.NappletCommands
+import com.vitorpamplona.amethyst.cli.commands.NestCommands
 import com.vitorpamplona.amethyst.cli.commands.NipCommand
 import com.vitorpamplona.amethyst.cli.commands.NotesCommands
 import com.vitorpamplona.amethyst.cli.commands.NotificationsCommand
@@ -80,6 +87,7 @@ import com.vitorpamplona.amethyst.cli.commands.ProfileCommands
 import com.vitorpamplona.amethyst.cli.commands.PublishCommand
 import com.vitorpamplona.amethyst.cli.commands.RelayCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayGroupCommands
+import com.vitorpamplona.amethyst.cli.commands.RelayMembershipCommands
 import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
 import com.vitorpamplona.amethyst.cli.commands.SearchCommand
@@ -503,6 +511,38 @@ private suspend fun dispatch(argv: Array<String>): Int {
             Podcast20Commands.dispatch(dataDir, tail)
         }
 
+        "nest" -> {
+            NestCommands.dispatch(dataDir, tail)
+        }
+
+        "calendar" -> {
+            CalendarCommands.dispatch(dataDir, tail)
+        }
+
+        "geocache" -> {
+            GeocacheCommands.dispatch(dataDir, tail)
+        }
+
+        "relay-member" -> {
+            RelayMembershipCommands.dispatch(dataDir, tail)
+        }
+
+        "badge" -> {
+            BadgeCommands.dispatch(dataDir, tail)
+        }
+
+        "article" -> {
+            ArticleCommands.dispatch(dataDir, tail)
+        }
+
+        "highlight" -> {
+            HighlightCommand.run(dataDir, tail)
+        }
+
+        "community" -> {
+            CommunityCommands.dispatch(dataDir, tail)
+        }
+
         "bunker" -> {
             BunkerCommand.run(dataDir, tail)
         }
@@ -569,6 +609,7 @@ private fun printVerbList() {
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
+        |  content:     nest calendar geocache relay-member badge community article highlight
         |  releases:    releases
         |  games:       chess
         |  payments:    cashu offer debit
@@ -945,6 +986,16 @@ private fun printUsage() {
         |  podcast20 trailer --title T --url URL          publish a kind:30055 trailer
         |      [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822]
         |  podcast20 list [USER] [--limit N]            list a creator's metadata + episodes + trailers
+        |
+        |Content (built by the app's shared commons templates; `amy <cmd> --help` for each):
+        |  nest create|edit|close|presence|hand|react|role|remove   NIP-53 audio rooms
+        |  calendar rsvp|add|remove                     NIP-52 RSVPs and calendar membership
+        |  geocache log|archive|lock-ftf                geocache logs and owner revisions
+        |  relay-member join|leave                      NIP-43 relay membership requests
+        |  badge define|award|accept|unaccept           NIP-58 badges
+        |  community define|approve                     NIP-72 moderated communities
+        |  article publish|edit|draft                   NIP-23 articles and NIP-37 drafts
+        |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]
         |
         |Static websites (NIP-5A kind:15128/35128):
         |  nsite fetch AUTHOR [--d ID] [--path P]      resolve one path over Nostr + Blossom and

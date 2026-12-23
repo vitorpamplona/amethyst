@@ -358,7 +358,7 @@ the default is the repo's advertised relays, else your outbox.
 | Command | What it does |
 |---|---|
 | `amy git init [--name N] [--description D] [--clone URL[,URL]] [--relay URL[,URL]] [--no-state] [--repo PATH] [--d ID]` | Bootstrap a repo from the local git checkout (like `ngit init`): derive name, clone URL, earliest-unique-commit, and branch/tag state via `git`, then publish the kind:30617 announcement and (unless `--no-state`) the kind:30618 state. Any flag overrides a derived value. |
-| `amy git announce --name N [--description D] [--clone URL[,URL]] [--web URL[,URL]] [--relay URL[,URL]] [--maintainer HEX[,HEX]] [--hashtag T[,T]] [--earliest-commit C] [--personal-fork] [--d ID]` | Publish a kind:30617 repository announcement (manual, no local repo needed). |
+| `amy git announce --name N [--description D] [--clone URL[,URL]] [--web URL[,URL]] [--relay URL[,URL]] [--grasp URL[,URL]] [--maintainer USER[,USER]] [--hashtag T[,T]] [--earliest-commit C] [--personal-fork] [--private] [--d ID]` | Publish a kind:30617 repository announcement (manual, no local repo needed), built by the app's `NewGitRepository`: `--grasp` adds GRASP servers (clone URL + relay), `--private` marks it private. |
 | `amy git state REPO\|IDENTIFIER [--head BRANCH] [--branch name=commit[,…]] [--tag name=commit[,…]]` | Publish a kind:30618 repository state (branch/tag tips + HEAD). |
 | `amy git list [USER]` | List a user's repo announcements (defaults to self). |
 | `amy git show NADDR\|kind:pubkey:id` | Print one repo announcement (cache-first). |
@@ -381,10 +381,10 @@ URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
 
 | Command | What it does |
 |---|---|
-| `amy git issue REPO --subject S [BODY] [--hashtag T[,T]]` | Publish a kind:1621 issue. BODY from arg or stdin. |
+| `amy git issue REPO --subject S [BODY] [--hashtag T[,T]]` | Publish a kind:1621 issue (the app's `GitTemplates.issue`: tags every co-maintainer's repo and notifies them). BODY from arg or stdin. |
 | `amy git patch REPO [--file PATH] [--root\|--root-revision] [--commit C] [--parent-commit P] [--in-reply-to ID]` | Publish a kind:1617 patch. Body is `git format-patch` output from `--file` or stdin. |
 | `amy git apply PATCH_ID [--check\|--print] [--repo PATH]` | Fetch a kind:1617 patch and apply it to the local working tree (`git am`); `--check` dry-runs, `--print` emits the patch. |
-| `amy git pr REPO --commit TIP --clone URL[,URL] [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]] [DESC]` | Publish a kind:1618 pull request (references a pushed branch tip by clone URL + commit). |
+| `amy git pr REPO --commit TIP --clone URL[,URL] [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]] [DESC]` | Publish a kind:1618 pull request (references a pushed branch tip by clone URL + commit). Goes through the same `GitProposals` path as `git propose` and the app. |
 | `amy git pr-update PR --commit TIP --clone URL[,URL] [--merge-base C]` | Publish a kind:1619 update to a pull request's tip. |
 | `amy git issues\|patches\|prs REPO [--open\|--applied\|--closed\|--draft\|--status a,b] [--limit N]` | List a repo's issues / patches / PRs with their derived status. |
 | `amy git thread EVENT_ID` | Print one item plus its status timeline and comments. |
@@ -394,7 +394,10 @@ URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
 | Command | What it does |
 |---|---|
 | `amy git comment TARGET [BODY]` | Reply to an issue/patch/PR/repo with a NIP-22 kind:1111 comment. BODY from arg or stdin. |
-| `amy git label TARGET LABEL[,LABEL] [--namespace N]` | Attach NIP-32 kind:1985 labels to an issue/patch/PR (namespace defaults to `ugc`). |
+| `amy git label TARGET LABEL[,LABEL] [--namespace N]` | Attach NIP-32 kind:1985 labels to an issue/patch/PR. Without `--namespace`, one hashtag label per (normalized) label, as the app's triage bar writes them (`event_ids` in the output); with it, one event in that namespace. |
+| `amy git rename TARGET TITLE` | Retitle an issue/patch/PR (a kind:1985 `#subject` label, as the app's triage bar). |
+| `amy git review TARGET approve\|request-changes\|comment [BODY]` | A review verdict as a kind:1111 comment, folding in your own pending inline comments (the app's review panel). |
+| `amy git resolve COMMENT` | Mark an inline-review thread resolved (a kind:1111 reply, the app's inline review). |
 | `amy git open TARGET [MSG]` | Publish a kind:1630 status (open / reopen / ready-for-review). |
 | `amy git applied TARGET [MSG] [--merge-commit C] [--commit C[,C]] [--patch ID[,ID]]` | Publish a kind:1631 status (applied / merged / resolved). Aliases: `merged`, `resolved`. |
 | `amy git merge PR_OR_PATCH [--yes]` | Merge a pull request or patch series on the repository's GRASP servers, as gitworkshop does: a merge commit (or the patches applied to the tip), the signed kind:30618 state published to each server's relay, the push, then a kind:1631 status naming the merge commit. Without `--yes` it prints the plan. Needs every clone URL to be a GRASP server and you to be a confirmed maintainer. |
@@ -420,6 +423,34 @@ events. `--identifier` is accepted as an alias of `--d` everywhere here.
 | `amy podcast20 episode --title T --audio URL[,URL] [--d ID] [--audio-type MIME] [--description D] [--image URL] [--duration SECS] [--video URL] [--video-type MIME] [--episode N] [--season N] [--transcript URL] [--chapters URL] [--value-json JSON] [--topic A,B] [--content MARKDOWN] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30054 episode. |
 | `amy podcast20 trailer --title T --url URL [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30055 trailer. |
 | `amy podcast20 list [USER] [--limit N] [--relay URL[,URL…]]` | List a creator's metadata + episodes + trailers. |
+
+`podcast20 metadata` keeps the show's GUID and people from the version it replaces; `podcast20 episode
+--d ID` with an existing ID edits that episode in place (keeps its pubdate, people, soundbites, extra
+audio and body; output `edited: true`). All three verbs build through the app's `PodcastTemplates`.
+
+### Content (shared templates)
+
+These verbs build their events with the same commons `*Templates` the app's screens use, so an
+event from `amy` and one from the app match tag for tag. Each accepts `[--relay URL[,URL]]` and
+`--help`.
+
+| Command | What it does |
+|---|---|
+| `amy article publish [BODY\|-] --title T [--summary S] [--image URL] [--slug D] [--topic A,B] [--published-at UNIX] [--file PATH]` | Publish a NIP-23 kind:30023 article, tagged and routed like the app's article composer. |
+| `amy article edit ARTICLE [BODY\|-] [--title …] …` | A new version of one of your articles: keeps its `d` and `published_at`; unset flags keep the old values. |
+| `amy article draft [BODY\|-] --title T [--draft-tag TAG] …` | Save the article as a private NIP-37 draft (kind:31234) to your private outbox (kind:10013). |
+| `amy highlight QUOTE (--url URL\|--event NOTE\|--article ADDR) [--comment C] [--context C] [--prefix P] [--suffix S]` | Publish a NIP-84 kind:9802 highlight. |
+| `amy badge define --id ID [--name N] [--image URL] [--description D]` | Publish a NIP-58 kind:30009 badge definition. |
+| `amy badge award DEFINITION USER[,USER]` | Award it (kind:8), sent to your outbox and each awardee's inbox. |
+| `amy badge accept AWARD` / `amy badge unaccept AWARD` | Add an award to (or take it off) your profile badges list. |
+| `amy community define --d ID --name N [--description D] [--image URL] [--rules R] [--moderators USER,USER] [--community-relays URL,URL]` | Define or edit a NIP-72 kind:34550 community. |
+| `amy community approve COMMUNITY EVENT` | A moderator approves a post (kind:4550), sent to the community's relays and the author's inbox. |
+| `amy calendar rsvp APPOINTMENT accepted\|declined\|tentative [--note TEXT]` | RSVP (kind:31925) to a NIP-52 appointment. |
+| `amy calendar add\|remove CALENDAR APPOINTMENT` | Add an appointment to (or remove it from) one of your calendars. |
+| `amy geocache log CACHE dnf\|note\|maintenance MESSAGE` | A log comment on a geocache. |
+| `amy geocache archive CACHE` / `amy geocache lock-ftf CACHE` | Owner revisions: archive the cache, or lock in its first finder. |
+| `amy nest create\|edit\|close\|presence\|hand\|react\|role\|remove …` | NIP-53 audio rooms (kind:30312): the room, presence and hand raises (kind:10312), reactions, and the host's stage roles. `amy nest --help` lists the flags. |
+| `amy relay-member join RELAY CLAIM` / `amy relay-member leave RELAY` | NIP-43 membership requests to a relay. |
 
 ### Static websites & napplets (NIP-5A / NIP-5D)
 
