@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.music.actions.MusicTrackTemplates
 import com.vitorpamplona.amethyst.commons.music.musicFormatTagFor
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.music_track_no_audio_url
@@ -412,32 +413,20 @@ class NewMusicTrackViewModel : ViewModel() {
         audioUrl: String,
         format: String?,
     ) {
-        val existing = snapshot.loadedEvent
         val template =
-            if (existing != null) {
-                MusicTrackEvent.edit(
-                    earlierVersion = existing,
+            MusicTrackTemplates.track(
+                MusicTrackTemplates.Track(
                     title = snapshot.title,
                     artist = snapshot.artist,
-                    url = audioUrl,
+                    audioUrl = audioUrl,
                     description = snapshot.description,
-                    image = coverUrl,
+                    coverUrl = coverUrl,
                     album = snapshot.album,
-                    duration = snapshot.duration,
+                    durationSeconds = snapshot.duration,
                     format = format,
-                )
-            } else {
-                MusicTrackEvent.build(
-                    title = snapshot.title,
-                    artist = snapshot.artist,
-                    url = audioUrl,
-                    description = snapshot.description,
-                    image = coverUrl,
-                    album = snapshot.album,
-                    duration = snapshot.duration,
-                    format = format,
-                )
-            }
+                ),
+                existing = snapshot.loadedEvent,
+            )
 
         account.signAndComputeBroadcast(template)
     }

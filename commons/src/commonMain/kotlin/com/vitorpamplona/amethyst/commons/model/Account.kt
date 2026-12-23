@@ -36,7 +36,9 @@ import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DEFAULT_TRUST_OBSERVER
 import com.vitorpamplona.amethyst.commons.defaults.DefaultTrustObserverRelays
 import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
+import com.vitorpamplona.amethyst.commons.dvms.actions.DvmTemplates
 import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
+import com.vitorpamplona.amethyst.commons.edits.actions.EditTemplates
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EventProcessor
 import com.vitorpamplona.amethyst.commons.model.IAccount
@@ -220,8 +222,10 @@ import com.vitorpamplona.amethyst.commons.model.trustedAssertions.TrustProviderL
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.TrustProviderRow
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.publicRows
 import com.vitorpamplona.amethyst.commons.moderation.TooFastReplies
+import com.vitorpamplona.amethyst.commons.moderation.actions.ReportTemplates
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
+import com.vitorpamplona.amethyst.commons.polls.actions.PollVoteTemplates
 import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.auth.InMemoryRelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionCache
@@ -255,6 +259,7 @@ import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.util.logTime
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.onlyHidesMoreThan
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
+import com.vitorpamplona.amethyst.commons.webBookmarks.actions.WebBookmarkTemplates
 import com.vitorpamplona.amethyst.commons.wot.network.RelayTrustNetworkSource
 import com.vitorpamplona.amethyst.commons.wot.network.TrustNetworkState
 import com.vitorpamplona.amethyst.commons.wot.network.TrustNetworkStore
@@ -283,7 +288,6 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordTimerNoticeEvent
 import com.vitorpamplona.quartz.experimental.bounties.BountyAddValueEvent
-import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryPrologueEvent
@@ -366,7 +370,6 @@ import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
-import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip37Drafts.DraftEventCache
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
@@ -421,8 +424,6 @@ import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEve
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
-import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
-import com.vitorpamplona.quartz.nip88Polls.response.PollResponseEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryRequest.DvmContentDiscoveryRequestEvent
@@ -2397,7 +2398,7 @@ class Account(
 
         val eventHint = note.toEventHint<Event>() ?: return null
 
-        val template = LabelEvent.buildHashtagLabel(eventHint, hashtag)
+        val template = ReportTemplates.hashtagLabel(eventHint, hashtag) ?: return null
 
         val event = signer.sign(template)
         val relays = computeRelayListToBroadcast(event)
@@ -2983,17 +2984,7 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val now = TimeUtils.now()
-        val template =
-            WebBookmarkEvent.build(
-                url,
-                title,
-                description,
-                tags = hashtags,
-                createdAt = now,
-                firstPublishedAt = editing?.publishedAt() ?: now,
-            )
-        val signedEvent = signer.sign(template)
+        val signedEvent = signer.sign(WebBookmarkTemplates.bookmark(url, title, description, hashtags, editing))
 
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, computeRelayListToBroadcast(signedEvent))
@@ -3002,7 +2993,7 @@ class Account(
         // bookmark behind. That happens when the URL was changed, and when re-saving a bookmark
         // stored under the pre-2026 NIP-B0 rule, which also dropped `http://` (the d tag then
         // reads as https, and saving the real http URL now keeps the scheme).
-        if (editing != null && editing.dTag() != signedEvent.dTag()) {
+        if (editing != null && WebBookmarkTemplates.leavesOldBehind(editing, signedEvent.dTag())) {
             deleteWebBookmark(editing)
         }
     }
@@ -3186,19 +3177,7 @@ class Account(
         val poll = pollNote.toEventHint<PollEvent>()
 
         if (poll != null) {
-            // The poll decides how its answers are counted, so it decides which builder applies:
-            // a single-choice answer is the first tag only, and sending several would record
-            // whichever one the reader saw first.
-            val template =
-                when (event.pollType()) {
-                    PollType.SINGLE_CHOICE -> {
-                        responses.firstOrNull()?.let { PollResponseEvent.buildSingleChoice(poll, it) } ?: return
-                    }
-
-                    PollType.MULTI_CHOICE -> {
-                        PollResponseEvent.buildMultipleChoice(poll, responses)
-                    }
-                }
+            val template = PollVoteTemplates.vote(poll, responses) ?: return
 
             val signedEvent = signer.sign(template)
 
@@ -3688,16 +3667,9 @@ class Account(
         // An edit (kind 1010) e-tags the original and carries its new text in public.
         if (refusesPrivateNote(originalNote, "edit")) return
 
-        val idHex = originalNote.event?.id ?: return
-
-        val event =
-            TextNoteModificationEvent.create(
-                content = message,
-                eventId = idHex,
-                notify = notify,
-                summary = summary,
-                signer = signer,
-            )
+        val original = originalNote.event ?: return
+        val template = EditTemplates.edit(original, message, notify, summary) ?: return
+        val event = signer.sign(template)
 
         cache.justConsumeMyOwnEvent(event)
         val note = cache.getOrCreateNote(event.id)
@@ -4673,7 +4645,7 @@ class Account(
         onReady: (event: DvmContentDiscoveryRequestEvent, relays: Set<NormalizedRelayUrl>) -> Unit,
     ) {
         val relays = nip65RelayList.inboxFlow.value.toSet()
-        val request = signer.sign<DvmContentDiscoveryRequestEvent>(DvmContentDiscoveryRequestEvent.build(dvmPublicKey.pubkeyHex, signer.pubKey, relays))
+        val request = signer.sign(DvmTemplates.contentDiscovery(dvmPublicKey.pubkeyHex, signer.pubKey, relays))
 
         val relayList = relaysForDvmRequest(dvmPublicKey)
 

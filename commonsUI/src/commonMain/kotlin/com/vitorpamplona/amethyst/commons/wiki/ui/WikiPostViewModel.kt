@@ -31,15 +31,10 @@ import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.commons.wiki.actions.WikiTemplates
 import com.vitorpamplona.quartz.experimental.forks.forkOf
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.references.references
-import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
-import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
-import com.vitorpamplona.quartz.nip10Notes.content.findURLs
-import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
 import com.vitorpamplona.quartz.nip54Wiki.WikiRedirectEvent
@@ -132,18 +127,14 @@ class WikiPostViewModel : ViewModel() {
         val emojis = accountViewModel.account.emoji.findEmojiTags(text)
         val forkedFrom = base?.takeIf { isFork }
 
-        return WikiArticleEvent.build(
-            description = text,
-            title = title.text.trim(),
-            summary = summary.text.trim().ifBlank { null },
+        return WikiTemplates.article(
+            title = title.text,
+            slug = slug,
+            body = text,
+            summary = summary.text,
             image = base?.image(),
-            dTag = normalizedSlug(),
-        ) {
-            hashtags(findHashtags(text))
-            references(findURLs(text))
-            quotes(findNostrUris(text))
-            emojis(emojis)
-            forkedFrom?.let { forkOf(it) }
-        }
+            emojis = emojis,
+            forkOf = forkedFrom,
+        )
     }
 }

@@ -22,6 +22,7 @@
 
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets
 
+import com.vitorpamplona.amethyst.commons.lists.actions.ListTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -48,7 +49,6 @@ import com.vitorpamplona.quartz.nip51Lists.followSet.image
 import com.vitorpamplona.quartz.nip51Lists.followSet.title
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.privateTagsForEdit
-import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.flattenToSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -325,19 +325,15 @@ class FollowSetsState(
         val earlier = requirePeopleList(identifierTag)
         val privateCache = decryptionCache.cachedPrivateLists
         val privateTags = privateCache.privateTagsForEdit(earlier)
-        val present = earlier.tags.peopleKeys() + privateTags.peopleKeys()
-
-        val adding = users.filter { it.pubkeyHex !in present }
+        val missing = ListTemplates.peopleToAdd(earlier.tags, privateTags, users.map { it.pubkeyHex }).toSet()
+        val adding = users.filter { it.pubkeyHex in missing }.distinctBy { it.pubkeyHex }
         onAdding(adding)
-        val newTags = adding.map { it.toUserTag().toTagArray() }
-        if (newTags.isEmpty()) return null
 
-        val createdAt = TimeUtils.nextCreatedAt(earlier.createdAt)
+        val edit = ListTemplates.addPeople(earlier, privateTags, adding.map { it.toUserTag() }, isPrivate, signer) ?: return null
         return if (isPrivate) {
-            val newPrivate = privateTags + newTags
-            FollowSetEvent.resign(publicTags = earlier.tags, privateTags = newPrivate, signer = signer, createdAt = createdAt).also { privateCache.put(it, newPrivate) }
+            edit.event.also { privateCache.put(it, edit.privateTags) }
         } else {
-            privateCache.carryPrivateTags(earlier, FollowSetEvent.resign(content = earlier.content, tags = earlier.tags + newTags, signer = signer, createdAt = createdAt))
+            privateCache.carryPrivateTags(earlier, edit.event)
         }
     }
 
