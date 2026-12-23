@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcInfoCache
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentQueryState
+import com.vitorpamplona.amethyst.commons.service.nwc.NwcRequestPolicy
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -45,7 +46,6 @@ import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PaymentReceivedNotification
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Request
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
-import com.vitorpamplona.quartz.nip47WalletConnect.tags.ExtensionsTag
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -151,13 +151,8 @@ class NwcSignerState(
         }
     }
 
-    /**
-     * The negotiated encryption preference for a wallet. NIP-47 says a client
-     * "should always prefer nip44 if supported by the wallet service", so a false
-     * here has to mean "the wallet does not offer NIP-44" — not "we have not asked
-     * yet". [walletInfo] is what makes that distinction true.
-     */
-    private fun prefersNip44(info: NwcInfoEvent?): Boolean = info?.encryptionSchemes()?.any { it.equals("nip44_v2", ignoreCase = true) } == true
+    /** The negotiated encryption preference for a wallet: see [NwcRequestPolicy.prefersNip44]. */
+    private fun prefersNip44(info: NwcInfoEvent?): Boolean = NwcRequestPolicy.prefersNip44(info)
 
     /**
      * The wallet's advertised capabilities: the one place a send waits on them, and
@@ -200,11 +195,7 @@ class NwcSignerState(
      * send and not reused, and stripping a copy would mean rebuilding a params object
      * whose field list would then drift from the original.
      */
-    private fun Request.dropMetadataIfUnsupported(info: NwcInfoEvent?) {
-        val carrier = metadataCarrier ?: return
-        if (carrier.metadata == null || info?.supportsExtension(ExtensionsTag.METADATA_CONVENTIONS) == true) return
-        carrier.metadata = null
-    }
+    private fun Request.dropMetadataIfUnsupported(info: NwcInfoEvent?) = NwcRequestPolicy.dropMetadataIfUnsupported(this, info)
 
     fun hasWalletConnectSetup(): Boolean = settings.nwcWallets.value.isNotEmpty()
 
