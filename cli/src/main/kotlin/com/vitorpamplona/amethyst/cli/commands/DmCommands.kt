@@ -39,7 +39,8 @@ import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
 import com.vitorpamplona.amethyst.commons.relayClient.nip17Dm.filterGiftWrapsToPubkey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
-import com.vitorpamplona.amethyst.commons.service.upload.UploadOrchestrator
+import com.vitorpamplona.amethyst.commons.service.upload.FileUploader
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadFailedException
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -536,8 +537,14 @@ object DmCommands {
         }
         val server = args.requireFlag("server")
         val cipher = AESGCM()
-        val orchestrator = UploadOrchestrator(ctx.blossom)
-        val uploaded = orchestrator.uploadEncrypted(file, cipher, server, ctx.signer, stripExif = !args.bool("keep-metadata"))
+        // The apps' upload: ServerUploader through FileUploader (one token, the served file checked).
+        val uploaded =
+            try {
+                FileUploader({ ctx.blossom }).uploadEncrypted(file, cipher, server, ctx.signer, stripExif = !args.bool("keep-metadata"))
+            } catch (e: UploadFailedException) {
+                Output.error("upload_failed", "Blossom server $server: ${e.message}")
+                return null
+            }
         val uploadedUrl =
             uploaded.blossom.url ?: run {
                 Output.error("upload_failed", "Blossom server $server returned no URL")
