@@ -226,18 +226,69 @@ class ModelDownloaderTest {
     }
 
     @Test
-    fun `a verified install is marked with its commit`() {
+    fun `a verified install is marked with its pin`() {
         val pin = OpusMtCatalog.Pin("0123456789abcdef0123456789abcdef01234567", listOf(spec))
         val model = OpusMtCatalog.Model("Xenova/opus-mt-test")
         val store = ModelStore(temp.root, downloader, server.url("").toString().trimEnd('/')) { pin }
         server.enqueue(full())
         store.install(model) { true }
         assertTrue(store.isInstalled(model))
-        assertEquals(pin.commit, File(store.dir(model), ModelStore.COMPLETE_MARKER).readText())
+        assertEquals(pin.marker, File(store.dir(model), ModelStore.COMPLETE_MARKER).readText())
 
         // A folder installed from another commit is not trusted.
         val newer = ModelStore(temp.root, downloader, server.url("").toString().trimEnd('/')) { pin.copy(commit = "f".repeat(40)) }
         assertFalse(newer.isInstalled(model))
+
+        // Nor one installed with other files from the same commit.
+        val otherFiles = ModelStore(temp.root, downloader, server.url("").toString().trimEnd('/')) { pin.copy(files = listOf(spec.copy(path = "onnx/other.onnx"))) }
+        assertFalse(otherFiles.isInstalled(model))
+    }
+
+    @Test
+    fun `an upgrade that swaps one file downloads only that file and drops the old one`() {
+        val commit = "0123456789abcdef0123456789abcdef01234567"
+        val kept = OpusMtCatalog.ModelFile("source.spm", other.size.toLong(), sha256(other))
+        val dir = File(temp.root, "opus-mt-test")
+        val oldDecoder = File(dir, "decoder_model_quantized.onnx")
+        val model = OpusMtCatalog.Model("Xenova/opus-mt-test")
+
+        // What the previous build left: the marker held only the commit, next to the old decoder.
+        assertTrue(dir.mkdirs())
+        File(dir, "source.spm").writeBytes(other)
+        oldDecoder.writeBytes(other)
+        File(dir, ModelStore.COMPLETE_MARKER).writeText(commit)
+
+        val pin = OpusMtCatalog.Pin(commit, listOf(kept, spec.copy(path = "onnx/decoder_model_merged_quantized.onnx")))
+        val store = ModelStore(temp.root, downloader, server.url("").toString().trimEnd('/')) { pin }
+        assertFalse(store.isInstalled(model))
+
+        server.enqueue(full())
+        store.install(model) { true }
+
+        assertEquals(1, server.requestCount)
+        assertEquals("/Xenova/opus-mt-test/resolve/$commit/onnx/decoder_model_merged_quantized.onnx", server.takeRequest().target)
+        assertFalse(oldDecoder.exists())
+        assertArrayEquals(content, File(store.dir(model), "decoder_model_merged_quantized.onnx").readBytes())
+        assertTrue(store.isInstalled(model))
+    }
+
+    @Test
+    fun `files an interrupted older install left behind are removed, parts of pinned files stay`() {
+        val pin = OpusMtCatalog.Pin("0123456789abcdef0123456789abcdef01234567", listOf(spec))
+        val model = OpusMtCatalog.Model("Xenova/opus-mt-test")
+        val store = ModelStore(temp.root, downloader, server.url("").toString().trimEnd('/')) { pin }
+        val dir = store.dir(model)
+        assertTrue(dir.mkdirs())
+        File(dir, "decoder_model_quantized.onnx").writeBytes(other)
+        File(dir, "decoder_model_quantized.onnx.part").writeBytes(other)
+        File(dir, "model.onnx.part").writeBytes(content.copyOfRange(0, 40_000))
+
+        server.enqueue(range(40_000))
+        store.install(model) { true }
+
+        assertEquals("bytes=40000-", server.takeRequest().headers["Range"])
+        assertEquals(setOf("model.onnx", ModelStore.COMPLETE_MARKER), dir.list()!!.toSet())
+        assertArrayEquals(content, File(dir, "model.onnx").readBytes())
     }
 
     @Test
