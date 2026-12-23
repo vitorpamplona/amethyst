@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.service.uploads.hls
 
+import com.vitorpamplona.amethyst.commons.video.publish.HlsKind1SiblingBuilder
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import org.junit.Assert.assertEquals
