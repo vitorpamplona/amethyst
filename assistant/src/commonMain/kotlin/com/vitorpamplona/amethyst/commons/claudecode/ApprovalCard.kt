@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.User
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -55,6 +56,34 @@ sealed interface CardText {
     data class Verbatim(
         val text: String,
     ) : CardText
+
+    /**
+     * A person, by name: the UI watches [user] and asks the relays for their profile, so the name
+     * shows once it is known and the npub only until then. Holding [user] keeps it in the cache,
+     * which forgets a user nothing points to.
+     */
+    data class Person(
+        val user: User,
+        /** Also shows the npub, as `name (npub1…)`, where telling two people apart matters. */
+        val withNpub: Boolean = false,
+    ) : CardText
+
+    /**
+     * A note, by its author and the start of its text ([resolved]): the UI watches [note] and asks
+     * the relays for it, so a note the cache doesn't hold yet fills in when it arrives. Holding
+     * [note] keeps it in the cache.
+     */
+    data class Post(
+        val note: Note,
+    ) : CardText {
+        /** The note as it stands now: by its author with a snippet, or its id while it isn't loaded. */
+        fun resolved(): CardText {
+            val event = note.event ?: return phrase(CardKey.NOTE_ID, verbatim(noteIdOf(note)))
+            val snippet = verbatim(snippetOf(event.content))
+            val author = note.author
+            return if (author != null) phrase(CardKey.NOTE_BY, Person(author), snippet) else phrase(CardKey.NOTE_QUOTED, snippet)
+        }
+    }
 
     /** Several pieces in a row, comma-separated; [CardKey.NONE] when empty. */
     data class Items(
@@ -120,13 +149,16 @@ fun nameOr(
  * A note the card is about: "Alice's note “gm”" when it's loaded, its id when only the id is
  * known, "a note" when nothing is.
  */
-fun noteCard(note: Note?): CardText {
-    if (note == null) return phrase(CardKey.A_NOTE)
-    val event = note.event ?: return phrase(CardKey.NOTE_ID, verbatim(noteIdOf(note)))
-    val snippet = verbatim(snippetOf(event.content))
-    val author = note.author?.toBestDisplayName()
-    return if (author != null) phrase(CardKey.NOTE_BY, verbatim(author), snippet) else phrase(CardKey.NOTE_QUOTED, snippet)
-}
+fun noteCard(note: Note?): CardText = if (note == null) phrase(CardKey.A_NOTE) else CardText.Post(note)
+
+/** [user] by name, watched: see [CardText.Person]. */
+fun personCard(
+    user: User,
+    withNpub: Boolean = false,
+): CardText = CardText.Person(user, withNpub)
+
+/** Each of [users] by name, comma-separated. */
+fun peopleCard(users: List<User>): CardText = CardText.Items(users.map { personCard(it) })
 
 /** "Comment: …" for a zap's `comment` argument, or null when there is none. */
 fun commentLine(arguments: JsonObject): CardText? = arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { phrase(CardKey.COMMENT, verbatim(it)) }

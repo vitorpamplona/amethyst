@@ -82,6 +82,12 @@ class AccountToolServer(
 
     override fun alwaysAsks(tool: String): Boolean = tool in ALWAYS_ASK
 
+    /** The notes a read's [result] names, for the chat to keep with the call ([NoteCards.notesOf]). */
+    fun notesIn(
+        tool: String,
+        result: String,
+    ): List<Note> = NoteCards.notesOf(tool, result, account)
+
     override suspend fun call(
         tool: String,
         arguments: JsonObject,

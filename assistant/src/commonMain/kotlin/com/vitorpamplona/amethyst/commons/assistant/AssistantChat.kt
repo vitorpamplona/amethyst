@@ -35,6 +35,8 @@ import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.filePath
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCards
+import com.vitorpamplona.amethyst.commons.claudecode.tidied
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -80,6 +82,11 @@ sealed interface AssistantItem {
         val summary: String?,
         val result: String? = null,
         val isError: Boolean = false,
+        /**
+         * The notes [result] names, drawn as cards under it. Held here, as long as the conversation
+         * is, because the cache forgets a note nothing holds.
+         */
+        val notes: List<Note> = emptyList(),
     ) : AssistantItem {
         val done: Boolean get() = result != null
     }
@@ -141,6 +148,8 @@ class AssistantChat(
     private val preApproved: List<String>,
     private val instructions: String,
     private val scope: CoroutineScope,
+    /** The notes a tool's result names, to keep with its row ([AssistantItem.ToolCall.notes]). */
+    private val notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
 ) {
     private val _state = MutableStateFlow(AssistantChatState())
     val state: StateFlow<AssistantChatState> = _state.asStateFlow()
@@ -324,7 +333,7 @@ class AssistantChat(
             it.copy(
                 pending = it.pending + request,
                 status = AssistantStatus.NEEDS_APPROVAL,
-                cards = if (card != null) it.cards + (request.requestId to card) else it.cards,
+                cards = if (card != null) it.cards + (request.requestId to card.tidied()) else it.cards,
                 notes = if (note != null) it.notes + (request.requestId to note) else it.notes,
             )
         }
@@ -417,7 +426,7 @@ class AssistantChat(
         if (results.isEmpty()) return items
         return items.map { item ->
             val result = (item as? AssistantItem.ToolCall)?.let { results[it.id] }
-            if (result != null) item.copy(result = result.text, isError = result.isError) else item
+            if (result != null) item.copy(result = result.text, isError = result.isError, notes = if (result.isError) emptyList() else notesOf(item.tool, result.text)) else item
         }
     }
 

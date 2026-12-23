@@ -25,19 +25,32 @@ package com.vitorpamplona.amethyst.commons.claudecode
  * its author's to write, line breaks and all. Names and titles go on one line; a [CardKey.QUOTED]
  * text keeps its lines. Neither keeps the invisible characters that reorder or hide text.
  */
-internal fun ApprovalCard.tidied() = ApprovalCard(lines.map { it.tidied(keepLines = false) })
+fun ApprovalCard.tidied() = ApprovalCard(lines.map { it.tidied() })
+
+/** One piece of a card, tidied as [ApprovalCard.tidied] tidies a line. */
+fun CardText.tidied(): CardText = tidied(keepLines = false)
 
 private fun CardText.tidied(keepLines: Boolean): CardText =
     when (this) {
         is CardText.Text -> copy(args = args.map { it.tidied(key == CardKey.QUOTED) })
+
         is CardText.Count -> copy(args = args.map { it.tidied(keepLines = false) })
+
         is CardText.Items -> copy(items = items.map { it.tidied(keepLines) })
-        is CardText.Verbatim -> CardText.Verbatim(tidy(text, keepLines))
+
+        is CardText.Verbatim -> CardText.Verbatim(cardTidy(text, keepLines))
+
+        // Worded when shown, from the cache as it is then: the UI tidies those words (cardTidy).
+        is CardText.Person, is CardText.Post -> this
     }
 
 private val LINE_BREAKS = Regex("[\\s\\u0085\\u2028\\u2029]+")
 
-private fun tidy(
+/**
+ * [text] as a card can show it: on one line unless [keepLines], without the invisible characters that
+ * reorder or hide text. For data put on a card when it is shown, a name read from a profile.
+ */
+fun cardTidy(
     text: String,
     keepLines: Boolean,
 ): String {

@@ -36,7 +36,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
-import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.utils.Log
@@ -680,8 +679,7 @@ class SocialToolServer(
     /** A person for a card: name and npub when the cache knows them, else the npub, else what was given. */
     private fun personCard(text: String?): CardText {
         val pubkey = pubkeyOf(text) ?: return text?.let(::verbatim) ?: phrase(CardKey.SOMEONE)
-        val user = account.cache.getUserIfExists(pubkey)
-        return verbatim(if (user != null) who(user) else NPub.create(pubkey))
+        return personCard(account.cache.getOrCreateUser(pubkey), withNpub = true)
     }
 
     private fun listTitle(text: String?): String {

@@ -220,7 +220,7 @@ private fun Messages(
                     Column {
                         ToolCallRow(item)
                         // What a read found, as the app's own screens draw it.
-                        item.result?.takeIf { !item.isError }?.let { AssistantNoteCards(item.tool, it, accountViewModel, nav) }
+                        if (item.done && !item.isError) AssistantNoteCards(item.tool, item.notes, accountViewModel, nav)
                     }
                 }
 

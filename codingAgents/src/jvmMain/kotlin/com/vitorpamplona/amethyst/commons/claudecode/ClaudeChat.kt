@@ -40,6 +40,7 @@ import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.fromFile
 import com.vitorpamplona.amethyst.commons.claudecode.containers.ContainerLaunch
 import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupFailedException
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -288,6 +289,8 @@ class ClaudeChat internal constructor(
      * only somewhere to show, and the chat refuses to start rather than resume there.
      */
     private val folderKnown: Boolean = true,
+    /** The notes an app tool's result names, kept with its row ([ChatItem.ToolCall.notes]). */
+    private val notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
     /**
      * Runs before the agent starts: brings back the folder's clones when its workstream was freed,
      * telling the callback how many repositories it makes. A failure ends the chat with its words.
@@ -346,7 +349,7 @@ class ClaudeChat internal constructor(
     /** What `--model` starts the process with; [setModel] changes it, and the running process. */
     @Volatile
     private var model: String? = model
-    private val transcript = ChatTranscript()
+    private val transcript = ChatTranscript(notesOf = notesOf)
     private val lock = Mutex()
 
     /** The user sent `/clear`, and the session it starts hasn't been reported yet. */

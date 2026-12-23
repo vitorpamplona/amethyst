@@ -91,13 +91,17 @@ object NoteCards {
             .distinct()
             .toList()
 
-    /** The notes of [result] the cache holds, loaded: what a card can draw. Messages come oldest first. */
-    fun notesIn(
+    /**
+     * The notes [tool]'s [result] names, in its order, for the chat to keep with the call: the cache
+     * forgets a note nothing holds, so the row holds them, and a card draws each once it is loaded.
+     * Empty for a tool whose result shows as text.
+     */
+    fun notesOf(
+        tool: String,
         result: String,
-        style: Style,
         account: Account,
     ): List<Note> {
-        val notes = idsOf(result).mapNotNull { account.cachedNote(it) }.filter { it.event != null }
-        return if (style == Style.MESSAGES) notes.sortedBy { it.createdAt() ?: 0 } else notes
+        if (styleOf(tool) == null) return emptyList()
+        return idsOf(result).mapNotNull { id -> noteRefOf(id)?.let { account.cache.checkGetOrCreateNote(it.key) } }.distinct()
     }
 }

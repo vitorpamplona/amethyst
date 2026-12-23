@@ -545,7 +545,7 @@ class RelayToolServer(
         if (pubkey == account.signer.pubKey) {
             phrase(CardKey.YOURSELF)
         } else {
-            verbatim(account.cache.getUserIfExists(pubkey)?.toBestDisplayName() ?: Hex.decode(pubkey).toNpub().take(20) + "…")
+            personCard(account.cache.getOrCreateUser(pubkey))
         }
 
     private fun publishCard(
@@ -558,7 +558,7 @@ class RelayToolServer(
             }
 
             is EventInput.Signed -> {
-                val author = if (input.event.pubKey == account.signer.pubKey) phrase(CardKey.YOURSELF) else verbatim(account.cache.getUserIfExists(input.event.pubKey)?.toBestDisplayName() ?: input.event.pubKey.take(12))
+                val author = if (input.event.pubKey == account.signer.pubKey) phrase(CardKey.YOURSELF) else personCard(account.cache.getOrCreateUser(input.event.pubKey))
                 ApprovalCard(listOf(phrase(CardKey.EVENT_SEND_SIGNED, author, verbatim(input.kind.toString()), where)) + detailLines(input))
             }
         }

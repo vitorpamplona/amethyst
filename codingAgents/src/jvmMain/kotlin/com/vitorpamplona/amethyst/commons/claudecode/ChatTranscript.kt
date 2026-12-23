@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.PlanStep
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.amethyst.commons.model.Note
 import kotlinx.serialization.json.JsonObject
 
 /** One row of a Claude Code conversation as the chat screen shows it. */
@@ -62,6 +63,11 @@ sealed interface ChatItem {
         val subagentRunning: Boolean = false,
         /** The images the call returned (a screenshot it read), shown on its row. */
         val images: List<SentImage> = emptyList(),
+        /**
+         * The notes [result] names, drawn as cards under it. Held here, as long as the chat is,
+         * because the cache forgets a note nothing holds.
+         */
+        val notes: List<Note> = emptyList(),
     ) : ChatItem {
         val isDone: Boolean get() = result != null
     }
@@ -101,6 +107,8 @@ enum class NoticeKind {
 class ChatTranscript(
     /** Where a saved prompt's images, and the ones a tool returned, are written out to be shown. */
     private val savedImages: SavedImages = SavedImages.DEFAULT,
+    /** The notes a tool's result names, to keep with its row ([ChatItem.ToolCall.notes]). */
+    private val notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
 ) {
     private val items = ArrayList<ChatItem>()
     private val toolRows = HashMap<String, Int>()
@@ -201,7 +209,7 @@ class ChatTranscript(
         toolUseId: String,
         blocks: List<ContentBlock>,
     ) {
-        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages) }.addAssistantBlocks(blocks)
+        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages, notesOf) }.addAssistantBlocks(blocks)
         refreshSubagent(toolUseId)
     }
 
@@ -213,7 +221,7 @@ class ChatTranscript(
     ) {
         val results = blocks.filterIsInstance<ContentBlock.ToolResult>()
         if (results.isEmpty()) return
-        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages) }.addUserBlocks(results, typedByUser = false)
+        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages, notesOf) }.addUserBlocks(results, typedByUser = false)
         refreshSubagent(toolUseId)
     }
 
@@ -346,7 +354,7 @@ class ChatTranscript(
     private fun attachResult(block: ContentBlock.ToolResult) {
         // Written out before the row changes, like a saved prompt's: the row shows them from files.
         val images = block.images.map { SentImage(name = null, file = savedImages.file(it)) }
-        updateCall(block.toolUseId) { it.copy(result = block.text, isError = block.isError, images = images) }
+        updateCall(block.toolUseId) { it.copy(result = block.text, isError = block.isError, images = images, notes = if (block.isError) emptyList() else notesOf(it.name, block.text)) }
     }
 }
 

@@ -20,8 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.assistant
 
+import com.vitorpamplona.agents.HostTool
+import com.vitorpamplona.agents.HostToolResult
+import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ChatCompletionsApi
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
+import com.vitorpamplona.amethyst.commons.claudecode.OnlineSessionStore
+import com.vitorpamplona.amethyst.commons.claudecode.ReadingToolServer
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +37,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
@@ -39,6 +47,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The assistant as a phone runs it: no agent program, the user's own AI key, a scripted provider. */
@@ -156,5 +165,57 @@ class AssistantChatTest {
             val items = second.state.value.items
             assertEquals("hello", (items.first() as AssistantItem.Prompt).text)
             assertEquals("Done.", (items.last() as AssistantItem.Reply).text)
+        }
+
+    @Test
+    fun aReadKeepsTheNotesItNamesOnItsRow() =
+        runBlocking {
+            val id = "c".repeat(64)
+            val held = Note(id)
+            val reader =
+                object : HostToolServer {
+                    override val name = ReadingToolServer.NAME
+                    override val tools = listOf(HostTool(ReadingToolServer.READ_FEED, "Reads the feed", JsonObject(emptyMap())))
+
+                    override suspend fun call(
+                        tool: String,
+                        arguments: JsonObject,
+                    ) = HostToolResult("Latest notes:\n\n${NNote.create(id)} · Bob · 2m · kind 1\ngm")
+                }
+            val readCall =
+                """{"choices":[{"message":{"role":"assistant","content":"","tool_calls":[{"id":"r1","type":"function","function":{"name":"${reader.qualifiedName(ReadingToolServer.READ_FEED)}","arguments":"{}"}}]}}]}"""
+            val online = OnlineAgentBackend(OnlineSessionStore(File(root, "online").toOkioPath()))
+            online.access = OnlineAgentBackend.Access({ key }, ScriptedProvider(readCall, done))
+            val asked = CopyOnWriteArrayList<Pair<String, String>>()
+            val chat =
+                AssistantChat(
+                    folder = File(root, "assistant"),
+                    agent = { online },
+                    tools = listOf(reader),
+                    preApproved = listOf(reader.qualifiedName(ReadingToolServer.READ_FEED)),
+                    instructions = "",
+                    scope = scope,
+                    notesOf = { tool, result ->
+                        asked.add(tool to result)
+                        listOf(held)
+                    },
+                )
+            chat.open()
+            waitFor { chat.state.value.status == AssistantStatus.IDLE }
+
+            chat.send("show my feed")
+            waitFor {
+                chat.state.value.status == AssistantStatus.IDLE &&
+                    chat.state.value.items
+                        .lastOrNull() is AssistantItem.Reply
+            }
+            val call =
+                chat.state.value.items
+                    .filterIsInstance<AssistantItem.ToolCall>()
+                    .single()
+            // The row holds the very note, so the cache can't forget it while the chat shows it.
+            assertSame(held, call.notes.single())
+            assertEquals(ReadingToolServer.READ_FEED, asked.single().first)
+            assertTrue(asked.single().second.contains(NNote.create(id)))
         }
 }

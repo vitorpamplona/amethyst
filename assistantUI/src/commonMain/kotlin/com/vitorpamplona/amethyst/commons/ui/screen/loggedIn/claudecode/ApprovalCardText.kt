@@ -25,6 +25,11 @@ import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.CardCountKey
 import com.vitorpamplona.amethyst.commons.claudecode.CardKey
 import com.vitorpamplona.amethyst.commons.claudecode.CardText
+import com.vitorpamplona.amethyst.commons.claudecode.cardTidy
+import com.vitorpamplona.amethyst.commons.claudecode.tidied
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNote
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteLocally
+import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_community_not_in
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_concord_channel
@@ -393,6 +398,20 @@ private fun cardText(text: CardText): String =
             val args = text.args.map { cardText(it) }
             // The plural form follows the count; a count past Int's range takes the form of the largest.
             pluralStringRes(text.key.resource(), text.count.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), formatGrouped(text.count), *args.toTypedArray())
+        }
+
+        is CardText.Person -> {
+            // Watched and asked of the relays, so the name replaces the npub once it is known.
+            // A profile's name is its owner's to write: one line, nothing invisible (cardTidy).
+            val name = cardTidy(observeUserName(text.user).value, keepLines = false)
+            if (text.withNpub) "$name (${text.user.pubkeyNpub()})" else name
+        }
+
+        is CardText.Post -> {
+            // Read, so it words the note again once it lands; a private message is never asked of a
+            // relay by id (observeNoteLocally).
+            if (text.note.isPrivateRumor()) observeNoteLocally(text.note).value else observeNote(text.note).value
+            cardText(text.resolved().tidied())
         }
 
         is CardText.Items -> {

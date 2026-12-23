@@ -211,7 +211,7 @@ class MessagesToolServer(
                 if (peer == null) {
                     cardOf(counted(CardCountKey.MESSAGES_READ_RECENT, hours), until)
                 } else {
-                    cardOf(counted(CardCountKey.MESSAGES_READ_RECENT_WITH, hours, verbatim(account.cache.getOrCreateUser(peer).toBestDisplayName())), until)
+                    cardOf(counted(CardCountKey.MESSAGES_READ_RECENT_WITH, hours, personCard(account.cache.getOrCreateUser(peer))), until)
                 }
             }
 
@@ -221,7 +221,7 @@ class MessagesToolServer(
                 if (peer == null) {
                     cardOf(phrase(CardKey.MESSAGES_SEARCH, query))
                 } else {
-                    cardOf(phrase(CardKey.MESSAGES_SEARCH_WITH, query, verbatim(account.cache.getOrCreateUser(peer).toBestDisplayName())))
+                    cardOf(phrase(CardKey.MESSAGES_SEARCH_WITH, query, personCard(account.cache.getOrCreateUser(peer))))
                 }
             }
 
@@ -231,7 +231,7 @@ class MessagesToolServer(
                 val audience = phrase(if (isPrivate(id)) CardKey.AUDIENCE_PRIVATE else CardKey.AUDIENCE_PUBLIC)
                 val head =
                     if (replyTo != null) {
-                        phrase(CardKey.MESSAGES_SEND_REPLY, titleCard(id), protocolCard(id, replyTo), audience, nameOr(replyTo.author?.toBestDisplayName(), CardKey.A_MESSAGE))
+                        phrase(CardKey.MESSAGES_SEND_REPLY, titleCard(id), protocolCard(id, replyTo), audience, replyTo.author?.let { personCard(it) } ?: phrase(CardKey.A_MESSAGE))
                     } else {
                         phrase(CardKey.MESSAGES_SEND, titleCard(id), protocolCard(id), audience)
                     }
@@ -301,7 +301,7 @@ class MessagesToolServer(
             membersOf(arguments)
                 ?.filter { it != account.signer.pubKey }
                 ?.takeIf { it.isNotEmpty() }
-                ?.let { list -> itemsOf(list.map { account.cache.getOrCreateUser(it).toBestDisplayName() }) }
+                ?.let { list -> peopleCard(list.map { account.cache.getOrCreateUser(it) }) }
         val relayList = relaysOf(arguments)
         val relays = itemsOf(relayList)
         val relaysOrOutbox = if (relayList.isEmpty()) phrase(CardKey.YOUR_OUTBOX_RELAYS) else relays
@@ -382,7 +382,7 @@ class MessagesToolServer(
         val who =
             membersOf(arguments)
                 ?.takeIf { it.isNotEmpty() }
-                ?.let { list -> itemsOf(list.map { account.cache.getOrCreateUser(it).toBestDisplayName() }) } ?: phrase(CardKey.NOBODY_NO_VALID_MEMBERS)
+                ?.let { list -> peopleCard(list.map { account.cache.getOrCreateUser(it) }) } ?: phrase(CardKey.NOBODY_NO_VALID_MEMBERS)
         val title = titleCard(id)
         return when (id) {
             is ConversationId.Dm -> phrase(if (adding) CardKey.MEMBERS_DM_ADD else CardKey.MEMBERS_DM_REMOVE, title, who)
@@ -1923,7 +1923,7 @@ class MessagesToolServer(
     private fun titleCard(id: ConversationId): CardText =
         when (id) {
             is ConversationId.Dm -> {
-                val names = CardText.Items(id.users.map { if (it == account.signer.pubKey) phrase(CardKey.YOURSELF) else verbatim(account.cache.getOrCreateUser(it).toBestDisplayName()) })
+                val names = CardText.Items(id.users.map { if (it == account.signer.pubKey) phrase(CardKey.YOURSELF) else personCard(account.cache.getOrCreateUser(it)) })
                 dmSubject(id)?.let { phrase(CardKey.DM_WITH_SUBJECT, verbatim(it), names) } ?: names
             }
 

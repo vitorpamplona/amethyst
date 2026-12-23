@@ -20,11 +20,21 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class NoteCardsTest {
@@ -62,4 +72,22 @@ class NoteCardsTest {
         // A tool of another server with the same name is not the app's.
         assertNull(NoteCards.styleOf("mcp__${ReadingToolServer.NAME}__${MessagesToolServer.READ}"))
     }
+
+    @Test
+    fun aReadHoldsTheNotesItNamesEvenBeforeTheyLoad() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            try {
+                val account = testAccount(NostrSignerInternal(KeyPair()), EmptyNostrClient(), scope)
+                val unknown = "d".repeat(64)
+                val result = "Latest notes:\n\n${NNote.create(unknown)} · Bob · 2m · kind 1\ngm"
+                val notes = NoteCards.notesOf(ReadingToolServer.READ_FEED, result, account)
+                // A placeholder the cache files under its id, to fill once the note lands.
+                assertEquals(listOf(unknown), notes.map { it.idHex })
+                assertSame(notes.single(), LocalCache.getNoteIfExists(unknown))
+                assertTrue(NoteCards.notesOf(MessagesToolServer.LIST, result, account).isEmpty(), "a text tool keeps no notes")
+            } finally {
+                scope.cancel()
+            }
+        }
 }

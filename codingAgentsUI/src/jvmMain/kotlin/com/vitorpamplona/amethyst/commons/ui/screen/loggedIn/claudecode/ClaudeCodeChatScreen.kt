@@ -1034,7 +1034,7 @@ private fun Messages(
     val dividerIndex = if (newRows.divider) leading + newRows.before else null
     Box(modifier.fillMaxWidth()) {
         SelectionContainer(Modifier.fillMaxSize()) {
-            val noteCards: @Composable (String, String) -> Unit = remember(accountViewModel, nav) { { tool, result -> AssistantNoteCards(tool, result, accountViewModel, nav) } }
+            val noteCards: @Composable (String, List<Note>) -> Unit = remember(accountViewModel, nav) { { tool, notes -> AssistantNoteCards(tool, notes, accountViewModel, nav) } }
             CompositionLocalProvider(LocalOpenImage provides onOpenImage, LocalNoteCards provides noteCards) {
                 LazyColumn(
                     state = listState,
