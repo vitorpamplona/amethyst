@@ -458,6 +458,13 @@ class BroadcastRelayPlanner(
         return relayList
     }
 
+    /**
+     * Where the user's own lists and settings go (kind:3, kind:0 edits aside): their full outbox,
+     * NIP-65 plus private storage, local and broadcast relays. `EventBroadcaster.sendMyPublicAndPrivateOutbox`
+     * and amy's follow/unfollow both publish there.
+     */
+    fun computeMyListRelays(): Set<NormalizedRelayUrl> = source.outboxRelays()
+
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> {
         val noteEvent = note.event
         return if (noteEvent != null) {

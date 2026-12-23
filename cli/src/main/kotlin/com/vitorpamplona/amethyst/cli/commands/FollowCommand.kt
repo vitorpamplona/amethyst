@@ -25,7 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.FollowActions
-import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -35,9 +35,11 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
  * `amy follow <user>` and `amy unfollow <user>` — update the active
  * account's NIP-02 kind:3 contact list.
  *
- * Both commands fetch the user's latest kind:3 from their outbox relays
- * before mutating, so concurrent follows from another client are preserved
- * (the new event is built on top of the freshest known list).
+ * Both build on the newest kind:3 known (the store's, or what the outbox relays serve
+ * now), so follows from another client are preserved, with the app's own
+ * read-modify-write ([FollowActions], which `Kind3FollowListState` calls): a new
+ * follow carries the user's best relay hint, and the list goes to the full outbox
+ * the app sends its lists to.
  *
  * Identifier formats accepted by `<user>`: npub / nprofile / 64-hex /
  * `name@domain.tld` — same set [Context.requireUserHex] handles.
@@ -95,42 +97,19 @@ object FollowCommand {
                 return Output.error("no_relays", "no outbox relays configured; run `amy relay add` or `amy create`")
             }
 
-            val latest = fetchLatestContactList(ctx, self, outbox, timeoutSecs * 1000)
+            // The base is the newest list we know: the store's copy or what our outbox serves now
+            // (the app builds on its cache, which its live subscription keeps current).
+            val latest = listOfNotNull(fetchLatestContactList(ctx, self, outbox, timeoutSecs * 1000), storedContactList(ctx, self)).maxByOrNull { it.createdAt }
             val previouslyFollowed = latest?.isFollowing(target) ?: false
 
-            // Relay hint embedded in the `p` tag for new follows — points
-            // readers at a relay where they'll find the target's events.
-            // Best-effort: first write relay from the target's cached
-            // kind:10002 advertised relay list, null if we've never seen
-            // one. Mirrors User.bestRelayHint() in the Android UI.
-            val targetRelayHint =
-                if (op == FollowOp.FOLLOW) {
-                    ctx
-                        .relaysOf(target)
-                        ?.dialableWriteRelays()
-                        ?.firstOrNull()
-                } else {
-                    null
-                }
-
+            // The app's follow: Kind3FollowListState builds with FollowActions and the followed
+            // user's bestRelayHint, read from their relay list.
+            val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutSecs * 1000)
+            if (op == FollowOp.FOLLOW) notes.addUsers(listOf(target), fetchMissing = true)
             val newEvent: ContactListEvent? =
                 when (op) {
-                    FollowOp.FOLLOW -> {
-                        FollowActions.buildFollow(
-                            signer = ctx.signer,
-                            pubkeyToFollow = target,
-                            currentContactList = latest,
-                            relayHint = targetRelayHint,
-                        )
-                    }
-
-                    FollowOp.UNFOLLOW -> {
-                        FollowActions.buildUnfollow(
-                            signer = ctx.signer,
-                            pubkeyToUnfollow = target,
-                            currentContactList = latest,
-                        )
-                    }
+                    FollowOp.FOLLOW -> FollowActions.buildFollow(ctx.signer, target, latest, notes.user(target).bestRelayHint())
+                    FollowOp.UNFOLLOW -> FollowActions.buildUnfollow(ctx.signer, target, latest)
                 }
 
             // No-op cases: already following / not following.
@@ -148,7 +127,8 @@ object FollowCommand {
                 return 0
             }
 
-            val ack = ctx.publish(newEvent, outbox)
+            // Where the app sends its lists (sendMyPublicAndPrivateOutbox): the full outbox.
+            val ack = ctx.publish(newEvent, NoteSupport.planner(ctx, notes).computeMyListRelays())
             RawEventSupport.publishGuard(ack, newEvent.id)?.let { return it }
             Output.emit(
                 mapOf(
@@ -165,6 +145,12 @@ object FollowCommand {
             return 0
         }
     }
+
+    /** Our kind:3 as the local store holds it, if any. */
+    private suspend fun storedContactList(
+        ctx: Context,
+        pubKey: HexKey,
+    ): ContactListEvent? = ctx.store.query<ContactListEvent>(Filter(kinds = listOf(ContactListEvent.KIND), authors = listOf(pubKey), limit = 1)).firstOrNull()
 
     /**
      * Fetch the freshest kind:3 for [pubKey] from [relays]. Returns null when

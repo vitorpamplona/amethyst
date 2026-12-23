@@ -175,14 +175,14 @@ class EventBroadcaster(
     fun sendMyPublicAndPrivateOutbox(event: Event?) {
         if (event == null) return
         account.cache.justConsumeMyOwnEvent(event)
-        account.client.publish(event, account.outboxRelays.flow.value)
+        account.client.publish(event, planner.computeMyListRelays())
     }
 
     fun sendMyPublicAndPrivateOutbox(events: List<Event>) {
         // The cache first: the screen follows it, and publishing waits on nothing the screen needs.
         events.forEach {
             account.cache.justConsumeMyOwnEvent(it)
-            account.client.publish(it, account.outboxRelays.flow.value)
+            account.client.publish(it, planner.computeMyListRelays())
         }
     }
 
