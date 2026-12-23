@@ -89,7 +89,6 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_exposure_open
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_info
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable_detail
-import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member_none
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member_note
@@ -356,7 +355,7 @@ private fun CordnGroupInfo(
                 .padding(16.dp),
         ) {
             Text(
-                text = name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, room.gid.take(8)),
+                text = cordnGroupTitle(name, room.gid, members, accountViewModel),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )

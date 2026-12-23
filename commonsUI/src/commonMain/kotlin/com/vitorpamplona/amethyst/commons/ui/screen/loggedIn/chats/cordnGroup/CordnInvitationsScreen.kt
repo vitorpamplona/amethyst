@@ -55,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable_detail
-import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
 import com.vitorpamplona.amethyst.commons.resources.cordn_invitations_accept
 import com.vitorpamplona.amethyst.commons.resources.cordn_invitations_decline
 import com.vitorpamplona.amethyst.commons.resources.cordn_invitations_decline_warning
@@ -290,7 +289,7 @@ private fun InvitationCard(
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = welcome.metadata?.name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, welcome.gid.take(8)),
+                text = cordnGroupTitle(welcome.metadata?.name, welcome.gid, welcome.members, accountViewModel),
                 style = MaterialTheme.typography.titleMedium,
             )
             welcome.metadata?.description?.takeIf { it.isNotBlank() }?.let {

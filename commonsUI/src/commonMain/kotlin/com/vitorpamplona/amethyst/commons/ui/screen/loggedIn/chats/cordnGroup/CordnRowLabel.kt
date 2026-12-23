@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupTitle
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_event
 import com.vitorpamplona.amethyst.commons.resources.cordn_calendar_event_cancelled
@@ -30,13 +31,17 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_call_ended_titled
 import com.vitorpamplona.amethyst.commons.resources.cordn_call_started
 import com.vitorpamplona.amethyst.commons.resources.cordn_call_started_titled
 import com.vitorpamplona.amethyst.commons.resources.cordn_call_unsupported
+import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.cordn.spec02Envelopes.CordnAnnotationIndex
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCalendar
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCallAnnouncement
 import com.vitorpamplona.cordn.spec02Envelopes.CordnEnvelope
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.CordnStreamRows
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 
 /**
  * What a cordn row, its pinned entry and the room's inbox preview say for a message whose
@@ -82,5 +87,25 @@ fun cordnCallLine(announcement: CordnCallAnnouncement): String {
         announcement.isOpen -> stringRes(Res.string.cordn_call_started)
         title != null -> stringRes(Res.string.cordn_call_ended_titled, title)
         else -> stringRes(Res.string.cordn_call_ended)
+    }
+}
+
+/**
+ * A cordn room's title, wherever one is drawn: the inbox row, the chat's top bar, its info screen
+ * and an invitation card. A nameless two-member room (a DM started in cordn-web) is called by the
+ * other member's name, as cordn-web calls it; see [CordnGroupTitle] for the precedence.
+ */
+@Composable
+fun cordnGroupTitle(
+    name: String?,
+    gid: String,
+    members: Collection<HexKey>,
+    accountViewModel: AccountViewModel,
+): String {
+    val me = accountViewModel.account.signer.pubKey
+    return when (val title = remember(name, members, me) { CordnGroupTitle.of(name, members, me) }) {
+        is CordnGroupTitle.Named -> title.name
+        is CordnGroupTitle.Person -> observeUserNameByHex(title.pubKey, accountViewModel)
+        CordnGroupTitle.Untitled -> stringRes(Res.string.cordn_group_untitled, gid.take(8))
     }
 }
