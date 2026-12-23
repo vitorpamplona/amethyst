@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.cyberspace.BagSweep
 import com.vitorpamplona.quartz.cyberspace.CantorTree
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagContents
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagEvent
@@ -30,7 +31,6 @@ import com.vitorpamplona.quartz.cyberspace.CyberspaceCoordinate
 import com.vitorpamplona.quartz.cyberspace.CyberspaceHint
 import com.vitorpamplona.quartz.cyberspace.CyberspacePlane
 import com.vitorpamplona.quartz.cyberspace.RegionKey
-import com.vitorpamplona.quartz.cyberspace.RegionKeyMaterial
 import com.vitorpamplona.quartz.cyberspace.RegionSweep
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArrayOrNull
@@ -346,29 +346,15 @@ object CyberspaceCommands {
         val target = bag.lookupId()
         val ids = if (wantIds) mutableListOf<String>() else null
 
-        var examined = 0L
-        var exhausted = true
-        var found: RegionKeyMaterial? = null
         val candidates =
             try {
                 RegionSweep.of(hint, height, maxHeight)
             } catch (e: IllegalArgumentException) {
                 return Output.error("too_big", e.message)
             }
-
-        for (material in candidates) {
-            examined++
-            ids?.add(material.lookupId)
-            if (target != null && material.lookupId == target) {
-                found = material
-                exhausted = false
-                break
-            }
-            if (examined >= limit) {
-                exhausted = false
-                break
-            }
-        }
+        // The app's sweep loop ([BagSweep.walk]); amy keeps its own ceilings (--max-gap, --limit).
+        val walk = BagSweep.walk(candidates, target, limit) { material, _ -> ids?.add(material.lookupId) }
+        val found = walk.found
 
         Output.emit(
             mapOf(
@@ -377,8 +363,8 @@ object CyberspaceCommands {
                 "candidates" to hint.candidates(height),
                 "axis_trees" to hint.axisTrees(height),
                 "target" to target,
-                "examined" to examined,
-                "exhausted" to exhausted,
+                "examined" to walk.examined,
+                "exhausted" to walk.exhausted,
                 "found" to (found != null),
                 "key" to found?.decryptionKey?.toHexKey(),
                 "lookup_id" to found?.lookupId,
