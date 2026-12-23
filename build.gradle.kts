@@ -146,6 +146,8 @@ subprojects {
     // Test JVMs gain nothing measurable from CDS, so they run without it.
     tasks.withType<Test>().configureEach {
         jvmArgs("-Xshare:off")
+        // JDK 21 and later warn when an agent attaches to a running JVM, which is how mockk loads its own.
+        jvmArgs("-XX:+EnableDynamicAgentLoading")
         // JDK 24 and later warn in every test run that a class path library loads native code
         // (secp256k1, Skiko, JNA, SQLite) or calls sun.misc.Unsafe's memory methods (mockk's
         // ByteBuddy). Both are the libraries' own design, so tests allow them, as desktopApp does
