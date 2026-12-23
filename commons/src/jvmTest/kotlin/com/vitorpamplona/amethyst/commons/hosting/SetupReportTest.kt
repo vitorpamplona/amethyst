@@ -215,6 +215,8 @@ class SetupReportTest {
         assertTrue(script.contains("python3 -m http.server 80"))
         assertTrue(script.contains("-v /opt/amethyst/status:/srv/status:ro"))
         assertTrue(script.contains("handle /amethyst-setup {"))
+        // Clients send no SNI for an IP; Caddy must still pick the address's certificate.
+        assertTrue(script.contains("default_sni @ADDRESS@"))
         assertTrue(script.contains("report \"done\""))
         // The small server leaves port 80 to Caddy before Caddy starts.
         assertTrue(script.indexOf("systemctl stop amethyst-setup-status >/dev/null 2>&1 || true\ndocker run -d --name caddy") > 0)

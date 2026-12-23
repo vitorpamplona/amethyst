@@ -251,8 +251,15 @@ object SetupScript {
 
     // The http:// site only serves the setup's report; everything else on it goes to HTTPS, as
     // Caddy would do by itself, and Caddy still answers the certificate's ACME challenges on it.
+    // A client sends no SNI for an IP address (RFC 6066), and Caddy, in its container, sees its
+    // private address, not the public one: without default_sni the handshake finds no certificate
+    // and fails with an internal-error alert.
     private val CADDYFILE =
         """
+        {
+        	default_sni $ADDRESS
+        }
+
         $ADDRESS {
         	tls {
         		issuer acme {
