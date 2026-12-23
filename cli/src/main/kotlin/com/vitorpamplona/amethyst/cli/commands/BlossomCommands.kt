@@ -234,6 +234,11 @@ object BlossomCommands {
             return when (state) {
                 is UploadingState.Finished -> {
                     val result = state.result as UploadOrchestrator.OrchestratorResult.ServerResult
+                    // After a fallback the file sits on another of the listed servers: name that one.
+                    val used =
+                        result.notices.filterIsInstance<UploadNotice.UploadedToAnotherServer>().firstOrNull()?.let { notice ->
+                            listed.firstOrNull { BlossomServerUrl.domain(it) == notice.usedServer } ?: notice.usedServer
+                        } ?: chosen
                     Output.emit(
                         mapOf(
                             "url" to result.url,
@@ -241,7 +246,7 @@ object BlossomCommands {
                             "original_sha256" to hash,
                             "size_bytes" to result.fileHeader.size,
                             "type" to (result.fileHeader.mimeType ?: mime),
-                            "server" to chosen,
+                            "server" to used,
                             "notices" to
                                 result.notices.map { notice ->
                                     when (notice) {
