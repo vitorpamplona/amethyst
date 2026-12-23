@@ -34,7 +34,7 @@ import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 /**
  * NIP-17 direct-message verbs — relay resolution policy + gift-wrap builders.
  *
- * Like [FollowActions] / [SearchActions] / [ZapActions], this is pure logic
+ * Like [FollowActions] / [SearchActions] / [Bolt12ZapActions], this is pure logic
  * usable from amy CLI, the Android App Functions adapter for Gemini, and any
  * other non-UI consumer. The send builders return signed gift wraps but do
  * NOT publish; the read side (decrypting incoming gift wraps) stays at the

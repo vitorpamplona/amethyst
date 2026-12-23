@@ -25,10 +25,13 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.Bolt12ZapActions
-import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.bolt12.Bolt12Bech32
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.intent.Bolt12ZapIntentEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.verify.Bolt12ZapValidation
@@ -47,7 +50,7 @@ object Bolt12SendCommands {
         val eventMode = rest.firstOrNull() == "event"
         val body = if (eventMode) rest.drop(1).toTypedArray() else rest
         if (body.size < 2) {
-            return Output.error("bad_args", "bolt12 intent [event] <user|event-id> <sats> --offer <lno1> [--comment X]")
+            return Output.error("bad_args", "bolt12 intent [event] <user|event> <sats> --offer <lno1> [--comment X] [--anon]")
         }
         val target = body[0]
         val sats =
@@ -57,22 +60,32 @@ object Bolt12SendCommands {
         val offerArg = args.flag("offer") ?: return Output.error("bad_args", "--offer <lno1…> is required")
         val offer = Bolt12ZapActions.canonicalOfferOrNull(offerArg) ?: return Output.error("bad_args", "--offer is not a valid BOLT12 offer")
         val comment = args.flag("comment") ?: ""
+        // An anonymous zap, as the app sends one: the intent (and later the 9736) is signed by a
+        // throwaway key, printed so `bolt12 zap --anon-key` can sign the zap with the same one.
+        val anonymous = args.bool("anon")
         args.rejectUnknown()
         val amountMsat = Bolt12ZapActions.satsToMillisats(sats)
+        val throwaway = if (anonymous) KeyPair() else null
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            val signer = throwaway?.let { NostrSignerInternal(it) } ?: ctx.signer
             val intent =
                 if (eventMode) {
-                    if (target.length != 64) return Output.error("bad_args", "event-id must be 64-hex")
+                    val ref =
+                        try {
+                            EventRef.parse(target)
+                        } catch (e: IllegalArgumentException) {
+                            return Output.error("bad_args", e.message)
+                        }
                     val zappedEvent =
-                        ctx.store.query<Event>(Filter(ids = listOf(target), limit = 1)).firstOrNull()
-                            ?: return Output.error("not_found", "event $target not in local store; sync or fetch first")
+                        EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = 8_000)?.event
+                            ?: return Output.error("not_found", "event $target not found in the store or on relays")
                     val recipient = zappedEvent.pubKey
-                    Bolt12ZapActions.buildEventIntent(ctx.signer, recipient, amountMsat, offer, zappedEvent, comment)
+                    Bolt12ZapActions.buildEventIntent(signer, recipient, amountMsat, offer, zappedEvent, comment)
                 } else {
                     val recipient = ctx.requireUserHex(target)
-                    Bolt12ZapActions.buildProfileIntent(ctx.signer, recipient, amountMsat, offer, comment)
+                    Bolt12ZapActions.buildProfileIntent(signer, recipient, amountMsat, offer, comment)
                 }
 
             Output.emit(
@@ -85,6 +98,8 @@ object Bolt12SendCommands {
                     "payer_note" to Bolt12ZapActions.payerNote(intent),
                     // Feed this verbatim back to `bolt12 zap --intent` once you have the proof.
                     "intent_json" to intent.toJson(),
+                    // Only for --anon: pass to `bolt12 zap --anon-key`; it identifies no one.
+                    "anon_key" to throwaway?.privKey?.toHexKey(),
                 ),
             )
             return 0
@@ -98,7 +113,13 @@ object Bolt12SendCommands {
         val args = Args(rest)
         val intentJson = args.flag("intent") ?: return Output.error("bad_args", "bolt12 zap --intent <json> --proof <lnp1>")
         val proofArg = args.flag("proof") ?: return Output.error("bad_args", "--proof <lnp1…> is required")
+        val anonKey = args.flag("anon-key")
         args.rejectUnknown()
+        val anonSigner =
+            anonKey?.let {
+                runCatching { NostrSignerInternal(KeyPair(it.trim().hexToByteArray())) }.getOrNull()
+                    ?: return Output.error("bad_args", "--anon-key is not a hex private key")
+            }
 
         val proof = Bolt12Bech32.canonicalize(proofArg)
         if (!Bolt12Bech32.isPayerProof(proof)) return Output.error("bad_args", "--proof is not a BOLT12 payer proof (lnp1…)")
@@ -109,10 +130,10 @@ object Bolt12SendCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            // Sign the 9736 with our account key. The validator requires the zap and the
-            // embedded intent to share a pubkey, so an intent signed by another key is
-            // rejected below and nothing is published.
-            val zap = Bolt12ZapActions.buildZap(ctx.signer, intent, proof, anonymous = false)
+            // Sign the 9736 with the intent's key: ours, or the --anon throwaway. The validator
+            // requires the zap and the embedded intent to share a pubkey, so an intent signed by
+            // another key is rejected below and nothing is published.
+            val zap = Bolt12ZapActions.buildZap(anonSigner ?: ctx.signer, intent, proof, anonymous = anonSigner != null)
 
             when (val result = Bolt12ZapActions.validate(zap)) {
                 is Bolt12ZapValidation.Invalid -> {
@@ -120,14 +141,9 @@ object Bolt12SendCommands {
                 }
 
                 is Bolt12ZapValidation.Valid -> {
-                    val recipientInbox: Set<NormalizedRelayUrl> =
-                        ctx
-                            .relaysOf(result.recipient)
-                            ?.dialableReadRelays()
-                            ?.toSet()
-                            .orEmpty()
-                    val relays = ctx.outboxRelays() + recipientInbox
-                    val results = ctx.publish(zap, relays)
+                    // Where the app publishes a 9736: its broadcast planner (our outbox, the
+                    // recipient's inbox, the zapped event's relays).
+                    val published = ZapCommand.publishBolt12Zap(ctx, zap, 8_000)
                     Output.emit(
                         mapOf(
                             "event_id" to zap.id,
@@ -135,9 +151,7 @@ object Bolt12SendCommands {
                             "amount_msat" to result.amountMillisats,
                             "payment_hash" to result.paymentHashHex,
                             "crypto_verified" to result.proofCryptoVerified,
-                            "published_to" to results.keys.map { it.url },
-                            "accepted_by" to results.filterValues { it.accepted }.keys.map { it.url },
-                        ),
+                        ) + published,
                     )
                     return 0
                 }
