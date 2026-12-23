@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
@@ -93,5 +94,21 @@ class HomeFeedLoaderTest {
             val feed = loader.load(setOf(alice.pubKey), loader.hiddenUsers(me.pubKey, null), limit = 2, until = 1_004)
 
             assertEquals(listOf(notes[3].id, notes[2].id), feed.threads.map { it.idHex })
+        }
+
+    @Test
+    fun theThreadHidesWhatTheMuteListHides() =
+        runTest {
+            val root = alice.sign(TextNoteEvent.build("a thread", createdAt = 200))
+            val bobsReply = bob.sign(TextNoteEvent.build("muted reply", EventHintBundle(root, aliceOut), createdAt = 210))
+            val carolsReply = carol.sign(TextNoteEvent.build("fine reply", EventHintBundle(root, aliceOut), createdAt = 220))
+            val access = FakeRelayAccess()
+            access.storeAll(MuteListEvent.create(UserTag(bob.pubKey), isPrivate = false, signer = me))
+
+            val loader = HomeFeedLoader(access, timeoutMs = 1)
+            val hidden = loader.hiddenUsers(me.pubKey, me)
+            val notes = listOf(root, bobsReply, carolsReply).map { loader.notes.add(it)!! }
+
+            assertEquals(listOf(false, true, false), notes.map { HiddenUsersState.hides(hidden, it) })
         }
 }

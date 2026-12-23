@@ -28,21 +28,13 @@ import com.vitorpamplona.amethyst.commons.model.HomeFeedType
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.FollowSetDecryptionCache
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows.AllFollowsByOutboxTopNavFilter
 import com.vitorpamplona.amethyst.commons.relayClient.home.nip65Follows.filterHomePostsByAllFollows
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.groupByRelay
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
-import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
-import com.vitorpamplona.quartz.nip51Lists.muteList.mutedUsersAndWords
-import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -73,41 +65,11 @@ class HomeFeedLoader(
         val queriedRelays: Set<NormalizedRelayUrl>,
     )
 
-    /**
-     * What [viewer]'s mute list (kind 10000) and block list (the `mute` follow set) hide, their
-     * private parts decrypted by [signer] when it can (a read-only login sees the public part).
-     * The store's copies first, else the ones [viewer]'s outbox serves.
-     */
+    /** [loadHiddenUsers] for [viewer]: who and what Home leaves out. */
     suspend fun hiddenUsers(
         viewer: HexKey,
         signer: NostrSigner?,
-    ): LiveHiddenUsers {
-        val muteFilter = Filter(kinds = listOf(MuteListEvent.KIND), authors = listOf(viewer), limit = 1)
-        val blockAddress = FollowSetEvent.createBlockAddress(viewer)
-        val blockFilter = Filter(kinds = listOf(FollowSetEvent.KIND), authors = listOf(viewer), tags = mapOf("d" to listOf(blockAddress.dTag)), limit = 1)
-
-        var mute = access.query(muteFilter).firstOrNull() as? MuteListEvent
-        var block = access.query(blockFilter).firstOrNull() as? FollowSetEvent
-        if (mute == null || block == null) {
-            notes.addUsers(listOf(viewer), fetchMissing = true)
-            val relays =
-                notes
-                    .user(viewer)
-                    .outboxRelays()
-                    ?.toSet()
-                    ?.ifEmpty { null } ?: access.bootstrapRelays()
-            val wanted = listOfNotNull(muteFilter.takeIf { mute == null }, blockFilter.takeIf { block == null })
-            val received = access.fetch(relays.associateWith { wanted }, timeoutMs).map { it.second }
-            mute = mute ?: received.filterIsInstance<MuteListEvent>().maxByOrNull { it.createdAt }
-            block = block ?: received.filterIsInstance<FollowSetEvent>().filter { it.dTag() == blockAddress.dTag }.maxByOrNull { it.createdAt }
-        }
-
-        val muteTags: List<MuteTag> =
-            mute?.let { if (signer != null) MuteListDecryptionCache(signer).mutedUsersAndWords(it) else it.tags.mutedUsersAndWords() } ?: emptyList()
-        val blockTags: List<MuteTag> =
-            block?.let { if (signer != null) FollowSetDecryptionCache(signer).usersAndWords(it) else it.tags.mutedUsersAndWords() } ?: emptyList()
-        return HiddenUsersState.liveHiddenUsers(blockList = blockTags, muteList = muteTags)
-    }
+    ): LiveHiddenUsers = loadHiddenUsers(access, notes, viewer, signer, timeoutMs)
 
     /**
      * Home for someone who follows [follows], under [hidden]: at most [limit] notes per tab, in
@@ -123,11 +85,15 @@ class HomeFeedLoader(
         // Their relay lists decide where Home asks for their posts.
         notes.addUsers(follows, fetchMissing = true)
 
+        // A follow with no usable relay list is looked for on the bootstrap set, which stands
+        // in for the app's event-finder relays.
+        val bootstrap = access.bootstrapRelays()
         val topNav =
             AllFollowsByOutboxTopNavFilter(
                 authors = follows,
-                defaultRelays = MutableStateFlow(access.bootstrapRelays()),
+                defaultRelays = MutableStateFlow(bootstrap),
                 blockedRelays = MutableStateFlow(emptySet()),
+                fallbackRelays = bootstrap,
             )
         val filters =
             filterHomePostsByAllFollows(topNav.startValue(notes.cache), null, since, since).map {

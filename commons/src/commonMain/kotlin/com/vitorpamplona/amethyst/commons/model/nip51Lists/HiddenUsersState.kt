@@ -22,8 +22,11 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
+import com.vitorpamplona.quartz.nip10Notes.threadRootIdOrSelf
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.EventTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
@@ -285,6 +288,24 @@ class HiddenUsersState(
                 listWords = listWords,
                 pendingDeletedNotes = pendingDeletedNotes,
             )
+        }
+
+        /**
+         * Whether [hidden] hides [note] the way `Account.isAcceptable` does for its mute and block
+         * lists: a hidden or spamming author, a muted thread, a note being deleted, or more
+         * hashtags than the limit. For a caller without an Account (`amy notes thread`).
+         */
+        fun hides(
+            hidden: LiveHiddenUsers,
+            note: Note,
+        ): Boolean {
+            val event = note.event
+            val author = event?.pubKey ?: note.author?.pubkeyHex
+            if (author != null && (author in hidden.hiddenUsers || author in hidden.spammers)) return true
+            if (note.idHex in hidden.pendingDeletedNotes) return true
+            if (event == null) return false
+            if (hidden.mutedThreads.isNotEmpty() && event.threadRootIdOrSelf() in hidden.mutedThreads) return true
+            return hidden.maxHashtagLimit > 0 && event.hasMoreHashtagsThan(hidden.maxHashtagLimit)
         }
 
         /** The security setting's default: notes with more hashtags than this are hidden. */
