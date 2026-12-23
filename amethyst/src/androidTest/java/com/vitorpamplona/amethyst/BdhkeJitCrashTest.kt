@@ -51,6 +51,11 @@ import org.junit.runner.RunWith
  * (github.com/vitorpamplona/libschnorr256k1-kotlin), whose `U256.kt` keeps
  * `uLtInline` non-inline for this reason.
  *
+ * Not every test reaches that code any more: on Android, quartz now runs
+ * secret-scalar multiplication, event signing and verification, and NIP-44's
+ * ECDH on ACINQ's JNI. The pure-Kotlin point multiplication runs in j, n, o,
+ * p, r and s. a, e, f, g and h reach only its key checks and point parsing.
+ *
  * Each test runs 2048 iterations to force ART tier-1 JIT (threshold for
  * this code is ~48 invocations). Crash-mode tests check for `Jit thread
  * pool` SIGSEGV; correctness-mode tests cross-check against
@@ -170,9 +175,9 @@ class BdhkeJitCrashTest {
     }
 
     /** [Schnorr256k1.pubkeyCreate] for a test's set-up, where a null must fail the test. */
-    private fun pubkeyCreate(priv: ByteArray): ByteArray = checkNotNull(Schnorr256k1.pubkeyCreate(priv)) { "setup: pubkeyCreate returned null for a valid key" }
+    private fun uncompressedPubkey(priv: ByteArray): ByteArray = checkNotNull(Schnorr256k1.pubkeyCreate(priv)) { "setup: pubkeyCreate returned null for a valid key" }
 
-    private fun compressedPubkey(priv: ByteArray): ByteArray = checkNotNull(Schnorr256k1.pubkeyCompress(pubkeyCreate(priv))) { "setup: pubkeyCompress returned null for a valid key" }
+    private fun compressedPubkey(priv: ByteArray): ByteArray = checkNotNull(Schnorr256k1.pubkeyCompress(uncompressedPubkey(priv))) { "setup: pubkeyCompress returned null for a valid key" }
 
     private fun runBlindUnblind(iterations: Int) {
         Log.i(tag, "runBlindUnblind: $iterations cycles")
@@ -194,7 +199,7 @@ class BdhkeJitCrashTest {
     // entry and not from any narrower one. Order from leaf to deep:
     //
     //   g_hashToCurveOnly      → tests hash-to-curve (SHA256 + Schnorr256k1.pubkeyParse, pure Kotlin)
-    //   h_blindOnly            → adds acinq's pubkeyCreate + pubKeyCombine (JNI)
+    //   h_blindOnly            → adds acinq's pubkeyCreate + pubKeyCombine + pubKeyCompress (JNI)
     //   i_signOnly             → tests ONLY acinq's pubKeyTweakMul + pubKeyCompress (JNI, control)
     //   j_secp256k1PubkeyOnly  → tests ONLY Schnorr256k1.pubkeyCreate (pure Kotlin)
     //
@@ -263,7 +268,7 @@ class BdhkeJitCrashTest {
     // A JIT miscompile that produces wrong-but-non-crashing code would fail
     // here even though no SIGSEGV fires.
 
-    /** NIP-44 ECDH path. Our [Schnorr256k1.ecdhXOnly] vs acinq's pubKeyTweakMul. */
+    /** NIP-44's x-only ECDH in pure Kotlin: our [Schnorr256k1.ecdhXOnly] vs acinq's pubKeyTweakMul. */
     @Test
     fun n_ecdhXOnly_2048() {
         val acinq =
@@ -271,7 +276,7 @@ class BdhkeJitCrashTest {
                 .get()
         val scalar = Bdhke.randomScalar()
         val peerPriv = Bdhke.randomScalar()
-        val peerPubUncompressed = pubkeyCreate(peerPriv)
+        val peerPubUncompressed = uncompressedPubkey(peerPriv)
         val peerPubCompressed = byteArrayOf(0x02.toByte()) + peerPubUncompressed.copyOfRange(1, 33)
         val peerXOnly = peerPubUncompressed.copyOfRange(1, 33)
         // ACINQ reference: x-coordinate of (scalar · peerPubCompressed)
@@ -307,7 +312,7 @@ class BdhkeJitCrashTest {
         }
     }
 
-    /** Every consumed Nostr event (Cashu or otherwise) verifies through this. */
+    /** BIP-340 verify in pure Kotlin. Consumed Nostr events (Cashu or otherwise) verify on acinq's. */
     @Test
     fun p_verifySchnorr_2048() {
         val acinq =
@@ -317,7 +322,7 @@ class BdhkeJitCrashTest {
         val msg = Bdhke.randomScalar()
         val aux = Bdhke.randomScalar()
         val sig = acinq.signSchnorr(msg, sk, aux)
-        val pubXOnly = pubkeyCreate(sk).copyOfRange(1, 33)
+        val pubXOnly = uncompressedPubkey(sk).copyOfRange(1, 33)
         // Sanity: acinq must accept its own signature.
         check(acinq.verifySchnorr(sig, msg, pubXOnly))
         Log.i(tag, "verifySchnorr: 2048 calls, must return true each time")
@@ -381,8 +386,8 @@ class BdhkeJitCrashTest {
     /**
      * NIP-44 v2 cipher roundtrip. Cashu wallet/token/history events
      * (kind:17375, 7375, 7376, 17376) are all encrypted with NIP-44 v2.
-     * The pipeline: secp256k1 ECDH (pure Kotlin) → HKDF-SHA256 → ChaCha20
-     * → HMAC-SHA256. ECDH path is already covered by [n_ecdhXOnly_2048] —
+     * The pipeline: secp256k1 ECDH (acinq's, JNI) → HKDF-SHA256 → ChaCha20
+     * → HMAC-SHA256. The pure-Kotlin ECDH is covered by [n_ecdhXOnly_2048] —
      * this catches a JIT miscompile in the symmetric layer, or a key-
      * derivation drift in the HKDF/HMAC primitives.
      *
@@ -416,7 +421,7 @@ class BdhkeJitCrashTest {
     /**
      * NUT-12 §3 Carol-side DLEQ verification. Composite path: internally
      * calls `blind`, `addRTimesA`, and `verifyDleq`, so covers the private
-     * `addRTimesA` (also `ECPoint.mul`-bound) which has no other entry point.
+     * `addRTimesA` (acinq's pubKeyTweakMul, JNI) which has no other entry point.
      */
     @Test
     fun s_verifyDleqCarol_2048() {
