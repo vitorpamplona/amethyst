@@ -29,12 +29,14 @@ import androidx.appfunctions.AppFunctionSerializable
 import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 import com.vitorpamplona.amethyst.Amethyst
-import com.vitorpamplona.amethyst.commons.actions.DmActions
 import com.vitorpamplona.amethyst.commons.actions.FollowActions
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.actions.ZapActions
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
+import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
+import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.payments.describe
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
@@ -62,6 +64,7 @@ import com.vitorpamplona.quartz.nip55AndroidSigner.client.NostrSignerExternal
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -69,6 +72,7 @@ import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.put
 
@@ -1155,9 +1159,10 @@ abstract class AmethystAppFunctions : AppFunctionService() {
      *
      * The message is gift-wrapped (kind:1059) per NIP-59 — only the
      * recipient (and the signed-in user, who keeps their own copy)
-     * can decrypt it. Recipients without a published kind:10050
-     * DM-inbox list fall back through NIP-65 read relays then
-     * bootstrap relays.
+     * can decrypt it. It is the DM composer's message and send: it shows
+     * in the chat, and each wrap goes where the app routes it (the
+     * recipient's kind:10050, else their NIP-65 inbox, else the relays
+     * they were seen on).
      *
      * **BEFORE INVOKING:** the agent MUST resolve [recipient] via
      * [searchProfiles] / [getProfile] first and confirm with the user
@@ -1202,52 +1207,57 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         verifyExpectedRecipient(account, recipientPub, expectedDisplayName, requireFollow)
 
         val client = Amethyst.instance.client.taggedAs(SubPurpose.RELAY_LISTS, ASSISTANT)
-        val result = DmActions.buildTextDm(account.signer, recipientPub, body)
+        // Fetch the recipient's kind:10050 / 10051 / 10002 fresh: the cache may be stale for users we
+        // rarely interact with. What arrives lands in the cache (CacheClientConnector), where the
+        // app's gift-wrap routing (Nip17WrapRelays) reads it.
+        RecipientRelayFetcher.fetchRelayLists(client, recipientPub, account.outboxRelays.flow.value)
 
-        // One wrap per recipient — for a 1:1 DM that's two (the recipient's
-        // copy + the sender's own copy on the sender's inbox).
-        val deliveries = mutableListOf<DmDelivery>()
-        for (wrap in result.wraps) {
-            val target = wrap.recipientPubKey() ?: continue
-            // Fetch the recipient's kind:10050 / 10051 / 10002 fresh — local
-            // cache may be stale for users we rarely interact with, and the
-            // cost is one short drain on already-warmed sockets.
-            val lists =
-                RecipientRelayFetcher.fetchRelayLists(client, target, account.outboxRelays.flow.value)
-            val resolution =
-                DmActions.resolveDmRelays(
-                    recipientLists = lists,
-                    bootstrap = account.outboxRelays.flow.value,
-                    allowFallback = true,
-                )
-            if (resolution.relays.isEmpty()) {
-                deliveries.add(
-                    DmDelivery(
-                        recipientNpub = NPub.create(target),
-                        recipientPubkeyHex = target,
-                        wrapId = wrap.id,
-                        publishedTo = emptyList(),
-                        rejectedBy = emptyList(),
-                        relaySource = resolution.source.name.lowercase(),
-                    ),
-                )
-                continue
-            }
-            val ack = client.publishAndConfirmDetailed(wrap, resolution.relays, PUBLISH_TIMEOUT_SECS)
-            deliveries.add(
+        // The composer's message and the composer's send: tagged, with emoji, shown in the room,
+        // mined when the account mines gift wraps, delivery-tracked.
+        val tagger = NewMessageTagger(body, dao = account.cache)
+        tagger.run()
+        val template =
+            dmMessageTemplate(
+                message = tagger.message,
+                room = listOf(account.cache.getOrCreateUser(recipientPub).toPTag()),
+                emojis = account.emoji.findEmojiTags(tagger.message),
+            )
+        if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) throw AppFunctionNotSupportedException("NIP-17 is turned off in Messages settings")
+        // Null while the wraps mine in the background (the gift-wrap proof-of-work setting): queued,
+        // and sent once mined, so there are no OKs to report yet.
+        val result =
+            account.sendNip17PrivateMessage(template) {}
+                ?: return SendDmResult(messageEventId = RumorAssembler.assembleRumor(account.signer, template).id, deliveries = emptyList())
+
+        // Each wrap's relay OKs, as the chat's delivery ticks see them.
+        val planner = account.broadcaster.planner
+        val delivery =
+            withTimeoutOrNull(PUBLISH_TIMEOUT_SECS * 1000) {
+                account.chatDeliveryTracker.deliveryFlow(result.msg.id).first { delivery ->
+                    delivery?.recipients?.all { recipient ->
+                        recipient.isDelivered || recipient.targetRelays.isEmpty() || delivery.rejectedRelays.keys.containsAll(recipient.targetRelays)
+                    } == true
+                }
+            } ?: account.chatDeliveryTracker.currentFor(result.msg.id)
+        val deliveries =
+            result.wraps.mapNotNull { wrap ->
+                val target = wrap.recipientPubKey() ?: return@mapNotNull null
+                val planned = planner.computeGiftWrapRelays(wrap)
+                val accepted =
+                    delivery
+                        ?.recipients
+                        ?.firstOrNull { it.recipient == target }
+                        ?.acceptedRelays
+                        .orEmpty()
                 DmDelivery(
                     recipientNpub = NPub.create(target),
                     recipientPubkeyHex = target,
                     wrapId = wrap.id,
-                    publishedTo = ack.filterValues { it }.keys.map { it.url },
-                    rejectedBy = ack.filterValues { !it }.keys.map { it.url },
-                    relaySource = resolution.source.name.lowercase(),
-                ),
-            )
-        }
-        // Cache the inner kind:14 so the foreground UI sees the message
-        // immediately in the relevant DM thread.
-        account.cache.justConsumeMyOwnEvent(result.msg)
+                    publishedTo = accepted.map { it.url },
+                    rejectedBy = (planned.relays - accepted).map { it.url },
+                    relaySource = planned.source.name.lowercase(),
+                )
+            }
 
         return SendDmResult(
             messageEventId = result.msg.id,
@@ -4447,7 +4457,7 @@ class DmDelivery(
     val publishedTo: List<String>,
     /** Relays that rejected this wrap or didn't answer in time. */
     val rejectedBy: List<String>,
-    /** Bucket the relays were resolved from: kind_10050 / nip65_read / bootstrap / none. */
+    /** Where the relays came from: kind_10050 / notification / nip65_inbox / hints / none. */
     val relaySource: String,
 )
 
