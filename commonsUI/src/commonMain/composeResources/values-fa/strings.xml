@@ -1141,7 +1141,7 @@
     <string name="onchain_send_to">به</string>
     <string name="onchain_send_post_author">نویسنده پست</string>
     <string name="onchain_send_recipient">گیرنده</string>
-    <string name="onchain_send_recipient_placeholder">نام، NIP-05 یا npub</string>
+    <string name="onchain_send_recipient_placeholder">نام، NIP-05، npub یا نشانی بیت‌کوین</string>
     <string name="onchain_send_change_recipient">تغییر گیرنده</string>
     <string name="onchain_send_amount">مقدار</string>
     <string name="onchain_send_min_warning">حداقل zap on-chain %1$s sats است — مقادیر کمتر توسط کارمزد ماینر مصرف می‌شوند. به جای آن از Lightning zap استفاده کنید.</string>
@@ -3964,12 +3964,10 @@
     <string name="relay_finder_fails_lets_you_delete">نمی\u200Cگذارد پیام\u200Cهای خصوصی\u200Cای را که برایتان فرستاده شده حذف کنید</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">هر کسی که وارد شود می\u200Cتواند پیام\u200Cهای خصوصی شما را دانلود کند</string>
     <string name="relay_checkup_line_leaky_logged_in_private">هر کسی که وارد شود می\u200Cتواند داده\u200Cهای خصوصی شما را بخواند</string>
-    <string name="wallet_onchain_withdraw">برداشت</string>
     <string name="wallet_onchain_receive_title">دریافت بیت‌کوین</string>
     <string name="wallet_onchain_receive_network_note">فقط بیت‌کوین (BTC) و روی شبکه بیت‌کوین به این آدرس بفرستید. واریز تا اولین تأیید خود در انتظار نمایش داده می‌شود.</string>
     <string name="wallet_onchain_receive_amount_label">مبلغ درخواستی (اختیاری)</string>
     <string name="wallet_onchain_copy_payment_link">کپی پیوند پرداخت</string>
-    <string name="wallet_onchain_withdraw_title">برداشت بیت‌کوین</string>
     <string name="wallet_onchain_withdraw_address_placeholder">آدرس bc1…، 1… یا 3…، یا پیوند bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">آدرس شبکه اصلی بیت‌کوین نیست</string>
     <string name="wallet_onchain_withdraw_own_address">این آدرس کیف پول خود شماست</string>
@@ -3982,9 +3980,10 @@
     <string name="wallet_onchain_withdraw_below_dust">حداقل مبلغ برای این آدرس %1$s sats است</string>
     <string name="wallet_onchain_withdraw_insufficient">با این کارمزد حداکثر می‌توانید %1$s sats بفرستید</string>
     <string name="wallet_onchain_withdraw_total">مجموع</string>
-    <string name="wallet_onchain_withdraw_button">برداشت %1$s sats</string>
-    <string name="wallet_onchain_withdraw_success">برداشت ارسال شد</string>
     <string name="wallet_onchain_withdraw_irreversible">پرداخت‌های بیت‌کوین قابل برگشت نیستند. پیش از ارسال آدرس را بررسی کنید.</string>
+    <string name="wallet_onchain_send_title">ارسال بیت‌کوین</string>
+    <string name="wallet_onchain_send_success">بیت‌کوین ارسال شد</string>
+    <string name="wallet_onchain_send_no_receipt">یک پرداخت ساده بیت‌کوین: هیچ رسید زپی در ناستر منتشر نمی‌شود.</string>
     <string name="wallet_onchain_address_type_legacy">آدرس قدیمی</string>
     <string name="wallet_onchain_address_type_script">آدرس اسکریپت</string>
     <string name="wallet_onchain_address_type_segwit">آدرس SegWit</string>

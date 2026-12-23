@@ -1115,7 +1115,7 @@
     <string name="onchain_send_to">A</string>
     <string name="onchain_send_post_author">Autore del post</string>
     <string name="onchain_send_recipient">Destinatario</string>
-    <string name="onchain_send_recipient_placeholder">nome, NIP-05 o npub</string>
+    <string name="onchain_send_recipient_placeholder">nome, NIP-05, npub o indirizzo Bitcoin</string>
     <string name="onchain_send_change_recipient">Cambia destinatario</string>
     <string name="onchain_send_amount">Importo</string>
     <string name="onchain_send_min_warning">Il minimo per uno zap onchain è %1$s sats — gli importi inferiori vengono assorbiti dalle commissioni dei miner. Usa invece uno zap Lightning.</string>
@@ -3839,12 +3839,10 @@
     <string name="relay_finder_fails_lets_you_delete">Non ti lascia eliminare i DM che ti inviano</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Chiunque acceda può scaricare i tuoi messaggi diretti</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Chiunque acceda può leggere i tuoi dati privati</string>
-    <string name="wallet_onchain_withdraw">Preleva</string>
     <string name="wallet_onchain_receive_title">Ricevi bitcoin</string>
     <string name="wallet_onchain_receive_network_note">Invia a questo indirizzo solo bitcoin (BTC), sulla rete Bitcoin. Un deposito resta in sospeso fino alla sua prima conferma.</string>
     <string name="wallet_onchain_receive_amount_label">Importo da richiedere (facoltativo)</string>
     <string name="wallet_onchain_copy_payment_link">Copia link di pagamento</string>
-    <string name="wallet_onchain_withdraw_title">Preleva bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Indirizzo bc1…, 1… o 3…, o link bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Non è un indirizzo della rete principale Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">È l'indirizzo del tuo stesso portafoglio</string>
@@ -3857,9 +3855,10 @@
     <string name="wallet_onchain_withdraw_below_dust">Il minimo per questo indirizzo è %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">Con questa commissione puoi inviare al massimo %1$s sats</string>
     <string name="wallet_onchain_withdraw_total">Totale</string>
-    <string name="wallet_onchain_withdraw_button">Preleva %1$s sats</string>
-    <string name="wallet_onchain_withdraw_success">Prelievo inviato</string>
     <string name="wallet_onchain_withdraw_irreversible">I pagamenti in bitcoin non si possono annullare. Controlla l'indirizzo prima di inviare.</string>
+    <string name="wallet_onchain_send_title">Invia bitcoin</string>
+    <string name="wallet_onchain_send_success">Bitcoin inviati</string>
+    <string name="wallet_onchain_send_no_receipt">Un normale pagamento Bitcoin: nessuna ricevuta di zap viene pubblicata su Nostr.</string>
     <string name="wallet_onchain_address_type_legacy">Indirizzo legacy</string>
     <string name="wallet_onchain_address_type_script">Indirizzo script</string>
     <string name="wallet_onchain_address_type_segwit">Indirizzo SegWit</string>

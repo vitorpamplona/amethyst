@@ -1520,7 +1520,7 @@
     <string name="onchain_send_to">到</string>
     <string name="onchain_send_post_author">发帖作者</string>
     <string name="onchain_send_recipient">收款人</string>
-    <string name="onchain_send_recipient_placeholder">名称，NIP-05 或 npub</string>
+    <string name="onchain_send_recipient_placeholder">名称、NIP-05、npub 或比特币地址</string>
     <string name="onchain_send_change_recipient">更改收款人</string>
     <string name="onchain_send_amount">金额</string>
     <string name="onchain_send_min_warning">最小的链上打闪是 %1$s sats — 少于此金额无法覆盖矿工费。请使用闪电网络打闪代替。</string>
@@ -10794,12 +10794,10 @@
     <string name="relay_finder_fails_lets_you_delete">不让你删除发给你的私信</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">任何登录的人都能下载你的私信</string>
     <string name="relay_checkup_line_leaky_logged_in_private">任何登录的人都能读取你的私密数据</string>
-    <string name="wallet_onchain_withdraw">提现</string>
     <string name="wallet_onchain_receive_title">接收比特币</string>
     <string name="wallet_onchain_receive_network_note">请只通过比特币网络向此地址发送比特币(BTC)。存款在获得第一次确认前显示为待确认。</string>
     <string name="wallet_onchain_receive_amount_label">请求金额(可选)</string>
     <string name="wallet_onchain_copy_payment_link">复制付款链接</string>
-    <string name="wallet_onchain_withdraw_title">提取比特币</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1… 或 3… 地址,或 bitcoin: 链接</string>
     <string name="wallet_onchain_withdraw_invalid_address">不是比特币主网地址</string>
     <string name="wallet_onchain_withdraw_own_address">这是你自己钱包的地址</string>
@@ -10812,9 +10810,10 @@
     <string name="wallet_onchain_withdraw_below_dust">此地址的最低金额为 %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">按此费率最多可发送 %1$s sats</string>
     <string name="wallet_onchain_withdraw_total">合计</string>
-    <string name="wallet_onchain_withdraw_button">提取 %1$s sats</string>
-    <string name="wallet_onchain_withdraw_success">提现已发送</string>
     <string name="wallet_onchain_withdraw_irreversible">比特币付款无法撤销。发送前请核对地址。</string>
+    <string name="wallet_onchain_send_title">发送比特币</string>
+    <string name="wallet_onchain_send_success">比特币已发送</string>
+    <string name="wallet_onchain_send_no_receipt">普通比特币付款：不会在 Nostr 上发布打闪收据。</string>
     <string name="wallet_onchain_address_type_legacy">传统地址</string>
     <string name="wallet_onchain_address_type_script">脚本地址</string>
     <string name="wallet_onchain_address_type_segwit">SegWit 地址</string>

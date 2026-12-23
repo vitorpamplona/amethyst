@@ -2242,7 +2242,7 @@
     <string name="onchain_send_to">Neki:</string>
     <string name="onchain_send_post_author">Bejegyzés szerzője</string>
     <string name="onchain_send_recipient">Kedvezményezett</string>
-    <string name="onchain_send_recipient_placeholder">név, NIP-05 vagy npub</string>
+    <string name="onchain_send_recipient_placeholder">név, NIP-05, npub vagy bitcoincím</string>
     <string name="onchain_send_change_recipient">Kedvezményezett módosítása</string>
     <string name="onchain_send_amount">Összeg</string>
     <string name="onchain_send_sats_suffix">satoshi</string>
@@ -11209,12 +11209,10 @@
     <string name="relay_finder_fails_lets_you_delete">Nem engedi törölni az Önnek küldött közvetlen üzeneteket</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Bárki, aki bejelentkezik, letöltheti a privát üzeneteit</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Bárki, aki bejelentkezik, elolvashatja a privát adatait</string>
-    <string name="wallet_onchain_withdraw">Kivétel</string>
     <string name="wallet_onchain_receive_title">Bitcoin fogadása</string>
     <string name="wallet_onchain_receive_network_note">Erre a címre csak bitcoint (BTC) küldj, a Bitcoin hálózaton. A befizetés az első megerősítéséig függőben látszik.</string>
     <string name="wallet_onchain_receive_amount_label">Kért összeg (nem kötelező)</string>
     <string name="wallet_onchain_copy_payment_link">Fizetési link másolása</string>
-    <string name="wallet_onchain_withdraw_title">Bitcoin kivétele</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… vagy 3… kezdetű cím, vagy bitcoin: link</string>
     <string name="wallet_onchain_withdraw_invalid_address">Nem a Bitcoin fő hálózatának címe</string>
     <string name="wallet_onchain_withdraw_own_address">Ez a saját pénztárcád címe</string>
@@ -11227,9 +11225,10 @@
     <string name="wallet_onchain_withdraw_below_dust">Ennél a címnél a minimum %1$s satoshi</string>
     <string name="wallet_onchain_withdraw_insufficient">Ezzel a díjjal legfeljebb %1$s satoshit küldhetsz</string>
     <string name="wallet_onchain_withdraw_total">Összesen</string>
-    <string name="wallet_onchain_withdraw_button">%1$s satoshi kivétele</string>
-    <string name="wallet_onchain_withdraw_success">Kivétel elküldve</string>
     <string name="wallet_onchain_withdraw_irreversible">A bitcoin-fizetések nem vonhatók vissza. Küldés előtt ellenőrizd a címet.</string>
+    <string name="wallet_onchain_send_title">Bitcoin küldése</string>
+    <string name="wallet_onchain_send_success">Bitcoin elküldve</string>
+    <string name="wallet_onchain_send_no_receipt">Egyszerű bitcoinfizetés: a Nostron nem jelenik meg zap-nyugta.</string>
     <string name="wallet_onchain_address_type_legacy">Régi típusú cím</string>
     <string name="wallet_onchain_address_type_script">Szkriptcím</string>
     <string name="wallet_onchain_address_type_segwit">SegWit-cím</string>

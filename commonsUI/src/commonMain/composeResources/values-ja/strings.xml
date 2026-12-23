@@ -1125,7 +1125,7 @@
     <string name="onchain_send_to">宛先</string>
     <string name="onchain_send_post_author">投稿者</string>
     <string name="onchain_send_recipient">受信者</string>
-    <string name="onchain_send_recipient_placeholder">名前、NIP-05またはnpub</string>
+    <string name="onchain_send_recipient_placeholder">名前、NIP-05、npubまたはビットコインアドレス</string>
     <string name="onchain_send_change_recipient">受信者を変更</string>
     <string name="onchain_send_amount">金額</string>
     <string name="onchain_send_min_warning">オンチェーンzapの最小額は%1$s satsです — それ以下の金額はマイナー手数料に消えてしまいます。代わりにLightning zapを使用してください。</string>
@@ -10757,12 +10757,10 @@
     <string name="relay_finder_fails_lets_you_delete">あなた宛ての DM を削除できません</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">ログインすれば誰でもあなたのDMをダウンロードできます</string>
     <string name="relay_checkup_line_leaky_logged_in_private">ログインすれば誰でもあなたのプライベートデータを読めます</string>
-    <string name="wallet_onchain_withdraw">出金</string>
     <string name="wallet_onchain_receive_title">ビットコインを受け取る</string>
     <string name="wallet_onchain_receive_network_note">このアドレスにはビットコイン(BTC)のみを、ビットコインネットワークで送ってください。入金は最初の承認まで保留中と表示されます。</string>
     <string name="wallet_onchain_receive_amount_label">請求する金額(任意)</string>
     <string name="wallet_onchain_copy_payment_link">支払いリンクをコピー</string>
-    <string name="wallet_onchain_withdraw_title">ビットコインを出金</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1…、3… のアドレス、または bitcoin: リンク</string>
     <string name="wallet_onchain_withdraw_invalid_address">ビットコインのメインネットのアドレスではありません</string>
     <string name="wallet_onchain_withdraw_own_address">これはあなた自身のウォレットのアドレスです</string>
@@ -10775,9 +10773,10 @@
     <string name="wallet_onchain_withdraw_below_dust">このアドレスの最小額は %1$s sats です</string>
     <string name="wallet_onchain_withdraw_insufficient">この手数料では最大 %1$s sats まで送れます</string>
     <string name="wallet_onchain_withdraw_total">合計</string>
-    <string name="wallet_onchain_withdraw_button">%1$s sats を出金</string>
-    <string name="wallet_onchain_withdraw_success">出金を送信しました</string>
     <string name="wallet_onchain_withdraw_irreversible">ビットコインの支払いは取り消せません。送る前にアドレスを確認してください。</string>
+    <string name="wallet_onchain_send_title">ビットコインを送金</string>
+    <string name="wallet_onchain_send_success">ビットコインを送金しました</string>
+    <string name="wallet_onchain_send_no_receipt">通常のビットコイン送金です。Nostrにザップのレシートは公開されません。</string>
     <string name="wallet_onchain_address_type_legacy">レガシーアドレス</string>
     <string name="wallet_onchain_address_type_script">スクリプトアドレス</string>
     <string name="wallet_onchain_address_type_segwit">SegWitアドレス</string>

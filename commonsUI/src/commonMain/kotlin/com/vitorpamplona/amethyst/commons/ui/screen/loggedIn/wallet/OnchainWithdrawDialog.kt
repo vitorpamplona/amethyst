@@ -73,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accessibility_scan_qr_code
 import com.vitorpamplona.amethyst.commons.resources.ic_qrcode
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_amount
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_button_amount
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_close
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_done
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_result_fee
@@ -80,11 +81,13 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_sats_amount
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_sats_suffix
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_to
 import com.vitorpamplona.amethyst.commons.resources.paste_from_clipboard
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw
+import com.vitorpamplona.amethyst.commons.resources.send
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_no_receipt
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_success
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_address_placeholder
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_available
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_below_dust
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_button
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_insufficient
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_invalid_address
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_irreversible
@@ -93,8 +96,6 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_own_
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_pending
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_silent_payment
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_silent_payment_unsupported
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_success
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_total
 import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
@@ -116,7 +117,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Modal (a bottom sheet on a phone, a centered dialog on a wide window) that withdraws from the
+ * Modal (a bottom sheet on a phone, a centered dialog on a wide window) that sends from the
  * NIP-BC wallet to another Bitcoin wallet: any standard mainnet address (`bc1q…`, `bc1p…`, `1…`, `3…`), typed, pasted, or scanned from the other
  * wallet's receive QR code (a BIP-21 `bitcoin:` URI's amount fills the amount field).
  *
@@ -124,8 +125,8 @@ import kotlinx.coroutines.withContext
  * preview come from [OnchainWithdrawPlanner], which runs the send path's own coin selection on
  * the wallet's cached UTXOs, so "Max" and the fee shown are what the transaction will carry.
  *
- * [initialDestination] and [initialAmountSats] prefill the form, as when an address lands in the
- * zap sheet's recipient field; an amount in a `bitcoin:` link wins over [initialAmountSats].
+ * The wallet card has one Send: [OnchainZapSendDialog] turns into this sheet when its recipient
+ * field gets an address. [initialDestination] and [initialAmountSats] carry what was typed there; an amount in a `bitcoin:` link wins over [initialAmountSats].
  * [initialFees] are estimates the caller already fetched, so the form doesn't wait for them again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -199,7 +200,7 @@ fun OnchainWithdrawDialog(
                     .navigationBarsPadding(),
         ) {
             OnchainSheetHeader(
-                title = stringRes(Res.string.wallet_onchain_withdraw_title),
+                title = stringRes(Res.string.wallet_onchain_send_title),
                 onClose = { if (!sending) onDismiss() },
             )
 
@@ -212,7 +213,7 @@ fun OnchainWithdrawDialog(
                                 .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
                     ) {
-                        SuccessBody(r, title = stringRes(Res.string.wallet_onchain_withdraw_success))
+                        SuccessBody(r, title = stringRes(Res.string.wallet_onchain_send_success))
                     }
                     DoneButton(label = stringRes(Res.string.onchain_send_done), onClick = onDismiss)
                 }
@@ -249,6 +250,14 @@ fun OnchainWithdrawDialog(
                                 destination = request?.let { OnchainWithdrawPlanner.destinationOf(it, canPaySilentPayments) },
                             )
 
+                            // The zap sheet's Send publishes a receipt; an address gets none. Say so.
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = stringRes(Res.string.wallet_onchain_send_no_receipt),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
                             SectionSpacer()
 
                             WithdrawAmountSection(
@@ -274,7 +283,7 @@ fun OnchainWithdrawDialog(
 
                             (check as? OnchainWithdrawCheck.Ready)?.let { ready ->
                                 SectionSpacer()
-                                WithdrawSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
+                                PaymentSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
                             }
 
                             Spacer(Modifier.height(16.dp))
@@ -339,7 +348,7 @@ fun OnchainWithdrawDialog(
                                     .height(52.dp),
                         ) {
                             Icon(
-                                symbol = MaterialSymbols.Upload,
+                                symbol = MaterialSymbols.CurrencyBitcoin,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -347,9 +356,9 @@ fun OnchainWithdrawDialog(
                             Text(
                                 text =
                                     if (ready != null) {
-                                        stringRes(Res.string.wallet_onchain_withdraw_button, formatGrouped(ready.amountSats))
+                                        stringRes(Res.string.onchain_send_button_amount, formatGrouped(ready.amountSats))
                                     } else {
-                                        stringRes(Res.string.wallet_onchain_withdraw)
+                                        stringRes(Res.string.send)
                                     },
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -542,7 +551,7 @@ private fun WithdrawAmountSection(
 }
 
 @Composable
-private fun WithdrawSummary(
+internal fun PaymentSummary(
     feeSats: Long,
     totalSats: Long,
 ) {

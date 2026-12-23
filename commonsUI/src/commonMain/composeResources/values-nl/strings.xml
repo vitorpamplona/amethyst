@@ -2242,7 +2242,7 @@
     <string name="onchain_send_to">Aan</string>
     <string name="onchain_send_post_author">Berichtauteur</string>
     <string name="onchain_send_recipient">Ontvanger</string>
-    <string name="onchain_send_recipient_placeholder">naam, NIP-05 of npub</string>
+    <string name="onchain_send_recipient_placeholder">naam, NIP-05, npub of bitcoinadres</string>
     <string name="onchain_send_change_recipient">Ontvanger wijzigen</string>
     <string name="onchain_send_amount">Bedrag</string>
     <string name="onchain_send_sats_suffix">sats</string>
@@ -11209,12 +11209,10 @@
     <string name="relay_finder_fails_lets_you_delete">Laat je geen DM's wissen die naar jou zijn gestuurd</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Iedereen die inlogt kan je DM's downloaden</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Iedereen die inlogt kan je privégegevens lezen</string>
-    <string name="wallet_onchain_withdraw">Opnemen</string>
     <string name="wallet_onchain_receive_title">Bitcoin ontvangen</string>
     <string name="wallet_onchain_receive_network_note">Stuur naar dit adres alleen bitcoin (BTC), via het Bitcoin-netwerk. Een storting staat als in behandeling tot de eerste bevestiging.</string>
     <string name="wallet_onchain_receive_amount_label">Gevraagd bedrag (optioneel)</string>
     <string name="wallet_onchain_copy_payment_link">Betaallink kopiëren</string>
-    <string name="wallet_onchain_withdraw_title">Bitcoin opnemen</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- of 3…-adres, of bitcoin:-link</string>
     <string name="wallet_onchain_withdraw_invalid_address">Geen adres op het Bitcoin-mainnet</string>
     <string name="wallet_onchain_withdraw_own_address">Dit is het adres van je eigen wallet</string>
@@ -11227,9 +11225,10 @@
     <string name="wallet_onchain_withdraw_below_dust">Het minimum voor dit adres is %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">Bij deze kosten kun je hoogstens %1$s sats versturen</string>
     <string name="wallet_onchain_withdraw_total">Totaal</string>
-    <string name="wallet_onchain_withdraw_button">%1$s sats opnemen</string>
-    <string name="wallet_onchain_withdraw_success">Opname verstuurd</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin-betalingen zijn niet terug te draaien. Controleer het adres voor je verstuurt.</string>
+    <string name="wallet_onchain_send_title">Bitcoin versturen</string>
+    <string name="wallet_onchain_send_success">Bitcoin verstuurd</string>
+    <string name="wallet_onchain_send_no_receipt">Een gewone bitcoinbetaling: er wordt geen zap-ontvangstbewijs op Nostr gepubliceerd.</string>
     <string name="wallet_onchain_address_type_legacy">Legacy-adres</string>
     <string name="wallet_onchain_address_type_script">Scriptadres</string>
     <string name="wallet_onchain_address_type_segwit">SegWit-adres</string>

@@ -41,6 +41,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +76,8 @@ import com.vitorpamplona.amethyst.commons.model.MIN_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.onchain.DustRecipientException
 import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawPlanner
+import com.vitorpamplona.amethyst.commons.onchain.OnchainZapCheck
+import com.vitorpamplona.amethyst.commons.onchain.OnchainZapPlanner
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendError
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendStage
@@ -122,6 +126,11 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_to
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_use_note_split
 import com.vitorpamplona.amethyst.commons.resources.reload_mint_sats_amount
 import com.vitorpamplona.amethyst.commons.resources.send
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_title
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_available
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_insufficient
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_max
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_pending
 import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
@@ -220,6 +229,13 @@ fun OnchainZapSendDialog(
     var feeTier by remember { mutableStateOf(FeeTier.NORMAL) }
     // Fetched here, above the hand-off to Withdraw below, so that sheet reuses them.
     val fees = rememberOnchainFeeEstimates()
+    // The balance, for the available amount, Max, and the fee and total before sending. The
+    // preview needs the UTXO set; refresh skips a snapshot that is still fresh.
+    val wallet = accountViewModel.account.onchainWalletState
+    val funds by wallet.funds.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { wallet.refresh() }
+    // While on, the amount follows the maximum as the fee tier or the balance changes.
+    var sendMax by remember { mutableStateOf(false) }
 
     var sending by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
@@ -231,7 +247,7 @@ fun OnchainZapSendDialog(
             accountViewModel = accountViewModel,
             onDismiss = onDismiss,
             initialDestination = destination,
-            initialAmountSats = amountInput.trim().toLongOrNull(),
+            initialAmountSats = if (sendMax) null else amountInput.trim().toLongOrNull(),
             initialFees = fees,
         )
         return
@@ -284,7 +300,14 @@ fun OnchainZapSendDialog(
             ?: selectedUser?.pubkeyHex
             ?: searchInput.trim().takeIf { it.isNotEmpty() }?.let { decodePublicKeyAsHexOrNull(it) }
             ?: nip05Resolved?.pubkeyHex
-    val amountSats = amountInput.trim().toLongOrNull()
+    val feeRate = fees?.rateFor(feeTier)
+    val recipientCount = if (splitMode) onchainSplits.size else 1
+    val maxSats =
+        remember(funds, feeRate, recipientCount) {
+            val f = funds
+            if (f != null && feeRate != null) OnchainZapPlanner.maxSendableSats(f.utxos, feeRate, recipientCount) else null
+        }
+    val amountSats = if (sendMax) maxSats else amountInput.trim().toLongOrNull()
 
     // Preview the per-recipient share allocation. Always compute the full
     // list (even when some shares would land below dust) so the UI can show
@@ -308,6 +331,18 @@ fun OnchainZapSendDialog(
 
     val belowMinimum = amountSats != null && amountSats > 0 && amountSats < MIN_ONCHAIN_ZAP_SATS
 
+    // Whether the wallet can pay it, and the fee, on the coin selection the send path runs.
+    val check =
+        remember(splitMode, previewShares, resolvedRecipient, amountSats, feeRate, funds) {
+            val recipients =
+                when {
+                    splitMode -> previewShares.orEmpty().map { it.recipientPubKey to it.sats }
+                    resolvedRecipient != null && amountSats != null -> listOf(resolvedRecipient to amountSats)
+                    else -> emptyList()
+                }
+            OnchainZapPlanner.check(senderPubKey, recipients, feeRate, funds?.utxos)
+        }
+
     val canSend =
         !sending &&
             result == null &&
@@ -315,6 +350,7 @@ fun OnchainZapSendDialog(
             amountSats != null &&
             amountSats >= MIN_ONCHAIN_ZAP_SATS &&
             fees != null &&
+            check is OnchainZapCheck.Ready &&
             (!splitMode || (previewShares != null && belowDustShares.isEmpty()))
 
     val isLargeScreen = LocalScreenLayout.current.isLargeScreen
@@ -331,7 +367,8 @@ fun OnchainZapSendDialog(
                     .navigationBarsPadding(),
         ) {
             OnchainSheetHeader(
-                title = stringRes(Res.string.onchain_send_title),
+                // From the wallet card it pays a Nostr user or any address; from a note, a zap.
+                title = stringRes(if (recipientPubKey == null && zappedEvent == null) Res.string.wallet_onchain_send_title else Res.string.onchain_send_title),
                 onClose = { if (!sending) onDismiss() },
             )
 
@@ -425,10 +462,18 @@ fun OnchainZapSendDialog(
                             SectionSpacer()
 
                             AmountSection(
-                                amountInput = amountInput,
-                                onAmountChange = { amountInput = it },
+                                amountInput = if (sendMax) maxSats?.toString().orEmpty() else amountInput,
+                                onAmountChange = {
+                                    sendMax = false
+                                    amountInput = it
+                                },
                                 presetAmounts = presetAmounts,
                                 belowMinimum = belowMinimum,
+                                availableSats = maxSats,
+                                sendMax = sendMax,
+                                onMax = { sendMax = true },
+                                pendingSats = funds?.unconfirmedSats ?: 0L,
+                                insufficientMaxSats = (check as? OnchainZapCheck.InsufficientFunds)?.maxSats,
                             )
 
                             SectionSpacer()
@@ -447,6 +492,11 @@ fun OnchainZapSendDialog(
                                 onFeeTierChange = { feeTier = it },
                                 fees = fees,
                             )
+
+                            (check as? OnchainZapCheck.Ready)?.let { ready ->
+                                SectionSpacer()
+                                PaymentSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
+                            }
 
                             Spacer(Modifier.height(20.dp))
                         }
@@ -728,8 +778,26 @@ private fun AmountSection(
     onAmountChange: (String) -> Unit,
     presetAmounts: List<Long>,
     belowMinimum: Boolean,
+    availableSats: Long?,
+    sendMax: Boolean,
+    onMax: () -> Unit,
+    pendingSats: Long,
+    insufficientMaxSats: Long?,
 ) {
-    SectionLabel(stringRes(Res.string.onchain_send_amount))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) { SectionLabel(stringRes(Res.string.onchain_send_amount)) }
+        if (availableSats != null) {
+            Text(
+                text = stringRes(Res.string.wallet_onchain_withdraw_available, formatGrouped(availableSats)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+    }
 
     if (presetAmounts.isNotEmpty()) {
         FlowRow(
@@ -747,23 +815,48 @@ private fun AmountSection(
         Spacer(Modifier.height(8.dp))
     }
 
+    val error =
+        when {
+            belowMinimum -> stringRes(Res.string.onchain_send_min_warning, formatGrouped(MIN_ONCHAIN_ZAP_SATS))
+            insufficientMaxSats != null -> stringRes(Res.string.wallet_onchain_withdraw_insufficient, formatGrouped(insufficientMaxSats))
+            else -> null
+        }
+
     OutlinedTextField(
         value = amountInput,
-        onValueChange = { onAmountChange(it.filter(Char::isDigit)) },
+        onValueChange = { onAmountChange(it.filter(Char::isDigit).take(16)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         placeholder = { Text("0") },
         suffix = { Text(stringRes(Res.string.onchain_send_sats_suffix), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-        isError = belowMinimum,
+        trailingIcon = {
+            TextButton(
+                onClick = onMax,
+                enabled = !sendMax && availableSats != null && availableSats > 0,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.bitcoinColor),
+            ) {
+                Text(stringRes(Res.string.wallet_onchain_withdraw_max), fontWeight = FontWeight.SemiBold)
+            }
+        },
+        isError = error != null,
         modifier = Modifier.fillMaxWidth(),
     )
 
-    if (belowMinimum) {
+    if (error != null) {
         Spacer(Modifier.height(4.dp))
         Text(
-            text = stringRes(Res.string.onchain_send_min_warning, formatGrouped(MIN_ONCHAIN_ZAP_SATS)),
+            text = error,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.error,
+        )
+    }
+
+    if (pendingSats > 0) {
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringRes(Res.string.wallet_onchain_withdraw_pending, formatGrouped(pendingSats)),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

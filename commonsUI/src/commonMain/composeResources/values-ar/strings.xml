@@ -1180,7 +1180,7 @@
     <string name="onchain_send_to">إلى</string>
     <string name="onchain_send_post_author">كاتب المنشور</string>
     <string name="onchain_send_recipient">المستلم</string>
-    <string name="onchain_send_recipient_placeholder">الاسم، أو NIP-05، أو npub</string>
+    <string name="onchain_send_recipient_placeholder">الاسم، أو NIP-05، أو npub، أو عنوان بيتكوين</string>
     <string name="onchain_send_change_recipient">تغيير المستلم</string>
     <string name="onchain_send_amount">المبلغ</string>
     <string name="onchain_send_min_warning">الحد الأدنى لـ zap على السلسلة هو %1$s sats — المبالغ الأصغر تُستهلك برسوم المُعدِّن. استخدم Lightning zap بدلًا من ذلك.</string>
@@ -4373,12 +4373,10 @@
     <string name="relay_finder_fails_lets_you_delete">لا يسمح لك بحذف الرسائل الخاصة المرسلة إليك</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">يمكن لأي شخص يسجّل الدخول تنزيل رسائلك الخاصة</string>
     <string name="relay_checkup_line_leaky_logged_in_private">يمكن لأي شخص يسجّل الدخول قراءة بياناتك الخاصة</string>
-    <string name="wallet_onchain_withdraw">سحب</string>
     <string name="wallet_onchain_receive_title">استقبال بيتكوين</string>
     <string name="wallet_onchain_receive_network_note">أرسل إلى هذا العنوان بيتكوين (BTC) فقط، عبر شبكة بيتكوين. يظهر الإيداع كمعلّق حتى أول تأكيد له.</string>
     <string name="wallet_onchain_receive_amount_label">المبلغ المطلوب (اختياري)</string>
     <string name="wallet_onchain_copy_payment_link">نسخ رابط الدفع</string>
-    <string name="wallet_onchain_withdraw_title">سحب بيتكوين</string>
     <string name="wallet_onchain_withdraw_address_placeholder">عنوان bc1… أو 1… أو 3…، أو رابط bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">ليس عنوانًا على الشبكة الرئيسية لبيتكوين</string>
     <string name="wallet_onchain_withdraw_own_address">هذا عنوان محفظتك نفسها</string>
@@ -4391,9 +4389,10 @@
     <string name="wallet_onchain_withdraw_below_dust">الحد الأدنى لهذا العنوان هو %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">بهذه الرسوم يمكنك إرسال %1$s sats كحد أقصى</string>
     <string name="wallet_onchain_withdraw_total">الإجمالي</string>
-    <string name="wallet_onchain_withdraw_button">سحب %1$s sats</string>
-    <string name="wallet_onchain_withdraw_success">تم إرسال السحب</string>
     <string name="wallet_onchain_withdraw_irreversible">لا يمكن التراجع عن مدفوعات بيتكوين. تحقّق من العنوان قبل الإرسال.</string>
+    <string name="wallet_onchain_send_title">إرسال بيتكوين</string>
+    <string name="wallet_onchain_send_success">تم إرسال البيتكوين</string>
+    <string name="wallet_onchain_send_no_receipt">دفعة بيتكوين عادية: لا يُنشر إيصال زاب على نوستر.</string>
     <string name="wallet_onchain_address_type_legacy">عنوان قديم</string>
     <string name="wallet_onchain_address_type_script">عنوان سكربت</string>
     <string name="wallet_onchain_address_type_segwit">عنوان SegWit</string>

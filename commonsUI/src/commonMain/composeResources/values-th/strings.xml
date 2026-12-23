@@ -1117,7 +1117,7 @@
     <string name="onchain_send_to">ถึง</string>
     <string name="onchain_send_post_author">ผู้เขียนโพสต์</string>
     <string name="onchain_send_recipient">ผู้รับ</string>
-    <string name="onchain_send_recipient_placeholder">ชื่อ, NIP-05 หรือ npub</string>
+    <string name="onchain_send_recipient_placeholder">ชื่อ, NIP-05, npub หรือที่อยู่บิตคอยน์</string>
     <string name="onchain_send_change_recipient">เปลี่ยนผู้รับ</string>
     <string name="onchain_send_amount">จำนวน</string>
     <string name="onchain_send_min_warning">จำนวนขั้นต่ำของ on-chain zap คือ %1$s sats — จำนวนที่น้อยกว่านี้จะถูกหักเป็นค่าธรรมเนียม miner ใช้ Lightning zap แทน</string>
@@ -3840,12 +3840,10 @@
     <string name="relay_finder_fails_lets_you_delete">ไม่ให้คุณลบ DM ที่ส่งถึงคุณ</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">ใครก็ตามที่เข้าสู่ระบบสามารถดาวน์โหลด DM ของคุณได้</string>
     <string name="relay_checkup_line_leaky_logged_in_private">ใครก็ตามที่เข้าสู่ระบบสามารถอ่านข้อมูลส่วนตัวของคุณได้</string>
-    <string name="wallet_onchain_withdraw">ถอน</string>
     <string name="wallet_onchain_receive_title">รับบิตคอยน์</string>
     <string name="wallet_onchain_receive_network_note">ส่งเฉพาะบิตคอยน์ (BTC) บนเครือข่าย Bitcoin มายังที่อยู่นี้ ยอดฝากจะแสดงเป็นรอดำเนินการจนกว่าจะได้รับการยืนยันครั้งแรก</string>
     <string name="wallet_onchain_receive_amount_label">จำนวนที่ขอ (ไม่บังคับ)</string>
     <string name="wallet_onchain_copy_payment_link">คัดลอกลิงก์ชำระเงิน</string>
-    <string name="wallet_onchain_withdraw_title">ถอนบิตคอยน์</string>
     <string name="wallet_onchain_withdraw_address_placeholder">ที่อยู่ bc1…, 1… หรือ 3… หรือลิงก์ bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">ไม่ใช่ที่อยู่บนเมนเน็ตของ Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">นี่คือที่อยู่ของกระเป๋าของคุณเอง</string>
@@ -3858,9 +3856,10 @@
     <string name="wallet_onchain_withdraw_below_dust">ขั้นต่ำสำหรับที่อยู่นี้คือ %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">ที่ค่าธรรมเนียมนี้คุณส่งได้สูงสุด %1$s sats</string>
     <string name="wallet_onchain_withdraw_total">รวม</string>
-    <string name="wallet_onchain_withdraw_button">ถอน %1$s sats</string>
-    <string name="wallet_onchain_withdraw_success">ส่งการถอนแล้ว</string>
     <string name="wallet_onchain_withdraw_irreversible">การชำระเงินด้วยบิตคอยน์ยกเลิกไม่ได้ ตรวจสอบที่อยู่ก่อนส่ง</string>
+    <string name="wallet_onchain_send_title">ส่งบิตคอยน์</string>
+    <string name="wallet_onchain_send_success">ส่งบิตคอยน์แล้ว</string>
+    <string name="wallet_onchain_send_no_receipt">การชำระเงินบิตคอยน์ทั่วไป: ไม่มีการเผยแพร่ใบเสร็จแซปบน Nostr</string>
     <string name="wallet_onchain_address_type_legacy">ที่อยู่แบบเดิม</string>
     <string name="wallet_onchain_address_type_script">ที่อยู่สคริปต์</string>
     <string name="wallet_onchain_address_type_segwit">ที่อยู่ SegWit</string>

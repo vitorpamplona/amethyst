@@ -1133,7 +1133,7 @@
     <string name="onchain_send_to">இவருக்கு</string>
     <string name="onchain_send_post_author">இடுகை ஆசிரியர்</string>
     <string name="onchain_send_recipient">பெறுநர்</string>
-    <string name="onchain_send_recipient_placeholder">பெயர், NIP-05 அல்லது npub</string>
+    <string name="onchain_send_recipient_placeholder">பெயர், NIP-05, npub அல்லது பிட்காயின் முகவரி</string>
     <string name="onchain_send_change_recipient">பெறுநரை மாற்று</string>
     <string name="onchain_send_amount">தொகை</string>
     <string name="onchain_send_min_warning">குறைந்தபட்ச ஆன்-செயின் zap %1$s sats ஆகும் — சிறிய தொகைகள் மைனர் கட்டணங்களால் உட்கொள்ளப்படும். Lightning zap பயன்படுத்துங்கள்.</string>
@@ -3964,12 +3964,10 @@
     <string name="relay_finder_fails_lets_you_delete">உங்களுக்கு அனுப்பப்பட்ட DM-களை நீக்க விடுவதில்லை</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">உள்நுழையும் எவரும் உங்கள் DM-களைப் பதிவிறக்கலாம்</string>
     <string name="relay_checkup_line_leaky_logged_in_private">உள்நுழையும் எவரும் உங்கள் தனிப்பட்ட தரவைப் படிக்கலாம்</string>
-    <string name="wallet_onchain_withdraw">திரும்பப் பெறு</string>
     <string name="wallet_onchain_receive_title">பிட்காயின் பெறவும்</string>
     <string name="wallet_onchain_receive_network_note">இந்த முகவரிக்கு பிட்காயின் (BTC) மட்டும், பிட்காயின் நெட்வொர்க்கில் அனுப்பவும். முதல் உறுதிப்படுத்தல் வரை வைப்பு நிலுவையில் உள்ளதாகக் காட்டப்படும்.</string>
     <string name="wallet_onchain_receive_amount_label">கோரும் தொகை (விருப்பத்தேர்வு)</string>
     <string name="wallet_onchain_copy_payment_link">கட்டண இணைப்பை நகலெடுக்கவும்</string>
-    <string name="wallet_onchain_withdraw_title">பிட்காயினைத் திரும்பப் பெறு</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… அல்லது 3… முகவரி, அல்லது bitcoin: இணைப்பு</string>
     <string name="wallet_onchain_withdraw_invalid_address">இது பிட்காயின் மெயின்நெட் முகவரி அல்ல</string>
     <string name="wallet_onchain_withdraw_own_address">இது உங்கள் சொந்த பணப்பையின் முகவரி</string>
@@ -3982,9 +3980,10 @@
     <string name="wallet_onchain_withdraw_below_dust">இந்த முகவரிக்கான குறைந்தபட்சம் %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">இந்தக் கட்டணத்தில் அதிகபட்சம் %1$s sats அனுப்பலாம்</string>
     <string name="wallet_onchain_withdraw_total">மொத்தம்</string>
-    <string name="wallet_onchain_withdraw_button">%1$s sats திரும்பப் பெறு</string>
-    <string name="wallet_onchain_withdraw_success">திரும்பப் பெறுதல் அனுப்பப்பட்டது</string>
     <string name="wallet_onchain_withdraw_irreversible">பிட்காயின் கட்டணங்களைத் திரும்பப் பெற முடியாது. அனுப்பும் முன் முகவரியைச் சரிபார்க்கவும்.</string>
+    <string name="wallet_onchain_send_title">பிட்காயின் அனுப்பு</string>
+    <string name="wallet_onchain_send_success">பிட்காயின் அனுப்பப்பட்டது</string>
+    <string name="wallet_onchain_send_no_receipt">சாதாரண பிட்காயின் கட்டணம்: Nostr இல் ஜாப் ரசீது எதுவும் வெளியிடப்படாது.</string>
     <string name="wallet_onchain_address_type_legacy">பழைய வகை முகவரி</string>
     <string name="wallet_onchain_address_type_script">ஸ்கிரிப்ட் முகவரி</string>
     <string name="wallet_onchain_address_type_segwit">SegWit முகவரி</string>

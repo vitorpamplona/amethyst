@@ -2291,7 +2291,7 @@
     <string name="onchain_send_to">Dla</string>
     <string name="onchain_send_post_author">Autor postu</string>
     <string name="onchain_send_recipient">Odbiorca</string>
-    <string name="onchain_send_recipient_placeholder">nazwa, NIP-05 lub npub</string>
+    <string name="onchain_send_recipient_placeholder">nazwa, NIP-05, npub lub adres bitcoin</string>
     <string name="onchain_send_change_recipient">Zmień odbiorcę</string>
     <string name="onchain_send_amount">Kwota</string>
     <string name="onchain_send_sats_suffix">satosze</string>
@@ -12115,12 +12115,10 @@
     <string name="relay_finder_fails_lets_you_delete">Nie pozwala usuwać DM wysłanych do ciebie</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Każdy, kto się zaloguje, może pobrać twoje wiadomości prywatne</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Każdy, kto się zaloguje, może odczytać twoje prywatne dane</string>
-    <string name="wallet_onchain_withdraw">Wypłać</string>
     <string name="wallet_onchain_receive_title">Odbierz bitcoiny</string>
     <string name="wallet_onchain_receive_network_note">Wysyłaj na ten adres tylko bitcoiny (BTC), w sieci Bitcoin. Wpłata jest widoczna jako oczekująca do pierwszego potwierdzenia.</string>
     <string name="wallet_onchain_receive_amount_label">Żądana kwota (opcjonalnie)</string>
     <string name="wallet_onchain_copy_payment_link">Skopiuj link płatności</string>
-    <string name="wallet_onchain_withdraw_title">Wypłać bitcoiny</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Adres bc1…, 1… lub 3… albo link bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">To nie jest adres sieci głównej Bitcoina</string>
     <string name="wallet_onchain_withdraw_own_address">To adres Twojego własnego portfela</string>
@@ -12133,9 +12131,10 @@
     <string name="wallet_onchain_withdraw_below_dust">Minimum dla tego adresu to %1$s satoszy</string>
     <string name="wallet_onchain_withdraw_insufficient">Przy tej opłacie możesz wysłać najwyżej %1$s satoszy</string>
     <string name="wallet_onchain_withdraw_total">Razem</string>
-    <string name="wallet_onchain_withdraw_button">Wypłać %1$s satoszy</string>
-    <string name="wallet_onchain_withdraw_success">Wypłata wysłana</string>
     <string name="wallet_onchain_withdraw_irreversible">Płatności w bitcoinie nie da się cofnąć. Sprawdź adres przed wysłaniem.</string>
+    <string name="wallet_onchain_send_title">Wyślij bitcoiny</string>
+    <string name="wallet_onchain_send_success">Bitcoiny wysłane</string>
+    <string name="wallet_onchain_send_no_receipt">Zwykła płatność bitcoinem: na Nostrze nie jest publikowane potwierdzenie zapu.</string>
     <string name="wallet_onchain_address_type_legacy">Adres starszego typu</string>
     <string name="wallet_onchain_address_type_script">Adres skryptu</string>
     <string name="wallet_onchain_address_type_segwit">Adres SegWit</string>

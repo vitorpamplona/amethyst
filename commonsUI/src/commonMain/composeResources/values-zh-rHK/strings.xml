@@ -1107,7 +1107,7 @@
     <string name="onchain_send_to">收款方</string>
     <string name="onchain_send_post_author">貼文作者</string>
     <string name="onchain_send_recipient">收款人</string>
-    <string name="onchain_send_recipient_placeholder">名稱、NIP-05 或 npub</string>
+    <string name="onchain_send_recipient_placeholder">名稱、NIP-05、npub 或比特幣地址</string>
     <string name="onchain_send_change_recipient">更改收款人</string>
     <string name="onchain_send_amount">金額</string>
     <string name="onchain_send_min_warning">鏈上 zap 最低金額為 %1$s sats——較小金額將被礦工費吃掉。請改用 Lightning zap。</string>
@@ -3729,12 +3729,10 @@
     <string name="relay_finder_fails_lets_you_delete">不讓你刪除發給你的私信</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">任何登入的人都能下載你的私訊</string>
     <string name="relay_checkup_line_leaky_logged_in_private">任何登入的人都能讀取你的私密資料</string>
-    <string name="wallet_onchain_withdraw">提領</string>
     <string name="wallet_onchain_receive_title">接收比特幣</string>
     <string name="wallet_onchain_receive_network_note">請只透過比特幣網路向此地址傳送比特幣(BTC)。存入款項在獲得第一次確認前顯示為待確認。</string>
     <string name="wallet_onchain_receive_amount_label">請求金額(選填)</string>
     <string name="wallet_onchain_copy_payment_link">複製付款連結</string>
-    <string name="wallet_onchain_withdraw_title">提領比特幣</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1… 或 3… 地址,或 bitcoin: 連結</string>
     <string name="wallet_onchain_withdraw_invalid_address">不是比特幣主網地址</string>
     <string name="wallet_onchain_withdraw_own_address">這是你自己錢包的地址</string>
@@ -3747,9 +3745,10 @@
     <string name="wallet_onchain_withdraw_below_dust">此地址的最低金額為 %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">以此手續費最多可傳送 %1$s sats</string>
     <string name="wallet_onchain_withdraw_total">總計</string>
-    <string name="wallet_onchain_withdraw_button">提領 %1$s sats</string>
-    <string name="wallet_onchain_withdraw_success">已送出提領</string>
     <string name="wallet_onchain_withdraw_irreversible">比特幣付款無法撤銷。傳送前請核對地址。</string>
+    <string name="wallet_onchain_send_title">傳送比特幣</string>
+    <string name="wallet_onchain_send_success">已傳送比特幣</string>
+    <string name="wallet_onchain_send_no_receipt">普通比特幣付款：不會在 Nostr 上發佈打閃收據。</string>
     <string name="wallet_onchain_address_type_legacy">傳統地址</string>
     <string name="wallet_onchain_address_type_script">腳本地址</string>
     <string name="wallet_onchain_address_type_segwit">SegWit 地址</string>

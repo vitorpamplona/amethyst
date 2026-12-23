@@ -2239,7 +2239,7 @@
     <string name="onchain_send_to">An</string>
     <string name="onchain_send_post_author">Autor des Beitrags</string>
     <string name="onchain_send_recipient">Empfänger</string>
-    <string name="onchain_send_recipient_placeholder">Name, NIP-05 oder npub</string>
+    <string name="onchain_send_recipient_placeholder">Name, NIP-05, npub oder Bitcoin-Adresse</string>
     <string name="onchain_send_change_recipient">Empfänger ändern</string>
     <string name="onchain_send_amount">Betrag</string>
     <string name="onchain_send_sats_suffix">sats</string>
@@ -12402,12 +12402,10 @@
     <string name="relay_finder_fails_lets_you_delete">Lässt dich an dich gesendete DMs nicht löschen</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Jeder, der sich anmeldet, kann deine DMs herunterladen</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Jeder, der sich anmeldet, kann deine privaten Daten lesen</string>
-    <string name="wallet_onchain_withdraw">Auszahlen</string>
     <string name="wallet_onchain_receive_title">Bitcoin empfangen</string>
     <string name="wallet_onchain_receive_network_note">Sende nur Bitcoin (BTC) über das Bitcoin-Netzwerk an diese Adresse. Eine Einzahlung bleibt ausstehend, bis sie ihre erste Bestätigung hat.</string>
     <string name="wallet_onchain_receive_amount_label">Angeforderter Betrag (optional)</string>
     <string name="wallet_onchain_copy_payment_link">Zahlungslink kopieren</string>
-    <string name="wallet_onchain_withdraw_title">Bitcoin auszahlen</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- oder 3…-Adresse oder bitcoin:-Link</string>
     <string name="wallet_onchain_withdraw_invalid_address">Keine Bitcoin-Mainnet-Adresse</string>
     <string name="wallet_onchain_withdraw_own_address">Das ist die Adresse deiner eigenen Wallet</string>
@@ -12420,9 +12418,10 @@
     <string name="wallet_onchain_withdraw_below_dust">Das Minimum für diese Adresse ist %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">Bei dieser Gebühr kannst du höchstens %1$s sats senden</string>
     <string name="wallet_onchain_withdraw_total">Gesamt</string>
-    <string name="wallet_onchain_withdraw_button">%1$s sats auszahlen</string>
-    <string name="wallet_onchain_withdraw_success">Auszahlung gesendet</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin-Zahlungen lassen sich nicht rückgängig machen. Prüfe die Adresse vor dem Senden.</string>
+    <string name="wallet_onchain_send_title">Bitcoin senden</string>
+    <string name="wallet_onchain_send_success">Bitcoin gesendet</string>
+    <string name="wallet_onchain_send_no_receipt">Eine normale Bitcoin-Zahlung: Auf Nostr wird keine Zap-Quittung veröffentlicht.</string>
     <string name="wallet_onchain_address_type_legacy">Legacy-Adresse</string>
     <string name="wallet_onchain_address_type_script">Skript-Adresse</string>
     <string name="wallet_onchain_address_type_segwit">SegWit-Adresse</string>

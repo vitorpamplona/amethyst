@@ -2239,7 +2239,7 @@
     <string name="onchain_send_to">Till</string>
     <string name="onchain_send_post_author">Inläggets författare</string>
     <string name="onchain_send_recipient">Mottagare</string>
-    <string name="onchain_send_recipient_placeholder">namn, NIP-05 eller npub</string>
+    <string name="onchain_send_recipient_placeholder">namn, NIP-05, npub eller bitcoinadress</string>
     <string name="onchain_send_change_recipient">Ändra mottagare</string>
     <string name="onchain_send_amount">Belopp</string>
     <string name="onchain_send_sats_suffix">sats</string>
@@ -12363,12 +12363,10 @@
     <string name="relay_finder_fails_lets_you_delete">Låter dig inte radera DM som skickats till dig</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Vem som helst som loggar in kan ladda ner dina DM</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Vem som helst som loggar in kan läsa dina privata data</string>
-    <string name="wallet_onchain_withdraw">Ta ut</string>
     <string name="wallet_onchain_receive_title">Ta emot bitcoin</string>
     <string name="wallet_onchain_receive_network_note">Skicka bara bitcoin (BTC), på Bitcoin-nätverket, till den här adressen. En insättning visas som väntande tills den fått sin första bekräftelse.</string>
     <string name="wallet_onchain_receive_amount_label">Begärt belopp (valfritt)</string>
     <string name="wallet_onchain_copy_payment_link">Kopiera betalningslänk</string>
-    <string name="wallet_onchain_withdraw_title">Ta ut bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- eller 3…-adress, eller bitcoin:-länk</string>
     <string name="wallet_onchain_withdraw_invalid_address">Inte en adress på Bitcoins huvudnät</string>
     <string name="wallet_onchain_withdraw_own_address">Det här är din egen plånboks adress</string>
@@ -12381,9 +12379,10 @@
     <string name="wallet_onchain_withdraw_below_dust">Minimum för den här adressen är %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">Med den här avgiften kan du skicka högst %1$s sats</string>
     <string name="wallet_onchain_withdraw_total">Totalt</string>
-    <string name="wallet_onchain_withdraw_button">Ta ut %1$s sats</string>
-    <string name="wallet_onchain_withdraw_success">Uttaget skickat</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin-betalningar går inte att ångra. Kontrollera adressen innan du skickar.</string>
+    <string name="wallet_onchain_send_title">Skicka bitcoin</string>
+    <string name="wallet_onchain_send_success">Bitcoin skickad</string>
+    <string name="wallet_onchain_send_no_receipt">En vanlig bitcoinbetalning: inget zap-kvitto publiceras på Nostr.</string>
     <string name="wallet_onchain_address_type_legacy">Äldre adress</string>
     <string name="wallet_onchain_address_type_script">Skriptadress</string>
     <string name="wallet_onchain_address_type_segwit">SegWit-adress</string>

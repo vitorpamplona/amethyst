@@ -1155,7 +1155,7 @@
     <string name="onchain_send_to">Кому</string>
     <string name="onchain_send_post_author">Автор дописа</string>
     <string name="onchain_send_recipient">Отримувач</string>
-    <string name="onchain_send_recipient_placeholder">ім'я, NIP-05 або npub</string>
+    <string name="onchain_send_recipient_placeholder">ім'я, NIP-05, npub або біткоїн-адреса</string>
     <string name="onchain_send_change_recipient">Змінити отримувача</string>
     <string name="onchain_send_amount">Сума</string>
     <string name="onchain_send_min_warning">Мінімальний onchain zap становить %1$s sats — менші суми поглинаються комісіями майнерів. Натомість використайте Lightning zap.</string>
@@ -4212,12 +4212,10 @@
     <string name="relay_finder_fails_lets_you_delete">Не дає видаляти DM, надіслані вам</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Будь-хто, хто ввійде, може завантажити ваші особисті повідомлення</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Будь-хто, хто ввійде, може прочитати ваші приватні дані</string>
-    <string name="wallet_onchain_withdraw">Вивести</string>
     <string name="wallet_onchain_receive_title">Отримати біткоїн</string>
     <string name="wallet_onchain_receive_network_note">Надсилайте на цю адресу лише біткоїн (BTC) через мережу Bitcoin. Депозит показується як очікуваний до першого підтвердження.</string>
     <string name="wallet_onchain_receive_amount_label">Запитувана сума (необов'язково)</string>
     <string name="wallet_onchain_copy_payment_link">Копіювати посилання на оплату</string>
-    <string name="wallet_onchain_withdraw_title">Вивести біткоїн</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Адреса bc1…, 1… або 3… чи посилання bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Це не адреса основної мережі Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Це адреса вашого власного гаманця</string>
@@ -4230,9 +4228,10 @@
     <string name="wallet_onchain_withdraw_below_dust">Мінімум для цієї адреси — %1$s sats</string>
     <string name="wallet_onchain_withdraw_insufficient">З цією комісією можна надіслати не більше %1$s sats</string>
     <string name="wallet_onchain_withdraw_total">Разом</string>
-    <string name="wallet_onchain_withdraw_button">Вивести %1$s sats</string>
-    <string name="wallet_onchain_withdraw_success">Виведення надіслано</string>
     <string name="wallet_onchain_withdraw_irreversible">Платежі в біткоїнах не можна скасувати. Перевірте адресу перед надсиланням.</string>
+    <string name="wallet_onchain_send_title">Надіслати біткоїн</string>
+    <string name="wallet_onchain_send_success">Біткоїн надіслано</string>
+    <string name="wallet_onchain_send_no_receipt">Звичайний біткоїн-платіж: квитанція про зап у Nostr не публікується.</string>
     <string name="wallet_onchain_address_type_legacy">Застаріла адреса</string>
     <string name="wallet_onchain_address_type_script">Адреса скрипту</string>
     <string name="wallet_onchain_address_type_segwit">Адреса SegWit</string>

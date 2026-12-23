@@ -1117,7 +1117,7 @@
     <string name="onchain_send_to">받는 사람</string>
     <string name="onchain_send_post_author">게시물 작성자</string>
     <string name="onchain_send_recipient">수신자</string>
-    <string name="onchain_send_recipient_placeholder">이름, NIP-05 또는 npub</string>
+    <string name="onchain_send_recipient_placeholder">이름, NIP-05, npub 또는 비트코인 주소</string>
     <string name="onchain_send_change_recipient">수신자 변경</string>
     <string name="onchain_send_amount">금액</string>
     <string name="onchain_send_min_warning">최소 온체인 zap은 %1$s sats입니다 — 더 작은 금액은 채굴자 수수료로 소모됩니다. 대신 Lightning zap을 사용하세요.</string>
@@ -3749,12 +3749,10 @@
     <string name="relay_finder_fails_lets_you_delete">나에게 온 DM을 삭제할 수 없음</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">로그인한 누구나 내 DM을 다운로드할 수 있음</string>
     <string name="relay_checkup_line_leaky_logged_in_private">로그인한 누구나 내 비공개 데이터를 읽을 수 있음</string>
-    <string name="wallet_onchain_withdraw">출금</string>
     <string name="wallet_onchain_receive_title">비트코인 받기</string>
     <string name="wallet_onchain_receive_network_note">이 주소로는 비트코인(BTC)만, 비트코인 네트워크로 보내세요. 입금은 첫 컨펌 전까지 대기 중으로 표시됩니다.</string>
     <string name="wallet_onchain_receive_amount_label">요청 금액(선택)</string>
     <string name="wallet_onchain_copy_payment_link">결제 링크 복사</string>
-    <string name="wallet_onchain_withdraw_title">비트코인 출금</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… 또는 3… 주소, 또는 bitcoin: 링크</string>
     <string name="wallet_onchain_withdraw_invalid_address">비트코인 메인넷 주소가 아닙니다</string>
     <string name="wallet_onchain_withdraw_own_address">내 지갑의 주소입니다</string>
@@ -3767,9 +3765,10 @@
     <string name="wallet_onchain_withdraw_below_dust">이 주소의 최소 금액은 %1$s sats입니다</string>
     <string name="wallet_onchain_withdraw_insufficient">이 수수료로는 최대 %1$s sats까지 보낼 수 있습니다</string>
     <string name="wallet_onchain_withdraw_total">합계</string>
-    <string name="wallet_onchain_withdraw_button">%1$s sats 출금</string>
-    <string name="wallet_onchain_withdraw_success">출금을 보냈습니다</string>
     <string name="wallet_onchain_withdraw_irreversible">비트코인 결제는 취소할 수 없습니다. 보내기 전에 주소를 확인하세요.</string>
+    <string name="wallet_onchain_send_title">비트코인 보내기</string>
+    <string name="wallet_onchain_send_success">비트코인을 보냈습니다</string>
+    <string name="wallet_onchain_send_no_receipt">일반 비트코인 결제입니다. Nostr에 잽 영수증이 게시되지 않습니다.</string>
     <string name="wallet_onchain_address_type_legacy">레거시 주소</string>
     <string name="wallet_onchain_address_type_script">스크립트 주소</string>
     <string name="wallet_onchain_address_type_segwit">SegWit 주소</string>
