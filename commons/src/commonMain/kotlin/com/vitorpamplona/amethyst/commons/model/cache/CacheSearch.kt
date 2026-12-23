@@ -41,6 +41,7 @@ import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip31Alts.AltTag
 import com.vitorpamplona.quartz.nip50Search.EventSearchMatcher
 import com.vitorpamplona.quartz.nip50Search.SearchableEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.ClientTag
 import com.vitorpamplona.quartz.utils.DualCase
@@ -295,7 +296,7 @@ class CacheSearch(
 
         try {
             val parsed = Nip19Parser.uriToRoute(text)?.entity
-            if (parsed is NAddress && parsed.kind == LiveActivitiesEvent.KIND) {
+            if (parsed is NAddress && (parsed.kind == LiveActivitiesEvent.KIND || parsed.kind == MeetingSpaceEvent.KIND)) {
                 return listOf(cache.getOrCreateLiveChannel(parsed.address()))
             }
         } catch (e: Exception) {

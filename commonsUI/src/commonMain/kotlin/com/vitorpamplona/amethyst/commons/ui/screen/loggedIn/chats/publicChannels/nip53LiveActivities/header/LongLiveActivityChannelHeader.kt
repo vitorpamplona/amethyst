@@ -67,8 +67,8 @@ import com.vitorpamplona.amethyst.commons.ui.theme.DoubleHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Size25dp
 import com.vitorpamplona.amethyst.commons.util.equalImmutableLists
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasHashtags
-import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ParticipantTag
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -86,11 +86,11 @@ fun LongLiveActivityChannelHeader(
 ) {
     val channelState by observeChannel(baseChannel, accountViewModel)
     val channel = channelState?.channel as? LiveActivitiesChannel ?: return
-    val activity = channel.info ?: return
+    val activity = channel.info ?: channel.meetingSpace ?: return
     val callbackUri = remember(channel) { channel.toNostrUri() }
 
     Row(lineModifier) {
-        RenderSummary(activity, callbackUri, accountViewModel, nav)
+        RenderSummary(activity, channel.summary(), callbackUri, accountViewModel, nav)
     }
 
     LoadAddressableNote(channel.address) { loadingNote ->
@@ -137,15 +137,13 @@ fun LongLiveActivityChannelHeader(
     LaunchedEffect(key1 = channelState) {
         launch(Dispatchers.IO) {
             val newParticipantUsers =
-                channel.info
-                    ?.participants()
-                    ?.mapNotNull { part ->
+                channel
+                    .participants()
+                    .mapNotNull { part ->
                         LocalCache.checkGetOrCreateUser(part.pubKey)?.let { Pair(part, it) }
-                    }?.toImmutableList()
+                    }.toImmutableList()
 
-            if (
-                newParticipantUsers != null && !equalImmutableLists(newParticipantUsers, participantUsers)
-            ) {
+            if (!equalImmutableLists(newParticipantUsers, participantUsers)) {
                 participantUsers = newParticipantUsers
             }
         }
@@ -175,12 +173,13 @@ fun LongLiveActivityChannelHeader(
 
 @Composable
 private fun RowScope.RenderSummary(
-    activity: LiveActivitiesEvent,
+    activity: Event,
+    description: String?,
     callbackUri: String,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    val summary = activity.summary() ?: stringRes(id = Res.string.groups_no_descriptor)
+    val summary = description ?: stringRes(id = Res.string.groups_no_descriptor)
 
     Column(Modifier.weight(1f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
