@@ -170,6 +170,38 @@ data class HostingRegion(
     val name: String,
 )
 
+/**
+ * The plans worth offering: each one that another plan matches or beats on every count (processors,
+ * memory, disk, transfer, regions) at the same or a lower price is left out. DigitalOcean lists its
+ * premium-CPU sizes beside the regular ones with the same numbers at a higher price, which read as
+ * duplicates. Of two identical plans the first stays. [keep] stays even when beaten: the size a
+ * server already has.
+ */
+fun List<HostingPlan>.worthOffering(keep: String? = null): List<HostingPlan> =
+    filterIndexed { index, plan ->
+        plan.id == keep ||
+            withIndex().none { (otherIndex, other) ->
+                otherIndex != index && other.currency == plan.currency && other.covers(plan) && (otherIndex < index || other.beats(plan))
+            }
+    }
+
+private fun HostingPlan.covers(plan: HostingPlan): Boolean =
+    monthlyPriceCents <= plan.monthlyPriceCents &&
+        cpus >= plan.cpus &&
+        memoryMb >= plan.memoryMb &&
+        diskGb >= plan.diskGb &&
+        (transferGb ?: 0) >= (plan.transferGb ?: 0) &&
+        regions.map { it.id }.containsAll(plan.regions.map { it.id })
+
+/** Strictly better somewhere, given [covers]: otherwise the two are the same plan. */
+private fun HostingPlan.beats(plan: HostingPlan): Boolean =
+    monthlyPriceCents < plan.monthlyPriceCents ||
+        cpus > plan.cpus ||
+        memoryMb > plan.memoryMb ||
+        diskGb > plan.diskGb ||
+        (transferGb ?: 0) > (plan.transferGb ?: 0) ||
+        regions.size > plan.regions.size
+
 data class MachineRequest(
     val name: String,
     val planId: String,
