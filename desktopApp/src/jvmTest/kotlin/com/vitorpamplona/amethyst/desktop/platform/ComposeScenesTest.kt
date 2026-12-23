@@ -66,6 +66,7 @@ private const val SIZE = 400
 /** Compose's private way to a panel's scene, and what the app's lists and buttons make of the touches sent there. */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class ComposeScenesTest {
+    private lateinit var panel: ComposePanel
     private lateinit var router: TouchRouter
     private var time = 1000L
 
@@ -75,7 +76,6 @@ class ComposeScenesTest {
     ) {
         assumeFalse(GraphicsEnvironment.isHeadless())
         lateinit var frame: JFrame
-        lateinit var panel: ComposePanel
         SwingUtilities.invokeAndWait {
             frame = JFrame()
             frame.isUndecorated = true
@@ -127,14 +127,16 @@ class ComposeScenesTest {
     @Test
     fun aListFollowsTheFingerAndGlidesOnAfterIt() {
         val list = LazyListState()
-        touching({ LazyColumn(Modifier.fillMaxSize(), list) { items(1000) { Box(Modifier.height(50.dp)) } } }) { settle ->
-            val scrolled = { list.firstVisibleItemIndex * 50 + list.firstVisibleItemScrollOffset }
+        val row = 50
+        touching({ LazyColumn(Modifier.fillMaxSize(), list) { items(1000) { Box(Modifier.height(row.dp)) } } }) { settle ->
+            // In points, as the drag is: the offset is in pixels.
+            val scrolled = { list.firstVisibleItemIndex * row + list.firstVisibleItemScrollOffset / awtPixelScale(panel) }
             down(0, 350.0)
             for (y in 340 downTo 150 step 10) move(0, y.toDouble())
             settle()
             // All but the few pixels that tell a drag from a tap.
             val held = scrolled()
-            assertTrue(held in 150..200, "the list moved by $held for a drag of 200")
+            assertTrue(held in 150f..200f, "the list moved by $held for a drag of 200")
             move(0, 140.0)
             move(0, 120.0)
             move(0, 100.0)
