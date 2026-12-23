@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.ui
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -63,6 +64,9 @@ class MainActivity : AppCompatActivity() {
 
         Log.d("ActivityLifecycle") { "MainActivity.onCreate $this" }
 
+        // Debug builds: a test run's account and relays, from the launch intent's extras.
+        if (savedInstanceState == null) applyDebugStartup(intent)
+
         setContent {
             AmethystTheme {
                 NowProvider {
@@ -74,6 +78,16 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        applyDebugStartup(intent)
+    }
+
+    private fun applyDebugStartup(intent: Intent) {
+        val app = Amethyst.instance
+        app.debugStartup?.applyLaunchIntent(intent, app.sessionManager, app.torPrefs, app.applicationIOScope)
     }
 
     override fun onResume() {

@@ -87,7 +87,7 @@ fun MainViewController(): UIViewController {
     val root = IosAppRoot(modules)
     val services = IosAppServices(modules)
     val platform = IosAppPlatform(modules)
-    modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
+    modules.startSession()
     return ComposeUIViewController {
         val viewModels =
             remember {

@@ -145,6 +145,9 @@ class OkHttpClientFactory(
             // First, so it wraps every interceptor below and the connection step: keeps a
             // malformed host from crashing the app on the Dispatcher thread.
             .addInterceptor(RuntimeToIoExceptionInterceptor())
+            // A local-only test run reaches only its relays' hosts (LocalOnlyNetwork); a no-op otherwise.
+            .addInterceptor(LocalOnlyInterceptor)
+            .addNetworkInterceptor(LocalOnlyInterceptor)
             .apply { usageInterceptor?.let { addInterceptor(it) } }
             .addInterceptor(DefaultContentTypeInterceptor(userAgent))
             // Sits before the local-cache redirect and outside the network interceptors, so it
