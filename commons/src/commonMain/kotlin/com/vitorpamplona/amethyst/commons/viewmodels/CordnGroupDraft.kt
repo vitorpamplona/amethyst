@@ -73,7 +73,7 @@ class CordnGroupDraft : ViewModel() {
     var coAdmins by mutableStateOf<Set<HexKey>>(emptySet())
         private set
 
-    /** Empty `admin_pubkeys`, which §5.3 makes egalitarian permanently. */
+    /** Empty `admin_pubkeys`, which §5.3 makes egalitarian: any member administers, naming admins included. */
     var egalitarian by mutableStateOf(false)
 
     /** The chosen coordinator, or null while the manual fields are in use. */

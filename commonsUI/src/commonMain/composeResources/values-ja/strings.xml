@@ -6792,12 +6792,13 @@
     <plurals name="cordn_info_admins_kept">
         <item quantity="other">グループの管理者 %1$d 人はそのままです。</item>
     </plurals>
+    <string name="cordn_info_admins_only">このグループで追加、削除、詳細の変更ができるのは管理者だけです。</string>
     <string name="cordn_info_coordinator">コーディネーター</string>
     <string name="cordn_info_coordinator_key">コーディネーターの鍵</string>
     <string name="cordn_info_coordinator_nprofile">コーディネーターのリンク</string>
     <string name="cordn_info_copy_nprofile">コーディネーターの nprofile をコピー</string>
     <string name="cordn_info_edit_details">詳細を編集</string>
-    <string name="cordn_info_egalitarian">このグループには管理者がいません。全員が恒久的に追加、削除、名前の変更を行えます。</string>
+    <string name="cordn_info_egalitarian">このグループには管理者がいません。メンバーの誰でも追加、削除、詳細の変更ができ、管理者を指名することもできます。</string>
     <string name="cordn_info_epoch">エポック</string>
     <string name="cordn_info_gid">グループ ID</string>
     <string name="cordn_info_has_key_package">このコーディネーターで追加可能</string>

@@ -8154,12 +8154,13 @@
         <item quantity="one">The group's %1$d admin stays as it is.</item>
         <item quantity="other">The group's %1$d admins stay as they are.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Only admins can add, remove and change this group's details.</string>
     <string name="cordn_info_coordinator">Coordinator</string>
     <string name="cordn_info_coordinator_key">Coordinator key</string>
     <string name="cordn_info_coordinator_nprofile">Coordinator link</string>
     <string name="cordn_info_copy_nprofile">Copy the coordinator's nprofile</string>
     <string name="cordn_info_edit_details">Edit details</string>
-    <string name="cordn_info_egalitarian">This group has no admins: everyone can add, remove and rename, permanently.</string>
+    <string name="cordn_info_egalitarian">This group has no admins: anyone in it can add, remove and change its details, including naming admins.</string>
     <string name="cordn_info_epoch">Epoch</string>
     <string name="cordn_info_gid">Group id</string>
     <string name="cordn_info_has_key_package">Can be added on this coordinator</string>

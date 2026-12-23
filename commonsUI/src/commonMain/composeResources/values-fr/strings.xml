@@ -7026,12 +7026,13 @@
         <item quantity="one">L'admin du groupe (%1$d) reste inchangé.</item>
         <item quantity="other">Les %1$d admins du groupe restent inchangés.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Seuls les admins peuvent ajouter, retirer et modifier les détails de ce groupe.</string>
     <string name="cordn_info_coordinator">Coordinateur</string>
     <string name="cordn_info_coordinator_key">Clé du coordinateur</string>
     <string name="cordn_info_coordinator_nprofile">Lien du coordinateur</string>
     <string name="cordn_info_copy_nprofile">Copier le nprofile du coordinateur</string>
     <string name="cordn_info_edit_details">Modifier les détails</string>
-    <string name="cordn_info_egalitarian">Ce groupe n'a pas d'admins : tout le monde peut ajouter, retirer et renommer, définitivement.</string>
+    <string name="cordn_info_egalitarian">Ce groupe n'a pas d'admins : tout le monde peut y ajouter, retirer et modifier ses détails, y compris nommer des admins.</string>
     <string name="cordn_info_epoch">Époque</string>
     <string name="cordn_info_gid">Identifiant du groupe</string>
     <string name="cordn_info_has_key_package">Peut être ajouté sur ce coordinateur</string>

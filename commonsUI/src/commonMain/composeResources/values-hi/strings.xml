@@ -6626,12 +6626,13 @@
         <item quantity="one">समूह का %1$d प्रशासक रहेगा यथास्थिति।</item>
         <item quantity="other">समूह के %1$d प्रशासक रहेंगे यथास्थिति।</item>
     </plurals>
+    <string name="cordn_info_admins_only">केवल प्रशासक ही इस समूह में जोड़, हटा और इसके विवरण बदल सकते हैं।</string>
     <string name="cordn_info_coordinator">समायोजक</string>
     <string name="cordn_info_coordinator_key">समायोजक कुंचिका</string>
     <string name="cordn_info_coordinator_nprofile">समायोजक योजक</string>
     <string name="cordn_info_copy_nprofile">समायोजक एनप्रोफैल की अनुकृति</string>
     <string name="cordn_info_edit_details">विवरण सम्पादन</string>
-    <string name="cordn_info_egalitarian">इस समूह में कोई प्रशासक नहीं। सभी जोड सकते हैं हटा सकते हैं पुनःनामकरण कर सकते हैं स्थायी रूप में।</string>
+    <string name="cordn_info_egalitarian">इस समूह में कोई प्रशासक नहीं है: इसमें कोई भी जोड़ सकता है, हटा सकता है और इसके विवरण बदल सकता है, प्रशासक नियुक्त करना भी।</string>
     <string name="cordn_info_epoch">युग</string>
     <string name="cordn_info_gid">समूह परिचायक</string>
     <string name="cordn_info_has_key_package">इस समायोजक पर जोडा जा सकता है</string>

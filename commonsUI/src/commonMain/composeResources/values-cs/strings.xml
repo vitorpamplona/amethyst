@@ -7037,12 +7037,13 @@
         <item quantity="many">%1$d administrátora skupiny zůstává beze změny.</item>
         <item quantity="other">%1$d administrátorů skupiny zůstává beze změny.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Přidávat, odebírat a měnit údaje této skupiny mohou jen administrátoři.</string>
     <string name="cordn_info_coordinator">Koordinátor</string>
     <string name="cordn_info_coordinator_key">Klíč koordinátora</string>
     <string name="cordn_info_coordinator_nprofile">Odkaz na koordinátora</string>
     <string name="cordn_info_copy_nprofile">Kopírovat nprofile koordinátora</string>
     <string name="cordn_info_edit_details">Upravit údaje</string>
-    <string name="cordn_info_egalitarian">Tato skupina nemá administrátory: každý může přidávat, odebírat a přejmenovávat, a to natrvalo.</string>
+    <string name="cordn_info_egalitarian">Tato skupina nemá administrátory: kdokoli z ní může přidávat, odebírat a měnit její údaje, včetně jmenování administrátorů.</string>
     <string name="cordn_info_epoch">Epocha</string>
     <string name="cordn_info_gid">ID skupiny</string>
     <string name="cordn_info_has_key_package">Lze přidat na tomto koordinátoru</string>

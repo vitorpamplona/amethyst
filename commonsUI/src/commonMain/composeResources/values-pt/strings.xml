@@ -6600,12 +6600,13 @@
         <item quantity="one">O %1$d admin do grupo continua como está.</item>
         <item quantity="other">Os %1$d admins do grupo continuam como estão.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Somente admins podem adicionar, remover e alterar os detalhes deste grupo.</string>
     <string name="cordn_info_coordinator">Coordenador</string>
     <string name="cordn_info_coordinator_key">Chave do coordenador</string>
     <string name="cordn_info_coordinator_nprofile">Link do coordenador</string>
     <string name="cordn_info_copy_nprofile">Copiar o nprofile do coordenador</string>
     <string name="cordn_info_edit_details">Editar detalhes</string>
-    <string name="cordn_info_egalitarian">Este grupo não tem admins: todos podem adicionar, remover e renomear, permanentemente.</string>
+    <string name="cordn_info_egalitarian">Este grupo não tem admins: qualquer pessoa nele pode adicionar, remover e alterar os detalhes, inclusive nomear admins.</string>
     <string name="cordn_info_epoch">Época</string>
     <string name="cordn_info_gid">ID do grupo</string>
     <string name="cordn_info_has_key_package">Pode ser adicionado neste coordenador</string>

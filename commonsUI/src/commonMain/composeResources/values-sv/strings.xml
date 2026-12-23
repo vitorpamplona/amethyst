@@ -6599,12 +6599,13 @@
         <item quantity="one">Gruppens %1$d admin förblir oförändrad.</item>
         <item quantity="other">Gruppens %1$d admins förblir oförändrade.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Bara admins kan lägga till, ta bort och ändra den här gruppens uppgifter.</string>
     <string name="cordn_info_coordinator">Koordinator</string>
     <string name="cordn_info_coordinator_key">Koordinatornyckel</string>
     <string name="cordn_info_coordinator_nprofile">Koordinatorlänk</string>
     <string name="cordn_info_copy_nprofile">Kopiera koordinatorns nprofile</string>
     <string name="cordn_info_edit_details">Redigera uppgifter</string>
-    <string name="cordn_info_egalitarian">Den här gruppen har inga admins: alla kan lägga till, ta bort och byta namn, permanent.</string>
+    <string name="cordn_info_egalitarian">Den här gruppen har inga admins: alla i den kan lägga till, ta bort och ändra gruppens uppgifter, även utse admins.</string>
     <string name="cordn_info_epoch">Epok</string>
     <string name="cordn_info_gid">Grupp-id</string>
     <string name="cordn_info_has_key_package">Kan läggas till via den här koordinatorn</string>

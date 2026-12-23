@@ -2840,6 +2840,8 @@
     <string name="the_receiver_s_lightning_service_at_is_not_available_it_was_calculated_from_the_lightning_address_error_check_if_the_server_is_up_and_if_the_lightning_address_is_correct">Dịch vụ Lightning của người nhận tại %1$s không khả dụng. Địa chỉ này được tính từ địa chỉ Lightning "%2$s". Lỗi: %3$s. Hãy kiểm tra xem máy chủ có hoạt động và địa chỉ Lightning có đúng không</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_element_pr_not_found_in_the_resulting_json_with_user">Không thể tạo hóa đơn Lightning từ %1$s: Không tìm thấy phần tử pr trong JSON kết quả.</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">Không thể tạo hóa đơn Lightning. Thông báo từ %1$s: %2$s</string>
+    <string name="cordn_info_admins_only">Chỉ quản trị viên mới có thể thêm, xóa thành viên và thay đổi thông tin của nhóm này.</string>
+    <string name="cordn_info_egalitarian">Nhóm này không có quản trị viên: bất kỳ ai trong nhóm đều có thể thêm, xóa thành viên và thay đổi thông tin nhóm, kể cả chỉ định quản trị viên.</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

@@ -7494,12 +7494,13 @@
         <item quantity="many">%1$d администраторов группы остаются без изменений.</item>
         <item quantity="other">%1$d администратора группы остаются без изменений.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Добавлять, удалять и менять данные этой группы могут только администраторы.</string>
     <string name="cordn_info_coordinator">Координатор</string>
     <string name="cordn_info_coordinator_key">Ключ координатора</string>
     <string name="cordn_info_coordinator_nprofile">Ссылка на координатор</string>
     <string name="cordn_info_copy_nprofile">Копировать nprofile координатора</string>
     <string name="cordn_info_edit_details">Изменить данные</string>
-    <string name="cordn_info_egalitarian">В этой группе нет администраторов: любой может добавлять, удалять и переименовывать, навсегда.</string>
+    <string name="cordn_info_egalitarian">В этой группе нет администраторов: любой её участник может добавлять, удалять и менять её данные, в том числе назначать администраторов.</string>
     <string name="cordn_info_epoch">Эпоха</string>
     <string name="cordn_info_gid">ID группы</string>
     <string name="cordn_info_has_key_package">Можно добавить на этом координаторе</string>

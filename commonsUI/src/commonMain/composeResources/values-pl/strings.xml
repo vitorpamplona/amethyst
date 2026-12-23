@@ -7025,12 +7025,13 @@
         <item quantity="many">Administratorów grupy %1$d pozostaje bez zmian.</item>
         <item quantity="other">Administratorzy grupy %1$d pozostają bez zmian.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Tylko administratorzy mogą dodawać, usuwać i zmieniać dane tej grupy.</string>
     <string name="cordn_info_coordinator">Koordynator</string>
     <string name="cordn_info_coordinator_key">Klucz koordynatora</string>
     <string name="cordn_info_coordinator_nprofile">Link koordynatora</string>
     <string name="cordn_info_copy_nprofile">Skopiuj nprofil koordynatora</string>
     <string name="cordn_info_edit_details">Edytuj szczegóły</string>
-    <string name="cordn_info_egalitarian">Ta grupa nie ma administratorów: każdy może dodawać, usuwać i zmieniać nazwę, na stałe.</string>
+    <string name="cordn_info_egalitarian">Ta grupa nie ma administratorów: każdy jej członek może dodawać, usuwać i zmieniać jej dane, w tym wyznaczać administratorów.</string>
     <string name="cordn_info_epoch">Epoka</string>
     <string name="cordn_info_gid">Id grupy</string>
     <string name="cordn_info_has_key_package">Można to dodać w tym koordynatorze</string>

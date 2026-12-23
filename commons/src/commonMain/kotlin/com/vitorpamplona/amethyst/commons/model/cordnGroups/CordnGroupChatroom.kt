@@ -149,7 +149,7 @@ class CordnGroupChatroom(
     val name: StateFlow<String?> = _name.asStateFlow()
     val description: StateFlow<String?> = _description.asStateFlow()
 
-    /** Admins, or empty for egalitarian — `spec/01.md` §5.3 makes that permanent. */
+    /** Admins, or empty for egalitarian (`spec/01.md` §5.3): then any member administers, and may name admins. */
     val adminPubkeys: StateFlow<List<HexKey>> = _adminPubkeys.asStateFlow()
 
     /** Member account pubkeys, from each leaf's cordn credential (`spec/01.md`). */

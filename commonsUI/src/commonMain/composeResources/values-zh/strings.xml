@@ -6829,12 +6829,13 @@
     <plurals name="cordn_info_admins_kept">
         <item quantity="other">群组的 %1$d 位管理员保持不变。</item>
     </plurals>
+    <string name="cordn_info_admins_only">只有管理员可以添加、移除成员和更改此群组的详情。</string>
     <string name="cordn_info_coordinator">协调器</string>
     <string name="cordn_info_coordinator_key">协调器密钥</string>
     <string name="cordn_info_coordinator_nprofile">协调器链接</string>
     <string name="cordn_info_copy_nprofile">复制协调器的 nprofile</string>
     <string name="cordn_info_edit_details">编辑详情</string>
-    <string name="cordn_info_egalitarian">此群组没有管理员：每个人都可以永久地添加、移除和重命名。</string>
+    <string name="cordn_info_egalitarian">此群组没有管理员：群组中的任何人都可以添加、移除成员和更改详情，包括指定管理员。</string>
     <string name="cordn_info_epoch">纪元</string>
     <string name="cordn_info_gid">群组 ID</string>
     <string name="cordn_info_has_key_package">可在此协调器上添加</string>

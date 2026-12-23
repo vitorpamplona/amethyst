@@ -7070,12 +7070,13 @@
         <item quantity="few">Skrbniki skupine (%1$d) ostanejo taki, kot so.</item>
         <item quantity="other">Skrbniki skupine (%1$d) ostanejo taki, kot so.</item>
     </plurals>
+    <string name="cordn_info_admins_only">Dodajati, odstranjevati in spreminjati podatke te skupine lahko le skrbniki.</string>
     <string name="cordn_info_coordinator">Koordinator</string>
     <string name="cordn_info_coordinator_key">Ključ koordinatorja</string>
     <string name="cordn_info_coordinator_nprofile">Povezava koordinatorja</string>
     <string name="cordn_info_copy_nprofile">Kopiraj nprofile koordinatorja</string>
     <string name="cordn_info_edit_details">Uredi podrobnosti</string>
-    <string name="cordn_info_egalitarian">Ta skupina nima skrbnikov: vsak lahko trajno dodaja, odstranjuje in preimenuje.</string>
+    <string name="cordn_info_egalitarian">Ta skupina nima skrbnikov: vsak v njej lahko dodaja, odstranjuje in spreminja njene podatke, tudi imenuje skrbnike.</string>
     <string name="cordn_info_epoch">Epoha</string>
     <string name="cordn_info_gid">ID skupine</string>
     <string name="cordn_info_has_key_package">Lahko se doda na tem koordinatorju</string>
