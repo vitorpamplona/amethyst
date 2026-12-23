@@ -35,21 +35,24 @@ import com.vitorpamplona.amethyst.commons.cashu.DataStoreCashuCounterStore
 import com.vitorpamplona.amethyst.commons.connectedApps.DataStoreNostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.DataStoreNip46ClientStore
 import com.vitorpamplona.amethyst.commons.cordn.SecretEncryptionCordnBlobCipher
-import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerAuthPrompts
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
+import com.vitorpamplona.amethyst.commons.graph.AppGraph
+import com.vitorpamplona.amethyst.commons.graph.PlatformFactories
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.SecureAccountPqSeedStore
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
+import com.vitorpamplona.amethyst.commons.localSigner.LocalSignerPort
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
-import com.vitorpamplona.amethyst.commons.model.cache.AppLocalCacheHost
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
-import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.localRelays.keepLocalRelaysSynced
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
-import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareKtorOtsResolverBuilder
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.payments.InAppWallets
@@ -63,20 +66,19 @@ import com.vitorpamplona.amethyst.commons.model.preferences.UiSettingsStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.DataStoreNappletPermissionStore
 import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionLedger
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
-import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
-import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
-import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
-import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.RelayRouteLogger
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
+import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
 import com.vitorpamplona.amethyst.commons.service.connectivity.IosConnectivity
 import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
+import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelay
+import com.vitorpamplona.amethyst.commons.service.georelay.KtorGeoRelayCsvLoader
 import com.vitorpamplona.amethyst.commons.service.http.ConnectException
 import com.vitorpamplona.amethyst.commons.service.http.DualKtorClients
 import com.vitorpamplona.amethyst.commons.service.http.EOFException
@@ -93,14 +95,12 @@ import com.vitorpamplona.amethyst.commons.service.http.SocketException
 import com.vitorpamplona.amethyst.commons.service.http.SocketTimeoutException
 import com.vitorpamplona.amethyst.commons.service.http.UnknownHostException
 import com.vitorpamplona.amethyst.commons.service.http.darwinHttpClient
-import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.platformMinerWorkers
 import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
 import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Client
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
-import com.vitorpamplona.amethyst.commons.tor.AccountsTorStateConnector
 import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorService
@@ -124,19 +124,16 @@ import com.vitorpamplona.amethyst.ios.playback.IosPlaybackPlatform
 import com.vitorpamplona.amethyst.ios.playback.NowPlaying
 import com.vitorpamplona.amethyst.ios.playback.cache.IosVideoCache
 import com.vitorpamplona.amethyst.ios.tor.IosArti
+import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
-import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStats
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip03Timestamp.BitcoinExplorerUrls
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip03Timestamp.ots.OtsBlockHeightCache
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Client
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumXClient
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.CachingOnchainBackend
-import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.EsploraClient
 import com.vitorpamplona.quartz.utils.Log
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.DarwinHttpRequestException
@@ -500,68 +497,118 @@ class IosAppModules(
         Nip11CachedRetriever { relay: NormalizedRelayUrl -> httpClients.get(torRelayState.shouldUseTorForRelay(relay)) }
     }
 
-    // The cache's host and zap-receipt check, installed before any event arrives, as on Android and
-    // the desktop: relay identities from NIP-11, NIP-95 files on disk, relay stats, and NIP-57
-    // Appendix F receipts checked against the recipient's LNURL provider over the money role.
-    init {
-        cache.attachShell(
-            host =
-                AppLocalCacheHost(
-                    scopeOf = { applicationIOScope },
-                    isDebug = isDebug,
-                    nip95Directory = { filesPath / "nip95" },
-                    relayStatsOf = { relayStats },
-                    nip11Of = { nip11Cache },
-                ),
-            lnurlEndpointResolver = HttpLnurlEndpointResolver(lnurlTransport),
-        )
-    }
+    // The cache's host (NIP-11, NIP-95, relay stats), the zap-receipt check and on-chain zaps are
+    // attached by the shared graph below, before its relay client exists, as on Android and the desktop.
 
-    // The on-chain wallet and on-chain zaps read the chain through the explorer OpenTimestamps uses
-    // (OTS settings), as on Android and the desktop: mempool.space when money goes through Tor,
-    // blockstream.info when it does not, over the money role.
-    init {
-        cache.onchainBackend =
-            CachingOnchainBackend(
-                EsploraClient(
-                    baseUrl = {
-                        BitcoinExplorerEndpoint.resolveNormalized(
-                            customExplorerUrl = otsPrefs.current.normalizedUrl(),
-                            usingTor = roleBasedHttpClientBuilder.shouldUseTorForMoneyOperations(BitcoinExplorerUrls.MEMPOOL),
-                        )
-                    },
-                    transport = KtorEsploraTransport(roleBasedHttpClientBuilder::ktorClientForMoney),
-                ),
-            )
-    }
+    // Read here, where `isDebug` still names the build's flag: inside the platform object below it
+    // would name that object's own member.
+    private val debugBuild = isDebug
 
-    // The relay pool. The active account's blocked relays (kind 10006) are subtracted here, once.
-    // Every publish also reaches the active account's local relays, and every event new to the
-    // cache is copied to them (LocalRelayCopyClient); the EOSE managers add them to their REQs.
-    val client: INostrClient =
-        LocalRelayCopyClient(
-            BlockedRelayFilteringClient(
-                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
-                blockedRelays = {
-                    sessionManager
-                        .loggedInAccount()
-                        ?.blockedRelayList
-                        ?.flow
-                        ?.value ?: emptySet()
-                },
-            ),
-            provider = {
-                sessionManager
-                    .loggedInAccount()
-                    ?.localRelayList
-                    ?.flow
-                    ?.value ?: emptySet()
-            },
-            scope = applicationIOScope,
-        )
+    /**
+     * What only iOS makes for the shared graph, or declines. Read when the graph builds the node that
+     * needs it: the relay pieces now, the account pieces when [accountsCache] is built.
+     */
+    private val platform =
+        object : PlatformFactories {
+            override val scope get() = applicationIOScope
+            override val isDebug get() = debugBuild
+            override val appVersion get() = this@IosAppModules.appVersion
+            override val filesDir get() = filesPath
+            override val sharedSettingsStore get() = this@IosAppModules.sharedSettingsStore
+
+            override fun baseRelayClient(): INostrClient = NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+
+            // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
+            override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }
+            override val torRelayState: TorRelayState get() = this@IosAppModules.torRelayState
+            override val nip11Cache get() = this@IosAppModules.nip11Cache
+            override val nip05Client get() = this@IosAppModules.nip05Client
+
+            override fun nip95Directory() = filesPath / "nip95"
+
+            // The resource-usage ledger is Android's.
+            override val usageCounter = UsageCounter.None
+            override val lnurlTransport get() = this@IosAppModules.lnurlTransport
+
+            // The explorer OpenTimestamps uses (OTS settings): mempool.space when money goes through
+            // Tor, blockstream.info when it does not, over the money role.
+            override val esploraTransport = KtorEsploraTransport(roleBasedHttpClientBuilder::ktorClientForMoney)
+
+            override fun customBitcoinExplorerUrl() = otsPrefs.current.normalizedUrl()
+
+            override fun usesTorForMoney(url: String) = roleBasedHttpClientBuilder.shouldUseTorForMoneyOperations(url)
+
+            // The live georelays directory over the relay-directory route, Tor-aware as on Android.
+            override val geoRelayDirectoryLoader: suspend () -> List<GeoRelay> = { KtorGeoRelayCsvLoader(roleBasedHttpClientBuilder::ktorClientForRelayDirectory).fetch() }
+
+            override val sessionStore get() = this@IosAppModules.sessionStore
+
+            override suspend fun saveAccountSettings(settings: AccountSettings) = sessionStore.saveAccountSettings(settings)
+
+            override val sessionHooks: AccountSessionHooks by lazy { SessionHooks() }
+
+            override fun geolocation() = deviceLocation.geohashStateFlow
+
+            override val cashuMintTransport = KtorMintTransport(roleBasedHttpClientBuilder::ktorClientForMoney)
+
+            // NIP-55 signer apps are Android's.
+            override fun externalSigner(
+                pubKey: HexKey,
+                packageName: String,
+            ): NostrSigner? = null
+
+            override val cordnBlobCipher: () -> CordnBlobCipher = { SecretEncryptionCordnBlobCipher() }
+
+            override fun otsResolver() = otsResolverBuilder.build()
+
+            override val encryptionKeyCache get() = keyCache
+
+            // No local notifications on iOS yet (UNUserNotificationCenter is not wired).
+            override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
+
+            // Serving other apps as a NIP-46 bunker comes with B8.
+            override val nip46Consent = Nip46ConsentPrompter.Unanswered
+
+            override fun geohashIdentityStore(pubKey: HexKey) = sessionStore.geohashIdentityStore(pubKey)
+
+            override val accountStores = EncryptedFileAccountStores
+
+            override fun powQueue() = powPublishQueue
+
+            // The resource-usage ledger is Android's.
+            override fun meterSigner(signer: NostrSigner): NostrSigner = signer
+
+            override val signerPermissionStore get() = this@IosAppModules.signerPermissionStore
+            override val nip46ClientStore get() = this@IosAppModules.nip46ClientStore
+            override val remoteSignerMetadata = REMOTE_SIGNER_METADATA
+
+            // NIP-5F is a desktop socket.
+            override val localSignerPort: LocalSignerPort? = null
+
+            // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
+            override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }
+
+            // The Marmot post-quantum identity seed, beside the account keys in the Keychain.
+            override val marmotPqSeedStore get() = SecureAccountPqSeedStore.over(keyStorage)
+
+            // Each account chooses with its post-quantum setting.
+            override val marmotCiphersuites: List<Int>? = null
+
+            override fun canDownloadLargeFiles() = !connectivity.isMeteredOrMobileNow()
+
+            override fun onAccountCreated(account: Account) {}
+        }
+
+    // The service graph iOS, Android, the desktop and amy share: the relay pool (the active account's
+    // blocked relays subtracted, everything copied to its local relays), the cache's shell, the relay
+    // listeners (NOTIFY prompts and relay latency, which iOS never had before), the NIP-29 device
+    // caches, the live georelays directory, and the accounts.
+    val graph = AppGraph(platform)
+
+    val client: INostrClient get() = graph.client
 
     // Feeds every event the relays send into the cache, as on Android and the desktop.
-    val cacheClientConnector = CacheClientConnector(client, cache)
+    val cacheClientConnector get() = graph.cacheClientConnector
 
     // Self-heals the "Tor up but every circuit dead" state the lifecycle watchdogs can't see, as
     // on Android: enough Tor-routed relay failures with no success restart Arti.
@@ -631,16 +678,17 @@ class IosAppModules(
             },
         ).also { it.start() }
 
-    // Created with the client, not on first use, so it counts every connection attempt (see the
-    // desktop's AppModules).
-    val relayStats = RelayStats(client)
+    val relayStats get() = graph.relayStats
 
-    val authCoordinator = AuthCoordinator(client, applicationIOScope)
+    val authCoordinator get() = graph.authCoordinator
 
-    val failureTracker = RelayOfflineTracker(client)
+    val failureTracker get() = graph.failureTracker
 
-    val sources: RelaySubscriptionsCoordinator =
-        RelaySubscriptionsCoordinator(cache, client, authCoordinator.receiver, failureTracker, applicationIOScope)
+    val sources: RelaySubscriptionsCoordinator get() = graph.sources
+
+    val notifyCoordinator get() = graph.notifyCoordinator
+
+    val relayLatencyMonitor get() = graph.relayLatencyMonitor
 
     val signerPermissionStore by lazy { DataStoreNostrSignerPermissionStore(appStores) }
 
@@ -720,7 +768,7 @@ class IosAppModules(
     /** Core Location as geohashes, listening only while the app is on screen and allowed to. */
     val deviceLocation by lazy { iosDeviceLocation(applicationIOScope, appLifecycle.isForeground) }
 
-    val remoteSignerAuthPrompts = RemoteSignerAuthPrompts()
+    val remoteSignerAuthPrompts get() = graph.remoteSignerAuthPrompts
 
     // The payment rails resolve their default source outside a composition, where
     // IosAppPlatform.offersInAppWallets is not reachable: the same build fact, headless.
@@ -728,55 +776,10 @@ class IosAppModules(
         InAppWallets.offered = IosBuildInfo.IN_APP_WALLETS
     }
 
-    val accountsCache =
-        AccountCacheState(
-            geolocationFlow = { deviceLocation.geohashStateFlow },
-            nwcFilterAssembler = { sources.nwc },
-            cashuMintDirectoryFilterAssembler = { sources.cashuMintDirectory },
-            cashuMintTransport = KtorMintTransport(roleBasedHttpClientBuilder::ktorClientForMoney),
-            // NIP-55 signer apps are Android's.
-            externalSignerFactory = { _, _ -> null },
-            cordnBlobCipher = { SecretEncryptionCordnBlobCipher() },
-            otsResolverBuilder = { otsResolverBuilder.build() },
-            cache = cache,
-            client = client,
-            appVersion = appVersion,
-            encryptionKeyCache = keyCache,
-            saveSettings = { sessionStore.saveAccountSettings(it) },
-            marmotNotifier = { MarmotGroupNotifier.None },
-            // Serving other apps as a NIP-46 bunker comes with B8.
-            nip46Consent = Nip46ConsentPrompter.Unanswered,
-            geohashIdentityStore = { pubKey -> sessionStore.geohashIdentityStore(pubKey) },
-            rootFilesDir = { filesPath },
-            accountStores = EncryptedFileAccountStores,
-            powQueue = { powPublishQueue },
-            meterSigner = { it },
-            signerPermissionStore = signerPermissionStore,
-            nip46ClientStore = nip46ClientStore,
-            remoteSignerMetadata = REMOTE_SIGNER_METADATA,
-            sideClientBuilder = { NostrClient(websocketBuilder) },
-            remoteSignerAuthPrompts = remoteSignerAuthPrompts,
-            marmotHistoryBlobs = null,
-            canDownloadLargeFiles = { !connectivity.isMeteredOrMobileNow() },
-            // The Marmot post-quantum identity seed, beside the account keys in the Keychain.
-            marmotPqSeedStore = SecureAccountPqSeedStore.over(keyStorage),
-            accountSettingsStore = sharedSettingsStore,
-            moneyOpRelays = torRelayState,
-        )
+    // Built here, once every piece the graph's platform object reads for it is set.
+    val accountsCache: AccountCacheState = graph.accountsCache
 
-    val sessionManager =
-        AccountSessionManager(
-            accountsCache = accountsCache,
-            nip05ClientBuilder = { nip05Client },
-            clientBuilder = { client },
-            localPreferences = sessionStore,
-            scope = applicationIOScope,
-            // A NIP-46 login's relays follow the signer-relay Tor setting, as on Android.
-            signerRelayRouting = torRelayState,
-            remoteSignerMetadata = REMOTE_SIGNER_METADATA,
-            remoteSignerAuthPrompts = remoteSignerAuthPrompts,
-            hooks = SessionHooks(),
-        )
+    val sessionManager: AccountSessionManager = graph.sessionManager
 
     // Web of Trust: as on Android, bring the active account's network index up to date when the app
     // comes to the screen, and, since iOS runs no periodic job for it, every hour while it stays
@@ -818,7 +821,7 @@ class IosAppModules(
 
     // As accounts load, feeds their DM, trusted, money and signer relays into torRelayState, which
     // re-evaluates which relays go through Tor and re-dials those that moved.
-    val accountsTorStateConnector = AccountsTorStateConnector(accountsCache, torRelayState, applicationIOScope)
+    val accountsTorStateConnector = graph.accountsTorStateConnector
 
     /** Calendar "starting soon" reminders, booked ahead as local notifications. */
     val calendarReminders = IosCalendarReminders(appStores, accountsCache.accounts.map { it.keys }, applicationIOScope).also { it.start() }

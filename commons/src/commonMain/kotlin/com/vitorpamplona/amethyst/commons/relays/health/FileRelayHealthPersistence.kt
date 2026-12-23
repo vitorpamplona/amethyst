@@ -20,12 +20,17 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.health
 
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.io.File
+import okio.FileSystem
+import okio.Path
+import okio.Path.Companion.toPath
 
 /**
  * Keeps the relay health snapshot (liveness timestamps and the latency samples behind the p50s)
@@ -34,8 +39,11 @@ import java.io.File
  * as an empty snapshot.
  */
 class FileRelayHealthPersistence(
-    private val file: File,
+    private val file: Path,
+    private val fileSystem: FileSystem = platformFileSystem,
 ) : RelayHealthPersistence {
+    private val saveLock = KmpLock()
+
     @Serializable
     private class Stored(
         val records: Map<String, StoredRecord> = emptyMap(),
@@ -55,10 +63,10 @@ class FileRelayHealthPersistence(
 
     override fun load(): RelayHealthSnapshot =
         try {
-            if (!file.exists()) {
+            if (!fileSystem.exists(file)) {
                 RelayHealthSnapshot()
             } else {
-                val stored = json.decodeFromString<Stored>(file.readText())
+                val stored = json.decodeFromString<Stored>(fileSystem.read(file) { readUtf8() })
                 RelayHealthSnapshot(
                     records =
                         stored.records.restoreKeys {
@@ -76,7 +84,7 @@ class FileRelayHealthPersistence(
                 )
             }
         } catch (e: Exception) {
-            Log.w("FileRelayHealthPersistence", "Starting over: could not read ${file.path}", e)
+            Log.w("FileRelayHealthPersistence", "Starting over: could not read $file", e)
             RelayHealthSnapshot()
         }
 
@@ -90,8 +98,9 @@ class FileRelayHealthPersistence(
             .mapNotNull { (url, stored) -> RelayUrlNormalizer.normalizeOrNull(url)?.let { it to value(stored) } }
             .toMap()
 
-    @Synchronized
-    override fun save(snapshot: RelayHealthSnapshot) {
+    override fun save(snapshot: RelayHealthSnapshot) = saveLock.withLock { write(snapshot) }
+
+    private fun write(snapshot: RelayHealthSnapshot) {
         val stored =
             Stored(
                 records =
@@ -106,15 +115,13 @@ class FileRelayHealthPersistence(
                     },
             )
         try {
-            file.parentFile?.mkdirs()
-            val temp = File(file.parentFile, "${file.name}.tmp")
-            temp.writeText(json.encodeToString(Stored.serializer(), stored))
-            if (!temp.renameTo(file)) {
-                file.delete()
-                temp.renameTo(file)
-            }
+            file.parent?.let { fileSystem.createDirectories(it) }
+            val temp = file.parent?.let { it / "${file.name}.tmp" } ?: "${file.name}.tmp".toPath()
+            fileSystem.write(temp) { writeUtf8(json.encodeToString(Stored.serializer(), stored)) }
+            // okio's atomicMove replaces the target where the platform can (POSIX rename, Windows MoveFileEx).
+            fileSystem.atomicMove(temp, file)
         } catch (e: Exception) {
-            Log.w("FileRelayHealthPersistence", "Could not save ${file.path}", e)
+            Log.w("FileRelayHealthPersistence", "Could not save $file", e)
         }
     }
 }
