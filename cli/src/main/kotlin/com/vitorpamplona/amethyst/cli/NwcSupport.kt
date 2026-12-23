@@ -182,7 +182,12 @@ internal class CliNwcTransport(
         NwcRequestPolicy.dropMetadataIfUnsupported(request, info)
         val client = Nip47Client(wallet.pubKeyHex, wallet.relayUri, NostrSignerInternal(KeyPair(secret.hexToByteArray())), NwcRequestPolicy.prefersNip44(info))
         val event = client.buildRequest(request)
-        val reply = ctx.requestResponse(event, setOf(wallet.relayUri), client.responseFilter(event.id), timeoutMs) ?: return NwcReply.TimedOut
+        val reply =
+            when (val outcome = ctx.requestOutcome(event, setOf(wallet.relayUri), client.responseFilter(event.id), timeoutMs)) {
+                is RequestOutcome.Reply -> outcome.event
+                is RequestOutcome.TimedOut -> return NwcReply.TimedOut
+                is RequestOutcome.NotSent -> throw NwcNotSentException(notSent(wallet, outcome))
+            }
         val response =
             try {
                 (reply as? NwcResponseEvent)?.let { client.parseResponse(it) }
@@ -195,6 +200,13 @@ internal class CliNwcTransport(
 
     companion object {
         fun notDialable(wallet: Nip47WalletConnect.Nip47URINorm) = "the wallet's relay ${wallet.relayUri.url} is blocked or not dialable here"
+
+        fun notSent(
+            wallet: Nip47WalletConnect.Nip47URINorm,
+            outcome: RequestOutcome.NotSent,
+        ) = outcome.acks.values
+            .firstOrNull()
+            ?.let { "the wallet's relay ${wallet.relayUri.url} did not take the request: ${it.message}" } ?: notDialable(wallet)
 
         /** As the app's `NIP44_NEGOTIATION_WAIT_MS`: the info lookup never holds a request up for long. */
         const val INFO_TIMEOUT_MS = 3_000L
