@@ -42,7 +42,11 @@ import javax.crypto.spec.SecretKeySpec
  * portable hardware-backed keystore to do better with; a per-OS keyring binding
  * (as `cli`'s SecretStore does for credentials) is the upgrade path.
  */
-actual class SecretEncryption internal constructor(
+actual class SecretEncryption(
+    /**
+     * The key file. Public for a front end that keeps its own beside its data (amy, under its
+     * account directory), so it never shares or rewrites the desktop app's key.
+     */
     private val keyFile: File,
 ) {
     /** Production entry point: the key file this OS user owns. */

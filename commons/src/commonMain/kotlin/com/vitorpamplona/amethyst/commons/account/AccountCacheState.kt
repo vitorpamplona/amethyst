@@ -185,18 +185,6 @@ class AccountCacheState(
     /** Guards [loadAccount]'s check-then-create so concurrent callers can't build twin Accounts. */
     private val loadLock = KmpLock()
 
-    /**
-     * One [AppPreferenceStores] per account directory, kept for the life of the
-     * process.
-     *
-     * [buildAccount] runs again for the same account on re-login and on cache
-     * races, and DataStore throws if a second instance is ever live on a file
-     * that already has one. Caching the holder — rather than the store — keeps
-     * that guarantee for every per-account store that gets added here later,
-     * not just the relay-auth one.
-     */
-    private val accountStoreHolders = LargeCache<String, AppPreferenceStores>()
-
     private fun storesFor(accountDir: Path): AppPreferenceStores =
         accountStoreHolders.getOrCreate(accountDir.toString()) {
             AppPreferenceStores(rootFilesDir = { accountDir })
@@ -575,6 +563,20 @@ class AccountCacheState(
 
     companion object {
         const val CLIENT_TAG_NAME = AMETHYST_CLIENT_TAG_NAME
+
+        /**
+         * One [AppPreferenceStores] per account directory, kept for the life of the
+         * process, whichever [AccountCacheState] asks.
+         *
+         * [buildAccount] runs again for the same account on re-login and on cache
+         * races, and DataStore throws if a second instance is ever live on a file
+         * that already has one. Caching the holder — rather than the store — keeps
+         * that guarantee for every per-account store that gets added here later,
+         * not just the relay-auth one. Process-wide, not per instance: a process
+         * that builds the cache twice (amy, one per command run in-process) opens
+         * the same files again.
+         */
+        private val accountStoreHolders = LargeCache<String, AppPreferenceStores>()
     }
 }
 
