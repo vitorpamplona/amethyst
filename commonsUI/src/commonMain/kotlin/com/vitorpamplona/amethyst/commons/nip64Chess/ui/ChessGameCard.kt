@@ -20,7 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.nip64Chess.ui
 
+import androidx.collection.LruCache
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,15 +87,23 @@ fun observeChessGame(
         .flow()
         .metadata.stateFlow
         .collectAsStateWithLifecycle()
-    return produceState<ChessGameSnapshot?>(null, startNote, replies, metadata) {
-        value = withContext(Dispatchers.Default) { startNote.jesterGameEvents()?.let { ChessGameSnapshot.build(it, viewer) } }
+    val cacheKey = viewer + startNote.idHex
+    // Starts from the last board this game showed, so a card coming back on screen (back to the
+    // lobby, scrolling) is drawn at once instead of popping in after the rebuild.
+    return produceState(lastSnapshots[cacheKey], startNote, replies, metadata) {
+        val snapshot = withContext(Dispatchers.Default) { startNote.jesterGameEvents()?.let { ChessGameSnapshot.build(it, viewer) } }
+        if (snapshot != null) lastSnapshots.put(cacheKey, snapshot)
+        value = snapshot
     }
 }
 
+/** The last snapshot each game card showed, by viewer and game. */
+private val lastSnapshots = LruCache<String, ChessGameSnapshot>(200)
+
 /**
  * A chess game in a feed: the position with its last move, who plays which colour, and whose turn
- * it is or how it ended. Opening it (the note's own click, or Join on a seat the user can take)
- * goes to the board.
+ * it is or how it ended. A click on the card, or Join on a seat the user can take, opens the board;
+ * the note around it opens its thread.
  */
 @Composable
 fun ChessGameCard(
@@ -111,32 +121,49 @@ fun ChessGameCard(
         snapshot.state.currentPosition.activeColor
             .takeIf { outcome == null && !snapshot.isOpenSeat }
 
-    KindCard(
-        icon = MaterialSymbols.ChessKnight,
-        title = stringRes(Res.string.route_chess),
-        subtitle = outcome?.let { terminationText(it.termination) },
-        status = status?.first,
-        statusTone = status?.second,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChessBoard(
-                position = snapshot.state.currentPosition,
-                boardSize = 128.dp,
-                showCoordinates = false,
-                flipped = snapshot.myColor == Color.BLACK,
-                lastMove = snapshot.replay.last.lastMove,
-                checkSquare = snapshot.replay.last.checkSquare,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CardPlayer(Color.WHITE, snapshot.whitePubkey, outcome?.scoreOf(Color.WHITE), toMove == Color.WHITE, accountViewModel, nav)
-                CardPlayer(Color.BLACK, snapshot.blackPubkey, outcome?.scoreOf(Color.BLACK), toMove == Color.BLACK, accountViewModel, nav)
-                if (snapshot.isJoinable && accountViewModel.account.isWriteable()) {
-                    Button(onClick = { nav.nav(Route.ChessGame(snapshot.gameId)) }) {
-                        Text(stringRes(if (snapshot.myColor == Color.WHITE) Res.string.chess_join_as_white else Res.string.chess_join_as_black))
+    OpensChessGame(snapshot.gameId, nav) {
+        KindCard(
+            icon = MaterialSymbols.ChessKnight,
+            title = stringRes(Res.string.route_chess),
+            subtitle = outcome?.let { terminationText(it.termination) },
+            status = status?.first,
+            statusTone = status?.second,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ChessBoard(
+                    position = snapshot.state.currentPosition,
+                    boardSize = 128.dp,
+                    showCoordinates = false,
+                    flipped = snapshot.myColor == Color.BLACK,
+                    lastMove = snapshot.replay.last.lastMove,
+                    checkSquare = snapshot.replay.last.checkSquare,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CardPlayer(Color.WHITE, snapshot.whitePubkey, outcome?.scoreOf(Color.WHITE), toMove == Color.WHITE, accountViewModel, nav)
+                    CardPlayer(Color.BLACK, snapshot.blackPubkey, outcome?.scoreOf(Color.BLACK), toMove == Color.BLACK, accountViewModel, nav)
+                    if (snapshot.isJoinable && accountViewModel.account.isWriteable()) {
+                        Button(onClick = { nav.nav(Route.ChessGame(snapshot.gameId)) }) {
+                            Text(stringRes(if (snapshot.myColor == Color.WHITE) Res.string.chess_join_as_white else Res.string.chess_join_as_black))
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * A chess card inside a note: a click on it opens the board of [gameId], while a click on the
+ * rest of the note opens the note's thread, where its comments are.
+ */
+@Composable
+fun OpensChessGame(
+    gameId: HexKey,
+    nav: INav,
+    content: @Composable () -> Unit,
+) {
+    Box(Modifier.clickable { nav.nav(Route.ChessGame(gameId)) }) {
+        content()
     }
 }
 

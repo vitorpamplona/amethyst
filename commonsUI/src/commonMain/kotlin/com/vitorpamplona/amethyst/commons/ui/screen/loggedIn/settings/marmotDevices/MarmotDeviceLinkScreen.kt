@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceLinkScreen
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceLinkScreenState
 import com.vitorpamplona.amethyst.commons.marmot.devices.MarmotDeviceLinkViewModel
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkEndReason
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remaining_chats
@@ -70,9 +70,15 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_answered_els
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_cancelled
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_cancelled_elsewhere
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_cannot_link
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_classical_device_group
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_codes_differ
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_link_failed
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_new_device_classical
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_other_device_needs_pq
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_timed_out
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_update_new_device
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_update_other_device
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_update_this_device
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_verification_failed
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_failed_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_joining
@@ -83,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_link_linked_existing_
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_linked_new_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_match
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_no_match
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_pq_settings
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_preparing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_rate_limited
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_start_failed
@@ -95,6 +102,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_answer
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_other
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_request
 import com.vitorpamplona.amethyst.commons.resources.try_again
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -149,6 +157,7 @@ fun MarmotDeviceLinkScreen(
             onRetry = viewModel::start,
             onDone = { nav.popBack() },
             modifier = Modifier.padding(padding),
+            onPostQuantumSettings = { nav.nav(Route.MarmotPqIdentitySettings) },
         )
     }
 }
@@ -163,12 +172,14 @@ fun MarmotDeviceLinkContent(
     onRetry: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the post-quantum setting, offered when it can resolve why the link ended. */
+    onPostQuantumSettings: () -> Unit = {},
 ) {
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -229,6 +240,10 @@ fun MarmotDeviceLinkContent(
 
             is DeviceLinkScreenState.Ended -> {
                 Outcome(MaterialSymbols.Error, MaterialTheme.colorScheme.error, stringRes(Res.string.marmot_link_failed_title), stringRes(endReasonText(state.reason)))
+                // The suites forbid this link (marmot-spec #565): the user changes the setting, never the app on its own.
+                if (state.reason.postQuantumSettingHelps) {
+                    OutlinedButton(onClick = onPostQuantumSettings) { Text(stringRes(Res.string.marmot_link_pq_settings)) }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (role == DeviceLinkRole.NEW_DEVICE) OutlinedButton(onClick = onRetry) { Text(stringRes(Res.string.try_again)) }
                     Button(onClick = onDone) { Text(stringRes(Res.string.marmot_link_done)) }
@@ -331,4 +346,10 @@ fun endReasonText(reason: DeviceLinkEndReason): StringResource =
         DeviceLinkEndReason.ANSWERED_ELSEWHERE -> Res.string.marmot_link_end_answered_elsewhere
         DeviceLinkEndReason.CANNOT_LINK -> Res.string.marmot_link_end_cannot_link
         DeviceLinkEndReason.LINK_FAILED -> Res.string.marmot_link_end_link_failed
+        DeviceLinkEndReason.UPDATE_NEW_DEVICE -> Res.string.marmot_link_end_update_new_device
+        DeviceLinkEndReason.NEW_DEVICE_CLASSICAL -> Res.string.marmot_link_end_new_device_classical
+        DeviceLinkEndReason.UPDATE_THIS_DEVICE -> Res.string.marmot_link_end_update_this_device
+        DeviceLinkEndReason.CLASSICAL_DEVICE_GROUP -> Res.string.marmot_link_end_classical_device_group
+        DeviceLinkEndReason.UPDATE_OTHER_DEVICE -> Res.string.marmot_link_end_update_other_device
+        DeviceLinkEndReason.OTHER_DEVICE_NEEDS_POST_QUANTUM -> Res.string.marmot_link_end_other_device_needs_pq
     }

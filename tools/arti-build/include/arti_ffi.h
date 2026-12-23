@@ -21,6 +21,11 @@ extern "C" {
  * must not call back into this library. */
 typedef void (*arti_log_callback)(const char *line);
 
+/* A bootstrap status: progress 0..1000 and ready (1 = ready for traffic, 0 = not yet). Called with
+ * the current status first, then on every distinct change, on Arti's threads. Same rules as
+ * arti_log_callback. */
+typedef void (*arti_status_callback)(int32_t permille, int32_t ready);
+
 /* Static version string. Never free it. */
 const char *arti_version(void);
 
@@ -48,6 +53,18 @@ int32_t arti_destroy(void);
 
 /* SOCKS connections accepted since the library loaded (for tests). */
 int64_t arti_socks_accepted_count(void);
+
+/* Registers the bootstrap status callback (NULL removes it). Takes effect from the next
+ * arti_initialize(). */
+int32_t arti_set_status_callback(arti_status_callback callback);
+
+/* New streams go out on fresh circuits and exits; the client, guards and consensus stay.
+ * 0 = ok, -1 = no client. */
+int32_t arti_rotate_circuits(void);
+
+/* 1 = soft dormant (background work sleeps until the next stream), 0 = normal.
+ * 0 = ok, -1 = no client. */
+int32_t arti_set_dormant(int32_t dormant);
 
 #ifdef __cplusplus
 }

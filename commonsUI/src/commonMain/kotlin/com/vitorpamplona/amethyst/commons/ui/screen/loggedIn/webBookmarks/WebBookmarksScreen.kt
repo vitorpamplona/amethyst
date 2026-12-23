@@ -88,6 +88,7 @@ import com.vitorpamplona.amethyst.commons.resources.yes
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.UrlPreviewState
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.RenderFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.ScrollStateKeys
@@ -210,6 +211,7 @@ private fun WebBookmarksFeedLoaded(
     val items by loaded.feed.collectAsStateWithLifecycle()
 
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {

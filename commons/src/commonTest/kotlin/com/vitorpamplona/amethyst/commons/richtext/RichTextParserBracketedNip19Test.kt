@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 class RichTextParserBracketedNip19Test {
     private val npub = "npub1hgvtv4zn2l8l3ef34n87r4sf5s00xq3lhgr3mvwt7kn8gjxpjprqc89jnv"
 
-    private fun words(content: String) = RichTextParser().parseText(content, EmptyTagList, null).paragraphs.flatMap { it.words }
+    private fun words(content: String) = RichTextParser().parseText(content, EmptyTagList, null).paragraphs.flatMap { it.words.unglued() }
 
     private fun assertSingleBech(
         content: String,

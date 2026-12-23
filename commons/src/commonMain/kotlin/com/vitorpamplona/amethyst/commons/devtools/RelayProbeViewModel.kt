@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
+import com.vitorpamplona.amethyst.commons.relays.finder.Nip66Discovery
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_AUTH_REFUSED
@@ -33,9 +34,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_E
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip66RelayMonitor.discovery.RelayDiscoveryEvent
-import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
@@ -241,37 +239,12 @@ class RelayProbeViewModel(
         const val PARALLEL_RELAYS = 24
         const val IDLE_MS = 6_000L
         const val RELAY_DEADLINE_MS = 20_000L
-        const val DISCOVERY_DEADLINE_MS = 30_000L
+        const val DISCOVERY_DEADLINE_MS = Nip66Discovery.DISCOVERY_DEADLINE_MS
 
-        val MONITOR_RELAYS =
-            listOf("wss://relay.nostr.watch", "wss://relaypag.es", "wss://monitorlizard.nostr1.com")
-                .mapNotNull { RelayUrlNormalizer.normalizeOrNull(it) }
-                .toSet()
+        val MONITOR_RELAYS = Nip66Discovery.MONITOR_RELAYS
 
-        /**
-         * Relays NIP-66 monitors reported on in the last day (kind 30166, one per relay in `d`).
-         * Checked 2026-10-20: each of [MONITOR_RELAYS] served ~400 relays from 11-13 monitors.
-         */
-        suspend fun discoverRelays(client: INostrClient): Set<NormalizedRelayUrl> {
-            val discovered = mutableSetOf<NormalizedRelayUrl>()
-            val reports =
-                Filter(
-                    kinds = listOf(RelayDiscoveryEvent.KIND),
-                    since = TimeUtils.oneDayAgo(),
-                    limit = 2000,
-                )
-            withTimeoutOrNull(DISCOVERY_DEADLINE_MS) {
-                client.fetchAllWithHooks(MONITOR_RELAYS.associateWith { listOf(reports) }, idleTimeoutMs = IDLE_MS) { _, event ->
-                    event.tags
-                        .firstOrNull { it.size > 1 && it[0] == "d" }
-                        ?.get(1)
-                        ?.let { RelayUrlNormalizer.normalizeOrNull(it) }
-                        ?.let { discovered.add(it) }
-                    true
-                }
-            }
-            return discovered
-        }
+        /** Relays NIP-66 monitors reported on in the last day (kind 30166, one per relay in `d`). */
+        suspend fun discoverRelays(client: INostrClient): Set<NormalizedRelayUrl> = Nip66Discovery.discover(client, MONITOR_RELAYS).keys
 
         /** Relays worth asking even when discovery is off: Amethyst's indexers, search and finder relays. */
         fun defaultSeeds(accountRelays: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = accountRelays + DefaultIndexerRelayList + DefaultSearchRelayList + Constants.eventFinderRelays

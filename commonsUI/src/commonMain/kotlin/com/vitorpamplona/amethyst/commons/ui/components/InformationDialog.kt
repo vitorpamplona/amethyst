@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -183,7 +182,7 @@ fun ErrorDetails(
                     .fillMaxWidth()
                     .then(if (fillHeight) Modifier.weight(1f) else Modifier.heightIn(max = 220.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-                    .verticalScroll(rememberScrollState())
+                    .keyboardVerticalScroll(rememberScrollState())
                     .horizontalScroll(rememberScrollState())
                     .padding(10.dp),
             ) {

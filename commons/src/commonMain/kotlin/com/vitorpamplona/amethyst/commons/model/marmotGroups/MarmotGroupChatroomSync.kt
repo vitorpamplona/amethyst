@@ -57,6 +57,7 @@ fun MarmotManager.syncMetadataTo(
     // removal being realized.
     chatroom.outboundGate.value = publishGate.outboundGateNow(nostrGroupId)
     chatroom.isOutOfSync.value = isDesynced(nostrGroupId)
+    chatroom.isReInitialized.value = isReInitialized(nostrGroupId)
     // A group we created is ours: keep it out of "New Requests" across restarts.
     // `markAsKnown` at creation is in-memory only, and a creator who has not posted
     // yet has nothing else that says so. See [MarmotManager.isCreatedLocally] for why
@@ -71,7 +72,7 @@ fun MarmotManager.syncMetadataTo(
     chatroom.members.value = members
     chatroom.memberCount.value = members.size
     Log.d("MarmotDbg") {
-        "syncMetadataTo: group=${nostrGroupId.take(8)}… members $previousCount→${members.size} " +
+        "syncMetadataTo: group=${nostrGroupId.take(8)}… name=${chatroom.displayName.value} members $previousCount→${members.size} " +
             "(leafs=${members.map { it.leafIndex }})"
     }
 }

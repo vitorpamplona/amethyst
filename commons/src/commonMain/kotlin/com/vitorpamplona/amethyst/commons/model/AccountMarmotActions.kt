@@ -24,9 +24,11 @@ import androidx.collection.LruCache
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageReach
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageRelays
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.importedHistoryReadUpTo
 import com.vitorpamplona.amethyst.commons.model.marmot.isReadMarmotMessage
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
@@ -65,7 +67,9 @@ import com.vitorpamplona.marmot.foundation.appEvents.MarmotReportDismissal
 import com.vitorpamplona.marmot.groups.MarmotEpochMovedException
 import com.vitorpamplona.marmot.groups.MarmotGroupPermissions
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.marmot.protocolCore.GroupLifecycleState
+import com.vitorpamplona.mls.messages.MlsKeyPackage
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.PublishedKeyPackage
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -523,7 +527,7 @@ class AccountMarmotActions(
         Log.d("MarmotDbg") {
             "fetchKeyPackageAndAddMember: group=${nostrGroupId.take(8)}… member=${memberPubKey.take(8)}…"
         }
-        if (account.marmotManager == null) return "Error: Marmot not initialized"
+        val manager = account.marmotManager ?: return "Error: Marmot not initialized"
         if (!account.isWriteable()) return "Error: Account is read-only"
 
         val lookup = lookupInviteKeyPackages(nostrGroupId, memberPubKey) ?: return "Error: Marmot not initialized"
@@ -532,6 +536,23 @@ class AccountMarmotActions(
         if (keyPackages.isEmpty()) {
             Log.w("MarmotDbg") {
                 "fetchKeyPackageAndAddMember: NO valid KeyPackage found for ${memberPubKey.take(8)}… on any of ${lookup.relays.size} relay(s): ${lookup.relays.map { it.url }}"
+            }
+            // A post-quantum chat takes only `0x0020` KeyPackages: say so when the user has others.
+            val suite =
+                manager.groupManager
+                    .getGroup(nostrGroupId)
+                    ?.cipherSuite
+                    ?.id
+            val pqSuite = suite != null && MlsCiphersuite.fromId(suite)?.isPostQuantum == true
+            // A chat that requires the post-quantum account proof `0x8011` takes only KeyPackages
+            // carrying it, which White Noise publishes from MDK 0.24.
+            val pqIdentity = manager.pqGroupStatus(nostrGroupId)?.required?.v3 == true
+            if (pqSuite || pqIdentity) {
+                val anySuite = lookupInviteKeyPackages(nostrGroupId, memberPubKey) { true }
+                if (anySuite != null && anySuite.keyPackages.isNotEmpty()) {
+                    if (pqSuite) throw MarmotInviteeLacksChatSuiteException(memberPubKey, suite)
+                    throw MarmotInviteeLacksPqIdentityException(memberPubKey)
+                }
             }
             return "Error: No KeyPackage found for this user. They may not have published one yet."
         }
@@ -569,6 +590,8 @@ class AccountMarmotActions(
     suspend fun lookupInviteKeyPackages(
         nostrGroupId: HexKey,
         memberPubKey: HexKey,
+        /** Which KeyPackages count; the group's own requirement unless the caller asks otherwise. */
+        compatible: ((MlsKeyPackage) -> Boolean)? = null,
     ): KeyPackageFetcher.InviteLookup? {
         val manager = account.marmotManager ?: return null
 
@@ -606,7 +629,7 @@ class AccountMarmotActions(
                 targetOutbox = memberOutbox,
                 myOutbox = myOutbox,
                 targetKeyPackageRelays = memberKeyPackageRelays,
-                compatible = manager.inviteCompatibility(nostrGroupId),
+                compatible = compatible ?: manager.inviteCompatibility(nostrGroupId),
             )
         if (lookup.keyPackages.isEmpty()) {
             Log.w("MarmotDbg") {
@@ -702,7 +725,7 @@ class AccountMarmotActions(
             } else {
                 Log.d("MarmotDbg") {
                     "addMarmotGroupMember: publishing welcome gift wrap id=${welcomeDelivery.giftWrapEvent.id.take(8)}… " +
-                        "kind:${welcomeDelivery.giftWrapEvent.kind} → ${relayList.size} relay(s): ${relayList.map { it.url }}"
+                        "kind:${welcomeDelivery.giftWrapEvent.kind}/${welcomeDelivery.welcomeKind} → ${relayList.size} relay(s): ${relayList.map { it.url }}"
                 }
             }
             account.client.publish(welcomeDelivery.giftWrapEvent, relayList)
@@ -1026,6 +1049,12 @@ class AccountMarmotActions(
         // A fresh mint can displace an earlier bundle in the same slot, so the
         // confirmation starts that bundle's grace period like a rotation does.
         publishKeyPackage(manager, event, relays)
+        // Each other ciphersuite this device runs goes into its derived secondary slot, once the
+        // primary that lists it is out (`foundation/key-packages.md`). None while only 0x0001 runs.
+        manager.generateSuiteKeyPackageEvents(relays.toList()).forEach { suiteEvent ->
+            account.cache.justConsumeMyOwnEvent(suiteEvent)
+            publishKeyPackage(manager, suiteEvent, relays)
+        }
         // Same as the rotation path: we have just changed who owns the newest
         // KeyPackage, so any cached answer is stale by construction.
         lastOwnerCheck = null
@@ -1072,11 +1101,14 @@ class AccountMarmotActions(
                 "ensureMarmotKeyPackagePublished: hasActiveKeyPackages=$hasBundle for ${account.signer.pubKey.take(8)}…"
             }
             if (hasBundle) {
+                val relays = keyPackagePublishRelays()
+                // A suite the user turned off (the post-quantum setting): its slot is deleted first,
+                // so no inviter picks that KeyPackage while the primary is replaced without it.
+                publishDroppedCiphersuiteSlotDeletion(manager, relays)
                 // A KeyPackage minted by an older release advertises fewer app
                 // components than this one supports. Replace it, so an inviter
                 // can add us to a group that requires a newly supported one
                 // (`foundation/key-packages.md`).
-                val relays = keyPackagePublishRelays()
                 manager.replaceStaleKeyPackages(relays.toList()).forEach { event ->
                     Log.d("MarmotDbg") { "ensureMarmotKeyPackagePublished: replacing stale KeyPackage → ${event.id.take(8)}…" }
                     account.cache.justConsumeMyOwnEvent(event)
@@ -1095,13 +1127,62 @@ class AccountMarmotActions(
     }
 
     /**
+     * The NIP-09 deletion of the KeyPackage slot of a ciphersuite this device turned off, to the
+     * relays its KeyPackages went to; once one takes it, the slot is retired. Nothing when no suite
+     * was turned off.
+     */
+    private suspend fun publishDroppedCiphersuiteSlotDeletion(
+        manager: MarmotManager,
+        relays: Set<NormalizedRelayUrl>,
+    ) {
+        val deletion = manager.droppedCiphersuiteSlotDeletion() ?: return
+        val targets = relays + keyPackageReach.held().flatMap { it.second }
+        account.cache.justConsumeMyOwnEvent(deletion)
+        val accepted =
+            account.client
+                .publishAndCollectResults(deletion, targets)
+                .values
+                .any { it.accepted }
+        if (accepted) {
+            manager.confirmDroppedCiphersuiteSlotsDeleted(deletion)
+        } else {
+            Log.w("MarmotDbg") { "no relay took the deletion of a turned-off ciphersuite's KeyPackage slot; retried on the next pass" }
+        }
+    }
+
+    /** Whether this account runs the post-quantum suite now; false without Marmot. */
+    fun isMarmotPostQuantumSuiteOn(): Boolean = account.marmotManager?.let { MarmotPostQuantumSuite.isOn(it) } ?: false
+
+    /**
+     * Turns this account's post-quantum suite [on] or off ([MarmotPostQuantumSuite] says what that
+     * does), saves it ([Account.marmotPostQuantumSwitch]) and applies it to the manager now. The
+     * KeyPackages follow on the next pass, [ensureMarmotKeyPackagePublished], which deletes or fills
+     * the post-quantum slot; the caller runs it after, since it waits on the relays. Returns why it
+     * cannot change, without changing anything; null once changed. Throws when the setting could
+     * not be saved.
+     */
+    suspend fun setMarmotPostQuantumSuite(on: Boolean): MarmotPostQuantumSuite.Refusal? {
+        val switch = checkNotNull(account.marmotPostQuantumSwitch) { "this account has no post-quantum setting" }
+        val manager = account.marmotManager
+        if (manager != null) MarmotPostQuantumSuite.refusal(manager, on)?.let { return it }
+        switch.setEnabled(on)
+        if (manager != null) MarmotPostQuantumSuite.apply(manager, on)
+        return null
+    }
+
+    /**
      * Keep this device's leaf in every group advertising every app component
      * the client supports (`app-components/README.md`, "Advertising support").
      * The manager delays each refresh by a random amount within a window of
      * hours, so a new release does not make a whole group commit at once; this
      * loop only gives it a clock. Runs until [account]'s scope is cancelled.
+     *
+     * Taking the account's post-quantum key from the linker (kind 478) makes every KeyPackage and
+     * leaf under the old key stale at once: the loop wakes, replaces the KeyPackages, and checks
+     * every minute while the leaves' bounded random delay (MDK's 0 to 15 minutes) runs out.
      */
     suspend fun runMarmotLeafRefreshLoop() {
+        var fastUntil = 0L
         while (currentCoroutineContext().isActive) {
             val manager = account.marmotManager ?: return
             if (account.isWriteable()) {
@@ -1113,7 +1194,14 @@ class AccountMarmotActions(
                     Log.w("MarmotDbg", "leaf refresh pass failed", e)
                 }
             }
-            delay(LEAF_REFRESH_CHECK_INTERVAL_MS)
+            val adoptedAt = manager.accountPqKeyAdoptedAt.value
+            val wait = if (TimeUtils.now() < fastUntil) PQ_KEY_CHANGE_CHECK_INTERVAL_MS else LEAF_REFRESH_CHECK_INTERVAL_MS
+            val adopted = withTimeoutOrNull(wait) { manager.accountPqKeyAdoptedAt.first { it != adoptedAt } }
+            if (adopted != null) {
+                Log.i("MarmotDbg") { "took the account's post-quantum key: replacing KeyPackages, refreshing leaves" }
+                ensureMarmotKeyPackagePublished()
+                fastUntil = TimeUtils.now() + MarmotManager.PQ_KEY_CHANGE_REFRESH_WINDOW_SECS + PQ_KEY_CHANGE_CHECK_INTERVAL_MS / 1000
+            }
         }
     }
 
@@ -1251,10 +1339,15 @@ class AccountMarmotActions(
             account.outboxRelays.flow.value
                 .map { it.url }
         val profile = if (name.isEmpty() && description.isEmpty()) null else GroupProfileV1(name, description)
+        // No invitee is known yet: a chat with this account's linked devices in it starts on the
+        // strongest suite they all run (`0x0020` by default), one founded alone on `0x0001`
+        // ([MarmotCiphersuites.founding]). A later invitee needs a KeyPackage of that suite.
         val devices = account.marmotDevices
+        val withDevices = devices != null && disappearingMessageSecs == null && devices.state.value.linked
+        val ciphersuite = MarmotCiphersuites.founding(manager.supportedCiphersuites, alone = !withDevices)
         if (devices != null && disappearingMessageSecs == null) {
             // With device groups on, the chat starts with this account's linked devices in it.
-            devices.createChat(nostrGroupId, relays, profile)
+            devices.createChat(nostrGroupId, relays, profile, ciphersuite = ciphersuite)
         } else {
             // A retention chat starts alone; linked devices join it through a later gap fill.
             manager.createCurrentProfileGroup(
@@ -1262,6 +1355,7 @@ class AccountMarmotActions(
                 relays = relays,
                 profile = profile,
                 retention = disappearingMessageSecs?.let { MessageRetentionV1(it) },
+                ciphersuite = ciphersuite,
             )
         }
         // Creator owns the group — mark it as "known" immediately so it
@@ -1998,6 +2092,9 @@ class AccountMarmotActions(
         /** How often the leaf-refresh loop asks whether a delayed refresh is due: 30 minutes. */
         private const val LEAF_REFRESH_CHECK_INTERVAL_MS = 30L * 60 * 1000
 
+        /** How often it asks while a post-quantum key change's leaf refreshes are due: a minute. */
+        private const val PQ_KEY_CHANGE_CHECK_INTERVAL_MS = 60L * 1000
+
         // Retries of an unconfirmed KeyPackage publish: after 30 s, 2 min, 8 min and 32 min.
         private const val KEY_PACKAGE_RETRY_FIRST_MS = 30_000L
         private const val KEY_PACKAGE_RETRIES = 4
@@ -2060,3 +2157,21 @@ class PinnedRumor(
 
 /** Pack pictures kept in memory for re-sending, in bytes. */
 private const val EMOJI_IMAGE_CACHE_BYTES = 4 * 1024 * 1024
+
+/**
+ * [AccountMarmotActions.fetchKeyPackageAndAddMember] found KeyPackages of [memberPubKey], but none
+ * in the chat's post-quantum [ciphersuite]: their app does not run it yet, so they cannot join it.
+ */
+class MarmotInviteeLacksChatSuiteException(
+    val memberPubKey: HexKey,
+    val ciphersuite: Int,
+) : IllegalStateException("${memberPubKey.take(8)} has no KeyPackage of the chat's ciphersuite 0x${ciphersuite.toString(16).padStart(4, '0')}")
+
+/**
+ * [AccountMarmotActions.fetchKeyPackageAndAddMember] found KeyPackages of [memberPubKey], but the chat
+ * requires the post-quantum account proof `0x8011` and none carries it: their app does not support it
+ * yet, so they cannot join it.
+ */
+class MarmotInviteeLacksPqIdentityException(
+    val memberPubKey: HexKey,
+) : IllegalStateException("${memberPubKey.take(8)} has no KeyPackage carrying the post-quantum account proof 0x8011 the chat requires")

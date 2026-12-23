@@ -22,9 +22,10 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncStore
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutboxStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrustStore
-import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWork
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWorkStore
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupConfig
 import com.vitorpamplona.marmot.features.deviceGroup.PrivateKeyPackageStore
@@ -44,9 +45,15 @@ interface DeviceGroupBlobs {
         name: String,
         bytes: ByteArray,
     )
+
+    /** Deletes [name]; one that is not there is no error. Throws when it is still there after. */
+    suspend fun delete(name: String)
+
+    /** The names of every record here. */
+    suspend fun names(): Set<String>
 }
 
-/** marmot-kmp's device-group stores over [blobs], one blob each. */
+/** marmot-kmp's device-group stores over [blobs], one blob each but for [work]. */
 class DeviceGroupBlobStores(
     val blobs: DeviceGroupBlobs,
 ) {
@@ -75,11 +82,18 @@ class DeviceGroupBlobStores(
      * Owed histories, deliveries waiting for their chat or blob, roster edits a fork may undo and
      * imported attachment keys, so a restart keeps them (marmot-kmp's versioned `DeviceGroupWork`).
      */
-    val work: DeviceGroupWorkStore =
-        object : DeviceGroupWorkStore {
-            override suspend fun load(): DeviceGroupWork? = blobs.load(WORK)?.let { DeviceGroupWork.decode(it) }
+    val work: DeviceGroupWorkStore = DeviceGroupWorkBlobStore(blobs)
 
-            override suspend fun save(work: DeviceGroupWork) = blobs.save(WORK, work.encode())
+    /**
+     * Answers and proposals the device group queued that no relay has accepted yet (marmot-kmp's
+     * versioned `DeviceGroupOutbox`), so a crash or a failed publish does not lose them:
+     * [MarmotDevices] publishes them and acknowledges each one a relay accepts.
+     */
+    val outbox: DeviceGroupOutboxStore =
+        object : DeviceGroupOutboxStore {
+            override suspend fun load(): DeviceGroupOutbox? = blobs.load(OUTBOX)?.let { DeviceGroupOutbox.decode(it) }
+
+            override suspend fun save(outbox: DeviceGroupOutbox) = blobs.save(OUTBOX, outbox.encode())
         }
 
     /**
@@ -93,12 +107,23 @@ class DeviceGroupBlobStores(
         relayProvider: (suspend () -> List<String>)? = null,
         client: String = "",
         platform: String = "",
-    ) = MarmotDeviceGroupConfig(trust, privateKeyPackages, relays, accountSync, relayProvider, client, platform, work)
+    ) = MarmotDeviceGroupConfig(
+        trustStore = trust,
+        privateKeyPackageStore = privateKeyPackages,
+        relays = relays,
+        accountSyncStore = accountSync,
+        relayProvider = relayProvider,
+        client = client,
+        platform = platform,
+        workStore = work,
+        outboxStore = outbox,
+    )
 
     companion object {
         const val TRUST = "device_group_trust"
         const val PRIVATE_KEY_PACKAGES = "private_key_packages"
         const val ACCOUNT_SYNC = "account_sync"
-        const val WORK = "device_group_work"
+        const val WORK = DeviceGroupWorkBlobStore.RECORD
+        const val OUTBOX = "device_group_outbox"
     }
 }

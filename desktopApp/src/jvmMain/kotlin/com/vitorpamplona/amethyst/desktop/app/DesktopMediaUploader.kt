@@ -71,7 +71,6 @@ import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.util.deleteOrWarn
 import com.vitorpamplona.crypto.SymmetricCipher
-import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
@@ -258,7 +257,8 @@ class DesktopMediaUploader(
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
     ): UploadingState.UploadingFinalState {
-        val cipher = encrypt as? AESGCM ?: return notSupported(progress)
+        // Any cipher: AES-GCM for NIP-17 DMs, ChaCha20-Poly1305 for Marmot's MIP-04 media.
+        val cipher = encrypt
         if (server.type == ServerType.NIP96) return nip96(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, server, account, forcedSigner, cipher)
         if (!isBlossom(server)) return notSupported(progress)
         return try {
@@ -310,7 +310,7 @@ class DesktopMediaUploader(
         prepared: Boolean,
         compressionQuality: CompressorQuality,
         stripMetadata: Boolean,
-        cipher: AESGCM?,
+        cipher: SymmetricCipher?,
     ): Payload =
         BlossomUploadPipeline.withPreparedFile(file, stripMetadata && !prepared, if (prepared) null else compressionQuality.toTarget(), ::readUploadMetadata) { ready, metadata ->
             val plain = withContext(Dispatchers.IO) { ready.readBytes() }
@@ -335,7 +335,7 @@ class DesktopMediaUploader(
         server: ServerName,
         account: Account,
         forcedSigner: NostrSigner?,
-        cipher: AESGCM?,
+        cipher: SymmetricCipher?,
     ): UploadingState.UploadingFinalState =
         try {
             withVideoPrepared(progress, uri, mimeType, compressionQuality, useH265, stripMetadata, convertGifToMp4, BLOSSOM_COMPRESSING_CEILING, onStrippingFailed = onStrippingFailed) { file, prepared ->

@@ -153,4 +153,9 @@
     <string name="mute_button">Ääni päällä. Napsauta vaimentaaksesi</string>
     <string name="play">Toista</string>
     <string name="pause">Keskeytä</string>
+    <string name="relay_move_channel_name">Siirrä relay</string>
+    <string name="relay_move_channel_description">Voit poistua tästä näkymästä. Kopiointi jatkuu.</string>
+    <string name="relay_move_notification_copying">Kopioidaan kohteeseen %1$s</string>
+    <string name="relay_move_notification_checking">Tarkistetaan %1$s…</string>
+    <string name="relay_move_notification_pause">Keskeytä</string>
 </resources>

@@ -60,6 +60,15 @@ class ClassifyMediaTest {
     }
 
     @Test
+    fun jpegXlIsAnImage() {
+        val url = "https://orionis.social/d32e5d8529f90091b48032c8a8e435b048cb6ba7734813d1cb141930d39a04ae.jxl"
+        assertTrue(RichTextParser.isImageUrl(url))
+        assertEquals(MediaContentKind.IMAGE, RichTextParser.classifyMedia(url, null))
+        assertEquals(MediaContentKind.IMAGE, RichTextParser.classifyMedia("https://x.com/a", "image/jxl"))
+        assertEquals("image/jxl", mimeTypeMap["jxl"])
+    }
+
+    @Test
     fun hlsPlaylistMimesAreVideo() {
         assertEquals(MediaContentKind.VIDEO, RichTextParser.classifyMedia("https://x.com/a", "application/vnd.apple.mpegurl"))
         assertEquals(MediaContentKind.VIDEO, RichTextParser.classifyMedia("https://x.com/a", "application/x-mpegURL"))

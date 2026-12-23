@@ -107,6 +107,28 @@ class MarmotDevicesUiTest {
     }
 
     @Test
+    fun anUnreadableWorkRecordOffersToStartOver() {
+        var cleared = 0
+        compose.setContent {
+            AmethystPreviewTheme(dark = false) {
+                MarmotDevicesContent(
+                    MarmotDevicesScreenModel(true, true, true, true, MarmotDevicesSnapshot(ownSlot = "a".repeat(64), linked = true, workUnreadable = true)),
+                    onSwitch = {},
+                    onLinkNewDevice = {},
+                    onLinkThisDevice = {},
+                    onRemove = {},
+                    onRejectSignIn = {},
+                    onClearUnreadableWork = { cleared++ },
+                )
+            }
+        }
+        compose.onNodeWithText("Device sync is on hold").assertExists()
+        compose.onNodeWithText("Start over").performClick()
+        compose.waitForIdle()
+        assertEquals(1, cleared)
+    }
+
+    @Test
     fun whenOffOnlyTheSwitchIsOffered() {
         var switched: Boolean? = null
         compose.setContent {

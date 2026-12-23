@@ -36,7 +36,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -91,11 +90,12 @@ import com.vitorpamplona.amethyst.commons.resources.profile_tab_apps
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_lists
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_repos
 import com.vitorpamplona.amethyst.commons.resources.replies
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopButton
 import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopState
 import com.vitorpamplona.amethyst.commons.ui.feeds.LocalBackToTop
-import com.vitorpamplona.amethyst.commons.ui.feeds.UserBlockedFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
@@ -470,7 +470,7 @@ private fun RenderSurface(
                 modifier =
                     remember {
                         Modifier
-                            .verticalScroll(scrollState)
+                            .keyboardVerticalScroll(scrollState)
                             .nestedScroll(
                                 object : NestedScrollConnection {
                                     override fun onPreScroll(
@@ -603,7 +603,7 @@ private fun RenderScreen(
         }
         HorizontalPager(
             state = pagerState,
-            modifier = pagerModifier,
+            modifier = pagerModifier.keyboardTabs(pagerState),
             key = { page -> visibleTabs[page].name },
         ) { page ->
             CreateAndRenderPages(
@@ -678,7 +678,7 @@ private fun CreateAndRenderPages(
     when (tab) {
         ProfileTab.Notes -> {
             if (isHidden) {
-                UserBlockedFeed { accountViewModel.show(baseUser) }
+                HiddenUserFeed(baseUser, accountViewModel, nav)
             } else {
                 TabNotesNewThreads(threadsViewModel, pinnedNotesFeedViewModel, accountViewModel, nav)
             }
@@ -686,7 +686,7 @@ private fun CreateAndRenderPages(
 
         ProfileTab.Replies -> {
             if (isHidden) {
-                UserBlockedFeed { accountViewModel.show(baseUser) }
+                HiddenUserFeed(baseUser, accountViewModel, nav)
             } else {
                 TabNotesConversations(repliesViewModel, accountViewModel, nav)
             }

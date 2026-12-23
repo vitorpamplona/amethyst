@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.stores
 import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.SecureFileIO
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 /**
@@ -81,6 +82,9 @@ data class StoredPrivateChannel(
     val key: String = "",
     val epoch: Long = 0,
     val name: String = "",
+    // The entry's other fields, quartz `PrivateChannelKey.extras`: above all `priors`, the older
+    // channel keys a rekey retired, which `read` still opens history with (CORD-06 §2).
+    val extras: JsonObject = JsonObject(emptyMap()),
 )
 
 /** A Refounding's reserved keys, mirroring quartz `PendingRefounding`. */

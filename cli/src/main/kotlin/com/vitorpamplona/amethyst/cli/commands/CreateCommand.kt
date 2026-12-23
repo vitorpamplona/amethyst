@@ -26,7 +26,9 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Identity
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.account.bootstrapAccountEvents
+import com.vitorpamplona.amethyst.commons.account.bootstrapRelaysFor
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
+import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65List
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
@@ -34,7 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 /**
  * `amy create [--name NAME]` — provision a brand-new Nostr account with the
  * same defaults Amethyst uses and publish the nine bootstrap events to the
- * default NIP-65 relay set — or, when `AMY_BOOTSTRAP_RELAYS` is set, to those relays, which then
+ * default NIP-65 relay set (its profile and relay lists also to the default indexers) — or, when `AMY_BOOTSTRAP_RELAYS` is set, to those relays, which then
  * also replace every default in the lists the account advertises.
  *
  * The bootstrap events include kind:10002 / 10050 / 10051, which are
@@ -53,7 +55,8 @@ object CreateCommand {
         |Account provisioning:
         |  create [--name NAME]    provision a full Amethyst-style account + publish the bootstrap
         |                          events (kind:0/3/10002/10050/10051/…) to the default NIP-65
-        |                          relay set. Use `init` instead for a bare identity that
+        |                          relay set (profile and relay lists also to the default
+        |                          indexers). Use `init` instead for a bare identity that
         |                          publishes nothing.
         """.trimMargin()
 
@@ -76,6 +79,7 @@ object CreateCommand {
         // names no valid relay) before anything is written.
         val override = Context.bootstrapOverride()
         val publishTo = Context.fallbackRelays(DefaultNIP65RelaySet)
+        val indexers = Context.fallbackRelays(DefaultIndexerRelayList)
 
         // 1. Mint identity.
         val identity = Identity.create()
@@ -95,7 +99,7 @@ object CreateCommand {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             for (event in bootstrap.all()) {
-                val ack = ctx.publish(event, publishTo)
+                val ack = ctx.publish(event, bootstrapRelaysFor(event.kind, publishTo, indexers))
                 accepted[event.kind.toString()] =
                     ack.filterValues { it.accepted }.keys.map { it.url }
             }

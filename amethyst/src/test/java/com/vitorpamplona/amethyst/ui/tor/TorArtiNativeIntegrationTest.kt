@@ -35,14 +35,16 @@ import org.junit.Test
 import java.io.File
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.Socket
 import java.nio.file.Files
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.system.measureTimeMillis
 
 /**
  * Tier-3 integration tests that drive the real Arti JNI shim on JVM, against the
  * Linux x86_64 host build of the same wrapper crate that powers Android. The .so
- * is checked in at `amethyst/src/test/native-libs/x86_64-linux/libarti_android.so`
+ * is checked in at `desktopApp/src/jvmMain/appResources/linux-x64/libarti_android.so`
  * and the Gradle test task sets `java.library.path` to point at it.
  *
  * **Layered safety net for our Tor stack:**
@@ -113,8 +115,8 @@ class TorArtiNativeIntegrationTest {
     /**
      * The host `.so` loads via `System.loadLibrary("arti_android")` and a trivial
      * JNI function returns. If this fails, every other Tor test is moot — typical
-     * causes are a stale `.so` after an arti version bump, a missing rebuild on
-     * the test native-libs path, or a build that didn't export the expected JNI
+     * causes are a stale `.so` after an arti version bump, a missing rebuild of
+     * the desktop's linux-x64 library, or a build that didn't export the expected JNI
      * symbol. Always runs (no `-P` gate).
      */
     @Test
@@ -123,6 +125,79 @@ class TorArtiNativeIntegrationTest {
         val version = ArtiNative.getVersion()
         assertTrue("Version string was: $version", version.startsWith("Arti "))
         println("[arti] $version")
+    }
+
+    /**
+     * The calls that need a client but no network: the pushed status, circuit rotation and
+     * dormancy answer -1 without a client and 0 with one, and the first status is pushed as soon
+     * as the client exists. Runs offline (the directory download may fail; nothing here waits on it).
+     */
+    @Test(timeout = 60_000L)
+    fun `status push, rotation and dormancy work on an unbootstrapped client`() {
+        assumeArchAvailable()
+        assertEquals("rotate without a client", -1, ArtiNative.rotateCircuits())
+        assertEquals("dormant without a client", -1, ArtiNative.setDormant(1))
+
+        val statuses = LinkedBlockingQueue<Pair<Int, Int>>()
+        ArtiNative.setStatusCallback { permille, ready -> statuses.add(permille to ready) }
+        dataDir = Files.createTempDirectory("arti-offline-").toFile()
+        assertEquals(0, ArtiNative.initialize(dataDir!!.absolutePath))
+
+        val first = statuses.poll(10, TimeUnit.SECONDS)
+        assertNotNull("the current status is pushed when the client is created", first)
+        assertTrue("progress in permille: $first", first!!.first in 0..1000)
+
+        assertEquals(0, ArtiNative.rotateCircuits())
+        assertEquals(0, ArtiNative.setDormant(1))
+        assertEquals(0, ArtiNative.setDormant(0))
+
+        ArtiNative.destroy()
+        assertEquals("rotate after destroy", -1, ArtiNative.rotateCircuits())
+    }
+
+    /**
+     * The SOCKS5 parser reads field by field: a greeting and request sent one byte at a time
+     * parse, an unsupported command gets reply 0x07, and a client without the no-auth method gets
+     * 0xFF. A restart on the same port binds (stop waits for the old socket). Offline: nothing here
+     * opens a Tor stream.
+     */
+    @Test(timeout = 60_000L)
+    fun `SOCKS handshake survives split writes and answers what it will not serve`() {
+        assumeArchAvailable()
+        dataDir = Files.createTempDirectory("arti-socks-").toFile()
+        assertEquals(0, ArtiNative.initialize(dataDir!!.absolutePath))
+        val port = pickPort()
+        assertEquals(0, ArtiNative.startSocksProxy(port))
+        assertEquals("a restart on the same port binds", 0, ArtiNative.startSocksProxy(port))
+
+        Socket("127.0.0.1", port).use { socket ->
+            socket.soTimeout = 10_000
+            val out = socket.getOutputStream()
+            val input = socket.getInputStream()
+            val host = "example.com".toByteArray()
+            // Greeting, then a BIND (0x02) request for example.com:80, one byte per write.
+            val bytes = byteArrayOf(0x05, 0x01, 0x00) + byteArrayOf(0x05, 0x02, 0x00, 0x03, host.size.toByte()) + host + byteArrayOf(0x00, 0x50)
+            for (b in bytes) {
+                out.write(b.toInt())
+                out.flush()
+            }
+            assertEquals(listOf(0x05, 0x00), listOf(input.read(), input.read()))
+            val reply = ByteArray(10)
+            var read = 0
+            while (read < reply.size) read += input.read(reply, read, reply.size - read).also { require(it >= 0) }
+            assertEquals("BIND is not supported", 0x07, reply[1].toInt())
+        }
+
+        Socket("127.0.0.1", port).use { socket ->
+            socket.soTimeout = 10_000
+            // Only username/password offered.
+            socket.getOutputStream().write(byteArrayOf(0x05, 0x01, 0x02))
+            val input = socket.getInputStream()
+            assertEquals(listOf(0x05, 0xFF), listOf(input.read(), input.read()))
+        }
+
+        assertEquals(0, ArtiNative.stopSocksProxy())
+        assertEquals("the port is free again once stop returns", 0, ArtiNative.startSocksProxy(port))
     }
 
     // ---------------------------------------------------------------------
@@ -467,7 +542,7 @@ class TorArtiNativeIntegrationTest {
         val os = System.getProperty("os.name")?.lowercase().orEmpty()
         assumeTrue(
             "Test .so is provided only for Linux x86_64 (was: $os $arch). " +
-                "To run elsewhere, rebuild with `./tools/arti-build/build-arti-host.sh`.",
+                "To run elsewhere, rebuild with `./tools/arti-build/build-arti-desktop.sh`.",
             os.contains("linux") && (arch == "amd64" || arch == "x86_64"),
         )
     }

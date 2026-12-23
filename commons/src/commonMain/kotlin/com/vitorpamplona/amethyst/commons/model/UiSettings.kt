@@ -82,7 +82,51 @@ data class UiSettings(
     // On a platform that draws its own tab bar (iOS 26's glass bar), use it instead of Amethyst's.
     // Off by default: the native bar is new, and the Compose bar is what every other platform shows.
     val nativeBottomBar: Boolean = false,
+    val threadColorsEnabled: Boolean = DEFAULT_THREAD_COLORS_ENABLED,
+    val threadLineGapDp: Int = DEFAULT_THREAD_LINE_GAP_DP,
+    val threadLevelColors: List<ThreadLevelColor> = DEFAULT_THREAD_LEVEL_COLORS,
 )
+
+const val DEFAULT_THREAD_COLORS_ENABLED = true
+const val DEFAULT_THREAD_LINE_GAP_DP = 3
+const val MIN_THREAD_LINE_GAP_DP = 1
+const val MAX_THREAD_LINE_GAP_DP = 8
+const val THREAD_LEVEL_COLOR_COUNT = 7
+
+/** Curated light/dark-safe colors assignable to each repeating thread depth bar (levels 1–7). */
+enum class ThreadLevelColor {
+    PURPLE,
+    TEAL,
+    AMBER,
+    BLUE,
+    CORAL,
+    GREEN,
+    PINK,
+    RED,
+    CYAN,
+    GRAY,
+}
+
+val DEFAULT_THREAD_LEVEL_COLORS: List<ThreadLevelColor> =
+    listOf(
+        ThreadLevelColor.PURPLE,
+        ThreadLevelColor.TEAL,
+        ThreadLevelColor.AMBER,
+        ThreadLevelColor.BLUE,
+        ThreadLevelColor.CORAL,
+        ThreadLevelColor.GREEN,
+        ThreadLevelColor.PINK,
+    )
+
+/** Returns a 7-entry palette, filling missing or invalid slots from [DEFAULT_THREAD_LEVEL_COLORS]. */
+fun normalizeThreadLevelColors(colors: List<ThreadLevelColor>): List<ThreadLevelColor> =
+    if (colors.size == THREAD_LEVEL_COLOR_COUNT) {
+        colors
+    } else {
+        List(THREAD_LEVEL_COLOR_COUNT) { index ->
+            colors.getOrElse(index) { DEFAULT_THREAD_LEVEL_COLORS[index] }
+        }
+    }
 
 /**
  * How the main screen opens screens. [STACK] pushes them on one back stack. [TABS] gives each

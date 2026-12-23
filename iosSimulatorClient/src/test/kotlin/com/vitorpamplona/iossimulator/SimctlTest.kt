@@ -39,6 +39,8 @@ class FakeRunner(
     private val answer: (List<String>) -> CommandResult,
 ) : CommandRunner {
     val commands = ArrayList<List<String>>()
+    val inputs = ArrayList<String?>()
+    val environments = ArrayList<Map<String, String>>()
 
     override suspend fun run(
         command: List<String>,
@@ -46,8 +48,11 @@ class FakeRunner(
         environment: Map<String, String>,
         directory: File?,
         log: File?,
+        input: ByteArray?,
     ): CommandResult {
         commands += command
+        inputs += input?.decodeToString()
+        environments += environment
         return answer(command)
     }
 
@@ -153,6 +158,21 @@ class SimctlTest {
             assertEquals(listOf("/usr/bin/xcrun", "simctl", "clone", "9F3B5D2A-1C4E-4F6A-8B7C-0D1E2F3A4B5C", "iPhone 17 Pro (Fix login)"), runner.commands[0])
             assertEquals(listOf("/usr/bin/xcrun", "simctl", "launch", "--terminate-running-process", "9F3B", "com.example.notes"), runner.commands[1])
             assertEquals(listOf("/usr/bin/xcrun", "simctl", "bootstatus", "9F3B", "-b"), runner.commands.last())
+        }
+
+    @Test
+    fun thePasteboardIsReadAndWrittenAsUtf8() =
+        runBlocking {
+            val runner = FakeRunner { cmd -> FakeRunner.ok(if (cmd[2] == "pbpaste") "gm \u00fc" else "") }
+            val simctl = Simctl(File("/usr/bin/xcrun"), runner)
+
+            simctl.setPasteboard("9F3B", "gm \u00fc")
+            assertEquals("gm \u00fc", simctl.pasteboard("9F3B"))
+
+            assertEquals(listOf("/usr/bin/xcrun", "simctl", "pbcopy", "9F3B"), runner.commands[0])
+            assertEquals("gm \u00fc", runner.inputs[0])
+            // Without a UTF-8 locale simctl reads and writes Mac Roman.
+            assertTrue(runner.environments.all { it["LC_ALL"] == "en_US.UTF-8" })
         }
 
     @Test

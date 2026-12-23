@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.notices
 
 import com.vitorpamplona.amethyst.commons.model.Bolt12ZapFailure
+import com.vitorpamplona.amethyst.commons.model.payments.PayerFailure
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.IErrorResponseLike
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 
@@ -260,6 +261,24 @@ sealed interface CashuMeltOutcome {
 
 /** No wallet app could open the invoice. */
 data object NoWalletFound : UserNotice
+
+/** One invoice the payment order did not settle cleanly. */
+sealed interface InvoicePaymentNotice : UserNotice {
+    /** Every in-app payer refused before any money moved; [failure] is the last one's reason, null when none is on. */
+    data class NotPaid(
+        val failure: PayerFailure?,
+    ) : InvoicePaymentNotice
+
+    /** It may have paid, or may still: no other payer tried, so paying again could pay twice. */
+    data class Unclear(
+        val failure: PayerFailure,
+    ) : InvoicePaymentNotice
+
+    /** It paid, and something after the payment (recording it) failed. */
+    data class PaidWithNotice(
+        val failure: PayerFailure,
+    ) : InvoicePaymentNotice
+}
 
 sealed interface ZapNotice : UserNotice {
     /** A recipient has neither a lightning address nor a BOLT12 route. */

@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ScheduleEdit
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.SyncedSchedule
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
+import com.vitorpamplona.amethyst.commons.speech.SpeechEngine
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.observer.ObserverParams
@@ -38,6 +39,7 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -166,6 +168,7 @@ class FrontPageViewModel(
     val printer: FrontPagePrinter,
     private val morning: FrontPageMorning,
     initialDay: String? = null,
+    speech: SpeechEngine? = null,
 ) : ViewModel() {
     /** The reader's schedule, when this device has read it: the Observer's settings live there. */
     private val task: StateFlow<ScheduledTask?> =
@@ -195,7 +198,7 @@ class FrontPageViewModel(
     private val effortWriting = MutableStateFlow(0)
 
     val gate: StateFlow<FrontPageGate> =
-        combine(key, account.trustProviderList.liveUserRankProvider) { key, rank -> gateOf(key, rank != null, printer.boundary) }
+        combine(key, account.trustProviderList.liveOwnRankProvider) { key, rank -> gateOf(key, rank != null, printer.boundary) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, FrontPageGate.NO_KEY)
 
     /**
@@ -203,9 +206,9 @@ class FrontPageViewModel(
      * named from the profile this device already holds; no relay is asked for it.
      */
     val setup: StateFlow<FrontPageSetup> =
-        combine(key, account.trustProviderList.liveUserRankProvider.flatMapLatest(::withLensName)) { key, (rank, name) ->
+        combine(key, account.trustProviderList.liveOwnRankProvider.flatMapLatest(::withLensName)) { key, (rank, name) ->
             frontPageSetupOf(key, rank, name)
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, frontPageSetupOf(key.value, account.trustProviderList.liveUserRankProvider.value))
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, frontPageSetupOf(key.value, account.trustProviderList.liveOwnRankProvider.value))
 
     /**
      * The lens's name as its profile arrives: a provider this device has never seen gets a cache
@@ -291,6 +294,45 @@ class FrontPageViewModel(
                     flow<ShownEdition?> { emit(ShownEdition(edition, printer.html(edition.day))) }
                 }
             }.stateIn<ShownEdition?>(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val reader = speech?.let { PaperReader(viewModelScope, it) }
+
+    /** Whether this device can be asked to read the paper aloud. */
+    val canListen: Boolean get() = reader != null
+
+    /** The paper being read aloud, for the player bar; null while none is. */
+    val reading: StateFlow<PaperReading?> = reader?.reading ?: MutableStateFlow<PaperReading?>(null).asStateFlow()
+
+    /** Reads [shown] aloud from the top, in the page's own language or else the one the reader's papers are written in. */
+    fun listen(shown: ShownEdition) {
+        val html = shown.html ?: return
+        val reader = reader ?: return
+        viewModelScope.launch {
+            val paper = withContext(Dispatchers.Default) { spokenPaper(html, shown.edition.code) }
+            // Another edition may have been picked meanwhile.
+            if (viewing.value?.readingId() == shown.edition.readingId()) reader.listen(shown.edition.readingId(), paper, printer.readerLanguage())
+        }
+    }
+
+    fun resumeReading() = reader?.play() ?: Unit
+
+    fun pauseReading() = reader?.pause() ?: Unit
+
+    fun skipStory(by: Int) = reader?.skip(by) ?: Unit
+
+    fun setReadingSpeed(speed: Float) = reader?.setSpeed(speed) ?: Unit
+
+    fun stopReading() = reader?.stop() ?: Unit
+
+    /** [edition] is what the screen shows now: a reading of any other ends, since its bar goes with its page. */
+    fun onScreen(edition: SavedEdition?) {
+        if (reading.value != null && reading.value?.edition != edition?.readingId()) stopReading()
+    }
+
+    override fun onCleared() {
+        stopReading()
+        super.onCleared()
+    }
 
     /** One print's estimated cost with the picked model; null when the endpoint lists no prices. */
     val estimate: StateFlow<Double?> =
@@ -702,3 +744,6 @@ private fun MorningScheduleView.withTime(time: Pair<Int, Int>): MorningScheduleV
     val words = (words as? CronWords.Days)?.let { it.copy(time = it.time.copy(hour = time.first, minute = time.second)) } ?: words
     return copy(editableTime = time, words = words)
 }
+
+/** One print of one day: a paper printed again is another reading. */
+internal fun SavedEdition.readingId(): String = "$day:$code"

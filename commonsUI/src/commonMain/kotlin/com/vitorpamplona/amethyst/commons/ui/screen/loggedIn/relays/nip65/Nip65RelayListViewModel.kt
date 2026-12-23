@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip65
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65List
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip65ListOf
@@ -40,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -238,6 +240,28 @@ class Nip65RelayListViewModel : ViewModel() {
     fun deleteHomeAll() {
         _homeRelays.update { _ -> emptyList() }
         markModified()
+    }
+
+    /** Replaces the outbox with the write relays of [DefaultNIP65List]; the inbox is left alone. */
+    fun resetHomeToDefaults() {
+        _homeRelays.update { defaultSetupInfo { it.type.isWrite() } }
+        markModified()
+        loadRelayDocuments()
+    }
+
+    /** Replaces the inbox with the read relays of [DefaultNIP65List]; the outbox is left alone. */
+    fun resetNotifToDefaults() {
+        _notificationRelays.update { defaultSetupInfo { it.type.isRead() } }
+        markModified()
+        loadRelayDocuments()
+    }
+
+    private fun defaultSetupInfo(keep: (AdvertisedRelayInfo) -> Boolean): List<BasicRelaySetupInfo> {
+        val torEvaluation = accountViewModel.host.torRelayEvaluation.value
+        return DefaultNIP65List
+            .filter(keep)
+            .map { relaySetupInfoBuilder(it.relayUrl, forcesTor = torEvaluation.useTor(it.relayUrl)) }
+            .distinctBy { it.relay }
     }
 
     fun toggleHomePaidRelay(

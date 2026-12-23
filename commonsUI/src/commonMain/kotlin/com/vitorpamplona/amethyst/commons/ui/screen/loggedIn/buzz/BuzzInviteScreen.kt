@@ -39,10 +39,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +99,13 @@ fun BuzzInviteScreen(
     val invite = remember(link) { BuzzInviteLink.parse(link) }
     val appLauncher = rememberAppLauncher()
     val scope = rememberCoroutineScope()
-    var launched by remember { mutableStateOf(false) }
+    // Saveable: the browser step opens another tab or window, and coming back to this one must
+    // not lose it (it did, leaving no way on to the workspace).
+    var launched by rememberSaveable(link) { mutableStateOf(false) }
+    // A workspace joined before (this invite's Continue, or an earlier one) can be opened right
+    // away, even if this screen was rebuilt since.
+    val joinedWorkspaces by accountViewModel.account.buzzWorkspaces.flow
+        .collectAsState()
 
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.buzz_invite_title), nav) },
@@ -166,16 +174,19 @@ fun BuzzInviteScreen(
 
             Spacer(Modifier.weight(1f))
 
-            if (launched) {
+            val workspaceRelay = RelayUrlNormalizer.normalizeOrNull(invite.relayUrl(BuzzInviteLink.isSecure(link)))
+            if (launched || (workspaceRelay != null && workspaceRelay in joinedWorkspaces)) {
                 // After the browser hand-off: gently point back to the workspace, which now
                 // authenticates + discovers its channels (the claim granted membership).
-                Text(
-                    text = stringRes(Res.string.buzz_invite_after_browser),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.size(4.dp))
+                if (launched) {
+                    Text(
+                        text = stringRes(Res.string.buzz_invite_after_browser),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.size(4.dp))
+                }
                 Button(
                     onClick = {
                         // Open the relay's group screen, which now lists the channels the claim just
@@ -190,7 +201,8 @@ fun BuzzInviteScreen(
                     Spacer(Modifier.width(10.dp))
                     Text(stringRes(Res.string.buzz_invite_open_workspace))
                 }
-            } else {
+            }
+            if (!launched) {
                 Button(
                     onClick = {
                         // Remember the workspace as joined (persisted; marks it a Buzz dialect) and

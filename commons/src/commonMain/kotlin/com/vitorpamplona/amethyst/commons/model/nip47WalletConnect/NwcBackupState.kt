@@ -132,12 +132,12 @@ class NwcBackupState(
                 combine(
                     settings.backupNwcWallets,
                     settings.nwcWallets,
-                    settings.defaultPaymentSourceId,
-                ) { enabled, wallets, defaultId ->
+                    settings.payingNwcWalletFlow(),
+                ) { enabled, wallets, paying ->
                     // Null when disabled, so the debounced emission after opting out can't republish.
                     if (enabled) {
                         Snapshot(
-                            json = NwcBackupFormat.encode(wallets, defaultId?.takeIf { id -> wallets.any { it.id == id } }),
+                            json = NwcBackupFormat.encode(wallets, paying?.id?.takeIf { id -> wallets.any { it.id == id } }),
                             walletIds = wallets.mapTo(HashSet()) { it.id },
                         )
                     } else {
@@ -319,7 +319,7 @@ class NwcBackupState(
 
     private fun currentSnapshot(): Snapshot {
         val wallets = settings.nwcWallets.value
-        val defaultId = settings.defaultPaymentSourceId.value?.takeIf { id -> wallets.any { it.id == id } }
+        val defaultId = settings.payingNwcWallet()?.id?.takeIf { id -> wallets.any { it.id == id } }
         return Snapshot(
             json = NwcBackupFormat.encode(wallets, defaultId),
             walletIds = wallets.mapTo(HashSet()) { it.id },

@@ -82,7 +82,7 @@ private fun RenderStreaming(
             ZoomableContentView(
                 content = media,
                 roundedCorner = false,
-                contentScale = ContentScale.FillWidth,
+                contentScale = ContentScale.Fit,
                 accountViewModel = accountViewModel,
             )
         }

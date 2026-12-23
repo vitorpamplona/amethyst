@@ -258,6 +258,8 @@ android {
         }
         create("benchmark") {
             initWith(getByName("release"))
+            // Libraries that publish only debug and release variants (jxl-coder) get their release one.
+            matchingFallbacks += listOf("release")
             applicationIdSuffix = ".benchmark"
             versionNameSuffix = "-BENCHMARK"
             resValue("string", "app_name", "@string/app_name_benchmark")
@@ -365,16 +367,16 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         // Lets TorArtiNativeIntegrationTest's System.loadLibrary("arti_android")
-        // find the desktop-host build of our Arti JNI shim. The Android .so
+        // find the host build of our Arti JNI shim: the Linux x86_64 one the
+        // desktop app ships (tools/arti-build/build-arti-desktop.sh). The Android .so
         // variants live in src/main/jniLibs/<abi>/ — one per ABI in [shippedAbis]
-        // — and are loaded on-device; this Linux x86_64 .so is just for JVM
-        // unit-test runs.
+        // — and are loaded on-device.
         // -Pamethyst.arti.integration=true opts the (slow, network-dependent)
         // tests in; see TorArtiNativeIntegrationTest.kdoc.
         unitTests.all { test ->
             test.systemProperty(
                 "java.library.path",
-                "$projectDir/src/test/native-libs/x86_64-linux",
+                "$rootDir/desktopApp/src/jvmMain/appResources/linux-x64",
             )
             project
                 .findProperty("amethyst.arti.integration")
@@ -547,6 +549,9 @@ dependencies {
     debugImplementation(libs.androidx.tracing.perfetto.binary)
 
     implementation(libs.quartz)
+    // The secp256k1 JNI binding this app ships, declared here rather than taken from quartz so a
+    // fix in its native libraries ships without a quartz release (gradle/libs.versions.toml).
+    runtimeOnly(libs.secp256k1.kmp.jni.android)
     implementation(libs.marmot)
     implementation(libs.cordn)
     implementation(project(":commons"))
@@ -635,6 +640,11 @@ dependencies {
     implementation(libs.coil.gif)
     // view svgs
     implementation(libs.coil.svg)
+    // view JPEG XL (libjxl through JNI; Android has no platform decoder for it). Its POM pulls
+    // appcompat and Material Components, which none of its classes use.
+    implementation(libs.jxl.coder) {
+        exclude(group = "com.google.android.material", module = "material")
+    }
     // enables network for coil
     implementation(libs.coil.okhttp)
     // loads thumbnails for media3
@@ -696,6 +706,18 @@ dependencies {
     // PushNotifications(FDroid)
     "fdroidImplementation"(libs.unifiedpush)
 
+    // On-device translation (FDroid): OPUS-MT models on ONNX Runtime, offline language ID.
+    // No Google libraries and no translation server; models download per language pair.
+    "fdroidImplementation"(libs.onnxruntime.android)
+    "fdroidImplementation"(libs.optimaize.language.detector) {
+        // Its old com.intellij:annotations clashes with org.jetbrains:annotations already on the
+        // classpath. slf4j-api stays: LanguageDetectorImpl creates its logger in a static
+        // initializer, so without it the first detection throws NoClassDefFoundError.
+        exclude(group = "com.intellij", module = "annotations")
+    }
+    // The detector's log lines go nowhere.
+    "fdroidImplementation"(libs.slf4j.nop)
+
     // Google Cast SDK — Chromecast support. Play flavor only because the
     // framework hard-depends on Google Play services, which is unavailable
     // on de-Googled / GrapheneOS devices that ship the F-Droid build.
@@ -736,6 +758,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    "testFdroidImplementation"(libs.okhttp.mockwebserver)
     testImplementation(libs.secp256k1.kmp.jni.jvm)
 
     // In-process Nostr relay (geode) so unit tests that drive a real

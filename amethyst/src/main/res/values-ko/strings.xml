@@ -153,4 +153,9 @@
     <string name="mute_button">소리 켜짐. 클릭하여 음소거</string>
     <string name="play">재생</string>
     <string name="pause">일시 정지</string>
+    <string name="relay_move_channel_name">relay 옮기기</string>
+    <string name="relay_move_channel_description">이 화면을 나가도 됩니다. 복사는 계속 진행됩니다.</string>
+    <string name="relay_move_notification_copying">%1$s(으)로 복사 중</string>
+    <string name="relay_move_notification_checking">%1$s 점검 중…</string>
+    <string name="relay_move_notification_pause">일시 중지</string>
 </resources>

@@ -41,7 +41,9 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayCountResult
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
@@ -55,6 +57,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayHealthMarkChip
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.rememberRelayHealthMark
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.HalfHalfVertPadding
@@ -80,6 +84,7 @@ fun BasicRelaySetupInfoClickableRow(
     index: Int = -1,
     dragState: RelayDragState? = null,
     countResult: RelayCountResult? = null,
+    role: RelayRole? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -141,12 +146,17 @@ fun BasicRelaySetupInfoClickableRow(
             Spacer(modifier = HalfHorzPadding)
 
             Column(Modifier.weight(1f)) {
+                // The last Checkup's verdict for this list's job, when it has one (a pure read, no new checks).
+                val healthMark = role?.let { rememberRelayHealthMark(accountViewModel.relayCheckup, item.relay, it) }
+
                 RelayNameAndRemoveButton(
                     item,
                     onClick,
                     onDelete,
                     ReactionRowHeightChatMaxWidth,
-                )
+                ) {
+                    healthMark?.let { RelayHealthMarkChip(it, onClick = { nav.nav(Route.RelayCheckupReport(item.relay.url)) }) }
+                }
 
                 UsedBy(item, accountViewModel, nav)
 
@@ -166,6 +176,8 @@ fun BasicRelaySetupInfoClickableRow(
                     relay = item.relay,
                     store = accountViewModel.host.relayHealth,
                     modifier = Modifier.fillMaxWidth(),
+                    // A Checkup problem already shows its own chip; a good verdict leaves room for the live "Slow" one.
+                    showSlowChip = healthMark?.isProblem != true,
                 )
             }
         }

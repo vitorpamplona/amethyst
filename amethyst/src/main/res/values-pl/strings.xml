@@ -236,4 +236,9 @@
     <string name="napplet_cap_fs">Pliki</string>
     <string name="napplet_cap_common">Działania społecznościowe</string>
     <string name="napplet_cap_intent">Otwieranie innych aplikacji</string>
+    <string name="relay_move_channel_name">Przenieś transmiter</string>
+    <string name="relay_move_channel_description">Możesz opuścić ten ekran. Kopiowanie będzie trwać dalej.</string>
+    <string name="relay_move_notification_copying">Kopiowanie na %1$s</string>
+    <string name="relay_move_notification_checking">Sprawdzanie %1$s…</string>
+    <string name="relay_move_notification_pause">Wstrzymaj</string>
 </resources>

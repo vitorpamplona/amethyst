@@ -127,6 +127,12 @@ through that account's own signer and relays, so two accounts on one device neve
   `FrontPageParams.understands`: with `publish` = `no` it doesn't print (`PUBLISH_OFF`), since its
   whole output is the Assistant's public site; `place` it understands and prints without.
 - **Brainstorm** keeps the param and the `edition` tags as it keeps every tag it doesn't know.
+- **The Assistant's paper as a notification** (2026-12-21). The worker also sends its site to the
+  NIP-65 inbox relays of every key it tags (the reader). Amethyst treats any kind 35128 that tags
+  the user as a mention (inbox subscription, Notifications tab, push), keyed by the site's address
+  so a republish replaces the row. Only the site by the runner the reader's own schedule names
+  (`AssistantPaper`) reads as "Today's Observer is ready", skips the follow and trust filters, and
+  opens the Observer screen on its newest day; every other site opens as a note.
 
 ## Steps
 

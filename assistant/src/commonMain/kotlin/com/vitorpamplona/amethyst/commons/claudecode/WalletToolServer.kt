@@ -109,7 +109,7 @@ class WalletToolServer(
     ): ApprovalCard? =
         when (tool) {
             MAKE_INVOICE -> {
-                val wallet = nameOr(account.settings.defaultNwcWallet()?.name, CardKey.YOUR_LIGHTNING_WALLET)
+                val wallet = nameOr(account.settings.editableNwcWallet()?.name, CardKey.YOUR_LIGHTNING_WALLET)
                 val sats = satsCard(arguments.long("sats"))
                 val description = arguments.string("description")?.takeIf { it.isNotBlank() }
                 cardOf(if (description != null) phrase(CardKey.MAKE_INVOICE_FOR, wallet, sats, verbatim(description)) else phrase(CardKey.MAKE_INVOICE, wallet, sats))
@@ -157,7 +157,7 @@ class WalletToolServer(
     private suspend fun balances(): String =
         coroutineScope {
             val wallets = account.settings.nwcWallets.value
-            val default = account.settings.defaultNwcWallet()
+            val default = account.settings.editableNwcWallet()
             val nwc = wallets.map { wallet -> async { wallet to nwcBalance(wallet) } }
             val onchain = async { onchainBalance() }
             buildString {
@@ -260,7 +260,7 @@ class WalletToolServer(
     }
 
     private suspend fun nwcTransactions(limit: Int): String {
-        val wallet = account.settings.defaultNwcWallet() ?: return "Lightning: no wallet connected."
+        val wallet = account.settings.editableNwcWallet() ?: return "Lightning: no wallet connected."
         // list_transactions is NWC's extension 05: a wallet that says it lacks it isn't asked (as the Wallet screen does).
         val info = withTimeoutOrNull(NwcSignerState.NIP44_NEGOTIATION_WAIT_MS) { account.nwcInfoCache.currentOrFetch(wallet.uri) }
         if (info?.mayUseExtensionMethod(NwcMethod.LIST_TRANSACTIONS) == false) return "Lightning (${wallet.name}): this wallet doesn't share its history."
@@ -351,7 +351,7 @@ class WalletToolServer(
 
     private suspend fun makeInvoice(arguments: JsonObject): HostToolResult {
         val sats = arguments.long("sats")?.takeIf { it > 0 } ?: return HostToolResult("Give a whole number of sats above zero.", isError = true)
-        val wallet = account.settings.defaultNwcWallet() ?: return HostToolResult(NO_NWC, isError = true)
+        val wallet = account.settings.editableNwcWallet() ?: return HostToolResult(NO_NWC, isError = true)
         val description = arguments.string("description")?.takeIf { it.isNotBlank() }
         return when (val reply = nwcRequest(wallet, MakeInvoiceMethod.create(amount = sats * 1000L, description = description))) {
             is NwcReply.Failed -> {

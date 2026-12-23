@@ -115,6 +115,12 @@ lists the codecs-extra plugin directory, and overriding it hides those plugins.
   com.vitorpamplona.amethyst.Amethyst` puts it back on XWayland. The in-app
   "Draw through XWayland" setting stays hidden without `--socket=x11`, since
   `fallback-x11` gives a Wayland session no X display.
+  Touch works without it: the app reads the touchscreen from the compositor itself
+  (`BUILDING.md` § Linux phones and tablets).
+- The in-app browser and napplets don't start in a Wayland session: JCEF opens an X
+  window of its own as Chromium starts, and `fallback-x11` leaves it no X display.
+  `flatpak override --user --socket=x11 com.vitorpamplona.amethyst.Amethyst` brings them
+  back, and lets the sandbox reach the other X11 apps on the XWayland server.
 - No `--filesystem` access. Inside the sandbox (`FLATPAK_ID` or
   `/.flatpak-info`), every open and save dialog is the file chooser portal's
   (`org.freedesktop.portal.FileChooser`, `commons/.../service/portal/`), which
@@ -194,9 +200,11 @@ Status against Flathub's
    Flathub app repo.
 
    Some Maven dependencies ship prebuilt Linux binaries inside their jars (JNA,
-   secp256k1, SQLite, the media player, notifications, Skiko, and a `tor`
-   executable in kmp-tor). FeedFlow's acceptance covers the Skiko kind; a
-   reviewer may still ask about the `tor` executable.
+   secp256k1, SQLite, the media player, notifications, Skiko). FeedFlow's
+   acceptance covers the Skiko kind. The built-in Tor is a prebuilt library too,
+   but ours: Arti, committed under `desktopApp/src/jvmMain/appResources/linux-*/`
+   and reproducible from `tools/arti-build` (`build-arti-desktop.sh --check`); a
+   reviewer may still ask for it to be built in the manifest.
 2. **Generative AI policy: not met.** Flathub manifests "must not contain
    AI-generated or AI-assisted content", AI tools "must not open or automate
    Flathub submission pull requests, or generate their commit messages,

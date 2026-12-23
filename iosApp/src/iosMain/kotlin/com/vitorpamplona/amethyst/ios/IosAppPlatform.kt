@@ -59,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.Toaster
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.wallet.WalletAppProbe
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.ios.browser.IosBrowserFiles
 import com.vitorpamplona.amethyst.ios.browser.IosBrowserHost
@@ -94,6 +95,11 @@ class IosAppPlatform(
     override val appVersionName: String get() = IosBuildInfo.VERSION_NAME
 
     override val appFlavor: String get() = "ios"
+
+    private val walletAppProbe = IosWalletApps()
+
+    // A wallet app that registered lightning: takes an invoice the in-app payers did not pay.
+    override val walletApps: WalletAppProbe get() = walletAppProbe
 
     // The built-in Tor runs on Arti (plans/2026-11-25-ios-tor.md, B12d). Only a build without the
     // engine (Kotlin compiled off a Mac, never an app) says Tor is unavailable.

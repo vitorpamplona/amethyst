@@ -335,6 +335,8 @@ class ContainerDisplayDriver(
                 DeviceKey.MOVE_END to "End",
                 DeviceKey.PAGE_UP to "Prior",
                 DeviceKey.PAGE_DOWN to "Next",
+                DeviceKey.COPY to "ctrl+c",
+                DeviceKey.CUT to "ctrl+x",
                 DeviceKey.PASTE to "ctrl+v",
             )
     }

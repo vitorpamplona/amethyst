@@ -1,5 +1,9 @@
 marmot/state/
 marmot/state-headless/
+marmot/state-ui/
+marmot/state-ui-latest/
+marmot/state-matrix-*/
+marmot/state-matrix-ui-*/
 dm/state-dm-headless/
 cache/state-cache-headless/
 nests/state/
@@ -21,7 +25,10 @@ git/state-git-grasp/
 agents/state-agents-headless/
 buzz/state-buzz-relay-interop/
 concord/state-concord-headless/
+concord/state-concord-ui/
 relaygroup/state-relaygroup-relay29/
 dm/state-dm-nostr-tools/
 relaygroup/state-relaygroup-zooid/
 cashu/state-cashu-mints/
+concord/state-armada-ui/
+buzz/state-buzz-ui/

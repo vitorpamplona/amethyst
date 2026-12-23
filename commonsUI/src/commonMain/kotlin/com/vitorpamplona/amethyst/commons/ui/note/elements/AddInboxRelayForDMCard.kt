@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.dm_relays_not_found
 import com.vitorpamplona.amethyst.commons.resources.dm_relays_not_found_create_now
@@ -46,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm.AddDMRelayListDialog
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.finder.FindARelayButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BigPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.StdPadding
@@ -158,6 +160,8 @@ fun AddInboxRelayForDMCard(
                 ) {
                     Text(text = stringRes(id = Res.string.dm_relays_not_found_create_now))
                 }
+
+                FindARelayButton(RelayRole.DM_INBOX, nav)
             }
         }
     }

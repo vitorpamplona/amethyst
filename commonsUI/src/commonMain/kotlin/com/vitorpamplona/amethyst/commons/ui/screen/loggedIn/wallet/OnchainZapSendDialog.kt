@@ -20,10 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -34,13 +36,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -58,8 +60,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,7 +102,7 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_eta_normal
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_eta_slow
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_fast
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_normal
-import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_rate_eta
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_rate
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_slow
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_loading_fees
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_min_warning
@@ -120,6 +126,7 @@ import com.vitorpamplona.amethyst.commons.resources.reload_mint_sats_amount
 import com.vitorpamplona.amethyst.commons.resources.send
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.namecoin.NamecoinResolutionRow
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -180,7 +187,7 @@ fun FeeEstimates.rateFor(tier: FeeTier): Double =
  *   - Amount section — quick-pick chips (reuses [AccountViewModel.zapAmountChoices])
  *     and a big sats text field
  *   - Optional comment
- *   - Fee priority — three chips with rate + ETA, in a FlowRow that wraps
+ *   - Fee priority — three equal segments with name, ETA and rate
  *   - Sticky bottom send button
  *
  * When [recipientPubKey] is null the user picks a recipient. When provided
@@ -330,7 +337,10 @@ fun OnchainZapSendDialog(
                     .imePaddingSafe()
                     .navigationBarsPadding(),
         ) {
-            Header(onClose = { if (!sending) onDismiss() })
+            OnchainSheetHeader(
+                title = stringRes(Res.string.onchain_send_title),
+                onClose = { if (!sending) onDismiss() },
+            )
 
             when (val r = result) {
                 is OnchainZapSendResult.Success -> {
@@ -338,7 +348,7 @@ fun OnchainZapSendDialog(
                         modifier =
                             Modifier
                                 .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
+                                .keyboardVerticalScroll(rememberScrollState())
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
                     ) {
                         SuccessBody(r)
@@ -351,7 +361,7 @@ fun OnchainZapSendDialog(
                         modifier =
                             Modifier
                                 .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
+                                .keyboardVerticalScroll(rememberScrollState())
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
                     ) {
                         FailureBody(r)
@@ -367,7 +377,7 @@ fun OnchainZapSendDialog(
                             modifier =
                                 Modifier
                                     .weight(1f, fill = false)
-                                    .verticalScroll(rememberScrollState())
+                                    .keyboardVerticalScroll(rememberScrollState())
                                     .padding(horizontal = 20.dp),
                         ) {
                             if (splitMode) {
@@ -501,12 +511,15 @@ fun OnchainZapSendDialog(
 }
 
 @Composable
-private fun SectionSpacer() {
+internal fun SectionSpacer() {
     Spacer(Modifier.height(16.dp))
 }
 
 @Composable
-private fun Header(onClose: () -> Unit) {
+internal fun OnchainSheetHeader(
+    title: String,
+    onClose: () -> Unit,
+) {
     Row(
         modifier =
             Modifier
@@ -526,7 +539,7 @@ private fun Header(onClose: () -> Unit) {
             )
         }
         Text(
-            text = stringRes(Res.string.onchain_send_title),
+            text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier =
@@ -745,57 +758,36 @@ private fun AmountSection(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeeSection(
+internal fun FeeSection(
     feeTier: FeeTier,
     onFeeTierChange: (FeeTier) -> Unit,
     fees: FeeEstimates?,
 ) {
     SectionLabel(stringRes(Res.string.onchain_send_priority))
 
-    FlowRow(
+    // Three equal segments on one row, at every width: a wrapping row of chips left "Fast" alone
+    // on a second line on a phone. Name, time and rate each get their own line so they fit a third.
+    Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
+                .height(IntrinsicSize.Min)
+                .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FeeTier.entries.forEach { tier ->
-            val rate = fees?.rateFor(tier)
-            FilterChip(
+            FeeTierSegment(
+                tier = tier,
+                rate = fees?.rateFor(tier),
                 selected = feeTier == tier,
                 onClick = { onFeeTierChange(tier) },
-                colors =
-                    FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.bitcoinColor,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                label = {
-                    Column(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = stringRes(tier.labelRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text =
-                                if (rate != null) {
-                                    stringRes(Res.string.onchain_send_fee_rate_eta, formatRate(rate), stringRes(tier.etaLabelRes))
-                                } else {
-                                    stringRes(tier.etaLabelRes)
-                                },
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
     }
 
     if (fees == null) {
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = stringRes(Res.string.onchain_send_loading_fees),
             style = MaterialTheme.typography.bodySmall,
@@ -805,7 +797,57 @@ private fun FeeSection(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun FeeTierSegment(
+    tier: FeeTier,
+    rate: Double?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val orange = MaterialTheme.colorScheme.bitcoinColor
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) orange.copy(alpha = 0.14f) else Color.Transparent,
+        border =
+            BorderStroke(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) orange else MaterialTheme.colorScheme.outlineVariant,
+            ),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(12.dp))
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringRes(tier.labelRes),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) orange else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = stringRes(tier.etaLabelRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = if (rate != null) stringRes(Res.string.onchain_send_fee_rate, formatRate(rate)) else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SectionLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
@@ -951,7 +993,7 @@ private fun formatWeight(
 }
 
 @Composable
-private fun DoneButton(
+internal fun DoneButton(
     label: String,
     onClick: () -> Unit,
 ) {
@@ -967,7 +1009,7 @@ private fun DoneButton(
 }
 
 @Composable
-private fun SendingState() {
+internal fun SendingState() {
     Column(
         modifier =
             Modifier
@@ -989,7 +1031,10 @@ private fun SendingState() {
 }
 
 @Composable
-private fun SuccessBody(result: OnchainZapSendResult.Success) {
+internal fun SuccessBody(
+    result: OnchainZapSendResult.Success,
+    title: String = stringRes(Res.string.onchain_send_success),
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -1000,7 +1045,7 @@ private fun SuccessBody(result: OnchainZapSendResult.Success) {
             )
             Spacer(Modifier.size(8.dp))
             Text(
-                text = stringRes(Res.string.onchain_send_success),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -1020,7 +1065,7 @@ private fun SuccessBody(result: OnchainZapSendResult.Success) {
 }
 
 @Composable
-private fun FailureBody(result: OnchainZapSendResult.Failure) {
+internal fun FailureBody(result: OnchainZapSendResult.Failure) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = result.userMessageText(),
@@ -1050,7 +1095,7 @@ private fun FailureBody(result: OnchainZapSendResult.Failure) {
 }
 
 @Composable
-private fun ResultRow(
+internal fun ResultRow(
     label: String,
     value: String,
 ) {
@@ -1069,4 +1114,4 @@ private fun ResultRow(
     }
 }
 
-private fun formatRate(rate: Double): String = if (rate == rate.toLong().toDouble()) rate.toLong().toString() else ((rate * 10).toLong() / 10.0).toString()
+internal fun formatRate(rate: Double): String = if (rate == rate.toLong().toDouble()) rate.toLong().toString() else ((rate * 10).toLong() / 10.0).toString()

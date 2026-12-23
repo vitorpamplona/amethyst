@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -77,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.resources.app_update_skip
 import com.vitorpamplona.amethyst.commons.resources.app_update_unsigned
 import com.vitorpamplona.amethyst.commons.resources.app_update_whats_new
 import com.vitorpamplona.amethyst.commons.ui.components.PromptDialog
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import org.jetbrains.compose.resources.StringResource
 
@@ -225,7 +225,7 @@ private fun ReleaseNotes(notes: String) {
                 Text(
                     text = notes.trim(),
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(12.dp),
+                    modifier = Modifier.heightIn(max = 200.dp).keyboardVerticalScroll(rememberScrollState()).padding(12.dp),
                 )
             }
         }

@@ -23,7 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.upload
 import com.vitorpamplona.amethyst.commons.notices.UploadNotice
 import com.vitorpamplona.amethyst.commons.service.upload.ImageReencoder.ReencodeResult
 import com.vitorpamplona.amethyst.commons.util.deleteOrWarn
-import com.vitorpamplona.crypto.aes.AESGCM
+import com.vitorpamplona.crypto.SymmetricCipher
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -199,13 +199,14 @@ class UploadOrchestrator(
     }
 
     /**
-     * Upload a file encrypted with AES-GCM for NIP-17 DM file sharing.
+     * Upload a file encrypted with [cipher]: AES-GCM for NIP-17 DM file sharing,
+     * ChaCha20-Poly1305 for a Marmot group's MIP-04 media.
      * Computes pre-encryption metadata (dimensions, blurhash), encrypts bytes,
      * then uploads the encrypted blob to Blossom.
      */
     suspend fun uploadEncrypted(
         file: File,
-        cipher: AESGCM,
+        cipher: SymmetricCipher,
         serverBaseUrl: String,
         signer: NostrSigner,
         // Defaults preserve the prior behaviour exactly (no reencode, no EXIF

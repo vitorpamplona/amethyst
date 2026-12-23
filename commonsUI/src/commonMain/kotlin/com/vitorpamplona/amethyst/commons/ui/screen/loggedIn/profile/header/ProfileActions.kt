@@ -21,9 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.profile.ui.EditButton
@@ -41,11 +39,9 @@ fun ProfileActions(
 ) {
     MessageButton(baseUser, accountViewModel, nav)
 
-    val isMe by
-        remember(accountViewModel) { derivedStateOf { accountViewModel.userProfile() == baseUser } }
-
-    if (isMe) {
+    if (accountViewModel.isLoggedUser(baseUser)) {
         EditButton(nav)
+        return
     }
 
     val isHidden by observeAccountIsHiddenUser(accountViewModel.account, baseUser)

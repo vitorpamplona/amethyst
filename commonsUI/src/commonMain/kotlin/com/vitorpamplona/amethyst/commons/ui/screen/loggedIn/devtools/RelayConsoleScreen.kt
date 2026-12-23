@@ -44,7 +44,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -147,6 +146,8 @@ import com.vitorpamplona.amethyst.commons.resources.devtools_filter_tag_values
 import com.vitorpamplona.amethyst.commons.resources.devtools_filter_week
 import com.vitorpamplona.amethyst.commons.resources.send
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -444,7 +445,7 @@ private fun FrameLog(
                 modifier = Modifier.padding(16.dp),
             )
         }
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(8.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(8.dp).keyboardScrollable(listState)) {
             items(frames, key = { it.id }) { FrameRow(it) }
         }
     }
@@ -540,7 +541,7 @@ private fun BuilderSheet(
             Modifier
                 .navigationBarsPadding()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.resources.chat_composer_hint
 import com.vitorpamplona.amethyst.commons.resources.marmot_awaiting_reinvite
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_composer_disbanding
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_composer_leaving
+import com.vitorpamplona.amethyst.commons.resources.marmot_group_composer_reinitialized
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_composer_removed
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_default_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_not_a_member
@@ -209,8 +210,14 @@ fun MarmotGroupChatView(
         val outboundGate by chatroom.outboundGate.collectAsStateWithLifecycle()
         val isOutOfSync by chatroom.isOutOfSync.collectAsStateWithLifecycle()
         val awaitingReinvite by chatroom.awaitingReinvite.collectAsStateWithLifecycle()
+        val reInitialized by chatroom.isReInitialized.collectAsStateWithLifecycle()
         val gate = outboundGate
-        if (awaitingReinvite) {
+        // A member's post-quantum key changed or vanished: high severity, above the composer.
+        MarmotPqAlertBanner(nostrGroupId, accountViewModel, nav)
+        if (reInitialized) {
+            // A ReInit ended the group and this client does not follow it: frozen, history kept.
+            MarmotGroupNoticeRow(stringRes(Res.string.marmot_group_composer_reinitialized))
+        } else if (awaitingReinvite) {
             MarmotGroupNoticeRow(stringRes(Res.string.marmot_awaiting_reinvite))
         } else if (gate != null) {
             MarmotGroupClosedComposer(gate)

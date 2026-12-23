@@ -29,7 +29,9 @@ import com.vitorpamplona.androiddevice.adb.Adb
 import com.vitorpamplona.androiddevice.adb.WmSize
 import com.vitorpamplona.androiddevice.device.AdbScreen
 import com.vitorpamplona.androiddevice.device.EmulatorScreen
+import com.vitorpamplona.androiddevice.emulator.EmulatorClipboard
 import com.vitorpamplona.androiddevice.emulator.EmulatorController
+import com.vitorpamplona.devicecore.clipboard.DeviceClipboard
 import com.vitorpamplona.devicecore.crash.DeviceCrash
 import com.vitorpamplona.devicecore.input.DeviceKey
 import com.vitorpamplona.devicecore.screen.DeviceScreen
@@ -63,6 +65,8 @@ class AndroidConnection(
 
     /** Live when the emulator's gRPC endpoint opened; else adb screenshots. */
     override val liveScreen: Boolean get() = emulator != null
+
+    override val clipboard: DeviceClipboard? = emulator?.let(::EmulatorClipboard)
 
     @Volatile
     private var size: Pair<WmSize, Long>? = null

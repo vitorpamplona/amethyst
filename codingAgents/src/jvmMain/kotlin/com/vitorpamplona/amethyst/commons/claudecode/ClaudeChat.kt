@@ -49,14 +49,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -227,6 +231,9 @@ data class ClaudeChatState(
 ) {
     val isBusy: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING || status == ChatStatus.NEEDS_APPROVAL
 
+    /** The agent is starting or working, not waiting on the user. */
+    val isWorking: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING
+
     /** What the agent waits on is an answer to its questions, not an approval. */
     val isAsking: Boolean get() = pendingPermissions.firstOrNull()?.questions != null
 
@@ -295,6 +302,11 @@ class ClaudeChat internal constructor(
     private val containerFor: suspend (File) -> ContainerLaunch? = { null },
     /** The agent said how much of the account's plan is used: for the service, which keeps it per agent. */
     private val onPlanUsage: (PlanUsage) -> Unit = {},
+    /**
+     * The first message of a new chat with no name went out: for the service, which asks the agent
+     * for a title ([SessionTitles]). Called once, and never for a resumed session or a copy.
+     */
+    private val onFirstPrompt: (String) -> Unit = {},
 ) {
     private val workDir = cwd
 
@@ -361,6 +373,15 @@ class ClaudeChat internal constructor(
 
     /** Sends on their way but not yet running as a turn: a second Try again meanwhile would send twice. */
     private val sendsInFlight = AtomicInteger(0)
+
+    /** When the user last sent a message here: one sent after an archive brings the user back to it. */
+    @Volatile
+    var lastSentAt = 0L
+        private set
+
+    /** The process was ended on purpose ([stopWhenIdle]): its end is no failure for the user to see. */
+    @Volatile
+    private var stoppedOnPurpose: AgentConnection? = null
     private var connection: AgentConnection? = null
 
     /**
@@ -395,6 +416,10 @@ class ClaudeChat internal constructor(
     /** The name a new chat was given, for the CLI's session once it exists. */
     @Volatile
     private var titleToApply: String? = if (resumeSessionId == null) title else null
+
+    /** Whether [onFirstPrompt] is still to come: only a new chat that has no name yet asks. */
+    @Volatile
+    private var titleWanted: Boolean = resumeSessionId == null && title.isNullOrBlank()
 
     private val _state =
         MutableStateFlow(
@@ -611,6 +636,7 @@ class ClaudeChat internal constructor(
         if (trimmed == CLEAR_COMMAND) clearRequested = true
         val sent = images.mapIndexed { i, image -> SentImage(image.name, imageFiles.getOrNull(i)?.absolutePath) }
         lastSent = SentPrompt(trimmed, images, imageFiles)
+        lastSentAt = System.currentTimeMillis()
         sendsInFlight.incrementAndGet()
         scope.launch {
             try {
@@ -637,6 +663,11 @@ class ClaudeChat internal constructor(
         }
         lock.withLock {
             transcript.addPrompt(trimmed, sent)
+            // A slash command says nothing about the conversation: the first real message names it.
+            if (titleWanted && trimmed.isNotEmpty() && !trimmed.startsWith("/")) {
+                titleWanted = false
+                if (_state.value.title.isNullOrBlank()) onFirstPrompt(trimmed)
+            }
             publish {
                 it.copy(
                     status = ChatStatus.WORKING,
@@ -702,10 +733,65 @@ class ClaudeChat internal constructor(
     /** Closes the agent's questions unanswered; the agent goes on without them. */
     fun dismissQuestions(request: PermissionRequest) = answer(request, PermissionDecision.Deny("The user dismissed the questions without answering them."))
 
+    /** The app's own questions ([confirm]) the user said yes to. */
+    private val confirmed: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /**
+     * Asks the user about [card] in this chat and waits for the answer: the app's own question,
+     * for a [tool] of its own that must not run on the agent's word. It holds in every permission
+     * mode, since the agent's program has no part in it. False when the user declines, stops the
+     * turn, or the turn ends first.
+     */
+    suspend fun confirm(
+        tool: String,
+        input: JsonObject,
+        card: ApprovalCard,
+    ): Boolean {
+        val id = "$OWN_REQUEST${UUID.randomUUID()}"
+        val request =
+            PermissionRequest(
+                requestId = id,
+                toolName = tool,
+                displayName = null,
+                description = null,
+                title = null,
+                input = input,
+                toolUseId = null,
+                decisionReason = null,
+                blockedPath = null,
+                suggestions = JsonArray(emptyList()),
+                suppressAlwaysAllow = true,
+                defaultToNo = true,
+                agentId = null,
+            )
+        try {
+            publish { it.copy(pendingPermissions = it.pendingPermissions + request, status = ChatStatus.NEEDS_APPROVAL, permissionCards = it.permissionCards + (id to card.tidied())) }
+            // Whatever ends the question takes it off the list: an answer, Stop, the turn's or the process's end.
+            _state.first { state -> state.pendingPermissions.none { it.requestId == id } }
+            return confirmed.remove(id)
+        } finally {
+            confirmed.remove(id)
+            publish { state ->
+                val left = state.pendingPermissions.filter { it.requestId != id }
+                val answered = left.isEmpty() && state.status == ChatStatus.NEEDS_APPROVAL
+                state.copy(pendingPermissions = left, permissionCards = state.permissionCards - id, status = if (answered) ChatStatus.WORKING else state.status)
+            }
+        }
+    }
+
     private fun answer(
         request: PermissionRequest,
         decision: PermissionDecision,
     ) {
+        if (request.requestId.startsWith(OWN_REQUEST)) {
+            // Not the agent's question: nothing goes to it, [confirm] is waiting.
+            if (decision is PermissionDecision.Allow && _state.value.pendingPermissions.any { it.requestId == request.requestId }) confirmed.add(request.requestId)
+            publish { state ->
+                val left = state.pendingPermissions.filter { it.requestId != request.requestId }
+                state.copy(pendingPermissions = left, status = if (left.isEmpty() && state.status == ChatStatus.NEEDS_APPROVAL) ChatStatus.WORKING else state.status)
+            }
+            return
+        }
         scope.launch {
             val c = connection ?: return@launch
             publish { state ->
@@ -798,6 +884,7 @@ class ClaudeChat internal constructor(
 
     /** A name for a session that doesn't exist yet: shown now, given to the session when the CLI creates it. */
     internal fun nameBeforeStart(title: String) {
+        titleWanted = false
         titleToApply = title
         publish { it.copy(title = title) }
     }
@@ -821,6 +908,43 @@ class ClaudeChat internal constructor(
     /** Ends the process after the running turn. */
     fun close() {
         scope.launch { connection?.close() }
+    }
+
+    /**
+     * Ends the process, and what it still runs in the background, once the agent stops working:
+     * the session was archived. A turn waiting on the user (a permission, a question) ends too, as
+     * nobody is going to answer it. Unlike [kill], the next message starts the process again.
+     */
+    suspend fun stopWhenIdle(
+        /** When the session was archived: a message the user sent since means they are back in it. */
+        archivedAt: Long,
+        /** Asked again just before the stop: false when the session was brought back meanwhile. */
+        stillWanted: () -> Boolean = { true },
+    ): Boolean {
+        fun userIsBack() = lastSentAt > archivedAt || !stillWanted()
+
+        // A message sent before the archive and not started yet is work too: it runs first.
+        fun idle() = !_state.value.isWorking && sendsInFlight.get() == 0
+        while (true) {
+            // Looked at again now and then: being brought back, or a send ending, changes no status.
+            while (!idle() && !userIsBack()) {
+                withTimeoutOrNull(IDLE_RECHECK_MS) { _state.first { !it.isWorking && sendsInFlight.get() == 0 } }
+            }
+            if (userIsBack()) return false
+            val stopped =
+                lock.withLock {
+                    // A turn that started meanwhile (the agent's own, a subagent reporting back) runs to its end first.
+                    if (!idle() || userIsBack()) return@withLock false
+                    val c = connection ?: return@withLock true
+                    // Stopped already, and not yet seen to end: once is enough.
+                    if (stoppedOnPurpose === c) return@withLock true
+                    stoppedOnPurpose = c
+                    // Waits for the process to exit: not on the main thread.
+                    withContext(Dispatchers.IO) { c.kill() }
+                    true
+                }
+            if (stopped) return true
+        }
     }
 
     /**
@@ -962,9 +1086,15 @@ class ClaudeChat internal constructor(
             // turn is not this one's to end.
             if (connection !== c) return@withLock
             connection = null
+            val onPurpose = stoppedOnPurpose === c
+            if (onPurpose) stoppedOnPurpose = null
             val wasBusy = _state.value.isBusy
             val error = if (code != null && code != 0 && wasBusy) ChatError.Exited(code, c.stderrTail().takeLast(STDERR_SHOWN)) else null
-            if (wasBusy) {
+            if (wasBusy && onPurpose) {
+                // Waiting on the user when the session was archived: nobody was going to answer. It
+                // ends quietly, not as a failure that asks for the user.
+                finishTurn(failed = false, tellUser = false) { it.copy(status = ChatStatus.ENDED, backgroundTasks = emptyList()) }
+            } else if (wasBusy) {
                 // A turn the process's end cut short is over too, and failed: the user has to look.
                 transcript.addNotice(NoticeKind.PROCESS_ENDED)
                 finishTurn(failed = true) { it.copy(status = ChatStatus.ENDED, error = error ?: it.error, backgroundTasks = emptyList()) }
@@ -1168,8 +1298,14 @@ class ClaudeChat internal constructor(
     }
 
     companion object {
+        /** Starts the request ids of the app's own questions ([confirm]); the agents number theirs otherwise. */
+        private const val OWN_REQUEST = "amethyst-confirm-"
+
         /** The CLI command that empties the conversation and starts a new session. */
         const val CLEAR_COMMAND = "/clear"
+
+        /** How often [stopWhenIdle] looks again at what no status change announces. */
+        private const val IDLE_RECHECK_MS = 500L
 
         /** The variables that point an agent at another account's sign-in: Claude Code's and Codex's. */
         val ACCOUNT_HOMES = setOf("CLAUDE_CONFIG_DIR", "CODEX_HOME")
@@ -1204,7 +1340,7 @@ class ClaudeChat internal constructor(
 
         /**
          * What a session on a nostr repository or in a workstream may not run (command prefixes):
-         * merging a pull request or proposal, marking or closing one, publishing the repository's
+         * merging a pull request or proposal (the app does, once the user approves: [MergeToolServer]), marking or closing one, publishing the repository's
          * announcement or state (its branches and tags, signed), releases (tags), moving the
          * default branch outside git push, and skipping the push guard. Pushing a branch and
          * opening a pull request or proposal are allowed, as on Claude Code on the web.

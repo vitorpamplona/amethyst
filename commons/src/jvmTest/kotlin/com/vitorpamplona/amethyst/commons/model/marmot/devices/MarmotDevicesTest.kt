@@ -33,12 +33,14 @@ import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
 import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
 import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.WelcomeDelivery
+import com.vitorpamplona.marmot.appComponents.GroupProfileV1
 import com.vitorpamplona.marmot.client.InMemoryMlsGroupStateStore
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.ingest
 import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWork
 import com.vitorpamplona.marmot.features.deviceGroup.MarmotDeviceGroupManager
 import com.vitorpamplona.marmot.groups.MarmotMessageStore
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
@@ -109,6 +111,12 @@ class MarmotDevicesTest {
             }
             saved[name] = bytes
         }
+
+        override suspend fun delete(name: String) {
+            saved.remove(name)
+        }
+
+        override suspend fun names() = saved.keys.toSet()
     }
 
     /** A message store that notes, per chat, what [reads] held when the chat's first message was stored. */
@@ -172,6 +180,12 @@ class MarmotDevicesTest {
         /** Set: group-event publishes wait on it, as on a slow relay. */
         var slowRelay: CompletableDeferred<Unit>? = null
         var publishesWaiting = 0
+
+        /** False: no relay accepts the group events this device's transport publishes. */
+        var groupEventsAccepted = true
+
+        /** Every group event a relay accepted from this device's transport, in order. */
+        val groupEventsPublished = ArrayList<HexKey>()
         val ownEvents = ArrayList<Event>()
         val stores = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(dir.toOkioPath(), SecretEncryption(File(dir, "secret.key"))))
         val manager =
@@ -194,6 +208,8 @@ class MarmotDevicesTest {
                         publishesWaiting++
                         it.await()
                     }
+                    if (!groupEventsAccepted) return false
+                    groupEventsPublished.add(event.signedEvent.id)
                     mailbox.addLast(peer to { event.signedEvent })
                     return true
                 }
@@ -605,6 +621,19 @@ class MarmotDevicesTest {
         }
 
     @Test
+    fun anUnlinkedDeviceCreatesAChatWithNoOneElseInIt() =
+        runBlocking<Unit> {
+            // The app's "Create group" with device groups on and no other device linked yet: a
+            // founding Add with no invitee and no sibling has nothing to add, and must not throw.
+            val (existing, _) = pair()
+            assertFalse(existing.devices.state.value.linked)
+            val chat = "a1".repeat(32)
+            val add = existing.devices.createChat(chat, listOf("wss://relay.invalid"), GroupProfileV1("alone", ""))
+            assertTrue("the creator is in the chat", existing.manager.groupManager.isMember(chat))
+            assertTrue(add.result.welcomes.isEmpty() && add.missing.isEmpty())
+        }
+
+    @Test
     fun aSlowPublishDoesNotHoldTheDeviceLock() =
         runBlocking<Unit> {
             val (existing, _) = linked()
@@ -770,6 +799,100 @@ class MarmotDevicesTest {
             val failure = runCatching { DeviceGroupBlobStores(otherKey).trust.load() }
             assertTrue("a record that does not decrypt must not read as absent", failure.isFailure)
             assertEquals(null, DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(folder.newFolder().toOkioPath(), SecretEncryption(File(dir, "secret.key")))).trust.load())
+        }
+
+    /**
+     * The device group's outbox is published and acknowledged, never drained: what no relay accepts
+     * stays in the encrypted store and goes out on a later pass, and a pass that runs while the
+     * outbox publishes does not send it twice.
+     */
+    @Test
+    fun outboxEventsStayQueuedUntilARelayAcceptsThem() =
+        runBlocking<Unit> {
+            val (existing, fresh) = linked()
+            existing.devices.tick()
+            fresh.devices.tick()
+            pump()
+            val chat = "c8".repeat(32)
+            existing.devices.createChat(chat, listOf("wss://relay.invalid"), null)
+            pump()
+            existing.devices.changeSetting(chat, MarmotChatSetting.PIN, true)
+            pump()
+
+            // A rewound device group owes its small state again: marmot-kmp queues it on the outbox.
+            existing.groupEventsAccepted = false
+            val deviceGroup = checkNotNull(existing.devices.groups.deviceGroupNostrId())
+            existing.devices.groups.onDeviceGroupRewound(deviceGroup)
+            val owed =
+                existing.devices.groups
+                    .peekOutbox()
+                    .map { it.signedEvent.id }
+            assertTrue("the rewind queued the pin again", owed.isNotEmpty())
+
+            existing.devices.tick()
+            assertEquals(
+                "no relay accepted them: still queued",
+                owed,
+                existing.devices.groups
+                    .peekOutbox()
+                    .map { it.signedEvent.id },
+            )
+            val stored = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(existing.dir.toOkioPath(), SecretEncryption(File(existing.dir, "secret.key")))).outbox.load()
+            assertEquals("and kept in the encrypted store for a restart", owed, stored?.events?.map { it.signedEvent.id })
+            val onDisk = File(existing.dir, "${EncryptedDeviceGroupBlobs.DIR}/${DeviceGroupBlobStores.OUTBOX}.bin").readBytes()
+            assertFalse("the signed events are not written in the clear", onDisk.toHexString().contains(owed.first()))
+
+            // A relay is back, but slow: a tick and an ingest overlap while the outbox publishes.
+            existing.groupEventsAccepted = true
+            val slow = CompletableDeferred<Unit>()
+            existing.slowRelay = slow
+            val ticking = launch { existing.devices.tick() }
+            withTimeout(5_000) { while (existing.publishesWaiting == 0) delay(1) }
+            existing.devices.afterIngest(deviceGroup)
+            slow.complete(Unit)
+            ticking.join()
+            existing.slowRelay = null
+
+            assertEquals("each owed event went out once", owed, existing.groupEventsPublished.filter { it in owed })
+            assertTrue(
+                "accepted events are acknowledged",
+                existing.devices.groups
+                    .peekOutbox()
+                    .isEmpty(),
+            )
+            val after = DeviceGroupBlobStores(EncryptedDeviceGroupBlobs(existing.dir.toOkioPath(), SecretEncryption(File(existing.dir, "secret.key")))).outbox.load()
+            assertTrue("and gone from the store", after?.events.orEmpty().isEmpty())
+            pump()
+            assertTrue(
+                fresh.chatSettings.state.value
+                    .isPinned(chat),
+            )
+        }
+
+    /** A work record that cannot be read shows on the devices screen, and the user can start it over. */
+    @Test
+    fun anUnreadableWorkRecordIsShownAndCanBeCleared() =
+        runBlocking<Unit> {
+            val keys = KeyPair()
+            val device = Device(keys, folder.newFolder())
+            device.peer = Device(keys, folder.newFolder())
+            // Encrypted and readable, but not a device-group work record marmot-kmp can decode.
+            device.stores.blobs.save(DeviceGroupBlobStores.WORK, byteArrayOf(0x7f, 0x01, 0x02))
+            device.manager.restoreAll()
+            device.devices.start()
+            assertTrue(device.devices.state.value.workUnreadable)
+            assertTrue(device.devices.groups.isWorkLoadFailed)
+
+            assertTrue(device.devices.clearUnreadableWork())
+            assertFalse(device.devices.state.value.workUnreadable)
+            assertFalse(device.devices.groups.isWorkLoadFailed)
+            assertEquals(
+                DeviceGroupWork().encode().toList(),
+                device.stores.work
+                    .load()
+                    ?.encode()
+                    ?.toList(),
+            )
         }
 
     private fun ByteArray.toHexString() = joinToString("") { "%02x".format(it) }

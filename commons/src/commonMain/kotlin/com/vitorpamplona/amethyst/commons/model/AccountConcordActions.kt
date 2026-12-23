@@ -66,6 +66,7 @@ import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityList.wit
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntry
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
+import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordDissolution
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordListIncompleteException
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordListTooLargeException
@@ -83,6 +84,7 @@ import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitations
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ChannelEntity
+import com.vitorpamplona.quartz.concord.cord04Roles.ConcordBanLift
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordLimits
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
@@ -108,6 +110,7 @@ import com.vitorpamplona.quartz.concord.cord06Rekey.ReceivedRefounding
 import com.vitorpamplona.quartz.concord.crypto.ControlPlaneKeys
 import com.vitorpamplona.quartz.concord.crypto.GroupKey
 import com.vitorpamplona.quartz.concord.envelope.ConcordStreamEnvelope
+import com.vitorpamplona.quartz.concord.envelope.ConcordWrapOwner
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -117,6 +120,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllPages
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllPagesFromPool
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchFirst
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirm
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -1669,9 +1673,28 @@ class AccountConcordActions(
                 target.tags.concordEpoch()?.let { session.channelPlaneFor(channelIdHex, it) } ?: current
             }
         var sent = false
+        val publishTo = session.entry.relays.mapNotNullTo(mutableSetOf()) { RelayUrlNormalizer.normalizeOrNull(it) }
         for ((plane, targets) in byPlane) {
             if (plane == null) continue
-            val wrap = ConcordActions.buildChannelDelete(account.signer, plane.key, channelIdHex, plane.epoch, targets, TimeUtils.now())
+            // One's own message leaves the relays too, by the derived wrap owner (CORD-01
+            // "Deletions"); only once its wraps are gone every way may the in-plane delete expire.
+            val scrub =
+                runCatchingCancellable {
+                    ConcordActions.scrubOwnWraps(
+                        authorSecret = ConcordActions.wrapOwnerSecretOf(account.signer),
+                        planes = listOf(plane.key),
+                        rumorIds = targets.map { it.id },
+                        now = TimeUtils.now(),
+                        query = { filter -> concordClient.fetchAll(filters = publishTo.associateWith { listOf(filter) }) },
+                        publish = { event -> account.client.publishAndConfirm(event, publishTo) },
+                    )
+                }.getOrNull()
+            val expiration =
+                scrub?.let { s ->
+                    val messageExpiry = targets.mapNotNull { ConcordDisappearing.expirationOf(it) }.minOrNull()
+                    ConcordWrapOwner.scrubbedDeleteExpiry(s.byOwner, s.byPlane, messageExpiry, TimeUtils.now())
+                }
+            val wrap = ConcordActions.buildChannelDelete(account.signer, plane.key, channelIdHex, plane.epoch, targets, TimeUtils.now(), expiration)
             publishConcordWrap(session.entry, wrap)
             sent = true
         }
@@ -1912,6 +1935,59 @@ class AccountConcordActions(
         return controlKeysForWrite(session)
     }
 
+    /**
+     * Writes [member]'s Tenure (CORD-04 §9) ahead of a reduction of their authority in the same
+     * action (a strip, a Kick, a ban), so what they decided while they held it keeps standing for
+     * every reader. Nothing is written on a legacy Community, or when no entry is owed
+     * ([ConcordModeration.tenure]).
+     */
+    private suspend fun publishConcordTenure(
+        session: ConcordCommunitySession,
+        cp: ControlPlaneKeys,
+        member: HexKey,
+    ) {
+        val wrap =
+            ConcordModeration.tenure(
+                actor = account.signer,
+                controlPlane = cp,
+                communityId = session.entry.id.hexToByteArray(),
+                member = member,
+                current = session.controlEditions(),
+                createdAt = TimeUtils.now(),
+                owner = session.entry.owner,
+                floors = session.controlFloors(),
+            ) ?: return
+        publishConcordWrap(session.entry, wrap)
+    }
+
+    /**
+     * Publishes the Tenures an edit of [roleIdHex] to [role] owes ([ConcordModeration.roleEditTenures])
+     * and returns the Control editions to chain the edit onto, those Tenures included. Throws
+     * [ConcordNotice.RoleBitsNotHeld] when this account can't seal some holder whole.
+     */
+    private suspend fun publishRoleEditTenures(
+        session: ConcordCommunitySession,
+        cp: ControlPlaneKeys,
+        roleIdHex: HexKey,
+        role: RoleEntity,
+    ): List<ControlEdition> {
+        val current = session.controlEditions()
+        val tenures =
+            ConcordModeration.roleEditTenures(
+                actor = account.signer,
+                controlPlane = cp,
+                communityId = session.entry.id.hexToByteArray(),
+                roleIdHex = roleIdHex,
+                role = role,
+                current = current,
+                createdAt = TimeUtils.now(),
+                owner = session.entry.owner,
+                floors = session.controlFloors(),
+            )
+        for (wrap in tenures) publishConcordWrap(session.entry, wrap)
+        return if (tenures.isEmpty()) current else current + ConcordActions.controlEditions(tenures, cp)
+    }
+
     /** Grant [member] exactly [roleIds] (empty list revokes their roles). */
     suspend fun grantConcordRole(
         communityId: String,
@@ -1922,6 +1998,15 @@ class AccountConcordActions(
         if (!account.isWriteable()) return false
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES, member) ?: return false
         val before = session.state.value?.authority
+        // A Grant that drops a Role reduces the member's authority: their Tenure goes first (CORD-04 §9),
+        // and a strip this account can't seal whole is refused (it waits for someone who can).
+        if (before != null && (before.rolesOf(member) - roleIds.toSet()).isNotEmpty()) {
+            val cid = communityId.hexToByteArray()
+            if (!ConcordModeration.canSealWhole(session.controlEditions(), cid, session.entry.owner, account.signer.pubKey, member, session.controlFloors())) {
+                throw UserNoticeException(ConcordNotice.RoleBitsNotHeld)
+            }
+            publishConcordTenure(session, cp, member)
+        }
         // A Grant that first makes its member staff must deliver the control_root in the same
         // edition (CORD-04 §3) — grantWithStaffDelivery attaches the pairwise wrap when the
         // roles carry a Control-writing bit and we hold the secret to hand over.
@@ -1973,7 +2058,10 @@ class AccountConcordActions(
             throw UserNoticeException(ConcordNotice.RoleBitsNotHeld)
         }
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES) ?: return false
-        val wrap = ConcordModeration.defineRole(account.signer, cp, communityId.hexToByteArray(), roleId, role, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
+        // An edit that drops a bit or moves the Role down reduces its holders: their Tenures go first
+        // (CORD-04 §9), and the edit is refused when this account can't seal one whole.
+        val current = publishRoleEditTenures(session, cp, roleId.toHexKey(), role)
+        val wrap = ConcordModeration.defineRole(account.signer, cp, communityId.hexToByteArray(), roleId, role, current, TimeUtils.now(), owner = session.entry.owner)
         val before = state.authority
         publishConcordWrap(session.entry, wrap)
         // A role's permissions can open or close a role-gated private channel, like a Grant.
@@ -1992,6 +2080,8 @@ class AccountConcordActions(
         val existing = state.roles[roleIdHex] ?: return false
         if (!canEditConcordRole(state.authority, existing.position, existing.position)) return false
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES) ?: return false
+        // Deleting a Role reduces every holder: their Tenures go first (CORD-04 §9).
+        val current = publishRoleEditTenures(session, cp, roleIdHex, existing.copy(deleted = true))
         val wrap =
             ConcordModeration.defineRole(
                 account.signer,
@@ -1999,7 +2089,7 @@ class AccountConcordActions(
                 communityId.hexToByteArray(),
                 roleIdHex.hexToByteArray(),
                 existing.copy(deleted = true),
-                session.controlEditions(),
+                current,
                 TimeUtils.now(),
                 owner = session.entry.owner,
             )
@@ -2143,6 +2233,7 @@ class AccountConcordActions(
                 .filter { it.value.name == CONCORD_ADMIN_ROLE && it.value.position == 1L }
                 .mapTo(HashSet()) { it.key }
         val kept = before.rolesOf(member) - adminRoleIds
+        if (kept.size < before.rolesOf(member).size) publishConcordTenure(session, cp, member)
         val grantWrap = ConcordModeration.grant(account.signer, cp, communityId.hexToByteArray(), member, kept.toList(), session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
         publishConcordWrap(session.entry, grantWrap)
         reconcileConcordChannelAccess(communityId, before)
@@ -2203,8 +2294,17 @@ class AccountConcordActions(
         if (!account.isWriteable()) return false
         val cp = controlKeysForAction(session, ConcordPermissions.BAN, member) ?: return false
         val before = session.state.value?.authority
+        // CORD-04 §9: the Tenure first, so the Channels, Roles and bans they made outlive the ban.
+        publishConcordTenure(session, cp, member)
         val wrap = ConcordModeration.ban(account.signer, cp, communityId.hexToByteArray(), member, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
         publishConcordWrap(session.entry, wrap)
+        // CORD-04 §6: a Ban is the Banlist edition, the Grant strip alongside, then any Refounding.
+        // Best-effort, as the Kick's strip: the ban already silences them.
+        val me = account.signer.pubKey
+        if (before != null && before.rolesOf(member).isNotEmpty() && (before.isOwner(me) || before.canActOn(me, member, ConcordPermissions.MANAGE_ROLES))) {
+            val strip = ConcordModeration.grant(account.signer, cp, communityId.hexToByteArray(), member, emptyList(), session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
+            publishConcordWrap(session.entry, strip)
+        }
         // Judged on the fold that now carries the ban (publishConcordWrap ingests it first).
         val state = session.state.value
         if (state != null && state.banRequiresRefounding(listOf(member))) {
@@ -2228,7 +2328,21 @@ class AccountConcordActions(
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         if (!account.isWriteable()) return false
         val cp = controlKeysForAction(session, ConcordPermissions.BAN, member) ?: return false
-        val wrap = ConcordModeration.unban(account.signer, cp, communityId.hexToByteArray(), member, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
+        val cid = communityId.hexToByteArray()
+        val editions = session.controlEditions()
+        // CORD-04 §6, lifting a Ban: the departure the Ban made goes to the Guestbook first, a Kick
+        // dated at the Ban (`ms` "0"), or the member's pre-ban Join would count them again.
+        val bannedAt = ConcordBanLift.bannedAt(editions, cid, session.entry.owner, member)
+        if (bannedAt != null && ConcordBanLift.departureOwed(bannedAt, session.guestbookStandingIgnoringBans(member), guestbookRead = session.guestbook.value.isNotEmpty())) {
+            val entry = session.entry
+            val guestbook = ConcordActions.guestbookPlane(entry.root.hexToByteArray(), cid, entry.rootEpoch)
+            val citation =
+                session.state.value
+                    ?.authority
+                    ?.let { AuthorityCitations.forActor(it, account.signer.pubKey) }
+            publishConcordWrap(entry, ConcordActions.buildGuestbookKick(account.signer, guestbook, member, citation, bannedAt, subMs = 0))
+        }
+        val wrap = ConcordModeration.unban(account.signer, cp, cid, member, editions, TimeUtils.now(), owner = session.entry.owner)
         publishConcordWrap(session.entry, wrap)
         return true
     }
@@ -2251,8 +2365,8 @@ class AccountConcordActions(
         if (session.state.value?.dissolved == true) return false
         val me = account.signer.pubKey
         val authority = session.state.value?.authority
-        // Roles v2 (CORD-04 §2) has no legacy Grant to strip: the Kick alone departs them there.
-        if (authority != null && !authority.isRolesV2 && authority.rolesOf(member).isNotEmpty() &&
+        // Strip first (CORD-04 §6), on either Roster: grantConcordRole writes the Tenure ahead of it.
+        if (authority != null && authority.rolesOf(member).isNotEmpty() &&
             (authority.isOwner(me) || authority.canActOn(me, member, ConcordPermissions.MANAGE_ROLES))
         ) {
             if (!grantConcordRole(communityId, member, emptyList())) {
@@ -2702,10 +2816,31 @@ class AccountConcordActions(
         //     channel that fails to land keeps its key (and is logged): resumable, not atomic.
         val rotatedEntry = rotatePrivateChannelsForRefounding(entry, recipients.toSet(), priorRoot, citation)
 
+        // The old Guestbook's present members, minus the removed and the banned: the snapshot the
+        // new epoch's Guestbook gets (CORD-06), read before adoption rebuilds the session.
+        val present =
+            session.members.value
+                .map { it.lowercase() }
+                .filterNot { it in removedLower || authority.isBanned(it) }
+
         // 6. Adopt the new epoch ourselves. This rebuilds our session under the new root and
         //    re-folds the compacted Control Plane (with the ban), dropping the removed members.
         val adopted = adoptConcordRoot(rotatedEntry, keys.newRoot, build.newEpoch, build.newControlKeys.address.hexToByteArray(), keys.newControlRoot)
         pendingConcordRefoundings.remove(entry.id)
+
+        // 6b. CORD-03 §2: while @everyone reads a Public Channel's history, publish its planes under
+        //     the roots we left in its `history`, so a member who joins at the new epoch reads what
+        //     came before this Refounding.
+        adopted?.let { publishPastRootHistory(it, build.controlWraps, build.newControlKeys) }
+
+        // 6c. CORD-06: the snapshot (kind 3312) on the new epoch's Guestbook, so a member who never
+        //     posts again still shows as present to everyone at the new epoch.
+        val newGuestbook = ConcordActions.guestbookPlane(keys.newRoot, communityId.hexToByteArray(), build.newEpoch)
+        for (wrap in ConcordActions.buildGuestbookSnapshot(account.signer, newGuestbook, present, TimeUtils.now())) {
+            if (!runCatchingCancellable { account.client.publishAndConfirm(wrap, publishTo) }.getOrDefault(false)) {
+                Log.w("Concord") { "Refounding ${entry.id}: a Guestbook snapshot chunk was not accepted at epoch ${build.newEpoch}" }
+            }
+        }
 
         // 7. Move every link we minted to the new epoch. Without this the Refounding orphans them,
         //    and a member it left out — no rekey blob, no message to miss — has no way back at all.
@@ -2714,6 +2849,32 @@ class AccountConcordActions(
         val moved = adopted?.let { refreshConcordInviteLinks(it) } ?: 0
         Log.i("Concord") { "Refounding ${entry.id}: refreshed $moved invite link(s) to epoch ${build.newEpoch}" }
         return compactionLanded
+    }
+
+    /**
+     * The Refounding's history duty (CORD-03 §2): one edition per Public Channel of the new epoch's
+     * [controlWraps] that publishes, in its `history`, the plane under every root [adopted] holds
+     * from before, skipping a plane that holds nothing. Only a MANAGE_CHANNELS holder publishes, and
+     * only while `@everyone` reads the Channel's history.
+     */
+    private suspend fun publishPastRootHistory(
+        adopted: ConcordCommunityListEntry,
+        controlWraps: List<Event>,
+        controlKeys: ControlPlaneKeys,
+    ) {
+        val editions = ConcordActions.controlEditions(controlWraps, controlKeys)
+        val state = ConcordCommunityState.fold(editions, adopted.id.hexToByteArray(), adopted.owner)
+        val publishTo = adopted.relays.mapNotNullTo(mutableSetOf()) { RelayUrlNormalizer.normalizeOrNull(it) }
+        if (publishTo.isEmpty()) return
+        val wraps =
+            ConcordPrivateChannels.pastRootHistoryEditions(account.signer, controlKeys, adopted, state, editions, TimeUtils.now()) { plane ->
+                val filter = ConcordActions.planeFilter(plane.key.publicKeyHex)
+                runCatchingCancellable { concordClient.fetchFirst(filters = publishTo.associateWith { listOf(filter) }, idleTimeoutMs = 10_000L) }.getOrNull() != null
+            }
+        for (wrap in wraps) {
+            val landed = runCatchingCancellable { account.client.publishAndConfirm(wrap, publishTo) }.getOrDefault(false)
+            if (!landed) Log.w("Concord") { "Refounding ${adopted.id}: a channel history edition did not land" }
+        }
     }
 
     /**
@@ -3320,8 +3481,9 @@ class AccountConcordActions(
     }
 
     /**
-     * Converts the Private channel [channelIdHex] back to Public (CORD-03 §2): the flag only. The
-     * held key stays, so its holders keep reading the private era. MANAGE_CHANNELS.
+     * Converts the Private channel [channelIdHex] back to Public (CORD-03 §2). The held key stays,
+     * and while `@everyone` reads the Channel's history the edition publishes the private era's
+     * planes in `history`, so members who join later read it too. MANAGE_CHANNELS.
      */
     suspend fun publicizeConcordChannel(
         communityId: String,
@@ -3330,12 +3492,11 @@ class AccountConcordActions(
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         if (!account.isWriteable()) return false
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_CHANNELS) ?: return false
-        val standing =
-            session.state.value
-                ?.channels
-                ?.get(channelIdHex)
-                ?.definition ?: return false
-        val wrap = ConcordPrivateChannels.publicize(account.signer, cp, communityId.hexToByteArray(), channelIdHex, standing, session.controlEditions(), session.entry.owner, TimeUtils.now()) ?: return false
+        val state = session.state.value ?: return false
+        val standing = state.channels[channelIdHex]?.definition ?: return false
+        // CORD-03 §2: while @everyone reads the history, publish the private era's planes.
+        val history = if (state.everyoneReadsHistory(channelIdHex)) ConcordActions.privateEraHistory(session.entry, channelIdHex) else emptyList()
+        val wrap = ConcordPrivateChannels.publicize(account.signer, cp, communityId.hexToByteArray(), channelIdHex, standing, session.controlEditions(), session.entry.owner, TimeUtils.now(), history) ?: return false
         publishConcordWrap(session.entry, wrap)
         return true
     }
@@ -3448,7 +3609,7 @@ class AccountConcordActions(
             val wraps = session.pendingChannelRekeyWraps()
             if (wraps.isEmpty()) continue
             val entry = session.entry
-            val outcomes = ConcordPrivateChannels.receive(entry, wraps, session.controlEditions(), state.authority, account.signer, session.wrapOpener)
+            val outcomes = ConcordPrivateChannels.receive(entry, wraps, session.controlEditions(), state.authority, account.signer, session.wrapOpener, ConcordPrivateChannels.keylessPrivateChannels(entry, state))
             if (outcomes.isEmpty()) continue
             val fromEpochs = entry.privateChannels.associate { it.channelId.lowercase() to it.epoch }
             if (updateConcordEntry(entry.id) { cur -> ConcordPrivateChannels.applyOutcome(cur, outcomes, fromEpochs) }) {

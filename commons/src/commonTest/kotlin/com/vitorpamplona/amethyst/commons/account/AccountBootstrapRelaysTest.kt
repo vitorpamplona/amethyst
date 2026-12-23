@@ -54,6 +54,14 @@ class AccountBootstrapRelaysTest {
     }
 
     @Test
+    fun whatOthersLookANewUserUpByAlsoGoesToTheIndexers() {
+        val events = bootstrapAccountEvents(NostrSignerSync(KeyPair()), "t")
+        val toIndexers = events.all().filter { bootstrapRelaysFor(it.kind, DefaultNIP65RelaySet, DefaultIndexerRelayList).containsAll(DefaultIndexerRelayList) }
+        assertEquals(setOf(events.userMetadata.id, events.nip65RelayList.id, events.dmRelayList.id), toIndexers.map { it.id }.toSet())
+        events.all().forEach { assertTrue(bootstrapRelaysFor(it.kind, DefaultNIP65RelaySet, DefaultIndexerRelayList).containsAll(DefaultNIP65RelaySet), "kind ${it.kind}") }
+    }
+
+    @Test
     fun withoutRelaysTheDefaultsStay() {
         val events = bootstrapAccountEvents(NostrSignerSync(KeyPair()), "t")
         assertTrue(relayUrlsIn(events.nip65RelayList).containsAll(DefaultNIP65RelaySet.map { it.url }))

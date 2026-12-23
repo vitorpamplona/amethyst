@@ -65,6 +65,8 @@ import com.vitorpamplona.amethyst.commons.resources.discover_live_v2
 import com.vitorpamplona.amethyst.commons.resources.discover_marketplace
 import com.vitorpamplona.amethyst.commons.resources.discover_reads
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
@@ -311,7 +313,7 @@ private fun DiscoverPages(
         },
         accountViewModel = accountViewModel,
     ) {
-        HorizontalPager(state = pagerState) { page ->
+        HorizontalPager(modifier = Modifier.keyboardTabs(pagerState), state = pagerState) { page ->
             if (page >= 0 && page < feedTabs.size) {
                 val tab = feedTabs[page]
                 RefresheableBox(
@@ -482,6 +484,7 @@ private fun DiscoverFeedLoaded(
     val itemAnimations = rememberFeedItemAnimations(listState)
 
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {
@@ -521,6 +524,7 @@ private fun DiscoverFeedColumnsLoaded(
     val itemAnimations = rememberFeedItemAnimations(listState)
 
     LazyVerticalGrid(
+        modifier = Modifier.keyboardScrollable(listState),
         columns = GridCells.Fixed(2),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,

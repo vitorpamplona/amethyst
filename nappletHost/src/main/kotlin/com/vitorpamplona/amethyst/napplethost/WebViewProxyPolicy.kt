@@ -109,6 +109,13 @@ object WebViewProxyPolicy {
         listener(applied.usesTor)
     }
 
+    /**
+     * The SOCKS port for a fetch a surface makes itself, outside the WebView (a download), given its own
+     * pick [wanted]: Tor whenever the WebViews are, or are switching to, Tor; null when it must not go out.
+     * See [NappletProxyClaims.fetchProxyPort].
+     */
+    fun fetchProxyPort(wanted: Int): Int? = NappletProxyClaims.fetchProxyPort(wanted, listOfNotNull(applied, applying, claims.route()))
+
     private fun sync(waiter: Waiter?) {
         val target = claims.route()
         if (!supported) {

@@ -85,10 +85,10 @@ xvfb-run ./gradlew :desktopApp:trainReleaseAotCache        # AOT cache into the 
   `:desktopApp:run` JVM loaded and it crashes with `NoClassDefFoundError`. Relaunch it afterwards.
 - Build fails? Check `java -version` (21+), then that `./gradlew :commons:compileKotlinJvm` resolves quartz and compiles.
 
-## Verify a UI change by running it (headless too)
+## Verify every change by running it (headless too)
 
-The window renders the shared UI, so this is how an agent checks a `commonsUI`/`commons` change for
-real (AGENTS.md "Desktop: run it headless"). `tools/desktop-run/` does it without
+The window renders the shared UI, so this is how an agent checks any change for real before calling
+it done, visible or not (AGENTS.md "Desktop: run it on every change"). `tools/desktop-run/` does it without
 a display or a window manager: `run-headless.sh start` runs Xvfb + `:desktopApp:run` on a scratch
 profile (`/tmp/amethyst-desktop-run/profile`), waits for the first paint and saves `shot.png`;
 `Drive.java` (pure JDK `java.awt.Robot`) clicks, types, presses keys, scrolls and takes screenshots.

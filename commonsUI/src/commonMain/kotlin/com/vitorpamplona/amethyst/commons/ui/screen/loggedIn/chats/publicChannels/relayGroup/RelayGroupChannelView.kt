@@ -48,7 +48,9 @@ import com.vitorpamplona.amethyst.commons.model.chats.formatHistoryReachDate
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.relayGroupChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.buzz_channel_admin_adds_only
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_guests_cannot_post
+import com.vitorpamplona.amethyst.commons.resources.buzz_group_takes_no_posts
 import com.vitorpamplona.amethyst.commons.resources.relay_group_invite_only_to_post
 import com.vitorpamplona.amethyst.commons.resources.relay_group_join_to_post
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -362,7 +364,13 @@ internal fun JoinToPostNotice(
     myPubkey: HexKey,
 ) {
     val message =
-        if (channel.isBuzzAnnounceChannel() || channel.isBuzzGuest(myPubkey)) {
+        if (channel.isBuzzGroup()) {
+            // A group is a list of people: the relay refuses every post in it.
+            stringRes(Res.string.buzz_group_takes_no_posts)
+        } else if (channel.isBuzzAdminAdds() && !channel.membershipOf(myPubkey).isMember()) {
+            // Joining is refused too: only the channel's owners and admins add people.
+            stringRes(Res.string.buzz_channel_admin_adds_only)
+        } else if (channel.isBuzzAnnounceChannel() || channel.isBuzzGuest(myPubkey)) {
             // Joining doesn't help here: the relay makes joiners read-only guests.
             stringRes(Res.string.buzz_channel_guests_cannot_post)
         } else if (channel.isClosed()) {

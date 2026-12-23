@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -73,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_create_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_private
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_private_desc
+import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_unlisted_desc
 import com.vitorpamplona.amethyst.commons.resources.buzz_forum_create_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_add_photo
 import com.vitorpamplona.amethyst.commons.resources.relay_group_change_photo
@@ -104,6 +104,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_section_discover
 import com.vitorpamplona.amethyst.commons.resources.relay_group_section_permissions
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -291,7 +292,7 @@ private fun RelayGroupMetadataScaffold(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(scrollState)
+                    .keyboardVerticalScroll(scrollState)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 // The create waits for the relay's answer before it sends the rest: show it working.
@@ -496,6 +497,19 @@ private fun GroupMetadataFields(viewModel: RelayGroupMetadataViewModel) {
     ) {
         viewModel.isPrivate = it
         viewModel.markTouched()
+    }
+
+    // Buzz's unlisted: an open channel left out of non-members' lists, still joinable by its link. A
+    // private channel is never listed, so the switch only shows for an open one.
+    if (viewModel.isBuzzRelay && !viewModel.isPrivate) {
+        LabeledSwitchRow(
+            label = stringRes(Res.string.relay_group_flag_hidden),
+            description = stringRes(Res.string.buzz_channel_flag_unlisted_desc),
+            checked = viewModel.isBuzzUnlisted,
+        ) {
+            viewModel.isBuzzUnlisted = it
+            viewModel.markTouched()
+        }
     }
 
     // A Buzz channel's type (chat vs forum) is fixed by the caller — the community's per-section "+" —

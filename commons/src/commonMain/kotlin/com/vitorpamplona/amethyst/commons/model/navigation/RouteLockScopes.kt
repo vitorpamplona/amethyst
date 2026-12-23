@@ -55,6 +55,7 @@ fun Route.lockScope(): LockScope? =
         is Route.WalletTransactions,
         is Route.WalletDetail,
         is Route.WalletAdd,
+        is Route.PaymentOrder,
         is Route.WalletAddNwc,
         is Route.WalletAddClinkDebit,
         is Route.CashuWallet,

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.content
 
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.ImmutableListOfLists
+import com.vitorpamplona.amethyst.commons.richtext.GluedSegment
 import com.vitorpamplona.amethyst.commons.richtext.ImageSegment
 import com.vitorpamplona.amethyst.commons.richtext.RegularTextSegment
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
@@ -67,23 +68,33 @@ class NostrInlinePass(
             }
         }
 
+        // Markup collapses a run of spaces to one, and the parser keeps whatever spaces it is given.
+        val words = WHITESPACE.replace(text.trim(), " ")
+
+        fun addWord(word: Segment) {
+            if (word is RegularTextSegment || word.isGuessedMedia(words)) {
+                pending.append(word.segmentText.removePrefix(GUESSED_SCHEME))
+            } else {
+                flush()
+                out.add(NostrInline(word))
+            }
+        }
+
         if (leading) pending.append(' ')
 
         // Words, in order, across the parser's lines: a run holds no line breaks of its own (they are
         // inlines), and the empty words around a run's edge spaces carry nothing.
         var first = true
-        // Markup collapses a run of spaces to one, and the parser keeps whatever spaces it is given.
-        val words = WHITESPACE.replace(text.trim(), " ")
         parser.parseText(words, context, callbackUri, authorPubKey).paragraphs.forEach { paragraph ->
             paragraph.words.forEach { word ->
                 if (word.segmentText.isNotEmpty()) {
                     if (!first) pending.append(' ')
                     first = false
-                    if (word is RegularTextSegment || word.isGuessedMedia(words)) {
-                        pending.append(word.segmentText.removePrefix(GUESSED_SCHEME))
+                    // A link glued to its punctuation: the parts touch, with no space between.
+                    if (word is GluedSegment) {
+                        word.parts.forEach { part -> addWord(part) }
                     } else {
-                        flush()
-                        out.add(NostrInline(word))
+                        addWord(word)
                     }
                 }
             }

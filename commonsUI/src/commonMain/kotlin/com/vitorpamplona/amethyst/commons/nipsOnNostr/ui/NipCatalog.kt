@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip_catalog_search
 import com.vitorpamplona.amethyst.commons.resources.nip_number
 import com.vitorpamplona.amethyst.commons.resources.nip_unrecommended
 import com.vitorpamplona.amethyst.commons.resources.try_again
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableFeedContentState
@@ -158,7 +159,7 @@ private fun NipCatalogList(
         value = withContext(Dispatchers.Default) { viewModel.onNostr(notes, query, filter) }
     }
 
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = rememberFeedContentPadding(FeedPadding)) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().keyboardScrollable(listState), contentPadding = rememberFeedContentPadding(FeedPadding)) {
         item(key = "filters") {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),

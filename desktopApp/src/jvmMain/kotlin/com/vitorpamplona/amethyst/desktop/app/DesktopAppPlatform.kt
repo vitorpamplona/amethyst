@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_desktop_open_failed
 import com.vitorpamplona.amethyst.commons.resources.nsite_open_failed
 import com.vitorpamplona.amethyst.commons.resources.webxdc_open_failed
 import com.vitorpamplona.amethyst.commons.service.spellcheck.SpellCheckService
+import com.vitorpamplona.amethyst.commons.speech.SpeechEngine
 import com.vitorpamplona.amethyst.commons.ui.map.TileGeocacheMapTab
 import com.vitorpamplona.amethyst.commons.ui.map.TileGeohashLocationPickerContent
 import com.vitorpamplona.amethyst.commons.ui.map.TileGeohashLocationPickerDialog
@@ -63,6 +64,7 @@ import com.vitorpamplona.amethyst.desktop.napplet.HeldNappletPane
 import com.vitorpamplona.amethyst.desktop.napplet.HeldPaperSession
 import com.vitorpamplona.amethyst.desktop.napplet.InlineNappletPane
 import com.vitorpamplona.amethyst.desktop.platform.WaylandDisplay
+import com.vitorpamplona.amethyst.desktop.service.speech.DesktopSpeech
 import com.vitorpamplona.amethyst.desktop.spellcheck.DesktopSpellCheck
 import com.vitorpamplona.amethyst.desktop.ui.qrcode.DesktopQrScannerDialog
 import com.vitorpamplona.quartz.concord.cord02Community.ImagePointer
@@ -148,6 +150,8 @@ class DesktopAppPlatform(
 
     // The engine loads when a composer first asks for it (SpellCheckService.activate).
     override val spellCheck: SpellCheckService? get() = desktopSpellCheck?.service
+
+    override val speech: SpeechEngine = DesktopSpeech()
 
     override val displayServerChoice: DisplayServerChoice? get() = WaylandDisplay.choice
 

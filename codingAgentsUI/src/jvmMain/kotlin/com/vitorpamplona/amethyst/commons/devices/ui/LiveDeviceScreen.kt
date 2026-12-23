@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
@@ -70,11 +71,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.devices.ClipboardSync
 import com.vitorpamplona.amethyst.commons.devices.DeviceActivity
 import com.vitorpamplona.amethyst.commons.devices.DeviceDriver
+import com.vitorpamplona.amethyst.commons.devices.HostClipboard
+import com.vitorpamplona.amethyst.commons.devices.SystemHostClipboard
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -159,6 +164,7 @@ fun LiveDeviceScreen(
     activity: Flow<DeviceActivity>,
     agentName: String,
     modifier: Modifier = Modifier,
+    hostClipboard: HostClipboard = SystemHostClipboard,
 ) {
     var screen by remember(connection) { mutableStateOf<DeviceScreen?>(null) }
     // The device's last frame, drawn at once when the screen comes back (a tab switch, the panel
@@ -236,6 +242,7 @@ fun LiveDeviceScreen(
     // adb, a screenshot) later, and without this a click feels like nothing happened.
     var touch by remember { mutableStateOf<Offset?>(null) }
     val moves = remember { AtomicLong() }
+    val wheel = remember(current) { WheelDrag() }
     var touching by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val interaction = remember { MutableInteractionSource() }
@@ -244,6 +251,13 @@ fun LiveDeviceScreen(
     // LocalClipboard needs a coroutine and a platform ClipEntry: not a drop-in.
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
+
+    // The device's clipboard follows the computer's while the user works on it, and the other way
+    // around: in another window, or elsewhere in this one, the two are left alone.
+    val clipboardSync = remember(connection, hostClipboard) { connection.clipboard?.let { ClipboardSync(it, hostClipboard) } }
+    val working = focused && LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(clipboardSync) { clipboardSync?.followDevice() }
+    LaunchedEffect(clipboardSync, working) { if (working) clipboardSync?.focus() else clipboardSync?.blur() }
 
     val frame = drawn
     // The ratio the view keeps: a stream scaled to the view rounds its width and height apart, so
@@ -266,10 +280,22 @@ fun LiveDeviceScreen(
                     val s = current ?: return@onKeyEvent false
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     val key = keyOf(event.key)
+                    // Not with Alt: AltGr is Ctrl+Alt on Windows, and types letters of its own.
+                    val shortcut = (event.isCtrlPressed || event.isMetaPressed) && !event.isAltPressed
                     when {
-                        (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.V -> {
-                            val text = clipboard.getText()?.text
-                            if (!text.isNullOrEmpty()) input.trySend { s.type(text) }
+                        shortcut && event.key == Key.V -> {
+                            if (clipboardSync != null) {
+                                input.trySend { clipboardSync.paste(s) }
+                            } else {
+                                val text = clipboard.getText()?.text
+                                if (!text.isNullOrEmpty()) input.trySend { s.type(text) }
+                            }
+                            true
+                        }
+
+                        shortcut && (event.key == Key.C || event.key == Key.X) -> {
+                            // What the device copies comes back by the sync.
+                            input.trySend { s.key(if (event.key == Key.C) DeviceKey.COPY else DeviceKey.CUT) }
                             true
                         }
 
@@ -336,18 +362,10 @@ fun LiveDeviceScreen(
 
                             PointerEventType.Scroll -> {
                                 if (change.position.x >= bezel && change.position.y >= bezel) {
-                                    // A short drag the wheel's way: what scrolling is on a touch screen.
-                                    val dy = change.scrollDelta.y
-                                    if (dy != 0f) {
-                                        val to = (fy - dy * WHEEL_STEP).coerceIn(0.02f, 0.98f)
-                                        input.trySend {
-                                            s.pointer(PointerAction.DOWN, fx, fy, f)
-                                            s.pointer(PointerAction.MOVE, fx, (fy + to) / 2, f)
-                                            delay(WHEEL_MOVE_MS)
-                                            s.pointer(PointerAction.MOVE, fx, to, f)
-                                            delay(WHEEL_MOVE_MS)
-                                            s.pointer(PointerAction.UP, fx, to, f)
-                                        }
+                                    // A finger dragged the wheel's way: what scrolling is on a touch screen.
+                                    // One drag for all the wheel events of a turn, not a swipe for each.
+                                    wheel.scroll(fx, fy, change.scrollDelta.y)?.let { drag ->
+                                        input.trySend { drag { action, x, y -> s.pointer(action, x, y, f) } }
                                     }
                                 }
                             }
@@ -523,8 +541,6 @@ internal fun settledRatio(
 private val lastFrames = ConcurrentHashMap<String, DrawnFrame>()
 private const val TOUCH_FADE_MS = 1_400
 private const val FINGER_FADE_MS = 250
-private const val WHEEL_STEP = 0.12f
-private const val WHEEL_MOVE_MS = 30L
 
 /** The far edge as a fraction of the screen, a hair inside it: the last pixel, not one past it. */
 private const val EDGE_MAX = 0.999f

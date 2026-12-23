@@ -64,6 +64,36 @@ class ImageCropperTest {
         }
 
     @Test
+    fun cropsAWebpAsItDisplays() =
+        runTest {
+            // Stored 320 x 200, red left half and blue right half, with an EXIF chunk saying
+            // orientation 6: it displays 200 x 320 with the red on top.
+            val src = resource("still-exif-orientation6-320x200.webp")
+            val out = assertNotNull(ImageCropper.crop(src, ImageCrop(0f, 0f, 1f, 1f)))
+            createdFiles += out.file
+
+            assertEquals("image/jpeg", out.mimeType)
+            val decoded = ImageIO.read(out.file)
+            assertEquals(200, decoded.width)
+            assertEquals(320, decoded.height)
+            assertTrue(isRed(decoded.getRGB(100, 20)), "red on top")
+            assertTrue(!isRed(decoded.getRGB(100, 300)), "blue at the bottom")
+        }
+
+    @Test
+    fun cropsAFlatLosslessWebpWithoutTheFallback() =
+        runTest {
+            // 50 bytes for 320 x 200: the WebP reader's own size check refuses it when it knows
+            // the file's length, and the Skia fallback is desktop only.
+            val src = resource("still-lossless-alpha-320x200.webp")
+            val out = assertNotNull(ImageCropper.crop(src, ImageCrop(0f, 0f, 0.5f, 1f)))
+            createdFiles += out.file
+
+            assertEquals("image/png", out.mimeType, "transparency keeps the crop lossless")
+            assertEquals(160, ImageIO.read(out.file).width)
+        }
+
+    @Test
     fun keepsTransparencyAsPng() =
         runTest {
             val img = BufferedImage(100, 100, BufferedImage.TYPE_INT_ARGB)
@@ -123,6 +153,14 @@ class ImageCropperTest {
         val (x, y, w, h) = ImageCrop(-0.5f, 0.9f, 2f, 1.4f).pixels(10, 10).toList()
         assertEquals(0, x)
         assertTrue(y + h <= 10 && x + w <= 10 && w >= 1 && h >= 1)
+    }
+
+    private fun resource(name: String): File {
+        val bytes = requireNotNull(javaClass.getResourceAsStream("/upload/$name")) { "missing test resource $name" }.use { it.readBytes() }
+        return File.createTempFile("crop_src_", ".webp").also {
+            createdFiles += it
+            it.writeBytes(bytes)
+        }
     }
 
     private fun isRed(argb: Int): Boolean {

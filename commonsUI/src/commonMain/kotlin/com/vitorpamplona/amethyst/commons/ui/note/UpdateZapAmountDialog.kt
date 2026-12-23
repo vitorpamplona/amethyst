@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -72,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.new_amount_in_sats
@@ -95,6 +95,7 @@ import com.vitorpamplona.amethyst.commons.resources.zap_type_section_explainer
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -171,7 +172,7 @@ fun UpdateZapAmountContent(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxWidth()
                 .imePaddingSafe()
-                .verticalScroll(rememberScrollState()),
+                .keyboardVerticalScroll(rememberScrollState()),
     ) {
         // ── Section 1: Quick Zap Amounts ──────────────────────────────────────
 
@@ -204,10 +205,13 @@ fun UpdateZapAmountContent(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // The preview starts on the rail the payment order picks, as the live chip does.
+            val prefersNutzap = remember(accountViewModel) { PaymentOrder.prefersNutzap(accountViewModel.account.settings.paymentRoutes()) }
             postViewModel.amountSet.forEach { amountInSats ->
                 key(amountInSats) {
                     val dragging = draggingAmount == amountInSats
                     ZapAmountPresetChip(
+                        prefersNutzap = prefersNutzap,
                         amountInSats = amountInSats,
                         onRemove = { postViewModel.removeAmount(amountInSats) },
                         modifier =
@@ -386,10 +390,11 @@ fun UpdateZapAmountContent(
 @Composable
 private fun ZapAmountPresetChip(
     amountInSats: Long,
+    prefersNutzap: Boolean,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rails = remember(amountInSats) { previewRailsFor(amountInSats) }
+    val rails = remember(amountInSats, prefersNutzap) { previewRailsFor(amountInSats, prefersNutzap) }
     // Mirrors the popup: one outlined track, the default rail + amount grouped in a
     // highlighted "thumb", the alternatives as quiet mono icons, then the remove X.
     Surface(

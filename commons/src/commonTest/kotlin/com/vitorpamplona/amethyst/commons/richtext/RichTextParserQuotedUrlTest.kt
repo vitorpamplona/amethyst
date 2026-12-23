@@ -35,7 +35,7 @@ class RichTextParserQuotedUrlTest {
         RichTextParser()
             .parseText(text, EmptyTagList, null)
             .paragraphs
-            .flatMap { it.words }
+            .flatMap { it.words.unglued() }
 
     @Test
     fun quotedSchemelessUrlKeepsQuotesOutOfTheLink() {

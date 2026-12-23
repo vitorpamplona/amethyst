@@ -28,7 +28,10 @@ import com.vitorpamplona.amethyst.cli.stores.ConcordStore
 import com.vitorpamplona.amethyst.commons.actions.ChannelPlane
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitations
+import com.vitorpamplona.quartz.concord.envelope.ConcordWrapOwner
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
@@ -60,6 +63,15 @@ object ConcordChatCommands {
         val rumors: List<Event>,
     ) {
         fun rumor(id: String): Event? = rumors.firstOrNull { it.id.equals(id, ignoreCase = true) }
+
+        /** The rumor ids of [author]'s own edits (kind 3302) of [targets]. */
+        fun editsOf(
+            targets: List<String>,
+            author: String,
+        ): List<String> =
+            rumors
+                .filter { r -> r.kind == ConcordChatEditEvent.KIND && r.pubKey.equals(author, ignoreCase = true) && r.tags.any { it.size > 1 && it[0] == "e" && it[1] in targets } }
+                .map { it.id }
     }
 
     /**
@@ -158,8 +170,28 @@ object ConcordChatCommands {
             targets.firstOrNull { !it.pubKey.equals(ctx.signer.pubKey, ignoreCase = true) }?.let {
                 return Output.error("not_yours", "rumor ${it.id} was written by ${it.pubKey}; delete only retracts your own (a moderator uses `amy concord hide`)")
             }
-            val wrap = ConcordActions.buildChannelDelete(ctx.signer, channel.plane.key, channel.channelId, channel.plane.epoch, targets, TimeUtils.now())
-            return publish(ctx, channel, wrap, mapOf("deleted" to targets.map { it.id }))
+            // One's own message leaves the relays too, by the derived wrap owner (CORD-01
+            // "Deletions"); only once its wraps are gone every way may the in-plane delete expire.
+            val relays = channel.relays
+            val scrub =
+                ConcordActions.scrubOwnWraps(
+                    authorSecret = ConcordActions.wrapOwnerSecretOf(ctx.signer),
+                    planes = listOf(channel.plane.key),
+                    // Its edits carry its text, so their wraps go too (Armada `deleteMessage`).
+                    rumorIds = targets.map { it.id } + channel.editsOf(targets.map { it.id }, ctx.signer.pubKey),
+                    now = TimeUtils.now(),
+                    query = { filter -> ctx.drain(relays.associateWith { listOf(filter) }, pendingOnAuthRequired = true).map { it.second } },
+                    publish = { event -> ctx.publish(event, relays).values.any { it.accepted } },
+                )
+            val messageExpiry = targets.mapNotNull { ConcordDisappearing.expirationOf(it) }.minOrNull()
+            val expiration = ConcordWrapOwner.scrubbedDeleteExpiry(scrub.byOwner, scrub.byPlane, messageExpiry, TimeUtils.now())
+            val wrap = ConcordActions.buildChannelDelete(ctx.signer, channel.plane.key, channel.channelId, channel.plane.epoch, targets, TimeUtils.now(), expiration)
+            return publish(
+                ctx,
+                channel,
+                wrap,
+                mapOf("deleted" to targets.map { it.id }, "wraps_scrubbed" to scrub.wrapsFound, "scrubbed_by_owner" to scrub.byOwner, "scrubbed_by_plane" to scrub.byPlane, "delete_expiration" to expiration),
+            )
         }
     }
 
@@ -198,6 +230,40 @@ object ConcordChatCommands {
     }
 
     /**
+     * `amy concord reply COMMUNITY CHANNEL RUMOR_ID TEXT [--thread]`: a reply, as the app's composer
+     * writes it: an inline quote (a kind-9 message with `q`) by default, or a NIP-22 thread reply
+     * (kind 1111) with `--thread`.
+     */
+    suspend fun reply(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val handle = args.positional(0, "community")
+        val channelRef = args.positional(1, "channel")
+        val targetId = args.positional(2, "rumor-id")
+        val text = args.positional(3, "text")
+        val thread = args.bool("thread")
+        args.rejectUnknown()
+        if (!HEX64.matches(targetId)) return Output.error("bad_args", "expected a message's 64-hex rumor id, got '$targetId'")
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val (channel, code) = open(ctx, dataDir, handle, channelRef)
+            channel ?: return code
+            val target = channel.rumor(targetId) ?: return Output.error("not_found", "no message $targetId on this channel's current plane")
+            if (target.kind == ReactionEvent.KIND) return Output.error("bad_args", "$targetId is a reaction")
+            val timer = channel.state.metadata?.messageExpirationSecs()
+            val wrap =
+                if (thread) {
+                    ConcordActions.buildChannelReply(ctx.signer, channel.plane.key, channel.channelId, channel.plane.epoch, target, text, TimeUtils.now(), timerSecs = timer)
+                } else {
+                    ConcordActions.buildChannelInlineReply(ctx.signer, channel.plane.key, channel.channelId, channel.plane.epoch, target, text, TimeUtils.now(), timerSecs = timer)
+                }
+            return publish(ctx, channel, wrap, mapOf("replied_to" to target.id, "thread" to thread))
+        }
+    }
+
+    /**
      * `amy concord hide COMMUNITY CHANNEL RUMOR_ID[,RUMOR_ID…]`: a moderator's hide of other members'
      * messages (CORD-03 §3), refused for any target the fold would not honor it over.
      */
@@ -209,6 +275,9 @@ object ConcordChatCommands {
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
         val raw = args.positional(2, "rumor-id[,rumor-id…]")
+        // Interop negatives only: publish the hide even though readers would refuse it, so a test
+        // can check that the OTHER client refuses it too (cli/tests/concord/armada-interop.sh).
+        val unchecked = args.bool("unchecked")
         args.rejectUnknown()
         val wanted = ids(raw) ?: return Output.error("bad_args", "expected comma-separated 64-hex rumor ids, got '$raw'")
         Context.open(dataDir).use { ctx ->
@@ -218,7 +287,7 @@ object ConcordChatCommands {
             val me = ctx.signer.pubKey
             val citation = AuthorityCitations.forActor(channel.state.authority, me)
             val targets = wanted.map { id -> channel.rumor(id) ?: return Output.error("not_found", "no rumor $id on this channel's current plane") }
-            targets.firstOrNull { !channel.state.honorsModerationHide(me, it.pubKey, channel.channelId, citation) }?.let {
+            targets.firstOrNull { !unchecked && !channel.state.honorsModerationHide(me, it.pubKey, channel.channelId, citation) }?.let {
                 return Output.error(
                     "not_allowed",
                     "readers would not honor a hide of ${it.id} by ${it.pubKey}: a hide needs MANAGE_MESSAGES in the channel and a rank strictly above the author's (CORD-03 §3); your own messages go with `amy concord delete`",

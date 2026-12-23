@@ -195,18 +195,12 @@ class ClaudeCodeSessionsViewModel(
         }
     }
 
-    /** Archives the row's session, or brings it back. */
+    /** Archives the row's session, or brings it back: the list shows it at once, the cleanup runs on the service's scope. */
     fun archive(
         row: ClaudeSessionRow,
         archived: Boolean,
     ) {
-        viewModelScope.launch {
-            try {
-                service.archive(row, archived)
-            } catch (e: IOException) {
-                Log.w(TAG, "Could not archive the session", e)
-            }
-        }
+        service.archive(row, archived)
     }
 
     fun delete(row: ClaudeSessionRow) {

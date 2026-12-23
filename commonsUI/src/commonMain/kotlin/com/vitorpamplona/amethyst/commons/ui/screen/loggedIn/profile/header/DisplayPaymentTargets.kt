@@ -40,7 +40,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.amethyst.commons.ui.theme.Size16Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
-import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.SegwitAddress
+import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinAddress
 
 fun isLightningPaymentTarget(rawType: String): Boolean = rawType.trim().lowercase() in PaymentTargetTypes.LIGHTNING_TYPES
 
@@ -48,7 +48,7 @@ fun isLightningPaymentTarget(rawType: String): Boolean = rawType.trim().lowercas
  * Route into the in-app Send Payment screen when one of the user's wallets can
  * pay [target] directly: lightning targets through the default lightning
  * source (NWC / CLINK debit / wallet app), bitcoin targets through the NIP-BC
- * on-chain wallet (native segwit mainnet addresses, and only when the chain
+ * on-chain wallet (any standard mainnet address, and only when the chain
  * backend is configured). Null means no in-app wallet can pay this target —
  * callers fall back to the external URI handoff.
  */
@@ -64,7 +64,7 @@ fun inAppPaymentRouteFor(
 
         type in PaymentTargetTypes.BITCOIN_TYPES &&
             LocalCache.onchainBackend != null &&
-            SegwitAddress.isPayableMainnetAddress(target.authority.trim()) -> {
+            BitcoinAddress.isPayableMainnetAddress(target.authority.trim()) -> {
             Route.SendPayment(userHex, ProfilePaymentMethod.ONCHAIN.routeKey, btcAddressOverride = target.authority.trim())
         }
 

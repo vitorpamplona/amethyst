@@ -49,7 +49,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -184,6 +183,7 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_keep_printing
 import com.vitorpamplona.amethyst.commons.resources.front_page_last_printed
 import com.vitorpamplona.amethyst.commons.resources.front_page_last_printed_ago
 import com.vitorpamplona.amethyst.commons.resources.front_page_last_printed_by_assistant
+import com.vitorpamplona.amethyst.commons.resources.front_page_listen
 import com.vitorpamplona.amethyst.commons.resources.front_page_model
 import com.vitorpamplona.amethyst.commons.resources.front_page_model_hint
 import com.vitorpamplona.amethyst.commons.resources.front_page_model_id
@@ -293,12 +293,14 @@ import com.vitorpamplona.amethyst.commons.ui.components.PillTextField
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberFileBytesAccess
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.FeedContentMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.ClaimDrawerSwipe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.DateSkeletonFormatter
@@ -394,9 +396,10 @@ fun FrontPageScreen(
     }
     val account = accountViewModel.account
     val printer = printers.of(account)
+    val speech = LocalAppPlatform.current.speech
     val viewModel =
         rememberViewModel(key = "front-page:${account.signer.pubKey}") {
-            FrontPageViewModel(account, accountViewModel.httpClientBuilder, printer, printers.morning, day)
+            FrontPageViewModel(account, accountViewModel.httpClientBuilder, printer, printers.morning, day, speech)
         }
     // While this screen shows the paper, a finished print needs no notification. Only while it is
     // started: a backgrounded app (or a screen behind another) isn't anyone watching.
@@ -491,6 +494,8 @@ fun FrontPageScreen(
     val paperDay = past?.day ?: today.day
     // Its page, once read: never the page of the edition shown before it.
     val page = shown?.takeIf { paper != null && it.edition.day == paper.day && it.edition.code == paper.code }
+    val reading by viewModel.reading.collectAsStateWithLifecycle()
+    LaunchedEffect(paper?.day, paper?.code) { viewModel.onScreen(paper) }
     // A narrow pane (a phone, a dock column) holds the frequent actions; Download goes in the menu,
     // so the title keeps its room. Decided by the pane's own width, not the window's.
     var paneWidth by remember { mutableStateOf(Dp.Unspecified) }
@@ -547,6 +552,11 @@ fun FrontPageScreen(
                             null
                         },
                 ) {
+                    if (viewModel.canListen && page?.html != null && reading == null) {
+                        IconButton(onClick = { viewModel.listen(page) }) {
+                            Icon(MaterialSymbols.Headphones, contentDescription = stringRes(Res.string.front_page_listen))
+                        }
+                    }
                     // Printing again is today's: the print sheet also holds the schedule and the
                     // publish switch, so they stay reachable while today's paper shows.
                     if (past == null && gate != FrontPageGate.UNSUPPORTED) {
@@ -588,6 +598,7 @@ fun FrontPageScreen(
                     Modifier.align(Alignment.BottomCenter).then(readable).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    reading?.let { PaperReaderBar(it, viewModel) }
                     if (gate == FrontPageGate.READY) DismissibleRunStatus(run, log, onCancel = askCancel)
                     ObserverLine(
                         observer,
@@ -742,7 +753,7 @@ private fun PrintView(
 ) {
     Column(
         modifier
-            .verticalScroll(rememberScrollState())
+            .keyboardVerticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1838,6 +1849,9 @@ private fun Paper(
         Box(modifier.padding(16.dp)) { Notice(stringRes(Res.string.front_page_cannot_show)) }
         return
     }
+    // The page scrolls itself and fills the screen: a scroll drifting sideways is still the page's,
+    // never the drawer's. On Android the surface's own claim on the drag was not enough.
+    ClaimDrawerSwipe()
     // What the surface says about itself: a blank frame never goes unexplained.
     var status by remember(edition.code) { mutableStateOf(InlineNappletStatus.LOADING) }
     var attempt by remember(edition.code) { mutableIntStateOf(0) }

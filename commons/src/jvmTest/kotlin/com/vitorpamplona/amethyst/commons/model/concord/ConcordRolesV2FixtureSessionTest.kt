@@ -209,6 +209,31 @@ class ConcordRolesV2FixtureSessionTest {
         }
 
     @Test
+    fun judgesTheReadAddressOfARestrictedChannelByItsLedger() =
+        runTest {
+            val f = Fixture("writers")
+            val general = f.actor("general")
+            val landed = mutableListOf<Event>()
+            val session = ConcordCommunitySession(f.entry, f.actor("owner")) { _, channel, rumor, _ -> if (channel == general) landed += rumor }
+            f.events.sortedByDescending { it.pubKey == f.controlPk }.forEach { session.ingest(it) }
+            val target = assertNotNull(landed.firstOrNull { it.content == "a writer's post" })
+
+            // A plain member (Send Messages denied to @everyone there) posting at the read address
+            // while the writer window is open: the read address takes no posts then (CORD-03 §1).
+            val read = ConcordActions.currentChannelPlane(f.entry, general, isPrivate = false)!!
+            val stranger = NostrSignerInternal(KeyPair())
+            val now = TimeUtils.now()
+
+            suspend fun post(rumor: Event) = session.ingest(ConcordStreamEnvelope.wrap(rumor, read.key, stranger, encrypted = true, createdAt = rumor.createdAt))
+
+            post(ChannelChat.message(stranger.pubKey, general, read.epoch, "not at the writer address", now))
+            assertFalse(landed.any { it.content == "not at the writer address" }, "a post at the read address inside a window is held back")
+            // A reaction stays at the read address outside a Locked window, and @everyone may react.
+            post(ChannelChat.reaction(stranger.pubKey, general, read.epoch, target.id, target.pubKey, target.kind, "+", now))
+            assertTrue(landed.any { it.kind == 7 && it.pubKey == stranger.pubKey }, "a reaction at the read address stands")
+        }
+
+    @Test
     fun keepsAnAccessDeliveryWhenTheSignerCannotAnswerAndSettlesItOnceTheKeyIsWritten() =
         runTest {
             val f = Fixture("members")

@@ -291,14 +291,27 @@ class PublishToolServerTest {
         runBlocking {
             val ws = workspaces.create(listOf(remote("app")), null, branch = "agent/w")
             val asked = mutableListOf<String>()
+            val cards = mutableListOf<ApprovalCard>()
+            var yes = false
             val tools =
-                WorkstreamToolServer(File(ws.dir), { workspaces.of(it) }) { workspace, url ->
+                WorkstreamToolServer(
+                    File(ws.dir),
+                    { workspaces.of(it) },
+                    confirm = { _, _, card ->
+                        cards.add(card)
+                        yes
+                    },
+                ) { workspace, url ->
                     asked.add(url)
                     workspaces.addRepo(workspace, url)
                 }
             val url = remote("lib")
             val args = JsonObject(mapOf("url" to JsonPrimitive(url)))
-            assertEquals(ApprovalCard(listOf(CardText.Text(CardKey.WORKSTREAM_ADD_REPOSITORY, listOf(CardText.Verbatim(url))))), tools.card(WorkstreamToolServer.ADD_REPOSITORY, args))
+            // Without the user's yes, nothing is cloned.
+            assertTrue(tools.call(WorkstreamToolServer.ADD_REPOSITORY, args).isError)
+            assertEquals(ApprovalCard(listOf(CardText.Text(CardKey.WORKSTREAM_ADD_REPOSITORY, listOf(CardText.Verbatim(url))))), cards.single())
+            assertTrue(asked.isEmpty())
+            yes = true
             val added = tools.call(WorkstreamToolServer.ADD_REPOSITORY, args)
             assertFalse(added.isError, added.text)
             assertTrue(added.text.contains("lib/") && added.text.contains("After this turn"), added.text)

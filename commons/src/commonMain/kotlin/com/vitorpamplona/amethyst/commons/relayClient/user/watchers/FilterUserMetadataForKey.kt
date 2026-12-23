@@ -70,6 +70,7 @@ fun filterUserMetadataForKey(
     cannotConnectRelays: Set<NormalizedRelayUrl>,
     since: (User, NormalizedRelayUrl) -> Long?,
     accountPubKey: HexKey? = null,
+    localRelays: Set<NormalizedRelayUrl> = emptySet(),
 ): List<RelayBasedFilter> {
     val perRelayUsers =
         mapOfSet {
@@ -96,6 +97,11 @@ fun filterUserMetadataForKey(
                     }
 
                 (relays - cannotConnectRelays).forEach {
+                    add(it, key)
+                }
+                // Every user is also asked of the local relays, each from its own cursor there,
+                // even when no remote relay is reachable: offline is when they matter most.
+                localRelays.forEach {
                     add(it, key)
                 }
             }
