@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.cli.commands.BlossomCommands
 import com.vitorpamplona.amethyst.cli.commands.Bolt12Commands
 import com.vitorpamplona.amethyst.cli.commands.BunkerCommand
 import com.vitorpamplona.amethyst.cli.commands.BuzzCommands
+import com.vitorpamplona.amethyst.cli.commands.ChatCommands
 import com.vitorpamplona.amethyst.cli.commands.ChessCommands
 import com.vitorpamplona.amethyst.cli.commands.ConcordCommands
 import com.vitorpamplona.amethyst.cli.commands.CordnCommands
@@ -355,6 +356,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
             GeochatCommands.dispatch(dataDir, tail)
         }
 
+        "chat" -> {
+            ChatCommands.dispatch(dataDir, tail)
+        }
+
         "profile" -> {
             ProfileCommands.dispatch(dataDir, tail)
         }
@@ -565,7 +570,7 @@ private fun printVerbList() {
         |  primitives:  decode encode verify key filter nip kind pow namecoin
         |  events:      event publish fetch subscribe count sync encrypt decrypt gift
         |  social:      notes delete notifications profile follow unfollow search zap dm outbox muteset
-        |  groups:      marmot relaygroup concord cordn geochat
+        |  groups:      marmot relaygroup concord cordn geochat chat
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
@@ -1126,7 +1131,11 @@ private fun printUsage() {
         |    [--about A] [--private] [--closed]
         |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
         |  relaygroup leave RELAY GID                 leave (kind 9022)
-        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group
+        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group, as the app does
+        |    [--reply-to ID] [--cw R] [--expiration TS]
+        |  relaygroup messages RELAY GID [--limit N]  the group's recent messages
+        |  relaygroup delete-event RELAY GID ID[,ID…] remove messages (kind 9005)
+        |  relaygroup delete RELAY GID                delete the group (kind 9008)
         |  relaygroup edit RELAY GID [--name N]       edit metadata (kind 9002, admin);
         |    [--about A] [--private|--public]         reads current visibility and only
         |    [--closed|--open]                        changes the axis you specify
@@ -1134,6 +1143,12 @@ private fun printUsage() {
         |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
         |    [--role admin|moderator]
         |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
+        |
+        |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
+        |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
+        |  chat list CHANNEL [--limit N]              the newest messages
+        |  geochat send GEOHASH TEXT [--as-self]      your per-cell identity, 8-bit PoW
+        |  geochat listen|keys|nick …                 see `amy geochat --help`
         |
         |Buzz (block/buzz agent workspaces — NIP-29 dialect):
         |  buzz post RELAY GID <text>                 post a channel message (kind 9)

@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.cli.CliJson
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotMentionTags
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotPollRumors
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentItem
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAgentRequest
@@ -100,19 +99,21 @@ object MessageCommands {
             ctx.syncIncoming()
             if (!ctx.marmot.isMember(gid)) return Output.error("not_member", "not a member of group $gid")
 
-            // Each mentioned member gets its `p`, as MDK's sender (and the app's composer) adds one.
-            val bundle = ctx.marmot.buildTextMessage(gid, text, mentions = MarmotMentionTags.of(text))
-            val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
-            val ack = ctx.publish(bundle.outbound.signedEvent, targets)
-            RawEventSupport.publishGuard(ack, bundle.outbound.signedEvent.id)?.let { return it }
+            // The app's composer path: tagged (each mentioned member gets its `p`), custom emoji
+            // attached encrypted (MarmotSendSupport).
+            val tagged = MarmotSendSupport.tag(ctx, text)
+            val rumor = ctx.marmot.buildTextRumor(tagged.message, mentions = tagged.mentions)
+            val sent = MarmotSendSupport.send(ctx, gid, rumor, text)
+            RawEventSupport.publishGuard(sent.ack, sent.outbound.signedEvent.id)?.let { return it }
 
             Output.emit(
                 mapOf(
                     "group_id" to gid,
-                    "inner_event_id" to bundle.innerEvent.id,
-                    "outer_event_id" to bundle.outbound.signedEvent.id,
-                    "kind" to bundle.innerEvent.kind,
-                ) + RawEventSupport.ackFields(ack),
+                    "inner_event_id" to sent.rumor.id,
+                    "outer_event_id" to sent.outbound.signedEvent.id,
+                    "kind" to sent.rumor.kind,
+                    "emoji_not_attached" to sent.emojiNotAttached,
+                ) + RawEventSupport.ackFields(sent.ack),
             )
             return 0
         }
@@ -241,20 +242,21 @@ object MessageCommands {
                 return Output.error("not_author", "only the author of $targetId may replace its text")
             }
 
-            val bundle = ctx.marmot.buildMessageEdit(gid, target.id, replacement)
-            val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
-            val ack = ctx.publish(bundle.outbound.signedEvent, targets)
-            RawEventSupport.publishGuard(ack, bundle.outbound.signedEvent.id)?.let { return it }
+            // The app's edit: the tagged text, its custom emoji attached as a message's are.
+            val tagged = MarmotSendSupport.tag(ctx, replacement)
+            val rumor = ctx.marmot.buildMessageEditRumor(target.id, tagged.message)
+            val sent = MarmotSendSupport.send(ctx, gid, rumor, replacement)
+            RawEventSupport.publishGuard(sent.ack, sent.outbound.signedEvent.id)?.let { return it }
 
             Output.emit(
                 mapOf(
                     "group_id" to gid,
-                    "inner_event_id" to bundle.innerEvent.id,
-                    "outer_event_id" to bundle.outbound.signedEvent.id,
-                    "kind" to bundle.innerEvent.kind,
+                    "inner_event_id" to sent.rumor.id,
+                    "outer_event_id" to sent.outbound.signedEvent.id,
+                    "kind" to sent.rumor.kind,
                     "target_event_id" to target.id,
-                    "content" to replacement,
-                ) + RawEventSupport.ackFields(ack),
+                    "content" to tagged.message,
+                ) + RawEventSupport.ackFields(sent.ack),
             )
             return 0
         }
@@ -365,20 +367,20 @@ object MessageCommands {
             val target =
                 findStoredInnerEvent(ctx, gid, targetId)
                     ?: return Output.error("not_found", "no stored message $targetId in group $gid")
-            val bundle =
-                ctx.marmot.buildTextMessage(gid, text, replyToEventId = target.id, replyToAuthorPubKey = target.pubKey, mentions = MarmotMentionTags.of(text))
-            val targets = ctx.marmotGroupRelays(gid).ifEmpty { ctx.outboxRelays() }
-            val ack = ctx.publish(bundle.outbound.signedEvent, targets)
-            RawEventSupport.publishGuard(ack, bundle.outbound.signedEvent.id)?.let { return it }
+            val tagged = MarmotSendSupport.tag(ctx, text)
+            val rumor = ctx.marmot.buildTextRumor(tagged.message, replyToEventId = target.id, replyToAuthorPubKey = target.pubKey, mentions = tagged.mentions)
+            val sent = MarmotSendSupport.send(ctx, gid, rumor, text)
+            RawEventSupport.publishGuard(sent.ack, sent.outbound.signedEvent.id)?.let { return it }
 
             Output.emit(
                 mapOf(
                     "group_id" to gid,
-                    "inner_event_id" to bundle.innerEvent.id,
-                    "outer_event_id" to bundle.outbound.signedEvent.id,
-                    "kind" to bundle.innerEvent.kind,
+                    "inner_event_id" to sent.rumor.id,
+                    "outer_event_id" to sent.outbound.signedEvent.id,
+                    "kind" to sent.rumor.kind,
                     "reply_to" to target.id,
-                ) + RawEventSupport.ackFields(ack),
+                    "emoji_not_attached" to sent.emojiNotAttached,
+                ) + RawEventSupport.ackFields(sent.ack),
             )
             return 0
         }

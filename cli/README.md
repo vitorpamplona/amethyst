@@ -110,9 +110,13 @@ recipients:
       - wss://nostr.wine/
 ```
 
-`recipients[*].relay_source` tells you how amy resolved the recipient's
-inbox — `kind_10050` is the strict NIP-17 inbox; `nip65_read` /
-`bootstrap` only fire when you pass `--allow-fallback`.
+`recipients[*].relay_source` tells you where each gift wrap went, by the
+app's own rule (`Nip17WrapRelays`): `kind_10050` is the recipient's NIP-17
+inbox; without one, `notification` (your own copy: your NIP-65 inbox),
+`nip65_inbox` (their NIP-65 read relays) or `hints` (where they were seen).
+`--strict` delivers only to a `kind_10050` and refuses otherwise. The message
+is the app composer's (mentions rewritten, hashtags, links, `q`, custom emoji,
+`--subject`, `--cw`, `--expiration`), and `--pow BITS` mines each wrap.
 
 ### 3. Read a DM thread
 
@@ -662,11 +666,13 @@ kind:10040 out-of-band.
 
 | Command | What it does |
 |---|---|
-| `amy dm send RECIPIENT[,RECIPIENT…] TEXT [--subject S] [--allow-fallback]` | Gift-wrap a kind:14 to RECIPIENT (several make a group room). Strict kind:10050 routing by default. |
+| `amy dm send RECIPIENT[,RECIPIENT…] TEXT [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--strict]` | Gift-wrap a kind:14 to RECIPIENT (several make a group room), built and routed as the app's DM composer does: kind:10050, else the NIP-65 inbox or where they were seen. `--strict`: kind:10050 only (`--allow-fallback`, the old opt-in, is now the default and still accepted). |
 | `amy dm send [RECIPIENT…] TEXT --reply-to EVENT_ID [--timeout SECS]` | Reply in the room of a DM in your inbox (searched for up to `--timeout`, default 8 s). Recipients may be left out; any given must be in that room, or the command fails with `bad_args` rather than leave them out. |
-| `amy dm send-file RECIPIENT --file PATH --server URL` | Encrypt a local file, upload to a Blossom server, publish a kind:15 referencing it. |
-| `amy dm send-file RECIPIENT URL --key HEX --nonce HEX` | Reference-mode: file already uploaded; just publish the kind:15. |
-| `amy dm list [USER] [--peer USER] [--since TS] [--limit N]` | Drain and decrypt gift wraps. Positional USER is an alternative to `--peer` (the flag wins). Default `--limit 50`. |
+| `amy dm react EVENT_ID EMOJI [--strict]` | React (kind:7) to a DM in your inbox, wrapped to its room. |
+| `amy dm delete EVENT_ID [--strict]` | Delete one of your DMs or DM reactions as the app does: a kind:5 gift-wrapped to everyone the DM went to. |
+| `amy dm send-file RECIPIENT[,…] --file PATH --server URL [--alt TEXT] [--cw REASON] [--keep-metadata]` | Encrypt a local file (metadata stripped unless `--keep-metadata`), upload to a Blossom server, publish the chat's kind:15 (alt, content warning, blurhash, thumbhash) to every recipient. |
+| `amy dm send-file RECIPIENT[,…] URL --key HEX --nonce HEX` | Reference-mode: file already uploaded; just publish the kind:15. |
+| `amy dm list [USER] [--peer USER] [--since TS] [--limit N] [--nip04]` | Drain and decrypt gift wraps (plus the ones already stored here). Deleted (gift-wrapped kind:5) and expired DMs are left out, as in the app. `--nip04` adds legacy kind:4 DMs (`type: nip04`). Positional USER is an alternative to `--peer` (the flag wins). Default `--limit 50`. |
 | `amy dm await [USER] --match TEXT [--peer USER] [--timeout SECS]` | Block until a matching DM arrives (positional USER or `--peer`; the flag wins). |
 
 ### Groups (Marmot / MLS)
@@ -676,19 +682,30 @@ SHA-384, ML-DSA-44) beside the classical `0x0001` by default, as the app does: a
 the `0x0020` one in its derived slot, both listed in its leaves, and device groups linked on
 `0x0020` (`cli/tests/marmot/tests-pq-suite.sh`). `AMY_MARMOT_CIPHERSUITES` overrides the list;
 `AMY_MARMOT_CIPHERSUITES=0x0001` plays a client without the post-quantum suite. `group create`
-founds on `0x0001` unless `--ciphersuite` says otherwise, since amy creates a group before it knows
-who joins and scripts pick the suite they test. The app does the same for a chat founded alone, so
-a classical-only invitee can still join; only a chat founded with linked devices that all run
-`0x0020` starts post-quantum (`MarmotCiphersuites.founding`).
+founds where the app does (`MarmotCiphersuites.foundingForNewChat`): a chat founded alone (or with
+disappearing messages) on `0x0001`, so a classical-only invitee can still join; one founded with
+linked devices that all run `0x0020` on `0x0020`. `--ciphersuite` overrides it for a test.
+
+amy's Marmot choices are the app's own commons functions, not copies: KeyPackages go to
+`MarmotKeyPackageRelays.choose` (NIP-65 write set, plus the kind:10013/10088 relays and any legacy
+kind:10051, the app's defaults without a kind:10002), what is published and replaced is
+`MarmotKeyPackageUpkeep`, a Welcome goes where `MarmotWelcomeRelays` says (the NIP-17 gift-wrap
+route, our outbox and their DM inbox; no public default set for someone who advertised nothing),
+and custom emoji in a message are attached encrypted by `MarmotCustomEmojiAttacher` (the account's
+packs, uploaded to its first kind:10063 Blossom server). The group commit is published by the
+manager once (publish-before-apply); `group add` sends only the Welcomes after it. Catch-up is
+marmot-kmp's one-shot `MarmotSyncPolicy`, a drain per command; the app catches up through its live
+subscriptions. Both feed the same `MarmotManager` ingest with the same 2-day gift-wrap lookback, and
+a consumed KeyPackage is replaced on the same relays.
 
 | Command | What it does |
 |---|---|
 | `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; also one per extra ciphersuite (`0x0020` by default, see above) in its derived slot (`ciphersuite_key_packages`). |
 | `amy marmot key-package check NPUB [--ciphersuite 0x0020]` | Look up someone else's KeyPackage on relays (`0x0001` unless `--ciphersuite`); shows its `ciphersuite`, `slot` and the `leaf_ciphersuites` its leaf lists. |
-| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on `0x0001` unless `--ciphersuite` names a suite this run runs (`0x0020` by default). |
+| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on the suite the app would found it on (above) unless `--ciphersuite` names one this run runs. |
 | `amy marmot group list` | All groups you're a member of. |
 | `amy marmot group show GID` | Members, admins, epoch, metadata. |
-| `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite. |
+| `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite: one commit (published by the manager; `commit_published`), then each device's Welcome to `welcome_targets`. |
 | `amy marmot group rename GID NAME` | Commit a metadata change. |
 | `amy marmot group set-description GID TEXT` | Commit a new group description; the name stays. `describe` is an alias. |
 | `amy marmot group promote / demote / remove GID NPUB` | Admin verbs. |
@@ -700,8 +717,9 @@ a classical-only invitee can still join; only a chat founded with linked devices
 | `amy marmot devices sync [--timeout SECS]` | One pass: own pairing gift wraps, the group catch-up and the device-group duties (heartbeat, private KeyPackages, adding siblings to chats). |
 | `amy marmot devices remove SLOT` | Remove a linked device from the device group and its leaves from every chat; deletes its KeyPackage slot. |
 | `amy marmot devices clear-work --yes` | When `list` shows `work_unreadable` (the device group's work record cannot be read), start that work over: the histories this device still owes its siblings and the deliveries it keeps are dropped. |
+| `amy marmot group reset GID --yes` | The app's "reset this chat" for a group this device fell out of sync with: drop the local copy (nothing is published to the group), keep a KeyPackage out and wait for an admin's re-invite. Without `--yes`, a dry run (exit 2). |
 | `amy marmot group disband GID --yes` | End the group for every member. Terminal and irreversible — a replacement conversation is a new group with a new id — so `--yes` is required. |
-| `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group. |
+| `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group, as the app's composer builds it: `@npub…` become `nostr:` links with a `p`, and each `:shortcode:` of your emoji packs is attached encrypted (`emoji_not_attached` when one could not be). `reply` and `edit` do the same. |
 | `amy marmot message list GID [--limit N]` | Decrypted inner events, oldest first. Default `--limit 50`. Each row carries `edited`, `deleted` and the pinned `expires_at`. |
 | `amy marmot message react GID EVENT_ID EMOJI` | Publish a kind:7 reaction. |
 | `amy marmot message delete GID EVENT_ID …` | Publish a kind:5 deletion. |
@@ -722,7 +740,10 @@ screen speaks.
 | `amy relaygroup join RELAY GID [--code CODE]` | Request to join (9021) and add it to your kind:10009 list. `pending` is true when the relay stored it for the channel's membership authority to decide (NIP-MA's `pending:` OK); the same field is on `leave`, `put-user` and `remove-user`. |
 | `amy relaygroup join naddr1…[?invite=CODE]` | Same, from NIP-29's shareable group identifier; the `?invite=` suffix becomes the join `code`. |
 | `amy relaygroup leave RELAY GID` | Leave (9022) and drop it from your kind:10009 list. |
-| `amy relaygroup message RELAY GID TEXT` | Post a kind:9 chat message into the group. |
+| `amy relaygroup message RELAY GID TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--timeout S]` | Post a chat message as the app's composer does (`tagChannelMessage` + `channelMessageTemplate`): kind 9 with `h`, `previous` refs to the group's recent messages (read from the host), `p` for everyone cited, `q` for cited notes and the reply target, your selected packs' custom emoji; on a Buzz relay, Buzz's own kind 9. Prints the signed `tags`. |
+| `amy relaygroup messages RELAY GID [--limit N] [--until TS] [--timeout S]` | The group's newest messages, oldest first, read with the app's open-chat filters (timeline + `#h` deletions/reactions) into the app's channel model; deleted ones are left out (default `--limit 50`). Works without an account. |
+| `amy relaygroup delete-event RELAY GID ID[,ID…]` | Remove messages (9005, moderator or the author; `relayGroupDeleteEventsTemplate`, as the app's moderation menu). |
+| `amy relaygroup delete RELAY GID` | Delete the group for everyone (9008, owner/admin; `relayGroupDeleteTemplate`), then drop it from your kind:10009 list, as the app does. |
 | `amy relaygroup edit RELAY GID [--name X] [--about A] [--picture URL] [--banner URL] [--parent GID\|--root] [--private\|--public] [--closed\|--open] [--admin-adds true\|false] [--unlisted true\|false] [--handle H] [--mentionable true\|false]` | Edit metadata (9002, admin only). Reads the current 39000 and changes only what you pass: picture, banner, subgroup links, other flags and unknown tags are carried over. `--admin-adds` (Buzz only) turns admin-only adds on or off, a group's included; `--handle` and `--mentionable` change a group's mention settings. |
 | `amy relaygroup invite RELAY GID --code CODE` | Mint an invite code (9009, moderator). |
 | `amy relaygroup put-user RELAY GID PUBKEY [--role admin\|moderator] [--buzz-role owner\|admin\|member\|guest\|bot\|writer]` | Add or promote a user (9000, moderator). `writer` is Buzz's write-only role (posts, never reads). On Buzz, only `--buzz-role` sets a role (sent as the `role` tag with a bare `p`, since Buzz reads `p[2]` first and refuses NIP-29 roles there); without it an existing member keeps theirs. |
@@ -907,29 +928,51 @@ reference coordinator:
 ### Geochat (Bitchat geohash channels)
 
 Bitchat-interoperable public location chat: ephemeral kind:20000 events
-tagged `["g", geohash]`, signed with a per-geohash **throwaway identity**
+tagged `["g", geohash]`, signed with the account's per-cell **geohash identity**
 and routed to the relays geographically nearest the cell. Relays broadcast
 ephemeral events live but don't store them, so `listen` holds an open
 subscription for a window.
 
+The identity is the app's (`GeohashChatIdentityState`): a local-key account
+derives each cell's key from its private key, a bunker account from a random
+device seed kept in `~/.amy/<account>/geohash-identity.json` (0600, with the
+location-chat nickname). The message is built and mined by the app's code too
+(`channelMessageTemplate`, `prepareGeohashChatPost`: 8-bit PoW, at most 2 s).
+
 | Command | What it does |
 |---|---|
 | `amy geochat listen GEOHASH [--seconds N] [--limit N] [--relay URL[,URL…]] [--no-fetch]` | Hold a live subscription to the cell and report messages + present pubkeys seen in the window (default `--seconds 30`, `--limit 50`). |
-| `amy geochat send GEOHASH MESSAGE [--nick NAME] [--teleport] [--pow BITS] [--pow-timeout SECS] [--seed HEX] [--relay URL[,URL…]] [--no-fetch]` | Sign with the per-geohash throwaway identity and publish to the cell's nearest relays. |
-| `amy geochat keys GEOHASH [--seed HEX]` | Print the per-geohash derived pubkey. |
+| `amy geochat send GEOHASH MESSAGE [--nick NAME] [--teleport] [--as-self] [--reply-to ID] [--pow BITS] [--pow-timeout SECS] [--seed HEX] [--relay URL[,URL…]] [--no-fetch]` | Post as the app does: your per-cell identity (`--as-self`: your account), `--pow` default 8 bits for at most `--pow-timeout` (default 2 s), the stored nickname unless `--nick`. `--seed` signs with that seed's cell key instead; with no account and no `--seed`, a random identity for this run. `identity` in the output says which (`account_cell`, `account`, `seed`, `ephemeral`). |
+| `amy geochat keys GEOHASH [--seed HEX]` | Your pubkey in that cell (or the one `--seed` derives). |
+| `amy geochat nick [NAME]` | Show or set the location-chat nickname (`""` clears it). |
 
 `--no-fetch` skips the geo-relay directory refresh.
 
+### Public chats (NIP-28, ephemeral rooms, live-activity chat)
+
+The app's other public chats, on its own code: the chat composer's template
+(`tagChannelMessage` + `channelMessageTemplate`), its channel filters
+(`filterMessagesToPublicChat`, `…EphemeralChat`, `…LiveActivities`) and its
+channel model. CHANNEL is a NIP-28 channel (its kind-40 `nevent1…`/`note1…`/hex
+id), an ephemeral room `ROOM@wss://relay`, or a live activity (`naddr1…` or
+`30311:<pubkey>:<d>`).
+
+| Command | What it does |
+|---|---|
+| `amy chat send CHANNEL TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--relay URL[,URL…]] [--timeout S]` | Post a kind 42 / 23333 / 1311 as the composer does (mentions, `q`, custom emoji, the kind's reply shape) to the channel's relays, else the app's routing for it. `--relay` adds where to look for the channel. |
+| `amy chat list CHANNEL [--limit N] [--relay URL[,URL…]] [--timeout S]` | The newest messages, oldest first (default `--limit 50`). Works without an account. |
+
 ### Which chat system?
 
-Four group-chat surfaces coexist — pick by threat model and topology:
+Five group-chat surfaces coexist — pick by threat model and topology:
 
 | Verb | Protocol | Encryption | Where it lives | Use when |
 |---|---|---|---|---|
 | `marmot` | Marmot / MLS | E2EE (MLS) with forward secrecy | Gift-wrapped events on ordinary relays | Private groups; strongest crypto; membership managed by commits. |
 | `relaygroup` | NIP-29 | None (relay-enforced access) | One **host relay** per group, which moderates | Public/moderated communities à la Armada/relay29. |
 | `concord` | Concord (CORD) | Encrypted, serverless | Ordinary relays; secrets in `concord.json` | Encrypted communities with channels + roles, no host relay to trust. |
-| `geochat` | Bitchat geohash | None (public, throwaway identity) | Ephemeral kind:20000 on geo-nearest relays | Location-based public chat; Bitchat interop. |
+| `geochat` | Bitchat geohash | None (public, per-cell identity) | Ephemeral kind:20000 on geo-nearest relays | Location-based public chat; Bitchat interop. |
+| `chat` | NIP-28 / ephemeral rooms / NIP-53 | None (public) | The channel's relays | Public channels, relay rooms and live-stream chat. |
 
 ### AI agent keys (NIP-FA)
 
@@ -1301,9 +1344,9 @@ Inside the amy process there's no test mode — it just sees a fresh
   `--account NAME`.
 - **`current pins 'X' but ~/.amy/X doesn't exist`** — the active-account
   marker is stale. Rewrite with `amy use OTHER` or `amy use --clear`.
-- **`no_dm_relays`** — recipient hasn't published a kind:10050 inbox.
-  Pass `--allow-fallback` to fall back to their kind:10002 read marker
-  → bootstrap pool. Or wait for them to publish one.
+- **`no_dm_relays`** — nowhere to deliver a gift wrap: the recipient (or you,
+  for your own copy) has no kind:10050, no NIP-65 inbox and no relay it was
+  seen on; or, with `--strict`, no kind:10050. Nothing was sent.
 - **`not_member`** — the group GID is unknown to this account. Run
   `amy marmot group list` to see what you're in, or `await group --name X`
   to wait for an invite.

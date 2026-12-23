@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.util.customEmojiUrlOrNull
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
@@ -205,15 +204,7 @@ class EmojiPackState(
      */
     fun findEmojiTags(message: String): List<EmojiUrlTag> {
         // From myPacks, not myEmojis: the derived flow can lag a pack the picker already shows.
-        val myEmojiSet = firstByCode(myPacks.value)
-        if (myEmojiSet.isEmpty()) return emptyList()
-        val byCode = myEmojiSet.associateBy { it.code }
-        return CustomEmoji
-            .findAllEmojiCodes(message)
-            .distinct()
-            .mapNotNull { code ->
-                byCode[code]?.let { EmojiUrlTag(it.code, it.link) }
-            }
+        return customEmojiTagsIn(message, firstByCode(myPacks.value))
     }
 
     suspend fun addEmojiPack(emojiPack: Note): EmojiListEvent {

@@ -1,0 +1,185 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.cli.commands
+
+import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.tagChannelMessage
+import com.vitorpamplona.amethyst.commons.model.Channel
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
+import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.customEmojiTagsIn
+import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.selectedPackEmojis
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip19Bech32.decodeEventIdAsHexOrNull
+import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
+import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
+import com.vitorpamplona.quartz.nip40Expiration.expiration
+
+/**
+ * What amy's chat verbs (`chat`, `relaygroup message|messages`) share: loading a channel's recent
+ * messages into the app's own [Channel] model, and composing a message the way the app's chat
+ * composer does ([tagChannelMessage] → custom emoji → [channelMessageTemplate]).
+ */
+internal object ChatSupport {
+    /**
+     * Drains [filters] (the app's own channel filters) and loads what arrives into [notes], each
+     * event from the relay that served it, so the [Channel] the cache keeps for it fills up the way
+     * the app's does. Deletions the store holds are applied first ([OneShotNoteCache.addAll]).
+     */
+    suspend fun load(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        filters: List<RelayBasedFilter>,
+        timeoutMs: Long,
+    ) {
+        if (filters.isEmpty()) return
+        val byRelay = filters.groupBy({ it.relay }, { it.filter })
+        notes.addAll(ctx.drain(byRelay, timeoutMs))
+    }
+
+    /** The newest [limit] messages [channel] holds, oldest first. */
+    fun messages(
+        channel: Channel,
+        limit: Int,
+    ): List<Note> =
+        channel.notes
+            .mapNotNull { _, note -> note.takeIf { it.event != null } }
+            .sortedBy { it.createdAt() ?: 0 }
+            .takeLast(limit)
+
+    /**
+     * The custom emoji of the account's selected packs (kind:10030 → its kind:30030s, the private
+     * ones of our own packs decrypted), resolved as the app's [EmojiPackState] resolves them.
+     */
+    suspend fun selectedEmojis(
+        ctx: Context,
+        timeoutMs: Long,
+    ): List<EmojiPackState.EmojiMedia> {
+        val me = ctx.identity.pubKeyHex
+        val listFilter = Filter(kinds = listOf(EmojiListEvent.KIND), authors = listOf(me), limit = 1)
+        val outbox = ctx.outboxRelays()
+        if (outbox.isNotEmpty()) ctx.drain(outbox.associateWith { listOf(listFilter) }, timeoutMs)
+        val list = ctx.latestReplaceable(me, EmojiListEvent.KIND) as? EmojiListEvent ?: return emptyList()
+        val addresses = list.emojiPacks()
+        if (addresses.isEmpty()) return emptyList()
+
+        fun filterOf(
+            kind: Int,
+            author: HexKey,
+            dTag: String,
+        ) = Filter(kinds = listOf(kind), authors = listOf(author), tags = mapOf("d" to listOf(dTag)), limit = 1)
+        val missing = addresses.filter { ctx.store.query<EmojiPackEvent>(filterOf(it.kind, it.pubKeyHex, it.dTag)).isEmpty() }
+        if (missing.isNotEmpty()) {
+            val requests =
+                missing
+                    .flatMap { address -> ctx.readRelaysOf(address.pubKeyHex).map { it to filterOf(address.kind, address.pubKeyHex, address.dTag) } }
+                    .groupBy({ it.first }, { it.second })
+            if (requests.isNotEmpty()) ctx.drain(requests, timeoutMs)
+        }
+        val packs = addresses.mapNotNull { a -> ctx.store.query<EmojiPackEvent>(filterOf(a.kind, a.pubKeyHex, a.dTag)).maxByOrNull { it.createdAt } }
+        return selectedPackEmojis(packs, ctx.signer)
+    }
+
+    /**
+     * [text] as the app's chat composer sends it into [channel]: tagged ([tagChannelMessage]; the
+     * people and notes it cites are loaded from the store first so their hints are the app's), with
+     * the `emoji` tags of the account's packs, as an answer to [reply] when given. Null for a channel
+     * that isn't a public chat.
+     */
+    suspend fun compose(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        channel: Channel,
+        text: String,
+        reply: Note?,
+        warning: String? = null,
+        expiresAt: Long? = null,
+        nickname: String? = null,
+        teleported: Boolean = false,
+        timeoutMs: Long = 8_000,
+    ): EventTemplate<out Event>? {
+        notes.tag(text)
+        reply?.author?.let { notes.addUsers(listOf(it.pubkeyHex), fetchMissing = true) }
+        val tagger = tagChannelMessage(text, reply, notes.cache)
+        val emojis = customEmojiTagsIn(text, selectedEmojis(ctx, timeoutMs))
+        return channelMessageTemplate(
+            channel = channel,
+            message = tagger.message,
+            mentions = tagger.pTags.orEmpty(),
+            reply = reply,
+            emojis = emojis,
+            me = ctx.identity.pubKeyHex,
+            warning = warning,
+            expiresAt = expiresAt,
+            nickname = nickname,
+            teleported = teleported,
+        )
+    }
+
+    /** A `note1…`/`nevent1…`/hex event id, or null. */
+    fun eventId(input: String): HexKey? = decodeEventIdAsHexOrNull(input.trim().removePrefix("nostr:"))
+
+    /**
+     * The message [id] from [notes] (a channel's loaded window), else fetched by id from [relays]
+     * (the channel's own): the target of a `--reply-to`. Null when no relay has it.
+     */
+    suspend fun findInChannel(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        id: HexKey,
+        relays: Set<NormalizedRelayUrl>,
+        timeoutMs: Long,
+    ): Note? {
+        notes.cache
+            .getNoteIfExists(id)
+            ?.takeIf { it.event != null }
+            ?.let { return it }
+        val filter = Filter(ids = listOf(id))
+        val stored = ctx.store.query<Event>(filter)
+        val found = stored.ifEmpty { ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs).map { it.second } }
+        found.firstOrNull { it.id == id }?.let { event -> notes.add(event, relays.take(1)) }
+        return notes.cache.getNoteIfExists(id)?.takeIf { it.event != null }
+    }
+
+    /** One message, as `chat list` and `relaygroup messages` print it. */
+    fun messageJson(note: Note): Map<String, Any?> {
+        val event = note.event ?: return mapOf("event_id" to note.idHex)
+        return mapOf(
+            "event_id" to event.id,
+            "kind" to event.kind,
+            "author" to event.pubKey,
+            "content" to event.content,
+            "created_at" to event.createdAt,
+            "reply_to" to note.replyTo?.map { it.idHex }.orEmpty(),
+            "content_warning" to event.tags.contentWarningReason(),
+            "expiration" to event.tags.expiration(),
+            "relays" to note.relays.map { it.url },
+        )
+    }
+}

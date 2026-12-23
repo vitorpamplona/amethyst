@@ -55,6 +55,8 @@ object GroupCommands {
         |  marmot group remove GID NPUB               remove member
         |  marmot group leave GID                     self-remove
         |  marmot group disband GID --yes             end the group for everyone (irreversible)
+        |  marmot group reset GID --yes               drop this device's out-of-sync copy, keep a
+        |                                              KeyPackage out and wait for a re-invite
         """.trimMargin()
 
     suspend fun dispatch(
@@ -88,6 +90,7 @@ object GroupCommands {
                 "remove" to { rest -> GroupMembershipCommands.remove(dataDir, rest) },
                 "leave" to { rest -> GroupMembershipCommands.leave(dataDir, rest) },
                 "disband" to { rest -> GroupMembershipCommands.disband(dataDir, rest) },
+                "reset" to { rest -> MarmotResetCommand.resetGroup(dataDir, rest) },
             ),
             help = USAGE,
         )
