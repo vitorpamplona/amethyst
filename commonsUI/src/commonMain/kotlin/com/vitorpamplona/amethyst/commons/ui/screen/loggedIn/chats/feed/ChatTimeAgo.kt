@@ -27,18 +27,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.nip17Dm.ui.IncognitoBadge
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.dm_sender_reported_icon
 import com.vitorpamplona.amethyst.commons.resources.expiration_date_label
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pinned_content_description
 import com.vitorpamplona.amethyst.commons.resources.yesterday
@@ -156,6 +159,8 @@ fun ChatMessageFooter(
     showTime: Boolean,
     accountViewModel: AccountViewModel,
     nav: INav,
+    /** In-room reports on the message ([observeRoomReportCount]); 0 hides the flag. */
+    reportCount: Int = 0,
 ) {
     val event = note.event
     val geoRaw = remember(event) { event?.geoHashOrScope() }
@@ -167,6 +172,7 @@ fun ChatMessageFooter(
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Each glyph self-gates and renders nothing when not applicable.
         ChatPinnedBadge(note)
+        ChatReportedBadge(reportCount)
         IncognitoBadge(note)
         ChatExpiration(note)
 
@@ -180,7 +186,7 @@ fun ChatMessageFooter(
         }
 
         if (showTime) {
-            val hasGlyph = note.isPinnedInRelayGroup() || event is EncryptedDmEvent || event?.expiration() != null || geo != null || pow != null
+            val hasGlyph = note.isPinnedInRelayGroup() || reportCount > 0 || event is EncryptedDmEvent || event?.expiration() != null || geo != null || pow != null
             if (hasGlyph) Spacer(StdHorzSpacer)
 
             // Drafts aren't published, so no relay/delivery detail; everything else gets
@@ -204,6 +210,50 @@ fun ChatPinnedBadge(note: Note) {
         modifier = Modifier.size(12.dp),
         tint = MaterialTheme.colorScheme.primary,
     )
+    Spacer(StdHorzSpacer)
+}
+
+/**
+ * How many reports members filed on [note] inside its room (a Marmot group delivers every
+ * member's kind 1984 to all of them), live as they arrive or an admin dismisses them. 0 for a
+ * message in a room that keeps no reports, without watching its reports at all.
+ */
+@Composable
+fun observeRoomReportCount(
+    note: Note,
+    accountViewModel: AccountViewModel,
+): Int {
+    val keepsReports = remember(note) { accountViewModel.reportStaysInRoom(note) }
+    if (!keepsReports) return 0
+    val reports by note
+        .flow()
+        .reports.stateFlow
+        .collectAsStateWithLifecycle()
+    return remember(reports) { accountViewModel.reportsShownOn(note).size }
+}
+
+/**
+ * A flag on a bubble members reported inside its room, so the reporter sees the report went in and
+ * the group's admins see what to review (the long-press menu dismisses or removes). The count
+ * shows once there is more than one.
+ */
+@Composable
+fun ChatReportedBadge(reportCount: Int) {
+    if (reportCount <= 0) return
+    Icon(
+        symbol = MaterialSymbols.Flag,
+        contentDescription = stringRes(Res.string.dm_sender_reported_icon),
+        modifier = Modifier.size(12.dp),
+        tint = MaterialTheme.colorScheme.error,
+    )
+    if (reportCount > 1) {
+        Text(
+            text = reportCount.toString(),
+            color = MaterialTheme.colorScheme.error,
+            fontSize = Font12SP,
+            maxLines = 1,
+        )
+    }
     Spacer(StdHorzSpacer)
 }
 

@@ -329,6 +329,9 @@ fun NormalChatNote(
     // reserve that space for an empty row, leaving a dead gap under the text.
     val hasEngagement = !innerQuote && hasChatEngagement(note, accountViewModel)
 
+    // A message reported inside its room carries a flag in its footer, wherever it sits in a run.
+    val reportCount = if (innerQuote) 0 else observeRoomReportCount(note, accountViewModel)
+
     // In the OPEN layout someone else's message is bare text, and a message's own blank lines are
     // as tall as the gap to the next message, so nothing but its time shows where it ends. Every
     // one of their messages carries it, not just the last of the run.
@@ -392,7 +395,7 @@ fun NormalChatNote(
                 null
             },
         footerRow =
-            if (!innerQuote && (showTime || footerHasMeta)) {
+            if (!innerQuote && (showTime || footerHasMeta || reportCount > 0)) {
                 {
                     ChatMessageFooter(
                         note = note,
@@ -400,6 +403,7 @@ fun NormalChatNote(
                         showTime = showTime,
                         accountViewModel = accountViewModel,
                         nav = nav,
+                        reportCount = reportCount,
                     )
                 }
             } else {
