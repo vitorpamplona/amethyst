@@ -36,6 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -68,9 +69,7 @@ object GitProposeCommands {
             event: Event,
             repositoryRelays: Set<NormalizedRelayUrl>,
             private: Boolean,
-        ) {
-            ctx.publish(event, if (private) repositoryRelays else repositoryRelays + ctx.outboxRelays())
-        }
+        ): Map<NormalizedRelayUrl, PublishResult> = ctx.publish(event, if (private) repositoryRelays else repositoryRelays + ctx.outboxRelays())
     }
 
     /** The repository at [address] as a proposal target: its confirmed announcements, signed state and GRASP servers. */
@@ -120,8 +119,12 @@ object GitProposeCommands {
             }
 
             is GitProposalResult.Published -> {
-                Output.emit(mapOf("event_id" to result.event.id, "kind" to result.event.kind, "servers" to result.servers) + extra)
-                0
+                // The commits are on the servers either way; a total relay rejection is still the exit code.
+                RawEventSupport.publishGuard(result.acks, result.event.id, mapOf("servers" to result.servers) + extra)
+                    ?: run {
+                        Output.emit(mapOf("event_id" to result.event.id, "kind" to result.event.kind, "servers" to result.servers) + extra + RawEventSupport.ackFields(result.acks))
+                        0
+                    }
             }
         }
 
