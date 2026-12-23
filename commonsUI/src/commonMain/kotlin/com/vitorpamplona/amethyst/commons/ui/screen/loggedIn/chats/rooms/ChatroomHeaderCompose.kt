@@ -109,7 +109,6 @@ import com.vitorpamplona.amethyst.commons.resources.concord_direct_invite_label
 import com.vitorpamplona.amethyst.commons.resources.concord_home_title
 import com.vitorpamplona.amethyst.commons.resources.concord_server_label
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_no_messages_yet
-import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_via_coordinator
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_preview_deleted
@@ -153,6 +152,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.TimeAgoStyle
 import com.vitorpamplona.amethyst.commons.ui.note.elements.ToggleableTimeAgoText
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberConcordImageModel
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.cordnGroupTitle
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.cordnRowLabel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.observeChatPreviewText
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.buzzTimelinePreviewSummary
@@ -728,8 +728,9 @@ internal fun CordnGroupRoomCompose(
     val newest by chatroom.newest.collectAsStateWithLifecycle()
     val annotations by chatroom.annotations.collectAsStateWithLifecycle()
     val unread by chatroom.unreadCount.collectAsStateWithLifecycle()
+    val members by chatroom.members.collectAsStateWithLifecycle()
 
-    val groupName = name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, chatroom.gid.take(8))
+    val groupName = cordnGroupTitle(name, chatroom.gid, members, accountViewModel)
 
     // Who carries this conversation: the coordinator is the one server that sees
     // every message in the group. Said by the row's icon to a screen reader.

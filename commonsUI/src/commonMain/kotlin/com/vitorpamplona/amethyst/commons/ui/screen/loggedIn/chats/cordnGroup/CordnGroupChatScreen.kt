@@ -79,7 +79,6 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_description
 import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_info
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
-import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_download_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_no_server
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_unreadable
@@ -334,7 +333,7 @@ private fun CordnGroupChat(
         isInvertedLayout = true,
         topBar = {
             CordnChatTopBar(
-                title = name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, room.gid.take(8)),
+                title = cordnGroupTitle(name, room.gid, members, accountViewModel),
                 members = members,
                 accountViewModel = accountViewModel,
                 // Hidden in a list/detail screen's detail pane, where there is nothing to go back to.
@@ -612,7 +611,7 @@ private fun CordnGroupChat(
             if (uploadState.multiOrchestrator != null) {
                 ChatFileUploadDialog(
                     state = uploadState,
-                    title = { Text(name?.takeIf { it.isNotBlank() } ?: stringRes(Res.string.cordn_group_untitled, room.gid.take(8))) },
+                    title = { Text(cordnGroupTitle(name, room.gid, members, accountViewModel)) },
                     upload = {
                         scope.launch {
                             attaching = true
