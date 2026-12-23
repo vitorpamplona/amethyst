@@ -115,7 +115,7 @@ class OpusMtCatalogTest {
             assertTrue(repo, pin.commit.matches(Regex("[0-9a-f]{40}")))
             assertEquals(
                 repo,
-                listOf("source.spm", "vocab.json", "onnx/encoder_model_quantized.onnx", "onnx/decoder_model_quantized.onnx"),
+                listOf("source.spm", "vocab.json", "onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx"),
                 pin.files.map { it.path },
             )
             pin.files.forEach { file ->

@@ -32,7 +32,10 @@ object OpusMtCatalog {
     const val SOURCE_SPM = "source.spm"
     const val VOCAB = "vocab.json"
     const val ENCODER = "encoder_model_quantized.onnx"
-    const val DECODER = "decoder_model_quantized.onnx"
+
+    // The merged export holds both the first decoding step and the cached steps that follow, so
+    // each new token runs the decoder on one position instead of on everything generated so far.
+    const val DECODER = "decoder_model_merged_quantized.onnx"
 
     /** One file of a model: its path in the Hugging Face repo, and the size and SHA-256 it must have. */
     data class ModelFile(
@@ -48,7 +51,14 @@ object OpusMtCatalog {
     data class Pin(
         val commit: String,
         val files: List<ModelFile>,
-    )
+    ) {
+        /**
+         * What the `.complete` marker of an install of this pin holds: the commit and every file
+         * with its SHA-256, so changing which files a model needs (as when the decoder changed) is
+         * noticed even when the commit stays the same.
+         */
+        val marker: String get() = (listOf(commit) + files.map { "${it.localName} ${it.sha256}" }).joinToString("\n")
+    }
 
     /** A downloadable model: repo name and, for multi-target models, the target token. */
     data class Model(
