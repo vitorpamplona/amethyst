@@ -219,3 +219,13 @@
 # against a pre-stable (alpha) library.
 -keep class com.vitorpamplona.amethyst.appfunctions.** { *; }
 
+
+# On-device translation (F-Droid flavor). ONNX Runtime's native library looks up
+# its Java classes and fields by name over JNI, and the optimaize language
+# detector reads its bundled profiles through reflection-based JSON binding.
+# Both are absent from the Play flavor, so these rules are no-ops there.
+-keep class ai.onnxruntime.** { *; }
+-keep class com.optimaize.langdetect.** { *; }
+-keep class net.arnx.jsonic.** { *; }
+-dontwarn net.arnx.jsonic.**
+-dontwarn com.optimaize.langdetect.**
