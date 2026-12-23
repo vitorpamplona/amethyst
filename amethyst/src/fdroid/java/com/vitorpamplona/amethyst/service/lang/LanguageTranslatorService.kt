@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.service.lang
 import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.Amethyst
+import com.vitorpamplona.amethyst.commons.model.AccountLanguagePreferences
 import com.vitorpamplona.amethyst.commons.state.ModelDownloads
 import com.vitorpamplona.amethyst.service.lang.opusmt.MarianOnnxTranslator
 import com.vitorpamplona.amethyst.service.lang.opusmt.ModelDownloader
@@ -118,8 +119,8 @@ object LanguageTranslatorService {
      * blocked, too short). Throws [TranslationModelUnavailableException] when a model is needed
      * but [downloads] doesn't allow fetching it now. [liveDownloads] is the setting as it changes:
      * a download that is running stops (and keeps its bytes for later) as soon as it says no, for
-     * example when "Wi-Fi only" is on and the phone moves to mobile data. Blocking: call it on
-     * Dispatchers.IO.
+     * example when "Wi-Fi only" is on and the phone moves to mobile data. [languages] holds the live
+     * language settings, read again after a download. Blocking: call it on Dispatchers.IO.
      */
     suspend fun autoTranslate(
         text: String,
@@ -127,6 +128,7 @@ object LanguageTranslatorService {
         translateTo: String,
         downloads: ModelDownloads,
         liveDownloads: StateFlow<ModelDownloads>,
+        languages: AccountLanguagePreferences,
     ): ResultOrError? {
         if (!TranslationDictionary.isWorthTranslating(text)) return null
 
@@ -139,6 +141,13 @@ object LanguageTranslatorService {
 
         val route = OpusMtCatalog.route(source, target) ?: return null
         route.forEach { ensureDownloaded(it, downloads, liveDownloads) }
+
+        // The settings may have changed while the models downloaded: if the language is blocked
+        // now, drop what was just fetched for it, as the Play flavor does.
+        if (OpusMtCatalog.isUnwanted(source, languages.translateTo.value, languages.dontTranslateFrom.value)) {
+            deleteModelsOf(source)
+            throw TranslationModelUnavailableException()
+        }
 
         val translated =
             runLock.withLock {
@@ -153,7 +162,8 @@ object LanguageTranslatorService {
 
     /**
      * The user added [language] to "Don't translate from": delete the models that only serve it,
-     * keeping English (the pivot) and the account's target.
+     * keeping English (the pivot) and the account's target. A download of one of them that is
+     * running finishes, then [autoTranslate] sees the language is blocked and deletes it again.
      */
     fun onLanguageBlocked(
         language: String,
@@ -161,20 +171,22 @@ object LanguageTranslatorService {
     ) {
         val code = OpusMtCatalog.normalize(language) ?: return
         if (code == "en" || code == OpusMtCatalog.normalize(translateTo)) return
-        housekeeping.launch {
-            runLock.withLock {
-                val dirs = modelsRoot.listFiles() ?: return@withLock
-                dirs
-                    .filter { it.name.startsWith("opus-mt-$code-") || it.name.endsWith("-$code") }
-                    .forEach { dir ->
-                        translators
-                            .snapshot()
-                            .keys
-                            .filter { it.startsWith(dir.name) }
-                            .forEach { translators.remove(it) }
-                        if (!dir.deleteRecursively()) Log.w(TAG, "Could not delete ${dir.name}")
-                    }
-            }
+        housekeeping.launch { deleteModelsOf(code) }
+    }
+
+    private suspend fun deleteModelsOf(code: String) {
+        runLock.withLock {
+            val dirs = modelsRoot.listFiles() ?: return@withLock
+            dirs
+                .filter { it.name.startsWith("opus-mt-$code-") || it.name.endsWith("-$code") }
+                .forEach { dir ->
+                    translators
+                        .snapshot()
+                        .keys
+                        .filter { it.startsWith(dir.name) }
+                        .forEach { translators.remove(it) }
+                    if (!dir.deleteRecursively()) Log.w(TAG, "Could not delete ${dir.name}")
+                }
         }
     }
 

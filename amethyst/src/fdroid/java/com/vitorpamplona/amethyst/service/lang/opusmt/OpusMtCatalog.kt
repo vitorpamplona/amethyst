@@ -161,6 +161,20 @@ object OpusMtCatalog {
         return s == "en" || single(s, "en") != null || direct.any { it.startsWith("$s-") }
     }
 
+    /**
+     * Whether the live settings no longer want models for [code]: it is in [dontTranslateFrom] and
+     * is neither English (the pivot) nor the account's [translateTo].
+     */
+    fun isUnwanted(
+        code: String,
+        translateTo: String,
+        dontTranslateFrom: Set<String>,
+    ): Boolean {
+        val c = normalize(code) ?: return false
+        if (c == "en" || c == normalize(translateTo)) return false
+        return dontTranslateFrom.any { normalize(it) == c }
+    }
+
     /** Folds codes from Locale / language identification into the catalog's spelling. */
     fun normalize(tag: String?): String? {
         if (tag.isNullOrBlank()) return null

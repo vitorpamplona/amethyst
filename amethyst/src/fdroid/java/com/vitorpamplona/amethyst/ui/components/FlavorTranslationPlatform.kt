@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.model.AccountLanguagePreferences
 import com.vitorpamplona.amethyst.commons.state.ModelDownloads
 import com.vitorpamplona.amethyst.commons.ui.components.TranslationConfig
 import com.vitorpamplona.amethyst.commons.ui.components.TranslationPlatform
@@ -136,7 +137,7 @@ private fun rememberTranslationConfig(
         try {
             state.value =
                 withContext(Dispatchers.IO) {
-                    translateAndCache(content, translateTo, dontTranslateFrom, modelDownloads, accountViewModel.settings.translationModelDownloads)
+                    translateAndCache(content, translateTo, dontTranslateFrom, modelDownloads, accountViewModel.settings.translationModelDownloads, languages)
                 }
         } catch (e: CancellationException) {
             throw e
@@ -158,11 +159,12 @@ private suspend fun translateAndCache(
     dontTranslateFrom: Set<String>,
     modelDownloads: ModelDownloads,
     liveDownloads: StateFlow<ModelDownloads>,
+    languages: AccountLanguagePreferences,
 ): TranslationConfig {
     TranslationsCache.get(content, translateTo, dontTranslateFrom)?.let { return it }
 
     val noOp = TranslationConfig(content, null, null)
-    val raw = LanguageTranslatorService.autoTranslate(content, dontTranslateFrom, translateTo, modelDownloads, liveDownloads)
+    val raw = LanguageTranslatorService.autoTranslate(content, dontTranslateFrom, translateTo, modelDownloads, liveDownloads, languages)
 
     val translated = raw?.result
     val config =

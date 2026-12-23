@@ -74,6 +74,14 @@ class OpusMtCatalogTest {
     }
 
     @Test
+    fun `a language blocked mid-download is unwanted unless it is English or the target`() {
+        assertTrue(OpusMtCatalog.isUnwanted("es", "en", setOf("es-MX")))
+        assertFalse(OpusMtCatalog.isUnwanted("es", "en", setOf("fr")))
+        assertFalse(OpusMtCatalog.isUnwanted("en", "es", setOf("en")))
+        assertFalse(OpusMtCatalog.isUnwanted("pt", "pt-BR", setOf("pt")))
+    }
+
+    @Test
     fun `every routable model has pinned files`() {
         val models =
             OpusMtCatalog.languages
