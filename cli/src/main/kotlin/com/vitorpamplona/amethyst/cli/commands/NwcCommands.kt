@@ -299,6 +299,7 @@ object NwcCommands {
             is NwcResult.Unrecognized -> "the wallet answered with an unexpected ${result.resultType} reply"
             NwcResult.TimedOut -> "the wallet did not answer in time"
             NwcResult.NotSupported -> "the wallet does not support this method"
+            is NwcResult.NotSent -> "not sent: ${result.reason}; nothing was paid"
             is NwcResult.Ok -> "ok"
         }
 
@@ -315,6 +316,11 @@ object NwcCommands {
 
             NwcResult.NotSupported -> {
                 Output.error("not_supported", describeFailure(result))
+            }
+
+            // Never reached a relay: unlike a timeout, nothing can still pay.
+            is NwcResult.NotSent -> {
+                Output.error("relay_unreachable", describeFailure(result))
             }
 
             else -> {

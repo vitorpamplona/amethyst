@@ -94,6 +94,20 @@ class NwcWalletServiceTest {
         }
 
     @Test
+    fun aRequestThatReachedNoRelayIsNotSentNotATimeout() =
+        runTest {
+            val unreachable =
+                object : NwcTransport {
+                    override suspend fun send(
+                        wallet: Nip47WalletConnect.Nip47URINorm,
+                        request: Request,
+                    ): NwcReply = throw NwcNotSentException("no relay")
+                }
+            assertEquals(NwcResult.NotSent("no relay"), NwcWalletService(unreachable).payInvoice(wallet, "lnbc1"))
+            assertEquals(NwcResult.NotSent("no relay"), NwcWalletService(unreachable).balanceSats(wallet))
+        }
+
+    @Test
     fun anAnswerToAnotherMethodIsNotTakenAsPaid() =
         runTest {
             val result = NwcWalletService(answering(GetBalanceSuccessResponse(GetBalanceSuccessResponse.GetBalanceResult(1L)))).payInvoice(wallet, "lnbc1")

@@ -74,6 +74,12 @@ object Bolt12ZapSender {
         /** Paid, but the proof does not bind to the intent: nothing is published. Never retry. */
         data object InvalidReceipt : Outcome
 
+        /**
+         * The wallet answered, but with nothing that says it paid: a reply that could not be
+         * read, or one of another kind. Whether money moved is unknown. Never retry.
+         */
+        data object Unconfirmed : Outcome
+
         /** The wallet refused ([code], [detail]). Whether another route may retry is [com.vitorpamplona.amethyst.commons.service.Bolt12LightningFallback]'s call. */
         data class NotPaid(
             val code: NwcErrorCode?,
@@ -123,11 +129,12 @@ object Bolt12ZapSender {
         isValid: suspend (Bolt12ZapEvent) -> Boolean,
     ): Outcome {
         if (response is IErrorResponseLike) return Outcome.NotPaid(response.nwcErrorCode(), response.errorMessage())
+        // Only a `pay` success says the money moved; anything else (unreadable, another kind) does not.
+        if (response !is PaySuccessResponse) return Outcome.Unconfirmed
 
         val intent = prepared.intent ?: return Outcome.PaidNonZap
         val signer = prepared.zapSigner ?: return Outcome.PaidNonZap
 
-        if (response !is PaySuccessResponse) return Outcome.PaidNoReceipt
         val proof = response.result?.payer_proof
         if (proof.isNullOrBlank()) return Outcome.PaidNoReceipt
 

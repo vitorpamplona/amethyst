@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.Bolt12LightningFallback
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.amethyst.commons.service.nwc.NwcNotSentException
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcTransport
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
 import com.vitorpamplona.amethyst.commons.service.zaps.Bolt12ZapSender
@@ -206,9 +207,10 @@ object ZapCommand {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val recipient = ctx.requireUserHex(rest[0])
-            val zc = ctx.zapContext(opts.timeoutMs)
+            val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is Payer.Nwc)
             val target = ZapPlanner.Recipient(recipient, zc.lnAddressOf(recipient), bolt12Offer = zc.bolt12OfferOf(recipient))
-            val entry = payRecipient(ctx, zc, opts, target, null, opts.sats * 1000L) ?: return Output.error("no_lightning", "recipient has no lud16 or lud06 in their profile (nor a BOLT12 offer an NWC wallet can pay)")
+            val nwc = nwcSession(ctx, opts)
+            val entry = payRecipient(ctx, zc, opts, nwc, target, null, opts.sats * 1000L) ?: return Output.error("no_lightning", "recipient has no lud16 or lud06 in their profile (nor a BOLT12 offer an NWC wallet can pay)")
             val failed = entry["invoice_error"] as? String
             if (failed != null) return Output.error("invoice_failed", failed)
             Output.emit(
@@ -245,10 +247,10 @@ object ZapCommand {
                 EventLocator.locate(NoteSupport.access(ctx), ref, refresh = false, timeoutMs = opts.timeoutMs)?.event
                     ?: return Output.error("not_found", "event ${rest[0]} not found in the store or on relays")
 
-            val zc = ctx.zapContext(opts.timeoutMs)
+            val zc = ctx.zapContext(opts.timeoutMs, includeOffers = opts.payer is Payer.Nwc)
             val recipients = ZapPlanner.recipients(zappedEvent, zc)
-            val wallet = (opts.payer as? Payer.Nwc)?.wallet
-            val walletPaysOffers = wallet != null && walletPaysOffers(ctx, wallet, opts.timeoutMs)
+            val nwc = nwcSession(ctx, opts)
+            val walletPaysOffers = nwc?.paysOffers() == true
             val payable = recipients.filter { it.lnAddress != null || (walletPaysOffers && it.pubKey != null && it.bolt12Offer != null) }
             if (payable.isEmpty()) {
                 return Output.error("no_lightning", "no payable recipients: neither the author nor any zap-split recipient has a usable LN address")
@@ -260,7 +262,7 @@ object ZapCommand {
             val entries =
                 payable.mapNotNull { recipient ->
                     val share = ZapPlanner.shareMillisats(totalMillisats, recipient.weight, totalWeight)
-                    payRecipient(ctx, zc, opts, recipient, zappedEvent, share, walletPaysOffers)?.let {
+                    payRecipient(ctx, zc, opts, nwc, recipient, zappedEvent, share)?.let {
                         mapOf("pubkey" to recipient.pubKey, "weight" to recipient.weight) + it
                     }
                 }
@@ -282,12 +284,25 @@ object ZapCommand {
         }
     }
 
-    /** True when the NWC wallet advertises nwc#2 `pay`, the rail a BOLT12 zap needs for its payer proof. */
-    private suspend fun walletPaysOffers(
+    /**
+     * The NWC wallet one zap pays from, with one transport for the whole command: its kind-13194
+     * info is drained once, not once per split recipient.
+     */
+    private class NwcSession(
+        val wallet: NwcWalletEntryNorm,
+        val transport: CliNwcTransport,
+    ) {
+        val service = NwcWalletService(transport)
+        private var paysOffers: Boolean? = null
+
+        /** True when the wallet advertises nwc#2 `pay`, the rail a BOLT12 zap needs for its payer proof. */
+        suspend fun paysOffers(): Boolean = paysOffers ?: (transport.info(wallet.uri)?.supportsMethod(NwcMethod.PAY) == true).also { paysOffers = it }
+    }
+
+    private fun nwcSession(
         ctx: Context,
-        wallet: NwcWalletEntryNorm,
-        timeoutMs: Long,
-    ): Boolean = CliNwcTransport(ctx, timeoutMs).info(wallet.uri)?.supportsMethod(NwcMethod.PAY) == true
+        opts: Options,
+    ): NwcSession? = (opts.payer as? Payer.Nwc)?.let { NwcSession(it.wallet, CliNwcTransport(ctx, NWC_TIMEOUT_MS)) }
 
     /**
      * Zaps one recipient [amountMillisats]: over BOLT12 first when an NWC wallet pays offers and
@@ -298,30 +313,28 @@ object ZapCommand {
         ctx: Context,
         zc: OneShotZapContext,
         opts: Options,
+        nwc: NwcSession?,
         recipient: ZapPlanner.Recipient,
         zappedEvent: Event?,
         amountMillisats: Long,
-        walletPaysOffersKnown: Boolean? = null,
     ): Map<String, Any?>? {
-        val nwc = opts.payer as? Payer.Nwc
         val offer = recipient.bolt12Offer
         val pubKey = recipient.pubKey
-        if (nwc != null && offer != null && pubKey != null && (walletPaysOffersKnown ?: walletPaysOffers(ctx, nwc.wallet, opts.timeoutMs))) {
-            val transport = CliNwcTransport(ctx, NWC_TIMEOUT_MS)
-            val bolt12 = payBolt12(ctx, transport, nwc.wallet, pubKey, zappedEvent, offer, amountMillisats, opts)
+        if (nwc != null && offer != null && pubKey != null && nwc.paysOffers()) {
+            val bolt12 = payBolt12(ctx, nwc.transport, nwc.wallet, pubKey, zappedEvent, offer, amountMillisats, opts)
             // Only a refusal raised before any payment attempt goes on to BOLT11; amy has one
             // payer, so a refusal about that wallet would only fail again.
             val fallback = recipient.lnAddress
             if (bolt12.retry && fallback != null) {
-                return mapOf("bolt12_refused" to bolt12.fields) + payBolt11(ctx, zc, opts, recipient, fallback, zappedEvent, amountMillisats)
+                return mapOf("bolt12_refused" to bolt12.fields) + payBolt11(ctx, zc, opts, nwc, recipient, fallback, zappedEvent, amountMillisats)
             }
             return bolt12.fields + ("amount_sats" to amountMillisats / 1000)
         }
         val lnAddress = recipient.lnAddress ?: return null
-        return payBolt11(ctx, zc, opts, recipient, lnAddress, zappedEvent, amountMillisats)
+        return payBolt11(ctx, zc, opts, nwc, recipient, lnAddress, zappedEvent, amountMillisats)
     }
 
-    private class Bolt12Result(
+    internal class Bolt12Result(
         val fields: Map<String, Any?>,
         val retry: Boolean,
     )
@@ -338,16 +351,34 @@ object ZapCommand {
     ): Bolt12Result {
         val prepared = Bolt12ZapSender.prepare(ctx.signer, recipient, zappedEvent, offer, amountMillisats, opts.comment, opts.zapType)
         val base = mapOf("rail" to "bolt12", "offer" to offer, "intent_id" to prepared.intent?.id, "paid_with" to wallet.name)
+        val reply =
+            try {
+                transport.send(wallet.uri, prepared.request)
+            } catch (e: NwcNotSentException) {
+                // Nothing reached a relay: not paid. BOLT11 would go to the same relay, so no fallback.
+                return Bolt12Result(base + mapOf("paid" to false, "pay_error" to (e.message ?: "the request reached no relay")), false)
+            }
         val response =
-            when (val reply = transport.send(wallet.uri, prepared.request)) {
+            when (reply) {
                 NwcReply.TimedOut -> return Bolt12Result(base + mapOf("paid" to false, "pay_unconfirmed" to true, "pay_error" to "the wallet did not answer in time; it may still pay, do not zap again"), false)
                 is NwcReply.Answered -> reply.response
             }
         val outcome = Bolt12ZapSender.complete(prepared, response) { Bolt12ZapActions.validate(it) is Bolt12ZapValidation.Valid }
-        return when (outcome) {
+        if (outcome is Bolt12ZapSender.Outcome.Zapped) {
+            val published = publishBolt12Zap(ctx, outcome.zap, opts.timeoutMs)
+            return Bolt12Result(base + mapOf("paid" to true, "bolt12_zap_id" to outcome.zap.id) + published, false)
+        }
+        return bolt12Result(outcome, base)
+    }
+
+    /** The fields of a BOLT12 [outcome] that publishes nothing (every one but [Bolt12ZapSender.Outcome.Zapped]). */
+    internal fun bolt12Result(
+        outcome: Bolt12ZapSender.Outcome,
+        base: Map<String, Any?>,
+    ): Bolt12Result =
+        when (outcome) {
             is Bolt12ZapSender.Outcome.Zapped -> {
-                val published = publishBolt12Zap(ctx, outcome.zap, opts.timeoutMs)
-                Bolt12Result(base + mapOf("paid" to true, "bolt12_zap_id" to outcome.zap.id) + published, false)
+                error("a zapped outcome is published by payBolt12")
             }
 
             Bolt12ZapSender.Outcome.PaidNonZap -> {
@@ -362,6 +393,11 @@ object ZapCommand {
                 Bolt12Result(base + mapOf("paid" to true, "receipt_error" to "the payer proof does not match the intent; no zap was published"), false)
             }
 
+            // Nothing says it paid, nor that it did not: as a timeout, never retried.
+            Bolt12ZapSender.Outcome.Unconfirmed -> {
+                Bolt12Result(base + mapOf("paid" to false, "pay_unconfirmed" to true, "pay_error" to "the wallet's reply could not be read; it may have paid, do not zap again"), false)
+            }
+
             is Bolt12ZapSender.Outcome.NotPaid -> {
                 Bolt12Result(
                     base + mapOf("paid" to false, "pay_error" to (outcome.detail ?: outcome.code?.name ?: "the wallet refused"), "code" to outcome.code?.name),
@@ -369,7 +405,6 @@ object ZapCommand {
                 )
             }
         }
-    }
 
     /** Publishes [zap] where the app would ([com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner]). */
     internal suspend fun publishBolt12Zap(
@@ -392,6 +427,7 @@ object ZapCommand {
         ctx: Context,
         zc: OneShotZapContext,
         opts: Options,
+        nwc: NwcSession?,
         recipient: ZapPlanner.Recipient,
         lnAddress: String,
         zappedEvent: Event?,
@@ -442,7 +478,7 @@ object ZapCommand {
             is Payer.Nwc -> {
                 // NWC-06 names the payee, as the app's payment order does; dropped unless advertised.
                 val metadata = NwcTransactionMetadata.build(zapRequest = invoice.sentRequest, recipientIdentifier = lnAddress, comment = opts.comment)
-                entry.putAll(NwcCommands.settleFields(NwcWalletService(CliNwcTransport(ctx, NWC_TIMEOUT_MS)), payer.wallet, invoice.bolt11, metadata))
+                entry.putAll(NwcCommands.settleFields(checkNotNull(nwc).service, payer.wallet, invoice.bolt11, metadata))
             }
         }
         return entry

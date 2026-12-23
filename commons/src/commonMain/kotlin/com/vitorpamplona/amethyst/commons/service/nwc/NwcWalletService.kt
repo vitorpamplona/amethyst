@@ -45,7 +45,9 @@ import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 /**
  * One NIP-47 round-trip to one wallet: send [request] and wait for its decrypted answer
  * ([NwcReply.Answered], whose response is null when it could not be read) or give up
- * ([NwcReply.TimedOut]). Throws only when nothing could be sent. The app's is
+ * ([NwcReply.TimedOut]). Throws only when nothing could be sent: [NwcNotSentException] when the
+ * request provably reached no relay, which [NwcWalletService] reports as [NwcResult.NotSent]
+ * (safe to retry, unlike a timeout). The app's is
  * `AccountZapActions.sendNwcRequestToWallet` (with its spoof tracking); amy's is a relay
  * round-trip over `Nip47Client`.
  */
@@ -58,6 +60,11 @@ interface NwcTransport {
     /** The wallet's kind-13194 info event, or null when unknown. */
     suspend fun info(wallet: Nip47WalletConnect.Nip47URINorm): NwcInfoEvent? = null
 }
+
+/** The request reached no relay (none could be dialed), so the wallet never saw it. */
+class NwcNotSentException(
+    message: String,
+) : Exception(message)
 
 /** What a wallet answered, read: the value, or which way it went wrong. */
 sealed interface NwcResult<out T> {
@@ -82,6 +89,11 @@ sealed interface NwcResult<out T> {
     /** No answer in time. For a payment: unknown whether it went through; never retry blindly. */
     data object TimedOut : NwcResult<Nothing>
 
+    /** The request was never sent ([NwcNotSentException]): nothing was paid, a retry is safe. */
+    data class NotSent(
+        val reason: String,
+    ) : NwcResult<Nothing>
+
     /** The wallet does not offer the method. */
     data object NotSupported : NwcResult<Nothing>
 }
@@ -102,9 +114,9 @@ class NwcWalletService(
         val hasMore: Boolean,
     )
 
-    suspend fun balanceSats(wallet: Nip47WalletConnect.Nip47URINorm): NwcResult<Long> = read(transport.send(wallet, balanceRequest()), ::parseBalance)
+    suspend fun balanceSats(wallet: Nip47WalletConnect.Nip47URINorm): NwcResult<Long> = request(wallet, balanceRequest(), ::parseBalance)
 
-    suspend fun alias(wallet: Nip47WalletConnect.Nip47URINorm): NwcResult<String?> = read(transport.send(wallet, infoRequest()), ::parseAlias)
+    suspend fun alias(wallet: Nip47WalletConnect.Nip47URINorm): NwcResult<String?> = request(wallet, infoRequest(), ::parseAlias)
 
     suspend fun transactions(
         wallet: Nip47WalletConnect.Nip47URINorm,
@@ -112,7 +124,7 @@ class NwcWalletService(
         limit: Int = PAGE_SIZE,
     ): NwcResult<TransactionPage> {
         if (!mayListTransactions(transport.info(wallet))) return NwcResult.NotSupported
-        return read(transport.send(wallet, transactionsRequest(offset, limit))) { parseTransactions(it, offset, limit) }
+        return request(wallet, transactionsRequest(offset, limit)) { parseTransactions(it, offset, limit) }
     }
 
     /** Pays [bolt11]; the value is the preimage when the wallet returned one. */
@@ -120,23 +132,31 @@ class NwcWalletService(
         wallet: Nip47WalletConnect.Nip47URINorm,
         bolt11: String,
         metadata: Map<String, Any?>? = null,
-    ): NwcResult<String?> = read(transport.send(wallet, PayInvoiceMethod.create(bolt11, metadata)), ::parsePayment)
+    ): NwcResult<String?> = request(wallet, PayInvoiceMethod.create(bolt11, metadata), ::parsePayment)
 
     /** Asks the wallet for an invoice of [amountSats]; the value is null when it sent none. */
     suspend fun makeInvoice(
         wallet: Nip47WalletConnect.Nip47URINorm,
         amountSats: Long,
         description: String? = null,
-    ): NwcResult<String?> = read(transport.send(wallet, invoiceRequest(amountSats, description)), ::parseInvoice)
+    ): NwcResult<String?> = request(wallet, invoiceRequest(amountSats, description), ::parseInvoice)
 
-    private inline fun <T> read(
-        reply: NwcReply,
+    private suspend inline fun <T> request(
+        wallet: Nip47WalletConnect.Nip47URINorm,
+        request: Request,
         parse: (Response?) -> NwcResult<T>,
-    ): NwcResult<T> =
-        when (reply) {
+    ): NwcResult<T> {
+        val reply =
+            try {
+                transport.send(wallet, request)
+            } catch (e: NwcNotSentException) {
+                return NwcResult.NotSent(e.message ?: "the request reached no relay")
+            }
+        return when (reply) {
             NwcReply.TimedOut -> NwcResult.TimedOut
             is NwcReply.Answered -> parse(reply.response)
         }
+    }
 
     companion object {
         /** History page size the Wallet screen loads. */

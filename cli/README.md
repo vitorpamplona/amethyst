@@ -584,9 +584,9 @@ amy's on-relay events match the app's. NUT-13 counters persist in
 | `amy cashu receive complete QUOTE_ID` | Poll the quote; once the invoice is settled, mint proofs (kind:7375 + kind:7376). (`resume` is a deprecated alias.) |
 | `amy cashu receive token TOKEN` | Redeem a `cashuB…` token into the wallet. |
 | `amy cashu receive nutzap-sweep [--mint URL]` | Redeem inbound NIP-61 nutzaps locked to your wallet key. |
-| `amy cashu send ln INVOICE [--mint URL]` | Melt proofs to pay a bolt11, through the app's `CashuSpender`: the mint that covers the invoice with fee slack unless `--mint` names one, the mint's spend lock, stale proofs scrubbed first, and a melt quote refused (`payment_failed`, nothing spent) unless it matches the invoice and its fee fits the slack. |
+| `amy cashu send ln INVOICE [--mint URL]` | Melt proofs to pay a bolt11, through the app's `CashuSpender`: the mint that covers the invoice with fee slack unless `--mint` names one, the mint's spend lock (and the account's `cashu.lock`, so concurrent amy runs never pick the same proofs), stale proofs scrubbed first, and a melt quote refused (`payment_failed`, nothing spent) unless it matches the invoice and its fee fits the slack. |
 | `amy cashu send token SATS [--mint URL] [--memo S]` | Export a `cashuB…` token of SATS (scrubbed first, under the mint's spend lock). |
-| `amy cashu send nutzap USER SATS [--zapped EVENT_ID] [--message S] [--mint URL]` | Send a P2PK-locked nutzap to USER (resolves their kind:10019) from the shared mint, by exact URL, where you hold the most, as the app picks; `--mint` when it is shared. |
+| `amy cashu send nutzap USER SATS [--zapped EVENT_ID] [--message S] [--mint URL]` | Send a P2PK-locked nutzap to USER (resolves their kind:10019) from the shared mint, by exact URL, where you hold the most, as the app picks. `--mint` pays from that mint or fails `no_mint` when it is not yours or the recipient does not accept it; it is never swapped for another. |
 | `amy cashu maintenance scrub [--mint URL]` | NUT-07 + NIP-09 prune of spent proofs. |
 | `amy cashu maintenance restore MINT_URL` | NUT-09 restore unspent proofs from the wallet seed. |
 | `amy cashu maintenance migrate-keysets [--mint URL]` | Consolidate proofs onto each mint's active keyset. |
@@ -1114,7 +1114,7 @@ parts).
 | `amy nwc list` / `amy nwc remove WALLET` | Stored wallets (no secrets) / forget one and its secret. |
 | `amy nwc balance [--wallet W] [--timeout SECS]` | `get_balance`, in sats. |
 | `amy nwc history [--wallet W] [--offset N] [--limit N]` | `list_transactions`, a page at a time, with `has_more`. |
-| `amy nwc pay BOLT11\|LNADDRESS [--sats N] [--wallet W]` | `pay_invoice`; a lightning address is resolved to an invoice of `--sats` first. A timeout exits 124 with `payment_unconfirmed`. |
+| `amy nwc pay BOLT11\|LNADDRESS [--sats N] [--wallet W]` | `pay_invoice`; a lightning address is resolved to an invoice of `--sats` first. A timeout exits 124 with `payment_unconfirmed`; a wallet relay that is blocked or not dialable fails `relay_unreachable` before anything is sent (safe to retry). |
 | `amy nwc invoice SATS [--description S] [--wallet W]` | `make_invoice`. |
 
 WALLET is a stored wallet's name or id; the first stored wallet when omitted.
