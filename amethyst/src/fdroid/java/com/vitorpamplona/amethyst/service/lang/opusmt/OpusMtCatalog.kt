@@ -29,12 +29,13 @@ package com.vitorpamplona.amethyst.service.lang.opusmt
  * them; [normalize] folds the legacy and regional spellings into these.
  */
 object OpusMtCatalog {
-    const val TOKENIZER = "tokenizer.json"
+    const val SOURCE_SPM = "source.spm"
+    const val VOCAB = "vocab.json"
     const val ENCODER = "encoder_model_quantized.onnx"
     const val DECODER = "decoder_model_quantized.onnx"
 
     /** Files of one model and where they sit inside its Hugging Face repo. */
-    val FILES = listOf(TOKENIZER to TOKENIZER, ENCODER to "onnx/$ENCODER", DECODER to "onnx/$DECODER")
+    val FILES = listOf(SOURCE_SPM to SOURCE_SPM, VOCAB to VOCAB, ENCODER to "onnx/$ENCODER", DECODER to "onnx/$DECODER")
 
     /** A downloadable model: repo name and, for multi-target models, the target token. */
     data class Model(

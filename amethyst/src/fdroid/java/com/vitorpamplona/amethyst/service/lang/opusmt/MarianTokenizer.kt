@@ -21,53 +21,41 @@
 package com.vitorpamplona.amethyst.service.lang.opusmt
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
 /**
- * A minimal SentencePiece-Unigram tokenizer for the Marian / OPUS-MT models, reading the
- * Hugging Face `tokenizer.json` that ships next to each ONNX export. It reproduces the pipeline
- * those files declare: whitespace split, Metaspace ("▁" prefix), Viterbi over the unigram
- * vocabulary, and a trailing `</s>`. Pure Kotlin so it runs (and is tested) off-device.
+ * The tokenizer of one OPUS-MT (Marian) model, as Hugging Face's `MarianTokenizer` runs it: the
+ * source text is segmented by the model's own `source.spm` ([SentencePieceModel]) and each piece
+ * becomes its id in `vocab.json`, `<unk>` when the vocabulary lacks it, then `</s>` closes the
+ * input. Output ids map back to pieces through the same `vocab.json`. Pure Kotlin so it runs (and
+ * is tested) off-device.
  */
 class MarianTokenizer(
-    private val pieces: Array<String>,
-    private val scores: FloatArray,
-    private val unkId: Int,
-    private val eosId: Int,
-    private val padId: Int,
-    private val specialIds: Set<Int>,
+    private val sourcePieces: SentencePieceModel,
+    private val vocab: Map<String, Int>,
 ) {
-    private val pieceToId = HashMap<String, Int>(pieces.size * 2)
-    private val maxPieceLength: Int
-    private val unkScore: Float
+    private val idToPiece: Array<String?>
+    private val specialIds: Set<Int>
+
+    val eos: Int = vocab[EOS] ?: error("vocab.json has no $EOS")
+    val pad: Int = vocab[PAD] ?: error("vocab.json has no $PAD")
+    val unk: Int = vocab[UNK] ?: error("vocab.json has no $UNK")
 
     init {
-        var maxLen = 1
-        var minScore = 0f
-        pieces.forEachIndexed { id, piece ->
-            if (id in specialIds) return@forEachIndexed
-            pieceToId.putIfAbsent(piece, id)
-            if (piece.length > maxLen) maxLen = piece.length
-            if (scores[id] < minScore) minScore = scores[id]
-        }
-        maxPieceLength = maxLen
-        unkScore = minScore - UNK_PENALTY
+        val size = (vocab.values.maxOrNull() ?: -1) + 1
+        val pieces = arrayOfNulls<String>(size)
+        vocab.forEach { (piece, id) -> if (id >= 0 && pieces[id] == null) pieces[id] = piece }
+        idToPiece = pieces
+        specialIds = setOf(eos, pad, unk)
     }
 
-    val eos: Int get() = eosId
-    val pad: Int get() = padId
-    val vocabSize: Int get() = pieces.size
+    val vocabSize: Int get() = idToPiece.size
 
     /** The id of a whole-vocabulary token such as `>>pt<<`, or null when the model lacks it. */
-    fun specialPieceId(piece: String): Int? = pieceToId[piece]
+    fun specialPieceId(piece: String): Int? = vocab[piece]
 
     /**
      * Token ids for [text], ending with `</s>`. [prefixId] is a target-language token (`>>pt<<`)
@@ -77,120 +65,46 @@ class MarianTokenizer(
         text: String,
         prefixId: Int? = null,
     ): LongArray {
-        val ids = ArrayList<Int>()
-        if (prefixId != null) ids.add(prefixId)
-        for (word in text.split(WHITESPACE)) {
-            if (word.isEmpty()) continue
-            viterbi(META + word, ids)
-        }
-        ids.add(eosId)
-        return LongArray(ids.size) { ids[it].toLong() }
+        val pieces = sourcePieces.encode(text)
+        val start = if (prefixId != null) 1 else 0
+        val ids = LongArray(start + pieces.size + 1)
+        if (prefixId != null) ids[0] = prefixId.toLong()
+        pieces.forEachIndexed { i, piece -> ids[start + i] = (vocab[piece] ?: unk).toLong() }
+        ids[ids.size - 1] = eos.toLong()
+        return ids
     }
 
-    private fun viterbi(
-        word: String,
-        out: MutableList<Int>,
-    ) {
-        val n = word.length
-        val best = FloatArray(n + 1) { Float.NEGATIVE_INFINITY }
-        val backLen = IntArray(n + 1)
-        val backId = IntArray(n + 1)
-        best[0] = 0f
-
-        for (start in 0 until n) {
-            if (best[start] == Float.NEGATIVE_INFINITY) continue
-            val limit = minOf(n, start + maxPieceLength)
-            var matched = false
-            for (end in start + 1..limit) {
-                val id = pieceToId[word.substring(start, end)] ?: continue
-                matched = matched || end == start + 1
-                val score = best[start] + scores[id]
-                if (score > best[end]) {
-                    best[end] = score
-                    backLen[end] = end - start
-                    backId[end] = id
-                }
-            }
-            if (!matched) {
-                // No single-character piece: one <unk> covering this character (or surrogate pair).
-                val step = if (Character.isHighSurrogate(word[start]) && start + 1 < n) 2 else 1
-                val score = best[start] + unkScore
-                if (score > best[start + step]) {
-                    best[start + step] = score
-                    backLen[start + step] = step
-                    backId[start + step] = unkId
-                }
-            }
-        }
-
-        val reversed = ArrayList<Int>()
-        var pos = n
-        while (pos > 0) {
-            val len = backLen[pos]
-            if (len == 0) {
-                // Unreachable position (should not happen); fall back to <unk> for the rest.
-                reversed.add(unkId)
-                break
-            }
-            val id = backId[pos]
-            // Fuse consecutive <unk>s, like SentencePiece does.
-            if (!(id == unkId && reversed.lastOrNull() == unkId)) reversed.add(id)
-            pos -= len
-        }
-        for (i in reversed.indices.reversed()) out.add(reversed[i])
-    }
-
-    /** Text for generated [ids], dropping special tokens and undoing the Metaspace marker. */
+    /** Text for generated [ids], dropping special tokens and undoing the "▁" space marker. */
     fun decode(ids: List<Int>): String {
         val sb = StringBuilder()
         for (id in ids) {
-            if (id in specialIds || id < 0 || id >= pieces.size) continue
-            sb.append(pieces[id])
+            if (id in specialIds || id < 0 || id >= idToPiece.size) continue
+            sb.append(idToPiece[id] ?: continue)
         }
-        return sb.toString().replace(META, " ").trim()
+        return sb.toString().replace(SentencePieceModel.META, " ").trim()
     }
 
     companion object {
-        private const val META = "\u2581"
-        private const val UNK_PENALTY = 10f
-        private val WHITESPACE = Regex("\\s+")
+        private const val EOS = "</s>"
+        private const val PAD = "<pad>"
+        private const val UNK = "<unk>"
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun load(tokenizerJson: File): MarianTokenizer = parse(tokenizerJson.readText())
+        fun load(
+            sourceSpm: File,
+            vocabJson: File,
+        ): MarianTokenizer = parse(sourceSpm.readBytes(), vocabJson.readText())
 
-        fun parse(text: String): MarianTokenizer {
-            val root = json.parseToJsonElement(text).jsonObject
-            val model = root["model"]!!.jsonObject
-            require(model["type"]?.jsonPrimitive?.content == "Unigram") { "Only Unigram tokenizers are supported" }
+        fun parse(
+            sourceSpm: ByteArray,
+            vocabJson: String,
+        ): MarianTokenizer = MarianTokenizer(SentencePieceModel.parse(sourceSpm), parseVocab(vocabJson))
 
-            val vocab = model["vocab"]!!.jsonArray
-            val pieces = Array(vocab.size) { "" }
-            val scores = FloatArray(vocab.size)
-            vocab.forEachIndexed { i, entry ->
-                val pair = entry as JsonArray
-                pieces[i] = pair[0].jsonPrimitive.content
-                scores[i] = pair[1].jsonPrimitive.double.toFloat()
-            }
-
-            val specials = HashSet<Int>()
-            var eos = 0
-            var pad = vocab.size - 1
-            var unk: Int? = null
-            (root["added_tokens"] as? JsonArray)?.forEach { el ->
-                val t = el as JsonObject
-                val id = t["id"]!!.jsonPrimitive.int
-                val content = t["content"]!!.jsonPrimitive.content
-                if (t["special"]?.jsonPrimitive?.booleanOrNull != false) specials.add(id)
-                when (content) {
-                    "</s>" -> eos = id
-                    "<pad>" -> pad = id
-                    "<unk>" -> unk = id
-                }
-            }
-            // The OPUS-MT exports declare "unk_id": 2, which is "," (or ".") in their vocabularies,
-            // so the id of the <unk> added token wins over it.
-            val unkId = unk ?: model["unk_id"]?.jsonPrimitive?.int ?: 1
-            return MarianTokenizer(pieces, scores, unkId, eos, pad, specials)
+        fun parseVocab(vocabJson: String): Map<String, Int> {
+            val root = json.parseToJsonElement(vocabJson).jsonObject
+            val vocab = HashMap<String, Int>(root.size * 2)
+            root.forEach { (piece, id) -> vocab[piece] = id.jsonPrimitive.int }
+            return vocab
         }
     }
 }

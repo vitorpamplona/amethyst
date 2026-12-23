@@ -30,7 +30,7 @@ import java.nio.LongBuffer
 /**
  * Runs one OPUS-MT (Marian) language pair on the device with ONNX Runtime: the encoder once, then
  * greedy decoding with the decoder until `</s>`. Nothing leaves the phone. The model folder holds
- * `tokenizer.json`, `encoder_model_quantized.onnx` and `decoder_model_quantized.onnx` exactly as
+ * `source.spm`, `vocab.json`, `encoder_model_quantized.onnx` and `decoder_model_quantized.onnx` exactly as
  * published in the Hugging Face ONNX exports of Helsinki-NLP's OPUS-MT models.
  */
 class MarianOnnxTranslator(
@@ -44,7 +44,7 @@ class MarianOnnxTranslator(
             setIntraOpNumThreads(threads)
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
         }
-    private val tokenizer = MarianTokenizer.load(File(modelDir, OpusMtCatalog.TOKENIZER))
+    private val tokenizer = MarianTokenizer.load(File(modelDir, OpusMtCatalog.SOURCE_SPM), File(modelDir, OpusMtCatalog.VOCAB))
     private val encoder = env.createSession(File(modelDir, OpusMtCatalog.ENCODER).path, options)
     private val decoder = env.createSession(File(modelDir, OpusMtCatalog.DECODER).path, options)
     private val decoderStartId: Int = tokenizer.pad
