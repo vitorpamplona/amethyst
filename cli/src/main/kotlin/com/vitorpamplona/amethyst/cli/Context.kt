@@ -33,9 +33,13 @@ import com.vitorpamplona.amethyst.commons.cashu.CashuWalletReader
 import com.vitorpamplona.amethyst.commons.cashu.ops.CashuWalletOps
 import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
+import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
+import com.vitorpamplona.amethyst.commons.graph.AppGraph
 import com.vitorpamplona.amethyst.commons.marmot.MarmotDevicePlatform
 import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
@@ -44,6 +48,9 @@ import com.vitorpamplona.amethyst.commons.model.marmot.devices.BlossomHistoryBlo
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListDecryptionCache
+import com.vitorpamplona.amethyst.commons.relayClient.auth.ScreenAuthAccount
+import com.vitorpamplona.amethyst.commons.relayClient.auth.UserAuthChoice
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
@@ -95,6 +102,8 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
+import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
+import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayObserver
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayReachabilityStore
@@ -102,7 +111,15 @@ import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dispatcher
@@ -113,6 +130,7 @@ import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -327,12 +345,91 @@ class Context(
         RelayAuthenticator(
             client = client,
             signWithAllLoggedInUsers = { relay, template, interactive ->
+                // Once a verb loaded the account, the graph's AuthCoordinator answers for it, through
+                // the account's RelayAuthPermissionLedger (its policy, per-relay overrides, grants).
                 val accountAuth =
-                    bunkerAuth?.answer(relay, template, interactive)
-                        ?: runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
+                    when {
+                        accountValue != null -> emptyList()
+                        else -> bunkerAuth?.answer(relay, template, interactive) ?: runCatching { listOf(signer.sign(template)) }.getOrElse { emptyList() }
+                    }
                 accountAuth + concordAuth.signAuths(relay, template)
             },
         )
+
+    // ---------------------------------------------------------------- the app graph
+
+    /** Where the graph's nodes and the account run their background work; cancelled by [close]. */
+    private val graphScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val graphLazy = lazy { AppGraph(AmyPlatformFactories(this, graphScope)) }
+
+    /**
+     * The service graph the apps run (`commons/.../graph/AppGraph`), over this run's [client]:
+     * the cache's shell, the relay listeners, the accounts cache and the session manager. Built
+     * on first use, by [account]: a verb that never needs the account pays nothing for it.
+     */
+    val graph: AppGraph by graphLazy
+
+    private val accountLock = Mutex()
+
+    @Volatile
+    private var accountValue: Account? = null
+
+    /** The account, if a verb already loaded it with [account]; null otherwise. */
+    val loadedAccount: Account? get() = accountValue
+
+    /**
+     * The real [Account] the apps run, for this identity: its settings (saved under `app/`), its
+     * signer wrapped as the apps wrap it (the NIP-89 client tag, by the account's setting), its
+     * relay-list states over the events the store holds, and its NIP-42 ledger, which answers
+     * relays from then on ([relayAuth] steps aside). Built once per run; the first call costs the
+     * graph and the account (see `cli/plans/2026-12-22-amy-real-account.md`).
+     *
+     * Prefer it over the [Context] helpers in new verbs: `ctx.account().outboxRelays.current()`,
+     * `account.<x>RelayList.saveRelayList(...)`, `account.settings`. Fails for an anonymous run.
+     */
+    suspend fun account(): Account {
+        accountValue?.let { return it }
+        return accountLock.withLock { accountValue ?: buildAccount().also { accountValue = it } }
+    }
+
+    private suspend fun buildAccount(): Account {
+        check(!anonymous) { "this command needs an account: run `amy login` or `amy create` first" }
+        val platform = graph.platform as AmyPlatformFactories
+        val sessionStore = platform.sessionStore
+        val settings =
+            sessionStore.loadAccountConfigFromEncryptedStorage(identity.npub)
+                ?: sessionStore.setDefaultAccount(AccountSettings(keyPair = identity.keyPair()))
+
+        // The account's own lists, from the store, before the account reads them: its relay-list
+        // states then start from the user's lists instead of the defaults.
+        val own = store.query<Event>(Filter(authors = listOf(identity.pubKeyHex)))
+        own.forEach { event -> if (event.isOwnListKind()) graph.cache.justConsume(event, null, false) }
+
+        val account = graph.accountsCache.loadAccount(signer, settings)
+        graph.authCoordinator.subscribe(ScreenAuthAccount(account))
+        answerAuthPrompts(account)
+
+        // The relay-list states map on IO; wait (briefly) until the outbox shows what was just read.
+        withTimeoutOrNull(ACCOUNT_SETTLE_TIMEOUT_MS) {
+            account.outboxRelays.flow.first { it == account.outboxRelays.current() }
+        }
+        return account
+    }
+
+    /**
+     * Answers the relay-auth questions the ledger cannot settle on its own (a CUSTOM policy's
+     * uncovered cases): amy has no dialog, so `amy settings set relay-auth-ask allow|deny` decides,
+     * for this run only (allow, the default, is how amy always answered).
+     */
+    private fun answerAuthPrompts(account: Account) {
+        val choice = if (AmyLocalSettings(dataDir).relayAuthAsk == AmyLocalSettings.DENY) UserAuthChoice.DISMISS else UserAuthChoice.ALLOW_ONCE
+        graphScope.launch {
+            graph.authCoordinator.promptBus.prompts.collect { prompt ->
+                if (prompt.askingAccount == account.pubKey && !prompt.isResolved) prompt.respond(choice)
+            }
+        }
+    }
 
     /**
      * NIP-05 resolver for turning `alice@damus.io`-style identifiers into pubkeys.
@@ -671,9 +768,14 @@ class Context(
      * publish from", which mirrors `User.outboxRelays()` in the
      * Android app.
      */
-    suspend fun outboxRelays(): Set<NormalizedRelayUrl> =
-        relaysOf(identity.pubKeyHex)?.allWriteRelaysNorm()?.takeIf { it.isNotEmpty() }?.toSet()
-            ?: fallbackRelays(DefaultNIP65RelaySet)
+    suspend fun outboxRelays(): Set<NormalizedRelayUrl> {
+        val nip65 =
+            relaysOf(identity.pubKeyHex)?.allWriteRelaysNorm()?.takeIf { it.isNotEmpty() }?.toSet()
+                ?: return fallbackRelays(DefaultNIP65RelaySet)
+        // With the account loaded, the apps' outbox: NIP-65 write plus the private-storage (10013),
+        // local and broadcast relays (AccountOutboxRelayState).
+        return loadedAccount?.outboxRelays?.current()?.plus(nip65) ?: nip65
+    }
 
     /**
      * NIP-65 *write* relays only, with no fallback: where a NIP-FA key list and NIP-FB tasks are
@@ -749,21 +851,19 @@ class Context(
     suspend fun anyRelays(): Set<NormalizedRelayUrl> = outboxRelays() + inboxRelays() + keyPackageRelays()
 
     /**
-     * Index relays — the shared, app-global set used to fetch profile
-     * metadata (kind 0) and follow lists (kind 3). Mirrors the Desktop
-     * app's `LocalRelayCategories.indexRelays` by reading from the same
-     * `java.util.prefs` node
-     * (`com/vitorpamplona/amethyst/relays/index`). Falls back to the
-     * shipping defaults when the user hasn't configured anything.
-     *
-     * This is what `amy wot sync` uses; `outboxRelays()` /
-     * `inboxRelays()` remain for callers that want relay lists derived
-     * from NIP-65 identity semantics.
+     * Index relays: where profiles (kind 0), follow lists (kind 3) and relay lists are looked up.
+     * The account's kind 10086, as the apps read it (public and private entries; an empty list is
+     * the user saying "none" and is kept), or the apps' [DefaultIndexerRelayList] when there is
+     * none. `amy relay indexer add|remove` edits that list. `AMY_BOOTSTRAP_RELAYS` replaces the
+     * default, as everywhere amy falls back to a public set.
      */
-    fun indexRelays(): Set<NormalizedRelayUrl> =
-        com.vitorpamplona.amethyst.commons.relays.index
-            .PreferencesIndexRelays()
-            .effective()
+    suspend fun indexRelays(): Set<NormalizedRelayUrl> {
+        loadedAccount?.let { account ->
+            account.indexerRelayList.getIndexerRelayList()?.let { return account.indexerRelayList.decryptionCache.relays(it) }
+        }
+        val list = latestReplaceable(identity.pubKeyHex, IndexerRelayListEvent.KIND) as? IndexerRelayListEvent
+        return list?.let { IndexerRelayListDecryptionCache(signer).relays(it) } ?: fallbackRelays(DefaultIndexerRelayList)
+    }
 
     /**
      * Where [author]'s events are found: our outbox, plus for someone else their NIP-65 outbox
@@ -807,13 +907,38 @@ class Context(
      * and the pool would wait out its timeout. Every relay funnel here (publish, the drains, the page
      * walks, request/response, the Marmot publisher) filters through it.
      */
-    suspend fun dialable(relays: Collection<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = LocalOnly.dialable(relays)
+    suspend fun dialable(relays: Collection<NormalizedRelayUrl>): Set<NormalizedRelayUrl> {
+        val blocked = blockedRelays()
+        return LocalOnly.dialable(if (blocked.isEmpty()) relays else relays.filterNot { it in blocked })
+    }
 
     /** [filters] keyed only by the relays [dialable] keeps. */
     suspend fun <V> dialable(filters: Map<NormalizedRelayUrl, V>): Map<NormalizedRelayUrl, V> {
-        if (!LocalOnly.enabled) return filters
+        if (!LocalOnly.enabled && blockedRelays().isEmpty()) return filters
         val keep = dialable(filters.keys)
         return filters.filterKeys { it in keep }
+    }
+
+    @Volatile
+    private var blockedCache: Set<NormalizedRelayUrl>? = null
+
+    /**
+     * The relays the account blocked (kind 10006), which no funnel dials, as the apps'
+     * BlockedRelayFilteringClient does: the loaded account's list, or else the stored list, its
+     * private entries too when the key is local (a bunker would be asked on every run, so a bunker
+     * account without the loaded account skips only the public ones).
+     */
+    suspend fun blockedRelays(): Set<NormalizedRelayUrl> {
+        loadedAccount?.let { return it.blockedRelayList.flow.value }
+        blockedCache?.let { return it }
+        val list = if (anonymous) null else latestReplaceable(identity.pubKeyHex, BlockedRelayListEvent.KIND) as? BlockedRelayListEvent
+        val relays =
+            when {
+                list == null -> emptyList()
+                signer is NostrSignerInternal -> runCatchingCancellable { list.relays(signer) }.getOrElse { list.publicRelays() }
+                else -> list.publicRelays()
+            }
+        return relays.toSet().also { blockedCache = it }
     }
 
     /**
@@ -831,10 +956,14 @@ class Context(
         // truth — even if every relay rejects, we want our own outbound
         // event in the local cache.
         verifyAndStore(event)
-        // Under AMY_LOCAL_ONLY a refused relay is answered here, without dialing it: the socket
-        // would only fail, and the pool would wait out the timeout on it.
+        // A blocked relay, or under AMY_LOCAL_ONLY a refused one, is answered here without dialing
+        // it: the user said never to, or the socket would only fail and the pool wait out its timeout.
         val allowed = dialable(relayList)
-        val refusedResults = (relayList - allowed).associateWith { PublishResult(false, "${LocalOnly.ENV}: not on this machine or its private network") }
+        val blocked = blockedRelays()
+        val refusedResults =
+            (relayList - allowed).associateWith { relay ->
+                if (relay in blocked) PublishResult(false, "blocked: in your blocked relay list (kind 10006)") else PublishResult(false, "${LocalOnly.ENV}: not on this machine or its private network")
+            }
         if (allowed.isEmpty()) return refusedResults
 
         // NIP-42 write path: an auth-required relay refuses the FIRST publish `auth-required:`, and the
@@ -1020,7 +1149,11 @@ class Context(
      * [verifyAndInsert] sink so the CLI and the GrapeRank crawler apply the exact
      * same verify-then-store policy.
      */
-    suspend fun verifyAndStore(event: Event): Boolean = store.verifyAndInsert(event)
+    suspend fun verifyAndStore(event: Event): Boolean =
+        store.verifyAndInsert(event).also { stored ->
+            // The loaded account reads its lists from the cache: the next edit in this run builds on this one.
+            if (stored && accountValue != null && event.pubKey == identity.pubKeyHex) graph.cache.justConsumeMyOwnEvent(event)
+        }
 
     // ------------------------------------------------------------------
     // Cache-first reads from [store]
@@ -1255,6 +1388,13 @@ class Context(
     override fun close() {
         // Nothing to persist for an anonymous run (no account dir to write into).
         if (!anonymous) dataDir.saveRunState(state)
+        // The account's settings are saved after a debounce: write them now, then stop its work.
+        accountValue?.let { account ->
+            val _ = runCatching { runBlocking { withTimeoutOrNull(ACCOUNT_SETTLE_TIMEOUT_MS) { graph.platform.saveAccountSettings(account.settings) } } }
+            graph.authCoordinator.destroy()
+            graph.accountsCache.removeAccount(account.pubKey)
+        }
+        graphScope.cancel()
         // Persist the DNS cache (shared dir, account-independent) so the next run's
         // connection storm starts with every known host pre-resolved. Best-effort:
         // a failed save must never break the run it is summarizing.
@@ -1300,6 +1440,9 @@ class Context(
          * an offline harness's accounts stay on its own relays even when nobody advertised a list.
          */
         fun fallbackRelays(defaults: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = bootstrapOverride() ?: defaults
+
+        /** How long [account] waits for its relay-list states to settle, and [close] for its settings to save. */
+        private const val ACCOUNT_SETTLE_TIMEOUT_MS = 2_000L
 
         /** Replaces [bootstrapRelays]' seed set, comma-separated. */
         const val BOOTSTRAP_ENV = "AMY_BOOTSTRAP_RELAYS"
@@ -1423,3 +1566,10 @@ class Context(
             }
     }
 }
+
+/**
+ * The account's own lists and settings, which [Context.account] files into the cache before the
+ * account reads them: metadata, follows, every replaceable list (10000-19999) and the addressable
+ * ones (the NIP-78 settings, NIP-51 sets).
+ */
+private fun Event.isOwnListKind(): Boolean = kind == 0 || kind == 3 || kind in 10_000..19_999 || kind in 30_000..39_999

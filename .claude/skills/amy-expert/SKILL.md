@@ -64,6 +64,20 @@ Don't re-invent what exists: user identifiers via `ctx.requireUserHex` (or quart
 over `OneShotRelayAccess`; amy's adapter is `NoteSupport.access(ctx)`); builders in commons
 `actions/` and `model/`.
 
+### The account: `ctx.account()`
+
+`ctx.account()` (suspend, once per run) is the real `Account` the apps run, from the same
+`AppGraph` (`cli/…/AmyGraph.kt`, files under `~/.amy/<account>/app/`): its settings, its signer
+wrapped with the NIP-89 client tag, its list states over the store's events, its NIP-42 ledger.
+New verbs read and build through it instead of re-deriving app logic in `Context`:
+`account.outboxRelays.current()`, `account.<x>RelayList.saveRelayList(relays)` for the next
+version of a list (keeps public entries public, private private; see `RelayCommands`'s `Flat`),
+`account.settings` (see `SettingsCommand`). Store what you sign with `ctx.verifyAndStore` (it also
+files it into the account's cache) and publish with `ctx.publish`, which waits for the OKs the
+account's own fire-and-forget `send*` methods do not. Loading it costs ~0.2–0.8 s, so a verb that
+does not need it never calls it; `ctx.loadedAccount` is null until one does. Marmot is still
+`ctx.marmot`, not the account's (an Account with Marmot stores publishes a KeyPackage on load).
+
 ## Relay checks
 
 Every relay query, publish or relay debugging step goes through the repo-built `amy`

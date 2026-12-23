@@ -84,6 +84,7 @@ import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
 import com.vitorpamplona.amethyst.cli.commands.SearchCommand
 import com.vitorpamplona.amethyst.cli.commands.ServeCommand
+import com.vitorpamplona.amethyst.cli.commands.SettingsCommand
 import com.vitorpamplona.amethyst.cli.commands.SignerCommand
 import com.vitorpamplona.amethyst.cli.commands.SnoCommands
 import com.vitorpamplona.amethyst.cli.commands.StatusCommand
@@ -335,6 +336,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
             RelayCommands.dispatch(dataDir, tail)
         }
 
+        "settings" -> {
+            SettingsCommand.dispatch(dataDir, tail)
+        }
+
         "marmot" -> {
             marmotDispatch(dataDir, tail)
         }
@@ -561,7 +566,7 @@ private fun printVerbList() {
         """
         |
         |Commands (see `amy --help` for the full reference, `amy <cmd> --help` for one group):
-        |  identity:    init create login logoff whoami use status
+        |  identity:    init create login logoff whoami use status settings
         |  primitives:  decode encode verify key filter nip kind pow namecoin
         |  events:      event publish fetch subscribe count sync encrypt decrypt gift
         |  social:      notes delete notifications profile follow unfollow search zap dm outbox muteset
@@ -764,6 +769,12 @@ private fun printUsage() {
         |  signer [--socket PATH]          sign for programs on this computer over a Unix socket
         |    [--perms P] [--interactive]    (default: ~/.local/share/nostr/signer.sock); same gating
         |    [--timeout SECS]               flags as bunker. Runs until interrupt/timeout.
+        |
+        |Settings (the account's, as the apps keep them):
+        |  settings                      list every key and its value
+        |  settings get KEY | set KEY VALUE   client-tag on|off, relay-auth-policy
+        |                                 always|never|custom (both synced: set reads the newest
+        |                                 NIP-78 blob first, then publishes), relay-auth-ask allow|deny
         |
         |Relays: `relay NOUN [add|remove|set|clear|list] …` (bare NOUN lists it)
         |  NOUN = outbox|inbox|nip65 (kind:10002)  dm (10050)  key-package (10051)

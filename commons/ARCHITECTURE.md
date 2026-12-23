@@ -283,6 +283,26 @@ available on every target this module builds.
 7. **A generic helper**? → `util`. (Resist creating a new top-level package for
    one file.)
 
+### The app graph
+
+`graph/AppGraph` builds the service graph every front end runs, from a `graph/PlatformFactories`
+the front end implements: Android (`amethyst/…/AppModules.kt`), the desktop
+(`desktopApp/…/DesktopAppModules.kt`), iOS (`iosApp/…/IosAppModules.kt`) and amy
+(`cli/…/AmyGraph.kt`, built on a verb's first `ctx.account()`). `PlatformFactories` has no
+default members: a node that needs a new platform piece fails to compile until every front end
+provides it, or declines it with a `null` or a no-op and a comment saying why.
+
+| Node | What it is |
+|------|------------|
+| cache shell | `LocalCache.attachShell(AppLocalCacheHost, HttpLnurlEndpointResolver)`, the on-chain backend (`CachingOnchainBackend` over Esplora), `GeohashRelays.liveRelayLoader` |
+| device stores | `RelayGroupDeletionStore`, `RelayGroupAdminCacheStore` (NIP-29), over the shared settings store |
+| `client` | `buildAppRelayClient`: `LocalRelayCopyClient(BlockedRelayFilteringClient(base))`, the active account's blocked and local relays |
+| relay listeners | `RelayStats`, `CacheClientConnector`, `AuthCoordinator` (NIP-42 through each account's ledger), `RelayOfflineTracker`, `RelaySubscriptionsCoordinator`, `NotifyCoordinator`, `RelayLatencyMonitor` (lazy, `relay_health.json`) |
+| accounts | `AccountCacheState` and `AccountSessionManager` (lazy), `RemoteSignerAuthPrompts`, `AccountsTorStateConnector` (null without Tor) |
+
+What stays beside it in each front end is truly its own: the window or Activity, the Tor runtime
+and HTTP client managers, notifications, media engines, the platform's ports.
+
 ---
 
 ## 4. Known debt / follow-ups
