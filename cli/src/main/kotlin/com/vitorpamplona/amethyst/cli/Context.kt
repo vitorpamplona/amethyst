@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli
 
 import com.sun.management.UnixOperatingSystemMXBean
+import com.vitorpamplona.amethyst.cli.commands.AccountSync
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.commands.SignerGateConsent
 import com.vitorpamplona.amethyst.cli.stores.MarmotStoreMigration
@@ -37,7 +38,6 @@ import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
-import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageRelays
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSettings
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.indexerRelays.IndexerRelayListDecryptionCache
@@ -88,10 +88,8 @@ import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
-import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BlockedRelayListEvent
-import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayObserver
@@ -821,45 +819,16 @@ class Context(
             ?: outboxRelays()
 
     /**
-     * Where this account publishes its kind:30443 KeyPackages: the app's choice
-     * ([MarmotKeyPackageRelays.choose], as `AccountMarmotActions.keyPackageRelayChoice`) over
-     * amy's lists. Its NIP-65 write set (null with no kind:10002), the other outbox relays the
-     * user picked (kind:10013 private outbox and kind:10088 broadcast list, their private parts
-     * decrypted; amy has no local relays), the app's defaults with no kind:10002, and the account's
-     * kind:10051.
+     * Where this account publishes its kind:30443 KeyPackages: the loaded account's choice
+     * (`AccountMarmotActions.keyPackageRelayChoice`, the app's): its NIP-65 write set, the other
+     * outbox relays the user picked (private storage, local, broadcast), its kind:10051, and with
+     * no kind:10002 amy's defaults ([fallbackRelays]) where the app uses its own.
      */
     suspend fun keyPackagePublishRelays(): Set<NormalizedRelayUrl> {
-        val me = identity.pubKeyHex
-        val privateOutbox = latestReplaceable(me, PrivateOutboxRelayListEvent.KIND) as? PrivateOutboxRelayListEvent
-        val broadcast = latestReplaceable(me, BroadcastRelayListEvent.KIND) as? BroadcastRelayListEvent
-        val otherChosen =
-            buildSet {
-                privateOutbox?.let { list ->
-                    addAll(list.publicRelays())
-                    if (list.content.isNotBlank()) decryptedOrNull { list.privateRelays(signer) }?.let(::addAll)
-                }
-                broadcast?.let { list ->
-                    addAll(list.publicRelays())
-                    if (list.content.isNotBlank()) decryptedOrNull { list.decryptPrivateRelays(signer) }?.let(::addAll)
-                }
-            }
-        return MarmotKeyPackageRelays
-            .choose(
-                nip65Write = relaysOf(me)?.let { it.allWriteRelaysNorm()?.toSet() ?: emptySet() },
-                otherChosen = otherChosen,
-                defaults = fallbackRelays(Constants.eventFinderRelays),
-                keyPackageList = keyPackageRelaysOf(me)?.allRelays()?.toSet().orEmpty(),
-            ).relays
+        val account = account()
+        AccountSync.awaitRoutingLists(this, account, everywhere = false)
+        return account.marmot.keyPackageRelayChoice(fallbackRelays(Constants.eventFinderRelays)).relays
     }
-
-    private suspend fun <T> decryptedOrNull(block: suspend () -> T?): T? =
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
 
     /** Union of all three buckets. */
     suspend fun anyRelays(): Set<NormalizedRelayUrl> = outboxRelays() + inboxRelays() + keyPackageRelays()

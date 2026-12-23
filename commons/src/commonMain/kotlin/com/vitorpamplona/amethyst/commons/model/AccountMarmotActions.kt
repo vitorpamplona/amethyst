@@ -750,16 +750,17 @@ class AccountMarmotActions(
 
     /**
      * [keyPackagePublishRelays] and whether it is only the app's defaults standing in for relay
-     * lists that have not loaded yet ([MarmotKeyPackageRelays]).
+     * lists that have not loaded yet ([MarmotKeyPackageRelays]). [defaults] stand in without a
+     * kind:10002 (amy passes its own, which `AMY_BOOTSTRAP_RELAYS` replaces).
      */
-    fun keyPackageRelayChoice(): MarmotKeyPackageRelays.Choice =
+    fun keyPackageRelayChoice(defaults: Set<NormalizedRelayUrl> = Constants.eventFinderRelays): MarmotKeyPackageRelays.Choice =
         MarmotKeyPackageRelays.choose(
             nip65Write =
                 account.nip65RelayList
                     .nip65Event(account.nip65RelayList.nip65ListNote)
                     ?.let { it.allWriteRelaysNorm()?.toSet() ?: emptySet() },
             otherChosen = account.privateStorageRelayList.flow.value + account.localRelayList.flow.value + account.broadcastRelayList.flow.value,
-            defaults = Constants.eventFinderRelays,
+            defaults = defaults,
             keyPackageList = account.keyPackageRelayList.normalizeKeyPackageRelayListWithBackup(account.keyPackageRelayList.keyPackageListNote),
         )
 

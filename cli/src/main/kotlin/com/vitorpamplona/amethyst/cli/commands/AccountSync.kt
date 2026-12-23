@@ -23,17 +23,21 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState
+import com.vitorpamplona.amethyst.commons.model.topNavFeeds.OutboxRelayLoader
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.AccountInfoAndListsFromKeyKinds2
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.follow.CommunityListEvent
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -119,7 +123,49 @@ internal object AccountSync {
         }
     }
 
+    /**
+     * Readies the account's relay choices for [com.vitorpamplona.amethyst.commons.model.AccountBroadcastRelaySource]:
+     * the follows' relay lists the store holds go into the account's cache (the app's "everywhere"
+     * set is its follows' relays plus all of its own), and the states that decrypt a private list
+     * (private outbox, broadcast relays) or map on IO are awaited until they show what the cache
+     * holds. Bounded by [timeoutMs]; a state still behind then routes with what it has. Without
+     * [everywhere] only the account's own lists are awaited.
+     */
+    suspend fun awaitRoutingLists(
+        ctx: Context,
+        account: Account,
+        everywhere: Boolean = true,
+        timeoutMs: Long = ROUTING_SETTLE_MS,
+    ) {
+        val follows = if (everywhere) account.kind3FollowList.flow.value.authors else emptySet()
+        if (follows.isNotEmpty()) {
+            ctx.store
+                .query<Event>(Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = follows.toList()))
+                .forEach { ctx.graph.cache.justConsume(it, null, false) }
+        }
+        withTimeoutOrNull(timeoutMs) {
+            val private = account.privateStorageRelayList
+            val privateRelays = private.normalizePrivateOutboxRelayListWithBackup(private.getPrivateOutboxRelayListFlow().value.note)
+            private.flow.first { it == privateRelays }
+            val broadcast = account.broadcastRelayList
+            val broadcastRelays = broadcast.normalizeBroadcastRelayListWithBackup(broadcast.getBroadcastRelayListFlow().value.note)
+            broadcast.flow.first { it == broadcastRelays }
+            account.outboxRelays.flow.first { it == account.outboxRelays.current() }
+            if (!everywhere) return@withTimeoutOrNull
+            val proxy = account.proxyRelayList.flow.value
+            val followRelays =
+                proxy.ifEmpty {
+                    OutboxRelayLoader(true).authorsPerRelaySnapshot(follows, ctx.graph.cache) { it.keys } -
+                        account.blockedRelayList.flow.value
+                            .toSet()
+                }
+            account.followOutboxesOrProxy.flow.first { it == followRelays }
+            account.followPlusAllMineWithIndex.flow.first { it.containsAll(followRelays) && it.containsAll(account.nip65RelayList.outboxFlow.value) }
+        }
+    }
+
     private const val POLL_MS = 50L
+    private const val ROUTING_SETTLE_MS = 2_000L
 }
 
 /**

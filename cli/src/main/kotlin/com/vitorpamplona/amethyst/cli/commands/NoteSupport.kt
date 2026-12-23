@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.AccountBroadcastRelaySource
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelaySource
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.LocatedEvent
@@ -36,9 +37,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
-import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
-import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * amy's adapters for the verbs that act on notes (`notes show / reply / quote / react /
@@ -96,8 +94,10 @@ object NoteSupport {
     }
 
     /**
-     * The app's routing over [notes] and the account's relay lists. Reads (and decrypts)
-     * our own lists once up front: the planner's inputs are plain sets.
+     * The app's routing over [notes] with the loaded account's relay choices
+     * ([AccountBroadcastRelaySource], what the app's `EventBroadcaster` routes with): its
+     * outbox, private and broadcast relays, inbox, and "everywhere", which is its follows'
+     * relays plus all of its own and the index ones.
      */
     suspend fun planner(
         ctx: Context,
@@ -108,71 +108,21 @@ object NoteSupport {
         // The planner recognises our own events by finding our User in the cache (as the app
         // always does); create it even when the store holds nothing of ours yet.
         notes.user(me)
-        val nip65Outbox = ctx.outboxRelays()
-        val nip65Inbox = ctx.nip65ReadRelays()
-        // Both lists keep their private relays NIP-44 encrypted to ourselves.
-        val privateOutbox =
-            listRelays(
-                "private outbox (kind:10013)",
-                ctx.latestReplaceable(me, PrivateOutboxRelayListEvent.KIND) as? PrivateOutboxRelayListEvent,
-                { it.publicRelays() },
-                { it.privateRelays(ctx.signer) },
-            )
-        val broadcast =
-            listRelays(
-                "broadcast (kind:10088)",
-                ctx.latestReplaceable(me, BroadcastRelayListEvent.KIND) as? BroadcastRelayListEvent,
-                { it.publicRelays() },
-                { it.decryptPrivateRelays(ctx.signer) },
-            )
-        // The app's is its follows' relays plus all of its own and the index ones; amy knows its
-        // own lists and the bootstrap set.
-        val everywhere = ctx.bootstrapRelays() + ctx.indexRelays() + nip65Outbox + nip65Inbox + privateOutbox + broadcast
-
+        val account = ctx.account()
+        AccountSync.awaitRoutingLists(ctx, account)
+        val source = AccountBroadcastRelaySource(account) { notes.user(me) }
+        // With no kind:10086 the account indexes on the apps' default set, which
+        // `AMY_BOOTSTRAP_RELAYS` replaces in amy, as everywhere amy falls back to a public set.
+        if (account.indexerRelayList.getIndexerRelayList() != null) return BroadcastRelayPlanner(notes.cache, source)
+        val defaults = account.indexerRelayList.flow.value
+        val index = ctx.indexRelays()
         return BroadcastRelayPlanner(
             notes.cache,
-            object : BroadcastRelaySource {
-                override fun userProfile() = notes.user(me)
-
-                override fun notificationRelays() = nip65Inbox
-
-                override fun broadcastRelays() = broadcast
-
-                override fun outboxRelays() = nip65Outbox + privateOutbox + broadcast
-
-                override fun personalOutboxRelays() = nip65Outbox + privateOutbox
-
-                override fun everywhereRelays() = everywhere
+            object : BroadcastRelaySource by source {
+                override fun everywhereRelays() = source.everywhereRelays() - defaults + index
             },
         )
     }
-
-    /**
-     * The relays in one of our lists: its public tags plus the encrypted part. [private] returns
-     * null when that part does not decrypt (a bunker timing out, say); this is reported on
-     * stderr, since the event still goes out, to fewer relays than the user configured.
-     */
-    private suspend fun <L : Event> listRelays(
-        name: String,
-        list: L?,
-        public: (L) -> List<NormalizedRelayUrl>,
-        private: suspend (L) -> List<NormalizedRelayUrl>?,
-    ): Set<NormalizedRelayUrl> {
-        if (list == null) return emptySet()
-        if (list.content.isBlank()) return public(list).toSet()
-        val decrypted = orNull { private(list) }
-        if (decrypted == null) System.err.println("[amy] warning: could not decrypt your $name relay list; not routing to its private relays")
-        return (public(list) + decrypted.orEmpty()).toSet()
-    }
-
-    private suspend fun <T> orNull(block: suspend () -> T?): T? =
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
 
     fun render(
         event: Event,
