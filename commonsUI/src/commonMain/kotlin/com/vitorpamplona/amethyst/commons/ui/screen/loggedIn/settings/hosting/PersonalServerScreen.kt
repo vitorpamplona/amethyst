@@ -235,7 +235,7 @@ fun PersonalServerScreen(
                 }
 
                 is Step.PickProvider -> {
-                    PickProvider(s.providers, onConnect = { hosting.startConnect() }) { hosting.pickProvider(it) }
+                    PickProvider(s.providers, onConnect = { hosting.startConnect() }) { scope.launch { hosting.pickProvider(it) } }
                 }
 
                 is Step.Connect -> {

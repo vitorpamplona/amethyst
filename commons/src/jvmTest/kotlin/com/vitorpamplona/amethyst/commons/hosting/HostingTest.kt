@@ -270,6 +270,10 @@ class HostingTest {
             assertTrue(destroyed)
             assertIs<PersonalServerHosting.Step.PickProvider>(again.step.value)
             assertNull(HostingSecrets(vault).deployment(owner))
+
+            // The token stays: making the next server skips the sign-in.
+            again.pickProvider(digitalOcean)
+            assertIs<PersonalServerHosting.Step.PickPlan>(again.step.value)
         }
 
     @Test

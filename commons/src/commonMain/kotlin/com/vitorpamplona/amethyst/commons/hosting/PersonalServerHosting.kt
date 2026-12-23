@@ -200,8 +200,18 @@ class PersonalServerHosting(
         sync.publish(record)
     }
 
-    fun pickProvider(provider: HostingProvider) {
-        _step.value = Step.SignIn(provider)
+    /**
+     * Opens [provider]'s sign-in, or with a token this device already keeps for it (a server
+     * destroyed, a create stopped), goes straight on to its plans. A token the host no longer takes
+     * lands back on the sign-in with the host's answer.
+     */
+    suspend fun pickProvider(provider: HostingProvider) {
+        val saved = secrets.token(provider.id, owner)
+        if (saved == null) {
+            _step.value = Step.SignIn(provider)
+            return
+        }
+        signIn(provider, saved)
     }
 
     fun startConnect() {
