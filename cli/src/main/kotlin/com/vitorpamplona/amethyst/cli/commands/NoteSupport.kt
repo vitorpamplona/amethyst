@@ -98,10 +98,39 @@ object NoteSupport {
      * ([AccountBroadcastRelaySource], what the app's `EventBroadcaster` routes with): its
      * outbox, private and broadcast relays, inbox, and "everywhere", which is its follows'
      * relays plus all of its own and the index ones.
+     *
+     * "Everywhere" is the costly part to settle (every follow's kind:10002, fetched for the ones
+     * the store lacks), and only a kind:0 or kind:10002, or an event about one, is routed there.
+     * With [everywhere] false it is not waited for: pass false where the planner can't reach it
+     * (gift wraps go to their recipients' DM relays), or route through [route], which settles it
+     * only when the routing asked for it.
      */
     suspend fun planner(
         ctx: Context,
         notes: OneShotNoteCache,
+        everywhere: Boolean = true,
+    ): BroadcastRelayPlanner = planner(ctx, notes, everywhere, onEverywhere = null)
+
+    /**
+     * [block] over a [planner] that has not settled the follows' relays; when [block] asked for
+     * "everywhere" (it routed a kind:0 or kind:10002, or something about one), it runs again over
+     * one that has. [block] must have no side effects: it may run twice.
+     */
+    suspend fun <T> route(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        block: (BroadcastRelayPlanner) -> T,
+    ): T {
+        var askedEverywhere = false
+        val cheap = block(planner(ctx, notes, everywhere = false) { askedEverywhere = true })
+        return if (askedEverywhere) block(planner(ctx, notes, everywhere = true)) else cheap
+    }
+
+    private suspend fun planner(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        everywhere: Boolean,
+        onEverywhere: (() -> Unit)?,
     ): BroadcastRelayPlanner {
         val me = ctx.identity.pubKeyHex
         notes.addUsers(listOf(me))
@@ -109,17 +138,21 @@ object NoteSupport {
         // always does); create it even when the store holds nothing of ours yet.
         notes.user(me)
         val account = ctx.account()
-        AccountSync.awaitRoutingLists(ctx, account)
+        AccountSync.awaitRoutingLists(ctx, account, everywhere)
         val source = AccountBroadcastRelaySource(account) { notes.user(me) }
         // With no kind:10086 the account indexes on the apps' default set, which
         // `AMY_BOOTSTRAP_RELAYS` replaces in amy, as everywhere amy falls back to a public set.
-        if (account.indexerRelayList.getIndexerRelayList() != null) return BroadcastRelayPlanner(notes.cache, source)
-        val defaults = account.indexerRelayList.flow.value
-        val index = ctx.indexRelays()
+        val ownIndex = account.indexerRelayList.getIndexerRelayList() != null
+        if (ownIndex && onEverywhere == null) return BroadcastRelayPlanner(notes.cache, source)
+        val defaults = if (ownIndex) emptySet() else account.indexerRelayList.flow.value
+        val index = if (ownIndex) emptySet() else ctx.indexRelays()
         return BroadcastRelayPlanner(
             notes.cache,
             object : BroadcastRelaySource by source {
-                override fun everywhereRelays() = source.everywhereRelays() - defaults + index
+                override fun everywhereRelays(): Set<NormalizedRelayUrl> {
+                    onEverywhere?.invoke()
+                    return if (ownIndex) source.everywhereRelays() else source.everywhereRelays() - defaults + index
+                }
             },
         )
     }

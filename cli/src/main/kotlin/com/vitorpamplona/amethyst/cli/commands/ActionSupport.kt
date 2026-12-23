@@ -25,13 +25,13 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
@@ -90,24 +90,29 @@ object ActionSupport {
         return ctx.store.query(filter)
     }
 
-    /** The NIP-65 read relays of [users], drained from the query relays: where a note that tags them goes. */
+    /**
+     * The NIP-65 read relays of [users]: where a note that tags them goes. Read from the store,
+     * and drained from the query relays only for the users it has no list of. Someone else's
+     * local relays are kept only when they are ours too ([dialableReadRelays] with our relays),
+     * the rule `Nip17WrapRelays` applies.
+     */
     suspend fun inboxesOf(
         ctx: Context,
         args: Args,
         users: Collection<HexKey>,
     ): Set<NormalizedRelayUrl> {
         if (users.isEmpty()) return emptySet()
-        val filter = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = users.toList())
-        return collect<AdvertisedRelayListEvent>(ctx, args, filter)
+        val wanted = users.distinct()
+        val filter = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = wanted)
+        val stored = ctx.store.query<AdvertisedRelayListEvent>(filter)
+        val missing = wanted - stored.mapTo(HashSet()) { it.pubKey }
+        val lists = if (missing.isEmpty()) stored else stored + collect<AdvertisedRelayListEvent>(ctx, args, filter.copy(authors = missing))
+        val mine = ctx.outboxRelays() + ctx.inboxRelays()
+        return lists
             .groupBy { it.pubKey }
             .values
-            .flatMap { lists ->
-                lists
-                    .maxBy { it.createdAt }
-                    .allReadRelaysNorm()
-                    .orEmpty()
-                    .filter { it.isDialableFromOthers() }
-            }.toSet()
+            .flatMap { it.maxBy { list -> list.createdAt }.dialableReadRelays(mine).orEmpty() }
+            .toSet()
     }
 
     /** A long text argument: `--file PATH`, else the positional at [index] (`-` reads stdin). */
@@ -132,10 +137,9 @@ object ActionSupport {
         notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx)),
     ): Int {
         val signed: Event = ctx.signer.sign(template)
-        val planner = NoteSupport.planner(ctx, notes)
         notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
         val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-        val targets = planner.computeRelayListToBroadcast(mine) + extra
+        val targets = NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) } + extra
         if (targets.isEmpty()) return RawEventSupport.noRelays()
         return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
     }
