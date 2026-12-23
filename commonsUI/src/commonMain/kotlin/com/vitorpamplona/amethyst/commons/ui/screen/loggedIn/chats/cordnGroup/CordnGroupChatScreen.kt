@@ -908,12 +908,14 @@ private fun PinnedLine(
         Text(
             // A deleted message that is still pinned shows as deleted, not as
             // its old text: a pin must not outlive the withdrawal of what it
-            // points at.
+            // points at. A calendar event, a call or an alt-only kind says what
+            // its row says (cordnRowLabel): an event's content is its description,
+            // often empty, which left the ribbon blank under a pinned event.
             text =
                 if (annotations.isDeleted(message.envelope.id)) {
                     stringRes(Res.string.cordn_message_deleted)
                 } else {
-                    annotations.contentOf(message.envelope.id).orEmpty()
+                    cordnRowLabel(message.envelope, annotations) ?: annotations.contentOf(message.envelope.id).orEmpty()
                 },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
