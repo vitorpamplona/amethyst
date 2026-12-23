@@ -649,6 +649,14 @@ class Account(
     signerPermissionStore: NostrSignerPermissionStore = InMemoryNostrSignerPermissionStore(),
     /** Puts the relays a payment talks to under the money-operations Tor preference. */
     val moneyOpRelays: MoneyOpRelayRouting = MoneyOpRelayRouting.None,
+    /**
+     * Whether the account starts its background work as it is built: the Marmot restore, the
+     * cordn restore, the NWC backup watcher and the Concord Direct Invite sweep. True in the apps.
+     * A one-shot front end (amy) passes false: Marmot then restores on first use
+     * ([awaitMarmotRestored], or the first Marmot event the account takes in), and the rest do not
+     * run; the front end does what it needs itself.
+     */
+    val eagerBackgroundWork: Boolean = true,
     nip46ClientStore: Nip46ClientStore = InMemoryNip46ClientStore(),
 ) : IAccount,
     UserFinderAccount,
@@ -1496,6 +1504,38 @@ class Account(
      */
     val marmotRestored = CompletableDeferred<Unit>()
 
+    /** Starts the Marmot restore once, at login in the apps or on first use without [eagerBackgroundWork]. */
+    private val marmotRestore: Lazy<Unit> =
+        lazy {
+            val manager = marmotManager
+            if (manager == null) {
+                marmotRestored.complete(Unit)
+            } else {
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        restoreMarmot(manager)
+                    } finally {
+                        marmotRestored.complete(Unit)
+                    }
+                }
+            }
+        }
+
+    /** Waits until the Marmot state is restored, starting the restore if nothing has yet ([eagerBackgroundWork]). */
+    suspend fun awaitMarmotRestored() {
+        marmotRestore.value
+        marmotRestored.await()
+    }
+
+    /**
+     * Called before the account takes in a Marmot event. In the apps it returns at once (the
+     * restore started at login and events were always taken in alongside it); without
+     * [eagerBackgroundWork] the event waits for the restore, so it never meets an empty manager.
+     */
+    internal suspend fun marmotReadyForIngest() {
+        if (!eagerBackgroundWork) awaitMarmotRestored()
+    }
+
     /**
      * Writes Marmot receive state after each burst of live events, which marmot-kmp otherwise writes
      * only every 32 opened messages; [flushMarmotReceivedState] writes it at once.
@@ -1509,6 +1549,8 @@ class Account(
      * neither opens those messages again nor finds their keys on disk.
      */
     suspend fun flushMarmotReceivedState() {
+        // Nothing restored, nothing received: no ratchet has moved.
+        if (!marmotRestore.isInitialized()) return
         marmotReceiveFlusher?.flushNow()
     }
 
@@ -5376,13 +5418,15 @@ class Account(
         // amethyst/plans/2026-09-19-cordn-ui.md), and a cordn coordinator that
         // is down must not delay Marmot's restore, or the reverse. Failures
         // are already contained per coordinator inside start().
-        cordnRuntime?.let { runtime ->
-            scope.launch(Dispatchers.IO) {
-                runtime.restore()
+        if (eagerBackgroundWork) {
+            cordnRuntime?.let { runtime ->
+                scope.launch(Dispatchers.IO) {
+                    runtime.restore()
+                }
             }
-        }
 
-        nwcBackup.start()
+            nwcBackup.start()
+        }
 
         // A Marmot chat muted here or on a linked device leaves nothing in the system shade. Every
         // mute counts, not only the ones a look at the conflated settings state would tell apart:
@@ -5423,26 +5467,22 @@ class Account(
             // The device group is not a chat: no room, so no list, feed or notification ever shows it.
             marmotGroupList.isHidden = { id -> marmotDevices?.isDeviceGroup(id) == true }
 
-            scope.launch(Dispatchers.IO) {
-                try {
-                    restoreMarmot(marmotManager)
-                } finally {
-                    marmotRestored.complete(Unit)
-                }
-            }
+            if (eagerBackgroundWork) marmotRestore.value
         } else {
-            marmotRestored.complete(Unit)
+            marmotRestore.value
         }
 
         // Direct Invites (CORD-05 §6) on our DM relays arrive live through the account's gift-wrap
         // subscription. Senders that can't find our lists fall back to the stock Concord relays, which
         // are swept periodically instead (single-flight, so an overlap with the hub's own request is
         // dropped). Shown on Notifications and Messages, so swept without the hub open.
-        scope.launch {
-            delay(DIRECT_INVITE_SWEEP_START_MS)
-            while (isActive) {
-                concord.requestConcordDirectInviteSweep()
-                delay(DIRECT_INVITE_SWEEP_EVERY_MS)
+        if (eagerBackgroundWork) {
+            scope.launch {
+                delay(DIRECT_INVITE_SWEEP_START_MS)
+                while (isActive) {
+                    concord.requestConcordDirectInviteSweep()
+                    delay(DIRECT_INVITE_SWEEP_EVERY_MS)
+                }
             }
         }
 

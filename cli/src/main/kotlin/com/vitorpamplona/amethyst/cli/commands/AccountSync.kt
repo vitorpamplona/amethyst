@@ -21,20 +21,40 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.RelayListMisses
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.OutboxRelayLoader
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.AccountInfoAndListsFromKeyKinds
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.AccountInfoAndListsFromKeyKinds2
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.metadata.AmethystMetadataKinds
+import com.vitorpamplona.quartz.buzz.agentProfiles.AgentProfileEvent
+import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
+import com.vitorpamplona.quartz.nip28PublicChat.list.PublicChatListEvent
+import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
+import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
+import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
+import com.vitorpamplona.quartz.nip39ExtIdentities.ExternalIdentitiesEvent
+import com.vitorpamplona.quartz.nip51Lists.PinListEvent
+import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
+import com.vitorpamplona.quartz.nip51Lists.bookmarkList.OldBookmarkListEvent
+import com.vitorpamplona.quartz.nip51Lists.bookmarkSet.BookmarkSetEvent
+import com.vitorpamplona.quartz.nip51Lists.favoriteAlgoFeedsList.FavoriteAlgoFeedsListEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
+import com.vitorpamplona.quartz.nip51Lists.gitRepositoryList.GitRepositoryListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
+import com.vitorpamplona.quartz.nip58Badges.accepted.AcceptedBadgeSetEvent
+import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.follow.CommunityListEvent
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
+import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -56,6 +76,38 @@ internal object AccountSync {
             StarterPackEvent.KIND,
             CommunityListEvent.KIND,
         ) + AccountInfoAndListsFromKeyKinds2
+
+    /**
+     * The account's own kinds that its states read out of the cache, which [Context.account] files
+     * in from the store before the account reads them: what the apps' account subscription loads
+     * at login (metadata, follows, relay lists, NIP-51 lists, the settings blob, contact cards) and
+     * the lists and sets the other states and Home read. Queried by kind, so a store holding years
+     * of the user's notes and reactions does not hand them all over to be dropped.
+     */
+    val ACCOUNT_STATE_KINDS: List<Int> =
+        (
+            AccountInfoAndListsFromKeyKinds +
+                HOME_LIST_KINDS +
+                AmethystMetadataKinds +
+                listOf(
+                    PinListEvent.KIND,
+                    BookmarkListEvent.KIND,
+                    OldBookmarkListEvent.KIND,
+                    BookmarkSetEvent.KIND,
+                    PublicChatListEvent.KIND,
+                    EphemeralChatListEvent.KIND,
+                    EmojiListEvent.KIND,
+                    EmojiPackEvent.KIND,
+                    ProfileBadgesEvent.KIND,
+                    AcceptedBadgeSetEvent.KIND,
+                    ExternalIdentitiesEvent.KIND,
+                    GitRepositoryListEvent.KIND,
+                    FavoriteAlgoFeedsListEvent.KIND,
+                    AgentProfileEvent.KIND,
+                    UserAssertionEvent.KIND,
+                    DraftWrapEvent.KIND,
+                )
+        ).distinct()
 
     private fun settingsFilter(account: Account) =
         Filter(
@@ -117,7 +169,13 @@ internal object AccountSync {
             ?.let { awaitApplied(account, it, timeoutMs) }
 
         // The subscribed mute sets are other people's: fetched where their authors write.
-        val subscriptions = account.subscribedMuteSetsList.flow.settled()
+        val subscriptionList = account.subscribedMuteSetsList.getSubscribedMuteSetsList() ?: account.subscribedMuteSetsSavedCopy.savedList()
+        val subscriptions =
+            account.subscribedMuteSetsList.flow.settled { value ->
+                // No list: nothing to wait for. A list read in full: final once the state shows it.
+                subscriptionList == null ||
+                    account.subscribedMuteSetsListDecryptionCache.cachedIfReadInFull(subscriptionList)?.size == value.size
+            }
         if (subscriptions.isNotEmpty()) {
             MuteSetSupport.fetchSets(ctx, subscriptions.map { RawEventSupport.AddressRef(it.address, setOfNotNull(it.relayHint)) }, timeoutMs)
         }
@@ -139,18 +197,10 @@ internal object AccountSync {
     ) {
         val follows = if (everywhere) account.kind3FollowList.flow.value.authors else emptySet()
         if (follows.isNotEmpty()) {
-            val relayLists = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = follows.toList())
-            val stored = ctx.store.query<Event>(relayLists)
-            stored.forEach { ctx.graph.cache.justConsume(it, null, false) }
-            // The follows the store knows nothing of: their kind:10002 from the index relays, as
-            // the app's relay-list loading would have them. Fetched once; the store keeps them.
-            val missing = follows - stored.mapTo(HashSet()) { it.pubKey }
-            if (missing.isNotEmpty()) {
-                val fetch = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = missing.toList())
-                ctx
-                    .drain((ctx.indexRelays() + ctx.bootstrapRelays()).associateWith { listOf(fetch) }, FOLLOW_LISTS_IDLE_MS)
-                    .forEach { (relay, event) -> ctx.graph.cache.justConsume(event, relay, false) }
-            }
+            val stored = relayListFilters(follows).flatMap { ctx.store.query<Event>(it) }
+            // The store verified each of these when it took it.
+            stored.forEach { ctx.graph.cache.justConsume(it, null, true) }
+            fetchMissingRelayLists(ctx, follows - stored.mapTo(HashSet()) { it.pubKey })
         }
         withTimeoutOrNull(timeoutMs) {
             val private = account.privateStorageRelayList
@@ -173,6 +223,32 @@ internal object AccountSync {
         }
     }
 
+    /**
+     * The follows the store knows nothing of: their kind:10002 from the index relays, as the app's
+     * relay-list loading would have them; the store keeps what comes. Those no relay held either
+     * are recorded ([RelayListMisses]) and not asked again for a day, so a run does not idle out
+     * the fetch for the same list-less follows every time.
+     */
+    private suspend fun fetchMissingRelayLists(
+        ctx: Context,
+        unknown: Set<HexKey>,
+    ) {
+        if (unknown.isEmpty()) return
+        val missing = unknown - RelayListMisses.fresh(ctx.dataDir)
+        if (missing.isEmpty()) return
+        val fetch = relayListFilters(missing)
+        val fetched =
+            ctx
+                .drain((ctx.indexRelays() + ctx.bootstrapRelays()).associateWith { fetch }, FOLLOW_LISTS_IDLE_MS)
+                .onEach { (relay, event) -> ctx.graph.cache.justConsume(event, relay, true) }
+                .mapTo(HashSet()) { it.second.pubKey }
+        RelayListMisses.record(ctx.dataDir, missing = missing - fetched, found = fetched)
+    }
+
+    /** One kind:10002 filter per [AUTHORS_PER_FILTER] authors: relays cap a filter's size. */
+    internal fun relayListFilters(authors: Collection<HexKey>): List<Filter> = authors.sorted().chunked(AUTHORS_PER_FILTER).map { Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = it) }
+
+    internal const val AUTHORS_PER_FILTER = 500
     private const val POLL_MS = 50L
     private const val ROUTING_SETTLE_MS = 2_000L
     private const val FOLLOW_LISTS_IDLE_MS = 3_000L
@@ -181,18 +257,22 @@ internal object AccountSync {
 /**
  * This flow's value once it stops changing for [quietMs] (at most [maxMs] in all): an account state
  * that maps on IO, samples (the merged follow lists) or decrypts a private part settles before a
- * one-shot verb reads it.
+ * one-shot verb reads it. Returns at once when [isFinal] says the value can no longer change (the
+ * caller knows what it settles to), so a state that is already there costs no quiet window.
  */
 suspend fun <T> StateFlow<T>.settled(
     quietMs: Long = 400,
     maxMs: Long = 4_000,
+    isFinal: (T) -> Boolean = { false },
 ): T {
     val deadline = System.currentTimeMillis() + maxMs
     var last = value
+    if (isFinal(last)) return last
     var stableSince = System.currentTimeMillis()
     while (System.currentTimeMillis() < deadline) {
         delay(50)
         val now = value
+        if (isFinal(now)) return now
         if (now != last) {
             last = now
             stableSince = System.currentTimeMillis()

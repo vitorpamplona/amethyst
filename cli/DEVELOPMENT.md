@@ -101,6 +101,7 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   `--` ends flag parsing, rejectUnknown()
 ├── Output.kt                  # text/json emitter; error(code) → exit code
 ├── Aliases.kt                 # per-account aliases.json read/write
+├── RelayListMisses.kt         # per-account relay-list-misses.json (follows with no kind:10002, 24 h)
 ├── Config.kt                  # Identity, RunState, DataDir (~/.amy layout,
 │                              #   `amy.home` system-property override)
 ├── Context.kt                 # per-run wiring: signer + NostrClient +
@@ -529,6 +530,7 @@ events.
 │   ├── identity.json                    # nsec/npub/hex — the account
 │   ├── state.json                       # sync cursors (giftWrapSince, groupSince)
 │   ├── aliases.json                     # local name → npub map (init writes a self-entry)
+│   ├── relay-list-misses.json           # follows no relay held a kind:10002 for, skipped for 24 h
 │   ├── cashu.json                       # NIP-60 NUT-13 counters: {"keyset_counters":{"<id>":<long>}}
 │   ├── concord.json                     # Concord community secrets (ConcordStore)
 │   ├── app/                             # the apps' AppGraph for this account (`ctx.account()`, AmyGraph.kt):

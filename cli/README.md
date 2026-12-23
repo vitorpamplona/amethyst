@@ -1342,6 +1342,7 @@ matches that:
 │   ├── identity.json          # keypair (or reference to keychain entry)
 │   ├── state.json             # sync cursors
 │   ├── aliases.json           # local name → npub map
+│   ├── relay-list-misses.json # follows with no relay list, not asked again for 24 h
 │   ├── cashu.json             # NIP-60 NUT-13 counters
 │   ├── concord.json           # Concord community secrets
 │   ├── concord-invites.json   # declined Concord Direct Invite wrap ids
