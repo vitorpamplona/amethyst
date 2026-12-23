@@ -74,7 +74,7 @@ fun createProductionHlsPublishOrchestrator(
             )
         },
         buildUploader = { server ->
-            HlsBlobUploaderFactory.create(server, account, context)
+            HlsBlobUploaderFactory.create(server, account)
         },
         uploadMaster = { uploader, masterPlaylist ->
             val masterFile = File.createTempFile("hls-master-", ".m3u8", context.cacheDir)

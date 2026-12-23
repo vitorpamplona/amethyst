@@ -20,8 +20,6 @@
  */
 package com.vitorpamplona.amethyst.service.uploads.hls
 
-import android.content.Context
-import androidx.core.net.toUri
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
@@ -31,20 +29,28 @@ import com.vitorpamplona.amethyst.commons.service.http.OkHttpPort
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.file
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploadResult
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Uploader
-import com.vitorpamplona.amethyst.service.uploads.nip96.upload
+import com.vitorpamplona.amethyst.commons.service.uploads.ServerUploader
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadAccount
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadBlob
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
+import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
+import com.vitorpamplona.amethyst.commons.service.uploads.serverResultOrThrow
 import com.vitorpamplona.crypto.sha2.sha256StreamWithCount
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /**
- * Turns a user-chosen [ServerName] into an [HlsBlobUploader] by adapting the concrete
- * [Nip96Uploader] / the shared [BlossomClient] to the simpler file+contentType interface the HLS upload
- * pipeline uses. Keeps the pipeline free of direct Amethyst/account wiring so it stays
- * unit-testable.
+ * Turns a user-chosen [ServerName] into an [HlsBlobUploader]: each playlist and rendition goes
+ * through the shared [ServerUploader], Blossom or NIP-96 alike, as every other upload does, so it
+ * gets the same served-file check and typed errors. Keeps the pipeline free of direct
+ * Amethyst/account wiring so it stays unit-testable.
+ *
+ * Every file of one video goes to the chosen server only: no fallback (the playlists must sit with
+ * their renditions), no mirror and no `/media` (the server must keep the bytes as sent).
  *
  * HLS uploads get a dedicated OkHttp client derived from the shared upload client: write and
  * read timeouts are disabled so a slow rendition trickling through at a few hundred KB/s is
@@ -64,67 +70,36 @@ object HlsBlobUploaderFactory {
             .callTimeout(CALL_TIMEOUT_MINUTES, TimeUnit.MINUTES)
             .build()
 
+    private val servers by lazy {
+        val port = OkHttpPort(::okHttpClientForHlsUploads)
+        ServerUploader(blossomFor = { BlossomClient(port) }, nip96 = HttpPortNip96(port))
+    }
+
     fun create(
         server: ServerName,
         account: Account,
-        context: Context,
-    ): HlsBlobUploader =
-        when (server.type) {
-            ServerType.Blossom -> {
-                blossomAdapter(server.baseUrl, account)
+    ): HlsBlobUploader {
+        require(server.type != ServerType.BuzzWorkspace) { "HLS publishing does not target a Buzz workspace's media server" }
+        val target =
+            object : UploadAccount {
+                override val signer = account.signer
+                override val offeredServers = listOf(server)
+                override val mirrorServers = emptyList<String>()
+                override val optimizeMedia = false
+                override val mirrorUploads = false
+                override val mirrorScope: CoroutineScope? = null
             }
-
-            ServerType.NIP96 -> {
-                nip96Adapter(server.baseUrl, account, context)
-            }
-
-            ServerType.BuzzWorkspace -> {
-                throw IllegalArgumentException("HLS publishing does not target a Buzz workspace's media server")
-            }
-        }
-
-    private fun blossomAdapter(
-        serverBaseUrl: String,
-        account: Account,
-    ): HlsBlobUploader =
-        HlsBlobUploader { file, contentType, onProgress ->
-            // The shared Blossom client on the long-timeout clients a segment upload needs.
-            val blossom = BlossomClient(OkHttpPort(::okHttpClientForHlsUploads))
+        return HlsBlobUploader { file, contentType, onProgress ->
             val hash = withContext(Dispatchers.IO) { file.inputStream().use { sha256StreamWithCount(it).first.toHexKey() } }
-            val auth = account.createBlossomUploadAuth(hash, file.length(), "Uploading ${file.name}").toAuthorizationHeader()
-            val result =
-                blossom.uploadOrHeld(hash, file.length(), contentType, serverBaseUrl) {
-                    blossom.upload(HttpBody.file(file, contentType, onProgress), serverBaseUrl, auth, sha256 = hash)
-                }
-            MediaUploadResult(url = result.url, sha256 = result.sha256, size = result.size, type = result.type, uploaded = result.uploaded, magnet = result.magnet, infohash = result.infohash, ipfs = result.ipfs)
-        }
-
-    private fun nip96Adapter(
-        serverBaseUrl: String,
-        account: Account,
-        context: Context,
-    ): HlsBlobUploader =
-        HlsBlobUploader { file, contentType, onProgress ->
-            val totalBytes = file.length()
-            Nip96Uploader().upload(
-                uri = file.toUri(),
-                contentType = contentType,
-                size = totalBytes,
-                alt = null,
-                sensitiveContent = null,
-                serverBaseUrl = serverBaseUrl,
-                okHttpClient = ::okHttpClientForHlsUploads,
-                onProgress = { percentage ->
-                    // Convert NIP-96's 0..1 fraction to the bytes/total shape the HLS
-                    // orchestrator expects; clamped so the written count never exceeds the file.
-                    val written =
-                        (percentage * totalBytes)
-                            .toLong()
-                            .coerceIn(0L, totalBytes)
-                    onProgress(written, totalBytes)
-                },
-                httpAuth = account::createHTTPAuthorization,
-                context = context,
+            val blob = UploadBlob(HttpBody.file(file, contentType, onProgress), hash, file.name)
+            val result = servers.upload(UploadOrchestrator(), blob, server, target).serverResultOrThrow()
+            MediaUploadResult(
+                url = result.url,
+                sha256 = result.uploadedHash ?: result.fileHeader.hash,
+                size = result.fileHeader.size.toLong(),
+                type = result.fileHeader.mimeType ?: contentType,
+                magnet = result.magnet,
             )
         }
+    }
 }

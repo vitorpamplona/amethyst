@@ -31,11 +31,12 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
 import com.vitorpamplona.amethyst.commons.model.nipB7Blossom.BlossomServerListState
 import com.vitorpamplona.amethyst.commons.service.http.DefaultContentTypeInterceptor
+import com.vitorpamplona.amethyst.commons.service.http.OkHttpPort
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageDownloader
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Uploader
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.ServerInfoRetriever
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadBlob
+import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
 import com.vitorpamplona.amethyst.service.uploads.prepare
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -125,28 +126,17 @@ class ImageUploadTesting {
     }
 
     private suspend fun testNip96(server: ServerName) {
-        val serverInfo =
-            ServerInfoRetriever()
-                .loadInfo(
-                    server.baseUrl,
-                ) { client }
-
         val payload = getBitmap()
         val result =
-            Nip96Uploader()
-                .upload(
-                    openStream = { payload.inputStream() },
-                    length = payload.size.toLong(),
-                    contentType = "image/png",
-                    alt = null,
-                    sensitiveContent = null,
-                    server = serverInfo,
-                    okHttpClient = { client },
-                    onProgress = {},
-                    httpAuth = { url, method, body ->
-                        signer.sign(HTTPAuthorizationEvent.build(url, method, body))
-                    },
-                )
+            HttpPortNip96(OkHttpPort { client }).upload(
+                blob = UploadBlob.of(payload, "image/png"),
+                alt = null,
+                sensitiveContent = null,
+                serverBaseUrl = server.baseUrl,
+                httpAuth = { url, method, body -> signer.sign(HTTPAuthorizationEvent.build(url, method, body)) },
+                onUploadProgress = { _, _ -> },
+                onProcessing = {},
+            )
 
         val url = result.url!!
         val size = result.size?.toInt()
@@ -182,8 +172,6 @@ class ImageUploadTesting {
         )
 
         // delay(1000)
-
-        // assertTrue(Nip96Uploader(account).delete(ox, contentType, serverInfo))
     }
 
     @Test
