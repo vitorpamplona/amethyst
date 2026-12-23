@@ -46,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.latestBuzzEdit
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNote
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pinned_content_description
@@ -159,8 +160,9 @@ fun RelayGroupPinnedBar(
  * the caller can fall back to a generic label.
  */
 private fun pinnedPreview(note: Note): String? {
+    // A Buzz message shows its newest edit (kind 40003), so its pin does too.
     val content =
-        note.event
+        (note.latestBuzzEdit()?.event ?: note.event)
             ?.content
             ?.replace('\n', ' ')
             ?.trim()
