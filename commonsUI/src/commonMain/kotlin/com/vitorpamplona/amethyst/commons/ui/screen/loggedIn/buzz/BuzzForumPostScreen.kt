@@ -100,6 +100,8 @@ fun BuzzForumPostScreen(
                             pTags = emptyList(),
                             eTags = emptyList(),
                             dao = accountViewModel,
+                            // Buzz's clients only render `nostr:npub1…` mentions.
+                            npubMentions = true,
                         )
                     tagger.run()
                     accountViewModel.account.signAndSendPrivatelyOrBroadcast(
