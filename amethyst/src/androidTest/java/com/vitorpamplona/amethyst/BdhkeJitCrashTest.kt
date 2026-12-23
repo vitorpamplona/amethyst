@@ -25,7 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vitorpamplona.quartz.nip01Core.crypto.Nip01Crypto
 import com.vitorpamplona.quartz.nip44Encryption.Nip44v2
 import com.vitorpamplona.quartz.nip60Cashu.bdhke.Bdhke
-import com.vitorpamplona.quartz.utils.secp256k1.Secp256k1
+import com.vitorpamplona.schnorr256k1.kotlin.Schnorr256k1
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,6 +47,10 @@ import org.junit.runner.RunWith
  * null-deref'd. Fix: drop `inline`, so the function-call boundary blocks
  * the fold path.
  *
+ * That code was quartz's then. It now lives in the schnorr256k1-kotlin library
+ * (github.com/vitorpamplona/libschnorr256k1-kotlin), whose `U256.kt` keeps
+ * `uLtInline` non-inline for this reason.
+ *
  * Each test runs 2048 iterations to force ART tier-1 JIT (threshold for
  * this code is ~48 invocations). Crash-mode tests check for `Jit thread
  * pool` SIGSEGV; correctness-mode tests cross-check against
@@ -66,9 +70,6 @@ import org.junit.runner.RunWith
  *   adb pull /data/tombstones/tombstone_NN /tmp/
  */
 @RunWith(AndroidJUnit4::class)
-// Secp256k1 is quartz's deprecated wrapper over schnorr256k1-kotlin. Calling that library directly needs it
-// on this module's compile classpath (quartz brings it at runtime only). Quartz 3.0.0 removes the wrapper.
-@Suppress("DEPRECATION")
 class BdhkeJitCrashTest {
     private val tag = "BdhkeJitCrashTest"
 
@@ -114,8 +115,8 @@ class BdhkeJitCrashTest {
      * The startup-shape regression. An earlier branch had a `Bdhke.warmup()`
      * that ran 2048 blind+unblind cycles eagerly from
      * `CashuWalletState.start()` to dodge what was thought to be a load-
-     * sensitive JIT crash. The real bug was [uLtInline][com.vitorpamplona.quartz.utils.secp256k1.uLtInline]
-     * inline-expansion (see `U256.kt`), and the warmup is gone — but the
+     * sensitive JIT crash. The real bug was `uLtInline` inline-expansion
+     * (see `U256.kt` in schnorr256k1-kotlin), and the warmup is gone — but the
      * workload it ran is exactly what the unblind path stresses, so we
      * keep it as a regression test under the same name.
      */
@@ -168,6 +169,11 @@ class BdhkeJitCrashTest {
         }
     }
 
+    /** [Schnorr256k1.pubkeyCreate] for a test's set-up, where a null must fail the test. */
+    private fun pubkeyCreate(priv: ByteArray): ByteArray = checkNotNull(Schnorr256k1.pubkeyCreate(priv)) { "setup: pubkeyCreate returned null for a valid key" }
+
+    private fun compressedPubkey(priv: ByteArray): ByteArray = checkNotNull(Schnorr256k1.pubkeyCompress(pubkeyCreate(priv))) { "setup: pubkeyCompress returned null for a valid key" }
+
     private fun runBlindUnblind(iterations: Int) {
         Log.i(tag, "runBlindUnblind: $iterations cycles")
         repeat(iterations) { i ->
@@ -187,10 +193,10 @@ class BdhkeJitCrashTest {
     // pool` SIGSEGV signature, the offending method is reachable from that
     // entry and not from any narrower one. Order from leaf to deep:
     //
-    //   g_hashToCurveOnly      → tests hashToCurveInto (SHA256 + KeyCodec.liftX + Int-side shift+mask)
-    //   h_blindOnly            → adds ECPoint.mulG + ECPoint.addPoints
-    //   i_signOnly             → tests ONLY Secp256k1.pubKeyTweakMul (JNI, control)
-    //   j_secp256k1PubkeyOnly  → tests ONLY Secp256k1.pubkeyCreate (JNI, control)
+    //   g_hashToCurveOnly      → tests hash-to-curve (SHA256 + Schnorr256k1.pubkeyParse, pure Kotlin)
+    //   h_blindOnly            → adds acinq's pubkeyCreate + pubKeyCombine (JNI)
+    //   i_signOnly             → tests ONLY acinq's pubKeyTweakMul + pubKeyCompress (JNI, control)
+    //   j_secp256k1PubkeyOnly  → tests ONLY Schnorr256k1.pubkeyCreate (pure Kotlin)
     //
     // Run order: g, h, i, j.
 
@@ -219,7 +225,7 @@ class BdhkeJitCrashTest {
 
     @Test
     fun i_signOnly() {
-        Log.i(tag, "signOnly: 2048 calls to Bdhke.sign (Secp256k1.pubKeyTweakMul, JNI)")
+        Log.i(tag, "signOnly: 2048 calls to Bdhke.sign (acinq.pubKeyTweakMul, JNI)")
         val r = Bdhke.randomScalar()
         val bTick = Bdhke.blind(Bdhke.randomScalar(), r)
         val mintPriv = Bdhke.randomScalar()
@@ -232,10 +238,10 @@ class BdhkeJitCrashTest {
 
     @Test
     fun j_secp256k1PubkeyOnly() {
-        Log.i(tag, "secp256k1PubkeyOnly: 2048 calls to Secp256k1.pubkeyCreate (pure Kotlin)")
+        Log.i(tag, "secp256k1PubkeyOnly: 2048 calls to Schnorr256k1.pubkeyCreate (pure Kotlin)")
         val priv = Bdhke.randomScalar()
         repeat(2048) { i ->
-            Secp256k1.pubkeyCreate(priv)
+            checkNotNull(Schnorr256k1.pubkeyCreate(priv)) { "iter $i: pubkeyCreate returned null for a valid key" }
             if (i % 256 == 255) Log.i(tag, "secp256k1PubkeyOnly: ${i + 1} done")
         }
         Log.i(tag, "secp256k1PubkeyOnly: survived")
@@ -257,7 +263,7 @@ class BdhkeJitCrashTest {
     // A JIT miscompile that produces wrong-but-non-crashing code would fail
     // here even though no SIGSEGV fires.
 
-    /** NIP-44 ECDH path. Our [Secp256k1.ecdhXOnly] vs acinq's pubKeyTweakMul. */
+    /** NIP-44 ECDH path. Our [Schnorr256k1.ecdhXOnly] vs acinq's pubKeyTweakMul. */
     @Test
     fun n_ecdhXOnly_2048() {
         val acinq =
@@ -265,7 +271,7 @@ class BdhkeJitCrashTest {
                 .get()
         val scalar = Bdhke.randomScalar()
         val peerPriv = Bdhke.randomScalar()
-        val peerPubUncompressed = Secp256k1.pubkeyCreate(peerPriv)
+        val peerPubUncompressed = pubkeyCreate(peerPriv)
         val peerPubCompressed = byteArrayOf(0x02.toByte()) + peerPubUncompressed.copyOfRange(1, 33)
         val peerXOnly = peerPubUncompressed.copyOfRange(1, 33)
         // ACINQ reference: x-coordinate of (scalar · peerPubCompressed)
@@ -273,7 +279,7 @@ class BdhkeJitCrashTest {
         val acinqX = acinqOut.copyOfRange(1, 33)
         Log.i(tag, "ecdhXOnly: 2048 calls, comparing X coord vs acinq")
         repeat(2048) { i ->
-            val ours = Secp256k1.ecdhXOnly(peerXOnly, scalar)
+            val ours = checkNotNull(Schnorr256k1.ecdhXOnly(peerXOnly, scalar)) { "iter $i: ecdhXOnly returned null" }
             check(ours.contentEquals(acinqX)) {
                 "iter $i: ecdhXOnly diverged from acinq.pubKeyTweakMul X"
             }
@@ -293,7 +299,7 @@ class BdhkeJitCrashTest {
         val acinqSig = acinq.signSchnorr(msg, sk, aux)
         Log.i(tag, "signSchnorr: 2048 calls, comparing 64-byte sig vs acinq")
         repeat(2048) { i ->
-            val oursSig = Secp256k1.signSchnorr(msg, sk, aux)
+            val oursSig = checkNotNull(Schnorr256k1.schnorrSign(msg, sk, aux)) { "iter $i: signSchnorr returned null" }
             check(oursSig.contentEquals(acinqSig)) {
                 "iter $i: signSchnorr diverged from acinq"
             }
@@ -311,12 +317,12 @@ class BdhkeJitCrashTest {
         val msg = Bdhke.randomScalar()
         val aux = Bdhke.randomScalar()
         val sig = acinq.signSchnorr(msg, sk, aux)
-        val pubXOnly = Secp256k1.pubkeyCreate(sk).copyOfRange(1, 33)
+        val pubXOnly = pubkeyCreate(sk).copyOfRange(1, 33)
         // Sanity: acinq must accept its own signature.
         check(acinq.verifySchnorr(sig, msg, pubXOnly))
         Log.i(tag, "verifySchnorr: 2048 calls, must return true each time")
         repeat(2048) { i ->
-            val ok = Secp256k1.verifySchnorr(sig, msg, pubXOnly)
+            val ok = Schnorr256k1.schnorrVerify(sig, msg, pubXOnly)
             check(ok) { "iter $i: verifySchnorr returned false on valid sig" }
             if (i % 256 == 255) Log.i(tag, "verifySchnorr: ${i + 1} done")
         }
@@ -333,7 +339,7 @@ class BdhkeJitCrashTest {
         val acinqOut = acinq.privKeyTweakAdd(sk.copyOf(), tweak)
         Log.i(tag, "privKeyTweakAdd: 2048 calls, comparing 32 bytes vs acinq")
         repeat(2048) { i ->
-            val ours = Secp256k1.privKeyTweakAdd(sk, tweak)
+            val ours = checkNotNull(Schnorr256k1.privkeyTweakAdd(sk, tweak)) { "iter $i: privKeyTweakAdd returned null" }
             check(ours.contentEquals(acinqOut)) {
                 "iter $i: privKeyTweakAdd diverged from acinq"
             }
@@ -349,7 +355,7 @@ class BdhkeJitCrashTest {
     @Test
     fun r_verifyDleq_2048() {
         val mintPriv = Bdhke.randomScalar()
-        val mintPubCompressed = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(mintPriv))
+        val mintPubCompressed = compressedPubkey(mintPriv)
         val r = Bdhke.randomScalar()
         val bTick = Bdhke.blind(Bdhke.randomScalar(), r)
         val (cTick, e, s) = Bdhke.signFull(bTick, mintPriv)
@@ -415,7 +421,7 @@ class BdhkeJitCrashTest {
     @Test
     fun s_verifyDleqCarol_2048() {
         val mintPriv = Bdhke.randomScalar()
-        val mintPubCompressed = Secp256k1.pubKeyCompress(Secp256k1.pubkeyCreate(mintPriv))
+        val mintPubCompressed = compressedPubkey(mintPriv)
         val r = Bdhke.randomScalar()
         val secret = Bdhke.randomScalar()
         val bTick = Bdhke.blind(secret, r)
