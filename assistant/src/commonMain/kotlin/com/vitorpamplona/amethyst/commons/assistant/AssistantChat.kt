@@ -36,13 +36,14 @@ import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.filePath
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCards
-import com.vitorpamplona.amethyst.commons.claudecode.AssistantUndo
+import com.vitorpamplona.amethyst.commons.claudecode.UndoableTools
 import com.vitorpamplona.amethyst.commons.claudecode.tidied
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +99,8 @@ sealed interface AssistantItem {
         val input: JsonObject = JsonObject(emptyMap()),
         /** The user took it back from the chat ([AssistantChat.undo]). */
         val undone: Boolean = false,
+        /** When the agent called it, in seconds; 0 for a call read back from a saved chat. */
+        val startedAt: Long = 0,
     ) : AssistantItem {
         val done: Boolean get() = result != null
     }
@@ -239,7 +242,14 @@ class AssistantChat(
                     _state.update { it.copy(status = AssistantStatus.NO_AGENT, agentName = null) }
                     return@launch
                 }
-                open.send(withUndone(prompt), images)
+                val notes = takeUndoneNotes()
+                try {
+                    open.send(notes.joinToString("\n", postfix = if (notes.isEmpty()) "" else "\n\n") + prompt, images)
+                } catch (e: IOException) {
+                    // Not delivered: the agent hears of what the user took back with the next message.
+                    undoneLock.withLock { undoneNotes.addAll(0, notes) }
+                    throw e
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
@@ -311,8 +321,10 @@ class AssistantChat(
             is AgentEvent.TurnEnded -> {
                 _state.update {
                     val failure = event.failure?.takeIf { !event.interrupted }
+                    // A call the turn ended without answering won't be: it stops showing as running.
+                    val items = endOpenCalls(it.items)
                     it.copy(
-                        items = if (failure != null) it.items + AssistantItem.Notice(nextId(), failure, isError = true) else it.items,
+                        items = if (failure != null) items + AssistantItem.Notice(nextId(), failure, isError = true) else items,
                         streaming = "",
                         pending = emptyList(),
                         status = AssistantStatus.IDLE,
@@ -393,33 +405,35 @@ class AssistantChat(
     private val undoneNotes = ArrayList<String>()
     private val undoneLock = KmpLock()
 
-    private fun withUndone(prompt: String): String {
-        val notes = undoneLock.withLock { undoneNotes.toList().also { undoneNotes.clear() } }
-        return if (notes.isEmpty()) prompt else notes.joinToString("\n", postfix = "\n\n") + prompt
-    }
+    private fun takeUndoneNotes(): List<String> = undoneLock.withLock { undoneNotes.toList().also { undoneNotes.clear() } }
 
-    /** The server and tool that take back [call], or null when nothing can. */
-    private fun undoOf(call: AssistantItem.ToolCall): Pair<HostToolServer, String>? {
+    /** The server that ran [call] and the tool's own name there, when that server can take calls back. */
+    private fun undoServerOf(call: AssistantItem.ToolCall): Pair<HostToolServer, String>? {
         if (!call.done || call.isError || call.undone) return null
-        val inverse = AssistantUndo.inverseOf(call.name) ?: return null
-        val server = tools.firstOrNull { inverse.startsWith(it.qualifiedName("")) } ?: return null
-        return server to inverse.removePrefix(server.qualifiedName(""))
+        val server = tools.firstOrNull { it is UndoableTools && call.name.startsWith(it.qualifiedName("")) } ?: return null
+        return server to call.name.removePrefix(server.qualifiedName(""))
     }
 
-    /** Whether [call] went through and the app can take it back. */
-    fun canUndo(call: AssistantItem.ToolCall): Boolean = undoOf(call) != null
+    /** Whether [call] went through, changed something, and the app can take that back. */
+    fun canUndo(call: AssistantItem.ToolCall): Boolean {
+        val (server, tool) = undoServerOf(call) ?: return false
+        return (server as UndoableTools).undoOf(tool, call.input) != null
+    }
 
     /**
-     * Takes back [call] (unfollows whom it followed, unmutes whom it muted) with the same input, at the
-     * user's tap on its row: the tap is the user's say-so, so no approval asks again. The agent hears
-     * of it with the next message.
+     * Takes back what [call] changed (unfollows whom it followed, not whom the user already
+     * followed), at the user's tap on its row: the tap is the user's say-so, so no approval asks
+     * again. The agent hears of it with the next message.
      */
     fun undo(call: AssistantItem.ToolCall) {
-        val (server, inverse) = undoOf(call) ?: return
+        val (server, tool) = undoServerOf(call) ?: return
+        // Taken out of the log before it runs, and the row marked: a second tap finds nothing to undo.
+        val step = (server as UndoableTools).takeUndo(tool, call.input) ?: return
+        markUndone(call, true)
         scope.launch {
             val result =
                 try {
-                    server.call(inverse, call.input)
+                    server.call(step.tool, step.input)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -427,12 +441,19 @@ class AssistantChat(
                     HostToolResult(e.message ?: e.toString(), isError = true)
                 }
             if (result.isError) {
+                markUndone(call, false)
                 _state.update { it.copy(items = it.items + AssistantItem.Notice(nextId(), result.text, isError = true)) }
             } else {
                 undoneLock.withLock { undoneNotes.add("(From the app, the user undid ${call.tool}${call.summary?.let { " ($it)" } ?: ""}: ${result.text})") }
-                _state.update { state -> state.copy(items = state.items.map { if (it.id == call.id && it is AssistantItem.ToolCall) it.copy(undone = true) else it }) }
             }
         }
+    }
+
+    private fun markUndone(
+        call: AssistantItem.ToolCall,
+        undone: Boolean,
+    ) {
+        _state.update { state -> state.copy(items = state.items.map { if (it.id == call.id && it is AssistantItem.ToolCall) it.copy(undone = undone) else it }) }
     }
 
     /** Ends this conversation; the next message starts a new one. */
@@ -476,14 +497,20 @@ class AssistantChat(
         return state.copy(pending = left, status = status, cards = state.cards - requestId, notes = state.notes - requestId)
     }
 
-    private fun replyItems(content: List<ContentBlock>): List<AssistantItem> =
+    private fun replyItems(
+        content: List<ContentBlock>,
+        startedAt: Long = TimeUtils.now(),
+    ): List<AssistantItem> =
         content.mapNotNull { block ->
             when (block) {
                 is ContentBlock.Text -> block.text.takeIf { it.isNotBlank() }?.let { AssistantItem.Reply(nextId(), it) }
-                is ContentBlock.ToolUse -> AssistantItem.ToolCall(block.id, toolLabel(block.name), block.summary, name = block.name, input = block.input)
+                is ContentBlock.ToolUse -> AssistantItem.ToolCall(block.id, toolLabel(block.name), block.summary, name = block.name, input = block.input, startedAt = startedAt)
                 else -> null
             }
         }
+
+    /** [items] with every call still waiting for its result closed as failed: no result is coming. */
+    private fun endOpenCalls(items: List<AssistantItem>): List<AssistantItem> = items.map { if (it is AssistantItem.ToolCall && !it.done) it.copy(result = "", isError = true) else it }
 
     private fun withResults(
         items: List<AssistantItem>,
@@ -512,11 +539,12 @@ class AssistantChat(
                 }
 
                 TranscriptEntry.Role.ASSISTANT -> {
-                    items = items + replyItems(entry.content)
+                    items = items + replyItems(entry.content, startedAt = 0)
                 }
             }
         }
-        return items
+        // Read back, nothing is running: a call the saved chat has no result for won't get one.
+        return endOpenCalls(items)
     }
 
     companion object {

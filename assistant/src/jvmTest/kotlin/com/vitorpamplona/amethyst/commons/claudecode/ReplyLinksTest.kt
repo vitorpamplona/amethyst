@@ -47,6 +47,23 @@ class ReplyLinksTest {
     }
 
     @Test
+    fun anAddressKeepsTheReferenceInIt() {
+        val text = "Open https://site.example/#$npub or https://site.example/?id=$note"
+        assertEquals(text, ReplyLinks.linked(text))
+    }
+
+    @Test
+    fun doubleBacktickCodeKeepsItsReferences() {
+        val text = "Type ``amy dm send $npub `hi` `` to try."
+        assertEquals(text, ReplyLinks.linked(text))
+    }
+
+    @Test
+    fun aWordThatOnlyLooksLikeAReferenceStays() {
+        assertEquals("See note12345678 in the log.", ReplyLinks.linked("See note12345678 in the log."))
+    }
+
+    @Test
     fun textWithoutReferencesIsTheSame() {
         assertEquals("You follow 12 people.", ReplyLinks.linked("You follow 12 people."))
     }

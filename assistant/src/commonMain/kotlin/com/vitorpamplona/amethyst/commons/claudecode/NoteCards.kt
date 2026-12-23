@@ -102,6 +102,21 @@ object NoteCards {
         account: Account,
     ): List<Note> {
         if (styleOf(tool) == null) return emptyList()
-        return idsOf(result).mapNotNull { id -> noteRefOf(id)?.let { account.cache.checkGetOrCreateNote(it.key) } }.distinct()
+        val private = privateIdsOf(result)
+        return idsOf(result)
+            .mapNotNull { id ->
+                val key = noteRefOf(id)?.key ?: return@mapNotNull null
+                // A private note is only drawn as the cache holds it (a chat read back after a
+                // restart has lost it): an empty one would have the card ask relays for its id.
+                if (id in private) account.cache.getNoteIfExists(key)?.takeIf { it.event != null } else account.cache.checkGetOrCreateNote(key)
+            }.distinct()
     }
+
+    /** The ids of [result]'s entries that it marks private: gift-wrapped, never on a relay by id. */
+    private fun privateIdsOf(result: String): Set<String> =
+        result
+            .lineSequence()
+            .filter { (it.startsWith("note1") || it.startsWith("naddr1")) && PRIVATE_MARK in it }
+            .map { it.substringBefore(' ') }
+            .toSet()
 }

@@ -109,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.remember
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.fitness.formatDuration
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
 
 /**
@@ -306,7 +307,7 @@ private fun ToolCallRow(
             else -> Icon(MaterialSymbols.Check, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
         }
         // A call still running says how long it has taken, so a slow download reads as working.
-        val running = if (call.done) null else runningFor(call.id)
+        val running = if (call.done || call.startedAt == 0L) null else runningFor(call.startedAt)
         Text(
             listOfNotNull(call.tool.replace('_', ' '), call.summary, running).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
@@ -326,16 +327,20 @@ private fun ToolCallRow(
     }
 }
 
-/** How long the call [id] has run, ticking each second, once it has run a few; null before that. */
+/**
+ * How long a call that started at [startedAt] (seconds) has run, ticking each second, once it has
+ * run a few; null before that. Counted from the start, so scrolling away and back keeps the time.
+ */
 @Composable
-private fun runningFor(id: String): String? {
-    var seconds by remember(id) { mutableLongStateOf(0L) }
-    LaunchedEffect(id) {
+private fun runningFor(startedAt: Long): String? {
+    var now by remember(startedAt) { mutableLongStateOf(TimeUtils.now()) }
+    LaunchedEffect(startedAt) {
         while (true) {
             delay(1_000)
-            seconds++
+            now = TimeUtils.now()
         }
     }
+    val seconds = now - startedAt
     return if (seconds < SHOW_RUNNING_AFTER_SECONDS) null else formatDuration(seconds)
 }
 

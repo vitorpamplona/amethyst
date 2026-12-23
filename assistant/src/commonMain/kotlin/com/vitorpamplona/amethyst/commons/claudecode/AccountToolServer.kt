@@ -488,7 +488,8 @@ class AccountToolServer(
         val window =
             withContext(Dispatchers.Default) {
                 val feed = if (notifications) NotificationFeedFilter(account).feed() else HomeNewThreadFeedFilter(account).feed()
-                feed.filter { (it.event?.createdAt ?: 0) >= since }
+                // Private messages show among the notifications when the user lets them; their text is for the DM tools, which ask first.
+                feed.filter { (it.event?.createdAt ?: 0) >= since && !it.isPrivateMessage() }
             }
         if (window.isEmpty()) {
             val more =
@@ -516,7 +517,8 @@ class AccountToolServer(
         val me = account.signer.pubKey
         val window =
             withContext(Dispatchers.Default) {
-                NotificationFeedFilter(account).feed().filter { (it.event?.createdAt ?: 0) >= since }
+                // Private messages are counted by sender below, from the DM relays; their text stays out.
+                NotificationFeedFilter(account).feed().filter { (it.event?.createdAt ?: 0) >= since && !it.isPrivateMessage() }
             }
         val reactions = window.filter { it.event?.kind == ReactionEvent.KIND }
         val zaps = window.filter { it.event is ZapReceiptEvent }

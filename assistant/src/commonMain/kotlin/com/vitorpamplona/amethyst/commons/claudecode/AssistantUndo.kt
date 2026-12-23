@@ -20,10 +20,20 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.agents.HostToolResult
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlin.concurrent.Volatile
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+
 /**
- * The app's tools that take back what another did with the same arguments: unfollow for follow,
- * unmute for mute, remove a reaction for a reaction. The chat offers to undo a call that went
- * through ([inverseOf]); undoing runs the other tool with the call's own input.
+ * The app's tools that take back what another did: unfollow for follow, unmute for mute, remove
+ * a reaction for a reaction. Which input takes a call back is up to the call itself, since only it
+ * knows what it changed ([UndoLog]).
  */
 object AssistantUndo {
     private val PAIRS: List<Pair<String, Pair<String, String>>> =
@@ -40,21 +50,100 @@ object AssistantUndo {
             ActivitiesToolServer.NAME to (ActivitiesToolServer.ACCEPT_BADGE to ActivitiesToolServer.REMOVE_BADGE),
         )
 
-    /** By qualified name (`mcp__amethyst-social__follow_person`), the qualified name of its opposite. */
-    private val INVERSE: Map<String, String> =
-        buildMap {
-            PAIRS.forEach { (server, pair) ->
-                val (doIt, undoIt) = pair
-                put(qualified(server, doIt), qualified(server, undoIt))
-                put(qualified(server, undoIt), qualified(server, doIt))
+    /** By server, each tool and the one that takes it back. */
+    private val INVERSE: Map<String, Map<String, String>> =
+        PAIRS.groupBy({ it.first }, { it.second }).mapValues { (_, pairs) ->
+            buildMap {
+                pairs.forEach { (doIt, undoIt) ->
+                    put(doIt, undoIt)
+                    put(undoIt, doIt)
+                }
             }
         }
 
-    private fun qualified(
+    /** The tool of [server] that takes back [tool]; null when none does. */
+    fun inverseOf(
         server: String,
         tool: String,
-    ) = "mcp__${server}__$tool"
+    ): String? = INVERSE[server]?.get(tool)
+}
 
-    /** The tool that takes back [qualifiedName] with the same input, as it is called; null when none does. */
-    fun inverseOf(qualifiedName: String): String? = INVERSE[qualifiedName]
+/** A tool and the input to call it with: what takes a call back. */
+data class UndoStep(
+    val tool: String,
+    val input: JsonObject,
+)
+
+/** A tool server that remembers what its calls changed, for the chat to take back. */
+interface UndoableTools {
+    /** What takes back the call of [tool] with [arguments], or null when it changed nothing. */
+    fun undoOf(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep?
+
+    /** [undoOf], forgotten as it is handed out: a call is taken back once. */
+    fun takeUndo(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep?
+}
+
+/** The call running in this coroutine, where its tool notes what it changed. */
+internal class UndoCall(
+    val arguments: JsonObject,
+) : AbstractCoroutineContextElement(Key) {
+    @Volatile
+    var undoInput: JsonObject? = null
+
+    companion object Key : CoroutineContext.Key<UndoCall>
+}
+
+/**
+ * Notes that the running call changed something, taken back by its opposite tool with [input]
+ * (the call's own input when null). A call that changed nothing says nothing, and offers no undo.
+ */
+internal suspend fun markChanged(input: JsonObject? = null) {
+    val call = currentCoroutineContext()[UndoCall] ?: return
+    call.undoInput = input ?: call.arguments
+}
+
+/**
+ * What the calls of one server changed, by tool and input: a call that changed nothing, or
+ * failed, leaves no step, so undoing never reverses what the user had before the call.
+ */
+class UndoLog(
+    private val server: String,
+) : UndoableTools {
+    private val lock = KmpLock()
+    private val steps = HashMap<String, UndoStep>()
+
+    private fun key(
+        tool: String,
+        arguments: JsonObject,
+    ) = "$tool $arguments"
+
+    /** Runs [run] as the call of [tool], keeping what takes it back when it changed something. */
+    suspend fun record(
+        tool: String,
+        arguments: JsonObject,
+        run: suspend () -> HostToolResult,
+    ): HostToolResult {
+        val inverse = AssistantUndo.inverseOf(server, tool) ?: return run()
+        val call = UndoCall(arguments)
+        val result = withContext(call) { run() }
+        val input = call.undoInput
+        if (!result.isError && input != null) lock.withLock { steps[key(tool, arguments)] = UndoStep(inverse, input) }
+        return result
+    }
+
+    override fun undoOf(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = lock.withLock { steps[key(tool, arguments)] }
+
+    override fun takeUndo(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = lock.withLock { steps.remove(key(tool, arguments)) }
 }

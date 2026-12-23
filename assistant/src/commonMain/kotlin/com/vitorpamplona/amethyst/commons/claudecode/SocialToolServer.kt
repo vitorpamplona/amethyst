@@ -63,7 +63,20 @@ import kotlinx.serialization.json.jsonObject
 class SocialToolServer(
     private val accountViewModel: BaseAccountViewModel,
 ) : HostToolServer,
-    ApprovalCards {
+    ApprovalCards,
+    UndoableTools {
+    private val undoLog = UndoLog(NAME)
+
+    override fun undoOf(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = undoLog.undoOf(tool, arguments)
+
+    override fun takeUndo(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = undoLog.takeUndo(tool, arguments)
+
     override val name = NAME
     override val tools = TOOLS
 
@@ -76,7 +89,14 @@ class SocialToolServer(
         arguments: JsonObject,
     ): HostToolResult {
         if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal()
-        return when (tool) {
+        return undoLog.record(tool, arguments) { run(tool, arguments) }
+    }
+
+    private suspend fun run(
+        tool: String,
+        arguments: JsonObject,
+    ): HostToolResult =
+        when (tool) {
             RELATIONSHIP -> relationship(arguments)
             LISTS -> HostToolResult(myLists())
             REACTIONS -> HostToolResult(myReactions())
@@ -105,7 +125,6 @@ class SocialToolServer(
             ZAP_PERSON -> zapPerson(arguments)
             else -> HostToolResult("No tool named $tool", isError = true)
         }
-    }
 
     /** For the approval card: who or which note, and what will change, in plain words. */
     override fun card(
@@ -354,7 +373,7 @@ class SocialToolServer(
         val me = account.userProfile()
         if (note.reactionsOfAuthorLike(me, reaction).isNotEmpty()) return HostToolResult("You already reacted to it with $reaction.")
         val room = note.roomFor(account)
-        return act("Reacted $reaction to ${noteRef(note)}.") {
+        return act("Reacted $reaction to ${noteRef(note)}.", undo = noteInput(arguments, "reaction" to JsonPrimitive(reaction))) {
             if (room != null) {
                 if (!room.react(account, note, reaction, accountViewModel.notices)) error("the group did not take the reaction")
             } else {
@@ -382,7 +401,9 @@ class SocialToolServer(
             }
         if (mine.isEmpty()) return HostToolResult("You have no ${wanted?.let { "“$it” " } ?: ""}reaction on that note to take back.", isError = true)
         val room = note.roomFor(account)
-        return act("Took back ${plural(mine.size, "reaction")} on ${noteRef(note)}.") {
+        // One reaction comes back as it was; several of them, the app can't put back one by one.
+        val single = mine.singleOrNull()?.event?.content
+        return act("Took back ${plural(mine.size, "reaction")} on ${noteRef(note)}.", undoable = single != null, undo = single?.let { noteInput(arguments, "reaction" to JsonPrimitive(it)) }) {
             if (room != null) {
                 if (!room.delete(account, mine)) error("the group did not take the deletion")
             } else {
@@ -461,7 +482,9 @@ class SocialToolServer(
         if (!private && account.refusesPrivateNote(note, "bookmark publicly")) return HostToolResult(PRIVATE_REFUSAL + " Bookmark it privately instead.", isError = true)
         val already = if (private) account.bookmarkState.isInPrivateBookmarks(note) else account.bookmarkState.isInPublicBookmarks(note)
         if (already) return HostToolResult("It's already in your ${if (private) "private" else "public"} bookmarks.")
-        return act("Bookmarked ${noteRef(note)} ${if (private) "privately" else "publicly"}.") { account.addBookmark(note, private) }
+        // Unbookmarking takes it out of both lists: not undoable when it was in the other one already.
+        val inOther = if (private) account.bookmarkState.isInPublicBookmarks(note) else account.bookmarkState.isInPrivateBookmarks(note)
+        return act("Bookmarked ${noteRef(note)} ${if (private) "privately" else "publicly"}.", undoable = !inOther) { account.addBookmark(note, private) }
     }
 
     private suspend fun unbookmark(arguments: JsonObject): HostToolResult {
@@ -469,7 +492,7 @@ class SocialToolServer(
         val inPrivate = account.bookmarkState.isInPrivateBookmarks(note)
         val inPublic = account.bookmarkState.isInPublicBookmarks(note)
         if (!inPrivate && !inPublic) return HostToolResult("That note isn't in your bookmarks.", isError = true)
-        return act("Removed ${noteRef(note)} from your bookmarks.") { account.removeBookmark(note) }
+        return act("Removed ${noteRef(note)} from your bookmarks.", undoable = inPrivate != inPublic, undo = noteInput(arguments, "private" to JsonPrimitive(inPrivate))) { account.removeBookmark(note) }
     }
 
     private suspend fun pin(
@@ -494,6 +517,7 @@ class SocialToolServer(
         arguments: JsonObject,
         follow: Boolean,
     ): HostToolResult {
+        tooManyPeople(arguments)?.let { return it }
         val people = peopleOf(arguments) ?: return unknownUser()
         if (people.size == 1 && people.single() == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
         val users = people.filter { it != account.signer.pubKey }.map { account.cache.getOrCreateUser(it) }
@@ -502,9 +526,9 @@ class SocialToolServer(
         if (toChange.isEmpty()) return HostToolResult((if (follow) "Nothing to follow." else "Nothing to unfollow.") + unchanged)
         val names = toChange.joinToString { who(it) }
         return if (follow) {
-            act("Followed $names.$unchanged") { account.follow(toChange) }
+            act("Followed $names.$unchanged", undo = peopleInput(toChange)) { account.follow(toChange) }
         } else {
-            act("Unfollowed $names.$unchanged") { account.unfollow(toChange) }
+            act("Unfollowed $names.$unchanged", undo = peopleInput(toChange)) { account.unfollow(toChange) }
         }
     }
 
@@ -512,6 +536,7 @@ class SocialToolServer(
         arguments: JsonObject,
         mute: Boolean,
     ): HostToolResult {
+        tooManyPeople(arguments)?.let { return it }
         val people = peopleOf(arguments) ?: return unknownUser()
         if (people.size == 1 && people.single() == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
         val users = people.filter { it != account.signer.pubKey }.map { account.cache.getOrCreateUser(it) }
@@ -520,11 +545,20 @@ class SocialToolServer(
         if (toChange.isEmpty()) return HostToolResult((if (mute) "Nothing to mute." else "Nothing to unmute.") + unchanged)
         val names = toChange.joinToString { who(it) }
         return if (mute) {
-            act("Muted $names.$unchanged") { toChange.forEach { account.hideUser(it.pubkeyHex) } }
+            act("Muted $names.$unchanged", undo = peopleInput(toChange)) { account.hideUsers(toChange.map { it.pubkeyHex }) }
         } else {
-            act("Unmuted $names.$unchanged") { account.showUsers(toChange.map { it.pubkeyHex }) }
+            act("Unmuted $names.$unchanged", undo = peopleInput(toChange)) { account.showUsers(toChange.map { it.pubkeyHex }) }
         }
     }
+
+    /** The input that names just [users]: what takes back a change to them and no one else. */
+    private fun peopleInput(users: List<User>) = JsonObject(mapOf("users" to JsonArray(users.map { JsonPrimitive(it.pubkeyNpub()) })))
+
+    /** The call's note, with [extra] beside it: what takes back a change to that note. */
+    private fun noteInput(
+        arguments: JsonObject,
+        vararg extra: Pair<String, JsonPrimitive>,
+    ) = JsonObject(listOfNotNull(arguments["note"]?.let { "note" to it }).toMap() + extra)
 
     /** The people a call names, as given: `user`, then each of `users`. Null when it names none. */
     private fun peopleArgs(arguments: JsonObject): List<String>? {
@@ -537,7 +571,13 @@ class SocialToolServer(
     private fun peopleOf(arguments: JsonObject): List<HexKey>? {
         val texts = peopleArgs(arguments) ?: return null
         val keys = texts.map { pubkeyOf(it) ?: return null }
-        return keys.distinct().take(MAX_PEOPLE)
+        return keys.distinct()
+    }
+
+    /** The refusal of a call naming more than [MAX_PEOPLE], before anything changes: the card named them all. */
+    private fun tooManyPeople(arguments: JsonObject): HostToolResult? {
+        val count = peopleArgs(arguments)?.size ?: return null
+        return if (count > MAX_PEOPLE) HostToolResult("That names $count people; one call takes at most $MAX_PEOPLE. Split it, and nothing was changed.", isError = true) else null
     }
 
     private suspend fun muteWord(
@@ -677,10 +717,14 @@ class SocialToolServer(
      */
     private suspend fun act(
         done: String,
+        undoable: Boolean = true,
+        undo: JsonObject? = null,
         action: suspend () -> Unit,
     ): HostToolResult =
         try {
             withContext(Dispatchers.IO) { action() }
+            // What takes it back: [undo], else the call's own input (it changed just what it names).
+            if (undoable) markChanged(undo)
             HostToolResult(done)
         } catch (e: CancellationException) {
             throw e

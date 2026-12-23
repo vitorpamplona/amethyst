@@ -31,8 +31,10 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
+import com.vitorpamplona.quartz.nip46RemoteSigner.signer.NostrSignerRemote
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -95,8 +97,17 @@ internal suspend fun Account.downloadDms(
     } catch (e: Exception) {
         Log.w(TAG, "Downloading DMs failed", e)
     }
-    // Each wrap takes two decryptions, a round trip each with a remote signer: open them side by side.
-    val gate = Semaphore(UNWRAP_PARALLELISM)
+    // Each wrap takes two decryptions, a round trip each with a bunker: open them side by side, as
+    // many as the signer takes. A signer app on the phone (NIP-55) gets one at a time: more would
+    // stack its prompts.
+    val gate =
+        Semaphore(
+            when (signer) {
+                is NostrSignerInternal -> UNWRAP_PARALLELISM
+                is NostrSignerRemote -> REMOTE_UNWRAP_PARALLELISM
+                else -> 1
+            },
+        )
     val opened =
         coroutineScope {
             lock
@@ -126,8 +137,11 @@ internal suspend fun Account.downloadDms(
     return found
 }
 
-/** How many wraps are opened at once: enough to hide a remote signer's round trips, few enough not to flood it. */
+/** How many wraps the key in the app opens at once. */
 private const val UNWRAP_PARALLELISM = 8
+
+/** How many wraps a bunker (NIP-46) opens at once: each request is a relay round trip. */
+private const val REMOTE_UNWRAP_PARALLELISM = 4
 
 /**
  * A tool server's last DM download, kept for [reuseSeconds]: a read whose window it covers uses

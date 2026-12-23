@@ -78,7 +78,20 @@ import com.vitorpamplona.quartz.nip52Calendar.appt.time.summary as timeSummary
 class ActivitiesToolServer(
     private val accountOf: () -> Account,
 ) : HostToolServer,
-    ApprovalCards {
+    ApprovalCards,
+    UndoableTools {
+    private val undoLog = UndoLog(NAME)
+
+    override fun undoOf(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = undoLog.undoOf(tool, arguments)
+
+    override fun takeUndo(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = undoLog.takeUndo(tool, arguments)
+
     constructor(accountViewModel: BaseAccountViewModel) : this({ accountViewModel.account })
 
     override val name = NAME
@@ -93,7 +106,14 @@ class ActivitiesToolServer(
         arguments: JsonObject,
     ): HostToolResult {
         if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal()
-        return when (tool) {
+        return undoLog.record(tool, arguments) { run(tool, arguments) }
+    }
+
+    private suspend fun run(
+        tool: String,
+        arguments: JsonObject,
+    ): HostToolResult =
+        when (tool) {
             CREATE_EVENT -> createEvent(arguments)
             RSVP -> rsvp(arguments)
             FOLLOW_PACK -> followPack(arguments)
@@ -104,7 +124,6 @@ class ActivitiesToolServer(
             REMOVE_BADGE -> badge(arguments, accept = false)
             else -> HostToolResult("No tool named $tool", isError = true)
         }
-    }
 
     override fun card(
         tool: String,
@@ -378,6 +397,8 @@ class ActivitiesToolServer(
     ): HostToolResult =
         try {
             withContext(Dispatchers.IO) { action() }
+            // Undoable with the call's own input: each of these changes just what it names.
+            markChanged()
             HostToolResult(done())
         } catch (e: CancellationException) {
             throw e

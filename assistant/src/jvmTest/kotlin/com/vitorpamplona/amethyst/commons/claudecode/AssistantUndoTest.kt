@@ -20,6 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.agents.HostToolResult
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,36 +33,74 @@ class AssistantUndoTest {
     private val social = SocialToolServer.TOOLS.associateBy { it.name }
     private val activities = ActivitiesToolServer.TOOLS.associateBy { it.name }
 
-    private fun q(
-        server: String,
-        tool: String,
-    ) = "mcp__${server}__$tool"
+    private fun json(text: String) = Json.parseToJsonElement(text).jsonObject
 
     @Test
     fun undoingAnUndoGivesTheFirstToolBack() {
-        val follow = q(SocialToolServer.NAME, SocialToolServer.FOLLOW)
-        val unfollow = q(SocialToolServer.NAME, SocialToolServer.UNFOLLOW)
-        assertEquals(unfollow, AssistantUndo.inverseOf(follow))
-        assertEquals(follow, AssistantUndo.inverseOf(unfollow))
+        assertEquals(SocialToolServer.UNFOLLOW, AssistantUndo.inverseOf(SocialToolServer.NAME, SocialToolServer.FOLLOW))
+        assertEquals(SocialToolServer.FOLLOW, AssistantUndo.inverseOf(SocialToolServer.NAME, SocialToolServer.UNFOLLOW))
+        assertNull(AssistantUndo.inverseOf(SocialToolServer.NAME, SocialToolServer.REPORT))
+        assertNull(AssistantUndo.inverseOf(ActivitiesToolServer.NAME, SocialToolServer.FOLLOW))
     }
 
     @Test
-    fun readsAndPostsHaveNoUndo() {
-        assertNull(AssistantUndo.inverseOf(q(SocialToolServer.NAME, SocialToolServer.REPORT)))
-        assertNull(AssistantUndo.inverseOf(SocialToolServer.FOLLOW))
-    }
-
-    @Test
-    fun eachUndoTakesTheInputOfTheToolItUndoes() {
+    fun eachUndoIsAToolThatTakesTheSameArguments() {
         val pairs =
             (social.keys.map { SocialToolServer.NAME to it } + activities.keys.map { ActivitiesToolServer.NAME to it })
-                .mapNotNull { (server, tool) -> AssistantUndo.inverseOf(q(server, tool))?.let { Triple(server, tool, it.substringAfterLast("__")) } }
+                .mapNotNull { (server, tool) -> AssistantUndo.inverseOf(server, tool)?.let { Triple(server, tool, it) } }
         assertTrue(pairs.size >= 20, pairs.toString())
         pairs.forEach { (server, tool, inverse) ->
             val tools = if (server == SocialToolServer.NAME) social else activities
             val undo = tools[inverse] ?: error("$inverse, the undo of $tool, is not a tool of $server")
-            val given = tools.getValue(tool).inputSchema["required"].toString()
-            assertEquals(given, undo.inputSchema["required"].toString(), "$tool and $inverse need the same arguments")
+            assertEquals(tools.getValue(tool).inputSchema["required"].toString(), undo.inputSchema["required"].toString(), "$tool and $inverse need the same arguments")
         }
     }
+
+    @Test
+    fun aCallThatChangedNothingLeavesNothingToUndo() =
+        runBlocking {
+            val log = UndoLog(SocialToolServer.NAME)
+            val input = json("""{"user":"npub1a"}""")
+            log.record(SocialToolServer.FOLLOW, input) { HostToolResult("Nothing to follow. Already followed: A.") }
+            assertNull(log.undoOf(SocialToolServer.FOLLOW, input))
+        }
+
+    @Test
+    fun aFailedCallLeavesNothingToUndo() =
+        runBlocking {
+            val log = UndoLog(SocialToolServer.NAME)
+            val input = json("""{"user":"npub1a"}""")
+            log.record(SocialToolServer.FOLLOW, input) {
+                markChanged()
+                HostToolResult("It failed.", isError = true)
+            }
+            assertNull(log.undoOf(SocialToolServer.FOLLOW, input))
+        }
+
+    @Test
+    fun undoTakesBackOnlyWhatChangedAndOnlyOnce() =
+        runBlocking {
+            val log = UndoLog(SocialToolServer.NAME)
+            val input = json("""{"users":["npub1a","npub1b"]}""")
+            val changed = json("""{"users":["npub1b"]}""")
+            log.record(SocialToolServer.FOLLOW, input) {
+                markChanged(changed)
+                HostToolResult("Followed B. Already followed: A.")
+            }
+            assertEquals(UndoStep(SocialToolServer.UNFOLLOW, changed), log.undoOf(SocialToolServer.FOLLOW, input))
+            assertEquals(UndoStep(SocialToolServer.UNFOLLOW, changed), log.takeUndo(SocialToolServer.FOLLOW, input))
+            assertNull(log.takeUndo(SocialToolServer.FOLLOW, input))
+        }
+
+    @Test
+    fun aToolWithNoOppositeRecordsNothing() =
+        runBlocking {
+            val log = UndoLog(SocialToolServer.NAME)
+            val input = json("""{"note":"note1x"}""")
+            log.record(SocialToolServer.REPORT, input) {
+                markChanged()
+                HostToolResult("Reported.")
+            }
+            assertNull(log.undoOf(SocialToolServer.REPORT, input))
+        }
 }

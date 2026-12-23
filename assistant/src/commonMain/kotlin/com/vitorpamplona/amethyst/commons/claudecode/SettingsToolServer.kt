@@ -223,7 +223,8 @@ class BoundToolServer(
     override val tools: List<HostTool>,
     private val alwaysAsking: Set<String> = emptySet(),
 ) : HostToolServer,
-    ApprovalCards {
+    ApprovalCards,
+    UndoableTools {
     @Volatile
     var target: HostToolServer? = null
 
@@ -250,6 +251,16 @@ class BoundToolServer(
     }
 
     override fun alwaysAsks(tool: String): Boolean = tool in alwaysAsking || target?.alwaysAsks(tool) == true
+
+    override fun undoOf(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = (target as? UndoableTools)?.undoOf(tool, arguments)
+
+    override fun takeUndo(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = (target as? UndoableTools)?.takeUndo(tool, arguments)
 
     companion object {
         const val UNBOUND = "Amethyst is not reachable from this chat right now. Ask the user to open the assistant again from Settings."
