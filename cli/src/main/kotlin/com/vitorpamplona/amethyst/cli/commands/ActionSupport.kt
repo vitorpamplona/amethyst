@@ -22,14 +22,19 @@ package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import java.io.File
 
 /**
  * Glue the content verbs that publish through commons' `*Templates` share: naming an addressable
@@ -88,5 +93,78 @@ object ActionSupport {
                     .orEmpty()
                     .filter { it.isDialableFromOthers() }
             }.toSet()
+    }
+
+    /** A long text argument: `--file PATH`, else the positional at [index] (`-` reads stdin). */
+    fun text(
+        args: Args,
+        index: Int,
+    ): String? {
+        args.flag("file")?.let { return File(it).readText() }
+        val arg = args.positionalOrNull(index) ?: return null
+        return if (arg == "-") System.`in`.readBytes().decodeToString() else arg
+    }
+
+    /**
+     * Signs [template] and sends it where the app's broadcast planner sends it (the author's
+     * outbox, the inboxes of the people it tags, …) plus [extra], then emits [fields].
+     */
+    suspend fun broadcastLikeTheApp(
+        ctx: Context,
+        template: EventTemplate<out Event>,
+        extra: Set<NormalizedRelayUrl>,
+        fields: (Event) -> Map<String, Any?>,
+        notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx)),
+    ): Int {
+        val signed: Event = ctx.signer.sign(template)
+        val planner = NoteSupport.planner(ctx, notes)
+        notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
+        val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
+        val targets = planner.computeRelayListToBroadcast(mine) + extra
+        if (targets.isEmpty()) return RawEventSupport.noRelays()
+        return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+    }
+
+    /** Signs [template] and sends it to the user's outbox, or to `--relay` when given, as the app's list and status edits go. */
+    suspend fun sendToOutbox(
+        ctx: Context,
+        template: EventTemplate<out Event>,
+        relays: Set<NormalizedRelayUrl>,
+        fields: (Event) -> Map<String, Any?>,
+    ): Int {
+        val signed: Event = ctx.signer.sign(template)
+        return sendSigned(ctx, signed, relays, fields)
+    }
+
+    /** Sends an already signed [signed] (a list version a quartz builder signed) like [sendToOutbox]. */
+    suspend fun sendSigned(
+        ctx: Context,
+        signed: Event,
+        relays: Set<NormalizedRelayUrl>,
+        fields: (Event) -> Map<String, Any?>,
+    ): Int {
+        val targets = relays.ifEmpty { ctx.outboxRelays() }
+        if (targets.isEmpty()) return RawEventSupport.noRelays()
+        return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+    }
+
+    /** The newest event of [kind] by [author] with `d` = [dTag], from the store or the query relays. */
+    suspend fun latestAddressable(
+        ctx: Context,
+        args: Args,
+        kind: Int,
+        author: HexKey,
+        dTag: String,
+    ): Event? = load(ctx, RawEventSupport.AddressRef(Address(kind, author, dTag), emptySet()), args)
+
+    /** The event [ref] names: a note/nevent/hex id, or an naddr / coordinate for its latest version. */
+    suspend fun event(
+        ctx: Context,
+        args: Args,
+        ref: String,
+    ): Event? {
+        address(ref)?.let { return load(ctx, it, args) }
+        val id = GitSupport.resolveEventId(ref) ?: return null
+        return GitSupport.fetchEvent(ctx, id, args)
     }
 }

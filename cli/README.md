@@ -451,6 +451,23 @@ event from `amy` and one from the app match tag for tag. Each accepts `[--relay 
 | `amy geocache archive CACHE` / `amy geocache lock-ftf CACHE` | Owner revisions: archive the cache, or lock in its first finder. |
 | `amy nest create\|edit\|close\|presence\|hand\|react\|role\|remove …` | NIP-53 audio rooms (kind:30312): the room, presence and hand raises (kind:10312), reactions, and the host's stage roles. `amy nest --help` lists the flags. |
 | `amy relay-member join RELAY CLAIM` / `amy relay-member leave RELAY` | NIP-43 membership requests to a relay. |
+| `amy wiki publish SLUG --title T [BODY\|-\|--file PATH] [--summary S] [--fork ARTICLE]` | A NIP-54 kind:30818 wiki article; the slug is normalized as the app does. |
+| `amy goal create --amount SATS [DESCRIPTION] [--summary S] [--image URL] [--website URL] [--closed-at UNIX]` | A NIP-75 kind:9041 zap goal counted on your relays. |
+| `amy workout log --exercise X --duration SECS [--distance N] [--unit km\|mi] [--calories K] [--title T] [NOTES]` | A workout record, as the app's workout logger writes it. |
+| `amy classified publish --title T --price SATS [DESCRIPTION\|-] [--location L] [--condition C] [--category C] [--image URL,URL]` | A NIP-99 kind:30402 classified listing. |
+| `amy music publish --title T --artist A --audio URL [--cover URL] [--album A] [--duration SECS] [--format F] [--edit TRACK] [DESCRIPTION]` | A music track; `--edit` keeps the track's address. |
+| `amy webbookmark save URL [--title T] [--topic A,B] [DESCRIPTION]` | A NIP-B0 kind:39701 web bookmark; saving a URL again edits it and keeps its first date. |
+| `amy report EVENT\|USER TYPE [REASON]` | A NIP-56 kind:1984 report of a note or of a user (USER as npub, nprofile or NIP-05; a hex id names an event). TYPE: `illegal`, `spam`, `impersonation`, `nudity`, `profanity`, `malware`, `harassment`, `violence`, `other`. |
+| `amy label EVENT HASHTAG` | A NIP-32 kind:1985 hashtag label on an event. |
+| `amy user-status set TEXT [--type general\|music] [--url URL] [--expiration UNIX]` / `amy user-status clear [--type T]` | Your NIP-38 kind:30315 status. |
+| `amy edit EVENT TEXT\|- [--summary WHY]` | A NIP-41 kind:1010 edit of a note; on someone else's note it is a proposal that notifies the author. |
+| `amy poll vote POLL OPTION[,OPTION]` | A NIP-88 kind:1018 vote; codes that are not the poll's options are dropped. Sent to the poll's relays and your outbox. |
+| `amy dvm request DVM` | A NIP-90 kind:5300 content-discovery request, sent to the DVM's inbox (else where it was seen). |
+| `amy app recommend\|unrecommend APP` | Add or drop an app in your NIP-89 kind:31989 recommendations for each kind it handles. |
+| `amy bookmark add\|remove EVENT [--private]` | Your NIP-51 kind:10003 bookmarks (an addressable event is bookmarked by address). |
+| `amy pin add\|remove EVENT` | Your NIP-51 kind:10001 pinned notes. |
+| `amy list create TITLE [USER…] [--private]` / `amy list add\|remove LIST USER… [--private]` | NIP-51 kind:30000 people lists; LIST is a `d` tag, naddr or coordinate. |
+| `amy pack create NAME [USER…]` / `amy pack add\|remove PACK USER…` | Follow packs (kind:39089). |
 
 ### Static websites & napplets (NIP-5A / NIP-5D)
 

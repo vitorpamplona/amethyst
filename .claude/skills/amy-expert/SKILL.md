@@ -70,7 +70,10 @@ A content verb builds its event with the commons `*Templates` object the app's s
 and sends it with `RawEventSupport.publishAndEmit` (or `NoteSupport.planner` for the app's broadcast
 routing). Naming and loading an addressable target goes through `commands/ActionSupport.kt`. If the
 app builds the event inside a composable or ViewModel, move the builder into such an object first
-and point both at it; never rebuild the tags in `cli/`.
+and point both at it; never rebuild the tags in `cli/`. `ActionSupport.broadcastLikeTheApp` sends where the app's
+broadcast planner would, `sendToOutbox`/`sendSigned` where list and status edits go; NIP-51 list
+edits (`bookmark`, `pin`, `list`, `pack`) go through `lists/actions/ListTemplates` and quartz's
+list builders, as `PinListState` and `FollowSetsState` do.
 
 ## Relay checks
 
