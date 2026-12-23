@@ -75,8 +75,12 @@ version of a list (keeps public entries public, private private; see `RelayComma
 `account.settings` (see `SettingsCommand`). Store what you sign with `ctx.verifyAndStore` (it also
 files it into the account's cache) and publish with `ctx.publish`, which waits for the OKs the
 account's own fire-and-forget `send*` methods do not. Loading it costs ~0.2–0.8 s, so a verb that
-does not need it never calls it; `ctx.loadedAccount` is null until one does. Marmot is still
-`ctx.marmot`, not the account's (an Account with Marmot stores publishes a KeyPackage on load).
+does not need it never calls it; `ctx.loadedAccount` is null until one does. `ctx.marmot` is the
+account's `marmotManager` (loaded on first use, after its restore), on the apps' encrypted stores
+(`AmyMarmotStores`, `app/accounts/<hex>/`); amy's account publishes nothing on its own
+(`AccountStores.marmotPublishesOnItsOwn = false`), so a verb publishes KeyPackages and the rest.
+`ctx.signer` signs as the app does (the client tag, by `amy settings set client-tag`); sign someone
+else's template (a bunker client's) with `ctx.baseSigner`.
 
 ## Relay checks
 

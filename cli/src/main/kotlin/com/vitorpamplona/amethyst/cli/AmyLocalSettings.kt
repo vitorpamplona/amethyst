@@ -40,6 +40,13 @@ class AmyLocalSettings(
     /** [ALLOW] (amy's answer before the ledger, the default) or [DENY]. */
     val relayAuthAsk: String get() = props.getProperty(RELAY_AUTH_ASK, ALLOW)
 
+    /**
+     * The account's synced client-tag setting as of the last run that loaded the account, so a
+     * verb that never loads it still signs as the app would. Null until one did: the app's
+     * default (on) applies.
+     */
+    val clientTagMirror: Boolean? get() = props.getProperty(CLIENT_TAG_MIRROR)?.toBooleanStrictOrNull()
+
     fun set(
         key: String,
         value: String,
@@ -55,5 +62,6 @@ class AmyLocalSettings(
         const val RELAY_AUTH_ASK = "relay-auth-ask"
         const val ALLOW = "allow"
         const val DENY = "deny"
+        const val CLIENT_TAG_MIRROR = "client-tag.synced"
     }
 }

@@ -21,10 +21,11 @@
 package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
+import com.vitorpamplona.amethyst.cli.stores.AmyMarmotStores
 import com.vitorpamplona.amethyst.cli.stores.FileCashuKeysetCounterStore
+import com.vitorpamplona.amethyst.cli.stores.MarmotStoreMigration
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountStoreFactory
-import com.vitorpamplona.amethyst.commons.account.AccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
 import com.vitorpamplona.amethyst.commons.cashu.CashuKeysetCounterStore
 import com.vitorpamplona.amethyst.commons.connectedApps.DataStoreNostrSignerPermissionStore
@@ -35,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.BlossomHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.preferences.AppPreferenceStores
@@ -49,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
+import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -81,9 +84,8 @@ import kotlin.concurrent.Volatile
  *
  * Declined, each for a reason: Tor (amy dials directly), NIP-55 signer apps, NIP-5F (amy's
  * `local-signer` verbs drive it themselves), the PoW queue, notifications, geolocation, Cordn's
- * file cipher (amy's `cordn` verbs keep their own) and, for now, Marmot's at-rest stores: an
- * Account built with them publishes a KeyPackage and starts device-group timers on construction,
- * which amy's `marmot` verbs still do through their own `MarmotManager` on `marmot/`.
+ * file cipher (amy's `cordn` verbs keep their own). Marmot runs on the apps' encrypted stores
+ * ([AmyMarmotStores]), but publishes only when a verb asks.
  */
 class AmyPlatformFactories(
     private val ctx: Context,
@@ -96,6 +98,9 @@ class AmyPlatformFactories(
     private val stores = Stores.forDir(ctx.dataDir).also { it.identity = ctx.identity }
 
     private val appStores get() = stores.appStores
+
+    /** amy's key for the account's encrypted Marmot stores ([AmyMarmotStores], [MarmotStoreMigration]). */
+    val marmotEncryption: SecretEncryption get() = stores.encryption
 
     override val isDebug = false
     override val appVersion = AMY_VERSION
@@ -153,13 +158,17 @@ class AmyPlatformFactories(
 
     override fun marmotNotifier(): MarmotGroupNotifier = MarmotGroupNotifier.None
 
-    // amy's `bunker` verb runs its own consent; nothing here answers for it.
-    override val nip46Consent = Nip46ConsentPrompter.Unanswered
+    // `amy bunker`'s --perms/--interactive gate answers; nothing does outside that verb.
+    override val nip46Consent: Nip46ConsentPrompter get() = ctx.nip46Consent
 
     override fun geohashIdentityStore(pubKey: HexKey) = sessionStore.geohashIdentityStore(pubKey)
 
-    // Marmot stays on amy's own stores for now (see the class doc): no MLS state on the Account.
-    override val accountStores = AccountStoreFactory { _, _ -> AccountStores(mlsGroupStateStore = null, marmotDevicePlatform = MARMOT_PLATFORM) }
+    // The apps' Marmot stores, under amy's key, publishing only on command (see AmyMarmotStores).
+    override val accountStores: AccountStoreFactory by lazy {
+        AmyMarmotStores(ctx.dataDir, stores.encryption) { event ->
+            ctx.commitBarrier?.let { if (event.kind == GroupEvent.KIND) CommitBarrier.await(it) }
+        }
+    }
 
     override fun powQueue(): PoWPublishQueue? = null
 
@@ -167,12 +176,22 @@ class AmyPlatformFactories(
 
     override val signerPermissionStore get() = stores.signerPermissionStore
     override val nip46ClientStore get() = stores.nip46ClientStore
-    override val remoteSignerMetadata = BunkerClientMetadata(name = "amy", url = "https://github.com/vitorpamplona/amethyst")
+    override val remoteSignerMetadata = CLIENT_METADATA
 
     override val localSignerPort = null
-    override val marmotHistoryBlobs: ((Account) -> MarmotHistoryBlobs?)? = null
-    override val marmotPqSeedStore: AccountPqSeedStore by lazy { AmyPqSeedStore(ctx.dataDir) }
-    override val marmotCiphersuites: List<Int>? = null
+
+    // Long device-group histories and ratchet trees by reference, through the account's Blossom
+    // servers (kind 10063) on amy's sockets, so AMY_LOCAL_ONLY keeps them on loopback too.
+    override val marmotHistoryBlobs: ((Account) -> MarmotHistoryBlobs?)? = { account -> BlossomHistoryBlobs({ ctx.accountBlossomServers() }, account.signer) { ctx.okhttp } }
+
+    // The account's post-quantum identity, for an account that holds its key; `AMY_MARMOT_PQ=off`
+    // plays a client without it.
+    override val marmotPqSeedStore: AccountPqSeedStore? by lazy {
+        if (System.getenv("AMY_MARMOT_PQ") != "off" && ctx.dataDir.loadIdentityFileOrNull()?.secret != null) AmyPqSeedStore(ctx.dataDir) else null
+    }
+
+    // `AMY_MARMOT_CIPHERSUITES` overrides the account's post-quantum setting for a run.
+    override val marmotCiphersuites: List<Int>? = Context.parseCiphersuites(System.getenv(Context.CIPHERSUITES_ENV))
 
     override fun canDownloadLargeFiles() = true
 
@@ -193,7 +212,10 @@ class AmyPlatformFactories(
 
         val appStores = AppPreferenceStores(rootFilesDir = { appDir })
 
-        val cashuCounters by lazy { FileCashuKeysetCounterStore(dataDir.cashuFile) }
+        val cashuCounters by lazy { FileCashuKeysetCounterStore.forFile(dataDir.cashuFile) }
+
+        /** amy's key for the account's encrypted settings and its Marmot stores, beside them. */
+        val encryption by lazy { SecretEncryption(File(dataDir.appDir, "secret.key")) }
 
         val sessionStore by lazy {
             StoreAccountSessionStore(
@@ -202,8 +224,7 @@ class AmyPlatformFactories(
                 keyVault = AmyIdentityVault { identity },
                 scope = scope,
                 cashuCounters = { cashuCounters },
-                // amy's own key for the account's encrypted settings, beside them.
-                encryption = SecretEncryption(File(dataDir.appDir, "secret.key")),
+                encryption = encryption,
             )
         }
 
@@ -221,7 +242,10 @@ class AmyPlatformFactories(
         /** What amy names itself: the NIP-46 client metadata and the account's `appVersion`. */
         const val AMY_VERSION = "amy"
 
-        const val MARMOT_PLATFORM = "amy"
+        const val MARMOT_PLATFORM = AmyMarmotStores.PLATFORM
+
+        /** How amy introduces itself to a NIP-46 signer it logs in through. */
+        val CLIENT_METADATA = BunkerClientMetadata(name = "amy", url = "https://github.com/vitorpamplona/amethyst")
     }
 }
 

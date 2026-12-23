@@ -317,7 +317,7 @@ class DataDir(
         // The accountless dir only ever exposes the shared event store; don't
         // seed per-account marmot dirs / tighten identity files under it.
         if (hasAccount) {
-            SecureFileIO.secureMkdirs(groupsDir)
+            // No marmot/groups/ any more: Marmot lives in the account's stores under app/ (AmyMarmotStores).
             // Tighten perms on any data already on disk from an older, unhardened CLI.
             SecureFileIO.tighten(identityFile)
             SecureFileIO.tighten(stateFile)

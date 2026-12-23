@@ -49,13 +49,31 @@ coordinator's report for the numbers of this change. An AppCDS archive
 (`-XX:+AutoCreateSharedArchive`) cut the account's construction from ~0.6-0.8 s to ~0.2 s in the
 prototype, so it is the lever if account verbs become the norm.
 
+## Second round
+
+- Client tag on every verb: `ctx.signer` is `NostrSignerWithClientTag` over `ctx.baseSigner`, on
+  while the account's synced setting is (the loaded account's value, else the one the last run
+  that loaded it saw, mirrored in `app/amy.properties`, else the app's default, on). Bunker and
+  NIP-5F signing for others use `ctx.baseSigner`, as the app's `withoutClientTag()`.
+- Marmot on the account: `ctx.marmot` is `account.marmotManager` (loaded on first read, after its
+  restore: `Account.marmotRestored`), on the apps' encrypted stores (`AmyMarmotStores`, under
+  `app/accounts/<hex>/` with amy's `app/secret.key`). `AccountStores.marmotPublishesOnItsOwn =
+  false` keeps the account from publishing a KeyPackage, announcing the device, running the
+  device-group timers, refreshing leaves or keeping tree blobs on its own; the apps pass true and
+  are unchanged. `MarmotStoreMigration` copies `marmot/` (groups, messages, KeyPackage bundle,
+  obligations, ingest markers, device-group records) into those stores through their interfaces
+  once, then moves the old files to `marmot/backup-<time>/`. The seed and the switches stay in
+  `marmot/`. The account's own receive path (LocalCache → `GroupEventHandler`) now sees the
+  kind:445 amy's verbs drain, beside the verbs' own receive.
+- Login: `LoginKeyParser` (commons) reads every form for the app and amy; amy keeps a bare hex as
+  a pubkey (`--private` for a key). `bunker://` logs in through `BunkerLoginUseCase`.
+- Bunker: `amy bunker` runs the account's `Nip46SignerState` (transport key, secret, Connected
+  Apps ledger, inbox relays plus `--relay`), `SignerGateConsent` answering its dialogs;
+  `--dev-transport-self` keeps the old driver. Every account load turns the signer off, so only
+  `amy bunker` answers clients.
+- One `FileCashuKeysetCounterStore` per file per process (`forFile`).
+
 ## Not yet
 
-- Marmot: the account declines Marmot's stores (an `Account` with them publishes a KeyPackage and
-  starts device-group timers when it is built); amy's `marmot` verbs keep `ctx.marmot` over
-  `marmot/`. Moving them means migrating those files into `EncryptedFileAccountStores` (read old,
-  write new, keep a backup) and moving the verbs in one change.
-- `ctx.signer` (every verb not migrated) still signs without the client tag.
-- Login through `AccountSessionManager.login` (amy reads a bare 64-hex key as a pubkey, the apps
-  as a private key: a public contract change), the bunker on `Nip46SignerState`, and the keychain
-  on `commons/keystorage` (an at-rest change for existing installs).
+- The keychain on `commons/keystorage` (an at-rest change for existing installs; the maintainer
+  decides).
