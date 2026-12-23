@@ -146,6 +146,14 @@ subprojects {
     // Test JVMs gain nothing measurable from CDS, so they run without it.
     tasks.withType<Test>().configureEach {
         jvmArgs("-Xshare:off")
+        // JDK 24 and later warn in every test run that a class path library loads native code
+        // (secp256k1, Skiko, JNA, SQLite) or calls sun.misc.Unsafe's memory methods (mockk's
+        // ByteBuddy). Both are the libraries' own design, so tests allow them, as desktopApp does
+        // for the app. Tests run on the JDK Gradle runs on; JDK 21 has no
+        // --sun-misc-unsafe-memory-access.
+        if (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_24)) {
+            jvmArgs("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+        }
         // macOS: a test that starts AWT (Compose, ImageIO, a JFrame) would make its JVM an app with
         // a Dock icon and an app switcher entry, and bring it to the front, taking the focus from
         // whatever the person is typing in. A UI element keeps AWT working without any of that.
