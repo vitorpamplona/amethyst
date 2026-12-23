@@ -321,7 +321,9 @@ fun NormalChatNote(
     // room every message repeats the room's own cell, so that geohash is suppressed and doesn't,
     // by itself, force a footer row (see LocalChatSuppressGeohash).
     val suppressGeohash = LocalChatSuppressGeohash.current
-    val footerHasMeta = remember(note.event, suppressGeohash) { chatFooterHasMeta(note, suppressGeohash) }
+    // Keyed on the live pin state too, so a pin or unpin elsewhere adds or drops the footer row.
+    val pinnedHere = note.isPinnedHere()
+    val footerHasMeta = remember(note.event, suppressGeohash, pinnedHere) { chatFooterHasMeta(note, suppressGeohash) || pinnedHere }
 
     // Only mount the reaction/zap chip row when the message actually has engagement.
     // The chips overlap the bubble's bottom edge, so the bubble reserves space beneath

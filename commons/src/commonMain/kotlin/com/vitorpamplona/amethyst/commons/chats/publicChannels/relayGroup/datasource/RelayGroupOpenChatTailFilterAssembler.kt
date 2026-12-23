@@ -21,11 +21,11 @@
 package com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.datasource
 
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.privateChats.DmHistoryTuning
 import com.vitorpamplona.amethyst.commons.relayClient.AccountScopedQuery
-import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupAuxFilter
-import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupOpenChatTailFilter
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupOpenChatFilters
 import com.vitorpamplona.amethyst.commons.relayClient.composeSubscriptionManagers.ComposeSubscriptionManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUniqueIdEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
@@ -81,12 +81,9 @@ class RelayGroupOpenChatTailSubAssembler(
         since: SincePerRelayMap?,
     ): List<RelayBasedFilter> {
         windowLoad.setExpectedRelays(setOf(key.groupId.relayUrl))
-        return listOf(
-            buildRelayGroupOpenChatTailFilter(key.groupId, DmHistoryTuning.recentBoundary()),
-            // Reactions/deletions for every message on screen, `#h`-scoped rather than `#e`-scoped —
-            // see [RELAY_GROUP_AUX_KINDS]. Covers a non-joined group opened by link too.
-            buildRelayGroupAuxFilter(key.groupId, DmHistoryTuning.recentBoundary()),
-        )
+        // Chat, `#h`-scoped reactions/deletions (see [RELAY_GROUP_AUX_KINDS]) and, on Buzz, the group's
+        // live state, so pins and the roster stay current on screen even when the group is not joined.
+        return buildRelayGroupOpenChatFilters(key.groupId, DmHistoryTuning.recentBoundary(), BuzzRelayDialect.isBuzz(key.groupId.relayUrl))
     }
 
     override fun id(key: RelayGroupOpenChatTailQueryState) = key.groupId

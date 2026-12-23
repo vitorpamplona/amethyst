@@ -146,6 +146,19 @@ fun chatFooterHasMeta(
 fun Note.isPinnedInRelayGroup(): Boolean = inGatherers?.firstNotNullOfOrNull { it as? RelayGroupChannel }?.isPinned(idHex) == true
 
 /**
+ * The pinned refs ([com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin.ref]) of the relay group on
+ * screen, provided by its channel view from the live pin list. A group's pins are a plain field of
+ * [RelayGroupChannel], so a bubble that only read it would keep showing a pin, or miss a new one,
+ * until it happened to recompose; reading this instead recomposes it when the list changes.
+ * Null outside a relay group's view.
+ */
+val LocalRelayGroupPins = compositionLocalOf<Set<String>?> { null }
+
+/** [isPinnedInRelayGroup], kept current by [LocalRelayGroupPins] when a group's view provides it. */
+@Composable
+fun Note.isPinnedHere(): Boolean = LocalRelayGroupPins.current?.contains(idHex) ?: isPinnedInRelayGroup()
+
+/**
  * The small row at the bottom of a chat bubble: inline status glyphs (legacy-DM,
  * expiration, geohash, proof-of-work — each shown only when present) followed, on the
  * last message of an author run ([showTime]), by the timestamp and its delivery affordance
@@ -186,7 +199,7 @@ fun ChatMessageFooter(
         }
 
         if (showTime) {
-            val hasGlyph = note.isPinnedInRelayGroup() || reportCount > 0 || event is EncryptedDmEvent || event?.expiration() != null || geo != null || pow != null
+            val hasGlyph = note.isPinnedHere() || reportCount > 0 || event is EncryptedDmEvent || event?.expiration() != null || geo != null || pow != null
             if (hasGlyph) Spacer(StdHorzSpacer)
 
             // Drafts aren't published, so no relay/delivery detail; everything else gets
@@ -203,7 +216,7 @@ fun ChatMessageFooter(
 /** A small pin glyph on a bubble whose message is pinned in its NIP-29 group. */
 @Composable
 fun ChatPinnedBadge(note: Note) {
-    if (!note.isPinnedInRelayGroup()) return
+    if (!note.isPinnedHere()) return
     Icon(
         symbol = MaterialSymbols.PushPin,
         contentDescription = stringRes(Res.string.relay_group_pinned_content_description),
