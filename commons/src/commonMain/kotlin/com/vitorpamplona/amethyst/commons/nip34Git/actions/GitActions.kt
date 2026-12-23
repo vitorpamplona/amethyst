@@ -74,7 +74,7 @@ suspend fun Account.addGitLabel(
 
 /**
  * Takes back [label]: deletes this user's label events that added it. One that also carried other
- * labels is deleted whole, so those are published again, one per event, as gitworkshop does.
+ * labels is deleted whole, so those are published again as written, one per event, as gitworkshop does.
  */
 suspend fun Account.removeGitLabel(
     item: Note,
@@ -83,13 +83,9 @@ suspend fun Account.removeGitLabel(
     val hint = item.toEventHint<Event>() ?: return
     val mine = item.labels[label].orEmpty().filter { it.author?.pubkeyHex == signer.pubKey }
     if (mine.isEmpty()) return
-    val others =
-        mine
-            .flatMap { note -> (note.event as? LabelEvent)?.labelsByNamespace(LabelEvent.HASHTAG_NAMESPACE).orEmpty().map { it.label } }
-            .filter { it != label }
-            .distinct()
+    val others = GitTemplates.labelsKeptAfterRemoving(mine.mapNotNull { it.event as? LabelEvent }, label)
     delete(mine)
-    others.forEach { signAndComputeBroadcast(GitTemplates.label(hint, it)) }
+    others.forEach { signAndComputeBroadcast(GitTemplates.relabel(hint, it)) }
 }
 
 /** Renames [item] to [title] ([GitTemplates.rename]). */

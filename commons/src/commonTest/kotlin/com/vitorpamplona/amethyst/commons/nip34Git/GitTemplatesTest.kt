@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryMembership
@@ -102,6 +103,25 @@ class GitTemplatesTest {
         val template = GitTemplates.status(GitStatusEvent.KIND_OPEN, EventHintBundle<Event>(issue), author, GitAuthority.EMPTY)!!
         assertEquals(listOf(coordinate.toValue()), template.tags.values("a"))
         assertEquals(setOf(author, owner), template.tags.values("p").toSet())
+    }
+
+    @Test
+    fun takingALabelBackRepublishesTheOthersAsWritten() {
+        val both =
+            LabelEvent(
+                "d".repeat(64),
+                author,
+                11,
+                arrayOf(arrayOf("e", issue.id), arrayOf("L", LabelEvent.HASHTAG_NAMESPACE), arrayOf("l", "bug", LabelEvent.HASHTAG_NAMESPACE), arrayOf("l", "Good First", LabelEvent.HASHTAG_NAMESPACE)),
+                "",
+                sig,
+            )
+        val kept = GitTemplates.labelsKeptAfterRemoving(listOf(both), "bug")
+        assertEquals(listOf("Good First"), kept)
+        val template = GitTemplates.relabel(EventHintBundle<Event>(issue), kept.single())
+        assertEquals(listOf("Good First"), template.tags.filter { it[0] == "l" }.map { it[1] })
+        assertEquals(listOf(LabelEvent.HASHTAG_NAMESPACE), template.tags.values("L"))
+        assertEquals(listOf(issue.id), template.tags.values("e"))
     }
 
     @Test

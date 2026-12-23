@@ -178,6 +178,28 @@ object GitTemplates {
         label: String,
     ): EventTemplate<LabelEvent> = LabelEvent.buildHashtagLabel(item, normalizeLabel(label))
 
+    /**
+     * The labels to publish again after taking [removed] back: the others [mine] carried, as they
+     * were written (an older or another client's "Good First" stays "Good First").
+     */
+    fun labelsKeptAfterRemoving(
+        mine: List<LabelEvent>,
+        removed: String,
+    ): List<String> =
+        mine
+            .flatMap { it.labelsByNamespace(LabelEvent.HASHTAG_NAMESPACE).map { tag -> tag.label } }
+            .filter { it != removed }
+            .distinct()
+
+    /**
+     * [label] on [item] again, exactly as it was written: neither [normalizeLabel] nor the
+     * lowercasing of [LabelEvent.buildHashtagLabel].
+     */
+    fun relabel(
+        item: EventHintBundle<out Event>,
+        label: String,
+    ): EventTemplate<LabelEvent> = LabelEvent.buildEventLabel(item.event.id, item.relay?.url, item.event.pubKey, listOf(LabelTag(label, LabelEvent.HASHTAG_NAMESPACE)))
+
     /** A label in a namespace of the caller's choosing (`amy git label --namespace`). */
     fun labelInNamespace(
         item: Event,
