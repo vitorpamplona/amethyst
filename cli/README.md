@@ -110,9 +110,13 @@ recipients:
       - wss://nostr.wine/
 ```
 
-`recipients[*].relay_source` tells you how amy resolved the recipient's
-inbox — `kind_10050` is the strict NIP-17 inbox; `nip65_read` /
-`bootstrap` only fire when you pass `--allow-fallback`.
+`recipients[*].relay_source` tells you where each gift wrap went, by the
+app's own rule (`Nip17WrapRelays`): `kind_10050` is the recipient's NIP-17
+inbox; without one, `notification` (your own copy: your NIP-65 inbox),
+`nip65_inbox` (their NIP-65 read relays) or `hints` (where they were seen).
+`--strict` delivers only to a `kind_10050` and refuses otherwise. The message
+is the app composer's (mentions rewritten, hashtags, links, `q`, custom emoji,
+`--subject`, `--cw`, `--expiration`), and `--pow BITS` mines each wrap.
 
 ### 3. Read a DM thread
 
@@ -662,11 +666,13 @@ kind:10040 out-of-band.
 
 | Command | What it does |
 |---|---|
-| `amy dm send RECIPIENT[,RECIPIENT…] TEXT [--subject S] [--allow-fallback]` | Gift-wrap a kind:14 to RECIPIENT (several make a group room). Strict kind:10050 routing by default. |
+| `amy dm send RECIPIENT[,RECIPIENT…] TEXT [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--strict]` | Gift-wrap a kind:14 to RECIPIENT (several make a group room), built and routed as the app's DM composer does: kind:10050, else the NIP-65 inbox or where they were seen. `--strict`: kind:10050 only (`--allow-fallback`, the old opt-in, is now the default and still accepted). |
 | `amy dm send [RECIPIENT…] TEXT --reply-to EVENT_ID [--timeout SECS]` | Reply in the room of a DM in your inbox (searched for up to `--timeout`, default 8 s). Recipients may be left out; any given must be in that room, or the command fails with `bad_args` rather than leave them out. |
-| `amy dm send-file RECIPIENT --file PATH --server URL` | Encrypt a local file, upload to a Blossom server, publish a kind:15 referencing it. |
-| `amy dm send-file RECIPIENT URL --key HEX --nonce HEX` | Reference-mode: file already uploaded; just publish the kind:15. |
-| `amy dm list [USER] [--peer USER] [--since TS] [--limit N]` | Drain and decrypt gift wraps. Positional USER is an alternative to `--peer` (the flag wins). Default `--limit 50`. |
+| `amy dm react EVENT_ID EMOJI [--strict]` | React (kind:7) to a DM in your inbox, wrapped to its room. |
+| `amy dm delete EVENT_ID [--strict]` | Delete one of your DMs or DM reactions as the app does: a kind:5 gift-wrapped to everyone the DM went to. |
+| `amy dm send-file RECIPIENT[,…] --file PATH --server URL [--alt TEXT] [--cw REASON] [--keep-metadata]` | Encrypt a local file (metadata stripped unless `--keep-metadata`), upload to a Blossom server, publish the chat's kind:15 (alt, content warning, blurhash, thumbhash) to every recipient. |
+| `amy dm send-file RECIPIENT[,…] URL --key HEX --nonce HEX` | Reference-mode: file already uploaded; just publish the kind:15. |
+| `amy dm list [USER] [--peer USER] [--since TS] [--limit N] [--nip04]` | Drain and decrypt gift wraps (plus the ones already stored here). Deleted (gift-wrapped kind:5) and expired DMs are left out, as in the app. `--nip04` adds legacy kind:4 DMs (`type: nip04`). Positional USER is an alternative to `--peer` (the flag wins). Default `--limit 50`. |
 | `amy dm await [USER] --match TEXT [--peer USER] [--timeout SECS]` | Block until a matching DM arrives (positional USER or `--peer`; the flag wins). |
 
 ### Groups (Marmot / MLS)
@@ -1338,9 +1344,9 @@ Inside the amy process there's no test mode — it just sees a fresh
   `--account NAME`.
 - **`current pins 'X' but ~/.amy/X doesn't exist`** — the active-account
   marker is stale. Rewrite with `amy use OTHER` or `amy use --clear`.
-- **`no_dm_relays`** — recipient hasn't published a kind:10050 inbox.
-  Pass `--allow-fallback` to fall back to their kind:10002 read marker
-  → bootstrap pool. Or wait for them to publish one.
+- **`no_dm_relays`** — nowhere to deliver a gift wrap: the recipient (or you,
+  for your own copy) has no kind:10050, no NIP-65 inbox and no relay it was
+  seen on; or, with `--strict`, no kind:10050. Nothing was sent.
 - **`not_member`** — the group GID is unknown to this account. Run
   `amy marmot group list` to see what you're in, or `await group --name X`
   to wait for an invite.

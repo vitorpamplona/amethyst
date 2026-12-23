@@ -7,10 +7,11 @@
 #
 #   dm-01   text round-trip (both directions)
 #   dm-02   dm list surfaces prior exchange with type:text discriminator
-#   dm-03   strict kind:10050 routing refuses sends to inboxless recipient
-#   dm-04   --allow-fallback opts into the NIP-65 read / bootstrap chain
+#   dm-03   a recipient nothing is known about is refused (no_dm_relays), --strict or not
+#   dm-04   without kind:10050 the wrap goes to the NIP-65 inbox (the app's routing); --strict refuses
 #   dm-05   file message reference mode round-trip (kind:15)
 #   dm-06   cursor advance (subsequent no-flag `dm list` is empty)
+#   dm-07   dm delete: a gift-wrapped kind:5 removes the DM from both lists
 
 # Wrap amy_json around either account so the per-test code stays tight.
 # Both share $HOME=$STATE_DIR (set by the harness); --account picks the
@@ -88,10 +89,10 @@ test_02_dm_list_surfaces_history() {
 }
 
 test_03_dm_send_rejects_no_inbox() {
-  banner "DM-03 — strict kind:10050 refuses sends to inboxless recipient"
+  banner "DM-03 — --strict refuses sends to an inboxless recipient; unknown ones are refused always"
   local id="dm-03 strict no_dm_relays"
 
-  # Generate a throwaway identity but do NOT publish its kind:10050.
+  # Generate a throwaway identity but do NOT publish any relay list.
   # The ghost lives in its own fake $HOME so it doesn't pollute the
   # test's main STATE_DIR with a third account.
   local ghost_home; ghost_home=$(mktemp -d "${STATE_DIR}/ghost-home.XXXXXX")
@@ -100,56 +101,88 @@ test_03_dm_send_rejects_no_inbox() {
     record_result "$id" fail "ghost init failed"; rm -rf "$ghost_home"; return
   }
   ghost_npub=$(printf '%s' "$ghost_out" | jq -r '.npub')
+  rm -rf "$ghost_home"
   info "ghost: $ghost_npub (no relays advertised)"
 
-  # A sends without --allow-fallback; amy should refuse.
-  local raw rc
-  raw=$(HOME="$STATE_DIR" "$AMY_BIN" --account A --secret-backend plaintext --json dm send "$ghost_npub" "should be rejected" 2>&1)
-  rc=$?
-  rm -rf "$ghost_home"
-  if [[ "$rc" -ne 0 ]] && printf '%s' "$raw" | grep -q '"error":"no_dm_relays"'; then
-    info "amy refused with no_dm_relays as expected (exit $rc)"
-    record_result "$id" pass
-  else
-    fail_msg "expected no_dm_relays error; got rc=$rc raw=$raw"
-    record_result "$id" fail "send to inboxless recipient did not refuse"
-  fi
+  # Nothing is known about the ghost (no kind:10050, kind:10002 or relay hint): like the app,
+  # amy has nowhere to send it, with or without --strict, and sends nothing.
+  local raw rc mode
+  for mode in "" "--strict"; do
+    # shellcheck disable=SC2086
+    raw=$(HOME="$STATE_DIR" "$AMY_BIN" --account A --secret-backend plaintext --json dm send "$ghost_npub" "should be rejected" $mode 2>&1)
+    rc=$?
+    if [[ "$rc" -eq 0 ]] || ! printf '%s' "$raw" | grep -q '"error":"no_dm_relays"'; then
+      fail_msg "expected no_dm_relays error${mode:+ with $mode}; got rc=$rc raw=$raw"
+      record_result "$id" fail "send to an unknown recipient did not refuse${mode:+ with $mode}"; return
+    fi
+  done
+  info "amy refused with no_dm_relays as expected (exit $rc)"
+  record_result "$id" pass
 }
 
-test_04_dm_send_allow_fallback() {
-  banner "DM-04 — --allow-fallback opts into NIP-65 read / bootstrap chain"
-  local id="dm-04 allow-fallback"
+test_04_dm_send_nip65_fallback() {
+  banner "DM-04 — without a kind:10050 amy routes as the app does: the NIP-65 inbox; --strict refuses"
+  local id="dm-04 nip65 fallback"
 
-  # Same ghost pattern as dm-03. With --allow-fallback, resolution should
-  # fall through kind:10050 → NIP-65 read → bootstrap. Our bootstrap set
-  # always includes the loopback relay via the shared RelayConfig, so the
-  # publish should succeed even though the ghost has no 10050.
+  # A ghost that advertises a NIP-65 inbox (kind:10002) on the harness relay but no kind:10050.
   local ghost_home; ghost_home=$(mktemp -d "${STATE_DIR}/ghost-home.XXXXXX")
   local ghost_out ghost_npub
   ghost_out=$(HOME="$ghost_home" "$AMY_BIN" --account ghost --secret-backend plaintext --json init) || {
     record_result "$id" fail "ghost init failed"; rm -rf "$ghost_home"; return
   }
   ghost_npub=$(printf '%s' "$ghost_out" | jq -r '.npub')
+  ghost() { HOME="$ghost_home" "$AMY_BIN" --account ghost --secret-backend plaintext --json "$@"; }
+  if ! { ghost relay inbox add "$RELAY_URL" && ghost relay outbox add "$RELAY_URL" && ghost relay publish-lists; } >>"$LOG_FILE" 2>&1; then
+    record_result "$id" fail "ghost could not publish its kind:10002"; rm -rf "$ghost_home"; return
+  fi
   rm -rf "$ghost_home"
 
   local out source
-  out=$(amy_json_a dm send "$ghost_npub" "hi via fallback" --allow-fallback) || {
-    record_result "$id" fail "send with --allow-fallback failed"; return
+  out=$(amy_json_a dm send "$ghost_npub" "hi via the NIP-65 inbox") || {
+    record_result "$id" fail "send to a recipient with only a kind:10002 failed"; return
   }
-  # The ghost's own wrap will land in the recipients list; its source
-  # should be bootstrap (no 10050, no 10002) — which confirms the
-  # fallback actually fired.
-  source=$(printf '%s' "$out" \
-    | jq -r --arg pk "${ghost_npub}" \
-        '.recipients[] | select(.pubkey != $pk) | .relay_source' \
-    | head -1)
-  info "relay_source for ghost wrap: $source"
-  if printf '%s' "$out" | jq -e '[.recipients[] | .relay_source] | index("bootstrap")' >/dev/null \
-     || printf '%s' "$out" | jq -e '[.recipients[] | .relay_source] | index("nip65_read")' >/dev/null; then
+  source=$(printf '%s' "$out" | jq -r '[.recipients[] | select(.relay_source == "nip65_inbox")] | length')
+  info "wraps routed to a NIP-65 inbox: $source"
+  if [[ "$source" -lt 1 ]]; then
+    record_result "$id" fail "no recipient reported relay_source nip65_inbox: $out"; return
+  fi
+
+  local raw rc
+  raw=$(HOME="$STATE_DIR" "$AMY_BIN" --account A --secret-backend plaintext --json dm send "$ghost_npub" "strict refuses" --strict 2>&1)
+  rc=$?
+  if [[ "$rc" -ne 0 ]] && printf '%s' "$raw" | grep -q '"error":"no_dm_relays"'; then
     record_result "$id" pass
   else
-    record_result "$id" fail "no recipient reported a fallback relay_source"
+    record_result "$id" fail "--strict did not refuse a recipient without kind:10050 (rc=$rc)"
   fi
+}
+
+test_07_dm_delete() {
+  banner "DM-07 — dm delete retracts a DM inside its room; dm list leaves it out on both sides"
+  local id="dm-07 delete"
+
+  local out event_id
+  out=$(amy_json_a dm send "$D_NPUB" "dm-07 to be deleted") || {
+    record_result "$id" fail "A send failed"; return
+  }
+  event_id=$(printf '%s' "$out" | jq -r '.event_id')
+  if ! amy_json_d dm await --peer "$A_NPUB" --match "dm-07 to be deleted" --timeout 30 >/dev/null; then
+    record_result "$id" fail "D never received the message"; return
+  fi
+  amy_json_a dm delete "$event_id" >/dev/null || {
+    record_result "$id" fail "A dm delete failed"; return
+  }
+  local left who
+  for who in a d; do
+    local peer="$D_NPUB"; [[ "$who" == d ]] && peer="$A_NPUB"
+    left=$("amy_json_$who" dm list --peer "$peer" --since 0 --timeout 5 | jq -r --arg e "$event_id" '[.messages[] | select(.event_id == $e)] | length') || {
+      record_result "$id" fail "$who dm list failed"; return
+    }
+    if [[ "$left" != 0 ]]; then
+      record_result "$id" fail "the deleted DM still lists for $who"; return
+    fi
+  done
+  record_result "$id" pass
 }
 
 test_05_dm_file_reference_round_trip() {

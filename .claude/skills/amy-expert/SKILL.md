@@ -92,6 +92,11 @@ user agent gets HTTP 403) but serves Amethyst, and that once got a healthy relay
   `commands/ChatSupport.kt`: the app's `tagChannelMessage` + `channelMessageTemplate`, its channel
   filters and `Channel` model over a `OneShotNoteCache`, and `customEmojiTagsIn`. A new public-chat
   verb reuses it rather than building a kind 9/42/1311/20000 itself.
+- `dm` verbs run the app's NIP-17 path: `dmMessageTemplate` / `dmFileTemplate`
+  (`commons/…/chats/privateDM/send/`), `Nip17DmSender` over a `Nip17SendPort` (amy's publishes
+  and reports acks), routing via `BroadcastRelayPlanner.computeGiftWrapRelays` → `Nip17WrapRelays`
+  (`--strict` = kind:10050 only), `visibleDmRumors` for `dm list`. Change the policy there, not in
+  `DmCommands.kt`.
 - `cli/README.md` (user tour), `cli/DEVELOPMENT.md` (contract), `cli/ROADMAP.md`, `cli/plans/`.
 - Build: `./gradlew :cli:installDist` → `cli/build/install/amy/bin/amy`. JVM contract tests:
   `./gradlew :cli:test` (`ArgsTest`, `ExitCodeContractTest`, `JsonContractTest`, harness in

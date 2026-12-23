@@ -504,10 +504,11 @@ device-group amy accounts of tests 40-54 run `0x0001` only. `WN_REPO` may be a `
 |---|---|
 | dm-01 | Text round-trip A↔D (kind:14) |
 | dm-02 | `dm list` returns prior exchange with `type:text` discriminator |
-| dm-03 | Strict kind:10050 refuses sends to an inboxless recipient |
-| dm-04 | `--allow-fallback` opts into the NIP-65 read / bootstrap chain |
+| dm-03 | A recipient nothing is known about is refused (`no_dm_relays`), with or without `--strict` |
+| dm-04 | Without a kind:10050 the wrap goes to the NIP-65 inbox, as the app routes it; `--strict` refuses |
 | dm-05 | File message reference mode round-trip (kind:15 with manual key/nonce) |
 | dm-06 | `dm list --since` filters out older messages (window-slide past the newest event returns 0) |
+| dm-07 | `dm delete` gift-wraps a kind:5 to the room; the DM leaves `dm list` on both sides |
 
 **Relay binding note:** Quartz's `RelayTag.parse` drops loopback, RFC 1918
 and link-local relays (`isLocalHost()`, all of `127.0.0.0/8` included) from
@@ -515,8 +516,8 @@ other people's relay lists, so a kind:10050 inbox on such a relay never
 reaches A's recipient-relay resolution and strict-mode sends fail with
 `no_dm_relays`. The DM harness therefore runs its relay on the first IPv4
 outside those ranges it finds on an interface, or on `--host IP`. Without
-one it falls back to `127.0.0.2` and records dm-01/02/05/06 as skipped
-(dm-03/04 still run). Any host can provide an address on loopback:
+one it falls back to `127.0.0.2` and records dm-01/02/04/05/06/07 as skipped
+(dm-03 still runs). Any host can provide an address on loopback:
 
 ```bash
 sudo ip addr add 192.0.2.2/32 dev lo     # Linux
@@ -575,7 +576,7 @@ puts one community on three relays (`relay2`/`relay3.concord-interop.test`, the 
 `RELAY_MAP`): both clients' wraps land on every relay, and they talk on with one stopped. (k)
 is NIP-17 DMs between amy and Armada's `useDm17Thread`: both ways on kind 10050 inbox relays, a
 peer with no 10050 (Armada's "without inbox" note, which ends once that peer answers; amy
-refuses that peer's own sends without `--allow-fallback` and then sends nothing), and inbox
+refuses that peer's own sends with `--strict` and then sends nothing), and inbox
 relays that answer an EVENT late: `slow-ok-relay.mjs` is a websocket front on the geode relay
 that holds the OK to a kind 1059. `relay4.concord-interop.test` holds it `SLOW_OK_MS` (95 s:
 past Armada's 8 s window and its 60 s retry of a silent inbox, inside its 120 s late-OK listen),
