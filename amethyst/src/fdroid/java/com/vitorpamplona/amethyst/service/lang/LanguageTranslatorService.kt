@@ -34,6 +34,9 @@ import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -113,13 +116,17 @@ object LanguageTranslatorService {
      * Translates [text] into [translateTo] when its detected language has a model route and isn't
      * in [dontTranslateFrom]. Returns null when no translation applies (same language, unknown,
      * blocked, too short). Throws [TranslationModelUnavailableException] when a model is needed
-     * but [downloads] doesn't allow fetching it now. Blocking: call it on Dispatchers.IO.
+     * but [downloads] doesn't allow fetching it now. [liveDownloads] is the setting as it changes:
+     * a download that is running stops (and keeps its bytes for later) as soon as it says no, for
+     * example when "Wi-Fi only" is on and the phone moves to mobile data. Blocking: call it on
+     * Dispatchers.IO.
      */
     suspend fun autoTranslate(
         text: String,
         dontTranslateFrom: Set<String>,
         translateTo: String,
         downloads: ModelDownloads,
+        liveDownloads: StateFlow<ModelDownloads>,
     ): ResultOrError? {
         if (!TranslationDictionary.isWorthTranslating(text)) return null
 
@@ -131,7 +138,7 @@ object LanguageTranslatorService {
         if (source == target || blocks(dontTranslateFrom, source)) return null
 
         val route = OpusMtCatalog.route(source, target) ?: return null
-        route.forEach { ensureDownloaded(it, downloads) }
+        route.forEach { ensureDownloaded(it, downloads, liveDownloads) }
 
         val translated =
             runLock.withLock {
@@ -187,6 +194,7 @@ object LanguageTranslatorService {
     private suspend fun ensureDownloaded(
         model: OpusMtCatalog.Model,
         downloads: ModelDownloads,
+        liveDownloads: StateFlow<ModelDownloads>,
     ) {
         if (failedModels.isSuspended(model.dirName)) throw TranslationModelUnavailableException()
         if (store.isInstalled(model)) return
@@ -194,8 +202,10 @@ object LanguageTranslatorService {
 
         modelLocks.getOrPut(model.dirName) { Mutex() }.withLock {
             if (store.isInstalled(model)) return
+            // Asked between files, between retries and on every read of the body.
+            val context = currentCoroutineContext()
             try {
-                store.install(model) { true }
+                store.install(model) { context.isActive && liveDownloads.value != ModelDownloads.NONE }
             } catch (e: ModelVerificationException) {
                 // The store already deleted the folder.
                 failedModels.markFailed(model.dirName, deleteFiles = false)

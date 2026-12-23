@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.service.lang.LanguageTranslatorService
 import com.vitorpamplona.amethyst.service.lang.TranslationsCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 /**
@@ -135,7 +136,7 @@ private fun rememberTranslationConfig(
         try {
             state.value =
                 withContext(Dispatchers.IO) {
-                    translateAndCache(content, translateTo, dontTranslateFrom, modelDownloads)
+                    translateAndCache(content, translateTo, dontTranslateFrom, modelDownloads, accountViewModel.settings.translationModelDownloads)
                 }
         } catch (e: CancellationException) {
             throw e
@@ -156,11 +157,12 @@ private suspend fun translateAndCache(
     translateTo: String,
     dontTranslateFrom: Set<String>,
     modelDownloads: ModelDownloads,
+    liveDownloads: StateFlow<ModelDownloads>,
 ): TranslationConfig {
     TranslationsCache.get(content, translateTo, dontTranslateFrom)?.let { return it }
 
     val noOp = TranslationConfig(content, null, null)
-    val raw = LanguageTranslatorService.autoTranslate(content, dontTranslateFrom, translateTo, modelDownloads)
+    val raw = LanguageTranslatorService.autoTranslate(content, dontTranslateFrom, translateTo, modelDownloads, liveDownloads)
 
     val translated = raw?.result
     val config =
