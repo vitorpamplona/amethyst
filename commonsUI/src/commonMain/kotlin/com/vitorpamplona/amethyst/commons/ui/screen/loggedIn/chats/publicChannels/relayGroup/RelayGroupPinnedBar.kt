@@ -46,7 +46,6 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNote
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pinned_content_description
@@ -56,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.AddressPin
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin
 
 /**
  * Self-hiding NIP-29 pinned-message bar shown under the group's top bar. Renders
@@ -67,12 +67,14 @@ import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
  */
 @Composable
 fun RelayGroupPinnedBar(
-    channel: RelayGroupChannel,
+    pins: List<GroupPin>,
     accountViewModel: AccountViewModel,
     onJumpToNote: (Note) -> Unit,
 ) {
     // The full pin list: `e` pins (regular events) and `a` pins (addressable events) interleaved.
-    val pinnedIds = channel.pins
+    // Passed in rather than read from the channel: its instance never changes, so a bar that read
+    // `channel.pins` itself was skipped on recomposition and kept a removed pin on screen.
+    val pinnedIds = pins
     if (pinnedIds.isEmpty()) return
 
     // Newest pin (last in the relay's display order) surfaced first; reset when the list changes.
