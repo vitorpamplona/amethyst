@@ -164,6 +164,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
@@ -676,6 +677,10 @@ class IosAppModules(
                 // The napplet stores' SOCKS routers listen on loopback too.
                 if (nappletHostLazy.isInitialized()) applicationIOScope.launch(Dispatchers.Main) { nappletHost.stores.recheckRouters() }
             },
+            // iOS may end a suspended app without another call: the received Marmot epochs are
+            // written now, as Android does in onStop and the desktop on window close.
+            onEnterBackground = { withTimeoutOrNull(BACKGROUND_FLUSH_TIMEOUT_MS) { accountsCache.flushMarmotReceivedState() } },
+            scope = applicationIOScope,
         ).also { it.start() }
 
     val relayStats get() = graph.relayStats
@@ -1004,6 +1009,9 @@ private fun isDarwinProtocolError(e: Throwable): Boolean {
 
 /** How long UI settings wait for the user to stop changing them before they are written. */
 private const val UI_PREFS_SAVE_DEBOUNCE_MS = 1_000L
+
+/** Well inside the ~30 s iOS grants a background task. */
+private const val BACKGROUND_FLUSH_TIMEOUT_MS = 10_000L
 
 private const val ASSISTANT_FOLDER = "assistant"
 private const val ASSISTANT_SESSIONS_FOLDER = "assistant-sessions"

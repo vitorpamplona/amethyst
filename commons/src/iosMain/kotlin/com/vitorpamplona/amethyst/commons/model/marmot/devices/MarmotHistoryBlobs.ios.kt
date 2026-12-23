@@ -20,11 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
+import com.vitorpamplona.amethyst.commons.marmot.KtorMarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 
-/** No Blossom client on iOS yet: long histories go as their newest inline bundles there. */
+/** Over Ktor, to the account's Blossom servers by the upload route, as the JVM's `BlossomHistoryBlobs`. */
 actual fun marmotHistoryBlobsOf(
     account: Account,
     httpClients: IRoleBasedHttpClientBuilder,
-): MarmotHistoryBlobs? = null
+): MarmotHistoryBlobs? = KtorMarmotHistoryBlobs({ account.blossomServers.flow.value }, account.signer, httpClients::ktorClientForUploads)

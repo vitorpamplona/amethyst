@@ -20,11 +20,18 @@
  */
 package com.vitorpamplona.amethyst.commons.model.marmotGroups
 
+import com.vitorpamplona.amethyst.commons.marmot.KtorMarmotEmojiMediaService
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 
-/** No Blossom client on iOS yet, so custom emoji keep their public URLs there. */
+/** Over Ktor: the picture by the image route, its ciphertext to the account's file server by the upload route. */
 actual fun marmotEmojiMediaPortOf(
     account: Account,
     httpClients: IRoleBasedHttpClientBuilder,
-): MarmotEmojiMediaPort? = null
+): MarmotEmojiMediaPort? =
+    KtorMarmotEmojiMediaService(
+        defaultServer = { account.settings.defaultFileServer.baseUrl },
+        uploadAuth = { hash, size -> account.createBlossomUploadAuth(hash, size, "Uploading $hash").toAuthorizationHeader() },
+        imageClientFor = httpClients::ktorClientForImage,
+        uploadClientFor = httpClients::ktorClientForUploads,
+    )
