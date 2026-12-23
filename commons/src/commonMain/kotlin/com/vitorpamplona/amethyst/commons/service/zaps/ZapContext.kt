@@ -58,4 +58,11 @@ interface ZapContext {
 
     /** [pubKey]'s NIP-65 inbox relays others can dial; empty when unknown. */
     suspend fun inboxRelaysOf(pubKey: HexKey): Set<NormalizedRelayUrl>
+
+    /**
+     * Loads what [pubKeys]' lookups above need in one go, before they run one by one. A context
+     * backed by a live cache has it already (the default does nothing); one that fetches on a
+     * miss ([OneShotZapContext]) asks for all of them in one request instead of one per key.
+     */
+    suspend fun prefetch(pubKeys: Collection<HexKey>) {}
 }
