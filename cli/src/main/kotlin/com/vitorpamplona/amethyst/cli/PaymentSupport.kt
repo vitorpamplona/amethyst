@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.commands.NoteSupport
+import com.vitorpamplona.amethyst.commons.clink.ClinkTransport
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
@@ -67,3 +68,6 @@ internal suspend fun Context.relayGroupHostsOf(event: Event): Set<NormalizedRela
     val groups = list.publicGroups() + (list.privateGroups(signer) ?: emptyList())
     return groups.filter { it.groupId == groupId }.mapNotNullTo(mutableSetOf()) { RelayUrlNormalizer.normalizeOrNull(it.relayUrl) }
 }
+
+/** amy's [ClinkTransport]: one request/response over its own relay connection. */
+internal fun Context.clinkTransport(): ClinkTransport = ClinkTransport { request, relays, responseFilter, timeoutMs -> requestResponse(request, relays, responseFilter, timeoutMs) }

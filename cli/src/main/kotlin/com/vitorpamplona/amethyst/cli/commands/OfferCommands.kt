@@ -24,10 +24,9 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.clinkTransport
+import com.vitorpamplona.amethyst.commons.clink.ClinkOfferFlow
 import com.vitorpamplona.amethyst.commons.clink.OfferInvoiceAmount
-import com.vitorpamplona.quartz.experimental.clink.client.OfferClient
-import com.vitorpamplona.quartz.experimental.clink.offers.OfferErrorCode
-import com.vitorpamplona.quartz.experimental.clink.offers.OfferEvent
 import com.vitorpamplona.quartz.experimental.clink.offers.OfferResponse
 import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
@@ -175,57 +174,41 @@ object OfferCommands {
             }
         args.rejectUnknown()
 
-        var offer =
+        val offer =
             ClinkPointerParser.parse(args.positional(0, "noffer").trim()) as? NOffer
                 ?: return Output.error("bad_args", ERR_NOT_A_NOFFER)
+        if (offer.relays.isEmpty()) return Output.error("bad_pointer", "noffer carries no relay to reach")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            var hops = 0
-            while (hops <= MAX_FOLLOW_HOPS) {
-                val relays = offer.relays.toSet()
-                if (relays.isEmpty()) return Output.error("bad_pointer", "noffer carries no relay to reach")
-
-                val client = OfferClient(offer, ctx.signer)
-                val requestEvent = client.requestInvoice(amountSats = amount, payerData = payerData)
-
-                val reply = ctx.requestResponse(requestEvent, relays, client.responseFilter(requestEvent.id), timeoutMs)
-                if (reply == null) {
-                    Output.error("timeout", "no response from the offer service within ${timeoutMs / 1000}s")
-                    return 124
-                }
-
-                val response =
-                    (reply as? OfferEvent)?.let { client.parseResponse(it) }
-                        ?: return Output.error("bad_response", "service reply was not a kind-21001 offer event")
-
-                if (response.isSuccess()) {
+            // The app's offer flow: a throwaway request key, the service's own reply only.
+            val result =
+                ClinkOfferFlow.fetchInvoice(
+                    transport = ctx.clinkTransport(),
+                    offer = offer,
+                    amountFor = { amount },
+                    payerData = payerData,
+                    maxMoves = if (follow) MAX_FOLLOW_HOPS else 0,
+                    timeoutMs = timeoutMs,
+                )
+            return when (result) {
+                is ClinkOfferFlow.Result.Invoice -> {
                     Output.emit(
                         mapOf(
-                            "bolt11" to response.bolt11,
-                            "request_id" to requestEvent.id,
-                            "service" to offer.pubKey,
-                            "followed_hops" to hops,
+                            "bolt11" to result.bolt11,
+                            "request_id" to result.requestId,
+                            "service" to result.offer.pubKey,
+                            "followed_hops" to result.moves,
+                            "amount_check" to checkName(result.check),
                         ),
                     )
-                    return 0
+                    0
                 }
 
-                // "Expired or Moved" (code 3) may carry a replacement `noffer`; chase it on --follow.
-                val moved = response.latest?.let { ClinkPointerParser.parse(it) as? NOffer }
-                if (follow && response.code == OfferErrorCode.EXPIRED_OR_MOVED && moved != null) {
-                    offer = moved
-                    hops++
-                    continue
+                else -> {
+                    failure(result, timeoutMs)
                 }
-
-                return Output.error(
-                    "offer_error",
-                    response.error?.takeIf { it.isNotBlank() } ?: "service returned error code ${response.code}",
-                    offerErrorExtra(response),
-                )
             }
-            return Output.error("offer_error", "too many redirects following moved offers (>$MAX_FOLLOW_HOPS)")
         }
     }
 
@@ -267,31 +250,18 @@ object OfferCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
 
-            // 1. fetch a fresh BOLT-11 from the offer service.
-            val offerClient = OfferClient(offer, ctx.signer)
-            val offerReq = offerClient.requestInvoice(amountSats = amount)
-            val offerReply = ctx.requestResponse(offerReq, offerRelays, offerClient.responseFilter(offerReq.id), timeoutMs)
-            if (offerReply == null) {
-                Output.error("timeout", "no response from the offer service within ${timeoutMs / 1000}s")
-                return 124
-            }
-            val offerResp =
-                (offerReply as? OfferEvent)?.let { offerClient.parseResponse(it) }
-                    ?: return Output.error("bad_response", "offer reply was not a kind-21001 event")
-            if (!offerResp.isSuccess()) {
-                return Output.error(
-                    "offer_error",
-                    offerResp.error?.takeIf { it.isNotBlank() } ?: "service returned error code ${offerResp.code}",
-                    offerErrorExtra(offerResp),
-                )
-            }
-            val bolt11 =
-                offerResp.bolt11
-                    ?: return Output.error("bad_response", "offer succeeded but returned no bolt11")
+            // 1. fetch a fresh BOLT-11 from the offer service, as the app's offer card does:
+            //    a throwaway request key, a moved offer followed once.
+            val fetched =
+                when (val result = ClinkOfferFlow.fetchInvoice(ctx.clinkTransport(), offer, { amount }, timeoutMs = timeoutMs)) {
+                    is ClinkOfferFlow.Result.Invoice -> result
+                    else -> return failure(result, timeoutMs)
+                }
+            val bolt11 = fetched.bolt11
 
             // The service picks the invoice: pay only the amount that was asked for. A variable-price
             // offer is priced by the service, so its price is approved with --max-amount.
-            when (val checked = OfferInvoiceAmount.check(offer, amount, bolt11)) {
+            when (val checked = fetched.check) {
                 is OfferInvoiceAmount.Matches -> {}
 
                 is OfferInvoiceAmount.NeedsApproval -> {
@@ -343,9 +313,9 @@ object OfferCommands {
                                 "result" to "ok",
                                 "preimage" to outcome.response.preimage,
                                 "bolt11" to bolt11,
-                                "offer_request_id" to offerReq.id,
+                                "offer_request_id" to fetched.requestId,
                                 "debit_request_id" to outcome.requestId,
-                                "offer_service" to offer.pubKey,
+                                "offer_service" to fetched.offer.pubKey,
                                 "debit_service" to debit.pubKey,
                             ),
                         )
@@ -361,6 +331,52 @@ object OfferCommands {
             }
         }
     }
+
+    /** The exit for every way of not getting an invoice. */
+    private fun failure(
+        result: ClinkOfferFlow.Result,
+        timeoutMs: Long,
+    ): Int =
+        when (result) {
+            is ClinkOfferFlow.Result.NoReply -> {
+                Output.error("timeout", "no response from the offer service within ${timeoutMs / 1000}s")
+                124
+            }
+
+            is ClinkOfferFlow.Result.Unreadable -> {
+                Output.error("bad_response", "service reply was not a readable kind-21001 offer event")
+            }
+
+            is ClinkOfferFlow.Result.NoRelay -> {
+                Output.error("bad_pointer", "noffer carries no relay to reach")
+            }
+
+            is ClinkOfferFlow.Result.TooManyMoves -> {
+                Output.error("offer_error", "too many redirects following moved offers (>$MAX_FOLLOW_HOPS)")
+            }
+
+            is ClinkOfferFlow.Result.Refused -> {
+                Output.error(
+                    "offer_error",
+                    result.response.error?.takeIf { it.isNotBlank() } ?: "service returned error code ${result.response.code}",
+                    offerErrorExtra(result.response),
+                )
+            }
+
+            is ClinkOfferFlow.Result.Invoice -> {
+                Output.error("internal", "an invoice is not a failure")
+            }
+        }
+
+    private fun checkName(check: OfferInvoiceAmount): String =
+        when (check) {
+            is OfferInvoiceAmount.Matches -> "matches"
+            is OfferInvoiceAmount.NeedsApproval -> "needs_approval"
+            is OfferInvoiceAmount.WrongAmount -> "wrong_amount"
+            OfferInvoiceAmount.NoAmount -> "no_amount"
+            OfferInvoiceAmount.NotWholeSats -> "not_whole_sats"
+            OfferInvoiceAmount.Unreadable -> "unreadable"
+        }
 
     /** Structured offer-error extras (code + moved `latest` pointer + acceptable range). */
     private fun offerErrorExtra(response: OfferResponse): Map<String, Any?> =
