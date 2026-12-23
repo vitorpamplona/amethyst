@@ -51,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_admin_adds_only
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_guests_cannot_post
 import com.vitorpamplona.amethyst.commons.resources.buzz_group_takes_no_posts
+import com.vitorpamplona.amethyst.commons.resources.relay_group_archived_no_posts
 import com.vitorpamplona.amethyst.commons.resources.relay_group_invite_only_to_post
 import com.vitorpamplona.amethyst.commons.resources.relay_group_join_to_post
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -364,7 +365,10 @@ internal fun JoinToPostNotice(
     myPubkey: HexKey,
 ) {
     val message =
-        if (channel.isBuzzGroup()) {
+        if (channel.isArchived()) {
+            // The relay refuses every write in an archived channel until an admin restores it.
+            stringRes(Res.string.relay_group_archived_no_posts)
+        } else if (channel.isBuzzGroup()) {
             // A group is a list of people: the relay refuses every post in it.
             stringRes(Res.string.buzz_group_takes_no_posts)
         } else if (channel.isBuzzAdminAdds() && !channel.membershipOf(myPubkey).isMember()) {

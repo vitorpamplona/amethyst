@@ -424,7 +424,7 @@ class RelayGroupChannel(
     fun canPin(pubkey: HexKey): Boolean =
         if (BuzzRelayDialect.isBuzz(groupId.relayUrl)) {
             // A writer may post chat messages but not pin (NIP-PM: guests and writers cannot).
-            !isArchived() && canPost(pubkey) && !isBuzzWriter(pubkey)
+            canPost(pubkey) && !isBuzzWriter(pubkey)
         } else {
             membershipOf(pubkey).canModerate()
         }
@@ -553,9 +553,12 @@ class RelayGroupChannel(
      * - on a Buzz announce channel a non-member may not, community member or not: joining would only
      *   make them a guest;
      * - on a Buzz admin-only-adds channel a non-member may not (they could not join it);
-     * - in a Buzz group nobody may: a group takes no posts.
+     * - in a Buzz group nobody may: a group takes no posts;
+     * - in an archived channel nobody may, owners included: the relay refuses every write there
+     *   (`invalid: channel is archived`) until it is restored.
      */
     fun canPost(pubkey: HexKey): Boolean {
+        if (isArchived()) return false
         if (BuzzRelayDialect.isBuzz(groupId.relayUrl)) {
             if (isBuzzGroup()) return false
             if (isBuzzGuest(pubkey)) return false
