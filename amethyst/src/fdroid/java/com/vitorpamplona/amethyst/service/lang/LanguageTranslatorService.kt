@@ -36,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -99,6 +100,13 @@ object LanguageTranslatorService {
             File(modelsRoot, name).deleteRecursively()
         })
 
+    private data class RequestKey(
+        val text: String,
+        val translateTo: String,
+        val dontTranslateFrom: Set<String>,
+        val downloads: ModelDownloads,
+    )
+
     private val detectedLanguages = LruCache<String, String>(500)
     private val modelLocks = ConcurrentHashMap<String, Mutex>()
     private val runLock = Mutex()
@@ -106,6 +114,10 @@ object LanguageTranslatorService {
     // Closing an ONNX session while OrtSession.run is using it in another thread is a native
     // use-after-free (SIGSEGV), so every close happens under [runLock], off the caller's thread.
     private val housekeeping = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // The same note on screen several times (post, quote, reply) runs the chain once, as the Play
+    // flavor's inFlight does; the run stops when none of them wait for it any more.
+    private val requests = SharedRequests<RequestKey, ResultOrError?>(housekeeping)
 
     fun clear() {
         detectedLanguages.evictAll()
@@ -131,7 +143,19 @@ object LanguageTranslatorService {
         languages: AccountLanguagePreferences,
     ): ResultOrError? {
         if (!TranslationDictionary.isWorthTranslating(text)) return null
+        return requests.run(RequestKey(text, translateTo, dontTranslateFrom, downloads)) {
+            translateNow(text, dontTranslateFrom, translateTo, downloads, liveDownloads, languages)
+        }
+    }
 
+    private suspend fun translateNow(
+        text: String,
+        dontTranslateFrom: Set<String>,
+        translateTo: String,
+        downloads: ModelDownloads,
+        liveDownloads: StateFlow<ModelDownloads>,
+        languages: AccountLanguagePreferences,
+    ): ResultOrError? {
         val dict = TranslationDictionary.build(text)
         val encoded = TranslationDictionary.encode(text, dict)
 
@@ -151,9 +175,12 @@ object LanguageTranslatorService {
 
         val translated =
             runLock.withLock {
+                // Once nobody waits for this note (it scrolled away), stop between pieces.
+                val context = currentCoroutineContext()
                 val chain = route.map { translatorFor(it) }
                 OnDeviceTextTranslator { sentence ->
-                    chain.fold(sentence) { acc, model -> model.translate(acc) }
+                    context.ensureActive()
+                    chain.fold(sentence) { acc, model -> model.translate(acc) { context.ensureActive() } }
                 }.translate(encoded)
             }
 
