@@ -58,6 +58,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip40Expiration.isExpirationBefore
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
@@ -967,6 +968,24 @@ class ConcordCommunitySession(
         }
     }
 
+    /** Drops [author]'s typing heartbeat in [channelIdHex] when it is no newer than [postedAt] (secs). */
+    private fun clearTyping(
+        channelIdHex: HexKey,
+        author: HexKey,
+        postedAt: Long,
+    ) {
+        val who = author.lowercase()
+        lock.withLock {
+            val perChannel = typingByChannel[channelIdHex] ?: return
+            val stamp = perChannel[who] ?: return
+            // A heartbeat newer than the post means they started composing the next one.
+            if (stamp > postedAt) return
+            perChannel.remove(who)
+            if (perChannel.isEmpty()) typingByChannel.remove(channelIdHex)
+            _typing.value = typingByChannel.mapValues { it.value.toMap() }
+        }
+    }
+
     private fun refold() {
         // Read the buffer, fold, re-derive channel keys, and publish state atomically under the
         // lock so a concurrent control wrap can't publish a smaller fold last. Control editions
@@ -1223,6 +1242,9 @@ class ConcordCommunitySession(
                 continue
             }
             onRumor(entry.id, channelIdHex, rumor, seenOnRelays)
+            // Posting ends composing: the heartbeat sent just before the message would otherwise keep
+            // "X is typing…" up under the message that just landed, until the freshness window ran out.
+            if (rumor.kind == ChatEvent.KIND || rumor.kind == CommentEvent.KIND) clearTyping(channelIdHex, rumor.pubKey, rumor.createdAt)
         }
         // Every author we just decrypted is observably present (CORD-02 §5), so fold them into the
         // roster even if they never posted a Guestbook Join. Atomic so a concurrent add isn't lost.
