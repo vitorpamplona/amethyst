@@ -1863,6 +1863,7 @@
     <string name="app_notification_mark_read_label">Weka Alama Imesomwa</string>
     <string name="app_notification_mentions_channel_description">Inakuarifu mtu anapokutaja au kukununulia kwenye chapisho</string>
     <string name="app_notification_mentions_channel_message">%1$s amekutaja</string>
+    <string name="app_notification_site_message">%1$s amechapisha tovuti inayokutaja</string>
     <string name="app_notification_mentions_channel_name">Kutajwa</string>
     <string name="app_notification_mentions_summary">Kutajwa mapya</string>
     <string name="app_notification_reactions_channel_description">Inakuarifu mtu anapojibu chapisho lako</string>
@@ -3220,6 +3221,9 @@
     <string name="marmot_pq_status_own_linker_gone">Kifaa hiki kinashika ufunguo wake. Watu unaowasiliana nao wanaona ufunguo tofauti kwake.</string>
     <string name="marmot_devices_pq_same_key">Kinatumia ufunguo wa akaunti yako</string>
     <string name="marmot_devices_pq_waiting">Inasubiri kushiriki ufunguo wako wa baada ya kwantamu</string>
+    <string name="marmot_devices_work_unreadable_title">Usawazishaji wa vifaa umesitishwa</string>
+    <string name="marmot_devices_work_unreadable_body">Kifaa hiki hakiwezi kusoma orodha yake ya kazi kwa ajili ya vifaa vyako vingine, kama vile historia ya gumzo ambayo bado inadaiwa navyo, kwa hiyo kazi hiyo imesitishwa. Kuanza upya kunafuta orodha; vifaa hivyo vinaweza kukosa baadhi ya ujumbe wa awali.</string>
+    <string name="marmot_devices_work_unreadable_clear">Anza upya</string>
     <string name="marmot_devices_pq_other_key">Kinatumia ufunguo mwingine wa baada ya kwantamu</string>
     <string name="marmot_link_end_update_new_device">Vifaa vyako vinatumia ulinzi wa baada ya kwantamu, na kifaa kipya bado hakiutumii. Sasisha programu huko, kisha unganisha tena.</string>
     <string name="marmot_link_end_update_this_device">Kifaa kipya kinatumia ulinzi wa baada ya kwantamu, ambao umezimwa kwa akaunti hii hapa. Uwashe, kisha unganisha tena.</string>
@@ -4094,4 +4098,13 @@
         <item quantity="one">Limeonekana mara %1$d</item>
         <item quantity="other">Limeonekana mara %1$d</item>
     </plurals>
+    <string name="front_page_listen">Sikiliza</string>
+    <string name="front_page_listen_story">Habari %1$d kati ya %2$d</string>
+    <string name="front_page_listen_previous">Habari iliyotangulia</string>
+    <string name="front_page_listen_next">Habari inayofuata</string>
+    <string name="front_page_listen_speed">Kasi ya kusoma: %1$s</string>
+    <string name="front_page_listen_stop">Acha kusoma</string>
+    <string name="front_page_listen_no_engine">Kifaa hiki hakina sauti ya kusoma maandishi. Sakinisha moja, kisha bonyeza cheza tena.</string>
+    <string name="front_page_listen_no_language">Kifaa hiki hakina sauti ya lugha ya gazeti. Ongeza moja kwenye mipangilio ya kusoma maandishi, kisha bonyeza cheza tena.</string>
+    <string name="front_page_listen_failed">Sauti imeacha kufanya kazi. Bonyeza cheza ili ujaribu tena.</string>
 </resources>

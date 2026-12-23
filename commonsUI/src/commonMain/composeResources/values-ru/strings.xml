@@ -5230,6 +5230,7 @@
     <string name="app_notification_added_to_group">Вас добавили в %1$s</string>
     <string name="app_notification_articles_channel_description">Уведомляет, когда кто-то упоминает или выделяет вас в статье</string>
     <string name="app_notification_articles_channel_message">%1$s упомянул(а) вас в статье</string>
+    <string name="app_notification_site_message">%1$s опубликовал(а) сайт, в котором упоминает вас</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s выделил(а) фрагмент вашей статьи</string>
     <string name="app_notification_articles_channel_name">Статьи и выделения</string>
     <string name="app_notification_articles_summary">Новые статьи</string>
@@ -11371,6 +11372,9 @@
     <string name="marmot_pq_status_own_linker_gone">Это устройство сохраняет свой ключ. Контакты видят для него другой ключ.</string>
     <string name="marmot_devices_pq_same_key">Использует ключ вашего аккаунта</string>
     <string name="marmot_devices_pq_waiting">Ожидает передачи вашего постквантового ключа</string>
+    <string name="marmot_devices_work_unreadable_title">Синхронизация устройств приостановлена</string>
+    <string name="marmot_devices_work_unreadable_body">Это устройство не может прочитать список задач для ваших других устройств, например историю чатов, которую оно им ещё должно, поэтому эти задачи приостановлены. Если начать заново, список очистится; тогда на этих устройствах могут отсутствовать некоторые прежние сообщения.</string>
+    <string name="marmot_devices_work_unreadable_clear">Начать заново</string>
     <string name="marmot_devices_pq_other_key">Использует другой постквантовый ключ</string>
     <string name="marmot_link_end_update_new_device">Ваши устройства используют постквантовую защиту, а новое устройство её пока не поддерживает. Обновите там приложение и привяжите заново.</string>
     <string name="marmot_link_end_update_this_device">Новое устройство использует постквантовую защиту, которая здесь выключена для этого аккаунта. Включите её, затем привяжите заново.</string>
@@ -12357,4 +12361,13 @@
     <string name="thread_color_coral">Коралловый</string>
     <string name="thread_color_cyan">Голубой</string>
     <string name="thread_color_gray">Серый</string>
+    <string name="front_page_listen">Слушать</string>
+    <string name="front_page_listen_story">Статья %1$d из %2$d</string>
+    <string name="front_page_listen_previous">Предыдущая статья</string>
+    <string name="front_page_listen_next">Следующая статья</string>
+    <string name="front_page_listen_speed">Скорость чтения: %1$s</string>
+    <string name="front_page_listen_stop">Остановить чтение</string>
+    <string name="front_page_listen_no_engine">На этом устройстве нет голоса для синтеза речи. Установите его и снова нажмите воспроизведение.</string>
+    <string name="front_page_listen_no_language">На этом устройстве нет голоса для языка газеты. Добавьте его в настройках синтеза речи и снова нажмите воспроизведение.</string>
+    <string name="front_page_listen_failed">Голос перестал работать. Нажмите воспроизведение, чтобы повторить.</string>
 </resources>

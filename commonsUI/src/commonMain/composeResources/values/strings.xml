@@ -4437,6 +4437,7 @@
     <string name="app_notification_articles_channel_description">Notifies you when somebody mentions or highlights you in an article</string>
     <string name="app_notification_articles_channel_id" translatable="false">ArticlesID</string>
     <string name="app_notification_articles_channel_message">%1$s mentioned you in an article</string>
+    <string name="app_notification_site_message">%1$s published a site that mentions you</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s highlighted your article</string>
     <string name="app_notification_articles_channel_name">Articles &amp; Highlights</string>
     <string name="app_notification_articles_summary">New articles</string>
@@ -11206,6 +11207,15 @@
     <string name="front_page_banner_probe">Printing your Observer…</string>
     <string name="front_page_needs_device_key">Prints on its own only with your key on this device</string>
     <string name="front_page_pick_time">Print at</string>
+    <string name="front_page_listen">Listen</string>
+    <string name="front_page_listen_story">Story %1$d of %2$d</string>
+    <string name="front_page_listen_previous">Previous story</string>
+    <string name="front_page_listen_next">Next story</string>
+    <string name="front_page_listen_speed">Reading speed: %1$s</string>
+    <string name="front_page_listen_stop">Stop reading</string>
+    <string name="front_page_listen_no_engine">This device has no text-to-speech voice. Install one, then press play again.</string>
+    <string name="front_page_listen_no_language">This device has no voice for the paper's language. Add one in its text-to-speech settings, then press play again.</string>
+    <string name="front_page_listen_failed">The voice stopped working. Press play to try again.</string>
     <string name="front_page_ready_title">Today's Observer is ready</string>
     <string name="front_page_needs_you_title">Your Observer is waiting</string>
     <string name="front_page_needs_you_body">Open Amethyst to print today's Observer.</string>
@@ -11827,6 +11837,9 @@
     <string name="marmot_devices_sign_in_removed">A removed device, %1$s</string>
     <string name="marmot_devices_unlinked_title">This device was unlinked</string>
     <string name="marmot_devices_unlinked_body">Another of your devices removed this one from your linked devices. It no longer gets your chats through them.</string>
+    <string name="marmot_devices_work_unreadable_title">Device sync is on hold</string>
+    <string name="marmot_devices_work_unreadable_body">This device can't read its list of work for your other devices, such as chat history it still owes them, so that work is paused. Starting over clears the list; those devices may then miss some earlier messages.</string>
+    <string name="marmot_devices_work_unreadable_clear">Start over</string>
     <string name="marmot_devices_failed_switch">Could not change the setting.</string>
     <string name="marmot_devices_failed_action">That did not work. Try again.</string>
     <string name="marmot_devices_switch_off_while_linked">This device is linked to your other devices, so this stays on. To unlink it, remove it from one of your other devices, or log out of this account here.</string>

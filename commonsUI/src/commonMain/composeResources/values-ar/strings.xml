@@ -1988,6 +1988,7 @@
     <string name="app_notification_mark_read_label">تحديد كمقروء</string>
     <string name="app_notification_mentions_channel_description">يُعلمك عندما يذكرك شخص ما أو يستشهد بك في منشور</string>
     <string name="app_notification_mentions_channel_message">أشار إليك %1$s</string>
+    <string name="app_notification_site_message">نشر %1$s موقعًا يذكرك</string>
     <string name="app_notification_mentions_channel_name">الإشارات</string>
     <string name="app_notification_mentions_summary">إشارات جديدة</string>
     <string name="app_notification_reactions_channel_description">يُعلمك عندما يتفاعل شخص ما مع منشورك</string>
@@ -3516,6 +3517,9 @@
     <string name="marmot_pq_status_own_linker_gone">يحتفظ هذا الجهاز بمفتاحه الخاص. ترى جهات الاتصال مفتاحًا مختلفًا له.</string>
     <string name="marmot_devices_pq_same_key">يستخدم مفتاح حسابك</string>
     <string name="marmot_devices_pq_waiting">في انتظار مشاركة مفتاح ما بعد الكم الخاص بك</string>
+    <string name="marmot_devices_work_unreadable_title">مزامنة الأجهزة متوقفة مؤقتًا</string>
+    <string name="marmot_devices_work_unreadable_body">لا يستطيع هذا الجهاز قراءة قائمة المهام الخاصة بأجهزتك الأخرى، مثل سجل المحادثات الذي لا يزال مدينًا لها به، لذا توقفت هذه المهام مؤقتًا. البدء من جديد يمسح القائمة، وقد تفوّت تلك الأجهزة بعض الرسائل السابقة.</string>
+    <string name="marmot_devices_work_unreadable_clear">البدء من جديد</string>
     <string name="marmot_devices_pq_other_key">يستخدم مفتاح ما بعد الكم مختلفًا</string>
     <string name="marmot_link_end_update_new_device">تستخدم أجهزتك حماية ما بعد الكم، والجهاز الجديد لا يدعمها بعد. حدّث التطبيق هناك، ثم اربط مجددًا.</string>
     <string name="marmot_link_end_update_this_device">يستخدم الجهاز الجديد حماية ما بعد الكم، وهي متوقفة لهذا الحساب هنا. فعّلها، ثم اربط مجددًا.</string>
@@ -4658,4 +4662,13 @@
     <string name="thread_color_coral">مرجاني</string>
     <string name="thread_color_cyan">سماوي</string>
     <string name="thread_color_gray">رمادي</string>
+    <string name="front_page_listen">استماع</string>
+    <string name="front_page_listen_story">الخبر %1$d من %2$d</string>
+    <string name="front_page_listen_previous">الخبر السابق</string>
+    <string name="front_page_listen_next">الخبر التالي</string>
+    <string name="front_page_listen_speed">سرعة القراءة: %1$s</string>
+    <string name="front_page_listen_stop">إيقاف القراءة</string>
+    <string name="front_page_listen_no_engine">لا يوجد على هذا الجهاز صوت لتحويل النص إلى كلام. ثبّت واحدًا ثم اضغط على تشغيل مرة أخرى.</string>
+    <string name="front_page_listen_no_language">لا يوجد على هذا الجهاز صوت بلغة الصحيفة. أضف واحدًا من إعدادات تحويل النص إلى كلام، ثم اضغط على تشغيل مرة أخرى.</string>
+    <string name="front_page_listen_failed">توقف الصوت عن العمل. اضغط على تشغيل للمحاولة مرة أخرى.</string>
 </resources>

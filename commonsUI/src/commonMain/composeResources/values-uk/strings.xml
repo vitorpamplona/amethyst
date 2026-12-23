@@ -1928,6 +1928,7 @@
     <string name="app_notification_mark_read_label">Позначити як прочитане</string>
     <string name="app_notification_mentions_channel_description">Сповіщає вас, коли хтось згадує або цитує вас у пості</string>
     <string name="app_notification_mentions_channel_message">%1$s згадав(ла) вас</string>
+    <string name="app_notification_site_message">%1$s опублікував(ла) сайт, у якому згадує вас</string>
     <string name="app_notification_mentions_channel_name">Згадки</string>
     <string name="app_notification_mentions_summary">Нові згадки</string>
     <string name="app_notification_reactions_channel_description">Сповіщає вас, коли хтось реагує на ваш пост</string>
@@ -3465,6 +3466,9 @@
     <string name="marmot_pq_status_own_linker_gone">Цей пристрій зберігає власний ключ. Контакти бачать для нього інший ключ.</string>
     <string name="marmot_devices_pq_same_key">Використовує ключ вашого облікового запису</string>
     <string name="marmot_devices_pq_waiting">Очікує передачі вашого постквантового ключа</string>
+    <string name="marmot_devices_work_unreadable_title">Синхронізацію пристроїв призупинено</string>
+    <string name="marmot_devices_work_unreadable_body">Цей пристрій не може прочитати свій список завдань для ваших інших пристроїв, наприклад історію чатів, яку він їм ще винен, тому ці завдання призупинено. Якщо почати знову, список очиститься; тоді на цих пристроях можуть бути відсутні деякі попередні повідомлення.</string>
+    <string name="marmot_devices_work_unreadable_clear">Почати знову</string>
     <string name="marmot_devices_pq_other_key">Використовує інший постквантовий ключ</string>
     <string name="marmot_link_end_update_new_device">Ваші пристрої використовують постквантовий захист, а новий пристрій його ще не підтримує. Оновіть там застосунок і прив'яжіть знову.</string>
     <string name="marmot_link_end_update_this_device">Новий пристрій використовує постквантовий захист, вимкнений тут для цього облікового запису. Увімкніть його, а тоді прив'яжіть знову.</string>
@@ -4467,4 +4471,13 @@
     <string name="thread_color_coral">Кораловий</string>
     <string name="thread_color_cyan">Блакитний</string>
     <string name="thread_color_gray">Сірий</string>
+    <string name="front_page_listen">Слухати</string>
+    <string name="front_page_listen_story">Стаття %1$d з %2$d</string>
+    <string name="front_page_listen_previous">Попередня стаття</string>
+    <string name="front_page_listen_next">Наступна стаття</string>
+    <string name="front_page_listen_speed">Швидкість читання: %1$s</string>
+    <string name="front_page_listen_stop">Зупинити читання</string>
+    <string name="front_page_listen_no_engine">На цьому пристрої немає голосу для синтезу мовлення. Установіть його й знову натисніть відтворення.</string>
+    <string name="front_page_listen_no_language">На цьому пристрої немає голосу для мови газети. Додайте його в налаштуваннях синтезу мовлення й знову натисніть відтворення.</string>
+    <string name="front_page_listen_failed">Голос перестав працювати. Натисніть відтворення, щоб спробувати ще раз.</string>
 </resources>

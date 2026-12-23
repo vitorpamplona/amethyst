@@ -699,6 +699,7 @@ a classical-only invitee can still join; only a chat founded with linked devices
 | `amy marmot devices link --new \| --existing [--confirm yes\|no\|stdin] [--code-file PATH] [--label L] [--timeout SECS] [--settle SECS]` | Link with the seven-emoji comparison (`features/device-pairing.md`), as the new device or the one approving it. Prints the code on stderr (and to `--code-file` as JSON); `--confirm stdin` reads `yes`/`no` once the user compared. Pairing secrets live only in this run. |
 | `amy marmot devices sync [--timeout SECS]` | One pass: own pairing gift wraps, the group catch-up and the device-group duties (heartbeat, private KeyPackages, adding siblings to chats). |
 | `amy marmot devices remove SLOT` | Remove a linked device from the device group and its leaves from every chat; deletes its KeyPackage slot. |
+| `amy marmot devices clear-work --yes` | When `list` shows `work_unreadable` (the device group's work record cannot be read), start that work over: the histories this device still owes its siblings and the deliveries it keeps are dropped. |
 | `amy marmot group disband GID --yes` | End the group for every member. Terminal and irreversible — a replacement conversation is a new group with a new id — so `--yes` is required. |
 | `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group. |
 | `amy marmot message list GID [--limit N]` | Decrypted inner events, oldest first. Default `--limit 50`. Each row carries `edited`, `deleted` and the pinned `expires_at`. |

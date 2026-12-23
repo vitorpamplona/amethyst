@@ -12,7 +12,7 @@
 #   WN_REINIT_AUTO_UPGRADE=0                wn starts no ReInit, which marmot-kmp does not
 #                                           follow yet
 #
-# Against an MDK without 0x0020 (the default pin, v0.23.0) every test here skips.
+# Against an MDK without 0x0020 (v0.23.0; the default pin, v0.24.0, has it) every test here skips.
 # WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead.
 #
 #   120  KeyPackages: each side's 0x0001 primary lists 0x0020, and its 0x0020
@@ -147,7 +147,7 @@ P_HEX=""
 PD_PQ_BEFORE=""     # PD's own key before any link (test 127)
 wn_pw() { "$WN_BIN" --socket "$PW_SOCKET" "$@"; }
 wn_pw2() { "$WN_BIN" --socket "$PW2_SOCKET" "$@"; }
-amy_p() { local acct="$1"; shift; HOME="$STATE_DIR" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
+amy_p() { local acct="$1"; shift; HOME="$STATE_DIR" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json ${AMY_P_VERBOSE:+--verbose} "$@"; }
 
 pq_devices_setup() {
   [[ -n "$P_HEX" ]] && return 0

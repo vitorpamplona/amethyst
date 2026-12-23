@@ -3539,6 +3539,7 @@
     <string name="app_notification_added_to_group">आप %1$s में जोडे गए हैं</string>
     <string name="app_notification_articles_channel_description">आपको सूचित करता है जब कोई आपका उल्लेख अथवा आपको उद्दीप्त करते हैं एक निबन्ध में</string>
     <string name="app_notification_articles_channel_message">%1$s ने आपका उल्लेख किया एक निबन्ध में</string>
+    <string name="app_notification_site_message">%1$s ने एक साइट प्रकाशित की जिसमें आपका उल्लेख है</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s ने आपके निबन्ध को उद्दीप्त किया</string>
     <string name="app_notification_articles_channel_name">निबन्ध तथा उद्दीप्तव्य</string>
     <string name="app_notification_articles_summary">नए निबन्ध</string>
@@ -10563,6 +10564,9 @@
     <string name="marmot_pq_status_own_linker_gone">यह डिवाइस अपनी कुंजी रखता है। संपर्कों को इसके लिए अलग कुंजी दिखती है।</string>
     <string name="marmot_devices_pq_same_key">आपके खाते की कुंजी इस्तेमाल करता है</string>
     <string name="marmot_devices_pq_waiting">आपकी पोस्ट-क्वांटम कुंजी साझा करने की प्रतीक्षा</string>
+    <string name="marmot_devices_work_unreadable_title">डिवाइस सिंक रुका हुआ है</string>
+    <string name="marmot_devices_work_unreadable_body">यह डिवाइस आपके दूसरे डिवाइसों के लिए अपने काम की सूची नहीं पढ़ पा रहा है, जैसे चैट इतिहास जो उसे अभी उन्हें भेजना है, इसलिए वह काम रुका हुआ है। फिर से शुरू करने पर सूची मिट जाती है; तब उन डिवाइसों से कुछ पुराने संदेश छूट सकते हैं।</string>
+    <string name="marmot_devices_work_unreadable_clear">फिर से शुरू करें</string>
     <string name="marmot_devices_pq_other_key">अलग पोस्ट-क्वांटम कुंजी इस्तेमाल करता है</string>
     <string name="marmot_link_end_update_new_device">आपके डिवाइस पोस्ट-क्वांटम सुरक्षा इस्तेमाल करते हैं, और नया डिवाइस अभी इसे सपोर्ट नहीं करता। वहाँ ऐप अपडेट करें, फिर दोबारा लिंक करें।</string>
     <string name="marmot_link_end_update_this_device">नया डिवाइस पोस्ट-क्वांटम सुरक्षा इस्तेमाल करता है, जो यहाँ इस खाते के लिए बंद है। इसे चालू करें, फिर दोबारा लिंक करें।</string>
@@ -11423,4 +11427,13 @@
     <string name="thread_color_coral">कोरल</string>
     <string name="thread_color_cyan">सियान</string>
     <string name="thread_color_gray">स्लेटी</string>
+    <string name="front_page_listen">सुनें</string>
+    <string name="front_page_listen_story">खबर %1$d / %2$d</string>
+    <string name="front_page_listen_previous">पिछली खबर</string>
+    <string name="front_page_listen_next">अगली खबर</string>
+    <string name="front_page_listen_speed">पढ़ने की गति: %1$s</string>
+    <string name="front_page_listen_stop">पढ़ना बंद करें</string>
+    <string name="front_page_listen_no_engine">इस डिवाइस में टेक्स्ट-टू-स्पीच आवाज़ नहीं है। एक इंस्टॉल करें, फिर प्ले दबाएँ।</string>
+    <string name="front_page_listen_no_language">इस डिवाइस में अखबार की भाषा की आवाज़ नहीं है। टेक्स्ट-टू-स्पीच सेटिंग में एक जोड़ें, फिर प्ले दबाएँ।</string>
+    <string name="front_page_listen_failed">आवाज़ ने काम करना बंद कर दिया। फिर से कोशिश करने के लिए प्ले दबाएँ।</string>
 </resources>

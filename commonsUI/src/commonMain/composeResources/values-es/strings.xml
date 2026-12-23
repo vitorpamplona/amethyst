@@ -5037,6 +5037,7 @@
     <string name="app_notification_added_to_group">Te agregaron a %1$s</string>
     <string name="app_notification_articles_channel_description">Te avisa cuando alguien te menciona o destaca en un artículo</string>
     <string name="app_notification_articles_channel_message">%1$s te mencionó en un artículo</string>
+    <string name="app_notification_site_message">%1$s publicó un sitio que te menciona</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s destacó tu artículo</string>
     <string name="app_notification_articles_channel_name">Artículos y destacados</string>
     <string name="app_notification_articles_summary">Nuevos artículos</string>
@@ -10780,6 +10781,9 @@
     <string name="marmot_pq_status_own_linker_gone">Este dispositivo conserva su propia clave. Tus contactos ven una clave distinta para él.</string>
     <string name="marmot_devices_pq_same_key">Usa la clave de tu cuenta</string>
     <string name="marmot_devices_pq_waiting">Esperando a compartir tu clave poscuántica</string>
+    <string name="marmot_devices_work_unreadable_title">La sincronización de dispositivos está en pausa</string>
+    <string name="marmot_devices_work_unreadable_body">Este dispositivo no puede leer su lista de tareas para tus otros dispositivos, como el historial de chats que aún les debe, así que esas tareas están en pausa. Empezar de nuevo borra la lista; esos dispositivos podrían perderse algunos mensajes anteriores.</string>
+    <string name="marmot_devices_work_unreadable_clear">Empezar de nuevo</string>
     <string name="marmot_devices_pq_other_key">Usa otra clave poscuántica</string>
     <string name="marmot_link_end_update_new_device">Tus dispositivos usan protección poscuántica y el nuevo dispositivo aún no la admite. Actualiza la app allí y vuelve a vincular.</string>
     <string name="marmot_link_end_update_this_device">El nuevo dispositivo usa protección poscuántica, que está desactivada para esta cuenta aquí. Actívala y vuelve a vincular.</string>
@@ -11641,4 +11645,13 @@
     <string name="thread_color_coral">Coral</string>
     <string name="thread_color_cyan">Cian</string>
     <string name="thread_color_gray">Gris</string>
+    <string name="front_page_listen">Escuchar</string>
+    <string name="front_page_listen_story">Noticia %1$d de %2$d</string>
+    <string name="front_page_listen_previous">Noticia anterior</string>
+    <string name="front_page_listen_next">Noticia siguiente</string>
+    <string name="front_page_listen_speed">Velocidad de lectura: %1$s</string>
+    <string name="front_page_listen_stop">Detener la lectura</string>
+    <string name="front_page_listen_no_engine">Este dispositivo no tiene una voz de texto a voz. Instala una y vuelve a presionar reproducir.</string>
+    <string name="front_page_listen_no_language">Este dispositivo no tiene una voz para el idioma del periódico. Agrega una en los ajustes de texto a voz y vuelve a presionar reproducir.</string>
+    <string name="front_page_listen_failed">La voz dejó de funcionar. Presiona reproducir para volver a intentarlo.</string>
 </resources>

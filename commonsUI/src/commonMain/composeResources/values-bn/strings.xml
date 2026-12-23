@@ -1871,6 +1871,7 @@
     <string name="app_notification_mark_read_label">পঠিত চিহ্নিত করুন</string>
     <string name="app_notification_mentions_channel_description">কেউ পোস্টে আপনাকে উল্লেখ বা উদ্ধৃত করলে আপনাকে জানায়</string>
     <string name="app_notification_mentions_channel_message">%1$s আপনাকে উল্লেখ করেছে</string>
+    <string name="app_notification_site_message">%1$s আপনাকে উল্লেখ করে একটি সাইট প্রকাশ করেছেন</string>
     <string name="app_notification_mentions_channel_name">উল্লেখ</string>
     <string name="app_notification_mentions_summary">নতুন উল্লেখ</string>
     <string name="app_notification_reactions_channel_description">কেউ আপনার পোস্টে প্রতিক্রিয়া জানালে আপনাকে জানায়</string>
@@ -3238,6 +3239,9 @@
     <string name="marmot_pq_status_own_linker_gone">এই ডিভাইস নিজের কী রাখে। পরিচিতরা এর জন্য আলাদা কী দেখেন।</string>
     <string name="marmot_devices_pq_same_key">আপনার অ্যাকাউন্টের কী ব্যবহার করে</string>
     <string name="marmot_devices_pq_waiting">আপনার পোস্ট-কোয়ান্টাম কী শেয়ার করার অপেক্ষায়</string>
+    <string name="marmot_devices_work_unreadable_title">ডিভাইস সিঙ্ক স্থগিত আছে</string>
+    <string name="marmot_devices_work_unreadable_body">এই ডিভাইসটি আপনার অন্য ডিভাইসগুলোর জন্য কাজের তালিকা পড়তে পারছে না, যেমন চ্যাটের ইতিহাস যা এখনও তাদের পাঠানো বাকি, তাই সেই কাজ স্থগিত আছে। নতুন করে শুরু করলে তালিকাটি মুছে যাবে; তখন সেই ডিভাইসগুলো কিছু আগের বার্তা না-ও পেতে পারে।</string>
+    <string name="marmot_devices_work_unreadable_clear">নতুন করে শুরু করুন</string>
     <string name="marmot_devices_pq_other_key">আলাদা পোস্ট-কোয়ান্টাম কী ব্যবহার করে</string>
     <string name="marmot_link_end_update_new_device">আপনার ডিভাইসগুলো পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, আর নতুন ডিভাইস এখনও তা সমর্থন করে না। সেখানে অ্যাপ আপডেট করুন, তারপর আবার লিঙ্ক করুন।</string>
     <string name="marmot_link_end_update_this_device">নতুন ডিভাইস পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, যা এখানে এই অ্যাকাউন্টের জন্য বন্ধ। এটি চালু করুন, তারপর আবার লিঙ্ক করুন।</string>
@@ -4112,4 +4116,13 @@
     <string name="thread_color_coral">কোরাল</string>
     <string name="thread_color_cyan">সায়ান</string>
     <string name="thread_color_gray">ধূসর</string>
+    <string name="front_page_listen">শুনুন</string>
+    <string name="front_page_listen_story">খবর %1$d / %2$d</string>
+    <string name="front_page_listen_previous">আগের খবর</string>
+    <string name="front_page_listen_next">পরের খবর</string>
+    <string name="front_page_listen_speed">পড়ার গতি: %1$s</string>
+    <string name="front_page_listen_stop">পড়া বন্ধ করুন</string>
+    <string name="front_page_listen_no_engine">এই ডিভাইসে টেক্সট-টু-স্পিচ কণ্ঠ নেই। একটি ইনস্টল করে আবার প্লে চাপুন।</string>
+    <string name="front_page_listen_no_language">এই ডিভাইসে পত্রিকার ভাষার কোনো কণ্ঠ নেই। টেক্সট-টু-স্পিচ সেটিংসে একটি যোগ করে আবার প্লে চাপুন।</string>
+    <string name="front_page_listen_failed">কণ্ঠটি কাজ করা বন্ধ করেছে। আবার চেষ্টা করতে প্লে চাপুন।</string>
 </resources>

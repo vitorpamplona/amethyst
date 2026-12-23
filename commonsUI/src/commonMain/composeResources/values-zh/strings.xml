@@ -5370,6 +5370,7 @@
     <string name="app_notification_added_to_group">您已被添加到 %1$s</string>
     <string name="app_notification_articles_channel_description">当有人在文章中提及或高亮您时通知您</string>
     <string name="app_notification_articles_channel_message">%1$s 在文章中提及了您</string>
+    <string name="app_notification_site_message">%1$s 发布了一个提及您的网站</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s 高亮了您的文章</string>
     <string name="app_notification_articles_channel_name">文章与高亮</string>
     <string name="app_notification_articles_summary">新文章</string>
@@ -10197,6 +10198,9 @@
     <string name="marmot_pq_status_own_linker_gone">此设备保留自己的密钥。联系人会看到它使用不同的密钥。</string>
     <string name="marmot_devices_pq_same_key">使用你账户的密钥</string>
     <string name="marmot_devices_pq_waiting">正在等待共享你的后量子密钥</string>
+    <string name="marmot_devices_work_unreadable_title">设备同步已暂停</string>
+    <string name="marmot_devices_work_unreadable_body">此设备无法读取它为你其他设备保存的工作列表（例如仍欠它们的聊天记录），因此这些工作已暂停。重新开始会清除该列表；那些设备可能会缺少部分较早的消息。</string>
+    <string name="marmot_devices_work_unreadable_clear">重新开始</string>
     <string name="marmot_devices_pq_other_key">使用不同的后量子密钥</string>
     <string name="marmot_link_end_update_new_device">你的设备使用后量子保护，而新设备尚不支持。请在那台设备上更新应用，然后重新关联。</string>
     <string name="marmot_link_end_update_this_device">新设备使用后量子保护，而此账户在这里已将其关闭。请开启它，然后重新关联。</string>
@@ -10994,4 +10998,13 @@
     <string name="thread_color_coral">珊瑚红</string>
     <string name="thread_color_cyan">青色</string>
     <string name="thread_color_gray">灰色</string>
+    <string name="front_page_listen">收听</string>
+    <string name="front_page_listen_story">第 %1$d 篇，共 %2$d 篇</string>
+    <string name="front_page_listen_previous">上一篇</string>
+    <string name="front_page_listen_next">下一篇</string>
+    <string name="front_page_listen_speed">朗读速度：%1$s</string>
+    <string name="front_page_listen_stop">停止朗读</string>
+    <string name="front_page_listen_no_engine">此设备没有文字转语音的语音。请安装一个，然后再次按播放。</string>
+    <string name="front_page_listen_no_language">此设备没有适合报纸语言的语音。请在文字转语音设置中添加一个，然后再次按播放。</string>
+    <string name="front_page_listen_failed">语音已停止工作。请按播放重试。</string>
 </resources>

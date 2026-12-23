@@ -56,6 +56,7 @@ import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
+import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip64Chess.challenge.accept.LiveChessGameAcceptEvent
 import com.vitorpamplona.quartz.nip64Chess.move.LiveChessMoveEvent
 import com.vitorpamplona.quartz.nip84Highlights.HighlightEvent
@@ -135,6 +136,9 @@ val NotificationsPerKeyKinds2 =
         InteractiveStorySceneEvent.KIND,
         LiveChessGameAcceptEvent.KIND,
         LiveChessMoveEvent.KIND,
+        // NIP-5A named sites (35128) that tag me: the Observer paper my Assistant prints for me
+        // among them, sent to my inbox by its publisher.
+        NamedSiteEvent.KIND,
     )
 
 /** The `K` (root kind) values of comments on issues, patches and pull requests. */

@@ -1870,6 +1870,7 @@
     <string name="app_notification_mark_read_label">Merkitse luetuksi</string>
     <string name="app_notification_mentions_channel_description">Ilmoittaa kun joku mainitsee tai siteeraa sinua julkaisussa</string>
     <string name="app_notification_mentions_channel_message">%1$s mainitsi sinut</string>
+    <string name="app_notification_site_message">%1$s julkaisi sivuston, joka mainitsee sinut</string>
     <string name="app_notification_mentions_channel_name">Maininnat</string>
     <string name="app_notification_mentions_summary">Uusia mainintoja</string>
     <string name="app_notification_reactions_channel_description">Ilmoittaa kun joku reagoi julkaisuusi</string>
@@ -3220,6 +3221,9 @@
     <string name="marmot_pq_status_own_linker_gone">Tämä laite pitää oman avaimensa. Yhteystiedot näkevät sille eri avaimen.</string>
     <string name="marmot_devices_pq_same_key">Käyttää tilisi avainta</string>
     <string name="marmot_devices_pq_waiting">Odottaa kvanttiturvallisen avaimesi jakamista</string>
+    <string name="marmot_devices_work_unreadable_title">Laitteiden synkronointi on keskeytetty</string>
+    <string name="marmot_devices_work_unreadable_body">Tämä laite ei pysty lukemaan muille laitteillesi tarkoitettua työlistaansa, kuten keskusteluhistoriaa, jonka se on niille vielä velkaa, joten työ on keskeytetty. Aloittaminen alusta tyhjentää listan, jolloin niiltä laitteilta voi puuttua joitakin aiempia viestejä.</string>
+    <string name="marmot_devices_work_unreadable_clear">Aloita alusta</string>
     <string name="marmot_devices_pq_other_key">Käyttää eri kvanttiturvallista avainta</string>
     <string name="marmot_link_end_update_new_device">Laitteesi käyttävät kvanttiturvallista suojausta, eikä uusi laite vielä tue sitä. Päivitä sovellus siellä ja linkitä uudelleen.</string>
     <string name="marmot_link_end_update_this_device">Uusi laite käyttää kvanttiturvallista suojausta, joka on täällä pois päältä tältä tililtä. Ota se käyttöön ja linkitä sitten uudelleen.</string>
@@ -4094,4 +4098,13 @@
         <item quantity="one">Nähty %1$d kerran</item>
         <item quantity="other">Nähty %1$d kertaa</item>
     </plurals>
+    <string name="front_page_listen">Kuuntele</string>
+    <string name="front_page_listen_story">Juttu %1$d/%2$d</string>
+    <string name="front_page_listen_previous">Edellinen juttu</string>
+    <string name="front_page_listen_next">Seuraava juttu</string>
+    <string name="front_page_listen_speed">Lukunopeus: %1$s</string>
+    <string name="front_page_listen_stop">Lopeta lukeminen</string>
+    <string name="front_page_listen_no_engine">Tässä laitteessa ei ole puhesynteesiääntä. Asenna sellainen ja paina toistoa uudelleen.</string>
+    <string name="front_page_listen_no_language">Tässä laitteessa ei ole ääntä lehden kielelle. Lisää sellainen puhesynteesin asetuksissa ja paina toistoa uudelleen.</string>
+    <string name="front_page_listen_failed">Ääni lakkasi toimimasta. Yritä uudelleen painamalla toistoa.</string>
 </resources>

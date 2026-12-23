@@ -1878,6 +1878,7 @@
     <string name="app_notification_mark_read_label">Okundu İşaretle</string>
     <string name="app_notification_mentions_channel_description">Birisi sizi bir gönderide bahsettiğinde veya alıntıladığında bildirim alırsınız</string>
     <string name="app_notification_mentions_channel_message">%1$s sizi bahsetti</string>
+    <string name="app_notification_site_message">%1$s sizden bahseden bir site yayımladı</string>
     <string name="app_notification_mentions_channel_name">Bahsedilmeler</string>
     <string name="app_notification_mentions_summary">Yeni bahsedilmeler</string>
     <string name="app_notification_reactions_channel_description">Birisi gönderinize tepki verdiğinde bildirim alırsınız</string>
@@ -3315,6 +3316,9 @@
     <string name="marmot_pq_status_own_linker_gone">Bu cihaz kendi anahtarını tutar. Kişiler onun için farklı bir anahtar görür.</string>
     <string name="marmot_devices_pq_same_key">Hesabının anahtarını kullanıyor</string>
     <string name="marmot_devices_pq_waiting">Kuantum sonrası anahtarının paylaşılması bekleniyor</string>
+    <string name="marmot_devices_work_unreadable_title">Cihaz eşitlemesi duraklatıldı</string>
+    <string name="marmot_devices_work_unreadable_body">Bu cihaz, diğer cihazların için tuttuğu iş listesini, örneğin onlara hâlâ borçlu olduğu sohbet geçmişini okuyamıyor, bu yüzden bu işler duraklatıldı. Baştan başlamak listeyi temizler; bu cihazlarda bazı eski mesajlar eksik kalabilir.</string>
+    <string name="marmot_devices_work_unreadable_clear">Baştan başla</string>
     <string name="marmot_devices_pq_other_key">Farklı bir kuantum sonrası anahtar kullanıyor</string>
     <string name="marmot_link_end_update_new_device">Cihazların kuantum sonrası koruma kullanıyor ve yeni cihaz bunu henüz desteklemiyor. Oradaki uygulamayı güncelle, sonra yeniden bağla.</string>
     <string name="marmot_link_end_update_this_device">Yeni cihaz kuantum sonrası koruma kullanıyor ve bu koruma burada bu hesap için kapalı. Aç, sonra yeniden bağla.</string>
@@ -4189,4 +4193,13 @@
         <item quantity="one">%1$d kez görüldü</item>
         <item quantity="other">%1$d kez görüldü</item>
     </plurals>
+    <string name="front_page_listen">Dinle</string>
+    <string name="front_page_listen_story">Haber %1$d / %2$d</string>
+    <string name="front_page_listen_previous">Önceki haber</string>
+    <string name="front_page_listen_next">Sonraki haber</string>
+    <string name="front_page_listen_speed">Okuma hızı: %1$s</string>
+    <string name="front_page_listen_stop">Okumayı durdur</string>
+    <string name="front_page_listen_no_engine">Bu cihazda metin okuma sesi yok. Bir tane yükleyip yeniden oynat'a basın.</string>
+    <string name="front_page_listen_no_language">Bu cihazda gazetenin dili için ses yok. Metin okuma ayarlarından bir tane ekleyip yeniden oynat'a basın.</string>
+    <string name="front_page_listen_failed">Ses çalışmayı durdurdu. Yeniden denemek için oynat'a basın.</string>
 </resources>

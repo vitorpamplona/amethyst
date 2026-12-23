@@ -3541,6 +3541,7 @@
     <string name="app_notification_added_to_group">Je bent toegevoegd aan %1$s</string>
     <string name="app_notification_articles_channel_description">Brengt je op de hoogte wanneer iemand je vermeldt of highlight in een artikel</string>
     <string name="app_notification_articles_channel_message">%1$s heeft je vermeld in een artikel</string>
+    <string name="app_notification_site_message">%1$s heeft een site gepubliceerd waarin je wordt vermeld</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s heeft je artikel gehighlight</string>
     <string name="app_notification_articles_channel_name">Artikelen &amp; Highlights</string>
     <string name="app_notification_articles_summary">Nieuwe artikelen</string>
@@ -10563,6 +10564,9 @@
     <string name="marmot_pq_status_own_linker_gone">Dit apparaat houdt zijn eigen sleutel. Contacten zien er een andere sleutel voor.</string>
     <string name="marmot_devices_pq_same_key">Gebruikt de sleutel van je account</string>
     <string name="marmot_devices_pq_waiting">Wacht op het delen van je post-kwantumsleutel</string>
+    <string name="marmot_devices_work_unreadable_title">Apparaatsynchronisatie is gepauzeerd</string>
+    <string name="marmot_devices_work_unreadable_body">Dit apparaat kan zijn takenlijst voor je andere apparaten niet lezen, zoals chatgeschiedenis die het ze nog verschuldigd is, dus dat werk is gepauzeerd. Opnieuw beginnen wist de lijst; die apparaten kunnen dan enkele eerdere berichten missen.</string>
+    <string name="marmot_devices_work_unreadable_clear">Opnieuw beginnen</string>
     <string name="marmot_devices_pq_other_key">Gebruikt een andere post-kwantumsleutel</string>
     <string name="marmot_link_end_update_new_device">Je apparaten gebruiken post-kwantumbescherming en het nieuwe apparaat ondersteunt die nog niet. Werk de app daar bij en koppel opnieuw.</string>
     <string name="marmot_link_end_update_this_device">Het nieuwe apparaat gebruikt post-kwantumbescherming, die hier voor dit account uit staat. Zet die aan en koppel daarna opnieuw.</string>
@@ -11423,4 +11427,13 @@
     <string name="thread_color_coral">Koraal</string>
     <string name="thread_color_cyan">Cyaan</string>
     <string name="thread_color_gray">Grijs</string>
+    <string name="front_page_listen">Luisteren</string>
+    <string name="front_page_listen_story">Artikel %1$d van %2$d</string>
+    <string name="front_page_listen_previous">Vorig artikel</string>
+    <string name="front_page_listen_next">Volgend artikel</string>
+    <string name="front_page_listen_speed">Leessnelheid: %1$s</string>
+    <string name="front_page_listen_stop">Stoppen met voorlezen</string>
+    <string name="front_page_listen_no_engine">Dit apparaat heeft geen stem voor tekst-naar-spraak. Installeer er een en druk opnieuw op afspelen.</string>
+    <string name="front_page_listen_no_language">Dit apparaat heeft geen stem voor de taal van de krant. Voeg er een toe in de instellingen voor tekst-naar-spraak en druk opnieuw op afspelen.</string>
+    <string name="front_page_listen_failed">De stem werkt niet meer. Druk op afspelen om het opnieuw te proberen.</string>
 </resources>

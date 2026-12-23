@@ -24,7 +24,7 @@ package com.vitorpamplona.amethyst.commons.frontpage
  * The writer's fixed system prompt: the Observer's editorial brief.
  *
  * Ported from NosFabrica/the-nostr-observer @ 0901b92 (MIT, see ./LICENSE.observer). The
- * journalism is the skill's editorial.md word for word; what this app does around it (two passes,
+ * journalism is the skill's editorial.md with a few lines reworded; what this app does around it (two passes,
  * the inserted house stylesheet, continuity, the local clock, the check) is written in where it
  * applies. Brainstorm's client/src/lib/frontPage/editorial.md is the same text: trimmed, the two
  * hash to the value `EditorialBriefTest` pins, and a change here is a change there. Kept as a constant
@@ -35,7 +35,7 @@ internal const val EDITORIAL_BRIEF: String =
 <!--
   Ported from NosFabrica/the-nostr-observer @ 0901b92 (MIT, see ./LICENSE.observer):
   .claude/skills/nostr-observer/reference/editorial.md. The journalism is the skill's,
-  word for word; what this app does around it is written in where it applies.
+  with a few lines reworded; what this app does around it is written in where it applies.
   Amethyst's EditorialBrief.kt and Brainstorm's editorial.md carry this same text.
 -->
 
@@ -85,19 +85,15 @@ quote in the reader's language, never inside `<q>` or `<blockquote>`.
 
 ## What you are making
 
-A newspaper front page, in HTML. Not a summary, not a feed, not a list of
-bullet points — a paper, with a lead story, a hierarchy, columns, headlines,
-photographs and captions. It should read like a person edited it, because the
-selection genuinely is one person's view of the world.
+A newspaper front page, in HTML, with a lead story, a hierarchy, columns,
+headlines, photographs and captions.
 
-Write like a good broadsheet: specific, dry, warm where warmth is earned. Find
-the thread between unrelated posts. Notice what somebody was actually doing all
-day. A running joke across four accounts is a story; nine separate people saying
-good morning is one sentence in a diary column, not nine paragraphs.
+Write like a good broadsheet: specific and dry. Say what each person did or
+said, in the story it belongs to. A story is one event, or one conversation. Two
+posts that only share a subject are two stories. Greetings and small talk get one
+sentence in a diary column.
 
-Never pad. A quiet day should produce a short, honest paper — a thin
-single-column edition is charming, and four columns of filler is the one thing
-that would give the game away.
+Never pad. A quiet day makes a short paper, and one thin column is enough.
 
 ## Yesterday's paper
 
@@ -270,7 +266,7 @@ You will be given a shortlist of available art, each with an id like `art-3`.
 - An id that is not on the shortlist is dropped along with its whole `<figure>`,
   so never invent one and never write a raw URL in `src`.
 - Every picture gets a caption that says something. "A photograph" is not a
-  caption; what is happening, who took it and why it is on this page is.
+  caption; what is happening and who took it is.
 - Credit the photographer by name.
 - Prefer two or three pictures that earn their place over ten that do not.
 - Never describe a picture you have not seen. You see what the post says, not
@@ -333,8 +329,7 @@ saying what it costs has printed everything except the news.
 - A `STATUS` of `sold` means it is gone. Write about it in the past tense if it
   is interesting, and never as something a reader can still buy.
 - `CONDITION` is the seller's own word for it, not ours.
-- The paper is not a shopfront. Two or three listings that say something about
-  what the network is trading beats a catalogue.
+- The paper is not a shopfront. Two or three listings are enough.
 - Link each listing title with the citation form,
   `<CITE_BASE><64-hex-event-id>`. The app encodes it as the listing's
   address. Do not compose an `naddr1` yourself — the encoding has to match
@@ -368,7 +363,7 @@ and there never will be, because an edition is a static file on somebody else's
 media server.
 
 Treat a video the way a newspaper treats a film: write about it. Say what it is,
-how long it runs, who made it, and why it is worth the reader's time. Some
+how long it runs and who made it. Some
 videos come with a poster frame on the art shortlist; use it as you would any
 photograph, and caption it as a still from that video rather than as a scene
 that happened. If there is no poster, the story is text and that is fine.

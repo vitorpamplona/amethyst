@@ -1885,6 +1885,7 @@
     <string name="app_notification_mark_read_label">علامت‌گذاری خوانده‌شده</string>
     <string name="app_notification_mentions_channel_description">وقتی کسی شما را در پستی اشاره یا نقل‌قول می‌کند اطلاع می‌دهد</string>
     <string name="app_notification_mentions_channel_message">%1$s شما را اشاره کرد</string>
+    <string name="app_notification_site_message">%1$s سایتی منتشر کرد که به شما اشاره دارد</string>
     <string name="app_notification_mentions_channel_name">اشاره‌ها</string>
     <string name="app_notification_mentions_summary">اشاره‌های جدید</string>
     <string name="app_notification_reactions_channel_description">وقتی کسی به پست شما واکنش نشان می‌دهد اطلاع می‌دهد</string>
@@ -3315,6 +3316,9 @@
     <string name="marmot_pq_status_own_linker_gone">این دستگاه کلید خودش را نگه می‌دارد. مخاطبان کلید متفاوتی برای آن می‌بینند.</string>
     <string name="marmot_devices_pq_same_key">از کلید حساب شما استفاده می‌کند</string>
     <string name="marmot_devices_pq_waiting">در انتظار اشتراک کلید پساکوانتومی شما</string>
+    <string name="marmot_devices_work_unreadable_title">همگام‌سازی دستگاه‌ها متوقف شده است</string>
+    <string name="marmot_devices_work_unreadable_body">این دستگاه نمی‌تواند فهرست کارهایش برای دستگاه‌های دیگر شما را بخواند، مانند تاریخچهٔ گفتگوهایی که هنوز به آن‌ها بدهکار است، بنابراین این کارها متوقف شده‌اند. شروع دوباره فهرست را پاک می‌کند؛ ممکن است آن دستگاه‌ها برخی پیام‌های قبلی را از دست بدهند.</string>
+    <string name="marmot_devices_work_unreadable_clear">شروع دوباره</string>
     <string name="marmot_devices_pq_other_key">از کلید پساکوانتومی متفاوتی استفاده می‌کند</string>
     <string name="marmot_link_end_update_new_device">دستگاه‌های شما از محافظت پساکوانتومی استفاده می‌کنند و دستگاه جدید هنوز از آن پشتیبانی نمی‌کند. برنامه را آنجا به‌روز کنید، سپس دوباره پیوند دهید.</string>
     <string name="marmot_link_end_update_this_device">دستگاه جدید از محافظت پساکوانتومی استفاده می‌کند که اینجا برای این حساب خاموش است. آن را روشن کنید، سپس دوباره پیوند دهید.</string>
@@ -4189,4 +4193,13 @@
     <string name="thread_color_coral">مرجانی</string>
     <string name="thread_color_cyan">فیروزه‌ای</string>
     <string name="thread_color_gray">خاکستری</string>
+    <string name="front_page_listen">گوش دادن</string>
+    <string name="front_page_listen_story">خبر %1$d از %2$d</string>
+    <string name="front_page_listen_previous">خبر قبلی</string>
+    <string name="front_page_listen_next">خبر بعدی</string>
+    <string name="front_page_listen_speed">سرعت خواندن: %1$s</string>
+    <string name="front_page_listen_stop">توقف خواندن</string>
+    <string name="front_page_listen_no_engine">این دستگاه صدایی برای تبدیل متن به گفتار ندارد. یکی نصب کنید و دوباره پخش را بزنید.</string>
+    <string name="front_page_listen_no_language">این دستگاه صدایی برای زبان روزنامه ندارد. یکی را در تنظیمات تبدیل متن به گفتار اضافه کنید و دوباره پخش را بزنید.</string>
+    <string name="front_page_listen_failed">صدا از کار افتاد. برای تلاش دوباره پخش را بزنید.</string>
 </resources>

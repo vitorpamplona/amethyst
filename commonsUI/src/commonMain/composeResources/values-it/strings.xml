@@ -1847,6 +1847,7 @@
     <string name="app_notification_mark_read_label">Segna come letto</string>
     <string name="app_notification_mentions_channel_description">Ti notifica quando qualcuno ti menziona o ti cita in un post</string>
     <string name="app_notification_mentions_channel_message">%1$s ti ha menzionato</string>
+    <string name="app_notification_site_message">%1$s ha pubblicato un sito che ti menziona</string>
     <string name="app_notification_mentions_channel_name">Menzioni</string>
     <string name="app_notification_mentions_summary">Nuove menzioni</string>
     <string name="app_notification_reactions_channel_description">Ti notifica quando qualcuno reagisce al tuo post</string>
@@ -3190,6 +3191,9 @@
     <string name="marmot_pq_status_own_linker_gone">Questo dispositivo mantiene la propria chiave. I contatti vedono una chiave diversa per esso.</string>
     <string name="marmot_devices_pq_same_key">Usa la chiave del tuo account</string>
     <string name="marmot_devices_pq_waiting">In attesa di condividere la tua chiave post-quantistica</string>
+    <string name="marmot_devices_work_unreadable_title">La sincronizzazione dei dispositivi è in pausa</string>
+    <string name="marmot_devices_work_unreadable_body">Questo dispositivo non riesce a leggere il suo elenco di attività per gli altri tuoi dispositivi, come la cronologia delle chat che deve ancora inviare loro, quindi queste attività sono in pausa. Ricominciare svuota l'elenco; a quei dispositivi potrebbero mancare alcuni messaggi precedenti.</string>
+    <string name="marmot_devices_work_unreadable_clear">Ricomincia</string>
     <string name="marmot_devices_pq_other_key">Usa un'altra chiave post-quantistica</string>
     <string name="marmot_link_end_update_new_device">I tuoi dispositivi usano la protezione post-quantistica e il nuovo dispositivo non la supporta ancora. Aggiorna l'app lì, poi collega di nuovo.</string>
     <string name="marmot_link_end_update_this_device">Il nuovo dispositivo usa la protezione post-quantistica, che qui è disattivata per questo account. Attivala, poi collega di nuovo.</string>
@@ -4064,4 +4068,13 @@
         <item quantity="one">Visto %1$d volta</item>
         <item quantity="other">Visto %1$d volte</item>
     </plurals>
+    <string name="front_page_listen">Ascolta</string>
+    <string name="front_page_listen_story">Articolo %1$d di %2$d</string>
+    <string name="front_page_listen_previous">Articolo precedente</string>
+    <string name="front_page_listen_next">Articolo successivo</string>
+    <string name="front_page_listen_speed">Velocità di lettura: %1$s</string>
+    <string name="front_page_listen_stop">Interrompi la lettura</string>
+    <string name="front_page_listen_no_engine">Questo dispositivo non ha una voce di sintesi vocale. Installane una, poi premi di nuovo riproduci.</string>
+    <string name="front_page_listen_no_language">Questo dispositivo non ha una voce per la lingua del giornale. Aggiungine una nelle impostazioni di sintesi vocale, poi premi di nuovo riproduci.</string>
+    <string name="front_page_listen_failed">La voce ha smesso di funzionare. Premi riproduci per riprovare.</string>
 </resources>

@@ -1156,7 +1156,7 @@ class FrontPagePrinter(
             ?.ifEmpty { null } ?: shortNpub(pubKey)
 
     /** The language the reader reads Amethyst's translations in. */
-    private fun readerLanguage(): String? =
+    internal fun readerLanguage(): String? =
         account.settings.syncedSettings.languages.translateTo.value
             .trim()
             .ifEmpty { null }

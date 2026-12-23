@@ -3517,6 +3517,7 @@
     <string name="app_notification_added_to_group">Du har lagts till i %1$s</string>
     <string name="app_notification_articles_channel_description">Meddelar dig när någon nämner eller markerar dig i en artikel</string>
     <string name="app_notification_articles_channel_message">%1$s nämnde dig i en artikel</string>
+    <string name="app_notification_site_message">%1$s publicerade en webbplats som nämner dig</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s markerade din artikel</string>
     <string name="app_notification_articles_channel_name">Artiklar &amp; markeringar</string>
     <string name="app_notification_articles_summary">Nya artiklar</string>
@@ -11717,6 +11718,9 @@
     <string name="marmot_pq_status_own_linker_gone">Den här enheten behåller sin egen nyckel. Kontakter ser en annan nyckel för den.</string>
     <string name="marmot_devices_pq_same_key">Använder ditt kontos nyckel</string>
     <string name="marmot_devices_pq_waiting">Väntar på att dela din postkvantnyckel</string>
+    <string name="marmot_devices_work_unreadable_title">Enhetssynkroniseringen är pausad</string>
+    <string name="marmot_devices_work_unreadable_body">Den här enheten kan inte läsa sin arbetslista för dina andra enheter, till exempel chatthistorik som den fortfarande är skyldig dem, så det arbetet är pausat. Att börja om rensar listan; de enheterna kan då missa några tidigare meddelanden.</string>
+    <string name="marmot_devices_work_unreadable_clear">Börja om</string>
     <string name="marmot_devices_pq_other_key">Använder en annan postkvantnyckel</string>
     <string name="marmot_link_end_update_new_device">Dina enheter använder postkvantskydd och den nya enheten stöder det inte än. Uppdatera appen där och länka sedan igen.</string>
     <string name="marmot_link_end_update_this_device">Den nya enheten använder postkvantskydd, som är avstängt för det här kontot här. Slå på det och länka sedan igen.</string>
@@ -12547,4 +12551,13 @@
     <string name="thread_color_coral">Korall</string>
     <string name="thread_color_cyan">Cyan</string>
     <string name="thread_color_gray">Grå</string>
+    <string name="front_page_listen">Lyssna</string>
+    <string name="front_page_listen_story">Artikel %1$d av %2$d</string>
+    <string name="front_page_listen_previous">Föregående artikel</string>
+    <string name="front_page_listen_next">Nästa artikel</string>
+    <string name="front_page_listen_speed">Läshastighet: %1$s</string>
+    <string name="front_page_listen_stop">Sluta läsa upp</string>
+    <string name="front_page_listen_no_engine">Den här enheten har ingen talsyntesröst. Installera en och tryck sedan på spela upp igen.</string>
+    <string name="front_page_listen_no_language">Den här enheten har ingen röst för tidningens språk. Lägg till en i talsyntesinställningarna och tryck sedan på spela upp igen.</string>
+    <string name="front_page_listen_failed">Rösten slutade fungera. Tryck på spela upp för att försöka igen.</string>
 </resources>

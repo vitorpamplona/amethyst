@@ -5073,6 +5073,7 @@
     <string name="app_notification_added_to_group">Vous avez été ajouté à %1$s</string>
     <string name="app_notification_articles_channel_description">Vous avertit quand quelqu'un vous mentionne ou vous surligne dans un article</string>
     <string name="app_notification_articles_channel_message">%1$s vous a mentionné dans un article</string>
+    <string name="app_notification_site_message">%1$s a publié un site qui vous mentionne</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s a surligné votre article</string>
     <string name="app_notification_articles_channel_name">Articles et surlignages</string>
     <string name="app_notification_articles_summary">Nouveaux articles</string>
@@ -10563,6 +10564,9 @@
     <string name="marmot_pq_status_own_linker_gone">Cet appareil garde sa propre clé. Vos contacts voient une clé différente pour lui.</string>
     <string name="marmot_devices_pq_same_key">Utilise la clé de votre compte</string>
     <string name="marmot_devices_pq_waiting">En attente du partage de votre clé post-quantique</string>
+    <string name="marmot_devices_work_unreadable_title">La synchronisation des appareils est en pause</string>
+    <string name="marmot_devices_work_unreadable_body">Cet appareil ne peut pas lire sa liste de tâches pour vos autres appareils, comme l'historique des discussions qu'il leur doit encore ; ces tâches sont donc en pause. Recommencer efface la liste ; ces appareils risquent alors de manquer certains messages plus anciens.</string>
+    <string name="marmot_devices_work_unreadable_clear">Recommencer</string>
     <string name="marmot_devices_pq_other_key">Utilise une autre clé post-quantique</string>
     <string name="marmot_link_end_update_new_device">Vos appareils utilisent la protection post-quantique et le nouvel appareil ne la prend pas encore en charge. Mettez l'application à jour sur celui-ci, puis associez-le à nouveau.</string>
     <string name="marmot_link_end_update_this_device">Le nouvel appareil utilise la protection post-quantique, désactivée pour ce compte ici. Activez-la, puis associez à nouveau.</string>
@@ -11423,4 +11427,13 @@
     <string name="thread_color_coral">Corail</string>
     <string name="thread_color_cyan">Cyan</string>
     <string name="thread_color_gray">Gris</string>
+    <string name="front_page_listen">Écouter</string>
+    <string name="front_page_listen_story">Article %1$d sur %2$d</string>
+    <string name="front_page_listen_previous">Article précédent</string>
+    <string name="front_page_listen_next">Article suivant</string>
+    <string name="front_page_listen_speed">Vitesse de lecture : %1$s</string>
+    <string name="front_page_listen_stop">Arrêter la lecture</string>
+    <string name="front_page_listen_no_engine">Cet appareil n'a pas de voix de synthèse vocale. Installez-en une, puis appuyez à nouveau sur lecture.</string>
+    <string name="front_page_listen_no_language">Cet appareil n'a pas de voix pour la langue du journal. Ajoutez-en une dans les paramètres de synthèse vocale, puis appuyez à nouveau sur lecture.</string>
+    <string name="front_page_listen_failed">La voix a cessé de fonctionner. Appuyez sur lecture pour réessayer.</string>
 </resources>

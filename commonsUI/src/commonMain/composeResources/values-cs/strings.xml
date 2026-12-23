@@ -3629,6 +3629,7 @@
     <string name="app_notification_added_to_group">Byli jste přidáni do %1$s</string>
     <string name="app_notification_articles_channel_description">Upozorní vás, když vás někdo zmíní nebo zvýrazní v článku</string>
     <string name="app_notification_articles_channel_message">%1$s vás zmínil v článku</string>
+    <string name="app_notification_site_message">%1$s zveřejnil web, který vás zmiňuje</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s zvýraznil váš článek</string>
     <string name="app_notification_articles_channel_name">Články a zvýraznění</string>
     <string name="app_notification_articles_summary">Nové články</string>
@@ -12617,6 +12618,9 @@
     <string name="marmot_pq_status_own_linker_gone">Toto zařízení si ponechává vlastní klíč. Kontakty pro něj vidí jiný klíč.</string>
     <string name="marmot_devices_pq_same_key">Používá klíč vašeho účtu</string>
     <string name="marmot_devices_pq_waiting">Čeká na sdílení vašeho postkvantového klíče</string>
+    <string name="marmot_devices_work_unreadable_title">Synchronizace zařízení je pozastavena</string>
+    <string name="marmot_devices_work_unreadable_body">Toto zařízení nemůže přečíst seznam práce pro vaše další zařízení, například historii chatů, kterou jim ještě dluží, a tak je tato práce pozastavena. Začít znovu seznam vymaže; tato zařízení pak mohou přijít o některé starší zprávy.</string>
+    <string name="marmot_devices_work_unreadable_clear">Začít znovu</string>
     <string name="marmot_devices_pq_other_key">Používá jiný postkvantový klíč</string>
     <string name="marmot_link_end_update_new_device">Vaše zařízení používají postkvantovou ochranu a nové zařízení ji zatím nepodporuje. Aktualizujte tam aplikaci a propojte znovu.</string>
     <string name="marmot_link_end_update_this_device">Nové zařízení používá postkvantovou ochranu, která je pro tento účet zde vypnutá. Zapněte ji a pak propojte znovu.</string>
@@ -13567,4 +13571,13 @@
     <string name="thread_color_coral">Korálová</string>
     <string name="thread_color_cyan">Azurová</string>
     <string name="thread_color_gray">Šedá</string>
+    <string name="front_page_listen">Poslechnout</string>
+    <string name="front_page_listen_story">Článek %1$d z %2$d</string>
+    <string name="front_page_listen_previous">Předchozí článek</string>
+    <string name="front_page_listen_next">Další článek</string>
+    <string name="front_page_listen_speed">Rychlost čtení: %1$s</string>
+    <string name="front_page_listen_stop">Ukončit čtení</string>
+    <string name="front_page_listen_no_engine">Toto zařízení nemá hlas pro převod textu na řeč. Nainstalujte ho a znovu stiskněte přehrávání.</string>
+    <string name="front_page_listen_no_language">Toto zařízení nemá hlas pro jazyk novin. Přidejte ho v nastavení převodu textu na řeč a znovu stiskněte přehrávání.</string>
+    <string name="front_page_listen_failed">Hlas přestal fungovat. Zkuste to znovu stisknutím přehrávání.</string>
 </resources>

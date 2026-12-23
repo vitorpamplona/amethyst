@@ -544,6 +544,89 @@ test_65_multi_attachment_wn_to_amy() {
   record_result "$id" pass
 }
 
+# Voice notes as both apps record them: AAC in an MPEG-4 file whose brand is `isom` (Android's
+# MediaRecorder MPEG_4, Amethyst's VoiceMessageRecorder and White Noise's alike), declared
+# audio/mp4. MDK sniffs those bytes as MP4 video, not M4A, and takes the declaration as long as it
+# names an audio or video type; White Noise 2026.12.21 plays such a note (whitenoise-android#5793)
+# and keeps it as audio when forwarded (#5802), so the declared type is what must cross intact.
+make_voice_note() { # make_voice_note <path>: two seconds of AAC tone in an isom MP4
+  ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=440:duration=2" \
+    -c:a aac -b:a 64k -f mp4 -brand isom "$1" </dev/null
+}
+
+test_147_voice_note_amy_to_wn() {
+  banner "Test 147 — amy sends an AAC voice note (audio/mp4); wn keeps the type and decrypts it"
+  local id="147 voice note amy->wn"
+  if [[ -z "${BLOSSOM_PID:-}" ]]; then record_result "$id" skip "no blossom blob store"; return; fi
+  command -v ffmpeg >/dev/null 2>&1 || { record_result "$id" skip "no ffmpeg to record a voice note"; return; }
+  local gid mls_gid
+  read -r gid mls_gid < <(media_group) || true
+  [[ -n "${gid:-}" ]] || { record_result "$id" fail "could not build the media group"; return; }
+  media_policy_committed "$gid" || { record_result "$id" fail "amy could not commit the media policy"; return; }
+
+  local src="$STATE_DIR/voice-147.m4a"
+  make_voice_note "$src" || { record_result "$id" fail "ffmpeg could not make the voice note"; return; }
+  local want; want=$(sha256sum "$src" | cut -d' ' -f1)
+  local sent
+  sent=$(amy_json marmot media send "$gid" "$src" --mime audio/mp4 --caption "voice-from-amy-147" --server "$BLOSSOM_URL/") || {
+    record_result "$id" fail "amy media send failed"; return; }
+  local mid; mid=$(printf '%s' "$sent" | jq -r '.inner_event_id // .event_id // empty')
+
+  local deadline=$(( $(date +%s) + 120 )) row=""
+  while [[ $(date +%s) -lt $deadline ]]; do
+    row=$(wn_b_row "$mls_gid" "$mid")
+    [[ -n "$row" ]] && printf '%s' "$row" | jq -e '(.media // []) | length > 0' >/dev/null 2>&1 && break
+    wn_b sync >/dev/null 2>&1 || true
+    sleep 3
+  done
+  printf 'wn row for the voice note: %s\n' "${row:-<none>}" >>"$LOG_FILE"
+  if ! printf '%s' "$row" | jq -e '[.media | .. | strings] | any(. == "m audio/mp4")' >/dev/null 2>&1; then
+    record_result "$id" fail "wn's media entry is not audio/mp4 (row in the log)"; return
+  fi
+  local out="$STATE_DIR/voice-147-at-wn.m4a" ok=1
+  deadline=$(( $(date +%s) + 120 ))
+  while [[ $(date +%s) -lt $deadline ]]; do
+    if wn_b media download "$mls_gid" "$want" --output "$out" >>"$LOG_FILE" 2>&1; then ok=0; break; fi
+    sleep 5
+  done
+  [[ "$ok" -eq 0 ]] || { record_result "$id" fail "wn could not download the voice note"; return; }
+  [[ "$(sha256sum "$out" | cut -d' ' -f1)" == "$want" ]] || { record_result "$id" fail "wn decrypted different bytes"; return; }
+  record_result "$id" pass
+}
+
+test_148_voice_note_wn_to_amy() {
+  banner "Test 148 — wn sends an AAC voice note (audio/mp4); amy keeps the type and decrypts it"
+  local id="148 voice note wn->amy"
+  if [[ -z "${BLOSSOM_PID:-}" ]]; then record_result "$id" skip "no blossom blob store"; return; fi
+  command -v ffmpeg >/dev/null 2>&1 || { record_result "$id" skip "no ffmpeg to record a voice note"; return; }
+  local gid mls_gid
+  read -r gid mls_gid < <(media_group) || true
+  [[ -n "${gid:-}" ]] || { record_result "$id" fail "could not build the media group"; return; }
+  media_policy_committed "$gid" || { record_result "$id" fail "amy could not commit the media policy"; return; }
+
+  local src="$STATE_DIR/voice-148.m4a"
+  make_voice_note "$src" || { record_result "$id" fail "ffmpeg could not make the voice note"; return; }
+  wn_b media upload "$mls_gid" "$src" --media-type audio/mp4 --send --message "voice-from-wn-148" \
+      --server "$BLOSSOM_URL/" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "wn media upload failed"; return; }
+
+  local deadline=$(( $(date +%s) + 150 )) event_id=""
+  while [[ $(date +%s) -lt $deadline ]]; do
+    event_id=$(amy_a marmot message list "$gid" --limit 50 2>/dev/null | jq_list messages \
+                 | jq -r 'select((.content // "") | contains("voice-from-wn-148")) | .event_id' | head -n 1)
+    [[ -n "$event_id" && "$event_id" != null ]] && break
+    sleep 5
+  done
+  [[ -n "$event_id" && "$event_id" != null ]] || { record_result "$id" fail "amy never received wn's voice note"; return; }
+  local out="$STATE_DIR/voice-148-at-amy.m4a" got
+  got=$(amy_json marmot media get "$gid" "$event_id" --out "$out" --index 0) || { record_result "$id" fail "amy media get failed"; return; }
+  printf 'voice note at amy: %s\n' "$got" >>"$LOG_FILE"
+  local m; m=$(printf '%s' "$got" | jq -r '.m // empty')
+  [[ "$m" == audio/mp4 ]] || { record_result "$id" fail "amy read the voice note as ${m:-no type}, not audio/mp4"; return; }
+  [[ "$(sha256sum "$out" | cut -d' ' -f1)" == "$(sha256sum "$src" | cut -d' ' -f1)" ]] || {
+    record_result "$id" fail "amy decrypted different bytes"; return; }
+  record_result "$id" pass
+}
+
 # B goes offline (wnd stopped, its data kept) while amy sends, renames and adds
 # C; B comes back and must catch up on all of it, as a phone does every morning.
 test_66_offline_catch_up_amy_to_wn() {

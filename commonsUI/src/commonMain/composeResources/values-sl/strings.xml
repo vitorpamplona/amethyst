@@ -3657,6 +3657,7 @@
     <string name="app_notification_added_to_group">Dodani ste bili v %1$s</string>
     <string name="app_notification_articles_channel_description">Obvesti vas, ko vas nekdo emeni ali označi v članku</string>
     <string name="app_notification_articles_channel_message">%1$s vas je omenil v članku</string>
+    <string name="app_notification_site_message">%1$s je objavil spletno mesto, ki vas omenja</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s je poudaril vaš članek</string>
     <string name="app_notification_articles_channel_name">Članki in poudarki</string>
     <string name="app_notification_articles_summary">Novi članki</string>
@@ -11371,6 +11372,9 @@
     <string name="marmot_pq_status_own_linker_gone">Ta naprava obdrži svoj ključ. Stiki zanjo vidijo drug ključ.</string>
     <string name="marmot_devices_pq_same_key">Uporablja ključ vašega računa</string>
     <string name="marmot_devices_pq_waiting">Čaka na deljenje vašega postkvantnega ključa</string>
+    <string name="marmot_devices_work_unreadable_title">Sinhronizacija naprav je zaustavljena</string>
+    <string name="marmot_devices_work_unreadable_body">Ta naprava ne more prebrati svojega seznama opravil za vaše druge naprave, na primer zgodovine klepetov, ki jim jo še dolguje, zato so ta opravila zaustavljena. Začetek znova počisti seznam; tem napravam lahko nato manjkajo nekatera starejša sporočila.</string>
+    <string name="marmot_devices_work_unreadable_clear">Začni znova</string>
     <string name="marmot_devices_pq_other_key">Uporablja drug postkvantni ključ</string>
     <string name="marmot_link_end_update_new_device">Vaše naprave uporabljajo postkvantno zaščito, nova naprava pa je še ne podpira. Tam posodobite aplikacijo in znova povežite.</string>
     <string name="marmot_link_end_update_this_device">Nova naprava uporablja postkvantno zaščito, ki je tu za ta račun izklopljena. Vklopite jo, nato znova povežite.</string>
@@ -12357,4 +12361,13 @@
     <string name="thread_color_coral">Koralna</string>
     <string name="thread_color_cyan">Cian</string>
     <string name="thread_color_gray">Siva</string>
+    <string name="front_page_listen">Poslušaj</string>
+    <string name="front_page_listen_story">Članek %1$d od %2$d</string>
+    <string name="front_page_listen_previous">Prejšnji članek</string>
+    <string name="front_page_listen_next">Naslednji članek</string>
+    <string name="front_page_listen_speed">Hitrost branja: %1$s</string>
+    <string name="front_page_listen_stop">Končaj branje</string>
+    <string name="front_page_listen_no_engine">Ta naprava nima glasu za pretvorbo besedila v govor. Namestite ga in znova pritisnite predvajanje.</string>
+    <string name="front_page_listen_no_language">Ta naprava nima glasu za jezik časopisa. Dodajte ga v nastavitvah pretvorbe besedila v govor in znova pritisnite predvajanje.</string>
+    <string name="front_page_listen_failed">Glas je prenehal delovati. Za nov poskus pritisnite predvajanje.</string>
 </resources>

@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncState
 import com.vitorpamplona.marmot.features.accountSync.AccountSyncStore
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutbox
+import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupOutboxStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrust
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupTrustStore
 import com.vitorpamplona.marmot.features.deviceGroup.DeviceGroupWork
@@ -83,6 +85,18 @@ class DeviceGroupBlobStores(
         }
 
     /**
+     * Answers and proposals the device group queued that no relay has accepted yet (marmot-kmp's
+     * versioned `DeviceGroupOutbox`), so a crash or a failed publish does not lose them:
+     * [MarmotDevices] publishes them and acknowledges each one a relay accepts.
+     */
+    val outbox: DeviceGroupOutboxStore =
+        object : DeviceGroupOutboxStore {
+            override suspend fun load(): DeviceGroupOutbox? = blobs.load(OUTBOX)?.let { DeviceGroupOutbox.decode(it) }
+
+            override suspend fun save(outbox: DeviceGroupOutbox) = blobs.save(OUTBOX, outbox.encode())
+        }
+
+    /**
      * The config a `MarmotManager` takes. A device group this device creates lives on
      * [relayProvider]'s relays as they are then (the account's lists load after the account is
      * built), or on [relays] when it names none. [client] and [platform] go in this device's own
@@ -93,12 +107,23 @@ class DeviceGroupBlobStores(
         relayProvider: (suspend () -> List<String>)? = null,
         client: String = "",
         platform: String = "",
-    ) = MarmotDeviceGroupConfig(trust, privateKeyPackages, relays, accountSync, relayProvider, client, platform, work)
+    ) = MarmotDeviceGroupConfig(
+        trustStore = trust,
+        privateKeyPackageStore = privateKeyPackages,
+        relays = relays,
+        accountSyncStore = accountSync,
+        relayProvider = relayProvider,
+        client = client,
+        platform = platform,
+        workStore = work,
+        outboxStore = outbox,
+    )
 
     companion object {
         const val TRUST = "device_group_trust"
         const val PRIVATE_KEY_PACKAGES = "private_key_packages"
         const val ACCOUNT_SYNC = "account_sync"
         const val WORK = "device_group_work"
+        const val OUTBOX = "device_group_outbox"
     }
 }

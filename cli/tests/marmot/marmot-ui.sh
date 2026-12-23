@@ -804,6 +804,34 @@ ui_16_wn_sends_media() {
   record_result ui_16_wn_sends_media pass "the app fetched the blob ($fetched GET) and drew the message (read $LAST_SHOT)"
 }
 
+# A voice note as White Noise records one: AAC in an `isom` MP4, declared audio/mp4 (MDK sniffs the
+# bytes as MP4 video; the declaration says audio). The app must draw it as a voice note, not a video.
+ui_18_wn_sends_voice_note() {
+  RESULT_DIRECTION="wn->app"
+  step "ui_18: B sends an AAC voice note (audio/mp4) to the app's group; the app shows it as audio"
+  [[ -n "$G2" ]] || { record_result ui_18_wn_sends_voice_note skip "no group from ui_06"; return; }
+  [[ -n "${BLOSSOM_PID:-}" ]] || { record_result ui_18_wn_sends_voice_note skip "no Blossom store"; return; }
+  command -v ffmpeg >/dev/null 2>&1 || { record_result ui_18_wn_sends_voice_note skip "no ffmpeg"; return; }
+  local voice="$STATE_DIR/voice-18.m4a" mark before
+  ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=440:duration=3" \
+    -c:a aac -b:a 64k -f mp4 -brand isom "$voice" </dev/null || {
+    record_result ui_18_wn_sends_voice_note fail "ffmpeg could not make the voice note"; return; }
+  ui_open_first_chat
+  before=$(snap)
+  mark=$(app_log_lines)
+  wn_b media upload "$G2" "$voice" --media-type audio/mp4 --send --message "voice note from white noise" \
+      --server "$BLOSSOM_URL/" >>"$LOG_FILE" 2>&1 || {
+    record_result ui_18_wn_sends_voice_note fail "wn media upload failed"; return; }
+  if ! wait_app_inner 9 "$B_HEX" "$mark" 60; then
+    shot ui18-no-message; record_result ui_18_wn_sends_voice_note fail "the app never decrypted B's voice note"; return
+  fi
+  drive sleep 6000
+  shot ui18-wn-voice-note
+  region_changed "$before" "$LAST_SHOT" >>"$LOG_FILE" || {
+    record_result ui_18_wn_sends_voice_note fail "the app decrypted B's voice note but the chat did not change"; return; }
+  record_result ui_18_wn_sends_voice_note pass "the app drew B's voice note (read $LAST_SHOT: an audio player, not a video)"
+}
+
 ui_17_app_sends_media() {
   RESULT_DIRECTION="app->wn"
   step "ui_17: the app attaches a picture in the composer; B receives and decrypts it"
@@ -883,7 +911,7 @@ UI_AWT_FOLDER_X=60; UI_AWT_FILE_X=280; UI_AWT_ROW0_Y=123; UI_AWT_ROW_H=17
 UI_AWT_OK_X=23; UI_AWT_OK_Y=378
 
 ALL_SCENARIOS=(ui_01_wn_invites_app ui_02_app_replies ui_03_reactions ui_04_reply ui_05_edit_delete
-               ui_06_app_creates ui_16_wn_sends_media ui_17_app_sends_media ui_12_app_promotes_b
+               ui_06_app_creates ui_16_wn_sends_media ui_18_wn_sends_voice_note ui_17_app_sends_media ui_12_app_promotes_b
                ui_13_wn_renames ui_14_app_demotes_b ui_15_app_renames ui_07_remove_member
                ui_08_wn_leaves ui_09_app_retention ui_10_app_disbands ui_11_app_leaves
                "${PQ_SCENARIOS[@]}")

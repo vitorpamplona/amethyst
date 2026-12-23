@@ -3623,6 +3623,7 @@
     <string name="app_notification_added_to_group">Zostałeś dodany do %1$s</string>
     <string name="app_notification_articles_channel_description">Powiadamia Cię, gdy ktoś wspomni o Tobie lub wyróżni Cię w artykule</string>
     <string name="app_notification_articles_channel_message">%1$s wspomniał o tobie w artykule</string>
+    <string name="app_notification_site_message">%1$s opublikował stronę, która o tobie wspomina</string>
     <string name="app_notification_articles_channel_message_highlight">%1$s wyróżnił Twój artykuł</string>
     <string name="app_notification_articles_channel_name">Artykuły &amp; Wyróżnienia</string>
     <string name="app_notification_articles_summary">Nowe artykuły</string>
@@ -11371,6 +11372,9 @@
     <string name="marmot_pq_status_own_linker_gone">To urządzenie zachowuje własny klucz. Kontakty widzą dla niego inny klucz.</string>
     <string name="marmot_devices_pq_same_key">Używa klucza Twojego konta</string>
     <string name="marmot_devices_pq_waiting">Czeka na udostępnienie Twojego klucza postkwantowego</string>
+    <string name="marmot_devices_work_unreadable_title">Synchronizacja urządzeń jest wstrzymana</string>
+    <string name="marmot_devices_work_unreadable_body">To urządzenie nie może odczytać swojej listy zadań dla Twoich pozostałych urządzeń, takich jak historia czatów, którą wciąż jest im winne, więc te zadania są wstrzymane. Rozpoczęcie od nowa czyści listę; tym urządzeniom może wtedy brakować niektórych wcześniejszych wiadomości.</string>
+    <string name="marmot_devices_work_unreadable_clear">Zacznij od nowa</string>
     <string name="marmot_devices_pq_other_key">Używa innego klucza postkwantowego</string>
     <string name="marmot_link_end_update_new_device">Twoje urządzenia używają ochrony postkwantowej, a nowe urządzenie jeszcze jej nie obsługuje. Zaktualizuj tam aplikację i połącz ponownie.</string>
     <string name="marmot_link_end_update_this_device">Nowe urządzenie używa ochrony postkwantowej, która jest tutaj wyłączona dla tego konta. Włącz ją, a potem połącz ponownie.</string>
@@ -12357,4 +12361,13 @@
     <string name="thread_color_coral">Koralowy</string>
     <string name="thread_color_cyan">Cyjan</string>
     <string name="thread_color_gray">Szary</string>
+    <string name="front_page_listen">Posłuchaj</string>
+    <string name="front_page_listen_story">Artykuł %1$d z %2$d</string>
+    <string name="front_page_listen_previous">Poprzedni artykuł</string>
+    <string name="front_page_listen_next">Następny artykuł</string>
+    <string name="front_page_listen_speed">Szybkość czytania: %1$s</string>
+    <string name="front_page_listen_stop">Zakończ czytanie</string>
+    <string name="front_page_listen_no_engine">To urządzenie nie ma głosu do zamiany tekstu na mowę. Zainstaluj go i ponownie naciśnij odtwarzanie.</string>
+    <string name="front_page_listen_no_language">To urządzenie nie ma głosu dla języka gazety. Dodaj go w ustawieniach zamiany tekstu na mowę i ponownie naciśnij odtwarzanie.</string>
+    <string name="front_page_listen_failed">Głos przestał działać. Naciśnij odtwarzanie, aby spróbować ponownie.</string>
 </resources>

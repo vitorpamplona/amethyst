@@ -1906,6 +1906,7 @@
     <string name="app_notification_mark_read_label">Atzīmēt kā lasītu</string>
     <string name="app_notification_mentions_channel_description">Paziņo, kad kāds jūs piemin vai citē ierakstā</string>
     <string name="app_notification_mentions_channel_message">%1$s jūs pieminēja</string>
+    <string name="app_notification_site_message">%1$s publicēja vietni, kas jūs piemin</string>
     <string name="app_notification_mentions_channel_name">Pieminēšanas</string>
     <string name="app_notification_mentions_summary">Jaunas pieminēšanas</string>
     <string name="app_notification_reactions_channel_description">Paziņo, kad kāds reaģē uz jūsu ierakstu</string>
@@ -3306,6 +3307,9 @@
     <string name="marmot_pq_status_own_linker_gone">Šī ierīce patur savu atslēgu. Kontakti tai redz citu atslēgu.</string>
     <string name="marmot_devices_pq_same_key">Izmanto tava konta atslēgu</string>
     <string name="marmot_devices_pq_waiting">Gaida tavas pēckvantu atslēgas kopīgošanu</string>
+    <string name="marmot_devices_work_unreadable_title">Ierīču sinhronizācija ir apturēta</string>
+    <string name="marmot_devices_work_unreadable_body">Šī ierīce nevar nolasīt savu darbu sarakstu tavām pārējām ierīcēm, piemēram, tērzēšanas vēsturi, ko tā tām vēl ir parādā, tāpēc šis darbs ir apturēts. Sākot no jauna, saraksts tiek notīrīts; tad šajās ierīcēs var trūkt dažu agrāku ziņu.</string>
+    <string name="marmot_devices_work_unreadable_clear">Sākt no jauna</string>
     <string name="marmot_devices_pq_other_key">Izmanto citu pēckvantu atslēgu</string>
     <string name="marmot_link_end_update_new_device">Tavas ierīces izmanto pēckvantu aizsardzību, bet jaunā ierīce to vēl neatbalsta. Atjaunini tur lietotni un sasaisti vēlreiz.</string>
     <string name="marmot_link_end_update_this_device">Jaunā ierīce izmanto pēckvantu aizsardzību, kas šeit šim kontam ir izslēgta. Ieslēdz to, tad sasaisti vēlreiz.</string>
@@ -4244,4 +4248,13 @@
         <item quantity="one">Redzēts %1$d reizi</item>
         <item quantity="other">Redzēts %1$d reizes</item>
     </plurals>
+    <string name="front_page_listen">Klausīties</string>
+    <string name="front_page_listen_story">%1$d. raksts no %2$d</string>
+    <string name="front_page_listen_previous">Iepriekšējais raksts</string>
+    <string name="front_page_listen_next">Nākamais raksts</string>
+    <string name="front_page_listen_speed">Lasīšanas ātrums: %1$s</string>
+    <string name="front_page_listen_stop">Beigt lasīšanu</string>
+    <string name="front_page_listen_no_engine">Šajā ierīcē nav teksta pārvēršanas runā balss. Instalējiet to un vēlreiz nospiediet atskaņot.</string>
+    <string name="front_page_listen_no_language">Šajā ierīcē nav balss avīzes valodai. Pievienojiet to teksta pārvēršanas runā iestatījumos un vēlreiz nospiediet atskaņot.</string>
+    <string name="front_page_listen_failed">Balss pārstāja darboties. Nospiediet atskaņot, lai mēģinātu vēlreiz.</string>
 </resources>

@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.audio.hasPlayableAudio
 import com.vitorpamplona.amethyst.commons.birdstar.ui.RenderBirdDetection
 import com.vitorpamplona.amethyst.commons.birdstar.ui.RenderBirdex
 import com.vitorpamplona.amethyst.commons.concord.ui.ConcordCommunityPill
+import com.vitorpamplona.amethyst.commons.frontpage.AssistantPaper
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.kanban.ui.RenderKanbanBoard
@@ -1368,6 +1369,10 @@ fun clickableNoteModifier(
                                 withContext(Dispatchers.IO) {
                                     routeEditDraftTo(redirectToNote, accountViewModel.account)
                                 }
+                            } else if (redirectToNote.event is JesterEvent) {
+                                // The note opens its thread, where its comments are; the chess
+                                // card inside it opens the board.
+                                Route.Note(redirectToNote.idHex)
                             } else {
                                 routeFor(redirectToNote, accountViewModel.account)
                             }
@@ -2075,7 +2080,13 @@ internal fun RenderNoteRow(
             }
 
             is NamedSiteEvent -> {
-                StaticWebsiteManifestCard(noteEvent, nav)
+                // The paper the runner this account's schedule names prints for it opens the Observer screen.
+                val isMyPaper = remember(noteEvent) { AssistantPaper.isPaper(noteEvent, accountViewModel.account.observerSchedule) }
+                if (isMyPaper) {
+                    ObserverPaperCard(noteEvent, nav)
+                } else {
+                    StaticWebsiteManifestCard(noteEvent, nav)
+                }
             }
 
             // Other apps publish their own formats under these kinds: only a valid NIP-5D manifest

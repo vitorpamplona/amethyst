@@ -1865,6 +1865,7 @@
     <string name="app_notification_mark_read_label">படித்ததாக குறி</string>
     <string name="app_notification_mentions_channel_description">யாரோ ஒரு இடுகையில் உங்களை குறிப்பிடும்போது அல்லது மேற்கோள் காட்டும்போது அறிவிக்கிறது</string>
     <string name="app_notification_mentions_channel_message">%1$s உங்களை குறிப்பிட்டார்</string>
+    <string name="app_notification_site_message">%1$s உங்களைக் குறிப்பிடும் ஒரு தளத்தை வெளியிட்டார்</string>
     <string name="app_notification_mentions_channel_name">குறிப்பீடுகள்</string>
     <string name="app_notification_mentions_summary">புதிய குறிப்பீடுகள்</string>
     <string name="app_notification_reactions_channel_description">யாரோ உங்கள் இடுகைக்கு எதிர்வினை செய்யும்போது அறிவிக்கிறது</string>
@@ -3315,6 +3316,9 @@
     <string name="marmot_pq_status_own_linker_gone">இந்தச் சாதனம் தன் சொந்த விசையை வைத்துள்ளது. தொடர்புகள் இதற்கு வேறு விசையைப் பார்க்கின்றனர்.</string>
     <string name="marmot_devices_pq_same_key">உங்கள் கணக்கின் விசையைப் பயன்படுத்துகிறது</string>
     <string name="marmot_devices_pq_waiting">உங்கள் போஸ்ட்-குவாண்டம் விசையைப் பகிரக் காத்திருக்கிறது</string>
+    <string name="marmot_devices_work_unreadable_title">சாதன ஒத்திசைவு இடைநிறுத்தப்பட்டுள்ளது</string>
+    <string name="marmot_devices_work_unreadable_body">உங்கள் மற்ற சாதனங்களுக்கான வேலைப் பட்டியலை இந்தச் சாதனத்தால் படிக்க முடியவில்லை, உதாரணமாக அவற்றுக்கு இன்னும் அனுப்ப வேண்டிய அரட்டை வரலாறு, எனவே அந்த வேலை இடைநிறுத்தப்பட்டுள்ளது. மீண்டும் தொடங்கினால் பட்டியல் அழிக்கப்படும்; அப்போது அந்தச் சாதனங்கள் சில முந்தைய செய்திகளைத் தவறவிடக்கூடும்.</string>
+    <string name="marmot_devices_work_unreadable_clear">மீண்டும் தொடங்கு</string>
     <string name="marmot_devices_pq_other_key">வேறு போஸ்ட்-குவாண்டம் விசையைப் பயன்படுத்துகிறது</string>
     <string name="marmot_link_end_update_new_device">உங்கள் சாதனங்கள் போஸ்ட்-குவாண்டம் பாதுகாப்பைப் பயன்படுத்துகின்றன, புதிய சாதனம் இன்னும் அதை ஆதரிக்கவில்லை. அங்கே பயன்பாட்டைப் புதுப்பித்து, மீண்டும் இணைக்கவும்.</string>
     <string name="marmot_link_end_update_this_device">புதிய சாதனம் போஸ்ட்-குவாண்டம் பாதுகாப்பைப் பயன்படுத்துகிறது, அது இங்கே இந்தக் கணக்குக்கு அணைக்கப்பட்டுள்ளது. அதை இயக்கி, மீண்டும் இணைக்கவும்.</string>
@@ -4189,4 +4193,13 @@
     <string name="thread_color_coral">பவளம்</string>
     <string name="thread_color_cyan">சியான்</string>
     <string name="thread_color_gray">சாம்பல்</string>
+    <string name="front_page_listen">கேளுங்கள்</string>
+    <string name="front_page_listen_story">செய்தி %1$d / %2$d</string>
+    <string name="front_page_listen_previous">முந்தைய செய்தி</string>
+    <string name="front_page_listen_next">அடுத்த செய்தி</string>
+    <string name="front_page_listen_speed">வாசிப்பு வேகம்: %1$s</string>
+    <string name="front_page_listen_stop">வாசிப்பை நிறுத்து</string>
+    <string name="front_page_listen_no_engine">இந்தச் சாதனத்தில் உரையைப் பேச்சாக மாற்றும் குரல் இல்லை. ஒன்றை நிறுவி, மீண்டும் இயக்கு என்பதை அழுத்தவும்.</string>
+    <string name="front_page_listen_no_language">இந்தச் சாதனத்தில் செய்தித்தாளின் மொழிக்கான குரல் இல்லை. உரை-பேச்சு அமைப்புகளில் ஒன்றைச் சேர்த்து, மீண்டும் இயக்கு என்பதை அழுத்தவும்.</string>
+    <string name="front_page_listen_failed">குரல் செயல்படுவது நின்றுவிட்டது. மீண்டும் முயல இயக்கு என்பதை அழுத்தவும்.</string>
 </resources>

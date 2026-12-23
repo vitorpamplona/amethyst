@@ -1822,6 +1822,7 @@
     <string name="app_notification_mark_read_label">ทำเครื่องหมายอ่านแล้ว</string>
     <string name="app_notification_mentions_channel_description">แจ้งเตือนเมื่อมีคนกล่าวถึงหรืออ้างอิงคุณในโพสต์</string>
     <string name="app_notification_mentions_channel_message">%1$s กล่าวถึงคุณ</string>
+    <string name="app_notification_site_message">%1$s เผยแพร่เว็บไซต์ที่กล่าวถึงคุณ</string>
     <string name="app_notification_mentions_channel_name">การกล่าวถึง</string>
     <string name="app_notification_mentions_summary">การกล่าวถึงใหม่</string>
     <string name="app_notification_reactions_channel_description">แจ้งเตือนเมื่อมีคนตอบสนองต่อโพสต์ของคุณ</string>
@@ -3240,6 +3241,9 @@
     <string name="marmot_pq_status_own_linker_gone">อุปกรณ์นี้ใช้คีย์ของตัวเอง ผู้ติดต่อจะเห็นคีย์อื่นสำหรับอุปกรณ์นี้</string>
     <string name="marmot_devices_pq_same_key">ใช้คีย์ของบัญชีคุณ</string>
     <string name="marmot_devices_pq_waiting">กำลังรอแชร์คีย์หลังควอนตัมของคุณ</string>
+    <string name="marmot_devices_work_unreadable_title">การซิงค์อุปกรณ์หยุดชั่วคราว</string>
+    <string name="marmot_devices_work_unreadable_body">อุปกรณ์นี้อ่านรายการงานสำหรับอุปกรณ์อื่นของคุณไม่ได้ เช่น ประวัติแชทที่ยังต้องส่งให้ จึงหยุดงานนั้นไว้ชั่วคราว การเริ่มใหม่จะล้างรายการ และอุปกรณ์เหล่านั้นอาจไม่ได้รับข้อความก่อนหน้าบางส่วน</string>
+    <string name="marmot_devices_work_unreadable_clear">เริ่มใหม่</string>
     <string name="marmot_devices_pq_other_key">ใช้คีย์หลังควอนตัมอื่น</string>
     <string name="marmot_link_end_update_new_device">อุปกรณ์ของคุณใช้การป้องกันหลังควอนตัม แต่อุปกรณ์ใหม่ยังไม่รองรับ อัปเดตแอปบนอุปกรณ์นั้น แล้วลิงก์อีกครั้ง</string>
     <string name="marmot_link_end_update_this_device">อุปกรณ์ใหม่ใช้การป้องกันหลังควอนตัม ซึ่งปิดอยู่สำหรับบัญชีนี้ที่นี่ เปิดการป้องกันนี้ แล้วลิงก์อีกครั้ง</string>
@@ -4050,4 +4054,13 @@
     <string name="thread_color_coral">ปะการัง</string>
     <string name="thread_color_cyan">ฟ้าอมเขียว</string>
     <string name="thread_color_gray">เทา</string>
+    <string name="front_page_listen">ฟัง</string>
+    <string name="front_page_listen_story">ข่าวที่ %1$d จาก %2$d</string>
+    <string name="front_page_listen_previous">ข่าวก่อนหน้า</string>
+    <string name="front_page_listen_next">ข่าวถัดไป</string>
+    <string name="front_page_listen_speed">ความเร็วในการอ่าน: %1$s</string>
+    <string name="front_page_listen_stop">หยุดอ่าน</string>
+    <string name="front_page_listen_no_engine">อุปกรณ์นี้ไม่มีเสียงอ่านข้อความ ติดตั้งเสียงแล้วกดเล่นอีกครั้ง</string>
+    <string name="front_page_listen_no_language">อุปกรณ์นี้ไม่มีเสียงสำหรับภาษาของหนังสือพิมพ์ เพิ่มเสียงในการตั้งค่าการอ่านออกเสียงข้อความ แล้วกดเล่นอีกครั้ง</string>
+    <string name="front_page_listen_failed">เสียงหยุดทำงาน กดเล่นเพื่อลองอีกครั้ง</string>
 </resources>

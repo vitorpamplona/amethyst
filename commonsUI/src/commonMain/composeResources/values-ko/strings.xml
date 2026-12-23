@@ -1837,6 +1837,7 @@
     <string name="app_notification_mark_read_label">읽음으로 표시</string>
     <string name="app_notification_mentions_channel_description">누군가 게시물에서 나를 언급하거나 인용하면 알립니다</string>
     <string name="app_notification_mentions_channel_message">%1$s님이 나를 언급했습니다</string>
+    <string name="app_notification_site_message">%1$s님이 나를 언급한 사이트를 게시했습니다</string>
     <string name="app_notification_mentions_channel_name">멘션</string>
     <string name="app_notification_mentions_summary">새 멘션</string>
     <string name="app_notification_reactions_channel_description">누군가 게시물에 반응하면 알립니다</string>
@@ -3149,6 +3150,9 @@
     <string name="marmot_pq_status_own_linker_gone">이 기기는 자체 키를 유지합니다. 연락처에는 이 기기의 다른 키가 표시됩니다.</string>
     <string name="marmot_devices_pq_same_key">계정 키 사용 중</string>
     <string name="marmot_devices_pq_waiting">양자 내성 키 공유 대기 중</string>
+    <string name="marmot_devices_work_unreadable_title">기기 동기화가 일시 중지됨</string>
+    <string name="marmot_devices_work_unreadable_body">이 기기가 다른 기기를 위한 작업 목록(아직 보내지 못한 채팅 기록 등)을 읽을 수 없어 해당 작업이 일시 중지되었습니다. 다시 시작하면 목록이 지워지며, 해당 기기에서 일부 이전 메시지가 누락될 수 있습니다.</string>
+    <string name="marmot_devices_work_unreadable_clear">다시 시작</string>
     <string name="marmot_devices_pq_other_key">다른 양자 내성 키 사용 중</string>
     <string name="marmot_link_end_update_new_device">기기들이 양자 내성 보호를 사용하지만 새 기기는 아직 지원하지 않습니다. 그 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
     <string name="marmot_link_end_update_this_device">새 기기는 양자 내성 보호를 사용하지만, 여기서는 이 계정에 대해 꺼져 있습니다. 켠 후 다시 연결하세요.</string>
@@ -3959,4 +3963,13 @@
     <plurals name="spam_repeated_times">
         <item quantity="other">%1$d번 표시됨</item>
     </plurals>
+    <string name="front_page_listen">듣기</string>
+    <string name="front_page_listen_story">기사 %1$d/%2$d</string>
+    <string name="front_page_listen_previous">이전 기사</string>
+    <string name="front_page_listen_next">다음 기사</string>
+    <string name="front_page_listen_speed">읽기 속도: %1$s</string>
+    <string name="front_page_listen_stop">읽기 중지</string>
+    <string name="front_page_listen_no_engine">이 기기에 텍스트 음성 변환 음성이 없습니다. 설치한 후 재생을 다시 누르세요.</string>
+    <string name="front_page_listen_no_language">이 기기에 신문 언어의 음성이 없습니다. 텍스트 음성 변환 설정에서 추가한 후 재생을 다시 누르세요.</string>
+    <string name="front_page_listen_failed">음성이 작동을 멈췄습니다. 다시 시도하려면 재생을 누르세요.</string>
 </resources>

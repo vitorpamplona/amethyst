@@ -1868,6 +1868,7 @@
     <string name="app_notification_mark_read_label">O'qilgan deb belgilash</string>
     <string name="app_notification_mentions_channel_description">Kimdir postda sizni eslatsa yoki iqtibos keltirsa xabardor qiladi</string>
     <string name="app_notification_mentions_channel_message">%1$s sizni eslatdi</string>
+    <string name="app_notification_site_message">%1$s sizni eslatgan sayt e'lon qildi</string>
     <string name="app_notification_mentions_channel_name">Eslatmalar</string>
     <string name="app_notification_mentions_summary">Yangi eslatmalar</string>
     <string name="app_notification_reactions_channel_description">Kimdir postingizga reaktsiya bildirganda xabardor qiladi</string>
@@ -3227,6 +3228,9 @@
     <string name="marmot_pq_status_own_linker_gone">Bu qurilma o'z kalitini saqlaydi. Kontaktlar unga boshqa kalitni ko'radi.</string>
     <string name="marmot_devices_pq_same_key">Hisobingiz kalitidan foydalanadi</string>
     <string name="marmot_devices_pq_waiting">Kvantdan keyingi kalitingiz ulashilishi kutilmoqda</string>
+    <string name="marmot_devices_work_unreadable_title">Qurilmalar sinxronlashi to'xtatildi</string>
+    <string name="marmot_devices_work_unreadable_body">Bu qurilma boshqa qurilmalaringiz uchun ishlar ro'yxatini o'qiy olmayapti, masalan, ularga hali yuborilishi kerak bo'lgan suhbat tarixi, shuning uchun bu ishlar to'xtatildi. Qaytadan boshlash ro'yxatni tozalaydi; o'sha qurilmalarda ba'zi oldingi xabarlar bo'lmasligi mumkin.</string>
+    <string name="marmot_devices_work_unreadable_clear">Qaytadan boshlash</string>
     <string name="marmot_devices_pq_other_key">Boshqa kvantdan keyingi kalitdan foydalanadi</string>
     <string name="marmot_link_end_update_new_device">Qurilmalaringiz kvantdan keyingi himoyadan foydalanadi, yangi qurilma esa uni hali qo'llab-quvvatlamaydi. U yerda ilovani yangilang, so'ng qayta bog'lang.</string>
     <string name="marmot_link_end_update_this_device">Yangi qurilma kvantdan keyingi himoyadan foydalanadi, u esa bu yerda ushbu hisob uchun o'chirilgan. Uni yoqing, so'ng qayta bog'lang.</string>
@@ -4101,4 +4105,13 @@
         <item quantity="one">%1$d marta ko‘rilgan</item>
         <item quantity="other">%1$d marta ko‘rilgan</item>
     </plurals>
+    <string name="front_page_listen">Tinglash</string>
+    <string name="front_page_listen_story">Xabar %1$d / %2$d</string>
+    <string name="front_page_listen_previous">Oldingi xabar</string>
+    <string name="front_page_listen_next">Keyingi xabar</string>
+    <string name="front_page_listen_speed">Oʻqish tezligi: %1$s</string>
+    <string name="front_page_listen_stop">Oʻqishni toʻxtatish</string>
+    <string name="front_page_listen_no_engine">Bu qurilmada matnni nutqqa aylantiruvchi ovoz yoʻq. Bittasini oʻrnating, keyin ijro tugmasini yana bosing.</string>
+    <string name="front_page_listen_no_language">Bu qurilmada gazeta tili uchun ovoz yoʻq. Matnni nutqqa aylantirish sozlamalarida bittasini qoʻshing, keyin ijro tugmasini yana bosing.</string>
+    <string name="front_page_listen_failed">Ovoz ishlamay qoldi. Qayta urinish uchun ijro tugmasini bosing.</string>
 </resources>

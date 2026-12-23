@@ -1824,6 +1824,7 @@
     <string name="app_notification_mark_read_label">Tandai Sudah Dibaca</string>
     <string name="app_notification_mentions_channel_description">Memberi tahu Anda saat seseorang menyebut atau mengutip Anda dalam postingan</string>
     <string name="app_notification_mentions_channel_message">%1$s menyebut Anda</string>
+    <string name="app_notification_site_message">%1$s menerbitkan situs yang menyebut Anda</string>
     <string name="app_notification_mentions_channel_name">Sebutan</string>
     <string name="app_notification_mentions_summary">Sebutan baru</string>
     <string name="app_notification_reactions_channel_description">Memberi tahu Anda saat seseorang bereaksi pada postingan Anda</string>
@@ -3240,6 +3241,9 @@
     <string name="marmot_pq_status_own_linker_gone">Perangkat ini menyimpan kuncinya sendiri. Kontak melihat kunci yang berbeda untuknya.</string>
     <string name="marmot_devices_pq_same_key">Menggunakan kunci akun Anda</string>
     <string name="marmot_devices_pq_waiting">Menunggu untuk membagikan kunci pasca-kuantum Anda</string>
+    <string name="marmot_devices_work_unreadable_title">Sinkronisasi perangkat dijeda</string>
+    <string name="marmot_devices_work_unreadable_body">Perangkat ini tidak dapat membaca daftar tugasnya untuk perangkat Anda yang lain, seperti riwayat obrolan yang masih harus dikirimkan kepada mereka, jadi tugas itu dijeda. Memulai ulang akan menghapus daftar tersebut; perangkat itu mungkin akan kehilangan beberapa pesan sebelumnya.</string>
+    <string name="marmot_devices_work_unreadable_clear">Mulai ulang</string>
     <string name="marmot_devices_pq_other_key">Menggunakan kunci pasca-kuantum yang berbeda</string>
     <string name="marmot_link_end_update_new_device">Perangkat Anda menggunakan perlindungan pasca-kuantum, dan perangkat baru belum mendukungnya. Perbarui aplikasi di sana, lalu tautkan lagi.</string>
     <string name="marmot_link_end_update_this_device">Perangkat baru memakai perlindungan pasca-kuantum, yang dimatikan untuk akun ini di sini. Aktifkan, lalu tautkan lagi.</string>
@@ -4050,4 +4054,13 @@
     <plurals name="spam_repeated_times">
         <item quantity="other">Terlihat %1$d kali</item>
     </plurals>
+    <string name="front_page_listen">Dengarkan</string>
+    <string name="front_page_listen_story">Berita %1$d dari %2$d</string>
+    <string name="front_page_listen_previous">Berita sebelumnya</string>
+    <string name="front_page_listen_next">Berita berikutnya</string>
+    <string name="front_page_listen_speed">Kecepatan membaca: %1$s</string>
+    <string name="front_page_listen_stop">Berhenti membaca</string>
+    <string name="front_page_listen_no_engine">Perangkat ini tidak punya suara text-to-speech. Pasang satu, lalu tekan putar lagi.</string>
+    <string name="front_page_listen_no_language">Perangkat ini tidak punya suara untuk bahasa koran ini. Tambahkan di setelan text-to-speech, lalu tekan putar lagi.</string>
+    <string name="front_page_listen_failed">Suara berhenti bekerja. Tekan putar untuk mencoba lagi.</string>
 </resources>

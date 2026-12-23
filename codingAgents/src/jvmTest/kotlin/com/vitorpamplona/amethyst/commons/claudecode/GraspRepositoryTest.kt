@@ -36,7 +36,7 @@ import com.vitorpamplona.geode.grasp.GraspGitHost
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirm
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
@@ -158,7 +158,8 @@ abstract class GraspRepositoryTest {
         at: Long = TimeUtils.now() - 100,
     ): Event {
         val event = signer.sign<Event>(EventTemplate(at, kind, arrayOf(*tags), content))
-        assertTrue(client.publishAndConfirm(event, setOf(relay)), "the relay refused kind $kind")
+        val results = client.publishAndCollectResults(event, setOf(relay))
+        assertTrue(results.values.any { it.accepted }, "the relay refused kind $kind: ${results.values.joinToString { it.message }}")
         return event
     }
 
