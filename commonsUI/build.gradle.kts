@@ -20,11 +20,12 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
 }
 
-// This module's Kotlin compiles run one at a time. On Kotlin 2.5.0 one cold JVM compile of it holds
-// up to 7.5 GB live in the Kotlin daemon (measured: 10.7 GB used before a full GC, 7.5 GB after),
-// and a cold build compiles it for the JVM and Android at once in that one daemon, which no heap a
-// 16 GB machine can give holds twice. Other modules' tasks still run beside it. The same limiter as
-// :amethyst's, but in every build: local cold builds hit it too, not only CI.
+// This module's Kotlin compiles run one at a time. On Kotlin 2.5.0 its cold JVM compile peaks at
+// about 5 GB live in the Kotlin daemon and the Android one at about 4 GB (December 2026, a full GC
+// forced every 3 s). A cold build would run both at once in that one daemon: 9 GB if the peaks
+// coincide (a sum, not a measurement), against the 6.8 GB old generation of its 10g heap
+// (gradle.properties). Other modules' tasks still run beside it. The same limiter as :amethyst's,
+// but in every build: local cold builds hit it too, not only CI.
 abstract class CommonsUiKotlinCompileLimiter : BuildService<BuildServiceParameters.None>
 
 val commonsUiKotlinCompileLimiter =
@@ -341,8 +342,8 @@ apply(from = rootProject.file("gradle/kmp-purity.gradle.kts"))
 
 // One commonsUI compile at a time. Both targets compile in the same Kotlin daemon, and each holds
 // the whole module's IR, so with --max-workers > 1 the JVM and Android compiles ran side by side
-// and needed twice the heap: CI's 4g Kotlin daemon (build.yml, test-and-build-android) ran out of
-// memory on a cold build, and even 8g thrashed in full GCs. In sequence each one fits.
+// and needed twice the heap: CI's Kotlin daemon (build.yml, test-and-build-android) ran out of
+// memory on a cold build, and an 8g one thrashed in full GCs. In sequence each one fits.
 tasks.named("compileAndroidMain") { mustRunAfter("compileKotlinJvm") }
 
 // NoteComposeKindCoverageTest checks that every class quartz's EventFactory builds has a feed card,
