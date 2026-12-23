@@ -4159,6 +4159,9 @@
     <string name="hosting_destroy">Iznīcināt serveri</string>
     <string name="hosting_destroy_title">Iznīcināt jūsu serveri?</string>
     <string name="hosting_destroy_text">Viss, kas tajā ir, tiek dzēsts: iesūtne, DM, privātie notikumi un tajā glabātie faili. To nevar atsaukt.</string>
+    <string name="hosting_joined">Pievienots tavos sarakstos. Jaunās augšupielādes nonāk šajā serverī.</string>
+    <string name="hosting_undo">Atsaukt</string>
+    <string name="hosting_destroy_leave_lists">Noņemt to arī no taviem sarakstiem</string>
     <string name="hosting_failed">Iestatīšana apturēta: %1$s</string>
     <string name="hosting_failed_billed">Mašīna joprojām pastāv jūsu kontā, un par to tiek iekasēta maksa, līdz jūs to iznīcināt.</string>
     <string name="hosting_no_secure_storage">Šajā ierīcē nav drošas krātuves mitinātāja žetonam.</string>

@@ -11561,6 +11561,9 @@
     <string name="hosting_destroy">Destruir servidor</string>
     <string name="hosting_destroy_title">¿Destruir tu servidor?</string>
     <string name="hosting_destroy_text">Se borra todo lo que contiene: la bandeja de entrada, los DM, los eventos privados y los archivos. Esto no se puede deshacer.</string>
+    <string name="hosting_joined">Añadido a tus listas. Las nuevas subidas van a este servidor.</string>
+    <string name="hosting_undo">Deshacer</string>
+    <string name="hosting_destroy_leave_lists">Quitarlo también de tus listas</string>
     <string name="hosting_failed">Configuración detenida: %1$s</string>
     <string name="hosting_failed_billed">La máquina sigue existiendo en tu cuenta y se factura hasta que la destruyas.</string>
     <string name="hosting_no_secure_storage">Este dispositivo no tiene almacenamiento seguro para el token del proveedor.</string>

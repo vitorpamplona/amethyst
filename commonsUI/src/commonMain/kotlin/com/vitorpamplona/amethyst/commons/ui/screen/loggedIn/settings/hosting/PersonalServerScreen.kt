@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -71,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerJoin
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerListState
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
@@ -93,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.copy
+import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.resources.hosting_account_problem
 import com.vitorpamplona.amethyst.commons.resources.hosting_address_dm
 import com.vitorpamplona.amethyst.commons.resources.hosting_address_files
@@ -121,6 +125,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_create_warning
 import com.vitorpamplona.amethyst.commons.resources.hosting_creating_machine
 import com.vitorpamplona.amethyst.commons.resources.hosting_creating_server
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy
+import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_leave_lists
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_text
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_disk_low
@@ -130,6 +135,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_failed_billed
 import com.vitorpamplona.amethyst.commons.resources.hosting_forget
 import com.vitorpamplona.amethyst.commons.resources.hosting_forget_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_image_missing
+import com.vitorpamplona.amethyst.commons.resources.hosting_joined
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_blossom
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_dm
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_home
@@ -169,6 +175,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_lunanode_
 import com.vitorpamplona.amethyst.commons.resources.hosting_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_token_label
 import com.vitorpamplona.amethyst.commons.resources.hosting_token_stays
+import com.vitorpamplona.amethyst.commons.resources.hosting_undo
 import com.vitorpamplona.amethyst.commons.resources.hosting_update
 import com.vitorpamplona.amethyst.commons.resources.hosting_update_ready
 import com.vitorpamplona.amethyst.commons.resources.hosting_update_rolled_back
@@ -206,14 +213,15 @@ fun PersonalServerScreen(
     val hosting = remember(account) { account.personalServerHosting(services) }
     val maintenance = remember(account) { account.personalServerMaintenance(services) }
     val step by hosting.step.collectAsState()
+    val joined by hosting.joined.collectAsState()
     val scope = rememberCoroutineScope()
     // Destroying takes the host a few seconds; the step only changes once it is done.
     var destroying by remember { mutableStateOf(false) }
-    val destroy: () -> Unit = {
+    val destroy: (Boolean) -> Unit = { leaveLists ->
         destroying = true
         scope.launch {
             try {
-                hosting.destroy()
+                hosting.destroy(leaveLists)
             } finally {
                 destroying = false
             }
@@ -271,6 +279,10 @@ fun PersonalServerScreen(
                         billingUrl = provider?.billingUrl,
                         canUpdate = hosting.updateAvailable(s.status) != null,
                         destroying = destroying,
+                        joined = joined,
+                        listed = hosting.listsHolding(s.deployment).isNotEmpty(),
+                        onUndoJoin = { scope.launch { hosting.undoJoin() } },
+                        onDismissJoin = { hosting.dismissJoin() },
                         onUpdate = { scope.launch { hosting.update() } },
                         onRefresh = { scope.launch { hosting.refreshStatus() } },
                         onDestroy = destroy,
@@ -290,7 +302,7 @@ fun PersonalServerScreen(
                 }
 
                 is Step.Failed -> {
-                    Failed(s, destroying, onRetry = { scope.launch { s.deployment?.let { hosting.resume(it) } ?: hosting.back() } }, onDestroy = destroy)
+                    Failed(s, destroying, listed = hosting.listsHolding(s.deployment).isNotEmpty(), onRetry = { scope.launch { s.deployment?.let { hosting.resume(it) } ?: hosting.back() } }, onDestroy = destroy)
                 }
             }
         }
@@ -568,9 +580,14 @@ internal fun Running(
     billingUrl: String?,
     canUpdate: Boolean,
     destroying: Boolean,
+    joined: PersonalServerJoin?,
+    /** Whether any account list holds the server, so destroying it can offer to take it out. */
+    listed: Boolean,
+    onUndoJoin: () -> Unit,
+    onDismissJoin: () -> Unit,
     onUpdate: () -> Unit,
     onRefresh: () -> Unit,
-    onDestroy: () -> Unit,
+    onDestroy: (leaveLists: Boolean) -> Unit,
     onForget: () -> Unit,
     lists: @Composable () -> Unit,
     maintenanceSections: @Composable () -> Unit,
@@ -580,6 +597,15 @@ internal fun Running(
     var confirm by remember { mutableStateOf(false) }
 
     StatusCard(step, addresses.host, canUpdate, onUpdate, onRefresh)
+
+    if (joined != null) {
+        HostingBanner(stringRes(Res.string.hosting_joined), BannerTone.INFO, icon = MaterialSymbols.CheckCircle) {
+            TextButton(onClick = onUndoJoin) { Text(stringRes(Res.string.hosting_undo)) }
+            IconButton(onClick = onDismissJoin, modifier = Modifier.size(32.dp)) {
+                Icon(MaterialSymbols.Close, contentDescription = stringRes(Res.string.dismiss), modifier = Modifier.size(18.dp))
+            }
+        }
+    }
 
     lists()
 
@@ -616,9 +642,9 @@ internal fun Running(
     }
 
     if (confirm) {
-        DestroyDialog(onDismiss = { confirm = false }) {
+        DestroyDialog(listed, onDismiss = { confirm = false }) { leaveLists ->
             confirm = false
-            onDestroy()
+            onDestroy(leaveLists)
         }
     }
 }
@@ -887,8 +913,9 @@ private fun PersonalServerList.icon(): MaterialSymbol =
 internal fun Failed(
     step: Step.Failed,
     destroying: Boolean,
+    listed: Boolean,
     onRetry: () -> Unit,
-    onDestroy: () -> Unit,
+    onDestroy: (leaveLists: Boolean) -> Unit,
 ) {
     var confirm by remember { mutableStateOf(false) }
     val setup = step.setup
@@ -932,24 +959,40 @@ internal fun Failed(
     }
 
     if (confirm) {
-        DestroyDialog(onDismiss = { confirm = false }) {
+        DestroyDialog(listed, onDismiss = { confirm = false }) { leaveLists ->
             confirm = false
-            onDestroy()
+            onDestroy(leaveLists)
         }
     }
 }
 
 @Composable
-private fun DestroyDialog(
+internal fun DestroyDialog(
+    listed: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
+    onConfirm: (leaveLists: Boolean) -> Unit,
 ) {
+    // On by default: lists left pointing at a destroyed server send posts and DMs nowhere.
+    var leaveLists by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(MaterialSymbols.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
         title = { Text(stringRes(Res.string.hosting_destroy_title)) },
-        text = { Text(stringRes(Res.string.hosting_destroy_text)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringRes(Res.string.hosting_destroy), color = MaterialTheme.colorScheme.error) } },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringRes(Res.string.hosting_destroy_text))
+                if (listed) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { leaveLists = !leaveLists },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = leaveLists, onCheckedChange = { leaveLists = it })
+                        Text(stringRes(Res.string.hosting_destroy_leave_lists), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(listed && leaveLists) }) { Text(stringRes(Res.string.hosting_destroy), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )
 }

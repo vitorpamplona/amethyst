@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.hosting
 
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.keystorage.PrivateKeyVault
+import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -184,6 +185,7 @@ class HostingTest {
         runTest {
             var polls = 0
             var destroyed = false
+            val lists = FakeLists()
             val http =
                 ScriptedHttp { method, url, body ->
                     when {
@@ -242,6 +244,7 @@ class HostingTest {
                     settings = { settings },
                     fetchStatus = { Result.success(status) },
                     pollMs = 1,
+                    lists = lists,
                 )
             hosting.load()
             assertIs<PersonalServerHosting.Step.PickProvider>(hosting.step.value)
@@ -262,13 +265,28 @@ class HostingTest {
             assertEquals(status, running.status)
             assertTrue(status.diskLow)
 
-            // A restart finds it again.
-            val again = PersonalServerHosting(owner, listOf(digitalOcean), HostingSecrets(vault), http, { settings }, { Result.success(status) }, pollMs = 1)
+            // Its first answer put it in the account's lists, once, and the record says so.
+            assertEquals(listOf("203.0.113.7"), lists.joins)
+            assertEquals(PersonalServerList.entries.toSet(), hosting.joined.value?.lists)
+            assertEquals(false, running.deployment.joinOnFirstAnswer)
+            assertEquals(false, HostingSecrets(vault).deployment(owner)?.joinOnFirstAnswer)
+
+            // Undo puts back what the join changed.
+            hosting.undoJoin()
+            assertNull(hosting.joined.value)
+            assertEquals(listOf("203.0.113.7" to PersonalServerList.entries.toSet()), lists.leaves)
+
+            // A restart finds it again, and doesn't join it a second time.
+            val again = PersonalServerHosting(owner, listOf(digitalOcean), HostingSecrets(vault), http, { settings }, { Result.success(status) }, pollMs = 1, lists = lists)
             again.load()
             assertIs<PersonalServerHosting.Step.Running>(again.step.value)
+            assertEquals(1, lists.joins.size)
+            assertNull(again.joined.value)
 
-            again.destroy()
+            lists.held = setOf(PersonalServerList.HOME, PersonalServerList.DM)
+            again.destroy(leaveLists = true)
             assertTrue(destroyed)
+            assertEquals("203.0.113.7" to setOf(PersonalServerList.HOME, PersonalServerList.DM), lists.leaves.last())
             assertIs<PersonalServerHosting.Step.PickProvider>(again.step.value)
             assertNull(HostingSecrets(vault).deployment(owner))
 
@@ -294,6 +312,7 @@ class HostingTest {
             val vault = InMemoryVault()
             val status = PersonalServerStatus.parse(Json.parseToJsonElement("""{"version":"1.24.0"}""").jsonObject)
             var owned = false
+            val lists = FakeLists()
             val hosting =
                 PersonalServerHosting(
                     owner = owner,
@@ -303,6 +322,7 @@ class HostingTest {
                     settings = { settings },
                     fetchStatus = { if (owned) Result.success(status) else Result.failure(IllegalStateException("403 forbidden")) },
                     pollMs = 1,
+                    lists = lists,
                 )
 
             hosting.connect("not an address")
@@ -322,6 +342,8 @@ class HostingTest {
             val running = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)
             assertEquals(false, running.deployment.isManaged)
             assertEquals("1.24.0", running.deployment.recipeVersion)
+            // A server connected by address isn't put in the lists on its own.
+            assertTrue(lists.joins.isEmpty())
 
             // Restart: no host token is needed to follow it, and destroy only forgets it.
             val again = PersonalServerHosting(owner, listOf(DigitalOceanProvider(http)), HostingSecrets(vault), http, { settings }, { Result.success(status) }, pollMs = 1)
@@ -392,4 +414,26 @@ class HostingTest {
             val onTag = PersonalServerHosting(owner, emptyList(), HostingSecrets(vault), http, { settings }, { current })
             assertNull(onTag.updateAvailable(back.status))
         }
+}
+
+/** Records what the hosting asks of the account's lists. */
+private class FakeLists : PersonalServerAccountLists {
+    val joins = mutableListOf<String>()
+    val leaves = mutableListOf<Pair<String, Set<PersonalServerList>>>()
+    var held: Set<PersonalServerList> = emptySet()
+
+    override fun holding(addresses: PersonalServerAddresses) = held
+
+    override suspend fun join(addresses: PersonalServerAddresses): PersonalServerJoin {
+        joins += addresses.host
+        return PersonalServerJoin(PersonalServerList.entries.toSet(), null)
+    }
+
+    override suspend fun leave(
+        addresses: PersonalServerAddresses,
+        lists: Set<PersonalServerList>,
+        restoreFileServer: ServerName?,
+    ) {
+        leaves += addresses.host to lists
+    }
 }

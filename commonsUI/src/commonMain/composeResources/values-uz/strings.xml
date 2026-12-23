@@ -4020,6 +4020,9 @@
     <string name="hosting_destroy">Serverni yo'q qilish</string>
     <string name="hosting_destroy_title">Serveringiz yo'q qilinsinmi?</string>
     <string name="hosting_destroy_text">Undagi hamma narsa o'chiriladi: u saqlaydigan kirish qutisi, DM'lar, shaxsiy hodisalar va fayllar. Buni qaytarib bo'lmaydi.</string>
+    <string name="hosting_joined">Roʻyxatlaringizga qoʻshildi. Yangi yuklamalar shu serverga boradi.</string>
+    <string name="hosting_undo">Bekor qilish</string>
+    <string name="hosting_destroy_leave_lists">Uni roʻyxatlaringizdan ham olib tashlash</string>
     <string name="hosting_failed">Sozlash to'xtadi: %1$s</string>
     <string name="hosting_failed_billed">Mashina hali ham hisobingizda mavjud va siz uni yo'q qilmaguningizcha to'lov olinadi.</string>
     <string name="hosting_no_secure_storage">Bu qurilmada xost tokeni uchun xavfsiz xotira yo'q.</string>

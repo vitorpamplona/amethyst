@@ -43,6 +43,12 @@ data class Deployment(
     val createdAt: Long,
     /** The machine's address, once the host has given it one. */
     val host: String? = null,
+    /**
+     * Set on a server this device just created, until it first answers: then the app adds it to
+     * the account's lists and makes it the default file server, once. A server connected by
+     * address, or made before this existed, is never joined on its own.
+     */
+    val joinOnFirstAnswer: Boolean = false,
 ) {
     val addresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
 

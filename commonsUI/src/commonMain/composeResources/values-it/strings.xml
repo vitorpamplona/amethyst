@@ -3983,6 +3983,9 @@
     <string name="hosting_destroy">Distruggi server</string>
     <string name="hosting_destroy_title">Distruggere il tuo server?</string>
     <string name="hosting_destroy_text">Tutto ciò che contiene viene eliminato: l'inbox, i DM, gli eventi privati e i file che conserva. Non si può annullare.</string>
+    <string name="hosting_joined">Aggiunto alle tue liste. I nuovi caricamenti vanno su questo server.</string>
+    <string name="hosting_undo">Annulla</string>
+    <string name="hosting_destroy_leave_lists">Rimuovilo anche dalle tue liste</string>
     <string name="hosting_failed">Configurazione interrotta: %1$s</string>
     <string name="hosting_failed_billed">La macchina esiste ancora sul tuo account e viene fatturata finché non la distruggi.</string>
     <string name="hosting_no_secure_storage">Questo dispositivo non ha una memoria sicura per il token dell'host.</string>

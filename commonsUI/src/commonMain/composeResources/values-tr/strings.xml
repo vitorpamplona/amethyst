@@ -4108,6 +4108,9 @@
     <string name="hosting_destroy">Sunucuyu yok et</string>
     <string name="hosting_destroy_title">Sunucunuz yok edilsin mi?</string>
     <string name="hosting_destroy_text">Üzerindeki her şey silinir: tuttuğu gelen kutusu, DM'ler, özel olaylar ve dosyalar. Bu işlem geri alınamaz.</string>
+    <string name="hosting_joined">Listelerine eklendi. Yeni yüklemeler bu sunucuya gider.</string>
+    <string name="hosting_undo">Geri al</string>
+    <string name="hosting_destroy_leave_lists">Listelerinden de kaldır</string>
     <string name="hosting_failed">Kurulum durdu: %1$s</string>
     <string name="hosting_failed_billed">Makine hesabınızda hâlâ duruyor ve siz onu yok edene kadar faturalandırılır.</string>
     <string name="hosting_no_secure_storage">Bu cihazda barındırma sağlayıcısının token'ı için güvenli depolama yok.</string>

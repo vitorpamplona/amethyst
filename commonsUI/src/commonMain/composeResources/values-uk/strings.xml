@@ -4378,6 +4378,9 @@
     <string name="hosting_destroy">Знищити сервер</string>
     <string name="hosting_destroy_title">Знищити ваш сервер?</string>
     <string name="hosting_destroy_text">Усе на ньому буде видалено: вхідні, DM, приватні події та файли, які він зберігає. Цю дію не можна скасувати.</string>
+    <string name="hosting_joined">Додано до ваших списків. Нові завантаження йдуть на цей сервер.</string>
+    <string name="hosting_undo">Скасувати</string>
+    <string name="hosting_destroy_leave_lists">Прибрати його й з ваших списків</string>
     <string name="hosting_failed">Налаштування зупинилося: %1$s</string>
     <string name="hosting_failed_billed">Машина досі існує на вашому обліковому записі, і за неї стягується плата, доки ви її не знищите.</string>
     <string name="hosting_no_secure_storage">На цьому пристрої немає захищеного сховища для токена хостингу.</string>

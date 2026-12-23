@@ -12466,6 +12466,9 @@
     <string name="hosting_destroy">Destruir servidor</string>
     <string name="hosting_destroy_title">Destruir seu servidor?</string>
     <string name="hosting_destroy_text">Tudo nele é apagado: a caixa de entrada, as DMs, os eventos privados e os arquivos que ele guarda. Isso não pode ser desfeito.</string>
+    <string name="hosting_joined">Adicionado às suas listas. Os novos envios vão para este servidor.</string>
+    <string name="hosting_undo">Desfazer</string>
+    <string name="hosting_destroy_leave_lists">Remover também das suas listas</string>
     <string name="hosting_failed">Configuração interrompida: %1$s</string>
     <string name="hosting_failed_billed">A máquina ainda existe na sua conta e é cobrada até que você a destrua.</string>
     <string name="hosting_no_secure_storage">Este dispositivo não tem armazenamento seguro para o token do host.</string>

@@ -4108,6 +4108,9 @@
     <string name="hosting_destroy">از بین بردن سرور</string>
     <string name="hosting_destroy_title">سرورتان از بین برود؟</string>
     <string name="hosting_destroy_text">همه‌چیز روی آن حذف می‌شود: Inbox، DM ها، رویدادهای خصوصی و فایل‌هایی که نگه می‌دارد. این کار برگشت‌پذیر نیست.</string>
+    <string name="hosting_joined">به فهرست‌های شما اضافه شد. بارگذاری‌های جدید به این سرور می‌روند.</string>
+    <string name="hosting_undo">واگرد</string>
+    <string name="hosting_destroy_leave_lists">از فهرست‌هایتان هم حذفش کن</string>
     <string name="hosting_failed">راه‌اندازی متوقف شد: %1$s</string>
     <string name="hosting_failed_billed">ماشین هنوز روی حساب شما وجود دارد و تا وقتی آن را از بین نبرید، هزینه‌اش حساب می‌شود.</string>
     <string name="hosting_no_secure_storage">این دستگاه فضای ذخیره‌سازی امنی برای توکن میزبان ندارد.</string>

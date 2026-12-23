@@ -12466,6 +12466,9 @@
     <string name="hosting_destroy">Förstör servern</string>
     <string name="hosting_destroy_title">Förstöra din server?</string>
     <string name="hosting_destroy_text">Allt på den raderas: inkorgen, DM, privata händelser och filer den lagrar. Det går inte att ångra.</string>
+    <string name="hosting_joined">Tillagd i dina listor. Nya uppladdningar går till den här servern.</string>
+    <string name="hosting_undo">Ångra</string>
+    <string name="hosting_destroy_leave_lists">Ta även bort den från dina listor</string>
     <string name="hosting_failed">Konfigurationen stoppades: %1$s</string>
     <string name="hosting_failed_billed">Maskinen finns kvar på ditt konto och faktureras tills du förstör den.</string>
     <string name="hosting_no_secure_storage">Den här enheten har ingen säker lagring för värdens token.</string>

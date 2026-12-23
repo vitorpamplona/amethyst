@@ -4108,6 +4108,9 @@
     <string name="hosting_destroy">சேவையகத்தை அழி</string>
     <string name="hosting_destroy_title">உங்கள் சேவையகத்தை அழிக்கவா?</string>
     <string name="hosting_destroy_text">அதிலுள்ள அனைத்தும் நீக்கப்படும்: அது வைத்திருக்கும் இன்பாக்ஸ், DM கள், தனிப்பட்ட நிகழ்வுகள் மற்றும் கோப்புகள். இதைத் திரும்பப் பெற முடியாது.</string>
+    <string name="hosting_joined">உங்கள் பட்டியல்களில் சேர்க்கப்பட்டது. புதிய பதிவேற்றங்கள் இந்தச் சேவையகத்துக்குச் செல்லும்.</string>
+    <string name="hosting_undo">செயல்தவிர்</string>
+    <string name="hosting_destroy_leave_lists">உங்கள் பட்டியல்களிலிருந்தும் அகற்று</string>
     <string name="hosting_failed">அமைப்பு நின்றது: %1$s</string>
     <string name="hosting_failed_billed">இயந்திரம் இன்னும் உங்கள் கணக்கில் உள்ளது, நீங்கள் அதை அழிக்கும் வரை கட்டணம் வசூலிக்கப்படும்.</string>
     <string name="hosting_no_secure_storage">இந்தச் சாதனத்தில் ஹோஸ்டின் டோக்கனுக்கான பாதுகாப்பான சேமிப்பகம் இல்லை.</string>

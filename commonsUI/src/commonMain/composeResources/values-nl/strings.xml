@@ -11342,6 +11342,9 @@
     <string name="hosting_destroy">Server vernietigen</string>
     <string name="hosting_destroy_title">Je server vernietigen?</string>
     <string name="hosting_destroy_text">Alles erop wordt verwijderd: de inbox, DM's, privé-events en bestanden die erop staan. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="hosting_joined">Toegevoegd aan je lijsten. Nieuwe uploads gaan naar deze server.</string>
+    <string name="hosting_undo">Ongedaan maken</string>
+    <string name="hosting_destroy_leave_lists">Ook uit je lijsten verwijderen</string>
     <string name="hosting_failed">Installatie gestopt: %1$s</string>
     <string name="hosting_failed_billed">De machine bestaat nog op je account en wordt gefactureerd totdat je hem vernietigt.</string>
     <string name="hosting_no_secure_storage">Dit apparaat heeft geen beveiligde opslag voor het token van de host.</string>

@@ -12268,6 +12268,9 @@
     <string name="hosting_destroy">Uniči strežnik</string>
     <string name="hosting_destroy_title">Želite uničiti svoj strežnik?</string>
     <string name="hosting_destroy_text">Vse na njem se izbriše: nabiralnik, DM, zasebni dogodki in datoteke, ki jih hrani. Tega ni mogoče razveljaviti.</string>
+    <string name="hosting_joined">Dodano na vaše sezname. Nova nalaganja gredo na ta strežnik.</string>
+    <string name="hosting_undo">Razveljavi</string>
+    <string name="hosting_destroy_leave_lists">Odstrani ga tudi z vaših seznamov</string>
     <string name="hosting_failed">Nastavitev ustavljena: %1$s</string>
     <string name="hosting_failed_billed">Stroj še vedno obstaja na vašem računu in se zaračunava, dokler ga ne uničite.</string>
     <string name="hosting_no_secure_storage">Ta naprava nima varne shrambe za žeton ponudnika.</string>

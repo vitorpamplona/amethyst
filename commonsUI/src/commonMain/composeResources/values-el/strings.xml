@@ -3974,6 +3974,9 @@
     <string name="hosting_destroy">Καταστροφή διακομιστή</string>
     <string name="hosting_destroy_title">Καταστροφή του διακομιστή σου;</string>
     <string name="hosting_destroy_text">Διαγράφονται όλα όσα περιέχει: τα εισερχόμενα, τα DM, τα ιδιωτικά συμβάντα και τα αρχεία. Αυτό δεν μπορεί να αναιρεθεί.</string>
+    <string name="hosting_joined">Προστέθηκε στις λίστες σας. Οι νέες μεταφορτώσεις πηγαίνουν σε αυτόν τον διακομιστή.</string>
+    <string name="hosting_undo">Αναίρεση</string>
+    <string name="hosting_destroy_leave_lists">Αφαίρεσέ τον και από τις λίστες σας</string>
     <string name="hosting_failed">Η ρύθμιση σταμάτησε: %1$s</string>
     <string name="hosting_failed_billed">Το μηχάνημα υπάρχει ακόμη στον λογαριασμό σου και χρεώνεται μέχρι να το καταστρέψεις.</string>
     <string name="hosting_no_secure_storage">Αυτή η συσκευή δεν έχει ασφαλή χώρο αποθήκευσης για το token του παρόχου.</string>

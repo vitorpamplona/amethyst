@@ -12599,6 +12599,9 @@
     <string name="hosting_destroy">Destroy server</string>
     <string name="hosting_destroy_title">Destroy your server?</string>
     <string name="hosting_destroy_text">Everything on it is deleted: the inbox, DMs, private events and files it holds. This can't be undone.</string>
+    <string name="hosting_joined">Added to your lists. New uploads go to this server.</string>
+    <string name="hosting_undo">Undo</string>
+    <string name="hosting_destroy_leave_lists">Also remove it from your lists</string>
     <string name="hosting_failed">Setup stopped: %1$s</string>
     <string name="hosting_failed_billed">The machine still exists on your account and is billed until you destroy it.</string>
     <string name="hosting_no_secure_storage">This device has no secure storage for the host's token.</string>

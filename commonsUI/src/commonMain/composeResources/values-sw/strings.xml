@@ -4013,6 +4013,9 @@
     <string name="hosting_destroy">Haribu seva</string>
     <string name="hosting_destroy_title">Haribu seva yako?</string>
     <string name="hosting_destroy_text">Kila kitu kilicho ndani yake kinafutwa: sanduku la ndani, DM, matukio ya kibinafsi na faili inazohifadhi. Hii haiwezi kutenduliwa.</string>
+    <string name="hosting_joined">Imeongezwa kwenye orodha zako. Upakiaji mpya unaenda kwenye seva hii.</string>
+    <string name="hosting_undo">Tendua</string>
+    <string name="hosting_destroy_leave_lists">Iondoe pia kwenye orodha zako</string>
     <string name="hosting_failed">Usanidi umesimama: %1$s</string>
     <string name="hosting_failed_billed">Mashine bado ipo kwenye akaunti yako na inatozwa hadi utakapoiharibu.</string>
     <string name="hosting_no_secure_storage">Kifaa hiki hakina hifadhi salama ya tokeni ya mwenyeji.</string>

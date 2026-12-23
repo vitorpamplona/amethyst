@@ -3973,6 +3973,9 @@
     <string name="hosting_destroy">ทำลายเซิร์ฟเวอร์</string>
     <string name="hosting_destroy_title">ทำลายเซิร์ฟเวอร์ของคุณหรือไม่?</string>
     <string name="hosting_destroy_text">ทุกอย่างบนเซิร์ฟเวอร์จะถูกลบ: กล่องขาเข้า, DM, อีเวนต์ส่วนตัว และไฟล์ที่เก็บไว้ ย้อนกลับไม่ได้</string>
+    <string name="hosting_joined">เพิ่มลงในรายการของคุณแล้ว ไฟล์ที่อัปโหลดใหม่จะไปที่เซิร์ฟเวอร์นี้</string>
+    <string name="hosting_undo">เลิกทำ</string>
+    <string name="hosting_destroy_leave_lists">ลบออกจากรายการของคุณด้วย</string>
     <string name="hosting_failed">การตั้งค่าหยุดลง: %1$s</string>
     <string name="hosting_failed_billed">เครื่องยังคงอยู่ในบัญชีของคุณและจะถูกเรียกเก็บเงินจนกว่าคุณจะทำลายเครื่อง</string>
     <string name="hosting_no_secure_storage">อุปกรณ์นี้ไม่มีที่จัดเก็บที่ปลอดภัยสำหรับโทเค็นของโฮสต์</string>

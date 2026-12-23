@@ -53,6 +53,7 @@ fun Account.personalServerHosting(services: AppServices): PersonalServerHosting 
         fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, signer) },
         requestUpdate = { addresses, digest -> PersonalServerStatus.requestUpdate(services.nip86Executor, addresses.inbox, signer, digest) },
         sync = AccountDeploymentSync(this),
+        lists = AccountPersonalServerLists(this),
     )
 
 /** Looking after this account's running server: the maintenance section and the assistant's tools. */

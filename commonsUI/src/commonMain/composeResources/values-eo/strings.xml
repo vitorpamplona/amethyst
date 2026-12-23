@@ -4108,6 +4108,9 @@
     <string name="hosting_destroy">Detrui servilon</string>
     <string name="hosting_destroy_title">Ĉu detrui vian servilon?</string>
     <string name="hosting_destroy_text">Ĉio sur ĝi estas forigita: la enskatolo, DM-oj, privataj eventoj kaj dosieroj, kiujn ĝi tenas. Tio ne malfareblas.</string>
+    <string name="hosting_joined">Aldonita al viaj listoj. Novaj alŝutoj iras al ĉi tiu servilo.</string>
+    <string name="hosting_undo">Malfari</string>
+    <string name="hosting_destroy_leave_lists">Forigi ĝin ankaŭ el viaj listoj</string>
     <string name="hosting_failed">Agordado haltis: %1$s</string>
     <string name="hosting_failed_billed">La maŝino ankoraŭ ekzistas en via konto kaj estas fakturata ĝis vi detruos ĝin.</string>
     <string name="hosting_no_secure_storage">Ĉi tiu aparato ne havas sekuran konservejon por la ĵetono de la gastiganto.</string>

@@ -4013,6 +4013,9 @@
     <string name="hosting_destroy">Tuhoa palvelin</string>
     <string name="hosting_destroy_title">Tuhotaanko palvelimesi?</string>
     <string name="hosting_destroy_text">Kaikki sillä oleva poistetaan: saapuneet, DM:t, yksityiset tapahtumat ja tiedostot. Tätä ei voi kumota.</string>
+    <string name="hosting_joined">Lisätty listoihisi. Uudet lataukset menevät tälle palvelimelle.</string>
+    <string name="hosting_undo">Kumoa</string>
+    <string name="hosting_destroy_leave_lists">Poista se myös listoiltasi</string>
     <string name="hosting_failed">Määritys pysähtyi: %1$s</string>
     <string name="hosting_failed_billed">Kone on yhä olemassa tililläsi ja sitä laskutetaan, kunnes tuhoat sen.</string>
     <string name="hosting_no_secure_storage">Tällä laitteella ei ole suojattua tallennustilaa palveluntarjoajan tokenille.</string>

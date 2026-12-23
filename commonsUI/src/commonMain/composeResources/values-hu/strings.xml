@@ -11342,6 +11342,9 @@
     <string name="hosting_destroy">Kiszolgáló megszüntetése</string>
     <string name="hosting_destroy_title">Megszünteti a kiszolgálóját?</string>
     <string name="hosting_destroy_text">Minden törlődik rajta: a beérkező üzenetek, a közvetlen üzenetek, a privát események és a tárolt fájlok. Ez nem vonható vissza.</string>
+    <string name="hosting_joined">Hozzáadva a listáidhoz. Az új feltöltések erre a szerverre kerülnek.</string>
+    <string name="hosting_undo">Visszavonás</string>
+    <string name="hosting_destroy_leave_lists">Távolítsd el a listáidból is</string>
     <string name="hosting_failed">A beállítás leállt: %1$s</string>
     <string name="hosting_failed_billed">A gép továbbra is létezik a fiókjában, és számlázzák, amíg meg nem szünteti.</string>
     <string name="hosting_no_secure_storage">Ez az eszköz nem rendelkezik biztonságos tárolóval a szolgáltató tokenje számára.</string>

@@ -10880,6 +10880,9 @@
     <string name="hosting_destroy">サーバーを破棄</string>
     <string name="hosting_destroy_title">サーバーを破棄しますか?</string>
     <string name="hosting_destroy_text">インボックス、DM、プライベートイベント、保存されているファイルなど、すべてが削除されます。元に戻すことはできません。</string>
+    <string name="hosting_joined">リストに追加しました。新しいアップロードはこのサーバーに送られます。</string>
+    <string name="hosting_undo">元に戻す</string>
+    <string name="hosting_destroy_leave_lists">リストからも削除する</string>
     <string name="hosting_failed">セットアップが停止しました: %1$s</string>
     <string name="hosting_failed_billed">マシンはまだあなたのアカウントに存在し、破棄するまで請求されます。</string>
     <string name="hosting_no_secure_storage">このデバイスにはホストのトークンを保存する安全なストレージがありません。</string>

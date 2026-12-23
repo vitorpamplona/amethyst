@@ -12268,6 +12268,9 @@
     <string name="hosting_destroy">Удалить сервер</string>
     <string name="hosting_destroy_title">Удалить ваш сервер?</string>
     <string name="hosting_destroy_text">Все на нем будет удалено: входящие, DM, приватные события и хранящиеся файлы. Это нельзя отменить.</string>
+    <string name="hosting_joined">Добавлен в ваши списки. Новые загрузки идут на этот сервер.</string>
+    <string name="hosting_undo">Отменить</string>
+    <string name="hosting_destroy_leave_lists">Убрать его и из ваших списков</string>
     <string name="hosting_failed">Настройка остановлена: %1$s</string>
     <string name="hosting_failed_billed">Машина все еще существует в вашем аккаунте, и за нее списывается плата, пока вы ее не удалите.</string>
     <string name="hosting_no_secure_storage">На этом устройстве нет защищенного хранилища для токена хостинга.</string>

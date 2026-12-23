@@ -11342,6 +11342,9 @@
     <string name="hosting_destroy">Détruire le serveur</string>
     <string name="hosting_destroy_title">Détruire votre serveur ?</string>
     <string name="hosting_destroy_text">Tout ce qu'il contient est supprimé : la boîte de réception, les MP, les événements privés et les fichiers. Cette action est irréversible.</string>
+    <string name="hosting_joined">Ajouté à vos listes. Les nouveaux envois vont sur ce serveur.</string>
+    <string name="hosting_undo">Annuler</string>
+    <string name="hosting_destroy_leave_lists">Le retirer aussi de vos listes</string>
     <string name="hosting_failed">Configuration interrompue : %1$s</string>
     <string name="hosting_failed_billed">La machine existe toujours sur votre compte et est facturée jusqu'à ce que vous la détruisiez.</string>
     <string name="hosting_no_secure_storage">Cet appareil n'a pas de stockage sécurisé pour le jeton de l'hébergeur.</string>

@@ -13478,6 +13478,9 @@
     <string name="hosting_destroy">Zrušit server</string>
     <string name="hosting_destroy_title">Zrušit váš server?</string>
     <string name="hosting_destroy_text">Smaže se vše, co na něm je: příchozí, DM, soukromé události a soubory. Tuto akci nelze vrátit zpět.</string>
+    <string name="hosting_joined">Přidáno do vašich seznamů. Nová nahrání půjdou na tento server.</string>
+    <string name="hosting_undo">Zpět</string>
+    <string name="hosting_destroy_leave_lists">Odebrat ho i z vašich seznamů</string>
     <string name="hosting_failed">Nastavení se zastavilo: %1$s</string>
     <string name="hosting_failed_billed">Stroj na vašem účtu stále existuje a je účtován, dokud ho nezrušíte.</string>
     <string name="hosting_no_secure_storage">Toto zařízení nemá zabezpečené úložiště pro token poskytovatele.</string>

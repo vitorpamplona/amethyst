@@ -3928,6 +3928,9 @@
     <string name="hosting_destroy">Hủy máy chủ</string>
     <string name="hosting_destroy_title">Hủy máy chủ của bạn?</string>
     <string name="hosting_destroy_text">Mọi thứ trên đó sẽ bị xóa: hộp thư đến, DM, sự kiện riêng tư và tệp mà nó lưu giữ. Không thể hoàn tác.</string>
+    <string name="hosting_joined">Đã thêm vào danh sách của bạn. Tệp tải lên mới sẽ đến máy chủ này.</string>
+    <string name="hosting_undo">Hoàn tác</string>
+    <string name="hosting_destroy_leave_lists">Xóa nó khỏi danh sách của bạn luôn</string>
     <string name="hosting_failed">Thiết lập đã dừng: %1$s</string>
     <string name="hosting_failed_billed">Máy vẫn còn trên tài khoản của bạn và bị tính phí cho đến khi bạn hủy nó.</string>
     <string name="hosting_no_secure_storage">Thiết bị này không có bộ nhớ bảo mật cho token của nhà cung cấp.</string>

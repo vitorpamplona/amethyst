@@ -54,6 +54,8 @@ class PersonalServerHosting(
     private val registry: ImageRegistry = ImageRegistry(http),
     /** The device's IANA time zone, the hint for which region to suggest. */
     private val zoneId: () -> String? = { LocalClock.zoneId() },
+    /** The account's lists and default file server, which a new server joins on its first answer. */
+    private val lists: PersonalServerAccountLists = PersonalServerAccountLists.None,
 ) {
     sealed interface Step {
         data object Loading : Step
@@ -133,6 +135,11 @@ class PersonalServerHosting(
     }
 
     private val _step = MutableStateFlow<Step>(Step.Loading)
+
+    private val _joined = MutableStateFlow<PersonalServerJoin?>(null)
+
+    /** What the server's first answer changed in the account, until the user undoes or dismisses it. */
+    val joined: StateFlow<PersonalServerJoin?> = _joined.asStateFlow()
     val step: StateFlow<Step> = _step.asStateFlow()
 
     /** The adapter a saved deployment was made with. */
@@ -331,6 +338,7 @@ class PersonalServerHosting(
                 currency = plan.currency,
                 createdAt = TimeUtils.now(),
                 host = machine.ipv4,
+                joinOnFirstAnswer = true,
             )
         keep(deployment)
         resume(deployment)
@@ -380,9 +388,44 @@ class PersonalServerHosting(
             if (report != null) _step.value = Step.Creating(deployment, Phase.SERVER, report)
             delay(pollMs)
         }
-        _step.value = Step.Running(deployment, null, signedInHere = signedInHere)
+        val running = if (deployment.joinOnFirstAnswer) join(deployment) else deployment
+        _step.value = Step.Running(running, null, signedInHere = signedInHere)
         refreshStatus()
     }
+
+    /**
+     * Adds a server this device created to the account's lists and makes it the default file
+     * server, then records that it did, so it happens once even if the change fails: the lists
+     * card still offers the rest by hand.
+     */
+    private suspend fun join(deployment: Deployment): Deployment {
+        val addresses = deployment.addresses ?: return deployment
+        try {
+            _joined.value = lists.join(addresses).takeIf { it.changedAnything }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Adding ${addresses.host} to the account's lists failed", e)
+        }
+        val joined = deployment.copy(joinOnFirstAnswer = false)
+        keep(joined)
+        return joined
+    }
+
+    /** Puts back what [joined] changed: the lists it added the server to and the default file server. */
+    suspend fun undoJoin() {
+        val joined = _joined.value ?: return
+        val addresses = (_step.value as? Step.Running)?.deployment?.addresses ?: return
+        _joined.value = null
+        lists.leave(addresses, joined.lists, joined.previousFileServer)
+    }
+
+    fun dismissJoin() {
+        _joined.value = null
+    }
+
+    /** The account lists that hold [deployment]'s server, which a destroy can take it out of. */
+    fun listsHolding(deployment: Deployment?): Set<PersonalServerList> = deployment?.addresses?.let { lists.holding(it) } ?: emptySet()
 
     /** Opens the host's sign-in for the server this device follows without a token. */
     fun signInHere() {
@@ -472,8 +515,12 @@ class PersonalServerHosting(
         _step.value = running.copy(error = "The server did not report the update", updating = false)
     }
 
-    /** Destroys the machine, which stops its bill, and forgets it. */
-    suspend fun destroy() {
+    /**
+     * Destroys the machine, which stops its bill, and forgets it. With [leaveLists], the server
+     * also leaves the account's lists and stops being the default file server, so nothing points
+     * at a relay that is gone.
+     */
+    suspend fun destroy(leaveLists: Boolean = false) {
         val deployment =
             when (val s = _step.value) {
                 is Step.Running -> s.deployment
@@ -487,12 +534,25 @@ class PersonalServerHosting(
         try {
             provider.destroy(token, deployment.machineId)
             keep(null)
+            _joined.value = null
+            if (leaveLists) leave(deployment)
             _step.value = Step.PickProvider(providers)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Destroying ${deployment.machineId} failed", e)
             fail(e.message ?: "", deployment)
+        }
+    }
+
+    private suspend fun leave(deployment: Deployment) {
+        val addresses = deployment.addresses ?: return
+        try {
+            lists.leave(addresses, lists.holding(addresses), null)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Taking ${addresses.host} out of the account's lists failed", e)
         }
     }
 

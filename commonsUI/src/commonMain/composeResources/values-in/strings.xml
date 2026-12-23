@@ -3973,6 +3973,9 @@
     <string name="hosting_destroy">Hancurkan server</string>
     <string name="hosting_destroy_title">Hancurkan server Anda?</string>
     <string name="hosting_destroy_text">Semua isinya dihapus: kotak masuk, DM, event pribadi, dan file yang disimpannya. Ini tidak dapat dibatalkan.</string>
+    <string name="hosting_joined">Ditambahkan ke daftar Anda. Unggahan baru masuk ke server ini.</string>
+    <string name="hosting_undo">Urungkan</string>
+    <string name="hosting_destroy_leave_lists">Hapus juga dari daftar Anda</string>
     <string name="hosting_failed">Penyiapan berhenti: %1$s</string>
     <string name="hosting_failed_billed">Mesin masih ada di akun Anda dan terus ditagih sampai Anda menghancurkannya.</string>
     <string name="hosting_no_secure_storage">Perangkat ini tidak memiliki penyimpanan aman untuk token host.</string>

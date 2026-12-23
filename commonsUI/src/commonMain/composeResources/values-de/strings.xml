@@ -12505,6 +12505,9 @@
     <string name="hosting_destroy">Server löschen</string>
     <string name="hosting_destroy_title">Deinen Server löschen?</string>
     <string name="hosting_destroy_text">Alles darauf wird gelöscht: die Inbox, DMs, privaten Events und Dateien, die er enthält. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="hosting_joined">Zu deinen Listen hinzugefügt. Neue Uploads gehen an diesen Server.</string>
+    <string name="hosting_undo">Rückgängig</string>
+    <string name="hosting_destroy_leave_lists">Auch aus deinen Listen entfernen</string>
     <string name="hosting_failed">Einrichtung abgebrochen: %1$s</string>
     <string name="hosting_failed_billed">Die Maschine besteht weiterhin auf deinem Konto und wird berechnet, bis du sie löschst.</string>
     <string name="hosting_no_secure_storage">Dieses Gerät hat keinen sicheren Speicher für den Token des Anbieters.</string>

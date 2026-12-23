@@ -3862,6 +3862,9 @@
     <string name="hosting_destroy">銷毀伺服器</string>
     <string name="hosting_destroy_title">要銷毀您的伺服器嗎？</string>
     <string name="hosting_destroy_text">上面的所有內容都會被刪除：它保存的收件匣、私信、私人事件和檔案。此操作無法復原。</string>
+    <string name="hosting_joined">已加入你的列表。新上傳的檔案會送到此伺服器。</string>
+    <string name="hosting_undo">復原</string>
+    <string name="hosting_destroy_leave_lists">同時從你的列表中移除</string>
     <string name="hosting_failed">設定已停止：%1$s</string>
     <string name="hosting_failed_billed">這部機器仍在您的帳戶上，在您銷毀它之前會持續收費。</string>
     <string name="hosting_no_secure_storage">此裝置沒有可用來保存主機商令牌的安全儲存空間。</string>

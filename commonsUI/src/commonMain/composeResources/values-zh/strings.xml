@@ -10917,6 +10917,9 @@
     <string name="hosting_destroy">销毁服务器</string>
     <string name="hosting_destroy_title">销毁你的服务器？</string>
     <string name="hosting_destroy_text">其上的所有内容都会被删除：它保存的收件箱、私信、私密事件和文件。此操作无法撤销。</string>
+    <string name="hosting_joined">已添加到你的列表。新上传的文件将发送到此服务器。</string>
+    <string name="hosting_undo">撤销</string>
+    <string name="hosting_destroy_leave_lists">同时从你的列表中移除</string>
     <string name="hosting_failed">设置已停止：%1$s</string>
     <string name="hosting_failed_billed">这台机器仍在你的帐户上，在你销毁它之前会一直计费。</string>
     <string name="hosting_no_secure_storage">此设备没有可用于保存主机商令牌的安全存储。</string>

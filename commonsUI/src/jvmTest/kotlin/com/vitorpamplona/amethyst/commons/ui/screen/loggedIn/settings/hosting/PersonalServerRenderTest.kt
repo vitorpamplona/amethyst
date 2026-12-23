@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Phase
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerJoin
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerListState
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerStatus
@@ -169,9 +170,11 @@ class PersonalServerRenderTest {
             },
             "creating-machine" to { Creating(Step.Creating(deployment.copy(host = null), Phase.MACHINE)) },
             "creating-images" to { Creating(Step.Creating(deployment, Phase.SERVER, SetupReport(SetupReport.Stage.IMAGES, failed = false))) },
-            "failed-setup" to { Failed(Step.Failed("", deployment, SetupReport(SetupReport.Stage.CERTIFICATE, failed = true, log = log)), destroying = false, {}, {}) },
-            "failed-destroying" to { Failed(Step.Failed("Unable to reach the host", deployment), destroying = true, {}, {}) },
+            "failed-setup" to { Failed(Step.Failed("", deployment, SetupReport(SetupReport.Stage.CERTIFICATE, failed = true, log = log)), destroying = false, listed = true, {}, {}) },
+            "failed-destroying" to { Failed(Step.Failed("Unable to reach the host", deployment), destroying = true, listed = true, {}, {}) },
             "running" to { runningScreen(Step.Running(deployment, status), PersonalServerListState(setOf(PersonalServerList.HOME, PersonalServerList.INBOX)), canUpdate = true) },
+            "running-joined" to { runningScreen(Step.Running(deployment, status), PersonalServerListState(PersonalServerList.entries.toSet()), canUpdate = false, joined = PersonalServerJoin(PersonalServerList.entries.toSet(), null)) },
+            "destroy-dialog" to { DestroyDialog(listed = true, onDismiss = {}, onConfirm = {}) },
             "running-steady" to { runningScreen(Step.Running(deployment, status), PersonalServerListState(PersonalServerList.entries.toSet()), canUpdate = false) },
             "running-low-disk" to {
                 runningScreen(
@@ -201,12 +204,17 @@ class PersonalServerRenderTest {
         lists: PersonalServerListState,
         canUpdate: Boolean,
         signedInHere: Boolean = true,
+        joined: PersonalServerJoin? = null,
     ) {
         Running(
             step,
             billingUrl = FakeProvider.billingUrl,
             canUpdate = canUpdate,
             destroying = false,
+            joined = joined,
+            listed = lists.present.isNotEmpty(),
+            onUndoJoin = {},
+            onDismissJoin = {},
             onUpdate = {},
             onRefresh = {},
             onDestroy = {},

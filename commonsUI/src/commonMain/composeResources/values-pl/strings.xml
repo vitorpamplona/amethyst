@@ -12268,6 +12268,9 @@
     <string name="hosting_destroy">Zniszcz serwer</string>
     <string name="hosting_destroy_title">Zniszczyć Twój serwer?</string>
     <string name="hosting_destroy_text">Wszystko, co się na nim znajduje, zostanie usunięte: skrzynka odbiorcza, DM, prywatne zdarzenia i przechowywane pliki. Tej operacji nie można cofnąć.</string>
+    <string name="hosting_joined">Dodano do twoich list. Nowe przesłane pliki trafiają na ten serwer.</string>
+    <string name="hosting_undo">Cofnij</string>
+    <string name="hosting_destroy_leave_lists">Usuń go też ze swoich list</string>
     <string name="hosting_failed">Konfiguracja przerwana: %1$s</string>
     <string name="hosting_failed_billed">Maszyna nadal istnieje na Twoim koncie i jest rozliczana, dopóki jej nie zniszczysz.</string>
     <string name="hosting_no_secure_storage">To urządzenie nie ma bezpiecznego magazynu na token dostawcy.</string>

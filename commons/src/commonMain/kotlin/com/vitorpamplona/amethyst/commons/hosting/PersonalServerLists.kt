@@ -23,8 +23,13 @@ package com.vitorpamplona.amethyst.commons.hosting
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.MyRelayList
 import com.vitorpamplona.amethyst.commons.model.addRelayTo
+import com.vitorpamplona.amethyst.commons.model.mediaServers.DEFAULT_MEDIA_SERVERS
+import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
 import com.vitorpamplona.amethyst.commons.model.nip65WithRelay
+import com.vitorpamplona.amethyst.commons.model.nip65WithoutRelay
 import com.vitorpamplona.amethyst.commons.model.relaysIn
+import com.vitorpamplona.amethyst.commons.model.removeRelayFrom
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
@@ -78,7 +83,7 @@ data class PersonalServerListState(
                 PersonalServerList.entries.filterTo(mutableSetOf()) { list ->
                     val relayList = list.relayList
                     if (relayList == null) {
-                        blossomServers.any { it.trim().trimEnd('/').equals(blossom, ignoreCase = true) }
+                        blossomServers.any { sameServer(it, blossom) }
                     } else {
                         list.relay(addresses) in relaysIn(relayList)
                     }
@@ -126,4 +131,136 @@ suspend fun Account.addPersonalServerTo(
             }
         }
     }
+}
+
+/**
+ * Takes [addresses] out of [lists], the reverse of [addPersonalServerTo]: Home and Inbox as one
+ * NIP-65 save (the other direction of a BOTH entry stays when only one goes), the others through
+ * their own saves. Lists that don't hold it are left alone.
+ */
+suspend fun Account.removePersonalServerFrom(
+    addresses: PersonalServerAddresses,
+    lists: Set<PersonalServerList>,
+) {
+    val nip65 = lists.filter { it.relayList?.isNip65() == true }
+    if (nip65.isNotEmpty()) {
+        var updated: List<AdvertisedRelayInfo> = nip65RelayList.getNIP65RelayList()?.relays() ?: emptyList()
+        var changed = false
+        nip65.forEach { list ->
+            val type = if (list == PersonalServerList.HOME) AdvertisedRelayType.WRITE else AdvertisedRelayType.READ
+            nip65WithoutRelay(updated, addresses.inbox, type)?.let {
+                updated = it
+                changed = true
+            }
+        }
+        if (changed) sendNip65RelayList(updated)
+    }
+
+    lists.forEach { list ->
+        val relayList = list.relayList
+        val relay = list.relay(addresses)
+        if (relayList != null && relay != null) {
+            if (!relayList.isNip65()) removeRelayFrom(relayList, relay)
+        } else {
+            val current = blossomServers.flow.value
+            val kept = current.filterNot { sameServer(it, addresses.blossom) }
+            if (kept.size != current.size) sendBlossomServersList(kept)
+        }
+    }
+}
+
+/** True when the Blossom URLs [a] and [b] name the same server, trailing slash or not. */
+internal fun sameServer(
+    a: String,
+    b: String,
+) = a.trim().trimEnd('/').equals(b.trim().trimEnd('/'), ignoreCase = true)
+
+/** This server's Blossom as an upload target. */
+val PersonalServerAddresses.fileServer: ServerName get() = ServerName(host, blossom, ServerType.Blossom)
+
+/**
+ * What [joinPersonalServer] changed, so Undo puts back exactly that: the lists it added the server
+ * to, and the default file server it replaced (null when it already was this server).
+ */
+data class PersonalServerJoin(
+    val lists: Set<PersonalServerList>,
+    val previousFileServer: ServerName?,
+) {
+    val changedAnything: Boolean get() = lists.isNotEmpty() || previousFileServer != null
+}
+
+/**
+ * Puts a new server to use: adds it to every list that doesn't hold it yet and makes its Blossom
+ * the default file server, so post media and encrypted DM files go there.
+ */
+suspend fun Account.joinPersonalServer(addresses: PersonalServerAddresses): PersonalServerJoin {
+    val missing = personalServerLists(addresses).missing
+    if (missing.isNotEmpty()) addPersonalServerTo(addresses, missing)
+    val previous = settings.defaultFileServer
+    val switch = !sameServer(previous.baseUrl, addresses.blossom)
+    if (switch) settings.changeDefaultFileServer(addresses.fileServer)
+    return PersonalServerJoin(missing, if (switch) previous else null)
+}
+
+/**
+ * Takes the server out of [lists], and when it is still the default file server, puts back
+ * [restoreFileServer], else the first other server in the user's Blossom list, else the app's
+ * default: uploads never point at a server that is gone.
+ */
+suspend fun Account.leavePersonalServer(
+    addresses: PersonalServerAddresses,
+    lists: Set<PersonalServerList>,
+    restoreFileServer: ServerName? = null,
+) {
+    if (lists.isNotEmpty()) removePersonalServerFrom(addresses, lists)
+    if (sameServer(settings.defaultFileServer.baseUrl, addresses.blossom)) {
+        val fallback =
+            restoreFileServer
+                ?: blossomServers.flow.value
+                    .firstOrNull { !sameServer(it, addresses.blossom) }
+                    ?.let { ServerName(blossomServers.host(it), it, ServerType.Blossom) }
+                ?: DEFAULT_MEDIA_SERVERS[0]
+        settings.changeDefaultFileServer(fallback)
+    }
+}
+
+/** The account's side of a server for [PersonalServerHosting]: its lists and default file server. */
+interface PersonalServerAccountLists {
+    /** The lists that hold the server now. */
+    fun holding(addresses: PersonalServerAddresses): Set<PersonalServerList>
+
+    suspend fun join(addresses: PersonalServerAddresses): PersonalServerJoin
+
+    suspend fun leave(
+        addresses: PersonalServerAddresses,
+        lists: Set<PersonalServerList>,
+        restoreFileServer: ServerName?,
+    )
+
+    /** No account to change: joins nothing. */
+    object None : PersonalServerAccountLists {
+        override fun holding(addresses: PersonalServerAddresses) = emptySet<PersonalServerList>()
+
+        override suspend fun join(addresses: PersonalServerAddresses) = PersonalServerJoin(emptySet(), null)
+
+        override suspend fun leave(
+            addresses: PersonalServerAddresses,
+            lists: Set<PersonalServerList>,
+            restoreFileServer: ServerName?,
+        ) {}
+    }
+}
+
+class AccountPersonalServerLists(
+    private val account: Account,
+) : PersonalServerAccountLists {
+    override fun holding(addresses: PersonalServerAddresses) = account.personalServerLists(addresses).present
+
+    override suspend fun join(addresses: PersonalServerAddresses) = account.joinPersonalServer(addresses)
+
+    override suspend fun leave(
+        addresses: PersonalServerAddresses,
+        lists: Set<PersonalServerList>,
+        restoreFileServer: ServerName?,
+    ) = account.leavePersonalServer(addresses, lists, restoreFileServer)
 }

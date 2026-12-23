@@ -4139,6 +4139,9 @@
     <string name="hosting_destroy">Uništi server</string>
     <string name="hosting_destroy_title">Uništiti vaš server?</string>
     <string name="hosting_destroy_text">Sve na njemu se briše: inbox, DM-ovi, privatni događaji i fajlovi koje čuva. Ovo se ne može poništiti.</string>
+    <string name="hosting_joined">Додато на ваше листе. Нова отпремања иду на овај сервер.</string>
+    <string name="hosting_undo">Опозови</string>
+    <string name="hosting_destroy_leave_lists">Уклони га и са ваших листа</string>
     <string name="hosting_failed">Podešavanje je zaustavljeno: %1$s</string>
     <string name="hosting_failed_billed">Mašina i dalje postoji na vašem nalogu i naplaćuje se dok je ne uništite.</string>
     <string name="hosting_no_secure_storage">Ovaj uređaj nema bezbedno skladište za token hosta.</string>

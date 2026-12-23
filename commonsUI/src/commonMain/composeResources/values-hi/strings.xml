@@ -11342,6 +11342,9 @@
     <string name="hosting_destroy">प्रसारसंगणक नष्ट करें</string>
     <string name="hosting_destroy_title">अपना प्रसारसंगणक नष्ट करें?</string>
     <string name="hosting_destroy_text">इस पर सब कुछ मिटा दिया जाएगा: आगतपेटिका, सीधासन्देश, निजी घटनाएँ और इसमें रखी फ़ाइलें। इसे पूर्ववत नहीं किया जा सकता।</string>
+    <string name="hosting_joined">आपकी सूचियों में जोड़ा गया। नए अपलोड इस सर्वर पर जाएँगे।</string>
+    <string name="hosting_undo">पूर्ववत करें</string>
+    <string name="hosting_destroy_leave_lists">इसे अपनी सूचियों से भी हटाएँ</string>
     <string name="hosting_failed">स्थापना रुक गई: %1$s</string>
     <string name="hosting_failed_billed">यन्त्र अब भी आपकी लेखा पर है और जब तक आप इसे नष्ट नहीं करते, इसका देयक बनता रहेगा।</string>
     <string name="hosting_no_secure_storage">इस उपकरण में आतिथेय की अक्षरराशि के लिए कोई सुरक्षित भण्डार नहीं है।</string>

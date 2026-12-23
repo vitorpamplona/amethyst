@@ -233,6 +233,13 @@ In `commons/hosting/` unless noted:
     more accurate but sends the user's IP to every region; left for an opt-in later.
   - A zone with no place (`UTC`) falls back to the cheapest plan's first region and says "the
     lowest price" instead of "near you".
+- A new server joins the account on its own (added 2026-12-23). The first time a server this
+  device created answers (`Deployment.joinOnFirstAnswer`, cleared and synced once done), the app
+  adds it to every list that lacks it and makes its Blossom the default file server, so post media
+  and encrypted DM files go there. A banner offers Undo, which removes exactly what was added and
+  puts back the previous file server. A server connected by address is never joined on its own.
+  Destroying asks to remove it from the lists too (on by default); if it was still the default
+  file server, the first other server of the user's Blossom list takes over, else the app's default.
 - `HostingProvider`, and `DigitalOceanProvider`: account check, sizes with regions and prices,
   droplet create with `user_data`, status, destroy.
 - `PersonalServerHosting`: the steps (pick host, sign in, pick plan, creating, running, failed).

@@ -4561,6 +4561,9 @@
     <string name="hosting_destroy">حذف الخادم</string>
     <string name="hosting_destroy_title">حذف خادمك؟</string>
     <string name="hosting_destroy_text">سيُحذف كل ما عليه: صندوق الوارد والرسائل المباشرة والأحداث الخاصة والملفات التي يحتفظ بها. لا يمكن التراجع عن هذا.</string>
+    <string name="hosting_joined">أُضيف إلى قوائمك. التحميلات الجديدة تذهب إلى هذا الخادم.</string>
+    <string name="hosting_undo">تراجع</string>
+    <string name="hosting_destroy_leave_lists">أزله أيضًا من قوائمك</string>
     <string name="hosting_failed">توقف الإعداد: %1$s</string>
     <string name="hosting_failed_billed">لا يزال الجهاز موجودًا على حسابك وتُفرض رسومه إلى أن تحذفه.</string>
     <string name="hosting_no_secure_storage">لا يحتوي هذا الجهاز على مخزن آمن لـ token المستضيف.</string>

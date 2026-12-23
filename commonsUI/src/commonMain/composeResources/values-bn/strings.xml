@@ -4031,6 +4031,9 @@
     <string name="hosting_destroy">সার্ভার মুছে ফেলুন</string>
     <string name="hosting_destroy_title">আপনার সার্ভার মুছে ফেলবেন?</string>
     <string name="hosting_destroy_text">এতে থাকা সবকিছু মুছে যাবে: ইনবক্স, DM, প্রাইভেট ইভেন্ট ও এর ফাইলগুলো। এটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
+    <string name="hosting_joined">আপনার তালিকায় যোগ হয়েছে। নতুন আপলোড এই সার্ভারে যাবে।</string>
+    <string name="hosting_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="hosting_destroy_leave_lists">আপনার তালিকা থেকেও সরিয়ে দিন</string>
     <string name="hosting_failed">সেটআপ থেমে গেছে: %1$s</string>
     <string name="hosting_failed_billed">মেশিনটি এখনো আপনার অ্যাকাউন্টে আছে এবং আপনি এটি মুছে না ফেলা পর্যন্ত বিল হতে থাকবে।</string>
     <string name="hosting_no_secure_storage">এই ডিভাইসে হোস্টের টোকেনের জন্য কোনো সুরক্ষিত স্টোরেজ নেই।</string>
