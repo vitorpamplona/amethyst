@@ -40,6 +40,11 @@ import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.OkMessage
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
@@ -381,6 +386,47 @@ class RelayMoveLiveTest {
                 assertEquals(notes.size, rig.awaitCount(target, Filter(authors = listOf(me)), notes.size))
                 if (!negentropy) assertEquals(notes.size, log.repeatFinds.get(), "the second source's copies are seen, not resent")
             }
+        }
+
+    /**
+     * Hands each OK to the connection listeners well after [inner] cleared the event from its
+     * outbox. The client always does the two in that order; a busy machine widens the gap.
+     */
+    private class LateOkClient(
+        private val inner: INostrClient,
+    ) : INostrClient by inner {
+        private val late = ConcurrentHashMap<RelayConnectionListener, RelayConnectionListener>()
+
+        override fun addConnectionListener(listener: RelayConnectionListener) {
+            val delayed =
+                object : RelayConnectionListener by listener {
+                    override suspend fun onIncomingMessage(
+                        relay: IRelayClient,
+                        msgStr: String,
+                        msg: Message,
+                    ) {
+                        if (msg is OkMessage) delay(300)
+                        listener.onIncomingMessage(relay, msgStr, msg)
+                    }
+                }
+            late[listener] = delayed
+            inner.addConnectionListener(delayed)
+        }
+
+        override fun removeConnectionListener(listener: RelayConnectionListener) {
+            late.remove(listener)?.let { inner.removeConnectionListener(it) }
+        }
+    }
+
+    @Test
+    fun theLastAnswersAreCountedEvenWhenTheOutboxEmptiesFirst() =
+        runBlocking {
+            val notes = mine(3)
+            rig.seed(a, notes)
+            val log = Log()
+            val result = withTimeout(120_000) { EventCopier({ LateOkClient(rig.client()) }).copy(spec(listOf(a), setOf(c), negentropy = true), log) }
+            assertEquals(notes.size, result.copied)
+            assertEquals(notes.size, log.outcomes.size)
         }
 
     @Test

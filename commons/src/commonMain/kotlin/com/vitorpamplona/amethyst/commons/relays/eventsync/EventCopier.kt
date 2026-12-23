@@ -327,6 +327,8 @@ class EventCopier(
         val sourceOf = ConcurrentMap<HexKey, NormalizedRelayUrl>()
         val sentPairs = ConcurrentSet<String>()
         val answeredPairs = ConcurrentSet<String>()
+        // Pairs that need no more waiting: the target's answer is counted, or the client gave up on it.
+        val settledPairs = ConcurrentSet<String>()
         val targetHas = ConcurrentMap<NormalizedRelayUrl, ConcurrentSet<HexKey>>()
         val runningSources = ConcurrentMap<NormalizedRelayUrl, Boolean>()
         val skippedAnswered = ConcurrentSet<HexKey>()
@@ -388,7 +390,15 @@ class EventCopier(
                                 else -> CopyOutcome.COPIED
                             }
                         answer(msg.eventId, relay.url, outcome)
+                        settledPairs.add(msg.eventId + relay.url.url)
                     }
+                }
+
+                override fun onEventGaveUp(
+                    relay: IRelayClient,
+                    event: Event,
+                ) {
+                    settledPairs.add(event.id + relay.url.url)
                 }
             }
 
@@ -486,7 +496,7 @@ class EventCopier(
                 // `publish` is fire-and-forget through the client's outbox, and `use` closes the
                 // client as soon as this block returns: drain it first, or the last page's events
                 // are dropped with the outbox.
-                awaitOutboxDrain(client, routedTo.snapshot().keys)
+                awaitOutboxDrain(client, routedTo.snapshot(), settledPairs)
             } finally {
                 client.removeConnectionListener(listener)
             }
@@ -578,17 +588,23 @@ class EventCopier(
     }
 
     /**
-     * Waits until no forwarded event in [ids] has a relay left in the client's outbox, or until
-     * [RELAY_TIMEOUT_MS] passes.
+     * Waits until no forwarded event in [routedTo] has a relay left in the client's outbox and each
+     * of its targets is in [settledPairs], or until [RELAY_TIMEOUT_MS] passes. An empty outbox alone
+     * is not enough: the client clears an event from it before it hands the OK to the listeners, so
+     * a copy that ended in between lost its last answers from the totals.
      */
     private suspend fun awaitOutboxDrain(
         client: INostrClient,
-        ids: Set<HexKey>,
+        routedTo: Map<HexKey, Set<NormalizedRelayUrl>>,
+        settledPairs: ConcurrentSet<String>,
     ) {
-        val pending = ids.toMutableSet()
+        val pending = routedTo.keys.toMutableSet()
         withTimeoutOrNull(RELAY_TIMEOUT_MS) {
             while (pending.isNotEmpty()) {
-                pending.removeAll { client.pendingPublishRelaysFor(it).isNullOrEmpty() }
+                pending.removeAll { id ->
+                    client.pendingPublishRelaysFor(id).isNullOrEmpty() &&
+                        routedTo[id].orEmpty().all { settledPairs.contains(id + it.url) }
+                }
                 if (pending.isNotEmpty()) delay(OUTBOX_DRAIN_POLL_MS)
             }
         }
