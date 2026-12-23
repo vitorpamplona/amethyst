@@ -37,6 +37,7 @@ import com.vitorpamplona.marmot.client.ingestPqWelcome
 import com.vitorpamplona.marmot.client.ingestWelcome
 import com.vitorpamplona.marmot.features.devicePairing.MarmotDevicePairingKinds
 import com.vitorpamplona.marmot.mip02Welcome.MarmotPqWelcomeV1
+import com.vitorpamplona.marmot.protocolCore.ConvergenceResolution
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordDirectInvite
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
@@ -69,6 +70,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 
 class EventProcessor(
     private val account: Account,
@@ -93,6 +97,9 @@ class EventProcessor(
     private val zapEvent = ZapReceiptEventHandler(account.privateZapsDecryptionCache)
 
     private val groupEventHandler = GroupEventHandler(account, cache)
+
+    /** The kind:445 handler, for a one-shot catch-up ([GroupEventHandler.beginCatchUp]). */
+    val groupEvents: GroupEventHandler get() = groupEventHandler
 
     /** What the gift wrap and seal handlers decrypt with: the account's signer, with answers fetched ahead. */
     internal val decryptSigner get() = giftWrapPrefetch.signer
@@ -881,6 +888,18 @@ class GroupEventHandler(
             Log.w("MarmotDbg") { "GroupEventHandler.add: kind:445 missing 'h' tag" }
             return
         }
+        // A one-shot catch-up is open (amy): it applies this event in its batch, oldest first.
+        if (!claimOrDefer(event)) return
+        receiveLive(manager, receiver, event, groupId, eventNote)
+    }
+
+    private suspend fun receiveLive(
+        manager: MarmotManager,
+        receiver: MarmotReceiver,
+        event: GroupEvent,
+        groupId: HexKey,
+        eventNote: Note?,
+    ) {
         if (!manager.isMember(groupId)) {
             // Debug, not warn: relays serve kind:445 for every group they carry, so traffic for
             // groups we are not in is the expected steady state, not an anomaly — unlike the null
@@ -894,7 +913,12 @@ class GroupEventHandler(
         }
 
         val chatroom = account.marmotGroupList.getOrCreateGroup(groupId)
-        eventNote.relays.forEach { chatroom.recordRelayActivity(it, event.createdAt) }
+        eventNote?.relays?.forEach { chatroom.recordRelayActivity(it, event.createdAt) }
+        // A catch-up batch writes and commits once at its end.
+        if (catchUpOpen) {
+            receiver.receive(event)
+            return
+        }
 
         try {
             receiver.receive(event)
@@ -917,6 +941,9 @@ class GroupEventHandler(
         Log.d("MarmotDbg") {
             "GroupEventHandler: ${event.id.take(8)}… → ${result::class.simpleName}"
         }
+        if (event is GroupEvent && (result is MarmotIngestResult.Message || result is MarmotIngestResult.Commit || result is MarmotIngestResult.ProposalStaged)) {
+            event.groupId()?.let { gid -> gate.withLock { catchUp?.let { it.newestOpened[gid] = maxOf(it.newestOpened[gid] ?: 0L, event.createdAt) } } }
+        }
         when (result) {
             is MarmotIngestResult.Message -> {
                 if (event is GroupEvent) indexApplicationMessage(manager, event, result.inner)
@@ -938,12 +965,10 @@ class GroupEventHandler(
                 }
                 // A departure only takes effect once an admin commits it; if that is us, do it.
                 // Off this coroutine, and for everything staged by the time it runs, so the
-                // departures of one catch-up go out in one commit.
-                account.scope.launch(Dispatchers.IO) {
-                    for (groupId in receiver?.commitStagedProposals()?.keys.orEmpty()) {
-                        manager.syncMetadataTo(groupId, account.marmotGroupList.getOrCreateGroup(groupId))
-                        account.marmotGroupList.notifyGroupChanged(groupId)
-                    }
+                // departures of one catch-up go out in one commit. An open catch-up batch
+                // commits them itself when it ends.
+                if (!catchUpOpen) {
+                    account.scope.launch(Dispatchers.IO) { commitStaged(manager) }
                 }
             }
 
@@ -1089,6 +1114,133 @@ class GroupEventHandler(
             // silent. A message an admin removed before it
             // landed is never shown, so it never notifies either.
             account.marmot.notifyMarmotGroupMessage(result.groupId, innerEvent)
+        }
+    }
+
+    private suspend fun commitStaged(manager: MarmotManager) {
+        for (groupId in receiver?.commitStagedProposals()?.keys.orEmpty()) {
+            manager.syncMetadataTo(groupId, account.marmotGroupList.getOrCreateGroup(groupId))
+            account.marmotGroupList.notifyGroupChanged(groupId)
+        }
+    }
+
+    /** An open one-shot catch-up: what the live path handed over, and what the batch opened. */
+    private class CatchUp {
+        val deferred = mutableListOf<GroupEvent>()
+        val newestOpened = mutableMapOf<HexKey, Long>()
+    }
+
+    private val gate = Mutex()
+
+    @Volatile
+    private var catchUp: CatchUp? = null
+    private val catchUpOpen get() = catchUp != null
+
+    /** Ids a catch-up batch applied, so the live path does not apply them a second time. */
+    private val claimed = mutableSetOf<HexKey>()
+
+    /** False when [event] is not the live path's to apply: a catch-up took it or will. */
+    private suspend fun claimOrDefer(event: GroupEvent): Boolean =
+        gate.withLock {
+            if (event.id in claimed) return@withLock false
+            val open = catchUp ?: return@withLock true
+            if (open.deferred.none { it.id == event.id }) open.deferred.add(event)
+            false
+        }
+
+    /**
+     * Opens a one-shot catch-up (amy's run). Until [finishCatchUp], kind:445s that reach this
+     * handler through LocalCache wait for the batch instead of being applied as they arrive, so
+     * every group event is applied once, by this handler, oldest first, after the Welcomes. The
+     * app's live subscription never opens one.
+     */
+    suspend fun beginCatchUp() {
+        gate.withLock { if (catchUp == null) catchUp = CatchUp() }
+    }
+
+    /**
+     * Applies the catch-up batch: the [drained] group events and whatever the live path deferred,
+     * once each, oldest first (ties by id, the order [com.vitorpamplona.marmot.client.MarmotSyncPolicy]
+     * uses), then settles any convergence pass the batch opened, writes the receive state and
+     * commits staged departures. Returns each group's new `since` cursor, by
+     * MarmotSyncPolicy's rules: the newest event seen, never past an event still held that this
+     * batch could have been waiting on, and none for a group whose contested pass rewound it.
+     */
+    suspend fun finishCatchUp(
+        drained: List<GroupEvent>,
+        previousCursor: (HexKey) -> Long?,
+    ): Map<HexKey, Long> {
+        val manager = account.marmotManager
+        val receiver = receiver
+        if (manager == null || receiver == null) {
+            gate.withLock { catchUp = null }
+            return emptyMap()
+        }
+        val groups = mutableSetOf<HexKey>()
+        val contestedBefore = mutableMapOf<HexKey, ConvergenceResolution?>()
+        val maxSeen = mutableMapOf<HexKey, Long>()
+        val opened: Map<HexKey, Long>
+        val late: List<GroupEvent>
+        try {
+            var next: List<GroupEvent> = drained
+            while (true) {
+                // What the live path handed over while the batch ran joins it, until none is left.
+                val batch =
+                    gate.withLock {
+                        val open = catchUp ?: CatchUp()
+                        val all = (next + open.deferred).distinctBy { it.id }.filter { it.id !in claimed }
+                        open.deferred.clear()
+                        claimed.addAll(all.map { it.id })
+                        all
+                    }
+                if (batch.isEmpty()) break
+                next = emptyList()
+                for (event in batch.sortedWith(compareBy({ it.createdAt }, { it.id }))) {
+                    val gid = event.groupId() ?: continue
+                    if (groups.add(gid)) {
+                        contestedBefore[gid] = manager.inboundProcessor.lastContestedResolution(gid)
+                        maxSeen[gid] = previousCursor(gid) ?: 0L
+                    }
+                    if (event.createdAt > (maxSeen[gid] ?: 0L)) maxSeen[gid] = event.createdAt
+                    try {
+                        receiveLive(manager, receiver, event, gid, cache.getNoteIfExists(event.id))
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.e("MarmotDbg", "GroupEventHandler.finishCatchUp: exception processing kind:445", e)
+                    }
+                }
+            }
+            // A pass lives in this process only: settle it before a one-shot run ends.
+            val forked = manager.inboundProcessor.openConvergencePasses().keys
+            if (forked.isNotEmpty()) {
+                manager.driveConvergenceToSettlement()
+                for (gid in forked) receiver.retryHeld(gid)
+            }
+        } finally {
+            receiver.flush()
+            gate.withLock {
+                opened = catchUp?.newestOpened?.toMap().orEmpty()
+                late = catchUp?.deferred?.filter { it.id !in claimed }.orEmpty()
+                catchUp = null
+            }
+        }
+        commitStaged(manager)
+        // Handed over while the batch settled: the live path's now, as if the batch were not there.
+        for (event in late) cache.getOrCreateNote(event).let { add(event, it, it) }
+
+        return buildMap {
+            for (gid in groups) {
+                val contested = manager.inboundProcessor.lastContestedResolution(gid)
+                if (contested != null && contested !== contestedBefore[gid] && contested.rewound) continue
+                var seen = maxSeen[gid] ?: continue
+                val newest = opened[gid]
+                receiver
+                    .held(gid)
+                    .filter { it.waitingForProposal || (newest != null && it.event.createdAt >= newest) }
+                    .minOfOrNull { it.event.createdAt }
+                    ?.let { if (it < seen) seen = it }
+                if (seen > 0) put(gid, seen)
+            }
         }
     }
 
