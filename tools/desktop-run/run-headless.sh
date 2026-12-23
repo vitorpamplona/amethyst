@@ -18,8 +18,9 @@
 #   --signup "<name>"   sign up a new account as the Sign Up button does; it publishes to public
 #                       relays, and its nsec goes to $RUN_DIR/profile/signup.nsec
 #   --local-only        the app reaches 127.0.0.1 and the hosts of AMETHYST_LOCAL_RELAYS, nothing
-#                       else (its proxy points at a closed port), so a test account can't publish
-#                       elsewhere; with --signup the new account's relay lists name only
+#                       else (its proxy points at a closed port, and AMETHYST_LOCAL_ONLY=1 makes the
+#                       app dial only those relays and keep its built-in Tor off), so a test account
+#                       can't publish elsewhere; with --signup the new account's relay lists name only
 #                       AMETHYST_LOCAL_RELAYS (which it then requires) instead of the public defaults
 #
 # Env: AMETHYST_DISPLAY (default :99), AMETHYST_SCREEN (default 1600x1000x24),
@@ -133,7 +134,7 @@ case "${1:-}" in
           ;;
         *)
           echo "Unknown start option: $1" >&2
-          sed -n '3,22p' "$0" >&2
+          sed -n '3,23p' "$0" >&2
           exit 2
           ;;
       esac
@@ -142,6 +143,9 @@ case "${1:-}" in
     [ "$account_options" -le 1 ] || { echo "Pass only one of --login, --login-file and --signup" >&2; exit 2; }
     # A sign-up names its relays in every list it publishes: on a local-only run, only the local ones.
     unset AMETHYST_SIGNUP_RELAYS
+    # The app enforces local-only itself too (LocalOnlyNetwork): only these relays dial, HTTP to any
+    # other host is refused, and the built-in Tor stays off (Arti's sockets skip the JVM proxy below).
+    if $local_only; then export AMETHYST_LOCAL_ONLY=1; else unset AMETHYST_LOCAL_ONLY; fi
     if $local_only && [ -n "${AMETHYST_SIGNUP:-}" ]; then
       [ -n "${AMETHYST_LOCAL_RELAYS:-}" ] || { echo "--signup with --local-only needs AMETHYST_LOCAL_RELAYS: the relays the new account gets instead of the public defaults" >&2; exit 2; }
       export AMETHYST_SIGNUP_RELAYS="$AMETHYST_LOCAL_RELAYS"
@@ -235,7 +239,7 @@ case "${1:-}" in
     echo "stopped"
     ;;
   *)
-    sed -n '3,22p' "$0"
+    sed -n '3,23p' "$0"
     exit 2
     ;;
 esac

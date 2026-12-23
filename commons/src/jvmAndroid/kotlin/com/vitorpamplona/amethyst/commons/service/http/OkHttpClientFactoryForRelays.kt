@@ -95,6 +95,8 @@ class OkHttpClientFactoryForRelays(
             // First, so it wraps every interceptor below and the connection step: keeps a
             // malformed host from crashing the app on the Dispatcher thread.
             .addInterceptor(RuntimeToIoExceptionInterceptor())
+            // Behind each front end's canDial gate: a local-only run never opens another relay.
+            .addInterceptor(LocalOnlyInterceptor)
             .addInterceptor(DefaultContentTypeInterceptor(userAgent))
             .addInterceptor(OnionLocationInterceptor(onionCache))
             .build()

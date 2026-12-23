@@ -88,7 +88,7 @@ fun MainViewController(): UIViewController {
     val root = IosAppRoot(modules)
     val services = IosAppServices(modules)
     val platform = IosAppPlatform(modules)
-    modules.sessionManager.loginWithDefaultAccountIfLoggedOff()
+    modules.startSession()
     return ComposeUIViewController(
         configure = {
             // The shared screens move out of the keyboard's way themselves (imePaddingSafe), as on

@@ -105,7 +105,10 @@ which count as its outbox, inbox and Global, so a run reads and writes on a rela
 (`amy serve`). That alone does not keep a fresh account off public relays: until the app reads the
 account's relay list, its outbox is the default set, and it publishes a Marmot key package there at
 login. Add `start --local-only` for a run that must stay on this machine: the app's proxy points at a
-closed port, so only `127.0.0.1` and the hosts named in `AMETHYST_LOCAL_RELAYS` answer. With
+closed port, so only `127.0.0.1` and the hosts named in `AMETHYST_LOCAL_RELAYS` answer, and
+`AMETHYST_LOCAL_ONLY=1` (which the option sets) makes the app keep to them itself: it dials no other
+relay, refuses HTTP to any other host, and keeps its built-in Tor off (Arti's sockets skip the JVM
+proxy, so before this a local-only run's Tor reached public relays). With
 `--signup` too, the new account's relay lists (NIP-65, DM, key package, search, indexer, favorites)
 name only `AMETHYST_LOCAL_RELAYS` instead of Amethyst's defaults, and it publishes only there
 (`AMETHYST_SIGNUP_RELAYS`, which the script sets; `--local-only --signup` refuses to start without
@@ -133,6 +136,61 @@ size known and the first frame. `grep VideoTimeline` the log; `grep 'first frame
   and publishes to, only those relays.
 - The container has no OS keyring, so a key that is remembered goes to the NIP-49 password file.
   The login screen says so, and that is expected here.
+
+## Android and iOS (debug builds)
+
+The same options start a debug Android or iOS build on a test run's relays, through the shared
+`StartupAccountOptions` / `StartupAccountRunner` / `LocalOnlyNetwork`
+(`commons/…/account/startup/`). Each option has the name the desktop reads as a property:
+
+| Option | Env (desktop, iOS) | Name (Android extra, iOS argument) |
+|---|---|---|
+| Local relays, comma-separated | `AMETHYST_LOCAL_RELAYS` | `amethyst.localRelays` |
+| Reach nothing else, Tor off | `AMETHYST_LOCAL_ONLY=1` | `amethyst.localOnly` |
+| Sign up a new account | `AMETHYST_SIGNUP` | `amethyst.signup` |
+| Log in with the key in a file | `AMETHYST_LOGIN_FILE` | `amethyst.loginFile` |
+| Log in with a public key | `AMETHYST_LOGIN` | `amethyst.login` |
+| Sign-up relays (default with local-only: the local relays) | `AMETHYST_SIGNUP_RELAYS` | `amethyst.signupRelays` |
+
+With local-only, a sign-up's relay lists (NIP-65, DM, key package, search, indexer, favorites) name
+only the local relays, and it publishes only there. Unlike the desktop's transient login, the
+account is saved like any login, so the next launch opens it. The local relays and the local-only
+flag are kept too (Android: `files/debug-startup.properties`; iOS: the user defaults), so a later
+launch without options, a launcher tap included, stays on them; pass an empty relay list and
+`localOnly` false to clear them. Release builds ignore all of it.
+
+**Android** reads launch-intent extras (`MainActivity`, `DebugStartup.kt`):
+
+```bash
+adb -s <serial> shell am start -n com.vitorpamplona.amethyst.debug/com.vitorpamplona.amethyst.ui.MainActivity \
+  --es amethyst.localRelays ws://127.0.0.1:7777 --ez amethyst.localOnly true --es amethyst.signup 'Lab'
+# a private key: into the app's own folder, never on the am command line (it shows in ps)
+adb -s <serial> shell run-as com.vitorpamplona.amethyst.debug sh -c 'cat > files/startup.nsec' < key.nsec
+adb -s <serial> shell am start -n … --es amethyst.loginFile startup.nsec   # deleted once read
+```
+
+A startup sign-up leaves its nsec in the app's `files/signup.nsec`, as the desktop leaves it in the
+profile, so a harness can keep it (`run-as <package> cat files/signup.nsec > key.nsec`) and log the
+same account in on a fresh emulator.
+
+The extras reach the activity after the process has started, so the very first launch with them
+should be on cleared data (`pm clear`): a saved account could dial its relays before they arrive.
+From then on the saved flag is in force before anything connects. In-app, local-only gates the
+relay sockets, OkHttp (an interceptor) and Tor; the emulator is best isolated as well (`adb reverse
+tcp:7777 tcp:7777`, then `svc wifi disable; svc data disable`).
+
+**iOS** reads the launch environment and arguments (`IosDebugStartup.kt`; a debug framework only,
+`Platform.isDebugBinary`):
+
+```bash
+SIMCTL_CHILD_AMETHYST_LOCAL_RELAYS=ws://127.0.0.1:7777 SIMCTL_CHILD_AMETHYST_LOCAL_ONLY=1 \
+SIMCTL_CHILD_AMETHYST_SIGNUP='Lab' xcrun simctl launch <udid> com.vitorpamplona.amethyst.ios.debug
+xcrun simctl launch <udid> com.vitorpamplona.amethyst.ios.debug -amethyst.localRelays ws://127.0.0.1:7777 -amethyst.localOnly 1
+```
+
+The simulator shares the Mac's network, so the app's own gate is what holds there: the relay
+sockets, every Ktor client (`LocalOnlyKtorPlugin`) and Tor. Check it with
+`lsof -nP -i -a -p <app pid>`: only the local relays' connections should show.
 
 ## Expected noise (not your bug)
 

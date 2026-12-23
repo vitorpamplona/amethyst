@@ -1,0 +1,104 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.account.startup
+
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.Log
+import kotlin.concurrent.Volatile
+
+/**
+ * The process-wide gate of a local-only test run ([StartupAccountOptions.localOnly]): once
+ * [restrictTo] is called, only the hosts of the given relays and loopback are reachable. Every
+ * front end consults it where its connections start: the relay socket builder's `canDial`, the
+ * HTTP clients (OkHttp's [allowsHost] interceptor on JVM and Android, the Ktor plugin on iOS), and
+ * the Tor choice ([forcesTorOff]). Off (everything allowed) unless a debug build turned it on.
+ */
+object LocalOnlyNetwork {
+    private const val TAG = "LocalOnlyNetwork"
+
+    @Volatile
+    private var allowedHosts: Set<String>? = null
+
+    /** Whether a local-only run is in force. */
+    val isOn: Boolean get() = allowedHosts != null
+
+    /** A local-only run keeps the built-in Tor off: Arti dials the Tor network on its own sockets. */
+    val forcesTorOff: Boolean get() = isOn
+
+    /** From now on, only the hosts of [relays] and loopback are reachable. */
+    fun restrictTo(relays: Collection<NormalizedRelayUrl>) {
+        val hosts = relays.mapNotNull { hostOf(it.url) }.toSet()
+        allowedHosts = hosts
+        Log.i(TAG) { "Local-only: reaching only ${hosts.ifEmpty { setOf("nothing") }.joinToString()} and loopback" }
+    }
+
+    /** Lifts the gate (tests, and a debug run that turns the option off). */
+    fun lift() {
+        allowedHosts = null
+    }
+
+    fun allowsRelay(url: NormalizedRelayUrl): Boolean = allowsUrl(url.url)
+
+    /** Whether a request to [url] (any scheme) may go out. */
+    fun allowsUrl(url: String): Boolean {
+        if (allowedHosts == null) return true
+        val host = hostOf(url) ?: return false
+        return allowsHost(host)
+    }
+
+    /** Whether [host] (a name or an IP literal, IPv6 with or without brackets) may be reached. */
+    fun allowsHost(host: String): Boolean {
+        val allowed = allowedHosts ?: return true
+        val clean =
+            host
+                .trim()
+                .removePrefix("[")
+                .removeSuffix("]")
+                .lowercase()
+                .removeSuffix(".")
+        return clean in allowed || isLoopback(clean)
+    }
+
+    internal fun isLoopback(host: String): Boolean =
+        host == "localhost" ||
+            host.endsWith(".localhost") ||
+            host == "::1" ||
+            host == "0:0:0:0:0:0:0:1" ||
+            (host.startsWith("127.") && host.count { it == '.' } == 3 && host.all { it.isDigit() || it == '.' })
+
+    /** The host of a `scheme://host[:port]/…` URL, lower case and without brackets; null if it has none. */
+    internal fun hostOf(url: String): String? {
+        val afterScheme = url.substringAfter("://", missingDelimiterValue = url)
+        val authority =
+            afterScheme
+                .substringBefore('/')
+                .substringBefore('?')
+                .substringBefore('#')
+                .substringAfterLast('@')
+        val host =
+            if (authority.startsWith("[")) {
+                authority.substringAfter('[').substringBefore(']')
+            } else {
+                authority.substringBefore(':')
+            }
+        return host.lowercase().removeSuffix(".").ifEmpty { null }
+    }
+}
