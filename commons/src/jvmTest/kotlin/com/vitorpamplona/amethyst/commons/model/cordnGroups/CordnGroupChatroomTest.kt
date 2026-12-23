@@ -455,6 +455,54 @@ class CordnGroupChatroomTest {
     }
 
     /** A real cordn group, created the way [CordnGroupManager.createGroup] does. */
+    @Test
+    fun `the first read of a group records no system event`() {
+        val room = room()
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")), atCursor = 3)
+
+        assertEquals(emptyList(), room.systemEvents.value)
+    }
+
+    @Test
+    fun `a later read records who came, who went and a new name, at the cursor that surfaced it`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(bob, CordnGroupMetadata(name = "Stage C")), atCursor = 7)
+
+        assertEquals(
+            listOf(
+                CordnSystemEvent.MemberAdded(7, bob),
+                CordnSystemEvent.MemberRemoved(7, alice),
+                CordnSystemEvent.Renamed(7, "Stage C"),
+            ),
+            room.systemEvents.value,
+        )
+    }
+
+    @Test
+    fun `a change made through a call, with no cursor, lands after the newest message`() {
+        val room = room()
+        room.add(message("m1", at = 100, cursor = 5))
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Renamed")))
+
+        assertEquals(listOf<CordnSystemEvent>(CordnSystemEvent.Renamed(6, "Renamed")), room.systemEvents.value)
+    }
+
+    @Test
+    fun `a read that changes nothing records nothing`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = " Stage B ")), atCursor = 9)
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "")), atCursor = 10)
+
+        assertEquals(emptyList(), room.systemEvents.value)
+    }
+
     private fun groupOf(
         creator: HexKey,
         metadata: CordnGroupMetadata,

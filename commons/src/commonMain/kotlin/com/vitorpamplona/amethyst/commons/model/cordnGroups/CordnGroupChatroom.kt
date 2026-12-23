@@ -156,6 +156,15 @@ class CordnGroupChatroom(
     val members: StateFlow<List<HexKey>> = _members.asStateFlow()
     val epoch: StateFlow<Long> = _epoch.asStateFlow()
 
+    private val _systemEvents = MutableStateFlow<List<CordnSystemEvent>>(emptyList())
+
+    /**
+     * Membership and name changes seen while the app runs, oldest first, for the timeline's
+     * system rows. Each is the difference between two [refreshFrom] reads; the first read of a
+     * room records nothing, since there is nothing to compare it with.
+     */
+    val systemEvents: StateFlow<List<CordnSystemEvent>> = _systemEvents.asStateFlow()
+
     /**
      * Re-reads the room's group state off [group].
      *
@@ -171,15 +180,33 @@ class CordnGroupChatroom(
      * report 128 characters of hex-of-hex. [CordnCredential.memberIdentities]
      * is the cordn-aware reader.
      */
-    fun refreshFrom(group: MlsGroup) {
-        refreshed = true
+    fun refreshFrom(
+        group: MlsGroup,
+        atCursor: Long? = null,
+    ) {
         val metadata = CordnGroupMetadata.fromExtensions(group.extensions)
+        // Leaf order, which is stable across reads, so a member list does not
+        // reshuffle itself under the user on an unrelated delivery.
+        val members = CordnCredential.memberIdentities(group).toList()
+
+        if (refreshed) {
+            // A change with no cursor of its own (our own invite, removal or rename, made
+            // through a call rather than read off the stream) is the newest thing in the room.
+            val cursor = atCursor ?: ((lock.withLock { byId.values.maxOfOrNull { it.cursor } } ?: 0L) + 1)
+            val events =
+                CordnSystemEvent.between(
+                    before = CordnSystemEvent.Snapshot(_name.value, _members.value),
+                    after = CordnSystemEvent.Snapshot(metadata?.name, members),
+                    cursor = cursor,
+                )
+            if (events.isNotEmpty()) _systemEvents.value = _systemEvents.value + events
+        }
+
+        refreshed = true
         _name.value = metadata?.name
         _description.value = metadata?.description
         _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
-        // Leaf order, which is stable across reads, so a member list does not
-        // reshuffle itself under the user on an unrelated delivery.
-        _members.value = CordnCredential.memberIdentities(group).toList()
+        _members.value = members
         _epoch.value = group.epoch
     }
 
