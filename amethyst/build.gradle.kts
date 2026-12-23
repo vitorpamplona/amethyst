@@ -755,6 +755,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    "testFdroidImplementation"(libs.okhttp.mockwebserver)
     testImplementation(libs.secp256k1.kmp.jni.jvm)
 
     // In-process Nostr relay (geode) so unit tests that drive a real

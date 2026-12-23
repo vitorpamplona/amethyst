@@ -25,6 +25,8 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.state.ModelDownloads
 import com.vitorpamplona.amethyst.service.lang.opusmt.MarianOnnxTranslator
+import com.vitorpamplona.amethyst.service.lang.opusmt.ModelDownloader
+import com.vitorpamplona.amethyst.service.lang.opusmt.ModelStore
 import com.vitorpamplona.amethyst.service.lang.opusmt.OpusMtCatalog
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -33,10 +35,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import okhttp3.Request
 import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
@@ -61,10 +60,13 @@ class TranslationModelUnavailableException : Exception("Translation model unavai
  */
 object LanguageTranslatorService {
     private const val TAG = "LanguageTranslatorService"
-    private const val DOWNLOAD_ATTEMPTS = 5
-    private const val COMPLETE_MARKER = ".complete"
 
     private val modelsRoot: File by lazy { File(Amethyst.instance.appContext.noBackupFilesDir, "opus-mt") }
+
+    // Every file is fetched from its pinned commit and kept only if its size and SHA-256 match.
+    private val store: ModelStore by lazy {
+        ModelStore(modelsRoot, ModelDownloader({ url -> Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForPreview(url) }))
+    }
 
     // Each loaded pair holds ~110 MB of weights; keep at most a pivot chain in memory.
     private val translators =
@@ -168,90 +170,24 @@ object LanguageTranslatorService {
         return lang
     }
 
-    private fun modelDir(model: OpusMtCatalog.Model) = File(modelsRoot, model.dirName)
-
-    private fun isOnDevice(model: OpusMtCatalog.Model) = File(modelDir(model), COMPLETE_MARKER).exists()
-
     private suspend fun ensureDownloaded(
         model: OpusMtCatalog.Model,
         downloads: ModelDownloads,
     ) {
-        if (isOnDevice(model)) return
+        if (store.isInstalled(model)) return
         if (downloads == ModelDownloads.NONE) throw TranslationModelUnavailableException()
 
         modelLocks.getOrPut(model.dirName) { Mutex() }.withLock {
-            if (isOnDevice(model)) return
-            val dir = modelDir(model)
-            dir.mkdirs()
-            for ((local, remote) in OpusMtCatalog.FILES) {
-                val dest = File(dir, local)
-                if (dest.exists()) continue
-                download(model.url(remote), dest)
-            }
-            File(dir, COMPLETE_MARKER).writeText(model.repo)
+            if (store.isInstalled(model)) return
+            store.install(model) { true }
             Log.d(TAG) { "Downloaded translation model ${model.repo}" }
         }
-    }
-
-    /**
-     * Downloads [url] to [dest] through a `.part` file. Model files are 50+ MB and mobile links
-     * drop streams, so a failed attempt resumes from the bytes already on disk (HTTP Range)
-     * instead of starting over, up to [DOWNLOAD_ATTEMPTS] times.
-     */
-    private fun download(
-        url: String,
-        dest: File,
-    ) {
-        val client = Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForPreview(url)
-        val partial = File(dest.parentFile, dest.name + ".part")
-        var lastError: Exception? = null
-
-        repeat(DOWNLOAD_ATTEMPTS) {
-            try {
-                val have = if (partial.exists()) partial.length() else 0L
-                val request = Request.Builder().url(url)
-                if (have > 0) request.header("Range", "bytes=$have-")
-
-                client.newCall(request.build()).execute().use { response ->
-                    when {
-                        response.code == 416 -> {
-                            // Nothing left to fetch past what we have (or a stale .part): restart clean.
-                            partial.delete()
-                            throw IOException("Range not satisfiable for $url")
-                        }
-
-                        !response.isSuccessful -> {
-                            throw TranslationModelUnavailableException()
-                        }
-
-                        else -> {
-                            val append = response.code == 206 && have > 0
-                            FileOutputStream(partial, append).use { output ->
-                                response.body.byteStream().use { input -> input.copyTo(output) }
-                            }
-                        }
-                    }
-                }
-
-                if (!partial.renameTo(dest)) {
-                    partial.delete()
-                    throw TranslationModelUnavailableException()
-                }
-                return
-            } catch (e: TranslationModelUnavailableException) {
-                throw e
-            } catch (e: IOException) {
-                lastError = e
-                Log.w(TAG, "Model download interrupted (${partial.length()} bytes kept): ${e.message}")
-            }
-        }
-        throw lastError ?: TranslationModelUnavailableException()
     }
 
     private fun translatorFor(model: OpusMtCatalog.Model): MarianOnnxTranslator {
         val key = model.dirName + (model.targetToken ?: "")
         translators.get(key)?.let { return it }
-        val created = MarianOnnxTranslator(modelDir(model), model.targetToken)
+        val created = MarianOnnxTranslator(store.dir(model), model.targetToken)
         translators.put(key, created)
         return created
     }

@@ -34,8 +34,21 @@ object OpusMtCatalog {
     const val ENCODER = "encoder_model_quantized.onnx"
     const val DECODER = "decoder_model_quantized.onnx"
 
-    /** Files of one model and where they sit inside its Hugging Face repo. */
-    val FILES = listOf(SOURCE_SPM to SOURCE_SPM, VOCAB to VOCAB, ENCODER to "onnx/$ENCODER", DECODER to "onnx/$DECODER")
+    /** One file of a model: its path in the Hugging Face repo, and the size and SHA-256 it must have. */
+    data class ModelFile(
+        val path: String,
+        val size: Long,
+        val sha256: String,
+    ) {
+        /** Name inside the model's folder on disk. */
+        val localName: String get() = path.substringAfterLast('/')
+    }
+
+    /** The commit a model is fetched from and every file it needs, see [OpusMtPins]. */
+    data class Pin(
+        val commit: String,
+        val files: List<ModelFile>,
+    )
 
     /** A downloadable model: repo name and, for multi-target models, the target token. */
     data class Model(
@@ -45,8 +58,10 @@ object OpusMtCatalog {
         /** Folder name on disk; distinct per repo. */
         val dirName: String get() = repo.substringAfter('/')
 
-        fun url(file: String): String = "https://huggingface.co/$repo/resolve/main/$file"
+        val pin: Pin get() = OpusMtPins.byRepo[repo] ?: error("No pinned files for $repo")
     }
+
+    const val HOST = "https://huggingface.co"
 
     private val toEnglish =
         setOf(
