@@ -363,7 +363,7 @@ object DmCommands {
                 }
             try {
                 if (pow != null && pow > 0) System.err.println("mining $pow bits on each gift wrap…")
-                send(port)
+                if (send(port) == null) return Output.error("runtime", "nothing was sent")
             } catch (e: NoDmRelays) {
                 return noRelays(e.recipient)
             }
