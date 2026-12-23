@@ -1,7 +1,7 @@
 # Git and agentic coding: design review, and one model for both
 
 **Date:** 2026-12-13
-**Status:** review and proposal; nothing built yet
+**Status:** phases 1 to 3 built, and phase 4's AI-key review; F (cross-device) and the open questions wait on the maintainers
 **Owning modules:** `commonsUI` (git screens, the port), `codingAgents` / `codingAgentsUI` (sessions,
 reviews), `commons` (the item ↔ session index's interface)
 
@@ -212,6 +212,31 @@ Option 2 keeps agent use private by default. Option 1 makes it a public signal.
    budget caps, and the dashboard's Agents view with the queue.
 4. **Other devices:** the online-backend review on Android and iOS, plus option F1 or F2 once
    decided.
+
+## What was built
+
+- **The index** is `GitAgentActivity` (`commons/…/nip34Git/agents/`), whose desktop actual is
+  `GitAgents` (`codingAgents`). It reads the item off each workspace record
+  (`AgentWorkspace.item`), so there is no separate `AgentItemLinks` file. Folder sessions from the
+  old start screen are not indexed. Other platforms have no activity, and the strip falls back to
+  the AI key.
+- **Git side:** `GitAgentStrip` on issues, PRs and patches; `GitAgentMark` on list and inbox rows;
+  `GitAgentsPanel` on the dashboard (sessions, reviews to sign, the queue); `GitAgentsAction` in the
+  repository's top bar, which opens `GitAgentPolicyDialog`. The old "Work on this" button is gone.
+- **Agent side:** `Route.ClaudeCodeStart` now opens the new-workstream page, prefilled from the item
+  with a role (`role`) whose first message follows a role switch. The chat header shows
+  `GitItemChip` and session rows show `GitItemMark`. The old checkout-and-worktree start screen and
+  its strings are gone.
+- **Review:** a review session gets `ReviewToolServer` (`submit_review`), which stores a draft in
+  `GitAgentReviews` and publishes nothing. `GitReviewPanel` shows the draft (stale after a PR
+  update) and opens `ReviewDialog` prefilled, with its inline comments to tick. `publishGitReview`
+  signs the inline NIP-22 comments and the 7321 together.
+- **Policies:** `GitAgentPolicies.decide` is pure and tested. `GitAgents` applies it, runs at most two
+  sessions at once, and stops above 80 % of the plan's usage. An automated review or triage runs in
+  `DONT_ASK`. Policies live in `AgentPreferences.gitPolicies`, on this computer only.
+- **Phones:** "Review with AI" sends the diff to the account's AI key (`GitAiKeyReviewer`) and
+  lands a draft the same way. It is diff-only, so the first open question is answered for phones
+  only.
 
 ## Open questions
 

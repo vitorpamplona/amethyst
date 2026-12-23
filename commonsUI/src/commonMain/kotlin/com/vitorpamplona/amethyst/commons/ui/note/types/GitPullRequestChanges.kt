@@ -45,8 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
-import com.vitorpamplona.amethyst.commons.nip34Git.GitPrivateRepositoryAuth
-import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
+import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestDiffs
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonHeight
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonPadding
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitReviewHooks
@@ -59,15 +58,9 @@ import com.vitorpamplona.amethyst.commons.resources.git_pr_view_changes
 import com.vitorpamplona.amethyst.commons.ui.note.GitDiffView
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
-import com.vitorpamplona.amethyst.commons.util.KmpLock
-import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip34Git.git.GitHttpClient
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 private sealed interface ChangesState {
@@ -96,14 +89,14 @@ fun GitPullRequestChanges(
     accountViewModel: AccountViewModel,
     review: GitReviewHooks? = null,
 ) {
-    val candidates = remember(cloneUrls) { candidateUrls(cloneUrls) }
+    val candidates = remember(cloneUrls) { GitPullRequestDiffs.candidateUrls(cloneUrls) }
     if (candidates.isEmpty() || headCommit.isNullOrBlank()) return
 
     // Whether the user asked for the diff survives leaving the screen; the diff itself is kept by
     // commit, so coming back shows it again without a fetch.
     var requested by rememberSaveable(headCommit, mergeBase) { mutableStateOf(false) }
     var state by remember(headCommit, mergeBase) {
-        mutableStateOf<ChangesState>(PullRequestDiffs.get(headCommit, mergeBase)?.let { ChangesState.Loaded(it) } ?: ChangesState.Idle)
+        mutableStateOf<ChangesState>(GitPullRequestDiffs.get(headCommit, mergeBase)?.let { ChangesState.Loaded(it) } ?: ChangesState.Idle)
     }
     val scope = rememberCoroutineScope()
 
@@ -113,8 +106,7 @@ fun GitPullRequestChanges(
         scope.launch {
             state =
                 try {
-                    val patch = loadDiff(accountViewModel, candidates, headCommit, mergeBase)
-                    PullRequestDiffs.put(headCommit, mergeBase, patch)
+                    val patch = GitPullRequestDiffs.load(accountViewModel.httpClientBuilder, accountViewModel.account, cloneUrls, headCommit, mergeBase)
                     ChangesState.Loaded(patch)
                 } catch (e: CancellationException) {
                     throw e
@@ -189,68 +181,4 @@ fun GitPullRequestChanges(
             }
         }
     }
-}
-
-/**
- * The last few diffs computed, by head and base commit. Both are content addresses, so an entry
- * never goes stale; a handful is enough to come back to a pull request without fetching it again.
- */
-private object PullRequestDiffs {
-    private const val MAX = 4
-
-    // In insertion order, a read moving its key to the end: the first key is the least recently used.
-    private val diffs = LinkedHashMap<Pair<String, String?>, ParsedPatch>(MAX)
-    private val lock = KmpLock()
-
-    fun get(
-        head: String,
-        base: String?,
-    ): ParsedPatch? =
-        lock.withLock {
-            val key = head to base
-            diffs.remove(key)?.also { diffs[key] = it }
-        }
-
-    fun put(
-        head: String,
-        base: String?,
-        patch: ParsedPatch,
-    ) = lock.withLock {
-        val key = head to base
-        diffs.remove(key)
-        diffs[key] = patch
-        while (diffs.size > MAX) diffs.remove(diffs.keys.first())
-    }
-}
-
-private suspend fun loadDiff(
-    accountViewModel: AccountViewModel,
-    candidates: List<String>,
-    headCommit: String,
-    mergeBase: String?,
-): ParsedPatch =
-    withContext(Dispatchers.IO) {
-        val client = GitHttpClient(accountViewModel.httpClientBuilder.gitHttpTransport(), GitPrivateRepositoryAuth(accountViewModel.account.signer))
-        var lastError: Exception? = null
-        for (url in candidates) {
-            try {
-                return@withContext client.computeDiff(url, headCommit, mergeBase?.takeIf { it.isNotBlank() })
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                lastError = e
-            }
-        }
-        throw lastError ?: IllegalStateException("no usable clone URL")
-    }
-
-private fun candidateUrls(cloneUrls: List<String>): List<String> {
-    val out = LinkedHashSet<String>()
-    for (raw in cloneUrls) {
-        val url = raw.trim()
-        if (!url.startsWith("http://") && !url.startsWith("https://")) continue
-        out.add(url)
-        if (!url.removeSuffix("/").endsWith(".git")) out.add(url.removeSuffix("/") + ".git")
-    }
-    return out.toList()
 }

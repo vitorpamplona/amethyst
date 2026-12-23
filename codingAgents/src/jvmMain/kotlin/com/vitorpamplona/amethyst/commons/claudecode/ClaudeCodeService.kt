@@ -37,6 +37,10 @@ import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupFailedExcep
 import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupState
 import com.vitorpamplona.amethyst.commons.devices.DeviceToolServer
 import com.vitorpamplona.amethyst.commons.devices.Devices
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentPolicy
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReviews
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentRole
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItem
 import com.vitorpamplona.amethyst.commons.util.appDataDir
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.codex.CodexBackend
@@ -216,6 +220,9 @@ class ClaudeCodeService(
 
     /** The agents installed on this computer, as of the last [refresh]. */
     val installed: StateFlow<List<AgentBackend>> = _installed.asStateFlow()
+
+    /** The item of each workstream whose chat is open while its clones are made, by folder. */
+    private val pendingItems = ConcurrentHashMap<String, GitWorkItem>()
 
     private val chats = MutableStateFlow<Map<String, ClaudeChat>>(emptyMap())
     private val watchers = ConcurrentHashMap<String, Job>()
@@ -522,6 +529,17 @@ class ClaudeCodeService(
     /** Turns the automatic cleanup of finished workspaces on or off. */
     fun setAutoCleanup(on: Boolean) {
         savePreferences { it.copy(autoCleanup = on) }
+    }
+
+    /** Saves what agents do by themselves in [policy]'s repository; a policy that does nothing is removed. */
+    fun setGitPolicy(policy: GitAgentPolicy) {
+        savePreferences { prefs ->
+            prefs.copy(gitPolicies = if (policy.isActive) prefs.gitPolicies + (policy.repository to policy) else prefs.gitPolicies - policy.repository)
+        }
+    }
+
+    fun removeGitPolicy(repository: String) {
+        savePreferences { it.copy(gitPolicies = it.gitPolicies - repository) }
     }
 
     /**
@@ -1119,12 +1137,18 @@ class ClaudeCodeService(
         environmentId: String? = null,
         /** What the chat says first, sent once the clones are in. */
         firstMessage: FirstMessage? = null,
+        /** The issue or pull request it is for, and the agent's role on it. */
+        item: GitWorkItem? = null,
+        /** For a pull request: the tip its branch starts from. */
+        start: ItemStart? = null,
     ): ClaudeChat {
         val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         if (clean.isEmpty()) throw IOException("No repositories")
         val given = name?.trim()?.ifEmpty { null }
         val named = given ?: firstMessage?.let { nameWorkstream(it.text, agent) }
         val dir = agentWorkspaces.claim(named, clean)
+        // The chat opens before its record exists: its item is known by folder until then.
+        item?.let { pendingItems[dir.absolutePath] = it }
         // A name the user gave is the chat's too; a made-up one only names the folder and branch,
         // and the chat shows its first message, as every chat with no name of its own does.
         val chat = newChat(dir, permissionMode, title = given, agent = agent)
@@ -1149,15 +1173,17 @@ class ClaudeCodeService(
                 if (container != null) boundContainers.add(dir.name)
                 val workspace =
                     try {
-                        agentWorkspaces.create(clean, named, agentId = agent.id, nostrRepos = nostrRepos, claimed = dir, container = container)
+                        agentWorkspaces.create(clean, named, agentId = agent.id, nostrRepos = nostrRepos, claimed = dir, container = container, item = item, start = start)
                     } catch (e: Throwable) {
                         container?.let { agentContainers.remove(dir, it) }
+                        pendingItems.remove(dir.absolutePath)
                         throw e
                     }
                 if (container != null) agentContainers.grant(workspace)
                 // Offered first next time; only once they cloned, so a mistyped URL isn't.
                 agentWorkspaces.saveGroup(RepoGroup(LAST_GROUP, workspace.repos.map { it.url }))
                 workspacesState.update { list -> listOf(workspace) + list.filter { it.id != workspace.id } }
+                pendingItems.remove(dir.absolutePath)
                 rebuildRows()
                 if (container?.setup == SetupState.PENDING) setUp(workspace, chat)
             }
@@ -1407,6 +1433,14 @@ class ClaudeCodeService(
         val merge = if (kind == ChatKind.CODE && agent.capabilities.hostTools) mergeTool(key) else null
         // So are closing, releasing, deleting a branch and the like: the same way, each with the user's yes.
         val repository = if (merge != null) repositoryTool(key) else null
+        // A review session hands its review back as a draft for the user to sign, never publishing it.
+        val itemOf = { workspaceOf(cwd.path)?.item ?: pendingItems[cwd.absoluteFile.normalize().path] ?: pendingItems[cwd.absolutePath] }
+        val review =
+            if (kind == ChatKind.CODE && agent.capabilities.hostTools && itemOf()?.role == GitAgentRole.REVIEW) {
+                ReviewToolServer(item = itemOf, commit = { null }, agentName = agent.shortName, sessionKey = { key }, onReview = GitAgentReviews::put)
+            } else {
+                null
+            }
         // With an Android SDK or Xcode here, a coding agent can drive the device panel's emulator, phone or simulator.
         val device =
             if (kind == ChatKind.CODE && agent.capabilities.hostTools && deviceTools) {
@@ -1420,6 +1454,7 @@ class ClaudeCodeService(
                 publish?.qualifiedName(PublishToolServer.OPEN),
                 workstreamTools?.qualifiedName(WorkstreamToolServer.ADD_REPOSITORY),
                 merge?.qualifiedName(MergeToolServer.MERGE),
+                review?.qualifiedName(ReviewToolServer.SUBMIT),
             ) + repository?.preApproved.orEmpty() + device?.let { DeviceToolServer.PRE_APPROVED.map(it::qualifiedName) }.orEmpty()
         val chat =
             ClaudeChat(
@@ -1434,7 +1469,7 @@ class ClaudeCodeService(
                 onSessionChanged = { refreshInBackground() },
                 fork = fork,
                 heldElsewhere = ::isHeldElsewhere,
-                mcpServers = mcpServers + listOfNotNull(publish, workstreamTools, merge, repository, device),
+                mcpServers = mcpServers + listOfNotNull(publish, workstreamTools, merge, repository, device, review),
                 launchOptions =
                     if (preApproved.isEmpty()) {
                         launchOptions
@@ -1462,6 +1497,7 @@ class ClaudeCodeService(
                                 ws.instructionsBrief(loadsClaudeMd = agent.id == ClaudeBackend.ID),
                                 publish?.let { PublishToolServer.BRIEF },
                                 workstreamTools?.let { WorkstreamToolServer.BRIEF },
+                                ws.item?.let(GitItemBriefs::brief),
                             ).joinToString("\n")
                         }
                     listOfNotNull(workspace, merge?.let { MergeToolServer.BRIEF }, repository?.let { RepositoryToolServer.BRIEF }, device?.let { DeviceToolServer.BRIEF }).joinToString("\n").ifEmpty { null }
@@ -1945,27 +1981,6 @@ class ClaudeCodeService(
             .mapNotNull { it.cwd }
             .distinct()
             .map(::File)
-
-    /**
-     * Starts a session on a NIP-34 repository: a worktree on [branch] made from [checkout], and,
-     * when [prompt] isn't blank, its first message. The session is named [title], the issue's
-     * or proposal's subject, rather than after the long first message.
-     */
-    suspend fun startFromNostr(
-        checkout: File,
-        target: NostrWorkTarget,
-        branch: String,
-        permissionMode: PermissionMode,
-        prompt: String,
-        title: String? = null,
-        agent: AgentBackend = backend,
-        folderKnown: Boolean = true,
-    ): ClaudeChat {
-        val workspace = workspaces.prepare(checkout, target, branch)
-        val chat = newChat(workspace.dir, permissionMode, title = title, agent = agent)
-        if (prompt.isNotBlank()) chat.send(prompt)
-        return chat
-    }
 
     /**
      * The settings assistant: a chat whose only tools are [settings] (no files, no shell, none of

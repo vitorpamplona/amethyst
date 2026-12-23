@@ -186,38 +186,38 @@ class NostrWorkspaces(
             PreparedWorkspace(dir, branch, baseRef)
         }
 
-    /**
-     * Gets [commit] into the checkout. GRASP servers serve a proposal under `refs/nostr/<event id>`;
-     * other hosts usually let a client fetch any commit they hold by its id.
-     */
-    private fun fetchCommit(
-        root: File,
-        commit: String,
-        urls: List<String>,
-        proposalId: String?,
-    ) {
-        fun has() = GitWorkspace.git(root, "cat-file", "-e", "$commit^{commit}") != null
-        if (has()) return
-        for (url in urls.distinct().filter(GitWorkspace::isSafeRemoteUrl)) {
-            GitWorkspace.run(root, listOf("git", "fetch", "--no-tags", "--", url, commit), timeoutSeconds = 600, noLoginWindow = true)
-            if (has()) return
-            // Every refs/nostr/* that points at the commit (the proposal's, or one of its updates').
-            val refs =
-                GitWorkspace
-                    .run(root, listOf("git", "ls-remote", "--", url, "refs/nostr/*"), timeoutSeconds = 120, noLoginWindow = true)
-                    .let { if (it.code == 0) it.output else "" }
-                    .lines()
-                    .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[0] == commit }?.get(1) }
-            val wanted = refs.ifEmpty { listOfNotNull(proposalId?.let { "refs/nostr/$it" }) }
-            wanted
-                .filter { it.startsWith("refs/nostr/") && GitWorkspace.isSafeBranchName(it) }
-                .forEach { ref -> GitWorkspace.run(root, listOf("git", "fetch", "--no-tags", "--", url, ref), timeoutSeconds = 600, noLoginWindow = true) }
-            if (has()) return
-        }
-        throw IOException("Could not fetch the proposal's commit ${commit.take(8)}")
-    }
-
     companion object {
+        /**
+         * Gets [commit] into the checkout. GRASP servers serve a proposal under `refs/nostr/<event id>`;
+         * other hosts usually let a client fetch any commit they hold by its id.
+         */
+        internal fun fetchCommit(
+            root: File,
+            commit: String,
+            urls: List<String>,
+            proposalId: String?,
+        ) {
+            fun has() = GitWorkspace.git(root, "cat-file", "-e", "$commit^{commit}") != null
+            if (has()) return
+            for (url in urls.distinct().filter(GitWorkspace::isSafeRemoteUrl)) {
+                GitWorkspace.run(root, listOf("git", "fetch", "--no-tags", "--", url, commit), timeoutSeconds = 600, noLoginWindow = true)
+                if (has()) return
+                // Every refs/nostr/* that points at the commit (the proposal's, or one of its updates').
+                val refs =
+                    GitWorkspace
+                        .run(root, listOf("git", "ls-remote", "--", url, "refs/nostr/*"), timeoutSeconds = 120, noLoginWindow = true)
+                        .let { if (it.code == 0) it.output else "" }
+                        .lines()
+                        .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[0] == commit }?.get(1) }
+                val wanted = refs.ifEmpty { listOfNotNull(proposalId?.let { "refs/nostr/$it" }) }
+                wanted
+                    .filter { it.startsWith("refs/nostr/") && GitWorkspace.isSafeBranchName(it) }
+                    .forEach { ref -> GitWorkspace.run(root, listOf("git", "fetch", "--no-tags", "--", url, ref), timeoutSeconds = 600, noLoginWindow = true) }
+                if (has()) return
+            }
+            throw IOException("Could not fetch the proposal's commit ${commit.take(8)}")
+        }
+
         private const val TAG = "NostrWorkspaces"
 
         /** `pr/feat/<words of the title>`, as ngit names proposal branches. */

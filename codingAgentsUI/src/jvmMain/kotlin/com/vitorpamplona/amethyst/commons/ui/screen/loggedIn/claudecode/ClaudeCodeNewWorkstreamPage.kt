@@ -86,7 +86,9 @@ import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeSessionsViewModel
 import com.vitorpamplona.amethyst.commons.claudecode.ContainerReadiness
 import com.vitorpamplona.amethyst.commons.claudecode.FirstMessage
+import com.vitorpamplona.amethyst.commons.claudecode.GitAgents
 import com.vitorpamplona.amethyst.commons.claudecode.GitWorktrees
+import com.vitorpamplona.amethyst.commons.claudecode.ItemStart
 import com.vitorpamplona.amethyst.commons.claudecode.NewChatError
 import com.vitorpamplona.amethyst.commons.claudecode.NostrWorkspaces
 import com.vitorpamplona.amethyst.commons.claudecode.RepoCandidate
@@ -98,6 +100,14 @@ import com.vitorpamplona.amethyst.commons.claudecode.workstreamModeOf
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentRole
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItem
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkStart
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.gitItemIcon
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.gitItemLabel
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.gitItemRoles
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.gitRoleDescription
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.gitRoleLabel
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.claude_code_add_repository
@@ -129,6 +139,8 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_where_folder_des
 import com.vitorpamplona.amethyst.commons.resources.claude_code_workspace_clone_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree
 import com.vitorpamplona.amethyst.commons.resources.claude_code_worktree_desc
+import com.vitorpamplona.amethyst.commons.resources.git_agent_unlink
+import com.vitorpamplona.amethyst.commons.resources.git_agent_unlink_desc
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
@@ -140,6 +152,7 @@ import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
@@ -205,7 +218,14 @@ internal fun NewWorkstreamPage(
     val mode =
         pickedMode?.takeIf { it in modes } ?: when {
             inFolder -> defaultModeOf(modes)
+
+            // A triage only reads and plans; a review also builds and tests, the user approving the rest.
+            draft.item?.role == GitAgentRole.TRIAGE && PermissionMode.PLAN in modes -> PermissionMode.PLAN
+
+            draft.item?.role?.let { it != GitAgentRole.WORK } == true -> defaultModeOf(modes)
+
             inContainer && agent != null -> containerModeOf(agent)
+
             else -> workstreamModeOf(modes)
         }
     // The repositories of the last workstream to start with: most workstreams continue where the last left off.
@@ -268,7 +288,19 @@ internal fun NewWorkstreamPage(
             addTyped()
             viewModel.lastInContainer = inContainer
             // The mode only when the user picked one: otherwise the workstream's own hands-off mode.
-            viewModel.newWorkstream(repos.toList(), null, agent?.id, pickedMode?.takeIf { it in modes }, inContainer, environment?.id, first)
+            val item = draft.item
+            val itemMode = if (item != null && item.role != GitAgentRole.WORK) mode else null
+            viewModel.newWorkstream(
+                repos.toList(),
+                item?.let { GitAgents.workstreamName(it) },
+                agent?.id,
+                pickedMode?.takeIf { it in modes } ?: itemMode,
+                inContainer,
+                environment?.id,
+                first,
+                item = item,
+                start = draft.start,
+            )
         }
     }
 
@@ -341,6 +373,30 @@ internal fun NewWorkstreamPage(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        draft.item?.let { item ->
+                            if (!folderMode) {
+                                SetupChip(
+                                    icon = gitItemIcon(item),
+                                    label = gitItemLabel(item),
+                                    accent = true,
+                                    onClosed = { composerFocus.requestFocus() },
+                                ) { close ->
+                                    RoundedMenuSection {
+                                        gitItemRoles(item).forEach { role ->
+                                            MenuRow(gitRoleLabel(role, item), gitRoleDescription(role), descriptionMaxLines = 2, selected = item.role == role) {
+                                                draft.switchRole(role)
+                                                close()
+                                            }
+                                        }
+                                        MenuRow(stringRes(Res.string.git_agent_unlink), stringRes(Res.string.git_agent_unlink_desc), descriptionMaxLines = 2, selected = false) {
+                                            draft.item = null
+                                            draft.startCommit = null
+                                            close()
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         if (!folderMode) {
                             RepositoriesChip(
                                 repos = repos,
@@ -577,6 +633,56 @@ internal class NewWorkstreamDraft {
     var worktree by mutableStateOf(true)
     var sentText by mutableStateOf<String?>(null)
 
+    /** The issue or pull request the workstream is for, and the agent's role on it; null for one of the user's own. */
+    var item by mutableStateOf<GitWorkItem?>(null)
+
+    /** For a pull request: the tip its branch starts from, and where to fetch it. */
+    var startCommit by mutableStateOf<String?>(null)
+    var startFetchUrls by mutableStateOf<List<String>>(emptyList())
+
+    val start: ItemStart? get() = startCommit?.let { ItemStart(it, startFetchUrls) }
+
+    /** The first message of each role the item offers, so a role switch swaps one the user hasn't changed. */
+    private var prompts: Map<GitAgentRole, String> = emptyMap()
+
+    fun switchRole(role: GitAgentRole) {
+        val current = item ?: return
+        if (text.text.toString() == prompts[current.role]) prompts[role]?.let { text.setTextAndPlaceCursorAtEnd(it) }
+        item = current.copy(role = role)
+    }
+
+    /**
+     * A page opened from an issue or pull request: its repository and a first message about it,
+     * the item linked with [role]. Replaces whatever the draft held.
+     */
+    fun startFrom(
+        work: GitWorkStart,
+        firstMessages: Map<GitAgentRole, String>,
+        agentId: String?,
+    ) {
+        clear()
+        filled = true
+        prompts = firstMessages
+        val firstMessage = firstMessages[work.item.role].orEmpty()
+        this.agentId = agentId
+        work.cloneUrl?.let { repos.add(it) }
+        item = work.item
+        startCommit = work.tip?.takeIf { !work.item.isIssue }
+        startFetchUrls = work.fetchUrls
+        text.setTextAndPlaceCursorAtEnd(firstMessage)
+    }
+
+    /** A page opened from a repository: its clone picked, nothing typed yet. */
+    fun startFromRepository(
+        cloneUrl: String?,
+        agentId: String?,
+    ) {
+        clear()
+        filled = true
+        this.agentId = agentId
+        cloneUrl?.let { repos.add(it) }
+    }
+
     /** The defaults of a page just opened; a draft already filled keeps what the user chose. */
     fun fill(
         agentId: String?,
@@ -606,12 +712,33 @@ internal class NewWorkstreamDraft {
         folder = ""
         worktree = true
         sentText = null
+        item = null
+        startCommit = null
+        startFetchUrls = emptyList()
+        prompts = emptyMap()
     }
 
     companion object {
         val Saver: Saver<NewWorkstreamDraft, Any> =
             listSaver(
-                save = { listOf(it.filled, it.text.text.toString(), it.agentId, it.inFolder, it.inContainer, it.environmentId, it.repos.toList(), it.adding, it.folder, it.worktree, it.sentText) },
+                save = {
+                    listOf(
+                        it.filled,
+                        it.text.text.toString(),
+                        it.agentId,
+                        it.inFolder,
+                        it.inContainer,
+                        it.environmentId,
+                        it.repos.toList(),
+                        it.adding,
+                        it.folder,
+                        it.worktree,
+                        it.sentText,
+                        it.item?.let { item -> Json.encodeToString(GitWorkItem.serializer(), item) },
+                        it.startCommit,
+                        it.startFetchUrls,
+                    )
+                },
                 restore = { saved ->
                     NewWorkstreamDraft().apply {
                         filled = saved[0] as Boolean
@@ -626,6 +753,10 @@ internal class NewWorkstreamDraft {
                         folder = saved[8] as String
                         worktree = saved[9] as Boolean
                         sentText = saved[10] as String?
+                        item = (saved.getOrNull(11) as String?)?.let { Json.decodeFromString(GitWorkItem.serializer(), it) }
+                        startCommit = saved.getOrNull(12) as String?
+                        @Suppress("UNCHECKED_CAST")
+                        startFetchUrls = saved.getOrNull(13) as List<String>? ?: emptyList()
                     }
                 },
             )

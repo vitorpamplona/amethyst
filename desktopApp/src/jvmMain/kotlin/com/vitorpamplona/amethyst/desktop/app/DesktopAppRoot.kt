@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.IntOffset
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.appupdate.AppUpdateController
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
+import com.vitorpamplona.amethyst.commons.claudecode.GitAgents
 import com.vitorpamplona.amethyst.commons.claudecode.NostrMerger
 import com.vitorpamplona.amethyst.commons.devices.Devices
 import com.vitorpamplona.amethyst.commons.devices.ui.DevicesDockPanel
@@ -50,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.findQueryParameterValue
 import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
 import com.vitorpamplona.amethyst.commons.nip34Git.gitHttpTransport
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.WatchGitAgentPolicyRepositories
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.desktop_key_not_kept_description
@@ -171,6 +173,14 @@ class DesktopAppRoot(
             ClaudeCodeService.shared.bindNostr(session)
             onDispose { ClaudeCodeService.shared.unbindNostr(session) }
         }
+
+        // Repository agent policies go by the account on screen (its follows), and watch their repositories' relays.
+        DisposableEffect(accountViewModel.account) {
+            val account = accountViewModel.account
+            GitAgents.shared.bind(account)
+            onDispose { GitAgents.shared.unbind(account) }
+        }
+        WatchGitAgentPolicyRepositories(GitAgents.shared, accountViewModel)
 
         // Each account publishes only its own scheduled posts, to its outbox relays.
         DisposableEffect(accountViewModel.account) {

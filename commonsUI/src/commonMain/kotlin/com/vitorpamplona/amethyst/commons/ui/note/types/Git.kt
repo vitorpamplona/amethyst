@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAiReviewDiff
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestRevision
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitActivityTarget
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCiStatusBadge
@@ -72,7 +73,8 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitStatusPill
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTriageBar
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitVersionedSummary
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.MarkGitItemRead
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.WorkWithClaudeButton
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentStrip
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.rememberGitReviewAgain
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitPullRequestPushText
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.isGitThreadRoot
@@ -614,8 +616,11 @@ private fun RenderGitPatchEvent(
 
         if (!makeItShort && inThread) {
             GitLocalCheckoutSection(note, null, emptyList(), null, patch = noteEvent.content)
+            val repository = remember(noteEvent) { noteEvent.repositoryAddress() }
+            val diff = remember(noteEvent) { GitAiReviewDiff(headCommit = noteEvent.commit(), patch = noteEvent.content) }
+            repository?.let { GitAgentStrip(note, it, accountViewModel, nav, diff) }
             GitTriageBar(note, accountViewModel)
-            GitReviewPanel(note, accountViewModel)
+            GitReviewPanel(note, accountViewModel, noteEvent.commit(), rememberGitReviewAgain(note, repository, diff, accountViewModel, nav))
             GitStatusActionsWithMerge(note, accountViewModel)
         }
     }
@@ -689,7 +694,7 @@ private fun RenderGitIssueEvent(
         if (!makeItShort && isGitThreadRoot(note)) {
             GitTriageBar(note, accountViewModel)
             GitStatusActionsWithMerge(note, accountViewModel)
-            noteEvent.repositoryAddress()?.let { WorkWithClaudeButton(it, nav, issueId = note.idHex) }
+            noteEvent.repositoryAddress()?.let { GitAgentStrip(note, it, accountViewModel, nav) }
         }
     }
 }
@@ -794,9 +799,11 @@ private fun RenderGitPullRequestEvent(
             GitPullRequestChanges(cloneUrls, currentCommit, mergeBase, accountViewModel, rememberGitReviewHooks(note, currentCommit, accountViewModel, nav))
             val repositoryNote = remember(noteEvent) { noteEvent.repositoryAddress()?.let { LocalCache.getOrCreateAddressableNote(it) } }
             GitPullRequestUpdateButton(note, repositoryNote, currentCommit, cloneUrls, accountViewModel, nav)
-            noteEvent.repositoryAddress()?.let { WorkWithClaudeButton(it, nav, proposalId = note.idHex) }
+            val repository = remember(noteEvent) { noteEvent.repositoryAddress() }
+            val diff = remember(cloneUrls, currentCommit, mergeBase) { GitAiReviewDiff(cloneUrls, currentCommit, mergeBase) }
+            repository?.let { GitAgentStrip(note, it, accountViewModel, nav, diff) }
             GitTriageBar(note, accountViewModel)
-            GitReviewPanel(note, accountViewModel)
+            GitReviewPanel(note, accountViewModel, currentCommit, rememberGitReviewAgain(note, repository, diff, accountViewModel, nav))
             GitStatusActionsWithMerge(note, accountViewModel)
         }
     }
