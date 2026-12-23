@@ -34,7 +34,6 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
@@ -72,14 +71,8 @@ object NoteSupport {
             override suspend fun indexRelays() = index ?: ctx.indexRelays().also { index = it }
         }
 
-    /** More tagged people than this and an event is a list (a kind:3 tags every follow), not addressed to them. */
-    private const val MAX_ADDRESSED_PEOPLE = 50
-
-    /** Whom [event] is addressed to: its author and the people it tags, unless it tags a whole list of them. */
-    fun addressedPeople(event: Event): List<HexKey> {
-        val tagged = event.taggedUserIds()
-        return if (tagged.size <= MAX_ADDRESSED_PEOPLE) listOf(event.pubKey) + tagged else listOf(event.pubKey)
-    }
+    /** Whom [event] is addressed to ([BroadcastRelayPlanner.addressedPeople], the planner's rule). */
+    fun addressedPeople(event: Event): List<HexKey> = BroadcastRelayPlanner.addressedPeople(event)
 
     /**
      * NIP-29 group content exists on its host relay only; the planner routes anything about it
@@ -132,7 +125,9 @@ object NoteSupport {
                 { it.publicRelays() },
                 { it.decryptPrivateRelays(ctx.signer) },
             )
-        val everywhere = ctx.bootstrapRelays() + ctx.indexRelays()
+        // The app's is its follows' relays plus all of its own and the index ones; amy knows its
+        // own lists and the bootstrap set.
+        val everywhere = ctx.bootstrapRelays() + ctx.indexRelays() + nip65Outbox + nip65Inbox + privateOutbox + broadcast
 
         return BroadcastRelayPlanner(
             notes.cache,

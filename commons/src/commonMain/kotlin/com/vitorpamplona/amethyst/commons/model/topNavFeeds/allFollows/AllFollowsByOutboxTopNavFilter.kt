@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.topNavFeeds.allFollows
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.CommunityRelayLoader
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
@@ -51,6 +52,8 @@ class AllFollowsByOutboxTopNavFilter(
     val communities: Set<String>? = null,
     val defaultRelays: StateFlow<Set<NormalizedRelayUrl>>,
     val blockedRelays: StateFlow<Set<NormalizedRelayUrl>>,
+    /** Where to look for a follow with no relay list ([OutboxRelayLoader.fallbackRelays]). */
+    val fallbackRelays: Set<NormalizedRelayUrl> = Constants.eventFinderRelays,
 ) : IFeedTopNavFilter {
     val geotagScopes: Set<String>? = geotags?.mapTo(mutableSetOf()) { GeohashId.toScope(it) }
     val hashtagScopes: Set<String>? = hashtags?.mapTo(mutableSetOf()) { HashtagId.toScope(it) }
@@ -81,7 +84,7 @@ class AllFollowsByOutboxTopNavFilter(
     override fun toPerRelayFlow(cache: ICacheProvider): Flow<AllFollowsTopNavPerRelayFilterSet> {
         val authorsPerRelay =
             if (authors != null) {
-                OutboxRelayLoader().toAuthorsPerRelayFlow(authors, cache) { it }
+                OutboxRelayLoader(fallbackRelays = fallbackRelays).toAuthorsPerRelayFlow(authors, cache) { it }
             } else {
                 MutableStateFlow(emptyMap())
             }
@@ -112,7 +115,7 @@ class AllFollowsByOutboxTopNavFilter(
     override fun startValue(cache: ICacheProvider): AllFollowsTopNavPerRelayFilterSet {
         val authorsPerRelay =
             if (authors != null) {
-                OutboxRelayLoader().authorsPerRelaySnapshot(authors, cache) { it }
+                OutboxRelayLoader(fallbackRelays = fallbackRelays).authorsPerRelaySnapshot(authors, cache) { it }
             } else {
                 emptyMap()
             }

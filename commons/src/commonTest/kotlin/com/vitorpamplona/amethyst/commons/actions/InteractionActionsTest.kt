@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.actions
 
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -52,11 +54,25 @@ class InteractionActionsTest {
             "Long body",
         )
 
+    private val cache = EventCache()
+
+    /** [event] as the composer sees it: in the cache, seen on [relay]. */
+    private fun noteOf(event: Event): Note {
+        cache.justConsume(event, relay, true)
+        return cache.getNoteIfExists(event)!!
+    }
+
+    private suspend fun reply(
+        parent: Event,
+        text: String,
+        signer: NostrSignerInternal,
+    ): Event = ReplyActions.reply(noteOf(parent), text, signer, cache)
+
     @Test
     fun replyToKind1IsANip10Note() =
         runTest {
             val parent = alice.sign(TextNoteEvent.build("hello"))
-            val reply = ReplyActions.reply(EventHintBundle(parent, relay), "hi", bob)
+            val reply = reply(parent, "hi", bob)
             assertIs<TextNoteEvent>(reply)
             assertEquals(parent.id, reply.replyingTo())
         }
@@ -65,14 +81,14 @@ class InteractionActionsTest {
     fun replyToAnythingElseIsANip22Comment() =
         runTest {
             val target = article()
-            val comment = ReplyActions.reply(EventHintBundle(target, relay), "nice read", bob)
+            val comment = reply(target, "nice read", bob)
             assertIs<CommentEvent>(comment)
             assertEquals(listOf(target.id), comment.rootEventIds())
             assertEquals(listOf(target.addressTag()), comment.rootAddressIds())
             assertTrue(comment.replyAuthorKeys().contains(alice.pubKey), "the parent author must be p-tagged")
 
             // A comment on that comment keeps the article as its root scope.
-            val nested = ReplyActions.reply(EventHintBundle(comment, relay), "agreed", alice)
+            val nested = reply(comment, "agreed", alice)
             assertIs<CommentEvent>(nested)
             assertEquals(listOf(target.id), nested.rootEventIds())
             assertEquals(comment.id, nested.replyingTo())
@@ -83,7 +99,7 @@ class InteractionActionsTest {
         runTest {
             val amethystRoot = alice.sign<TextNoteEvent>(1_700_000_000, TextNoteEvent.KIND, arrayOf(arrayOf("client", "Amethyst")), "from the app")
             assertTrue(ReplyActions.repliesAsComment(amethystRoot))
-            assertIs<CommentEvent>(ReplyActions.reply(EventHintBundle(amethystRoot, relay), "hi", bob))
+            assertIs<CommentEvent>(reply(amethystRoot, "hi", bob))
 
             // A reply further down an Amethyst thread is still NIP-10, client tag or not.
             val reply =
@@ -93,26 +109,30 @@ class InteractionActionsTest {
                     },
                 )
             assertTrue(!ReplyActions.repliesAsComment(reply))
-            assertIs<TextNoteEvent>(ReplyActions.reply(EventHintBundle(reply, relay), "y", bob))
+            assertIs<TextNoteEvent>(reply(reply, "y", bob))
         }
 
     @Test
-    fun commentOnKind1IsRefused() =
+    fun aPrivateRumorGetsNoPublicReply() =
         runTest {
-            val parent = alice.sign(TextNoteEvent.build("hello"))
-            assertFailsWith<IllegalArgumentException> {
-                ReplyActions.commentOn(EventHintBundle<Event>(parent), "x", bob)
-            }
+            val rumor = TextNoteEvent(id = "1".repeat(64), pubKey = alice.pubKey, createdAt = 1_700_000_000, tags = emptyArray(), content = "psst", sig = "")
+            assertFailsWith<IllegalStateException> { reply(rumor, "x", bob) }
         }
 
     @Test
-    fun replyCarriesMentionsOnceAndKeepsTheGroup() =
+    fun replyNotifiesTheThreadOnceAndKeepsTheGroup() =
         runTest {
-            val parent = alice.sign(TextNoteEvent.build("in the group") { add(arrayOf("h", "group1")) })
-            val carol = PTag("0".repeat(63) + "9", relay)
-            val reply = ReplyActions.replyTo(EventHintBundle(parent), "hi", bob, listOf(carol, carol, PTag(alice.pubKey)))
+            val carol = "0".repeat(63) + "9"
+            val parent =
+                alice.sign(
+                    TextNoteEvent.build("in the group") {
+                        add(arrayOf("h", "group1"))
+                        add(arrayOf("p", carol))
+                    },
+                )
+            val reply = reply(parent, "hi nostr:${NPub.create(carol)} and nostr:${NPub.create(alice.pubKey)}", bob)
             val pTags = reply.tags.mapNotNull(PTag::parseKey)
-            assertEquals(1, pTags.count { it == carol.pubKey }, "a mention is tagged once")
+            assertEquals(1, pTags.count { it == carol }, "a mention is tagged once")
             assertEquals(1, pTags.count { it == alice.pubKey }, "a mention already in the chain is not repeated")
             assertTrue(reply.tags.any { it[0] == "h" && it[1] == "group1" }, "the reply stays in the NIP-29 group")
         }
@@ -122,8 +142,21 @@ class InteractionActionsTest {
         runTest {
             val parent = alice.sign(TextNoteEvent.build("hello"))
             val carol = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000009".hexToByteArray()))
-            val reply = ReplyActions.reply(EventHintBundle(parent), "cc nostr:${NPub.create(carol.pubKey)}", bob)
+            val reply = reply(parent, "cc nostr:${NPub.create(carol.pubKey)}", bob)
             assertTrue(reply.tags.mapNotNull(PTag::parseKey).contains(carol.pubKey))
+        }
+
+    @Test
+    fun replyNotifiesEveryAuthorUpTheChain() =
+        runTest {
+            val carol = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000009".hexToByteArray()))
+            val root = alice.sign(TextNoteEvent.build("root"))
+            noteOf(root)
+            // Bob's reply names only the root, not its author: the composer still notifies Alice.
+            val middle = bob.sign(TextNoteEvent.build("middle", replyingTo = EventHintBundle(root)) {})
+            val reply = reply(middle, "end", carol)
+            val pTags = reply.tags.mapNotNull(PTag::parseKey)
+            assertTrue(alice.pubKey in pTags && bob.pubKey in pTags, pTags.toString())
         }
 
     @Test

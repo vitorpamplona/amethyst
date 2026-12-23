@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.payments.describe
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
+import com.vitorpamplona.amethyst.commons.search.QueryParser
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningAddressResolver
 import com.vitorpamplona.marmot.RecipientRelayFetcher
@@ -923,12 +924,13 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         limit: Int = 10,
     ): SearchNotesResult {
         val cappedLimit = limit.coerceIn(1, 50)
-        val filter =
-            SearchActions.searchNotesFilter(
-                query = query,
-                kinds = listOf(LongFormContentEvent.KIND),
-                limit = cappedLimit,
-            ) ?: return SearchNotesResult.empty()
+        val filters =
+            SearchActions
+                .searchNotesFilters(
+                    query = query,
+                    kinds = listOf(LongFormContentEvent.KIND),
+                    limit = cappedLimit,
+                ).ifEmpty { return SearchNotesResult.empty() }
 
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return SearchNotesResult.empty()
         val client = Amethyst.instance.client.taggedAs(SubPurpose.SEARCH, ASSISTANT)
@@ -937,7 +939,7 @@ abstract class AmethystAppFunctions : AppFunctionService() {
 
         val events =
             client.fetchAll(
-                filters = relays.associateWith { listOf(filter) },
+                filters = relays.associateWith { filters },
                 idleTimeoutMs = GEMINI_FETCH_TIMEOUT_MS,
             )
 
@@ -1973,7 +1975,9 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         limit: Int = 20,
     ): SearchNotesResult {
         val cappedLimit = limit.coerceIn(1, 50)
-        val filter = SearchActions.searchNotesFilter(query, limit = cappedLimit) ?: return SearchNotesResult.empty()
+        // The search screen's query: chips parsed into filter fields, every kind the app renders.
+        val parsed = QueryParser.parse(query)
+        val filters = SearchActions.searchNotesFilters(parsed, limit = cappedLimit).ifEmpty { return SearchNotesResult.empty() }
 
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return SearchNotesResult.empty()
         val client = Amethyst.instance.client.taggedAs(SubPurpose.SEARCH, ASSISTANT)
@@ -1983,18 +1987,17 @@ abstract class AmethystAppFunctions : AppFunctionService() {
 
         val events =
             client.fetchAll(
-                filters = relays.associateWith { listOf(filter) },
+                filters = relays.associateWith { filters },
                 idleTimeoutMs = GEMINI_FETCH_TIMEOUT_MS,
             )
 
         val hits =
-            events
-                .mapNotNull { it as? TextNoteEvent }
-                // Sorted newest-first by fetchAll already, but the cast may
-                // have dropped non-kind:1 events from a relay that ignored
-                // our kinds filter.
+            SearchActions
+                // Sorted newest-first by fetchAll already; keep drops what the relays could not
+                // be asked to leave out (negations, kind:reply / kind:media, stray kinds).
+                .keep(events, parsed)
                 .take(cappedLimit)
-                .map { it.toNoteHit() }
+                .map { it.toFeedNoteHit() }
 
         return SearchNotesResult(matches = hits)
     }

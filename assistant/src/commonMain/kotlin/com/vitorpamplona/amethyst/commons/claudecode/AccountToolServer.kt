@@ -42,7 +42,6 @@ import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
@@ -224,15 +223,12 @@ class AccountToolServer(
         val text = arguments.string("text")?.trim()
         if (text.isNullOrBlank()) return HostToolResult("Give the text of the reply.", isError = true)
         val parentNote = note(arguments) ?: return unknownNote(arguments.string("note"))
-        val parent = parentNote.event ?: return unknownNote(arguments.string("note"))
+        parentNote.event ?: return unknownNote(arguments.string("note"))
         // These replies are public: a private note or a room's message has no public reply.
         if (account.refusesPrivateNote(parentNote, "reply to")) return HostToolResult(PRIVATE_REFUSAL, isError = true)
-        val signed =
-            if (parent is TextNoteEvent && !ReplyActions.repliesAsComment(parent)) {
-                ReplyActions.replyTo(EventHintBundle(parent), text, account.signer)
-            } else {
-                ReplyActions.commentOn(EventHintBundle(parent), text, account.signer)
-            }
+        // The composer's reply (ReplyActions over the cache): a NIP-10 reply, or the NIP-22 comment
+        // the composer writes for that parent, with the thread's members notified.
+        val signed = ReplyActions.reply(parentNote, text, account.signer, account.cache)
         try {
             account.broadcaster.refuseIfCitesPrivateNote(signed.tags, signed.content)
         } catch (e: UserNoticeException) {
@@ -300,19 +296,21 @@ class AccountToolServer(
                 "articles" -> ARTICLE_KINDS
                 else -> return HostToolResult("type is one of: all, notes, articles.", isError = true)
             }
-        val filter =
-            SearchActions.searchNotesFilter(arguments.string("query").orEmpty(), kinds, limit = limit, since = since)
-                ?: return HostToolResult("Give something to search for.", isError = true)
-        account.fetchIntoCache(account.searchOnlyRelays(), filter)
+        // The search screen's parser: chips (from:, kind:, #tag) become filter fields.
+        val query = arguments.string("query").orEmpty().trim()
+        val filters = SearchActions.searchNotesFilters(query, kinds, limit = limit, since = since)
+        if (filters.isEmpty()) return HostToolResult("Give something to search for.", isError = true)
+        val relays = account.searchOnlyRelays()
+        account.loadIntoCache(relays.associateWith { filters }, FETCH_TIMEOUT_MS)
         val found =
             withContext(Dispatchers.Default) {
                 account.cache
-                    .findNotesMatching(listOf(filter), account.hiddenUsers.flow.value)
+                    .findNotesMatching(filters, account.hiddenUsers.flow.value)
                     .filter { note -> since == null || (note.event?.createdAt ?: 0) >= since }
                     .sortedByDescending { it.event?.createdAt ?: 0 }
                     .take(limit)
             }
-        if (found.isEmpty()) return HostToolResult("No notes found for “${filter.search}”.")
+        if (found.isEmpty()) return HostToolResult("No notes found for “$query”.")
         return HostToolResult(found.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
     }
 
