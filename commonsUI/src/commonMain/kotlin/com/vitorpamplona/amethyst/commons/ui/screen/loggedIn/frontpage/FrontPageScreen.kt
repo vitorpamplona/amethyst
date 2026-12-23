@@ -143,6 +143,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ScheduleEdit
+import com.vitorpamplona.amethyst.commons.relayClient.observer.ObserverSitesSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_a_blossom_server
@@ -327,6 +328,7 @@ import com.vitorpamplona.amethyst.commons.wot.onboarding.brainstorm.BrainstormOn
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -343,6 +345,9 @@ private val COMPACT_BAR_WIDTH = 480.dp
 
 /** Ink on newsprint: the paper's frame is always light, whatever the app's theme. */
 private val Ink = Color(0xFF1A1A1A)
+
+/** The longest the screen waits on the relays for the sites before it offers to print (ms). */
+private const val SITES_WAIT_MS = 4_000L
 
 /** "Tue, Nov 10": the shown edition's day, as the top bar's title. */
 private val editionDateFormatter = DateSkeletonFormatter("MMMEd")
@@ -406,6 +411,16 @@ fun FrontPageScreen(
     LifecycleStartEffect(printer) {
         val release = printer.watch()
         onStopOrDispose { release() }
+    }
+    // Both Observer sites, live from the relays while this screen shows: a paper the Assistant or
+    // another device prints arrives on its own, through the cache the printer follows.
+    val sitesLoad = ObserverSitesSubscription(accountViewModel)
+    val sitesLoaded by sitesLoad.loaded.collectAsStateWithLifecycle()
+    // A relay that never answers doesn't hold the screen: past this, what the cache has is it.
+    var waitedForSites by remember(sitesLoad) { mutableStateOf(false) }
+    LaunchedEffect(sitesLoad) {
+        delay(SITES_WAIT_MS)
+        waitedForSites = true
     }
     // A signer that needs the reader is asked to open the schedule only while this screen is on
     // screen: never for a screen left in the back stack.
@@ -608,6 +623,12 @@ fun FrontPageScreen(
                         onRetry = viewModel::retryPublish,
                     )
                 }
+            }
+        } else if (!sitesLoaded && !waitedForSites) {
+            // No paper yet, and the relays haven't said whether there is one: never offer to
+            // print (or set up) a paper that is on its way.
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp)
             }
         } else {
             PrintView(

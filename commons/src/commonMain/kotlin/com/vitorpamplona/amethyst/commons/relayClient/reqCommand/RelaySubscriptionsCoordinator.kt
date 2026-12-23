@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.nests.NestsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nips.NipsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nsites.NsitesFilterAssembler
+import com.vitorpamplona.amethyst.commons.relayClient.observer.ObserverSitesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.pictures.PicturesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.podcasts.MyPodcastFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.podcasts.OnePodcastFilterAssembler
@@ -247,6 +248,7 @@ class RelaySubscriptionsCoordinator(
     val napplets = NappletsFilterAssembler(client)
     val connectedApps = ConnectedAppsFilterAssembler(client)
     val nsites = NsitesFilterAssembler(client)
+    val observerSites = ObserverSitesFilterAssembler(client) // the Observer screen, and cards for its paper warming it up
     val badges = BadgesFilterAssembler(client)
     val profileBadges = ProfileBadgesFilterAssembler(client)
     val gitDashboard = GitDashboardFilterAssembler(client)
@@ -343,6 +345,7 @@ class RelaySubscriptionsCoordinator(
             nwc,
             onchainZaps,
             cashuMintDirectory,
+            observerSites,
         )
 
     fun destroy() = all.forEach { it.destroy() }

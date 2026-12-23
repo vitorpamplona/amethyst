@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.frontpage
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -35,7 +36,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 actual fun observerSiteIO(
     account: Account,
@@ -117,6 +121,14 @@ class AccountObserverSiteIO(
             else -> SiteRead.Unreadable
         }
     }
+
+    override fun cachedSite(address: Address): Flow<NamedSiteEvent?> =
+        account.cache
+            .getOrCreateAddressableNote(address)
+            .flow()
+            .metadata.stateFlow
+            .map { it.note.event as? NamedSiteEvent }
+            .distinctUntilChanged()
 
     // Only the servers the reader chose: no kind 10063 means nothing is uploaded anywhere.
     override suspend fun servers(): List<String> = account.blossomServers.flow.value
