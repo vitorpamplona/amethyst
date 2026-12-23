@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.actions
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteDraft
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordIngestOutcome
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordSessionRegistry
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityFactory
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntry
@@ -204,6 +205,46 @@ class ConcordPrivateChannelsTest {
             assertEquals(ConcordIngestOutcome.STRUCTURAL, session.ingest(wraps.single()))
             assertEquals(ConcordIngestOutcome.NON_STRUCTURAL, session.ingest(wraps.single()))
             assertEquals(listOf(wraps.single().id), session.pendingChannelRekeyWraps().map { it.id })
+        }
+
+    /**
+     * Armada's ban is a Refounding: in one second it publishes the base rekey and each Private
+     * Channel's rekey, the latter sealed under the PRIOR root (CORD-06 §3). The old session buffers
+     * the channel rekey, the base-rekey drain adopts the new root first, and the registry rebuilds
+     * the session. The live subscription's `since` is already past the wrap, so a rebuild that
+     * drops the buffer leaves the channel unreadable until a restart re-fetches it.
+     */
+    @Test
+    fun aChannelRekeyBufferedBeforeARefoundingSurvivesTheSessionRebuild() =
+        runTest {
+            val w = world()
+            val c = w.community
+            val build = assertNotNull(ConcordPrivateChannels.create(owner, c.controlPlane, c.communityId, "mods", null, w.editions, w.state().authority, c.ownerPubKey, 2L))
+            build.wraps.forEach { w.add(it) }
+            w.add(ConcordModeration.grant(owner, c.controlPlane, c.communityId, alice.pubKey, listOf(build.roleIdHex), w.editions, 3L, owner = c.ownerPubKey))
+            val ch = build.channelIdHex
+            val aliceEntry = assertNotNull(ConcordChannelKeyring.withChannelKey(entryOf(c), build.key))
+
+            val registry = ConcordSessionRegistry()
+            registry.sync(listOf(aliceEntry), alice.pubKey)
+
+            // The Refounding's channel rekey, sealed under the prior (current) root, lands first.
+            val newKey = ConcordChannelRekey.mintKey()
+            val rekey = ConcordPrivateChannels.buildRotation(owner, c.communityRoot, build.key, newKey, setOf(alice.pubKey), 5L, authority = null).single()
+            assertTrue(registry.ingest(rekey).claimed)
+
+            // The base-rekey drain adopts the new root; the registry rebuilds the session at epoch 1.
+            val refounded = ConcordReceive.withAdoptedRoot(aliceEntry, RandomInstance.bytes(32), c.rootEpoch + 1)
+            assertEquals(setOf(c.communityIdHex), registry.sync(listOf(refounded), alice.pubKey))
+            val session = assertNotNull(registry.sessionFor(c.communityIdHex))
+            assertEquals(c.rootEpoch + 1, session.entry.rootEpoch)
+
+            // The rebuilt session still holds the rotation, and the channel-rekey drain adopts from it.
+            assertEquals(listOf(rekey.id), session.pendingChannelRekeyWraps().map { it.id })
+            val out = ConcordPrivateChannels.receive(session.entry, session.pendingChannelRekeyWraps(), w.editions, w.state().authority, alice)
+            val adopted = assertIs<ChannelRekeyOutcome.Adopted>(out[ch])
+            assertEquals(build.key.epoch + 1, adopted.epoch)
+            assertContentEquals(newKey, adopted.key)
         }
 
     @Test
