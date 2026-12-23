@@ -734,7 +734,10 @@ screen speaks.
 | `amy relaygroup join RELAY GID [--code CODE]` | Request to join (9021) and add it to your kind:10009 list. `pending` is true when the relay stored it for the channel's membership authority to decide (NIP-MA's `pending:` OK); the same field is on `leave`, `put-user` and `remove-user`. |
 | `amy relaygroup join naddr1…[?invite=CODE]` | Same, from NIP-29's shareable group identifier; the `?invite=` suffix becomes the join `code`. |
 | `amy relaygroup leave RELAY GID` | Leave (9022) and drop it from your kind:10009 list. |
-| `amy relaygroup message RELAY GID TEXT` | Post a kind:9 chat message into the group. |
+| `amy relaygroup message RELAY GID TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--timeout S]` | Post a chat message as the app's composer does (`tagChannelMessage` + `channelMessageTemplate`): kind 9 with `h`, `previous` refs to the group's recent messages (read from the host), `p` for everyone cited, `q` for cited notes and the reply target, your selected packs' custom emoji; on a Buzz relay, Buzz's own kind 9. Prints the signed `tags`. |
+| `amy relaygroup messages RELAY GID [--limit N] [--until TS] [--timeout S]` | The group's newest messages, oldest first, read with the app's open-chat filters (timeline + `#h` deletions/reactions) into the app's channel model; deleted ones are left out (default `--limit 50`). Works without an account. |
+| `amy relaygroup delete-event RELAY GID ID[,ID…]` | Remove messages (9005, moderator or the author; `relayGroupDeleteEventsTemplate`, as the app's moderation menu). |
+| `amy relaygroup delete RELAY GID` | Delete the group for everyone (9008, owner/admin; `relayGroupDeleteTemplate`), then drop it from your kind:10009 list, as the app does. |
 | `amy relaygroup edit RELAY GID [--name X] [--about A] [--picture URL] [--banner URL] [--parent GID\|--root] [--private\|--public] [--closed\|--open] [--admin-adds true\|false] [--unlisted true\|false] [--handle H] [--mentionable true\|false]` | Edit metadata (9002, admin only). Reads the current 39000 and changes only what you pass: picture, banner, subgroup links, other flags and unknown tags are carried over. `--admin-adds` (Buzz only) turns admin-only adds on or off, a group's included; `--handle` and `--mentionable` change a group's mention settings. |
 | `amy relaygroup invite RELAY GID --code CODE` | Mint an invite code (9009, moderator). |
 | `amy relaygroup put-user RELAY GID PUBKEY [--role admin\|moderator] [--buzz-role owner\|admin\|member\|guest\|bot\|writer]` | Add or promote a user (9000, moderator). `writer` is Buzz's write-only role (posts, never reads). On Buzz, only `--buzz-role` sets a role (sent as the `role` tag with a bare `p`, since Buzz reads `p[2]` first and refuses NIP-29 roles there); without it an existing member keeps theirs. |
@@ -919,29 +922,51 @@ reference coordinator:
 ### Geochat (Bitchat geohash channels)
 
 Bitchat-interoperable public location chat: ephemeral kind:20000 events
-tagged `["g", geohash]`, signed with a per-geohash **throwaway identity**
+tagged `["g", geohash]`, signed with the account's per-cell **geohash identity**
 and routed to the relays geographically nearest the cell. Relays broadcast
 ephemeral events live but don't store them, so `listen` holds an open
 subscription for a window.
 
+The identity is the app's (`GeohashChatIdentityState`): a local-key account
+derives each cell's key from its private key, a bunker account from a random
+device seed kept in `~/.amy/<account>/geohash-identity.json` (0600, with the
+location-chat nickname). The message is built and mined by the app's code too
+(`channelMessageTemplate`, `prepareGeohashChatPost`: 8-bit PoW, at most 2 s).
+
 | Command | What it does |
 |---|---|
 | `amy geochat listen GEOHASH [--seconds N] [--limit N] [--relay URL[,URL…]] [--no-fetch]` | Hold a live subscription to the cell and report messages + present pubkeys seen in the window (default `--seconds 30`, `--limit 50`). |
-| `amy geochat send GEOHASH MESSAGE [--nick NAME] [--teleport] [--pow BITS] [--pow-timeout SECS] [--seed HEX] [--relay URL[,URL…]] [--no-fetch]` | Sign with the per-geohash throwaway identity and publish to the cell's nearest relays. |
-| `amy geochat keys GEOHASH [--seed HEX]` | Print the per-geohash derived pubkey. |
+| `amy geochat send GEOHASH MESSAGE [--nick NAME] [--teleport] [--as-self] [--reply-to ID] [--pow BITS] [--pow-timeout SECS] [--seed HEX] [--relay URL[,URL…]] [--no-fetch]` | Post as the app does: your per-cell identity (`--as-self`: your account), `--pow` default 8 bits for at most `--pow-timeout` (default 2 s), the stored nickname unless `--nick`. `--seed` signs with that seed's cell key instead; with no account and no `--seed`, a random identity for this run. `identity` in the output says which (`account_cell`, `account`, `seed`, `ephemeral`). |
+| `amy geochat keys GEOHASH [--seed HEX]` | Your pubkey in that cell (or the one `--seed` derives). |
+| `amy geochat nick [NAME]` | Show or set the location-chat nickname (`""` clears it). |
 
 `--no-fetch` skips the geo-relay directory refresh.
 
+### Public chats (NIP-28, ephemeral rooms, live-activity chat)
+
+The app's other public chats, on its own code: the chat composer's template
+(`tagChannelMessage` + `channelMessageTemplate`), its channel filters
+(`filterMessagesToPublicChat`, `…EphemeralChat`, `…LiveActivities`) and its
+channel model. CHANNEL is a NIP-28 channel (its kind-40 `nevent1…`/`note1…`/hex
+id), an ephemeral room `ROOM@wss://relay`, or a live activity (`naddr1…` or
+`30311:<pubkey>:<d>`).
+
+| Command | What it does |
+|---|---|
+| `amy chat send CHANNEL TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--relay URL[,URL…]] [--timeout S]` | Post a kind 42 / 23333 / 1311 as the composer does (mentions, `q`, custom emoji, the kind's reply shape) to the channel's relays, else the app's routing for it. `--relay` adds where to look for the channel. |
+| `amy chat list CHANNEL [--limit N] [--relay URL[,URL…]] [--timeout S]` | The newest messages, oldest first (default `--limit 50`). Works without an account. |
+
 ### Which chat system?
 
-Four group-chat surfaces coexist — pick by threat model and topology:
+Five group-chat surfaces coexist — pick by threat model and topology:
 
 | Verb | Protocol | Encryption | Where it lives | Use when |
 |---|---|---|---|---|
 | `marmot` | Marmot / MLS | E2EE (MLS) with forward secrecy | Gift-wrapped events on ordinary relays | Private groups; strongest crypto; membership managed by commits. |
 | `relaygroup` | NIP-29 | None (relay-enforced access) | One **host relay** per group, which moderates | Public/moderated communities à la Armada/relay29. |
 | `concord` | Concord (CORD) | Encrypted, serverless | Ordinary relays; secrets in `concord.json` | Encrypted communities with channels + roles, no host relay to trust. |
-| `geochat` | Bitchat geohash | None (public, throwaway identity) | Ephemeral kind:20000 on geo-nearest relays | Location-based public chat; Bitchat interop. |
+| `geochat` | Bitchat geohash | None (public, per-cell identity) | Ephemeral kind:20000 on geo-nearest relays | Location-based public chat; Bitchat interop. |
+| `chat` | NIP-28 / ephemeral rooms / NIP-53 | None (public) | The channel's relays | Public channels, relay rooms and live-stream chat. |
 
 ### AI agent keys (NIP-FA)
 

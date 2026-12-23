@@ -23,8 +23,16 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
+import com.vitorpamplona.amethyst.cli.GeohashIdentityFileStore
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.chats.geohashChat.GeohashChatPow
+import com.vitorpamplona.amethyst.commons.chats.geohashChat.mineGeohashChatPost
+import com.vitorpamplona.amethyst.commons.chats.geohashChat.prepareGeohashChatPost
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
+import com.vitorpamplona.amethyst.commons.model.GeohashChatIdentityState
+import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayCsvLoader
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayDirectory
 import com.vitorpamplona.crypto.random.RandomInstance
@@ -40,15 +48,15 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
-import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWRankEvaluator
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * `amy geochat <listen|send|keys>` — Bitchat-interoperable public geohash chat
@@ -67,7 +75,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 object GeochatCommands {
     private const val DEFAULT_LISTEN_SECONDS = 30L
     private const val DEFAULT_LIMIT = 50
-    private const val DEFAULT_POW_TIMEOUT_SECS = 5L
 
     val USAGE: String =
         """
@@ -76,11 +83,13 @@ object GeochatCommands {
         |  geochat listen GEOHASH [--seconds N]        hold a live subscription to the cell and report
         |          [--limit N] [--relay URL[,URL…]]     messages + present pubkeys seen in the window
         |          [--no-fetch]                         (default --seconds 30, --limit 50)
-        |  geochat send GEOHASH MESSAGE [--nick NAME]  sign with the per-geohash throwaway identity and
-        |          [--teleport] [--pow BITS]            publish to the cell's nearest relays
-        |          [--pow-timeout SECS] [--seed HEX]
-        |          [--relay URL[,URL…]] [--no-fetch]
-        |  geochat keys GEOHASH [--seed HEX]           print the per-geohash derived pubkey
+        |  geochat send GEOHASH MESSAGE [--nick NAME]  post as the app does: your per-cell identity
+        |          [--teleport] [--as-self]             (or your account with --as-self), 8-bit PoW
+        |          [--reply-to ID] [--pow BITS]         (--pow, default 8) for at most --pow-timeout
+        |          [--pow-timeout SECS] [--seed HEX]    (default 2s); --seed signs with that seed's
+        |          [--relay URL[,URL…]] [--no-fetch]    cell key instead
+        |  geochat keys GEOHASH [--seed HEX]           your pubkey in that cell (or the seed's)
+        |  geochat nick [NAME]                         show or set your location-chat nickname
         |
         |  --relay accepts a comma-separated list; bare wss://… positionals are
         |  also accepted for back-compat. --no-fetch skips the geo-relay
@@ -94,11 +103,12 @@ object GeochatCommands {
         route(
             "geochat",
             tail,
-            "geochat <listen|send|keys> …",
+            "geochat <listen|send|keys|nick> …",
             mapOf(
                 "listen" to { rest -> listen(dataDir, rest) },
                 "send" to { rest -> send(dataDir, rest) },
-                "keys" to { rest -> keys(rest) },
+                "keys" to { rest -> keys(dataDir, rest) },
+                "nick" to { rest -> nick(dataDir, rest) },
             ),
             help = USAGE,
         )
@@ -173,11 +183,14 @@ object GeochatCommands {
     }
 
     /**
-     * `amy geochat send <geohash> <message> [--nick NAME] [--teleport] [--pow BITS]
-     *   [--seed HEX] [--relay wss://… ...] [--no-fetch]`
-     * Signs a kind-20000 message with the per-geohash ephemeral identity (derived
-     * from [--seed], or a random one for this run) and publishes it to the cell's
-     * relays.
+     * `amy geochat send <geohash> <message> [--nick NAME] [--teleport] [--as-self] [--reply-to ID]
+     *   [--pow BITS] [--pow-timeout SECS] [--seed HEX] [--relay wss://… ...] [--no-fetch]`
+     * The app's location-chat send: the message from `channelMessageTemplate` (tagged, with the
+     * account's custom emoji), signed with the account's per-cell identity
+     * ([GeohashChatIdentityState], persisted in `~/.amy/<account>/geohash-identity.json` for a
+     * bunker account) or with the account itself under `--as-self`, after Bitchat's PoW (8 bits,
+     * at most 2 s by default) in [prepareGeohashChatPost]. `--seed` signs with a key derived from
+     * that seed instead; with no account and no `--seed`, a random identity for this run.
      */
     private suspend fun send(
         dataDir: DataDir,
@@ -187,35 +200,48 @@ object GeochatCommands {
         val geohash = args.positional.getOrNull(0)?.lowercase()
         val message = args.positional.getOrNull(1)
         if (geohash == null || message == null) {
-            return Output.error("bad_args", "geochat send <geohash> <message> [--nick NAME] [--teleport] [--pow BITS] [--seed HEX] [--relay …] [--no-fetch]")
+            return Output.error("bad_args", "geochat send <geohash> <message> [--nick NAME] [--teleport] [--as-self] [--reply-to ID] [--pow BITS] [--seed HEX] [--relay …] [--no-fetch]")
         }
         if (!isGeohash(geohash)) return Output.error("bad_args", "not a geohash: $geohash")
 
-        val seed = resolveSeed(args) ?: return Output.error("bad_args", "--seed must be 64 hex chars (32 bytes)")
-        val keyPair = GeohashKeyDerivation.deriveKeyPair(seed, geohash)
-        val signer = NostrSignerSync(keyPair)
-
-        val nick = args.flag("nick")?.takeIf { it.isNotBlank() }
+        val seedHex = args.flag("seed")
+        val explicitSeed = seedHex?.let { parseSeed(it) ?: return Output.error("bad_args", "--seed must be 64 hex chars (32 bytes)") }
+        val nickFlag = args.flag("nick")?.takeIf { it.isNotBlank() }
         val teleported = args.bool("teleport")
-        val powBits = args.intFlag("pow", 0)
-
-        var template = GeohashChatEvent.build(message, geohash, nickname = nick, teleported = teleported)
-        if (powBits > 0) {
-            val deadline = System.nanoTime() + args.longFlag("pow-timeout", DEFAULT_POW_TIMEOUT_SECS) * 1_000_000_000L
-            template =
-                withContext(Dispatchers.Default) {
-                    PoWMiner.mine(template, keyPair.pubKey.toHexKey(), powBits, defaultThreads(), isActive = { System.nanoTime() < deadline })
-                }
-        }
-        val event = signer.sign(template)
+        val asSelf = args.bool("as-self")
+        val replyId = args.flag("reply-to")?.let { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
+        val powBits = args.intFlag("pow", GeohashChatPow.DEFAULT_BITS)
+        val powBudget = args.flag("pow-timeout")?.let { (it.toDoubleOrNull() ?: return Output.error("bad_args", "--pow-timeout must be seconds")).seconds } ?: GeohashChatPow.DEFAULT_BUDGET
+        if (asSelf && explicitSeed != null) return Output.error("bad_args", "--as-self signs with your account; it can't be combined with --seed")
 
         val relays = resolveRelays(args, geohash)
         if (relays.isEmpty()) return Output.error("no_relays", "no relays for geohash $geohash (directory empty / bad --relay)")
-        // --pow-timeout is only read when --pow is set; whitelist it either way.
-        args.rejectUnknown("pow-timeout")
+        args.rejectUnknown()
 
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
+            if (ctx.anonymous && asSelf) return Output.error("no_account", "--as-self needs an account (amy login)")
+            val identity = if (ctx.anonymous) null else identityOf(ctx, dataDir)
+            val channel = GeohashChatChannel(geohash)
+            val notes = OneShotNoteCache(NoteSupport.access(ctx))
+            val reply = replyId?.let { notes.cache.getNoteIfExists(it) ?: ChatSupport.findInChannel(ctx, notes, it, relays.toSet(), 8_000) }
+            val nickname = nickFlag ?: identity?.nickname()?.ifBlank { null }
+            val template =
+                if (ctx.anonymous) {
+                    channelMessageTemplate(channel, message, emptyList(), reply, emptyList(), "", nickname = nickname, teleported = teleported)
+                } else {
+                    ChatSupport.compose(ctx, notes, channel, message, reply, nickname = nickname, teleported = teleported)
+                } ?: return Output.error("bad_args", "not a geohash chat: $geohash")
+
+            val post =
+                if (identity != null && explicitSeed == null) {
+                    prepareGeohashChatPost(template, geohash, identity, ctx.signer, asSelf, defaultThreads(), powBits, powBudget)
+                } else {
+                    // `--seed` (or no account): that seed's key for the cell, mined the same way.
+                    val seed = explicitSeed ?: RandomInstance.bytes(GeohashKeyDerivation.SEED_SIZE)
+                    mineGeohashChatPost(template, NostrSignerInternal(GeohashKeyDerivation.deriveKeyPair(seed, geohash)), defaultThreads(), powBits, powBudget)
+                }
+            val event = post.signer.sign(post.template)
             val acks = ctx.publish(event, relays.toSet())
             RawEventSupport.publishGuard(acks, event.id)?.let { return it }
             Output.emit(
@@ -223,10 +249,19 @@ object GeochatCommands {
                     "event_id" to event.id,
                     "author" to event.pubKey,
                     "geohash" to geohash,
-                    "nickname" to nick,
+                    "nickname" to nickname,
                     "teleported" to teleported,
+                    "as_self" to asSelf,
+                    "identity" to
+                        when {
+                            asSelf -> "account"
+                            explicitSeed != null -> "seed"
+                            identity != null -> "account_cell"
+                            else -> "ephemeral"
+                        },
                     "pow" to PoWRankEvaluator.calculatePowRankOf(event.id),
-                    "content" to message,
+                    "content" to event.content,
+                    "reply_to" to reply?.idHex,
                 ) + RawEventSupport.ackFields(acks),
             )
         }
@@ -234,24 +269,48 @@ object GeochatCommands {
     }
 
     /**
-     * `amy geochat keys <geohash> [--seed HEX]` — the per-geohash pubkey derived
-     * for the (seed, geohash) pair. Useful to check identity stability or to
-     * address a geohash DM.
+     * `amy geochat keys <geohash> [--seed HEX]`: the pubkey you post under in that cell: the
+     * account's per-cell identity (as `geochat send` and the app use it), or the one derived from
+     * `--seed`.
      */
-    private fun keys(rest: Array<String>): Int {
+    private suspend fun keys(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
         val args = Args(rest)
         val geohash = args.positional.firstOrNull()?.lowercase() ?: return Output.error("bad_args", "geochat keys <geohash> [--seed HEX]")
         if (!isGeohash(geohash)) return Output.error("bad_args", "not a geohash: $geohash")
-        val seed = resolveSeed(args) ?: return Output.error("bad_args", "--seed must be 64 hex chars (32 bytes)")
+        val seedHex = args.flag("seed")
         args.rejectUnknown()
-        val keyPair = GeohashKeyDerivation.deriveKeyPair(seed, geohash)
-        Output.emit(
-            mapOf(
-                "geohash" to geohash,
-                "pubkey" to keyPair.pubKey.toHexKey(),
-                "seed" to seed.toHexKey(),
-            ),
-        )
+        if (seedHex != null) {
+            val seed = parseSeed(seedHex) ?: return Output.error("bad_args", "--seed must be 64 hex chars (32 bytes)")
+            val keyPair = GeohashKeyDerivation.deriveKeyPair(seed, geohash)
+            Output.emit(mapOf("geohash" to geohash, "pubkey" to keyPair.pubKey.toHexKey(), "seed" to seed.toHexKey(), "identity" to "seed"))
+            return 0
+        }
+        Context.open(dataDir).use { ctx ->
+            val identity = identityOf(ctx, dataDir)
+            Output.emit(mapOf("geohash" to geohash, "pubkey" to identity.keyPair(geohash).pubKey.toHexKey(), "identity" to "account_cell"))
+        }
+        return 0
+    }
+
+    /**
+     * `amy geochat nick [NAME]`: the location-chat nickname the account posts under (Bitchat's
+     * `n` tag), kept with its geohash identity as the app keeps it. No NAME prints it; `""` clears it.
+     */
+    private suspend fun nick(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val name = args.positionalOrNull(0)
+        args.rejectUnknown()
+        val store = GeohashIdentityFileStore.of(dataDir)
+        Context.open(dataDir).use { _ ->
+            if (name != null) store.write(store.read().copy(nickname = name.trim()))
+            Output.emit(mapOf("nickname" to store.read().nickname.orEmpty()))
+        }
         return 0
     }
 
@@ -281,9 +340,18 @@ object GeochatCommands {
         return directory.closestRelays(geohash)
     }
 
-    /** `--seed HEX` (32 bytes), else a fresh random per-run seed. */
-    private fun resolveSeed(args: Args): ByteArray? {
-        val hex = args.flag("seed") ?: return RandomInstance.bytes(GeohashKeyDerivation.SEED_SIZE)
+    /**
+     * The account's per-cell identities, as the app's `Account.geohashIdentity` holds them: derived
+     * from the account key for a local key, from the device seed in [GeohashIdentityFileStore] for
+     * a bunker. Its scope only runs the nickname save, which amy does through the store directly.
+     */
+    private fun identityOf(
+        ctx: Context,
+        dataDir: DataDir,
+    ) = GeohashChatIdentityState(ctx.signer, CoroutineScope(Dispatchers.Default), GeohashIdentityFileStore.of(dataDir))
+
+    /** A `--seed HEX` value (32 bytes), or null when malformed. */
+    private fun parseSeed(hex: String): ByteArray? {
         if (hex.length != GeohashKeyDerivation.SEED_SIZE * 2 || !Hex.isHex(hex)) return null
         return hex.hexToByteArray()
     }

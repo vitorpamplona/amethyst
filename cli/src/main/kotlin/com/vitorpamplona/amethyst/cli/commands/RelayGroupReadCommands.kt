@@ -24,16 +24,22 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupAuxFilter
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupHistoryFilters
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.buzz.membershipAuthority.MembershipAuthority
 import com.vitorpamplona.quartz.buzz.membershipAuthority.ParsedList
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupAdminsEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMembersEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupRolesEvent
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * Read verbs for relay groups: the user's joined list (kind 10009), a relay's
@@ -116,6 +122,57 @@ object RelayGroupReadCommands {
                     "count" to metas.size,
                     "unverified_dropped" to (allMetas.size - metas.size),
                     "groups" to metas.map(::metaSummary),
+                ),
+            )
+            return 0
+        }
+    }
+
+    /**
+     * The app's open-chat filters for one group on its host: a backward page of the newest [limit]
+     * timeline events (chat, polls and Buzz's kinds) before [until], and the `#h` reactions and
+     * deletions beside them ([buildRelayGroupAuxFilter]), so a deleted message leaves the list.
+     */
+    fun timelineFilters(
+        groupId: GroupId,
+        limit: Int,
+        until: Long? = null,
+    ): List<RelayBasedFilter> =
+        buildRelayGroupHistoryFilters(groupId, listOf(groupId.relayUrl), { until ?: (TimeUtils.now() + 1) }, limit) +
+            buildRelayGroupAuxFilter(groupId, 0)
+
+    /**
+     * `relaygroup messages RELAY GROUP_ID [--limit N] [--until TS] [--timeout S]`: the group's
+     * newest messages, oldest first, read with the app's filters into the app's
+     * [com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel].
+     */
+    suspend fun messages(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "relaygroup messages RELAY GROUP_ID [--limit N] [--until TS] [--timeout S]"
+        val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
+        val gid = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val limit = args.intFlag("limit", 50)
+        val until = args.flag("until")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--until must be a unix time") }
+        val timeoutMs = args.timeoutMs(8)
+        args.rejectUnknown()
+
+        Context.openOrAnonymous(dataDir).use { ctx ->
+            ctx.prepare()
+            val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs)
+            val groupId = GroupId(gid, relay)
+            val channel = notes.cache.getOrCreateRelayGroupChannel(groupId)
+            ChatSupport.load(ctx, notes, timelineFilters(groupId, limit, until), timeoutMs)
+            val messages = ChatSupport.messages(channel, limit)
+            Output.emit(
+                mapOf(
+                    "group_id" to gid,
+                    "relay" to relay.url,
+                    "count" to messages.size,
+                    "messages" to messages.map { ChatSupport.messageJson(it) },
                 ),
             )
             return 0
