@@ -24,8 +24,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class Nip96UploaderExtensionTest {
-    private val uploader = Nip96Uploader()
+class Nip96ClientExtensionTest {
+    private val uploader = Nip96Client.Companion
 
     @Test
     fun `fallback returns avif for image avif`() {

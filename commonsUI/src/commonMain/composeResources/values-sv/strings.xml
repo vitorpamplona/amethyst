@@ -4580,7 +4580,6 @@
     <string name="desktop_notification_repost">%1$s repostade</string>
     <string name="desktop_notification_reaction">%1$s reagerade</string>
     <string name="desktop_notification_follow">%1$s började följa dig</string>
-    <string name="desktop_upload_server_not_supported">Uppladdningar från datorn går till Blossom-servrar. Välj en i inställningarna för mediaservrar.</string>
     <string name="desktop_menu_help">Hjälp</string>
     <string name="desktop_menu_website">Amethysts webbplats</string>
     <string name="desktop_menu_window">Fönster</string>

@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.AgentFleetAggregator
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzGroupMentions
 import com.vitorpamplona.amethyst.commons.model.buzzDmAddRefusedHistoryTag
 import com.vitorpamplona.amethyst.commons.model.buzzDmAddResult
+import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
 import com.vitorpamplona.quartz.buzz.amTurnMetrics.AgentTurnMetricEvent
 import com.vitorpamplona.quartz.buzz.apPersonas.PersonaEvent
 import com.vitorpamplona.quartz.buzz.dm.BuzzDmRules
@@ -51,7 +52,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzMentionableTag
-import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.Dispatchers
@@ -477,7 +477,7 @@ object BuzzCommands {
                     put("code", invite.code)
                     policyReceipt?.let { put("policy_receipt", it) }
                 }.toString()
-            val authEvent = ctx.signer.sign(HTTPAuthorizationEvent.build(claimUrl, "POST", claimReq.encodeToByteArray()))
+            val authEvent = Nip98Auth.sign(ctx.signer, claimUrl, "POST", claimReq.encodeToByteArray())
             val (claimCode, claimBody) = httpPost(http, claimUrl, claimReq, authEvent.toAuthToken())
             if (claimCode != 200) {
                 return when (BuzzInviteClaim.errorOf(claimBody)) {

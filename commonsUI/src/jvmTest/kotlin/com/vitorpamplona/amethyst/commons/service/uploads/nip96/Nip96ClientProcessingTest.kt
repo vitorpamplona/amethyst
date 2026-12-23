@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.service.uploads.nip96
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import com.vitorpamplona.amethyst.commons.service.http.HttpBody
+import com.vitorpamplona.amethyst.commons.service.http.OkHttpPort
 import com.vitorpamplona.quartz.nip96FileStorage.info.ServerInfo
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -34,7 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /** A NIP-96 server that processes the upload: a processing URL that never finishes must not hang it. */
-class Nip96UploaderProcessingTest {
+class Nip96ClientProcessingTest {
     private val polls = AtomicInteger()
     private lateinit var server: HttpServer
 
@@ -71,14 +73,13 @@ class Nip96UploaderProcessingTest {
 
     private fun upload() =
         runBlocking {
-            Nip96Uploader(pollIntervalMs = 1).upload(
-                openStream = { ByteArray(1000).inputStream() },
+            Nip96Client(HttpPortNip96Transport(OkHttpPort { OkHttpClient() }), pollIntervalMs = 1).upload(
+                body = HttpBody.of(ByteArray(1000), "image/png"),
                 length = 1000,
                 contentType = "image/png",
                 alt = null,
                 sensitiveContent = null,
                 server = ServerInfo(apiUrl = url("/api")),
-                okHttpClient = { OkHttpClient() },
                 onProgress = {},
                 httpAuth = { _, _, _ -> null },
             )
@@ -89,7 +90,7 @@ class Nip96UploaderProcessingTest {
         processing = { 500 to "" }
 
         assertFailsWith<RuntimeException> { upload() }
-        assertEquals(Nip96Uploader.MAX_FAILED_POLLS, polls.get())
+        assertEquals(Nip96Client.MAX_FAILED_POLLS, polls.get())
     }
 
     @Test
@@ -97,7 +98,7 @@ class Nip96UploaderProcessingTest {
         processing = { 200 to """{"status":"processing","percentage":50}""" }
 
         assertFailsWith<RuntimeException> { upload() }
-        assertEquals(Nip96Uploader.MAX_PROCESSING_POLLS, polls.get())
+        assertEquals(Nip96Client.MAX_PROCESSING_POLLS, polls.get())
     }
 
     @Test

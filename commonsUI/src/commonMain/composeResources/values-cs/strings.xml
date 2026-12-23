@@ -4768,7 +4768,6 @@
     <string name="desktop_notification_repost">%1$s přeposlal</string>
     <string name="desktop_notification_reaction">%1$s reagoval</string>
     <string name="desktop_notification_follow">%1$s vás začal sledovat</string>
-    <string name="desktop_upload_server_not_supported">Nahrávání z počítače jde na servery Blossom. Vyberte jeden v nastavení mediálních serverů.</string>
     <string name="desktop_menu_help">Nápověda</string>
     <string name="desktop_menu_website">Web Amethystu</string>
     <string name="desktop_menu_window">Okno</string>

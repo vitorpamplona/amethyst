@@ -25,9 +25,8 @@ import java.io.File
 
 /**
  * Abstraction over a blob upload transport so the HLS publish orchestrator can stay
- * unit-testable. Production wiring adapts this to either
- * [com.vitorpamplona.amethyst.service.uploads.nip96.Nip96Uploader] or
- * [com.vitorpamplona.amethyst.service.uploads.blossom.BlossomUploader]. The HLS orchestrator
+ * unit-testable. Production wiring ([HlsBlobUploaderFactory]) sends each file through the shared
+ * [com.vitorpamplona.amethyst.commons.service.uploads.ServerUploader]. The HLS orchestrator
  * wraps this in an [com.davotoula.lightcompressor.hls.HlsUploaded]-returning lambda for
  * [com.davotoula.lightcompressor.hls.HlsUploadHelper.run]; the library itself drives the
  * per-rendition map of [MediaUploadResult]s back into

@@ -29,11 +29,11 @@ import com.davotoula.lightcompressor.hls.HlsUploadHelper
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.upload.HlsPublishState
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploadResult
+import com.vitorpamplona.amethyst.commons.video.publish.HlsVideoEventTemplate
 import com.vitorpamplona.amethyst.service.uploads.PreviewMetadataCalculator
 import com.vitorpamplona.amethyst.service.uploads.getThumbnail
 import com.vitorpamplona.amethyst.service.uploads.hls.HlsBlobUploader
 import com.vitorpamplona.amethyst.service.uploads.hls.HlsBlobUploaderFactory
-import com.vitorpamplona.amethyst.service.uploads.hls.HlsVideoEventTemplate
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +74,7 @@ fun createProductionHlsPublishOrchestrator(
             )
         },
         buildUploader = { server ->
-            HlsBlobUploaderFactory.create(server, account, context)
+            HlsBlobUploaderFactory.create(server, account)
         },
         uploadMaster = { uploader, masterPlaylist ->
             val masterFile = File.createTempFile("hls-master-", ".m3u8", context.cacheDir)

@@ -24,7 +24,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.cordn.client.CordnBlossomHttp
 import com.vitorpamplona.cordn.client.CordnTipBlobStore
 
-/** A migration's blob store over the OkHttp [BlossomClient] for each server. */
+/** A migration's blob store over the [BlossomClient] for each server, on every platform. */
 fun BlossomCordnBlobStore(
     servers: List<String>,
     clientFor: (serverBaseUrl: String) -> BlossomClient,

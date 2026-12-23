@@ -33,7 +33,7 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * The two Blossom calls a napplet upload makes on one server, whatever HTTP client makes them: the
- * OkHttp `BlossomClient` on Android and Desktop, `KtorBlossomClient` on iOS.
+ * the common `BlossomClient`, on OkHttp (Android, Desktop) or Ktor (iOS).
  */
 interface NappletBlossomRail {
     /** BUD-02 `PUT /upload` of [bytes], authorized by [authHeader]. */

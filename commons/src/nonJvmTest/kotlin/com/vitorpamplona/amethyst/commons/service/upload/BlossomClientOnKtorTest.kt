@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.service.upload
 
 import com.vitorpamplona.amethyst.commons.notices.UploadNotice
+import com.vitorpamplona.amethyst.commons.service.http.KtorHttpPort
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -39,7 +40,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-class KtorBlossomClientTest {
+class BlossomClientOnKtorTest {
     private val hash = "a".repeat(64)
     private val bytes = byteArrayOf(1, 2, 3, 4)
 
@@ -48,7 +49,7 @@ class KtorBlossomClientTest {
     // What each request sent, read as an engine reads it (which is what drives upload progress).
     private val sentBodies = mutableListOf<ByteArray>()
 
-    private fun client(handler: suspend (HttpRequestData) -> Pair<HttpStatusCode, Pair<String, Map<String, String>>>): Pair<KtorBlossomClient, MutableList<HttpRequestData>> {
+    private fun client(handler: suspend (HttpRequestData) -> Pair<HttpStatusCode, Pair<String, Map<String, String>>>): Pair<BlossomClient, MutableList<HttpRequestData>> {
         val seen = mutableListOf<HttpRequestData>()
         val engine =
             MockEngine { request ->
@@ -58,7 +59,7 @@ class KtorBlossomClientTest {
                 respond(answer.first, status, headersOf(*answer.second.map { it.key to listOf(it.value) }.toTypedArray()))
             }
         val http = HttpClient(engine)
-        return KtorBlossomClient { http } to seen
+        return BlossomClient(KtorHttpPort { http }) to seen
     }
 
     @Test

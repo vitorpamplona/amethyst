@@ -84,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.service.http.DualKtorClients
 import com.vitorpamplona.amethyst.commons.service.http.EOFException
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.KtorEsploraTransport
+import com.vitorpamplona.amethyst.commons.service.http.KtorHttpPort
 import com.vitorpamplona.amethyst.commons.service.http.KtorLnurlTransport
 import com.vitorpamplona.amethyst.commons.service.http.KtorMintTransport
 import com.vitorpamplona.amethyst.commons.service.http.KtorNip05Fetcher
@@ -97,9 +98,9 @@ import com.vitorpamplona.amethyst.commons.service.http.UnknownHostException
 import com.vitorpamplona.amethyst.commons.service.http.darwinHttpClient
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.platformMinerWorkers
-import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Client
+import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
@@ -415,13 +416,13 @@ class IosAppModules(
      * migration blobs) over the upload role: one client serves every server, picking each request's
      * route by its URL.
      */
-    val blossom by lazy { KtorBlossomClient(roleBasedHttpClientBuilder::ktorClientForUploads) }
+    val blossom by lazy { BlossomClient(KtorHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)) }
 
     /** Blossom uploads over the upload role; re-encoded pictures wait in the temp folder until they go up. */
     val mediaUploader by lazy {
         IosMediaUploader(
             blossom = blossom,
-            nip96 = Nip96Client(KtorNip96Transport(roleBasedHttpClientBuilder::ktorClientForUploads)),
+            nip96 = HttpPortNip96(KtorHttpPort(roleBasedHttpClientBuilder::ktorClientForUploads)),
             tempDir = (NSTemporaryDirectory().toPath() / "uploads"),
         )
     }

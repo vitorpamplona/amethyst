@@ -4581,7 +4581,6 @@
     <string name="desktop_notification_repost">%1$s repostou</string>
     <string name="desktop_notification_reaction">%1$s reagiu</string>
     <string name="desktop_notification_follow">%1$s seguiu você</string>
-    <string name="desktop_upload_server_not_supported">Os envios no desktop vão para servidores Blossom. Escolha um nas configurações de servidor de mídia.</string>
     <string name="desktop_menu_help">Ajuda</string>
     <string name="desktop_menu_website">Site do Amethyst</string>
     <string name="desktop_menu_window">Janela</string>

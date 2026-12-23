@@ -18,21 +18,17 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.cordn
+package com.vitorpamplona.amethyst.commons.service.uploads
 
-import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
-import com.vitorpamplona.cordn.client.CordnBlossomHttp
-import com.vitorpamplona.cordn.client.CordnTipBlobStore
+/** An upload that ended without a link, for callers that throw instead of showing an [UploadingState]: the [error] and its [params]. */
+class UploadFailedException(
+    val error: UploadError,
+    val params: List<String>,
+) : RuntimeException("$error: ${params.joinToString()}")
 
-/** A migration's blob store over the Ktor [KtorBlossomClient], as the JVM's is over OkHttp's. */
-class KtorCordnHttp(
-    private val blossom: KtorBlossomClient,
-) : CordnBlossomHttp {
-    override suspend fun upload(
-        serverBaseUrl: String,
-        blob: ByteArray,
-        authorization: String,
-    ): Boolean = blossom.upload(blob, CordnTipBlobStore.CONTENT_TYPE, serverBaseUrl, authorization).url != null
-
-    override suspend fun download(url: String): ByteArray? = blossom.download(url)
-}
+/** The server's answer of a finished upload, or [UploadFailedException] for one that failed. */
+fun UploadingState.UploadingFinalState.serverResultOrThrow(): UploadOrchestrator.OrchestratorResult.ServerResult =
+    when (this) {
+        is UploadingState.Finished -> result as UploadOrchestrator.OrchestratorResult.ServerResult
+        is UploadingState.Error -> throw UploadFailedException(error, params.toList())
+    }

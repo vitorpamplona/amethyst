@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.napplet.gateways
 
+import com.vitorpamplona.amethyst.commons.service.http.OkHttpPort
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -40,7 +41,7 @@ class NappletBlossomUploaderTest {
         private val answer: BlossomUploadResult? = null,
         private val refusal: String? = null,
         private val held: Set<String> = emptySet(),
-    ) : BlossomClient(OkHttpClient()) {
+    ) : BlossomClient(OkHttpPort { OkHttpClient() }) {
         var uploads = 0
 
         override suspend fun upload(

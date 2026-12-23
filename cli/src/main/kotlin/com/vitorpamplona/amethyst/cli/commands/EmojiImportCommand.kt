@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiImport
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.extractEmojiArchive
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomPaymentException
+import com.vitorpamplona.amethyst.commons.service.upload.upload
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter

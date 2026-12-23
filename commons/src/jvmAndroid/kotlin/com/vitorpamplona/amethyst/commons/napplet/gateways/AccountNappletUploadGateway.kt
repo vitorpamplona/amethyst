@@ -23,8 +23,6 @@ package com.vitorpamplona.amethyst.commons.napplet.gateways
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.napplet.NappletUploadGateway
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
-import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nipB7Blossom.BlossomUploadResult
 import okhttp3.OkHttpClient
 
 /**
@@ -36,19 +34,3 @@ class AccountNappletUploadGateway(
     client: (url: String) -> OkHttpClient,
     maxBytes: Long = NappletUploadGateway.DEFAULT_MAX_BYTES,
 ) : NappletUploadGateway by AccountNappletBlossomGateway(account, { server -> BlossomClient(client(server)).asNappletRail() }, maxBytes)
-
-/** This client's upload and holds-check, as a napplet upload's [NappletBlossomRail]. */
-fun BlossomClient.asNappletRail(): NappletBlossomRail =
-    object : NappletBlossomRail {
-        override suspend fun upload(
-            bytes: ByteArray,
-            contentType: String,
-            serverBaseUrl: String,
-            authHeader: String,
-        ): BlossomUploadResult = this@asNappletRail.upload(bytes, contentType, serverBaseUrl, authHeader)
-
-        override suspend fun has(
-            hash: HexKey,
-            serverBaseUrl: String,
-        ): Boolean = this@asNappletRail.has(hash, serverBaseUrl)
-    }
