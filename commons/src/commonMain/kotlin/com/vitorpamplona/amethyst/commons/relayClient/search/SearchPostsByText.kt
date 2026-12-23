@@ -64,3 +64,21 @@ fun searchPostsByText(
         )
     }
 }
+
+/**
+ * The relays a search goes to: the account's NIP-50 [searchRelays], plus the host relay of every
+ * group a `group:` token names ([groupHosts] maps a group id to the relays known to host it).
+ *
+ * A group's chat lives only on its host relay, which the account's search relays usually are not,
+ * so a search scoped to a channel used to ask relays that had never seen its messages and found
+ * nothing, while the host relay (Buzz serves NIP-50 with `#h`) had them.
+ */
+fun searchRelaysFor(
+    searchString: String,
+    searchRelays: Set<NormalizedRelayUrl>,
+    groupHosts: (String) -> Collection<NormalizedRelayUrl>,
+): Set<NormalizedRelayUrl> {
+    val groups = QueryParser.parse(searchString).groups
+    if (groups.isEmpty()) return searchRelays
+    return searchRelays + groups.flatMap(groupHosts)
+}
