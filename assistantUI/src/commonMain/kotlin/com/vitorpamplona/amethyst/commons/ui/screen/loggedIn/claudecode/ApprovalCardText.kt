@@ -20,13 +20,22 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.CardCountKey
 import com.vitorpamplona.amethyst.commons.claudecode.CardKey
 import com.vitorpamplona.amethyst.commons.claudecode.CardText
 import com.vitorpamplona.amethyst.commons.claudecode.cardTidy
 import com.vitorpamplona.amethyst.commons.claudecode.tidied
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNote
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteLocally
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
@@ -380,22 +389,81 @@ import org.jetbrains.compose.resources.StringResource
 
 /** [card] in words, one line per [ApprovalCard.lines] entry. */
 @Composable
-fun approvalCardText(card: ApprovalCard): String = card.lines.map { cardText(it) }.joinToString("\n")
+fun approvalCardText(card: ApprovalCard): String = card.lines.map { cardText(it, null) }.joinToString("\n")
 
+/** A name or a note a card shows, and what it stands for, to link it. */
+private class CardMark(
+    val text: String,
+    val target: Any,
+)
+
+/**
+ * [card] in words, as [approvalCardText], with each person's name a link to their profile
+ * ([onPerson]) and each note a link to it ([onNote]).
+ */
 @Composable
-private fun cardText(text: CardText): String =
+fun approvalCardAnnotated(
+    card: ApprovalCard,
+    onPerson: (User) -> Unit,
+    onNote: (Note) -> Unit,
+): AnnotatedString {
+    val marks = ArrayList<CardMark>()
+    val raw = card.lines.map { cardText(it, marks) }.joinToString("\n")
+    val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
+    return buildAnnotatedString {
+        var at = 0
+        MARK.findAll(raw).forEach { found ->
+            append(raw.substring(at, found.range.first))
+            val mark = marks.getOrNull(found.groupValues[1].toInt())
+            if (mark != null) {
+                val onClick: () -> Unit =
+                    when (val target = mark.target) {
+                        is User -> {
+                            { onPerson(target) }
+                        }
+
+                        is Note -> {
+                            { onNote(target) }
+                        }
+
+                        else -> {
+                            {}
+                        }
+                    }
+                withLink(LinkAnnotation.Clickable("card-mark-${found.groupValues[1]}", linkStyle) { onClick() }) { append(mark.text) }
+            }
+            at = found.range.last + 1
+        }
+        append(raw.substring(at))
+    }
+}
+
+/** Where a mark stands in the card's words while they are put together: its index between two private-use characters. */
+private const val MARK_OPEN = '\uE000'
+private const val MARK_CLOSE = '\uE001'
+private val MARK = Regex("$MARK_OPEN(\\d+)$MARK_CLOSE")
+
+/** Data can't pass for a mark. */
+private fun unmarked(text: String) = text.filter { it != MARK_OPEN && it != MARK_CLOSE }
+
+/** [text] in words. With [marks], a name or a note is left as a mark and its words go there, to link. */
+@Composable
+private fun cardText(
+    text: CardText,
+    marks: MutableList<CardMark>?,
+): String =
     when (text) {
         is CardText.Verbatim -> {
-            text.text
+            unmarked(text.text)
         }
 
         is CardText.Text -> {
-            val args = text.args.map { cardText(it) }
+            val args = text.args.map { cardText(it, marks) }
             stringRes(text.key.resource(), *args.toTypedArray())
         }
 
         is CardText.Count -> {
-            val args = text.args.map { cardText(it) }
+            val args = text.args.map { cardText(it, marks) }
             // The plural form follows the count; a count past Int's range takes the form of the largest.
             pluralStringRes(text.key.resource(), text.count.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), formatGrouped(text.count), *args.toTypedArray())
         }
@@ -403,25 +471,37 @@ private fun cardText(text: CardText): String =
         is CardText.Person -> {
             // Watched and asked of the relays, so the name replaces the npub once it is known.
             // A profile's name is its owner's to write: one line, nothing invisible (cardTidy).
-            val name = cardTidy(observeUserName(text.user).value, keepLines = false)
-            if (text.withNpub) "$name (${text.user.pubkeyNpub()})" else name
+            val name = unmarked(cardTidy(observeUserName(text.user).value, keepLines = false))
+            val shown = if (text.withNpub) "$name (${text.user.pubkeyNpub()})" else name
+            marked(shown, text.user, marks)
         }
 
         is CardText.Post -> {
             // Read, so it words the note again once it lands; a private message is never asked of a
             // relay by id (observeNoteLocally).
             if (text.note.isPrivateRumor()) observeNoteLocally(text.note).value else observeNote(text.note).value
-            cardText(text.resolved().tidied())
+            // The note links as a whole, its author's name in it too.
+            marked(cardText(text.resolved().tidied(), null), text.note, marks)
         }
 
         is CardText.Items -> {
             if (text.items.isEmpty()) {
                 stringRes(CardKey.NONE.resource())
             } else {
-                text.items.map { cardText(it) }.joinToString(", ")
+                text.items.map { cardText(it, marks) }.joinToString(", ")
             }
         }
     }
+
+private fun marked(
+    shown: String,
+    target: Any,
+    marks: MutableList<CardMark>?,
+): String {
+    if (marks == null) return shown
+    marks.add(CardMark(shown, target))
+    return "$MARK_OPEN${marks.size - 1}$MARK_CLOSE"
+}
 
 /** The string resource of each card sentence. Exhaustive: a new [CardKey] without one doesn't build. */
 fun CardKey.resource(): StringResource =

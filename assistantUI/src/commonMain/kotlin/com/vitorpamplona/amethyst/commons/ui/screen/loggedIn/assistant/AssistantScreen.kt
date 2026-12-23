@@ -97,7 +97,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.content.RenderPlainMarkdown
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.approvalCardText
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.ApprovalCardBody
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.rememberAssistantExtraTools
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.rememberSettingsTools
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -213,7 +213,7 @@ private fun Messages(
                 }
 
                 is AssistantItem.Reply -> {
-                    RenderPlainMarkdown(item.text, onLink, Modifier.fillMaxWidth())
+                    AssistantReply(item.text, accountViewModel, nav)
                 }
 
                 is AssistantItem.ToolCall -> {
@@ -233,7 +233,7 @@ private fun Messages(
             item(key = "streaming") { RenderPlainMarkdown(state.streaming, onLink, Modifier.fillMaxWidth(), cached = false) }
         }
         items(state.pending, key = { "ask-" + it.requestId }) { request ->
-            ApprovalCardView(state, request, onAllow = { runtime.chat.approve(request) }, onDeny = { runtime.chat.deny(request) })
+            ApprovalCardView(state, request, accountViewModel, nav, onAllow = { runtime.chat.approve(request) }, onDeny = { runtime.chat.deny(request) })
         }
         if (state.status == AssistantStatus.WORKING && state.streaming.isEmpty()) {
             item(key = "working") { Working() }
@@ -325,11 +325,13 @@ private fun Working() {
 private fun ApprovalCardView(
     state: AssistantChatState,
     request: PermissionRequest,
+    accountViewModel: AccountViewModel,
+    nav: INav,
     onAllow: () -> Unit,
     onDeny: () -> Unit,
 ) {
     val card = state.cards[request.requestId]
-    val what = card?.let { approvalCardText(it) } ?: state.notes[request.requestId] ?: request.summary
+    val what = if (card == null) state.notes[request.requestId] ?: request.summary else null
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -338,7 +340,7 @@ private fun ApprovalCardView(
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringRes(Res.string.assistant_asks_approval), style = MaterialTheme.typography.titleSmall)
-            Text(what, style = MaterialTheme.typography.bodyMedium)
+            if (card != null) ApprovalCardBody(card, accountViewModel, nav) else Text(what.orEmpty(), style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 if (request.defaultToNo) {
                     OutlinedButton(onClick = onAllow) { Text(stringRes(Res.string.claude_code_allow)) }

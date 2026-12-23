@@ -324,6 +324,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableImageDialog
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantNoteCards
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantReply
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.datasources.ThreadFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldBorder
@@ -1035,7 +1036,8 @@ private fun Messages(
     Box(modifier.fillMaxWidth()) {
         SelectionContainer(Modifier.fillMaxSize()) {
             val noteCards: @Composable (String, List<Note>) -> Unit = remember(accountViewModel, nav) { { tool, notes -> AssistantNoteCards(tool, notes, accountViewModel, nav) } }
-            CompositionLocalProvider(LocalOpenImage provides onOpenImage, LocalNoteCards provides noteCards) {
+            val cardBody: @Composable (ApprovalCard) -> Unit = remember(accountViewModel, nav) { { card -> ApprovalCardBody(card, accountViewModel, nav, MaterialTheme.typography.bodyLarge) } }
+            CompositionLocalProvider(LocalOpenImage provides onOpenImage, LocalNoteCards provides noteCards, LocalApprovalCardBody provides cardBody) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -1078,7 +1080,12 @@ private fun Messages(
                                     }
 
                                     is ChatItem.AssistantText -> {
-                                        ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                        // The assistant names people and notes as nostr: references: shown as names, linked.
+                                        if (state.kind == ChatKind.SETTINGS) {
+                                            AssistantReply(item.text, accountViewModel, nav)
+                                        } else {
+                                            ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                        }
                                     }
 
                                     is ChatItem.ToolCall -> {
@@ -1860,7 +1867,12 @@ private fun PermissionCard(
             when {
                 described != null -> {
                     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(described, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+                        val body = LocalApprovalCardBody.current
+                        if (card != null && body != null) {
+                            Box(Modifier.padding(12.dp)) { body(card) }
+                        } else {
+                            Text(described, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+                        }
                     }
                 }
 

@@ -165,3 +165,37 @@ fun commentLine(arguments: JsonObject): CardText? = arguments.string("comment")?
 
 /** "Marked sensitive", with the reason when [reason] gives one. */
 fun sensitiveLine(reason: String): CardText = if (reason.isBlank()) phrase(CardKey.MARKED_SENSITIVE) else phrase(CardKey.MARKED_SENSITIVE_BECAUSE, verbatim(reason))
+
+/** The people the card names outside its notes, each once, in the order they come. */
+fun ApprovalCard.people(): List<User> {
+    val out = LinkedHashSet<User>()
+
+    fun walk(text: CardText) {
+        when (text) {
+            is CardText.Person -> out.add(text.user)
+            is CardText.Text -> text.args.forEach(::walk)
+            is CardText.Count -> text.args.forEach(::walk)
+            is CardText.Items -> text.items.forEach(::walk)
+            is CardText.Post, is CardText.Verbatim -> Unit
+        }
+    }
+    lines.forEach(::walk)
+    return out.toList()
+}
+
+/** The notes the card names, each once, in the order they come. */
+fun ApprovalCard.notes(): List<Note> {
+    val out = LinkedHashSet<Note>()
+
+    fun walk(text: CardText) {
+        when (text) {
+            is CardText.Post -> out.add(text.note)
+            is CardText.Text -> text.args.forEach(::walk)
+            is CardText.Count -> text.args.forEach(::walk)
+            is CardText.Items -> text.items.forEach(::walk)
+            is CardText.Person, is CardText.Verbatim -> Unit
+        }
+    }
+    lines.forEach(::walk)
+    return out.toList()
+}

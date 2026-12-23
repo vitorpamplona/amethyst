@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
 import com.vitorpamplona.amethyst.commons.claudecode.PublishedArtifacts
 import com.vitorpamplona.amethyst.commons.claudecode.ToolKind
@@ -195,6 +196,12 @@ internal fun FileChangeRow(
  * by the chat screen, which has the account and the navigation a tool row doesn't.
  */
 internal val LocalNoteCards = staticCompositionLocalOf<(@Composable (tool: String, notes: List<Note>) -> Unit)?> { null }
+
+/**
+ * Draws an approval card as the assistant pane does ([ApprovalCardBody]): its names and notes link,
+ * with faces and the notes it acts on. Provided by the chat screen, which has the account.
+ */
+internal val LocalApprovalCardBody = staticCompositionLocalOf<(@Composable (ApprovalCard) -> Unit)?> { null }
 
 /** One tool call: what it did in a line; opened, what came of it. */
 @Composable
