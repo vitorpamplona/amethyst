@@ -24,12 +24,15 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.HomeFeedLoader
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
 import com.vitorpamplona.amethyst.commons.rendering.EventRendererRegistry
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtagAlts
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -41,9 +44,12 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
  *
  *  - default: kind:1 by the current account.
  *  - `--author USER`: kind:1 by the given user (npub/nprofile/64-hex/NIP-05).
- *  - `--following`: fetch the current account's NIP-02 contact list and pull
- *    kind:1 from every author in it.
- *  - `--hashtag TAG`: kind:1 carrying the `t` tag TAG, from anyone.
+ *  - `--following`: the app's Home over the current account's NIP-02 contact list
+ *    ([HomeFeedLoader]): each follow asked on their own write relays with Home's
+ *    filters, Home's "New threads" as `notes` and its replies as `conversations`,
+ *    without whom the mute and block lists hide.
+ *  - `--hashtag TAG`: kind:1 carrying the `t` tag TAG, from anyone the mute and
+ *    block lists do not hide.
  *
  * Events are deduplicated by id, sorted newest-first, and capped at `--limit`
  * (default 50). The output is a JSON object with a `notes` array of
@@ -100,6 +106,9 @@ object FeedCommand {
                 return 0
             }
 
+            val signer = ctx.signer.takeIf { !ctx.anonymous && it.isWriteable() }
+            if (following) return home(ctx, authors.toSet(), signer, limit, since, until, timeoutSecs)
+
             val relays = relaysForReadingFeed(ctx, mode)
             if (relays.isEmpty()) {
                 return Output.error("no_relays", "no relays available; run `amy relay add` first")
@@ -123,39 +132,22 @@ object FeedCommand {
             val received = ctx.drain(filterMap, timeoutSecs * 1000)
 
             val authorSet = authors.toSet()
+            // A hashtag feed is anyone's: it hides who the user's mute and block lists hide, as
+            // the app's hashtag screen does.
+            val hidden = if (hashtag != null && !ctx.anonymous) HomeFeedLoader(NoteSupport.access(ctx), timeoutSecs * 1000).hiddenUsers(ctx.identity.pubKeyHex, signer) else null
             val events =
                 received
                     .asSequence()
                     .map { it.second }
                     .filter { filter.match(it) }
                     .filter { hashtag != null || it.pubKey in authorSet }
+                    .filter { hidden == null || (it.pubKey !in hidden.hiddenUsers && it.pubKey !in hidden.spammers) }
                     .distinctBy { it.id }
                     .sortedByDescending { it.createdAt }
                     .take(limit)
                     .toList()
 
-            // Cache-only profiles: a feed stays one relay round-trip.
-            val renderCtx = ProfileLoader.renderContext(NoteSupport.access(ctx), events.map { it.pubKey }, fetchMissing = false, timeoutMs = timeoutSecs * 1000)
-            val notes =
-                events.map { ev ->
-                    val rendered = EventRendererRegistry.render(ev, renderCtx)
-                    mapOf(
-                        "event_id" to ev.id,
-                        "author" to ev.pubKey,
-                        "created_at" to ev.createdAt,
-                        "content" to ev.content,
-                        "tags" to ev.tags.map { it.toList() },
-                        "author_name" to (rendered.author.displayName ?: rendered.author.name),
-                        "reply_to" to rendered.replyTo?.let(JsonEventFormatter::ref),
-                        "root" to rendered.root?.let(JsonEventFormatter::ref),
-                        "mentions" to rendered.mentions,
-                        "quotes" to rendered.quotes.map(JsonEventFormatter::ref),
-                        "hashtags" to rendered.hashtags,
-                        "media" to rendered.media.map(JsonEventFormatter::media),
-                        "content_warning" to rendered.contentWarning,
-                    )
-                }
-
+            val notes = render(ctx, events, timeoutSecs)
             Output.emit(
                 mapOf(
                     "mode" to mode,
@@ -167,6 +159,66 @@ object FeedCommand {
                 ),
             )
             return 0
+        }
+    }
+
+    /**
+     * `--following`: the app's Home, run by [HomeFeedLoader] (the outbox model, Home's filters,
+     * the mute and block lists). `notes` is the "New threads" tab, `conversations` the replies.
+     */
+    private suspend fun home(
+        ctx: Context,
+        follows: Set<HexKey>,
+        signer: NostrSigner?,
+        limit: Int,
+        since: Long?,
+        until: Long?,
+        timeoutSecs: Long,
+    ): Int {
+        val loader = HomeFeedLoader(NoteSupport.access(ctx), timeoutSecs * 1000)
+        val hidden = loader.hiddenUsers(ctx.identity.pubKeyHex, signer)
+        val feed = loader.load(follows, hidden, limit, since, until)
+        val threads = render(ctx, feed.threads.mapNotNull { it.event }, timeoutSecs)
+        Output.emit(
+            mapOf(
+                "mode" to "following",
+                "authors" to follows.toList(),
+                "hashtag" to null,
+                "queried_relays" to feed.queriedRelays.map { it.url },
+                "count" to threads.size,
+                "notes" to threads,
+                "conversations" to render(ctx, feed.conversations.mapNotNull { it.event }, timeoutSecs),
+                "hidden_users" to hidden.hiddenUsers.size,
+            ),
+        )
+        return 0
+    }
+
+    private suspend fun render(
+        ctx: Context,
+        events: List<Event>,
+        timeoutSecs: Long,
+    ): List<Map<String, Any?>> {
+        // Cache-only profiles: a feed stays one relay round-trip.
+        val renderCtx = ProfileLoader.renderContext(NoteSupport.access(ctx), events.map { it.pubKey }, fetchMissing = false, timeoutMs = timeoutSecs * 1000)
+        return events.map { ev ->
+            val rendered = EventRendererRegistry.render(ev, renderCtx)
+            mapOf(
+                "event_id" to ev.id,
+                "kind" to ev.kind,
+                "author" to ev.pubKey,
+                "created_at" to ev.createdAt,
+                "content" to ev.content,
+                "tags" to ev.tags.map { it.toList() },
+                "author_name" to (rendered.author.displayName ?: rendered.author.name),
+                "reply_to" to rendered.replyTo?.let(JsonEventFormatter::ref),
+                "root" to rendered.root?.let(JsonEventFormatter::ref),
+                "mentions" to rendered.mentions,
+                "quotes" to rendered.quotes.map(JsonEventFormatter::ref),
+                "hashtags" to rendered.hashtags,
+                "media" to rendered.media.map(JsonEventFormatter::media),
+                "content_warning" to rendered.contentWarning,
+            )
         }
     }
 

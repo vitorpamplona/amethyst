@@ -93,32 +93,19 @@ class HiddenUsersState(
         listWords: Set<String>,
         showSensitiveContent: Boolean?,
         maxHashtagLimit: Int,
-    ): LiveHiddenUsers {
-        val transientHiddenUsers = local.transientHiddenUsers
-        val hiddenUsers =
-            blockList.mapNotNullTo(mutableSetOf()) { if (it is UserTag) it.pubKey else null } +
-                muteList.mapNotNull { if (it is UserTag) it.pubKey else null } +
-                local.pendingHiddenUsers -
-                local.pendingShownUsers
-        val hiddenWords = blockList.mapNotNullTo(mutableSetOf()) { if (it is WordTag) it.word else null } + muteList.mapNotNull { if (it is WordTag) it.word else null }
-        val hiddenHashtags = blockList.mapNotNullTo(mutableSetOf()) { if (it is HashtagTag) it.hashtag.lowercase() else null } + muteList.mapNotNull { if (it is HashtagTag) it.hashtag.lowercase() else null }
-        val mutedThreads = muteList.mapNotNullTo(mutableSetOf()) { if (it is EventTag) it.eventId else null }
-
-        return LiveHiddenUsers(
-            showSensitiveContent = showSensitiveContent,
-            hiddenWordsMatcher = matcherFor(hiddenWords, listWords),
-            hiddenUsersHashCodes = hiddenUsers.mapTo(HashSet()) { it.hashCode() },
-            spammersHashCodes = transientHiddenUsers.mapTo(HashSet()) { it.hashCode() },
-            hiddenUsers = hiddenUsers,
-            spammers = transientHiddenUsers,
-            hiddenWords = hiddenWords,
-            hiddenHashtags = hiddenHashtags,
-            maxHashtagLimit = maxHashtagLimit,
-            mutedThreads = mutedThreads,
+    ): LiveHiddenUsers =
+        liveHiddenUsers(
+            blockList = blockList,
+            muteList = muteList,
             listWords = listWords,
+            showSensitiveContent = showSensitiveContent,
+            maxHashtagLimit = maxHashtagLimit,
+            transientHiddenUsers = local.transientHiddenUsers,
+            pendingHiddenUsers = local.pendingHiddenUsers,
+            pendingShownUsers = local.pendingShownUsers,
             pendingDeletedNotes = local.pendingDeletedNotes,
+            matcher = ::matcherFor,
         )
-    }
 
     // Only the words: a set version that changes its title alone must not rebuild the hidden users.
     private val appliedListWordsFlow = subscribedMuteSets.map(::appliedListWords).distinctUntilChanged()
@@ -258,6 +245,51 @@ class HiddenUsersState(
     }
 
     companion object {
+        /**
+         * Who and what [blockList] and [muteList] hide, with this device's [transientHiddenUsers]
+         * (spam) and the hides, shows and deletions being signed. The app's hidden users, and
+         * `amy`'s for its feed and thread over the same lists.
+         */
+        fun liveHiddenUsers(
+            blockList: List<MuteTag>,
+            muteList: List<MuteTag>,
+            listWords: Set<String> = emptySet(),
+            showSensitiveContent: Boolean? = null,
+            maxHashtagLimit: Int = DEFAULT_MAX_HASHTAG_LIMIT,
+            transientHiddenUsers: Set<String> = emptySet(),
+            pendingHiddenUsers: Set<String> = emptySet(),
+            pendingShownUsers: Set<String> = emptySet(),
+            pendingDeletedNotes: Set<String> = emptySet(),
+            matcher: (Set<String>, Set<String>) -> HiddenWordsMatcher = HiddenWordsMatcher::of,
+        ): LiveHiddenUsers {
+            val hiddenUsers =
+                blockList.mapNotNullTo(mutableSetOf()) { if (it is UserTag) it.pubKey else null } +
+                    muteList.mapNotNull { if (it is UserTag) it.pubKey else null } +
+                    pendingHiddenUsers -
+                    pendingShownUsers
+            val hiddenWords = blockList.mapNotNullTo(mutableSetOf()) { if (it is WordTag) it.word else null } + muteList.mapNotNull { if (it is WordTag) it.word else null }
+            val hiddenHashtags = blockList.mapNotNullTo(mutableSetOf()) { if (it is HashtagTag) it.hashtag.lowercase() else null } + muteList.mapNotNull { if (it is HashtagTag) it.hashtag.lowercase() else null }
+            val mutedThreads = muteList.mapNotNullTo(mutableSetOf()) { if (it is EventTag) it.eventId else null }
+
+            return LiveHiddenUsers(
+                showSensitiveContent = showSensitiveContent,
+                hiddenWordsMatcher = matcher(hiddenWords, listWords),
+                hiddenUsersHashCodes = hiddenUsers.mapTo(HashSet()) { it.hashCode() },
+                spammersHashCodes = transientHiddenUsers.mapTo(HashSet()) { it.hashCode() },
+                hiddenUsers = hiddenUsers,
+                spammers = transientHiddenUsers,
+                hiddenWords = hiddenWords,
+                hiddenHashtags = hiddenHashtags,
+                maxHashtagLimit = maxHashtagLimit,
+                mutedThreads = mutedThreads,
+                listWords = listWords,
+                pendingDeletedNotes = pendingDeletedNotes,
+            )
+        }
+
+        /** The security setting's default: notes with more hashtags than this are hidden. */
+        const val DEFAULT_MAX_HASHTAG_LIMIT = 8
+
         /** The words of the [sets] whose state applies, in their order. */
         fun appliedListWords(sets: List<SubscribedMuteSet>): Set<String> {
             val words = LinkedHashSet<String>()
