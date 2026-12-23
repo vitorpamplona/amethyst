@@ -71,17 +71,20 @@ import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
  * become `nostr:` references and everyone cited is collected, seeded with the [reply] target and its
  * author. Its [NewMessageTagger.message] and [NewMessageTagger.pTags] are what
  * [channelMessageTemplate] takes; the chat composer and amy's chat verbs both tag here.
+ * [npubMentions] writes a mention as `nostr:npub1…` instead of `nostr:nprofile1…`, for Buzz.
  */
 suspend fun tagChannelMessage(
     text: String,
     reply: Note?,
     dao: Dao,
+    npubMentions: Boolean = false,
 ): NewMessageTagger =
     NewMessageTagger(
         message = text,
         pTags = listOfNotNull(reply?.author),
         eTags = listOfNotNull(reply),
         dao = dao,
+        npubMentions = npubMentions,
     ).also { it.run() }
 
 /**

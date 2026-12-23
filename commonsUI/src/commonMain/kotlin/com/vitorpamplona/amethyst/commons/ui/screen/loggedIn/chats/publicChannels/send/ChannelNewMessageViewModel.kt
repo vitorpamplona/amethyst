@@ -626,7 +626,8 @@ open class ChannelNewMessageViewModel :
 
         val messageText = message.text.toString()
         val isBuzzChannel = channel is RelayGroupChannel && BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)
-        val tagger = tagChannelMessage(messageText, replyTo.value, accountViewModel)
+        // Buzz's clients only render `nostr:npub1…` as a mention.
+        val tagger = tagChannelMessage(messageText, replyTo.value, accountViewModel, npubMentions = isBuzzChannel)
 
         // Stash the *explicit* @-mentions for a possible auto-invite — but only the send path acts on
         // them (see sendPostSync). Exclude the reply target (seeded into pTags) so replying to a

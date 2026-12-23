@@ -65,6 +65,8 @@ class ForumReplyNewMessageViewModel : ChannelNewMessageViewModel() {
                 pTags = listOfNotNull(replyTo.value?.author),
                 eTags = listOfNotNull(replyTo.value),
                 dao = accountViewModel,
+                // Forum threads live on a Buzz relay, whose clients only render `nostr:npub1…` mentions.
+                npubMentions = true,
             )
         tagger.run()
 
