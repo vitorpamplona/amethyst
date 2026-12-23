@@ -32,15 +32,29 @@ import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
  * encrypted it: [body] streams the bytes sent, [hash] is their sha256 and [local] what the
  * platform read of the picture (dimensions, preview hashes). For an encrypted blob, [plainMimeType]
  * and [plainHash] describe the plaintext.
+ *
+ * A blob built from `hashOf` hashes its bytes only when something reads [hash] (a Blossom token),
+ * so a NIP-96 upload, which hashes what the server serves instead, never reads a big file twice.
  */
 class UploadBlob(
     val body: HttpBody,
-    val hash: HexKey,
+    hashOf: () -> HexKey,
     val fileName: String? = null,
     val local: PreviewHashes? = null,
     val plainMimeType: String? = null,
     val plainHash: HexKey? = null,
 ) {
+    constructor(
+        body: HttpBody,
+        hash: HexKey,
+        fileName: String? = null,
+        local: PreviewHashes? = null,
+        plainMimeType: String? = null,
+        plainHash: HexKey? = null,
+    ) : this(body, { hash }, fileName, local, plainMimeType, plainHash)
+
+    val hash: HexKey by lazy(hashOf)
+
     val size: Long get() = body.length
 
     /** The type declared to the server: `application/octet-stream` for an encrypted blob. */

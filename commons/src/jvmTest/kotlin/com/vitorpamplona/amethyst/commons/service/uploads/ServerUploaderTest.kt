@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.uploads
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
 import com.vitorpamplona.amethyst.commons.notices.UploadNotice
+import com.vitorpamplona.amethyst.commons.service.http.HttpBody
 import com.vitorpamplona.amethyst.commons.service.http.HttpPort
 import com.vitorpamplona.amethyst.commons.service.http.HttpRequest
 import com.vitorpamplona.amethyst.commons.service.http.HttpResponse
@@ -188,13 +189,29 @@ class ServerUploaderTest {
         servers: FakeServers,
         nip96: Nip96Port? = null,
         describe: (ByteArray) -> PreviewHashes? = { null },
+        verifyNip96Served: Boolean = true,
     ) = ServerUploader(
         blossomFor = { BlossomClient(servers) },
         nip96 = nip96,
         describeImage = { served, _ -> describe(served) },
         servedAttempts = 2,
         servedRetryMs = 0,
+        verifyNip96Served = verifyNip96Served,
     )
+
+    /** A NIP-96 server that took the upload and answers with [result]. */
+    private fun nip96Answering(result: MediaUploadResult) =
+        object : Nip96Port {
+            override suspend fun upload(
+                blob: UploadBlob,
+                alt: String?,
+                sensitiveContent: String?,
+                serverBaseUrl: String,
+                httpAuth: suspend (url: String, method: String, body: ByteArray?) -> HTTPAuthorizationEvent?,
+                onUploadProgress: (bytesWritten: Long, totalBytes: Long) -> Unit,
+                onProcessing: (percentage: Float) -> Unit,
+            ) = result
+        }
 
     private fun UploadingState.UploadingFinalState.server(): UploadOrchestrator.OrchestratorResult.ServerResult {
         assertIs<UploadingState.Finished>(this, "expected a finished upload, got ${(this as? UploadingState.Error)?.let { "${it.error} ${it.params.toList()}" }}")
@@ -350,6 +367,8 @@ class ServerUploaderTest {
             assertEquals(optimized.size, result.fileHeader.size)
             assertEquals(20, result.fileHeader.dim?.width)
             assertEquals("PUT /media", servers.requests.first().let { "${it.method} ${it.path}" })
+            // One GET both hashes and describes the served picture.
+            assertEquals(1, servers.requests.count { it.method == "GET" }, servers.requests.map { "${it.method} ${it.path}" }.toString())
             assertEquals("media", authEvent(servers.requests.first().header("Authorization")).tags.first { it[0] == "t" }[1])
         }
 
@@ -463,5 +482,72 @@ class ServerUploaderTest {
             assertNotNull(authorized)
             assertEquals(signer.pubKey, authorized!!.pubKey)
             assertTrue(servers.requests.none { it.method == "PUT" }, "a NIP-96 upload never falls back to Blossom")
+        }
+
+    @Test
+    fun anOptimizedNonImageIsStreamedNotDescribed() =
+        runTest {
+            val servers = FakeServers()
+            var described = 0
+            val video = UploadBlob.of(bytes, "video/mp4", PreviewHashes(dim = localDim), "clip.mp4")
+            val result =
+                uploader(servers, describe = {
+                    described++
+                    null
+                }).upload(UploadOrchestrator(), video, a, Account(signer, optimizeMedia = true)).server()
+
+            assertEquals(sha256(bytes + "optimized".encodeToByteArray()).toHexKey(), result.fileHeader.hash)
+            assertEquals(1, servers.requests.count { it.method == "GET" })
+            assertEquals(0, described)
+        }
+
+    @Test
+    fun aNip96UploadCanTrustTheServersDescriptor() =
+        runTest {
+            val servers = FakeServers()
+            val servedHash = "e".repeat(64)
+            val nip96 = nip96Answering(MediaUploadResult(url = "https://c.example/$servedHash.mp4", sha256 = servedHash, size = 1234, type = "video/mp4"))
+            val nip96Server = ServerName("N", "https://n.example", ServerType.NIP96)
+            val result = uploader(servers, nip96 = nip96, verifyNip96Served = false).upload(UploadOrchestrator(), blob(), nip96Server, Account(signer)).server()
+
+            assertTrue(servers.requests.isEmpty(), "nothing is read back: ${servers.requests.map { "${it.method} ${it.url}" }}")
+            assertEquals(servedHash, result.fileHeader.hash)
+            assertEquals(1234, result.fileHeader.size)
+            assertEquals("video/mp4", result.fileHeader.mimeType)
+            assertEquals("https://c.example/$servedHash.mp4", result.url)
+        }
+
+    @Test
+    fun aTrustedNip96DescriptorWithoutAHashFallsBackToWhatWasSent() =
+        runTest {
+            val servers = FakeServers()
+            val nip96 = nip96Answering(MediaUploadResult(url = "https://c.example/file.png"))
+            val nip96Server = ServerName("N", "https://n.example", ServerType.NIP96)
+            val result = uploader(servers, nip96 = nip96, verifyNip96Served = false).upload(UploadOrchestrator(), blob(), nip96Server, Account(signer)).server()
+
+            assertTrue(servers.requests.isEmpty())
+            assertEquals(hash, result.fileHeader.hash)
+            assertEquals(bytes.size, result.fileHeader.size)
+        }
+
+    @Test
+    fun aLazyBlobIsNotHashedForNip96() =
+        runTest {
+            val servers = FakeServers()
+            val served = bytes + "re-encoded".encodeToByteArray()
+            val servedHash = sha256(served).toHexKey()
+            servers.host(c).blobs[servedHash] = served
+            var hashed = 0
+            val lazyBlob =
+                UploadBlob(HttpBody.of(bytes, "image/png"), {
+                    hashed++
+                    hash
+                }, "pic.png")
+            val nip96 = nip96Answering(MediaUploadResult(url = "https://c.example/$servedHash", sha256 = servedHash))
+            val nip96Server = ServerName("N", "https://n.example", ServerType.NIP96)
+            val result = uploader(servers, nip96 = nip96).upload(UploadOrchestrator(), lazyBlob, nip96Server, Account(signer)).server()
+
+            assertEquals(servedHash, result.fileHeader.hash)
+            assertEquals(0, hashed, "NIP-96 hashes what is served, never the local file")
         }
 }

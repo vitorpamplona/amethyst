@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomIdenticalMediaException
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomPaymentException
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
+import com.vitorpamplona.amethyst.commons.service.upload.ServedBlob
 import com.vitorpamplona.amethyst.commons.service.upload.ServedHead
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
 import com.vitorpamplona.crypto.sha2.sha256
@@ -68,7 +69,9 @@ import kotlin.coroutines.cancellation.CancellationException
  *   after the upload is done, on [UploadAccount.mirrorScope], so it never delays or fails the post.
  * - **Buzz workspace**: no fallback, no mirror, no `/media`; the blob is cleaned of the metadata
  *   the workspace refuses, and the token names the workspace and expires within a minute.
- * - **NIP-96**: through [nip96], one server, the served file hashed for the `imeta`.
+ * - **NIP-96**: through [nip96], one server, the served file hashed for the `imeta`; with
+ *   [verifyNip96Served] off (HLS, whose renditions can run to hundreds of MB) the server's
+ *   descriptor is taken as it is, as the HLS publisher always did.
  *
  * [blossomFor] gives the client for a server, so a fallback keeps its own route (Tor or not).
  * [describeImage] reads a served picture with the platform's decoders. [failureText] words a
@@ -81,6 +84,7 @@ class ServerUploader(
     private val failureText: suspend (Exception) -> String = ::defaultFailureText,
     private val servedAttempts: Int = 15,
     private val servedRetryMs: Long = 1000,
+    private val verifyNip96Served: Boolean = true,
 ) {
     /**
      * Sends [blob] to [server] for [account] and returns how it ended, also shown in [progress].
@@ -298,7 +302,19 @@ class ServerUploader(
                 }
             }
 
-            val served = retry { client.hashServed(url) } ?: return UploadingState.Error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER, emptyArray())
+            // A changed picture is described from the bytes it serves: one GET for the hash and the
+            // preview both. Anything else streams through the hash, so a long video is never held.
+            val describe = !blob.encrypted && type?.startsWith("image") == true
+            var servedBytes: ByteArray? = null
+            val served =
+                if (describe) {
+                    retry { client.download(url) }?.let { bytes ->
+                        servedBytes = bytes
+                        ServedBlob(sha256(bytes).toHexKey(), bytes.size.toLong(), type)
+                    }
+                } else {
+                    retry { client.hashServed(url) }
+                } ?: return UploadingState.Error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER, emptyArray())
             progress.updateState(HASHING, UploadingState.Hashing)
             val expected = descriptor.sha256
             if (expected != null && !served.sha256.equals(expected, ignoreCase = true)) {
@@ -309,7 +325,7 @@ class ServerUploader(
             // An optimized picture may have another size or format: describe what is served.
             val described =
                 if (!served.sha256.equals(blob.hash, ignoreCase = true) && !blob.encrypted && servedType?.startsWith("image") == true) {
-                    describeServed(client, url, servedType)
+                    describeServed(client, url, servedType, servedBytes)
                 } else {
                     null
                 }
@@ -376,9 +392,16 @@ class ServerUploader(
                         onProcessing = { percent -> progress.updateState(NIP96_SENT + (READ_BACK - NIP96_SENT) * percent, UploadingState.ServerProcessing) },
                     )
                 val url = result.url?.ifBlank { null } ?: return UploadingState.Error(UploadError.SERVER_DID_NOT_PROVIDE_URL, emptyArray())
-                progress.updateState(READ_BACK, UploadingState.Downloading)
-                val served = retry { blossomFor(url).hashServed(url) } ?: return UploadingState.Error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER, emptyArray())
-                progress.updateState(HASHING, UploadingState.Hashing)
+                val served =
+                    if (verifyNip96Served) {
+                        progress.updateState(READ_BACK, UploadingState.Downloading)
+                        val read = retry { blossomFor(url).hashServed(url) } ?: return UploadingState.Error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER, emptyArray())
+                        progress.updateState(HASHING, UploadingState.Hashing)
+                        read
+                    } else {
+                        // The server's word: its `x`, else what was sent.
+                        ServedBlob(result.sha256?.ifBlank { null } ?: blob.hash, result.size ?: blob.size, result.type)
+                    }
                 val local = blob.local
                 val header =
                     FileHeader(
@@ -426,9 +449,10 @@ class ServerUploader(
             client: BlossomClient,
             url: String,
             mimeType: String,
+            alreadyRead: ByteArray?,
         ): PreviewHashes? =
             try {
-                client.download(url)?.let { describeImage(it, mimeType) }
+                (alreadyRead ?: client.download(url))?.let { describeImage(it, mimeType) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(TAG, "Could not read the picture $url serves", e)

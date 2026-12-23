@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadBlob
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
 import com.vitorpamplona.amethyst.commons.service.uploads.serverResultOrThrow
+import com.vitorpamplona.amethyst.service.uploads.androidExtensionFor
 import com.vitorpamplona.crypto.sha2.sha256StreamWithCount
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import kotlinx.coroutines.CoroutineScope
@@ -50,7 +51,8 @@ import java.util.concurrent.TimeUnit
  * Amethyst/account wiring so it stays unit-testable.
  *
  * Every file of one video goes to the chosen server only: no fallback (the playlists must sit with
- * their renditions), no mirror and no `/media` (the server must keep the bytes as sent).
+ * their renditions), no mirror and no `/media` (the server must keep the bytes as sent). A NIP-96
+ * server's descriptor is trusted as it is, with no read-back of the rendition.
  *
  * HLS uploads get a dedicated OkHttp client derived from the shared upload client: write and
  * read timeouts are disabled so a slow rendition trickling through at a few hundred KB/s is
@@ -72,7 +74,9 @@ object HlsBlobUploaderFactory {
 
     private val servers by lazy {
         val port = OkHttpPort(::okHttpClientForHlsUploads)
-        ServerUploader(blossomFor = { BlossomClient(port) }, nip96 = HttpPortNip96(port))
+        // A NIP-96 rendition is not downloaded back: hundreds of MB again per file, and a slow GET
+        // would fail a publish the server took. Blossom's exact uploads are confirmed with a HEAD.
+        ServerUploader(blossomFor = { BlossomClient(port) }, nip96 = HttpPortNip96(port, ::androidExtensionFor), verifyNip96Served = false)
     }
 
     fun create(
@@ -90,9 +94,9 @@ object HlsBlobUploaderFactory {
                 override val mirrorScope: CoroutineScope? = null
             }
         return HlsBlobUploader { file, contentType, onProgress ->
-            val hash = withContext(Dispatchers.IO) { file.inputStream().use { sha256StreamWithCount(it).first.toHexKey() } }
-            val blob = UploadBlob(HttpBody.file(file, contentType, onProgress), hash, file.name)
-            val result = servers.upload(UploadOrchestrator(), blob, server, target).serverResultOrThrow()
+            // Hashed only when read: Blossom signs it into the token, NIP-96 never needs it.
+            val blob = UploadBlob(HttpBody.file(file, contentType, onProgress), { file.inputStream().use { sha256StreamWithCount(it).first.toHexKey() } }, file.name)
+            val result = withContext(Dispatchers.IO) { servers.upload(UploadOrchestrator(), blob, server, target) }.serverResultOrThrow()
             MediaUploadResult(
                 url = result.url,
                 sha256 = result.uploadedHash ?: result.fileHeader.hash,

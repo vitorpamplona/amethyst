@@ -99,7 +99,7 @@ class AndroidMediaUploader(
     private val servers by lazy {
         ServerUploader(
             blossomFor = { BlossomClient(uploadPort) },
-            nip96 = HttpPortNip96(uploadPort),
+            nip96 = HttpPortNip96(uploadPort, ::androidExtensionFor),
             describeImage = { bytes, mime -> withContext(Dispatchers.IO) { PreviewMetadataCalculator.computeFromBytes(bytes, mime ?: "image/*", null) } },
             failureText = ::uploadFailureText,
         )
@@ -183,7 +183,8 @@ class AndroidMediaUploader(
 
         /**
          * [uri] as the shared [ServerUploader] sends it: streamed from the content resolver on every
-         * attempt, hashed once, its preview hashes read once, whichever servers it goes to.
+         * attempt, its preview hashes read once, whichever servers it goes to. It is hashed once, and
+         * only when a Blossom token asks: NIP-96 hashes what the server serves instead.
          */
         private fun blobOf(
             uri: Uri,
@@ -195,13 +196,20 @@ class AndroidMediaUploader(
         ): UploadBlob {
             val resolver = context.contentResolver
             val type = contentType ?: resolver.getType(uri)
-            val (hash, size) =
-                checkNotNull(resolver.openInputStream(uri)) { "Can't open the image input stream" }.use { stream ->
+            val open = { checkNotNull(resolver.openInputStream(uri)) { "Can't open the image input stream" } }
+            // A file's length without reading it (a provider's SIZE column can be off, and the body
+            // must send exactly that many bytes); else one counting pass, which hashes on the way so
+            // a Blossom upload never reads it again.
+            var counted: String? = null
+            val size =
+                uri.takeIf { it.scheme == ContentResolver.SCHEME_FILE }?.let { context.uriByteSize(it) } ?: open().use { stream ->
                     val (hashBytes, totalBytes) = sha256StreamWithCount(stream)
-                    hashBytes.toHexKey() to totalBytes
+                    counted = hashBytes.toHexKey()
+                    totalBytes
                 }
+            val hashOf = { counted ?: open().use { sha256StreamWithCount(it).first.toHexKey() } }
             val body = HttpBody.stream(type, size) { resolver.openInputStream(uri) ?: throw IOException("Can't open the image input stream") }
-            return UploadBlob(body, hash, context.fileNameOf(uri), local ?: PreviewMetadataCalculator.computeFromUri(context, uri, type), plainMimeType, plainHash)
+            return UploadBlob(body, hashOf, context.fileNameOf(uri), local ?: PreviewMetadataCalculator.computeFromUri(context, uri, type), plainMimeType, plainHash)
         }
 
         private suspend fun send(

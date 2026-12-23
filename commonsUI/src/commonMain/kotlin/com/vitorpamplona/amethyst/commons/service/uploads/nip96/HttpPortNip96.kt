@@ -60,9 +60,14 @@ class HttpPortNip96Transport(
     ): Nip96HttpResponse = http.execute(HttpRequest.delete(url, listOfNotNull(authorization?.let { "Authorization" to it }))) { Nip96HttpResponse(it.status, it.text()) }
 }
 
-/** The shared [Nip96Port] of every app: [Nip96Client] over [http]. */
+/**
+ * The shared [Nip96Port] of every app: [Nip96Client] over [http]. [extensionFor] names the
+ * uploaded file's extension from its type before [Nip96Client]'s own table: Android passes its
+ * `MimeTypeMap`, the rest keep [extensionFromMimeType].
+ */
 class HttpPortNip96(
     http: HttpPort,
+    private val extensionFor: (mimeType: String) -> String? = ::extensionFromMimeType,
 ) : Nip96Port {
     private val client = Nip96Client(HttpPortNip96Transport(http))
 
@@ -84,7 +89,7 @@ class HttpPortNip96(
             server = client.loadServerInfo(serverBaseUrl),
             onProgress = onProcessing,
             httpAuth = httpAuth,
-            extensionFor = { extensionFromMimeType(it) },
+            extensionFor = extensionFor,
             onUploadProgress = onUploadProgress,
         )
 }
