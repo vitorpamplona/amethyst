@@ -18,7 +18,8 @@ It also counts cli comments that say the code "mirrors" the app. Such a comment 
 hand copy: extract the shared code instead.
 
 Patterns: `<Name>Event.build(` / `.create…(`, `signer.sign(`, `signAndSend…(`,
-`signAndComputeBroadcast(`.
+`signAndComputeBroadcast(`. In `cli/` only the first counts: a verb is meant to sign and send the
+template a commons action built.
 
 Usage: action_layer_check.py [--update]. Exits 0 when clean, 2 with a report when not.
 Run by hand, or from the git pre-push hook, the agent pre-push hooks and CI.
@@ -44,6 +45,8 @@ ACTION = re.compile(
     r"|\bsignAndSend\w*\("
     r"|\bsignAndComputeBroadcast\("
 )
+# In cli a verb signs and sends what a commons action built, so only building an event in place counts.
+BUILD = re.compile(r"\b[A-Z]\w*Event\.(?:build|create\w*)\(")
 MIRRORS = re.compile(r"//.*\b[Mm]irrors\b|^\s*\*.*\b[Mm]irrors\b", re.M)
 ALLOWLIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "action_layer_allowlist.txt")
 
@@ -61,7 +64,8 @@ def scan():
                 continue
             with open(path, encoding="utf-8") as handle:
                 text = handle.read()
-            n = len(ACTION.findall(strip_comments(text)))
+            pattern_for_file = BUILD if path.startswith("cli/") else ACTION
+            n = len(pattern_for_file.findall(strip_comments(text)))
             if n:
                 counts[f"action {path}"] = n
             if path.startswith("cli/"):
