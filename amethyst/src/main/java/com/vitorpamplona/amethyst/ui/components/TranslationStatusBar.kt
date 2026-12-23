@@ -151,7 +151,7 @@ private fun LangSettingsDropdown(
             label = stringRes(Res.string.translations_never_translate_from_lang, sourceDisplay),
             onClick = {
                 accountViewModel.toggleDontTranslateFrom(source)
-                if (!blocked) MlKitTranslationPlatform.onLanguageBlocked(source, accountViewModel)
+                if (!blocked) FlavorTranslationPlatform.onLanguageBlocked(source, accountViewModel)
                 onDismiss()
             },
         )
