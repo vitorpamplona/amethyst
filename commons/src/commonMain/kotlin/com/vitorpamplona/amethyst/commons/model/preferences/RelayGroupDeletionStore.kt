@@ -26,7 +26,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupDeletions
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -45,12 +47,30 @@ class RelayGroupDeletionStore(
     private val store: DataStore<Preferences>,
     private val scope: CoroutineScope,
 ) {
+    /** Completes once what was saved before has been read back into [RelayGroupDeletions]. */
+    private val restored = CompletableDeferred<Unit>()
+
     init {
         scope.launch {
-            restoreFromDisk()
+            try {
+                restoreFromDisk()
+            } finally {
+                restored.complete(Unit)
+            }
             // drop(1) skips the value present at collection start, which restoreFromDisk already wrote.
             RelayGroupDeletions.flow.drop(1).collect { persist(it) }
         }
+    }
+
+    /**
+     * Records [groupId] as deleted and writes the set before returning, for a one-shot caller (amy)
+     * that exits right after: it waits for the restore first, which would otherwise replace the
+     * new entry with what was on disk.
+     */
+    suspend fun markDeletedAndSave(groupId: GroupId) {
+        restored.await()
+        RelayGroupDeletions.markDeleted(groupId)
+        persist(RelayGroupDeletions.flow.value)
     }
 
     private suspend fun restoreFromDisk() {

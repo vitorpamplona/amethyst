@@ -383,7 +383,7 @@ object RelayGroupCommands {
     /**
      * `relaygroup delete RELAY GROUP_ID`: the app's delete-group (kind 9008, owner/admin; the
      * relay drops the group and its messages for everyone), then the group leaves our kind-10009
-     * list, as the app does.
+     * list and is recorded in `RelayGroupDeletions`, as the app does.
      */
     private suspend fun deleteGroup(
         dataDir: DataDir,
@@ -402,6 +402,9 @@ object RelayGroupCommands {
             val ack = ctx.publish(signed, setOf(relay))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
             val listed = updateGroupList(ctx, relay, groupId, add = false)
+            // As the app's deleteRelayGroup: the deletion is remembered on this device, so the
+            // group stays out of the lists built from cached metadata, across runs.
+            ctx.graph.relayGroupDeletionStore.markDeletedAndSave(GroupId(groupId, relay))
             Output.emit(
                 mapOf("event_id" to signed.id, "kind" to signed.kind, "group_id" to groupId, "relay" to relay.url) +
                     RawEventSupport.ackFields(ack) + mapOf("unlisted" to listed.listed) + listed.fields().filterKeys { it != "listed" },

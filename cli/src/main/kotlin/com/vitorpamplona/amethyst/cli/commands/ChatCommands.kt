@@ -247,7 +247,7 @@ object ChatCommands {
             extra.forEach { channel.addRelay(it) }
             val filters = filtersOf(channel)
             if (filters.isEmpty()) return Output.error("no_relays", "no relay known for ${channel.toBestDisplayName()}; pass --relay")
-            ChatSupport.load(ctx, notes, filters, timeoutMs)
+            ChatSupport.loadAllPages(ctx, notes, filters, timeoutMs, atLeast = limit)
             val kind = messageKind(channel)
             val messages = ChatSupport.messages(channel, Int.MAX_VALUE).filter { it.event?.kind == kind }.takeLast(limit)
             Output.emit(

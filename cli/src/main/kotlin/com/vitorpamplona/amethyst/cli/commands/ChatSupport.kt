@@ -67,6 +67,29 @@ internal object ChatSupport {
         notes.addAll(ctx.drain(byRelay, timeoutMs))
     }
 
+    /**
+     * [load], but each relay is paged past its per-REQ cap (quartz's `fetchAllPages`, through
+     * [Context.drainAllPages]) until a filter's `limit` is reached, so `--limit 2000` returns 2000
+     * messages from a relay that answers 500 at a time. A filter whose `limit` is below [atLeast]
+     * (the app's 200-message window) is raised to it.
+     */
+    suspend fun loadAllPages(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        filters: List<RelayBasedFilter>,
+        timeoutMs: Long,
+        atLeast: Int? = null,
+    ) {
+        if (filters.isEmpty()) return
+        val byRelay =
+            filters.groupBy({ it.relay }) { relayFilter ->
+                val filter = relayFilter.filter
+                val limit = filter.limit
+                if (atLeast != null && limit != null && limit < atLeast) filter.copy(limit = atLeast) else filter
+            }
+        notes.addAll(ctx.drainAllPages(byRelay, idleTimeoutMs = timeoutMs))
+    }
+
     /** The newest [limit] messages [channel] holds, oldest first. */
     fun messages(
         channel: Channel,
