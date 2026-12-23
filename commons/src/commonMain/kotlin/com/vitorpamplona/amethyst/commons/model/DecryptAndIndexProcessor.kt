@@ -472,6 +472,7 @@ private suspend fun processMarmotWelcomeFlow(
     attempt: Int = 0,
 ) {
     val manager = account.marmotManager ?: return
+    account.marmotReadyForIngest()
     if (innerEvent !is WelcomeEvent) {
         return
     }
@@ -611,6 +612,7 @@ private suspend fun processMarmotPqWelcomeFlow(
     attempt: Int = 0,
 ) {
     val manager = account.marmotManager ?: return
+    account.marmotReadyForIngest()
     if (manager.isTerminallyIngested(rumor.id)) return
     if (attempt == 0 && account.marmot.welcomeRetriesExhausted(rumor.id)) return
 
@@ -740,7 +742,10 @@ class SealEventHandler(
         // With device groups on, the pairing runtime reads it; otherwise it is dropped.
         if (MarmotDevicePairingKinds.isPairingKind(innerRumor.kind)) {
             eventNote.event = event.copyNoContent()
-            account.marmotDevices?.onPairingRumor(event.pubKey, innerRumor)
+            account.marmotDevices?.let { devices ->
+                account.marmotReadyForIngest()
+                devices.onPairingRumor(event.pubKey, innerRumor)
+            }
             return
         }
         // Tagged as an invite but carrying something else: never one, so the inbox sweep skips it.
@@ -882,6 +887,7 @@ class GroupEventHandler(
             Log.w("MarmotDbg") { "GroupEventHandler.add: marmotManager is null" }
             return
         }
+        account.marmotReadyForIngest()
 
         val groupId = event.groupId()
         if (groupId == null) {

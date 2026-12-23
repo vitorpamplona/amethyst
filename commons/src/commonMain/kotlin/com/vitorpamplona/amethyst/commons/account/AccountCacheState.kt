@@ -178,6 +178,8 @@ class AccountCacheState(
     val marmotCiphersuites: List<Int>? = null,
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
+    /** Handed to every [Account] it builds ([Account.eagerBackgroundWork]); true in the apps. */
+    val eagerBackgroundWork: Boolean = true,
     private val fileSystem: FileSystem = platformFileSystem,
 ) : AccountCache {
     val accounts = MutableStateFlow<Map<HexKey, Account>>(emptyMap())
@@ -523,6 +525,7 @@ class AccountCacheState(
             signerPermissionStore = signerPermissionStore,
             nip46ClientStore = nip46ClientStore,
             moneyOpRelays = moneyOpRelays,
+            eagerBackgroundWork = eagerBackgroundWork,
         ).also { newAccount ->
             // Per account, not per device: the joined set makes a relay first-party for NIP-42, so a
             // shared one hands every other logged-in account an automatic login on a workspace it

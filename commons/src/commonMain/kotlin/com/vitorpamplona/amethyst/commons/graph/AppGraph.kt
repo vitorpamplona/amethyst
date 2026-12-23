@@ -218,6 +218,7 @@ class AppGraph(
                 moneyOpRelays = moneyOpRelays,
                 marmotCiphersuites = platform.marmotCiphersuites,
                 localSignerPort = platform.localSignerPort,
+                eagerBackgroundWork = platform.eagerAccountBackgroundWork,
             )
         }
 

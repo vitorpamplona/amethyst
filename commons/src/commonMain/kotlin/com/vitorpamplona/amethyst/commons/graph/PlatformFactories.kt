@@ -216,4 +216,12 @@ interface PlatformFactories {
 
     /** Anything else the front end does with each account it builds. */
     fun onAccountCreated(account: Account)
+
+    /**
+     * Whether each account starts its background work as it is built ([Account.eagerBackgroundWork]):
+     * the Marmot and cordn restores, the NWC backup watcher, the Concord Direct Invite sweep. The
+     * apps do; a one-shot front end whose verbs use little of it (amy) says false, and Marmot then
+     * restores on first use.
+     */
+    val eagerAccountBackgroundWork: Boolean get() = true
 }
