@@ -31,7 +31,7 @@ import kotlin.coroutines.cancellation.CancellationException
 /**
  * Reads a Blossom server's answer to an upload or mirror, whatever HTTP client fetched it: a BUD-07
  * 402 becomes [BlossomPaymentException], a 409 naming the blob it already holds
- * [BlossomIdenticalMediaException], any other failure a [RuntimeException] carrying the server's
+ * [BlossomIdenticalMediaException], any other failure a [BlossomRequestException] carrying the server's
  * `X-Reason`, and a success its blob descriptor.
  */
 fun blossomDescriptorOf(
@@ -44,13 +44,20 @@ fun blossomDescriptorOf(
     BlossomIdenticalMediaException.existingHashOf(status, header(BlossomIdenticalMediaException.IDENTICAL_MEDIA_HEADER))?.let {
         throw BlossomIdenticalMediaException(serverBaseUrl, it, header(BlossomServerUrl.REASON_HEADER))
     }
-    if (status !in 200..299) {
-        val reason = header(BlossomServerUrl.REASON_HEADER) ?: status.toString()
-        throw RuntimeException("Request failed ($serverBaseUrl): $reason")
-    }
+    if (status !in 200..299) throw BlossomRequestException(serverBaseUrl, status, header(BlossomServerUrl.REASON_HEADER))
     val text = body().ifBlank { throw RuntimeException("$serverBaseUrl returned no body") }
     return JsonMapper.fromJson<BlossomUploadResult>(text)
 }
+
+/**
+ * A Blossom server refused a request with [status], saying why in `X-Reason` ([reason]) or not.
+ * The UI words it in the user's language (commonsUI's `uploadFailureText`).
+ */
+class BlossomRequestException(
+    val server: String,
+    val status: Int,
+    val reason: String?,
+) : RuntimeException("Request failed ($server): ${reason ?: status.toString()}")
 
 /**
  * [serverBaseUrl] first, then each of [fallbacks] (skipping duplicates by domain) until

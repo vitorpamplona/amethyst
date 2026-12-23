@@ -20,11 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
+import com.vitorpamplona.amethyst.commons.service.http.OkHttpPort
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomUploadResult
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import okio.Path
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.File
@@ -298,7 +300,7 @@ class UploadOrchestratorTest {
         private val failNext: Boolean = false,
         // Whether a HEAD for the blob finds it (BUD-01).
         private val holds: Boolean = false,
-    ) : BlossomClient(OkHttpClient()) {
+    ) : BlossomClient(OkHttpPort { OkHttpClient() }) {
         var lastUploadedFile: File? = null
         var lastUploadedBytes: ByteArray? = null
         var uploads = 0
@@ -309,13 +311,14 @@ class UploadOrchestratorTest {
         ) = holds
 
         override suspend fun upload(
-            file: File,
+            path: Path,
             contentType: String,
             serverBaseUrl: String,
             authHeader: String?,
             onProgress: ((bytesWritten: Long, totalBytes: Long) -> Unit)?,
         ): BlossomUploadResult {
             uploads++
+            val file = path.toFile()
             lastUploadedFile = file
             lastUploadedBytes = file.readBytes()
             if (failNext) throw RuntimeException("simulated upload failure")

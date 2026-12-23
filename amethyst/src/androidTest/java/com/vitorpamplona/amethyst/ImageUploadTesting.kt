@@ -24,7 +24,6 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.mediaServers.DEFAULT_MEDIA_SERVERS
@@ -32,11 +31,11 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
 import com.vitorpamplona.amethyst.commons.model.nipB7Blossom.BlossomServerListState
 import com.vitorpamplona.amethyst.commons.service.http.DefaultContentTypeInterceptor
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageDownloader
 import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Uploader
 import com.vitorpamplona.amethyst.commons.service.uploads.nip96.ServerInfoRetriever
-import com.vitorpamplona.amethyst.service.uploads.blossom.BlossomUploader
 import com.vitorpamplona.amethyst.service.uploads.prepare
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -106,21 +105,8 @@ class ImageUploadTesting {
     private suspend fun testBlossom(server: ServerName) {
         val paylod = getBitmap()
         val initialHash = sha256(paylod).toHexKey()
-        val result =
-            BlossomUploader()
-                .upload(
-                    openStream = { paylod.inputStream() },
-                    hash = initialHash,
-                    length = paylod.size.toLong(),
-                    baseFileName = "filename.png",
-                    contentType = "image/png",
-                    alt = null,
-                    sensitiveContent = null,
-                    serverBaseUrl = server.baseUrl,
-                    okHttpClient = { client },
-                    httpAuth = blossomServerListState::createBlossomUploadAuth,
-                    context = InstrumentationRegistry.getInstrumentation().targetContext,
-                )
+        val auth = blossomServerListState.createBlossomUploadAuth(initialHash, paylod.size.toLong(), "Uploading filename.png").toAuthorizationHeader()
+        val result = BlossomClient(client).upload(paylod, "image/png", server.baseUrl, auth, null)
 
         assertEquals(server.baseUrl, "image/png", result.type)
         assertEquals(server.baseUrl, paylod.size.toLong(), result.size)

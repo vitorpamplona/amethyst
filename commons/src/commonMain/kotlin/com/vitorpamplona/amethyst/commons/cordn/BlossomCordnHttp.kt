@@ -20,19 +20,24 @@
  */
 package com.vitorpamplona.amethyst.commons.cordn
 
-import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.cordn.client.CordnBlossomHttp
 import com.vitorpamplona.cordn.client.CordnTipBlobStore
 
-/** A migration's blob store over the Ktor [KtorBlossomClient], as the JVM's is over OkHttp's. */
-class KtorCordnHttp(
-    private val blossom: KtorBlossomClient,
+/** A migration's blob store over the [BlossomClient] for each server, on every platform. */
+fun BlossomCordnBlobStore(
+    servers: List<String>,
+    clientFor: (serverBaseUrl: String) -> BlossomClient,
+): BlossomCordnBlobStore = BlossomCordnBlobStore(servers, BlossomCordnHttp(clientFor))
+
+private class BlossomCordnHttp(
+    private val clientFor: (serverBaseUrl: String) -> BlossomClient,
 ) : CordnBlossomHttp {
     override suspend fun upload(
         serverBaseUrl: String,
         blob: ByteArray,
         authorization: String,
-    ): Boolean = blossom.upload(blob, CordnTipBlobStore.CONTENT_TYPE, serverBaseUrl, authorization).url != null
+    ): Boolean = clientFor(serverBaseUrl).upload(blob, CordnTipBlobStore.CONTENT_TYPE, serverBaseUrl, authorization).url != null
 
-    override suspend fun download(url: String): ByteArray? = blossom.download(url)
+    override suspend fun download(url: String): ByteArray? = clientFor(url).download(url)
 }

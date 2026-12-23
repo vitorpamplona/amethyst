@@ -18,26 +18,24 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.cordn
+package com.vitorpamplona.amethyst.commons.napplet.gateways
 
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
-import com.vitorpamplona.cordn.client.CordnBlossomHttp
-import com.vitorpamplona.cordn.client.CordnTipBlobStore
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nipB7Blossom.BlossomUploadResult
 
-/** A migration's blob store over the OkHttp [BlossomClient] for each server. */
-fun BlossomCordnBlobStore(
-    servers: List<String>,
-    clientFor: (serverBaseUrl: String) -> BlossomClient,
-): BlossomCordnBlobStore = BlossomCordnBlobStore(servers, BlossomCordnHttp(clientFor))
+/** This client's upload and holds-check, as a napplet upload's [NappletBlossomRail]. */
+fun BlossomClient.asNappletRail(): NappletBlossomRail =
+    object : NappletBlossomRail {
+        override suspend fun upload(
+            bytes: ByteArray,
+            contentType: String,
+            serverBaseUrl: String,
+            authHeader: String,
+        ): BlossomUploadResult = this@asNappletRail.upload(bytes, contentType, serverBaseUrl, authHeader)
 
-private class BlossomCordnHttp(
-    private val clientFor: (serverBaseUrl: String) -> BlossomClient,
-) : CordnBlossomHttp {
-    override suspend fun upload(
-        serverBaseUrl: String,
-        blob: ByteArray,
-        authorization: String,
-    ): Boolean = clientFor(serverBaseUrl).upload(blob, CordnTipBlobStore.CONTENT_TYPE, serverBaseUrl, authorization).url != null
-
-    override suspend fun download(url: String): ByteArray? = clientFor(url).download(url)
-}
+        override suspend fun has(
+            hash: HexKey,
+            serverBaseUrl: String,
+        ): Boolean = this@asNappletRail.has(hash, serverBaseUrl)
+    }

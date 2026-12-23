@@ -32,6 +32,7 @@ import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
+import okio.Path
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -65,13 +66,13 @@ class UploadOrchestratorClientTest {
     fun uploadCallsClientWithCorrectParameters() =
         runTest {
             val mockClient = blossomMock()
-            val fileSlot = slot<File>()
+            val fileSlot = slot<Path>()
             val contentTypeSlot = slot<String>()
             val urlSlot = slot<String>()
 
             coEvery {
                 mockClient.upload(
-                    file = capture(fileSlot),
+                    path = capture(fileSlot),
                     contentType = capture(contentTypeSlot),
                     serverBaseUrl = capture(urlSlot),
                     authHeader = any(),
@@ -104,7 +105,7 @@ class UploadOrchestratorClientTest {
 
                 coVerify(exactly = 1) {
                     mockClient.upload(
-                        file = any(),
+                        path = any(),
                         contentType = any(),
                         serverBaseUrl = any(),
                         authHeader = any(),
@@ -124,11 +125,11 @@ class UploadOrchestratorClientTest {
     fun uploadPassesSameFileWhenNoStripExif() =
         runTest {
             val mockClient = blossomMock()
-            val fileSlot = slot<File>()
+            val fileSlot = slot<Path>()
 
             coEvery {
                 mockClient.upload(
-                    file = capture(fileSlot),
+                    path = capture(fileSlot),
                     contentType = any(),
                     serverBaseUrl = any(),
                     authHeader = any(),
@@ -152,7 +153,7 @@ class UploadOrchestratorClientTest {
                     stripExif = false,
                 )
 
-                assertEquals(file.absolutePath, fileSlot.captured.absolutePath)
+                assertEquals(file.absolutePath, fileSlot.captured.toFile().absolutePath)
             } finally {
                 file.delete()
             }
@@ -164,7 +165,7 @@ class UploadOrchestratorClientTest {
             val mockClient = blossomMock()
 
             coEvery {
-                mockClient.upload(any<java.io.File>(), any<String>(), any<String>(), any())
+                mockClient.upload(any<Path>(), any<String>(), any<String>(), any())
             } returns BlossomUploadResult(url = "https://example.com/hash")
 
             val orchestrator = UploadOrchestrator(mockClient)
@@ -201,7 +202,7 @@ class UploadOrchestratorClientTest {
 
             coEvery {
                 mockClient.upload(
-                    file = any(),
+                    path = any(),
                     contentType = any(),
                     serverBaseUrl = any(),
                     authHeader = captureNullable(authSlot),
@@ -280,7 +281,7 @@ class UploadOrchestratorClientTest {
         runTest {
             val mockClient = blossomMock()
             coEvery {
-                mockClient.upload(file = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
+                mockClient.upload(path = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
             } answers { throw IllegalStateException("refused by ${arg<String>(2)}") }
 
             val file = File.createTempFile("test_", ".txt")
@@ -325,7 +326,7 @@ class UploadOrchestratorClientTest {
         runTest {
             val mockClient = blossomMock()
             coEvery {
-                mockClient.upload(file = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
+                mockClient.upload(path = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
             } answers {
                 val server = arg<String>(2)
                 if (server.contains("a.example")) throw IllegalStateException("Payment required")
@@ -356,7 +357,7 @@ class UploadOrchestratorClientTest {
         runTest {
             val mockClient = blossomMock()
             coEvery {
-                mockClient.upload(file = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
+                mockClient.upload(path = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
             } answers { BlossomUploadResult(url = "${arg<String>(2)}/blob") }
             val file = pngFile(png(2, 0x112233))
             val mockSigner = mockk<com.vitorpamplona.quartz.nip01Core.signers.NostrSigner>(relaxed = true)
@@ -387,7 +388,7 @@ class UploadOrchestratorClientTest {
             val mockClient = blossomMock()
             val tried = mutableListOf<String>()
             coEvery {
-                mockClient.upload(file = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
+                mockClient.upload(path = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
             } answers {
                 val server = arg<String>(2)
                 tried += server
@@ -428,7 +429,7 @@ class UploadOrchestratorClientTest {
             val copyHash = sha256(copy).toHexKey()
             val mockClient = blossomMock()
             coEvery {
-                mockClient.upload(file = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
+                mockClient.upload(path = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
             } answers {
                 val server = arg<String>(2)
                 if (server.contains("nostr.download")) throw BlossomIdenticalMediaException(server, copyHash, "identical")
@@ -463,7 +464,7 @@ class UploadOrchestratorClientTest {
             val copy = png(2, 0x445566)
             val mockClient = blossomMock()
             coEvery {
-                mockClient.upload(file = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
+                mockClient.upload(path = any(), contentType = any(), serverBaseUrl = any(), authHeader = any())
             } answers {
                 val server = arg<String>(2)
                 if (server.contains("nostr.download")) throw BlossomIdenticalMediaException(server, "ab".repeat(32), "identical")
