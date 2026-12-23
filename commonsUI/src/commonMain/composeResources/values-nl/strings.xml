@@ -11317,6 +11317,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s geheugen · %3$s schijf</string>
     <string name="hosting_plan_price">%1$s per maand</string>
     <string name="hosting_region">Regio</string>
+    <string name="hosting_recommended">Aanbevolen voor jou</string>
+    <string name="hosting_recommended_near">Dichtbij, op basis van je tijdzone</string>
+    <string name="hosting_recommended_cheapest">De laagste prijs</string>
+    <string name="hosting_change_plan">Wijzigen</string>
     <string name="hosting_create">Mijn server maken</string>
     <string name="hosting_create_warning">Hiermee huur je een machine op je account. %1$s rekent je %2$s per maand aan totdat je hem vernietigt.</string>
     <string name="hosting_creating_machine">Wachten tot de host de machine start…</string>

@@ -48,8 +48,10 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerListState
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerStatus
+import com.vitorpamplona.amethyst.commons.hosting.PlanRecommendation
 import com.vitorpamplona.amethyst.commons.hosting.ServerLogs
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
+import com.vitorpamplona.amethyst.commons.hosting.worthOffering
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.ByteArrayInputStream
@@ -158,6 +160,13 @@ class PersonalServerRenderTest {
             "connect" to { Connect(Step.Connect(error = PersonalServerHosting.ConnectError.NOT_ANSWERING, detail = host), {}, {}) },
             "sign-in" to { SignIn(Step.SignIn(FakeProvider, error = "Unable to authenticate you"), {}, {}) },
             "pick-plan" to { PickPlan(Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans), {}, { _, _ -> }) },
+            "pick-plan-recommended" to {
+                PickPlan(
+                    Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans, PlanRecommendation.of(plans.worthOffering(), "Europe/Amsterdam")),
+                    {},
+                    { _, _ -> },
+                )
+            },
             "creating-machine" to { Creating(Step.Creating(deployment.copy(host = null), Phase.MACHINE)) },
             "creating-images" to { Creating(Step.Creating(deployment, Phase.SERVER, SetupReport(SetupReport.Stage.IMAGES, failed = false))) },
             "failed-setup" to { Failed(Step.Failed("", deployment, SetupReport(SetupReport.Stage.CERTIFICATE, failed = true, log = log)), destroying = false, {}, {}) },

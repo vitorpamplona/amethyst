@@ -12243,6 +12243,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s памяти · %3$s диска</string>
     <string name="hosting_plan_price">%1$s в месяц</string>
     <string name="hosting_region">Регион</string>
+    <string name="hosting_recommended">Рекомендуем</string>
+    <string name="hosting_recommended_near">Рядом с вами, судя по часовому поясу</string>
+    <string name="hosting_recommended_cheapest">Самая низкая цена</string>
+    <string name="hosting_change_plan">Изменить</string>
     <string name="hosting_create">Создать мой сервер</string>
     <string name="hosting_create_warning">Это арендует машину на ваш аккаунт. %1$s будет списывать с вас %2$s в месяц, пока вы ее не удалите.</string>
     <string name="hosting_creating_machine">Ожидание запуска машины хостингом…</string>

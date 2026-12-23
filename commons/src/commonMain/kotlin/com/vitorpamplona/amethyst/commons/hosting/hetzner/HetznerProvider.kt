@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.hosting.hetzner
 
+import com.vitorpamplona.amethyst.commons.hosting.Coordinates
 import com.vitorpamplona.amethyst.commons.hosting.HostingAccount
 import com.vitorpamplona.amethyst.commons.hosting.HostingException
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
@@ -83,23 +84,28 @@ class HetznerProvider(
         token: String,
         minMemoryMb: Int,
     ): List<HostingPlan> {
-        val cities =
+        val locations =
             call(token, "GET", "/locations")
                 .arr("locations")
                 .map { it.jsonObject }
-                .associate { l -> l.str("name").orEmpty() to listOfNotNull(l.str("city"), l.str("country")).joinToString(", ").ifEmpty { l.str("name").orEmpty() } }
+                .associate { l ->
+                    val name = l.str("name").orEmpty()
+                    val city = listOfNotNull(l.str("city"), l.str("country")).joinToString(", ").ifEmpty { name }
+                    val at = l.dbl("latitude")?.let { lat -> l.dbl("longitude")?.let { lon -> Coordinates(lat, lon) } }
+                    name to HostingRegion(name, city, at)
+                }
         return call(token, "GET", "/server_types?per_page=50")
             .arr("server_types")
             .map { it.jsonObject }
             .filter { it.bool("deprecated") != true && it["deprecation"].let { d -> d == null || d !is JsonObject } }
             .filter { ((it.dbl("memory") ?: 0.0) * 1024).roundToInt() >= minMemoryMb }
-            .flatMap { type -> plansOf(type, cities) }
+            .flatMap { type -> plansOf(type, locations) }
             .sortedWith(compareBy({ it.monthlyPriceCents }, { it.memoryMb }))
     }
 
     private fun plansOf(
         type: JsonObject,
-        cities: Map<String, String>,
+        locations: Map<String, HostingRegion>,
     ): List<HostingPlan> {
         val name = type.str("name") ?: return emptyList()
         // Newer answers say where each type can be ordered right now; older ones don't, and then every priced location counts.
@@ -126,7 +132,7 @@ class HetznerProvider(
                     transferGb = prices.firstNotNullOfOrNull { it.long("included_traffic") }?.let { (it / GIB).toInt() },
                     monthlyPriceCents = price,
                     currency = "EUR",
-                    regions = prices.mapNotNull { it.str("location") }.map { HostingRegion(it, cities[it] ?: it) },
+                    regions = prices.mapNotNull { it.str("location") }.map { locations[it] ?: HostingRegion(it, it) },
                 )
             }
     }

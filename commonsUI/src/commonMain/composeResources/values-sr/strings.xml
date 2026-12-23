@@ -4114,6 +4114,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s memorije · %3$s diska</string>
     <string name="hosting_plan_price">%1$s mesečno</string>
     <string name="hosting_region">Region</string>
+    <string name="hosting_recommended">Препоручено за вас</string>
+    <string name="hosting_recommended_near">Близу вас, према вашој временској зони</string>
+    <string name="hosting_recommended_cheapest">Најнижа цена</string>
+    <string name="hosting_change_plan">Промени</string>
     <string name="hosting_create">Napravi moj server</string>
     <string name="hosting_create_warning">Ovim iznajmljujete mašinu na svom nalogu. %1$s vam naplaćuje %2$s mesečno dok je ne uništite.</string>
     <string name="hosting_creating_machine">Čeka se da host pokrene mašinu…</string>

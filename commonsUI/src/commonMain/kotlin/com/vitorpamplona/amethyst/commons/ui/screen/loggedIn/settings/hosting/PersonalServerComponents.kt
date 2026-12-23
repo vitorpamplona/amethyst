@@ -50,6 +50,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,15 +67,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
+import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.hosting_change_plan
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_none
 import com.vitorpamplona.amethyst.commons.resources.hosting_plan_price
 import com.vitorpamplona.amethyst.commons.resources.hosting_plan_specs
+import com.vitorpamplona.amethyst.commons.resources.hosting_recommended_cheapest
+import com.vitorpamplona.amethyst.commons.resources.hosting_recommended_near
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_certificate
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_firewall
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_images
@@ -457,3 +462,45 @@ internal fun StatTile(
 private val WIDE_GRID = 520.dp
 internal const val MIB = 1024L * 1024
 internal const val GIB = 1024L * MIB
+
+/** The suggested size and place, at a glance, with the way out to choose another. */
+@Composable
+internal fun RecommendedPlanCard(
+    plan: HostingPlan,
+    region: HostingRegion,
+    nearYou: Boolean,
+    onChange: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringRes(Res.string.hosting_plan_price, formatPrice(plan.monthlyPriceCents, plan.currency)),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onChange) { Text(stringRes(Res.string.hosting_change_plan)) }
+            }
+            Text(
+                stringRes(Res.string.hosting_plan_specs, plan.cpus, formatFileSize(plan.memoryMb * MIB), formatFileSize(plan.diskGb * GIB)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(MaterialSymbols.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(region.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            }
+            Text(
+                stringRes(if (nearYou) Res.string.hosting_recommended_near else Res.string.hosting_recommended_cheapest),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+            )
+        }
+    }
+}

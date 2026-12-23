@@ -12441,6 +12441,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s minne · %3$s disk</string>
     <string name="hosting_plan_price">%1$s i månaden</string>
     <string name="hosting_region">Region</string>
+    <string name="hosting_recommended">Rekommenderas för dig</string>
+    <string name="hosting_recommended_near">Nära dig, utifrån din tidszon</string>
+    <string name="hosting_recommended_cheapest">Lägsta priset</string>
+    <string name="hosting_change_plan">Ändra</string>
     <string name="hosting_create">Skapa min server</string>
     <string name="hosting_create_warning">Det här hyr en maskin på ditt konto. %1$s debiterar dig %2$s i månaden tills du förstör den.</string>
     <string name="hosting_creating_machine">Väntar på att värden startar maskinen…</string>

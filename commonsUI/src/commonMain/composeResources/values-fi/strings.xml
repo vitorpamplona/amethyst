@@ -3988,6 +3988,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s muistia · %3$s levytilaa</string>
     <string name="hosting_plan_price">%1$s kuukaudessa</string>
     <string name="hosting_region">Alue</string>
+    <string name="hosting_recommended">Suositeltu sinulle</string>
+    <string name="hosting_recommended_near">Lähellä sinua aikavyöhykkeesi perusteella</string>
+    <string name="hosting_recommended_cheapest">Edullisin hinta</string>
+    <string name="hosting_change_plan">Vaihda</string>
     <string name="hosting_create">Luo palvelimeni</string>
     <string name="hosting_create_warning">Tämä vuokraa koneen tilillesi. %1$s laskuttaa sinua %2$s kuukaudessa, kunnes tuhoat sen.</string>
     <string name="hosting_creating_machine">Odotetaan, että palveluntarjoaja käynnistää koneen…</string>

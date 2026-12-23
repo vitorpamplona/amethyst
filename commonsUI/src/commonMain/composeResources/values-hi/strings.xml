@@ -11317,6 +11317,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s स्मृति · %3$s चक्रिका</string>
     <string name="hosting_plan_price">%1$s प्रति मास</string>
     <string name="hosting_region">क्षेत्र</string>
+    <string name="hosting_recommended">आपके लिए सुझाया गया</string>
+    <string name="hosting_recommended_near">आपके पास, आपके टाइम ज़ोन के अनुसार</string>
+    <string name="hosting_recommended_cheapest">सबसे कम कीमत</string>
+    <string name="hosting_change_plan">बदलें</string>
     <string name="hosting_create">मेरा प्रसारसंगणक बनाएँ</string>
     <string name="hosting_create_warning">यह आपकी लेखा पर एक यन्त्र किराये पर लेता है। जब तक आप इसे नष्ट नहीं करते, %1$s आपसे प्रति मास %2$s लेगा।</string>
     <string name="hosting_creating_machine">आतिथेय द्वारा यन्त्र आरम्भ करने की प्रतीक्षा…</string>

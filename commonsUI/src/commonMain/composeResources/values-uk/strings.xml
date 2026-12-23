@@ -4353,6 +4353,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s пам'яті · %3$s диска</string>
     <string name="hosting_plan_price">%1$s на місяць</string>
     <string name="hosting_region">Регіон</string>
+    <string name="hosting_recommended">Рекомендуємо</string>
+    <string name="hosting_recommended_near">Поруч із вами, за вашим часовим поясом</string>
+    <string name="hosting_recommended_cheapest">Найнижча ціна</string>
+    <string name="hosting_change_plan">Змінити</string>
     <string name="hosting_create">Створити мій сервер</string>
     <string name="hosting_create_warning">Це орендує машину на вашому обліковому записі. %1$s стягуватиме з вас %2$s на місяць, доки ви її не знищите.</string>
     <string name="hosting_creating_machine">Очікування, поки хостинг запустить машину…</string>

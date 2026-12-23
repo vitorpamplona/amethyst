@@ -3857,6 +3857,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · 메모리 %2$s · 디스크 %3$s</string>
     <string name="hosting_plan_price">월 %1$s</string>
     <string name="hosting_region">리전</string>
+    <string name="hosting_recommended">추천</string>
+    <string name="hosting_recommended_near">시간대 기준으로 가까운 곳</string>
+    <string name="hosting_recommended_cheapest">가장 낮은 가격</string>
+    <string name="hosting_change_plan">변경</string>
     <string name="hosting_create">내 서버 만들기</string>
     <string name="hosting_create_warning">계정으로 머신을 임대합니다. 삭제할 때까지 %1$s에서 매월 %2$s을(를) 청구합니다.</string>
     <string name="hosting_creating_machine">호스트가 머신을 시작하기를 기다리는 중…</string>

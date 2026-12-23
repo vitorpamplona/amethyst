@@ -10892,6 +10892,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s 内存 · %3$s 磁盘</string>
     <string name="hosting_plan_price">每月 %1$s</string>
     <string name="hosting_region">地区</string>
+    <string name="hosting_recommended">为你推荐</string>
+    <string name="hosting_recommended_near">根据你的时区，离你较近</string>
+    <string name="hosting_recommended_cheapest">最低价格</string>
+    <string name="hosting_change_plan">更改</string>
     <string name="hosting_create">创建我的服务器</string>
     <string name="hosting_create_warning">这会在你的帐户上租用一台机器。在你销毁它之前，%1$s 每月向你收取 %2$s。</string>
     <string name="hosting_creating_machine">正在等待主机商启动机器…</string>

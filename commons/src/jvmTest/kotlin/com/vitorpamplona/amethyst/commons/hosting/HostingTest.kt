@@ -196,7 +196,7 @@ class HostingTest {
                         }
 
                         url.contains("/sizes") -> {
-                            HostingHttpResponse(200, """{"sizes":[{"slug":"s-1vcpu-512mb-10gb","memory":512,"vcpus":1,"disk":10,"transfer":0.5,"price_monthly":4.0,"regions":["fra1"],"available":true}]}""")
+                            HostingHttpResponse(200, """{"sizes":[{"slug":"s-1vcpu-1gb","memory":1024,"vcpus":1,"disk":25,"transfer":1.0,"price_monthly":6.0,"regions":["fra1"],"available":true}]}""")
                         }
 
                         method == "POST" && url.endsWith("/droplets") -> {
@@ -249,6 +249,7 @@ class HostingTest {
             hosting.signIn(digitalOcean, "  tok  ")
             val pick = assertIs<PersonalServerHosting.Step.PickPlan>(hosting.step.value)
             assertEquals("tok", vault.values["hosting-token-digitalocean-$owner"])
+            assertEquals("fra1", pick.recommendation?.region?.id)
 
             hosting.create(digitalOcean, pick.plans[0], pick.plans[0].regions[0])
             val running = assertIs<PersonalServerHosting.Step.Running>(hosting.step.value)

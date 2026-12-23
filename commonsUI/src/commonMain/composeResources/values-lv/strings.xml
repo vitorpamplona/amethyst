@@ -4134,6 +4134,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s atmiņa · %3$s disks</string>
     <string name="hosting_plan_price">%1$s mēnesī</string>
     <string name="hosting_region">Reģions</string>
+    <string name="hosting_recommended">Ieteikts tev</string>
+    <string name="hosting_recommended_near">Tuvu tev, pēc tavas laika joslas</string>
+    <string name="hosting_recommended_cheapest">Zemākā cena</string>
+    <string name="hosting_change_plan">Mainīt</string>
     <string name="hosting_create">Izveidot manu serveri</string>
     <string name="hosting_create_warning">Tādējādi jūsu kontā tiek nomāta mašīna. %1$s jums iekasē %2$s mēnesī, līdz jūs to iznīcināt.</string>
     <string name="hosting_creating_machine">Gaida, kamēr mitinātājs palaidīs mašīnu…</string>

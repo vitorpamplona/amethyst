@@ -3903,6 +3903,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · bộ nhớ %2$s · ổ đĩa %3$s</string>
     <string name="hosting_plan_price">%1$s mỗi tháng</string>
     <string name="hosting_region">Khu vực</string>
+    <string name="hosting_recommended">Đề xuất cho bạn</string>
+    <string name="hosting_recommended_near">Gần bạn, theo múi giờ của bạn</string>
+    <string name="hosting_recommended_cheapest">Giá thấp nhất</string>
+    <string name="hosting_change_plan">Thay đổi</string>
     <string name="hosting_create">Tạo máy chủ của tôi</string>
     <string name="hosting_create_warning">Thao tác này thuê một máy trên tài khoản của bạn. %1$s sẽ tính phí bạn %2$s mỗi tháng cho đến khi bạn hủy nó.</string>
     <string name="hosting_creating_machine">Đang chờ nhà cung cấp khởi động máy…</string>

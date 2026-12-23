@@ -168,6 +168,8 @@ data class HostingPlan(
 data class HostingRegion(
     val id: String,
     val name: String,
+    /** Where it is, when the host says; [RegionCoordinates] knows the rest. */
+    val coordinates: Coordinates? = null,
 )
 
 /**

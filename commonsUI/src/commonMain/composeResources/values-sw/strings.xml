@@ -3988,6 +3988,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · kumbukumbu %2$s · diski %3$s</string>
     <string name="hosting_plan_price">%1$s kwa mwezi</string>
     <string name="hosting_region">Eneo</string>
+    <string name="hosting_recommended">Inapendekezwa kwako</string>
+    <string name="hosting_recommended_near">Karibu nawe, kulingana na saa za eneo lako</string>
+    <string name="hosting_recommended_cheapest">Bei ya chini kabisa</string>
+    <string name="hosting_change_plan">Badilisha</string>
     <string name="hosting_create">Unda seva yangu</string>
     <string name="hosting_create_warning">Hii inakodisha mashine kwenye akaunti yako. %1$s itakutoza %2$s kwa mwezi hadi utakapoiharibu.</string>
     <string name="hosting_creating_machine">Inasubiri mwenyeji aanzishe mashine…</string>

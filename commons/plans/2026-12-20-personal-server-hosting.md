@@ -218,6 +218,21 @@ In `commons/hosting/` unless noted:
     `caddy:2.11` serving the report and redirecting the rest.
 - DigitalOcean files each droplet under a "Personal Relays" project, made the first time, instead
   of the account's default one. Best effort: a token without the project scopes leaves it there.
+- The app suggests the size and the place (added 2026-12-23). The plan step opens on one card,
+  the suggestion, with "Change" for the full grid.
+  - Size: the recipe's floor is 1 GB (`minMemoryMb`). On 512 MB a fresh geode, idle with its
+    trust list loaded, used 300 of 458 MB and 400 MB of swap. The suggestion is the cheapest plan
+    worth offering in the chosen region.
+  - Place: the device's IANA time zone (`LocalClock.zoneId()`) mapped to coordinates through the
+    tz database's `zone.tab` (public domain, `ZoneCoordinates`), then the nearest region
+    (`RegionCoordinates`: a table per host, or the coordinates Hetzner's `/locations` sends).
+    Regions within 500 km of the nearest count as near, and among those the lower price wins,
+    then the nearer place, then the newest data center (`nyc3` over `nyc1`). Nearness beats
+    price across an ocean: a US user gets Hetzner's US locations though Europe is cheaper.
+  - No network call and nothing leaves the device. Measuring latency to each region would be
+    more accurate but sends the user's IP to every region; left for an opt-in later.
+  - A zone with no place (`UTC`) falls back to the cheapest plan's first region and says "the
+    lowest price" instead of "near you".
 - `HostingProvider`, and `DigitalOceanProvider`: account check, sizes with regions and prices,
   droplet create with `user_data`, status, destroy.
 - `PersonalServerHosting`: the steps (pick host, sign in, pick plan, creating, running, failed).

@@ -12574,6 +12574,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s memory · %3$s disk</string>
     <string name="hosting_plan_price">%1$s a month</string>
     <string name="hosting_region">Region</string>
+    <string name="hosting_recommended">Recommended for you</string>
+    <string name="hosting_recommended_near">Near you, going by your time zone</string>
+    <string name="hosting_recommended_cheapest">The lowest price</string>
+    <string name="hosting_change_plan">Change</string>
     <string name="hosting_create">Create my server</string>
     <string name="hosting_create_warning">This rents a machine on your account. %1$s bills you %2$s a month until you destroy it.</string>
     <string name="hosting_creating_machine">Waiting for the host to start the machine…</string>

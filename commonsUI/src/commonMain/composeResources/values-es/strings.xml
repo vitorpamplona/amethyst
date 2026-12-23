@@ -11536,6 +11536,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s de memoria · %3$s de disco</string>
     <string name="hosting_plan_price">%1$s al mes</string>
     <string name="hosting_region">Región</string>
+    <string name="hosting_recommended">Recomendado para ti</string>
+    <string name="hosting_recommended_near">Cerca de ti, según tu zona horaria</string>
+    <string name="hosting_recommended_cheapest">El precio más bajo</string>
+    <string name="hosting_change_plan">Cambiar</string>
     <string name="hosting_create">Crear mi servidor</string>
     <string name="hosting_create_warning">Esto alquila una máquina en tu cuenta. %1$s te cobra %2$s al mes hasta que la destruyas.</string>
     <string name="hosting_creating_machine">Esperando a que el proveedor inicie la máquina…</string>

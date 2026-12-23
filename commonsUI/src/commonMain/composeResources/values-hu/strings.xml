@@ -11317,6 +11317,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s memória · %3$s lemez</string>
     <string name="hosting_plan_price">%1$s havonta</string>
     <string name="hosting_region">Régió</string>
+    <string name="hosting_recommended">Neked ajánlott</string>
+    <string name="hosting_recommended_near">Közel hozzád, az időzónád alapján</string>
+    <string name="hosting_recommended_cheapest">A legalacsonyabb ár</string>
+    <string name="hosting_change_plan">Módosítás</string>
     <string name="hosting_create">Kiszolgálóm létrehozása</string>
     <string name="hosting_create_warning">Ezzel egy gépet bérel a fiókjára. A(z) %1$s havi %2$s összeget számláz Önnek, amíg meg nem szünteti.</string>
     <string name="hosting_creating_machine">Várakozás, hogy a szolgáltató elindítsa a gépet…</string>

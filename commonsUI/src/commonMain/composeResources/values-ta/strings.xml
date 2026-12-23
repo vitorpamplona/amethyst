@@ -4083,6 +4083,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s நினைவகம் · %3$s வட்டு</string>
     <string name="hosting_plan_price">மாதத்திற்கு %1$s</string>
     <string name="hosting_region">பகுதி</string>
+    <string name="hosting_recommended">உங்களுக்குப் பரிந்துரைக்கப்பட்டது</string>
+    <string name="hosting_recommended_near">உங்கள் நேர மண்டலத்தின்படி உங்களுக்கு அருகில்</string>
+    <string name="hosting_recommended_cheapest">மிகக் குறைந்த விலை</string>
+    <string name="hosting_change_plan">மாற்று</string>
     <string name="hosting_create">என் சேவையகத்தை உருவாக்கு</string>
     <string name="hosting_create_warning">இது உங்கள் கணக்கில் ஒரு இயந்திரத்தை வாடகைக்கு எடுக்கிறது. நீங்கள் அதை அழிக்கும் வரை %1$s உங்களிடம் மாதத்திற்கு %2$s கட்டணம் வசூலிக்கும்.</string>
     <string name="hosting_creating_machine">ஹோஸ்ட் இயந்திரத்தைத் தொடங்கக் காத்திருக்கிறது…</string>

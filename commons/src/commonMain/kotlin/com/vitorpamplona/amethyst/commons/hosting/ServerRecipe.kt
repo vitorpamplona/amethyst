@@ -34,6 +34,10 @@ data class ServerRecipe(
     val imageDigest: String?,
     /** The TLS front, pinned the same way. */
     val proxyImage: String,
+    /**
+     * The least memory a host's plan may have. On 512 MB a fresh geode, its trust list loaded and
+     * idle, already used 300 MB and 400 MB of swap, so the floor is 1 GB.
+     */
     val minMemoryMb: Int,
 ) {
     /** What `docker pull` gets: by digest when there is one, else by tag. */
@@ -58,6 +62,6 @@ object ServerRecipes {
             imageTag = "1.23.0",
             imageDigest = null,
             proxyImage = "caddy:2.11",
-            minMemoryMb = 512,
+            minMemoryMb = 1024,
         )
 }

@@ -4536,6 +4536,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · ذاكرة %2$s · قرص %3$s</string>
     <string name="hosting_plan_price">%1$s شهريًا</string>
     <string name="hosting_region">المنطقة</string>
+    <string name="hosting_recommended">موصى به لك</string>
+    <string name="hosting_recommended_near">قريب منك، بحسب منطقتك الزمنية</string>
+    <string name="hosting_recommended_cheapest">أقل سعر</string>
+    <string name="hosting_change_plan">تغيير</string>
     <string name="hosting_create">أنشئ خادمي</string>
     <string name="hosting_create_warning">سيؤدي هذا إلى استئجار جهاز على حسابك. ستفوترك %1$s بمبلغ %2$s شهريًا إلى أن تحذفه.</string>
     <string name="hosting_creating_machine">بانتظار أن يشغّل المستضيف الجهاز…</string>

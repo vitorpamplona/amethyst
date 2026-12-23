@@ -3995,6 +3995,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s xotira · %3$s disk</string>
     <string name="hosting_plan_price">Oyiga %1$s</string>
     <string name="hosting_region">Hudud</string>
+    <string name="hosting_recommended">Siz uchun tavsiya</string>
+    <string name="hosting_recommended_near">Vaqt mintaqangizga ko'ra sizga yaqin</string>
+    <string name="hosting_recommended_cheapest">Eng arzon narx</string>
+    <string name="hosting_change_plan">O'zgartirish</string>
     <string name="hosting_create">Serverimni yaratish</string>
     <string name="hosting_create_warning">Bu hisobingizda mashinani ijaraga oladi. Siz uni yo'q qilmaguningizcha %1$s sizdan oyiga %2$s undiradi.</string>
     <string name="hosting_creating_machine">Xost mashinani ishga tushirishi kutilmoqda…</string>

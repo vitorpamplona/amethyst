@@ -145,6 +145,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_pick_provider
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_digitalocean_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_hetzner_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_lunanode_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_recommended
 import com.vitorpamplona.amethyst.commons.resources.hosting_region
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_at
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_unknown
@@ -463,9 +464,16 @@ internal fun PickPlan(
     onBack: () -> Unit,
     onCreate: (HostingPlan, HostingRegion) -> Unit,
 ) {
-    val plans = remember(step.plans) { step.plans.worthOffering().take(MAX_PLANS) }
-    var plan by remember(plans) { mutableStateOf(plans.firstOrNull()) }
-    var region by remember(plan) { mutableStateOf(plan?.regions?.firstOrNull()) }
+    val recommended = step.recommendation
+    val plans =
+        remember(step.plans, recommended) {
+            val offered = step.plans.worthOffering().take(MAX_PLANS)
+            if (recommended == null || recommended.plan in offered) offered else listOf(recommended.plan) + offered.dropLast(1)
+        }
+    var plan by remember(plans) { mutableStateOf(recommended?.plan ?: plans.firstOrNull()) }
+    var region by remember(plans) { mutableStateOf(recommended?.region ?: plan?.regions?.firstOrNull()) }
+    // The suggestion alone until the user asks to choose; with none, the choices at once.
+    var choosing by remember(recommended) { mutableStateOf(recommended == null) }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(MaterialSymbols.AccountCircle, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
@@ -479,19 +487,30 @@ internal fun PickPlan(
     }
     step.account.problem?.let { HostingBanner(stringRes(Res.string.hosting_account_problem, it), BannerTone.WARN) }
 
-    SectionTitle(Res.string.hosting_pick_plan)
-    PlanGrid(plans, plan?.id) { plan = it }
+    if (!choosing && recommended != null) {
+        SectionTitle(Res.string.hosting_recommended)
+        RecommendedPlanCard(recommended.plan, recommended.region, recommended.nearYou) { choosing = true }
+    } else {
+        SectionTitle(Res.string.hosting_pick_plan)
+        PlanGrid(plans, plan?.id) { picked ->
+            plan = picked
+            // Keep the place across sizes when the new size has it there too.
+            if (picked.regions.none { it.id == region?.id }) region = picked.regions.firstOrNull()
+        }
+    }
 
-    plan?.let { p ->
-        SectionTitle(Res.string.hosting_region)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            p.regions.forEach { r ->
-                FilterChip(
-                    selected = r == region,
-                    onClick = { region = r },
-                    label = { Text(r.name) },
-                    leadingIcon = { Icon(MaterialSymbols.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                )
+    if (choosing) {
+        plan?.let { p ->
+            SectionTitle(Res.string.hosting_region)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                p.regions.forEach { r ->
+                    FilterChip(
+                        selected = r == region,
+                        onClick = { region = r },
+                        label = { Text(r.name) },
+                        leadingIcon = { Icon(MaterialSymbols.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    )
+                }
             }
         }
     }

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.hosting
 
+import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -51,6 +52,8 @@ class PersonalServerHosting(
     private val serverTimeoutMs: Long = 20 * 60_000,
     private val updateTimeoutMs: Long = 10 * 60_000,
     private val registry: ImageRegistry = ImageRegistry(http),
+    /** The device's IANA time zone, the hint for which region to suggest. */
+    private val zoneId: () -> String? = { LocalClock.zoneId() },
 ) {
     sealed interface Step {
         data object Loading : Step
@@ -79,6 +82,8 @@ class PersonalServerHosting(
             val provider: HostingProvider,
             val account: HostingAccount,
             val plans: List<HostingPlan>,
+            /** The size and region to suggest, from [plans]; null when none has a region. */
+            val recommendation: PlanRecommendation? = null,
             val error: String? = null,
             /** The image the setup would pull that its registry doesn't have: nothing was created. */
             val missingImage: String? = null,
@@ -278,7 +283,7 @@ class PersonalServerHosting(
             val saved = secrets.deployment(owner)
             if (saved != null && saved.providerId == provider.id) return resume(saved)
             val plans = provider.plans(trimmed, recipe.minMemoryMb)
-            _step.value = Step.PickPlan(provider, account, plans)
+            _step.value = Step.PickPlan(provider, account, plans, PlanRecommendation.of(plans.worthOffering(), zoneId()))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

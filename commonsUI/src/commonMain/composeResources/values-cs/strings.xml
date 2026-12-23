@@ -13453,6 +13453,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s paměti · %3$s disku</string>
     <string name="hosting_plan_price">%1$s měsíčně</string>
     <string name="hosting_region">Region</string>
+    <string name="hosting_recommended">Doporučeno pro vás</string>
+    <string name="hosting_recommended_near">Blízko vás, podle vašeho časového pásma</string>
+    <string name="hosting_recommended_cheapest">Nejnižší cena</string>
+    <string name="hosting_change_plan">Změnit</string>
     <string name="hosting_create">Vytvořit můj server</string>
     <string name="hosting_create_warning">Tím si na svém účtu pronajmete stroj. %1$s vám bude účtovat %2$s měsíčně, dokud ho nezrušíte.</string>
     <string name="hosting_creating_machine">Čekám, až poskytovatel spustí stroj…</string>

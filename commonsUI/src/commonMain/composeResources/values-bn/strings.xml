@@ -4006,6 +4006,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s মেমরি · %3$s ডিস্ক</string>
     <string name="hosting_plan_price">মাসে %1$s</string>
     <string name="hosting_region">অঞ্চল</string>
+    <string name="hosting_recommended">আপনার জন্য প্রস্তাবিত</string>
+    <string name="hosting_recommended_near">আপনার কাছে, আপনার টাইম জোন অনুযায়ী</string>
+    <string name="hosting_recommended_cheapest">সবচেয়ে কম দাম</string>
+    <string name="hosting_change_plan">বদলান</string>
     <string name="hosting_create">আমার সার্ভার তৈরি করুন</string>
     <string name="hosting_create_warning">এটি আপনার অ্যাকাউন্টে একটি মেশিন ভাড়া নেয়। আপনি এটি মুছে না ফেলা পর্যন্ত %1$s আপনাকে মাসে %2$s বিল করবে।</string>
     <string name="hosting_creating_machine">হোস্ট মেশিনটি চালু করার অপেক্ষায়…</string>

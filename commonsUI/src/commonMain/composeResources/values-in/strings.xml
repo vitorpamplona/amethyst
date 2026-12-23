@@ -3948,6 +3948,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · memori %2$s · disk %3$s</string>
     <string name="hosting_plan_price">%1$s per bulan</string>
     <string name="hosting_region">Wilayah</string>
+    <string name="hosting_recommended">Direkomendasikan untuk Anda</string>
+    <string name="hosting_recommended_near">Dekat dengan Anda, menurut zona waktu Anda</string>
+    <string name="hosting_recommended_cheapest">Harga terendah</string>
+    <string name="hosting_change_plan">Ubah</string>
     <string name="hosting_create">Buat server saya</string>
     <string name="hosting_create_warning">Ini menyewa mesin di akun Anda. %1$s menagih Anda %2$s per bulan sampai Anda menghancurkannya.</string>
     <string name="hosting_creating_machine">Menunggu host menyalakan mesin…</string>

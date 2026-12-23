@@ -11317,6 +11317,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s de mémoire · %3$s de disque</string>
     <string name="hosting_plan_price">%1$s par mois</string>
     <string name="hosting_region">Région</string>
+    <string name="hosting_recommended">Recommandé pour vous</string>
+    <string name="hosting_recommended_near">Près de chez vous, d'après votre fuseau horaire</string>
+    <string name="hosting_recommended_cheapest">Le prix le plus bas</string>
+    <string name="hosting_change_plan">Changer</string>
     <string name="hosting_create">Créer mon serveur</string>
     <string name="hosting_create_warning">Cela loue une machine sur votre compte. %1$s vous facture %2$s par mois jusqu'à ce que vous la détruisiez.</string>
     <string name="hosting_creating_machine">En attente du démarrage de la machine par l'hébergeur…</string>

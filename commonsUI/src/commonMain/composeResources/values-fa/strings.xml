@@ -4083,6 +4083,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s حافظه · %3$s دیسک</string>
     <string name="hosting_plan_price">ماهانه %1$s</string>
     <string name="hosting_region">منطقه</string>
+    <string name="hosting_recommended">پیشنهاد برای شما</string>
+    <string name="hosting_recommended_near">نزدیک شما، بر اساس منطقهٔ زمانی‌تان</string>
+    <string name="hosting_recommended_cheapest">کمترین قیمت</string>
+    <string name="hosting_change_plan">تغییر</string>
     <string name="hosting_create">ساختن سرور من</string>
     <string name="hosting_create_warning">این کار یک ماشین را روی حساب شما اجاره می‌کند. %1$s تا وقتی آن را از بین نبرید، ماهانه %2$s از شما دریافت می‌کند.</string>
     <string name="hosting_creating_machine">در انتظار روشن شدن ماشین توسط میزبان…</string>

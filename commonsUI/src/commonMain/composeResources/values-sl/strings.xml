@@ -12243,6 +12243,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s pomnilnika · %3$s diska</string>
     <string name="hosting_plan_price">%1$s na mesec</string>
     <string name="hosting_region">Regija</string>
+    <string name="hosting_recommended">Priporočeno za vas</string>
+    <string name="hosting_recommended_near">Blizu vas, glede na vaš časovni pas</string>
+    <string name="hosting_recommended_cheapest">Najnižja cena</string>
+    <string name="hosting_change_plan">Spremeni</string>
     <string name="hosting_create">Ustvari moj strežnik</string>
     <string name="hosting_create_warning">S tem najamete stroj na svojem računu. %1$s vam zaračunava %2$s na mesec, dokler ga ne uničite.</string>
     <string name="hosting_creating_machine">Čakanje, da ponudnik zažene stroj…</string>

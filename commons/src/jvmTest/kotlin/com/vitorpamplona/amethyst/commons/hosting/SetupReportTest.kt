@@ -129,7 +129,7 @@ class SetupReportTest {
                     when {
                         url.endsWith("/account") -> HostingHttpResponse(200, """{"account":{"email":"me@example.com","status":"active","droplet_limit":10}}""")
                         url.contains("/regions") -> HostingHttpResponse(200, """{"regions":[{"slug":"fra1","name":"Frankfurt 1"}]}""")
-                        url.contains("/sizes") -> HostingHttpResponse(200, """{"sizes":[{"slug":"s-1vcpu-512mb-10gb","memory":512,"vcpus":1,"disk":10,"transfer":0.5,"price_monthly":4.0,"regions":["fra1"],"available":true}]}""")
+                        url.contains("/sizes") -> HostingHttpResponse(200, """{"sizes":[{"slug":"s-1vcpu-1gb","memory":1024,"vcpus":1,"disk":25,"transfer":1.0,"price_monthly":6.0,"regions":["fra1"],"available":true}]}""")
                         else -> HostingHttpResponse(500, "unexpected $method $url")
                     }
                 }

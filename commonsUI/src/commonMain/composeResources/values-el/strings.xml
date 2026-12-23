@@ -3949,6 +3949,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · %2$s μνήμη · %3$s δίσκος</string>
     <string name="hosting_plan_price">%1$s τον μήνα</string>
     <string name="hosting_region">Περιοχή</string>
+    <string name="hosting_recommended">Προτείνεται για εσάς</string>
+    <string name="hosting_recommended_near">Κοντά σας, με βάση τη ζώνη ώρας σας</string>
+    <string name="hosting_recommended_cheapest">Η χαμηλότερη τιμή</string>
+    <string name="hosting_change_plan">Αλλαγή</string>
     <string name="hosting_create">Δημιουργία του διακομιστή μου</string>
     <string name="hosting_create_warning">Έτσι νοικιάζεις ένα μηχάνημα στον λογαριασμό σου. Η %1$s σε χρεώνει %2$s τον μήνα μέχρι να το καταστρέψεις.</string>
     <string name="hosting_creating_machine">Αναμονή να ξεκινήσει ο πάροχος το μηχάνημα…</string>

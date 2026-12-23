@@ -10855,6 +10855,10 @@
     <string name="hosting_plan_specs">%1$d vCPU · メモリ %2$s · ディスク %3$s</string>
     <string name="hosting_plan_price">月額 %1$s</string>
     <string name="hosting_region">リージョン</string>
+    <string name="hosting_recommended">おすすめ</string>
+    <string name="hosting_recommended_near">タイムゾーンから見て近い場所</string>
+    <string name="hosting_recommended_cheapest">最安値</string>
+    <string name="hosting_change_plan">変更</string>
     <string name="hosting_create">サーバーを作成</string>
     <string name="hosting_create_warning">あなたのアカウントでマシンを借ります。破棄するまで %1$s から毎月 %2$s が請求されます。</string>
     <string name="hosting_creating_machine">ホストがマシンを起動するのを待っています…</string>
