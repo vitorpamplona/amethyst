@@ -137,18 +137,19 @@ object NoteActionCommands {
             dataDir,
             args,
             ref,
-            preflight = { ctx, notes, target, hint, seenOn, planner ->
+            preflight = { ctx, notes, target, hint, seenOn ->
                 val me = notes.user(ctx.identity.pubKeyHex)
                 val isPrivate = hint.event is NIP17Group || hint.event.sig.isEmpty()
                 // A private note's id must never be asked of a relay: its reactions are in the store or nowhere.
-                val askRelays = if (isPrivate) emptySet() else seenOn + planner.computeMyReactionToNote(target, hint.event)
+                val askRelays = if (isPrivate) emptySet() else seenOn + NoteSupport.route(ctx, notes) { it.computeMyReactionToNote(target, hint.event) }
                 notes.loadInteractionsOf(me.pubkeyHex, target, listOf(ReactionEvent.KIND), askRelays)
                 val existing = target.allReactionsOfContentByAuthor(me, content).firstOrNull()
                 if (existing != null) {
                     Output.emit(mapOf("already_reacted" to true, "event_id" to existing.idHex, "content" to content))
                     0
                 } else if (isPrivate) {
-                    reactPrivately(ctx, notes, planner, hint, content)
+                    // Gift wraps go to their recipients' DM relays, never "everywhere".
+                    reactPrivately(ctx, notes, NoteSupport.planner(ctx, notes, everywhere = false), hint, content)
                 } else {
                     null
                 }
@@ -171,9 +172,9 @@ object NoteActionCommands {
             dataDir,
             args,
             ref,
-            preflight = { ctx, notes, target, hint, seenOn, planner ->
+            preflight = { ctx, notes, target, hint, seenOn ->
                 val kinds = listOf(RepostEvent.KIND, GenericRepostEvent.KIND)
-                notes.loadInteractionsOf(ctx.identity.pubKeyHex, target, kinds, seenOn + planner.computeMyReactionToNote(target, hint.event))
+                notes.loadInteractionsOf(ctx.identity.pubKeyHex, target, kinds, seenOn + NoteSupport.route(ctx, notes) { it.computeMyReactionToNote(target, hint.event) })
                 if (target.hasBoostedInTheLast5Minutes(ctx.identity.pubKeyHex)) {
                     Output.emit(mapOf("already_reposted" to true, "target" to target.idHex))
                     0
@@ -227,7 +228,7 @@ object NoteActionCommands {
         /** Whether the event built stays in the target's NIP-29 group (it copies the `h` tag). A repost or quote does not. */
         scopesToGroup: Boolean = true,
         /** Runs before [build]; a non-null exit code ends the verb there (it already reported). */
-        preflight: (suspend (Context, OneShotNoteCache, Note, EventHintBundle<Event>, Set<NormalizedRelayUrl>, BroadcastRelayPlanner) -> Int?)? = null,
+        preflight: (suspend (Context, OneShotNoteCache, Note, EventHintBundle<Event>, Set<NormalizedRelayUrl>) -> Int?)? = null,
     ): Int {
         val extraRelays = RawEventSupport.relayFlag(args)
         val refresh = args.bool("refresh")
@@ -259,7 +260,7 @@ object NoteActionCommands {
 
             // The same hint the app writes: the relay it saw the note on, and its author's home relay.
             val hint = targetNote.toEventHint<Event>() ?: EventHintBundle(target.event, target.seenOn.firstOrNull())
-            preflight?.let { check -> check(ctx, notes, targetNote, hint, target.seenOn, NoteSupport.planner(ctx, notes))?.let { return it } }
+            preflight?.let { check -> check(ctx, notes, targetNote, hint, target.seenOn)?.let { return it } }
             val signed =
                 try {
                     build(ctx, notes, targetNote, hint, target.seenOn)
@@ -269,9 +270,8 @@ object NoteActionCommands {
                 }
             // People only our event adds (mentions in the text were loaded while tagging).
             notes.addUsers(signed.taggedUserIds(), fetchMissing = true, alsoAsk = target.seenOn)
-            val planner = NoteSupport.planner(ctx, notes)
             val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
-            val ack = ctx.publish(signed, route(planner, targetNote, signed, mine) + extraRelays)
+            val ack = ctx.publish(signed, NoteSupport.route(ctx, notes) { planner -> route(planner, targetNote, signed, mine) } + extraRelays)
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
 
             Output.emit(

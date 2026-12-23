@@ -77,15 +77,16 @@ object DeleteCommand {
             located.filter { it.event.isGroupScoped() }.forEach { NoteSupport.requireGroupHost(notes, it.event, extraRelays)?.let { code -> return code } }
             // Whoever a target notified got it in their inbox: the deletion goes there too.
             notes.addUsers(located.flatMap { BroadcastRelayPlanner.addressedPeople(it.event) }, fetchMissing = true, alsoAsk = located.flatMap { it.seenOn })
-            val planner = NoteSupport.planner(ctx, notes)
-
             val deletions = DeletionActions.delete(located.map { it.event }, ctx.signer)
+            // Deleting a kind:0 or kind:10002 reaches everywhere it went; only then are the follows' relays settled.
             val routed =
-                deletions.map { deletion ->
-                    val targets = deletion.deleteEventIds().mapNotNull { byId[it]?.event?.let { e -> notes.cache.getNoteIfExists(e) } }
-                    // --relay adds to public deletions; group content goes to its host alone.
-                    val extra = if (targets.any { it.event?.isGroupScoped() == true }) emptySet() else extraRelays
-                    deletion to planner.computeDeletionRelays(targets) + extra
+                NoteSupport.route(ctx, notes) { planner ->
+                    deletions.map { deletion ->
+                        val targets = deletion.deleteEventIds().mapNotNull { byId[it]?.event?.let { e -> notes.cache.getNoteIfExists(e) } }
+                        // --relay adds to public deletions; group content goes to its host alone.
+                        val extra = if (targets.any { it.event?.isGroupScoped() == true }) emptySet() else extraRelays
+                        deletion to planner.computeDeletionRelays(targets) + extra
+                    }
                 }
 
             // Every chunk is published before deciding the outcome: an early return after chunk 1

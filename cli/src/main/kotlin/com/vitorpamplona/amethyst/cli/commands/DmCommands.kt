@@ -47,6 +47,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -64,6 +65,10 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -215,7 +220,7 @@ object DmCommands {
                     warning = warning,
                     expiresAt = expiresAt,
                 )
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes), strict, pow)
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow)
             return sender.run { Nip17DmSender(it).sendMessage(template) }
         }
     }
@@ -244,7 +249,7 @@ object DmCommands {
                     ?: return Output.error("not_found", "no DM $targetId in your inbox")
             val room = target.groupMembers().filter { it != ctx.signer.pubKey }
             val notes = roomCache(ctx, target.groupMembers().toList())
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes), strict, pow = 0)
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow = 0)
             val result = NIP17Factory().createReactionWithinGroup(emoji, EventHintBundle<Event>(target), room, ctx.signer)
             return sender.publish(result, extra = mapOf("target" to targetId, "content" to emoji))
         }
@@ -273,7 +278,7 @@ object DmCommands {
             if (target.pubKey != ctx.signer.pubKey) return Output.error("bad_args", "$targetId is not yours; only its author can delete it")
             val recipients = privateDeletionRecipients(target, ctx.signer.pubKey)
             val notes = roomCache(ctx, recipients + ctx.signer.pubKey)
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes), strict, pow = 0)
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow = 0)
             val result = NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(listOf(target)), recipients, ctx.signer)
             return sender.publish(result, extra = mapOf("target" to targetId))
         }
@@ -325,13 +330,19 @@ object DmCommands {
         ctx: Context,
         room: List<HexKey>,
     ): OneShotNoteCache {
-        val unknown = room.filter { ctx.cachedRelayListsOf(it) == null }
+        val notes = OneShotNoteCache(NoteSupport.access(ctx))
+        // One store read for the whole room (profiles, NIP-65 and DM relay lists).
+        notes.addUsers(room)
+        val unknown =
+            room.filter { pubKey ->
+                val user = notes.cache.getUserIfExists(pubKey)
+                user?.dmInboxRelayList() == null && user?.authorRelayList() == null
+            }
         if (unknown.isNotEmpty()) {
             val filter = Filter(authors = unknown, kinds = listOf(DmRelayListEvent.KIND, AdvertisedRelayListEvent.KIND))
             ctx.drain(ctx.bootstrapRelays().associateWith { listOf(filter) })
+            notes.addUsers(unknown)
         }
-        val notes = OneShotNoteCache(NoteSupport.access(ctx))
-        notes.addUsers(room)
         return notes
     }
 
@@ -423,15 +434,21 @@ object DmCommands {
                     Triple(wrap, target, relaysFor(wrap))
                 }
             planned.firstOrNull { it.third.relays.isEmpty() }?.let { throw NoDmRelays(it.second) }
+            // Each wrap waits on its relays' OKs: published together, a room waits for its slowest relay once.
             val recipientsOut =
-                planned.map { (wrap, target, resolution) ->
-                    val ack = ctx.publish(wrap, resolution.relays)
-                    mapOf(
-                        "pubkey" to target,
-                        "wrap_id" to wrap.id,
-                        "relays_tried" to resolution.relays.map { it.url },
-                        "relay_source" to resolution.source.name.lowercase(),
-                    ) + RawEventSupport.ackFields(ack)
+                coroutineScope {
+                    planned
+                        .map { (wrap, target, resolution) ->
+                            async {
+                                val ack = ctx.publish(wrap, resolution.relays)
+                                mapOf(
+                                    "pubkey" to target,
+                                    "wrap_id" to wrap.id,
+                                    "relays_tried" to resolution.relays.map { it.url },
+                                    "relay_source" to resolution.source.name.lowercase(),
+                                ) + RawEventSupport.ackFields(ack)
+                            }
+                        }.awaitAll()
                 }
             return mapOf(
                 "event_id" to result.msg.id,
@@ -441,20 +458,46 @@ object DmCommands {
         }
     }
 
-    /** The rumor [id] among the gift wraps in our inbox relays, or null when none of them holds it. */
+    /**
+     * The rumor [id] among the gift wraps to us: those the store holds first, then those our
+     * inbox relays send, stopping at the one that holds it. Null when none of them does.
+     */
     private suspend fun findRumor(
         ctx: Context,
         id: HexKey,
         timeoutSecs: Long,
     ): Event? {
         val filters = giftWrapFilters(ctx, inbox(ctx), null)
-        for ((_, event) in ctx.drain(filters, idleTimeoutMs = timeoutSecs * 1000)) {
-            if (event !is GiftWrapEvent) continue
+        val opened = HashSet<HexKey>()
+        val stored =
+            filters.values
+                .flatten()
+                .distinct()
+                .flatMap { ctx.store.query<Event>(it) }
+        for (event in stored) {
+            if (event !is GiftWrapEvent || !opened.add(event.id)) continue
             val inner = event.unwrapAndUnsealOrNull(ctx.signer) ?: continue
             if (inner.id == id) return inner
         }
-        return null
+        return try {
+            ctx.client.fetchAllWithHooks(ctx.dialable(filters), idleTimeoutMs = timeoutSecs * 1000, pendingOnAuthRequired = true) { _, event ->
+                val kept = ctx.verifyAndStore(event)
+                if (event is GiftWrapEvent && opened.add(event.id)) {
+                    val inner = event.unwrapAndUnsealOrNull(ctx.signer)
+                    if (inner?.id == id) throw RumorFound(inner)
+                }
+                kept
+            }
+            null
+        } catch (found: RumorFound) {
+            found.rumor
+        }
     }
+
+    /** Ends [findRumor]'s fetch at the wrap holding the rumor, which closes the subscription. */
+    private class RumorFound(
+        val rumor: Event,
+    ) : Exception("rumor found")
 
     private suspend fun inbox(ctx: Context) =
         ctx
@@ -515,7 +558,7 @@ object DmCommands {
             val notes = roomCache(ctx, (recipients + ctx.signer.pubKey).distinct())
             val template: EventTemplate<ChatMessageEncryptedFileHeaderEvent> =
                 dmFileTemplate(recipients.map { notes.user(it).toPTag() }, upload, caption, warning)
-            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes), strict, pow)
+            val sender = CliSender(ctx, NoteSupport.planner(ctx, notes, everywhere = false), strict, pow)
             return sender.run(summary) { Nip17DmSender(it).sendFile(template) }
         }
     }
@@ -899,7 +942,7 @@ object DmCommands {
         ctx.drain(requests, idleTimeoutMs = timeoutSecs * 1000).forEach { (relay, event) -> relayOf.putIfAbsent(event.id, relay.url) }
         val events = (ctx.store.query<Event>(toMe) + ctx.store.query<Event>(fromMe)).filterIsInstance<EncryptedDmEvent>().distinctBy { it.id }
         return visibleDmRumors(events).filterIsInstance<EncryptedDmEvent>().mapNotNull { dm ->
-            val text = runCatching { dm.decryptContent(ctx.signer) }.getOrNull() ?: return@mapNotNull null
+            val text = runCatchingCancellable { dm.decryptContent(ctx.signer) }.getOrNull() ?: return@mapNotNull null
             Nip04Dm(dm.id, dm.pubKey, listOfNotNull(dm.recipientPubKey()), text, dm.replyTo(), dm.createdAt, relayOf[dm.id].orEmpty())
         }
     }

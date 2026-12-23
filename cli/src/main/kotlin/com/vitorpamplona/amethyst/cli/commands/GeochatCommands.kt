@@ -52,8 +52,11 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip13Pow.miner.PoWRankEvaluator
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration.Companion.seconds
@@ -221,49 +224,51 @@ object GeochatCommands {
         Context.openOrAnonymous(dataDir).use { ctx ->
             ctx.prepare()
             if (ctx.anonymous && asSelf) return Output.error("no_account", "--as-self needs an account (amy login)")
-            val identity = if (ctx.anonymous) null else identityOf(ctx, dataDir)
-            val channel = GeohashChatChannel(geohash)
-            val notes = OneShotNoteCache(NoteSupport.access(ctx))
-            val reply = replyId?.let { notes.cache.getNoteIfExists(it) ?: ChatSupport.findInChannel(ctx, notes, it, relays.toSet(), 8_000) }
-            val nickname = nickFlag ?: identity?.nickname()?.ifBlank { null }
-            val template =
-                if (ctx.anonymous) {
-                    channelMessageTemplate(channel, message, emptyList(), reply, emptyList(), "", nickname = nickname, teleported = teleported)
-                } else {
-                    ChatSupport.compose(ctx, notes, channel, message, reply, nickname = nickname, teleported = teleported)
-                } ?: return Output.error("bad_args", "not a geohash chat: $geohash")
+            (if (ctx.anonymous) null else CellIdentities(ctx, dataDir)).use { identities ->
+                val identity = identities?.state
+                val channel = GeohashChatChannel(geohash)
+                val notes = OneShotNoteCache(NoteSupport.access(ctx))
+                val reply = replyId?.let { notes.cache.getNoteIfExists(it) ?: ChatSupport.findInChannel(ctx, notes, it, relays.toSet(), 8_000) }
+                val nickname = nickFlag ?: identity?.nickname()?.ifBlank { null }
+                val template =
+                    if (ctx.anonymous) {
+                        channelMessageTemplate(channel, message, emptyList(), reply, emptyList(), "", nickname = nickname, teleported = teleported)
+                    } else {
+                        ChatSupport.compose(ctx, notes, channel, message, reply, nickname = nickname, teleported = teleported)
+                    } ?: return Output.error("bad_args", "not a geohash chat: $geohash")
 
-            val post =
-                if (identity != null && explicitSeed == null) {
-                    prepareGeohashChatPost(template, geohash, identity, ctx.signer, asSelf, defaultThreads(), powBits, powBudget)
-                } else {
-                    // `--seed` (or no account): that seed's key for the cell, mined the same way.
-                    val seed = explicitSeed ?: RandomInstance.bytes(GeohashKeyDerivation.SEED_SIZE)
-                    mineGeohashChatPost(template, NostrSignerInternal(GeohashKeyDerivation.deriveKeyPair(seed, geohash)), defaultThreads(), powBits, powBudget)
-                }
-            val event = post.signer.sign(post.template)
-            val acks = ctx.publish(event, relays.toSet())
-            RawEventSupport.publishGuard(acks, event.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to event.id,
-                    "author" to event.pubKey,
-                    "geohash" to geohash,
-                    "nickname" to nickname,
-                    "teleported" to teleported,
-                    "as_self" to asSelf,
-                    "identity" to
-                        when {
-                            asSelf -> "account"
-                            explicitSeed != null -> "seed"
-                            identity != null -> "account_cell"
-                            else -> "ephemeral"
-                        },
-                    "pow" to PoWRankEvaluator.calculatePowRankOf(event.id),
-                    "content" to event.content,
-                    "reply_to" to reply?.idHex,
-                ) + RawEventSupport.ackFields(acks),
-            )
+                val post =
+                    if (identity != null && explicitSeed == null) {
+                        prepareGeohashChatPost(template, geohash, identity, ctx.signer, asSelf, defaultThreads(), powBits, powBudget)
+                    } else {
+                        // `--seed` (or no account): that seed's key for the cell, mined the same way.
+                        val seed = explicitSeed ?: RandomInstance.bytes(GeohashKeyDerivation.SEED_SIZE)
+                        mineGeohashChatPost(template, NostrSignerInternal(GeohashKeyDerivation.deriveKeyPair(seed, geohash)), defaultThreads(), powBits, powBudget)
+                    }
+                val event = post.signer.sign(post.template)
+                val acks = ctx.publish(event, relays.toSet())
+                RawEventSupport.publishGuard(acks, event.id)?.let { return it }
+                Output.emit(
+                    mapOf(
+                        "event_id" to event.id,
+                        "author" to event.pubKey,
+                        "geohash" to geohash,
+                        "nickname" to nickname,
+                        "teleported" to teleported,
+                        "as_self" to asSelf,
+                        "identity" to
+                            when {
+                                asSelf -> "account"
+                                explicitSeed != null -> "seed"
+                                identity != null -> "account_cell"
+                                else -> "ephemeral"
+                            },
+                        "pow" to PoWRankEvaluator.calculatePowRankOf(event.id),
+                        "content" to event.content,
+                        "reply_to" to reply?.idHex,
+                    ) + RawEventSupport.ackFields(acks),
+                )
+            }
         }
         return 0
     }
@@ -289,8 +294,19 @@ object GeochatCommands {
             return 0
         }
         Context.open(dataDir).use { ctx ->
-            val identity = identityOf(ctx, dataDir)
-            Output.emit(mapOf("geohash" to geohash, "pubkey" to identity.keyPair(geohash).pubKey.toHexKey(), "identity" to "account_cell"))
+            CellIdentities(ctx, dataDir).use { identities ->
+                Output.emit(
+                    mapOf(
+                        "geohash" to geohash,
+                        "pubkey" to
+                            identities.state
+                                .keyPair(geohash)
+                                .pubKey
+                                .toHexKey(),
+                        "identity" to "account_cell",
+                    ),
+                )
+            }
         }
         return 0
     }
@@ -335,7 +351,7 @@ object GeochatCommands {
 
         val directory = GeoRelayDirectory()
         if (!noFetch) {
-            val _ = runCatching { GeoRelayCsvLoader { LocalOnly.httpClient() }.refresh(directory) }
+            val _ = runCatchingCancellable { GeoRelayCsvLoader { LocalOnly.httpClient() }.refresh(directory) }
         }
         return directory.closestRelays(geohash)
     }
@@ -343,12 +359,18 @@ object GeochatCommands {
     /**
      * The account's per-cell identities, as the app's `Account.geohashIdentity` holds them: derived
      * from the account key for a local key, from the device seed in [GeohashIdentityFileStore] for
-     * a bunker. Its scope only runs the nickname save, which amy does through the store directly.
+     * a bunker. Its scope only runs the nickname save, which amy does through the store directly;
+     * [close] cancels it when the command is done.
      */
-    private fun identityOf(
+    private class CellIdentities(
         ctx: Context,
         dataDir: DataDir,
-    ) = GeohashChatIdentityState(ctx.signer, CoroutineScope(Dispatchers.Default), GeohashIdentityFileStore.of(dataDir))
+    ) : AutoCloseable {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val state = GeohashChatIdentityState(ctx.signer, scope, GeohashIdentityFileStore.of(dataDir))
+
+        override fun close() = scope.cancel()
+    }
 
     /** A `--seed HEX` value (32 bytes), or null when malformed. */
     private fun parseSeed(hex: String): ByteArray? {

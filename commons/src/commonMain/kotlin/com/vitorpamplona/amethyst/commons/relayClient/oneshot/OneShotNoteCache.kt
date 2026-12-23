@@ -36,6 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.utils.cache.LargeCache
 
 /**
  * A short-lived [EventCache] — the class behind the app's `LocalCache` — filled on demand
@@ -50,6 +51,25 @@ class OneShotNoteCache(
     private val timeoutMs: Long = 8_000,
 ) {
     val cache = EventCache()
+
+    /*
+     * [EventCache] holds its users and notes weakly: in the app, the screens showing them keep
+     * them alive. A one-shot command has no screens, so this cache keeps every user and note it
+     * loads or hands out, or a GC between loading a relay list and routing on it would drop it
+     * (a DM then found no kind:10050 for its recipient, or for us).
+     */
+    private val heldUsers = LargeCache<HexKey, User>()
+    private val heldNotes = LargeCache<String, Note>()
+
+    private fun hold(note: Note?): Note? {
+        if (note != null) heldNotes.put(note.idHex, note)
+        return note
+    }
+
+    private fun hold(user: User): User {
+        heldUsers.put(user.pubkeyHex, user)
+        return user
+    }
 
     /** Users whose kind:10002 this cache already asked relays for: asking again in the same run cannot help. */
     private val relayListsAsked = mutableSetOf<HexKey>()
@@ -68,7 +88,8 @@ class OneShotNoteCache(
     ): Note? {
         val first = relays.firstOrNull()
         if (!cache.checkDeletionAndConsume(event, first, true) && cache.deletionIndex.hasBeenDeleted(event)) return null
-        val note = noteOf(event)
+        val note = hold(noteOf(event))
+        if (event.pubKey.isValid()) hold(cache.getOrCreateUser(event.pubKey))
         // Consuming hints the first relay for the event and what it links to; every relay that
         // served it is also where its author publishes.
         relays.forEach { relay ->
@@ -92,7 +113,8 @@ class OneShotNoteCache(
     /** Our own just-signed event, consumed the way the app consumes what it publishes. */
     fun addMine(event: Event): Note? {
         cache.justConsumeMyOwnEvent(event)
-        return noteOf(event)
+        hold(cache.getOrCreateUser(event.pubKey))
+        return hold(noteOf(event))
     }
 
     /**
@@ -126,7 +148,7 @@ class OneShotNoteCache(
         }
     }
 
-    fun user(pubKey: HexKey): User = cache.getOrCreateUser(pubKey)
+    fun user(pubKey: HexKey): User = hold(cache.getOrCreateUser(pubKey))
 
     /** A message after the composer's tagging: the rewritten text and the users it notifies. */
     class Tagged(
