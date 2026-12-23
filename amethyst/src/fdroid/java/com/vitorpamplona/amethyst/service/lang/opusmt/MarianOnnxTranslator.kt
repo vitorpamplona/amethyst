@@ -44,14 +44,28 @@ class MarianOnnxTranslator private constructor(
     private val decoderStartId: Int = tokenizer.pad
     private val prefixId: Int? = targetToken?.let { tokenizer.specialPieceId(it) }
 
-    /** Translates one sentence or short paragraph. Long inputs are cut at [MAX_INPUT_TOKENS]. */
+    // Inputs past the window are cut into pieces that fit and translated one by one, never truncated.
+    private val splitter = LongTextSplitter(MAX_INPUT_TOKENS - SAFETY_MARGIN) { tokenizer.encode(it, prefixId).size }
+
+    /**
+     * Translates one sentence or short paragraph. Text longer than the model's window is split at
+     * clause, word or, as a last resort, character boundaries and every piece is translated.
+     * [beforeEachPiece] runs before each model call, for example to stop when the caller is gone.
+     */
     @Synchronized
-    fun translate(text: String): String {
+    fun translate(
+        text: String,
+        beforeEachPiece: () -> Unit = {},
+    ): String {
         if (text.isBlank()) return text
-        var ids = tokenizer.encode(text, prefixId)
-        if (ids.size > MAX_INPUT_TOKENS) {
-            ids = ids.copyOf(MAX_INPUT_TOKENS).also { it[MAX_INPUT_TOKENS - 1] = tokenizer.eos.toLong() }
+        return splitter.translate(text) { piece ->
+            beforeEachPiece()
+            translateWindow(piece)
         }
+    }
+
+    private fun translateWindow(text: String): String {
+        val ids = tokenizer.encode(text, prefixId)
         val srcLen = ids.size
         val mask = LongArray(srcLen) { 1L }
         val shape = longArrayOf(1, srcLen.toLong())
@@ -150,6 +164,9 @@ class MarianOnnxTranslator private constructor(
             }
 
         const val MAX_INPUT_TOKENS = 256
+
+        // Room for the target token and </s>, and for pieces a little longer than measured.
+        const val SAFETY_MARGIN = 16
         const val MAX_OUTPUT_TOKENS = 320
     }
 }
