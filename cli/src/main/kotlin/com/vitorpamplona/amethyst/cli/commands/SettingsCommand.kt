@@ -26,12 +26,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * `amy settings [get KEY | set KEY VALUE]`: the account's settings, the same [Account] settings
@@ -174,17 +169,9 @@ object SettingsCommand {
             val outbox = ctx.outboxRelays()
 
             // The newest blob first: the account applies it as it reaches the cache.
-            val filter =
-                Filter(
-                    authors = listOf(account.pubKey),
-                    kinds = listOf(AppSpecificDataEvent.KIND),
-                    tags = mapOf("d" to listOf(AppSpecificState.APP_SPECIFIC_DATA_D_TAG)),
-                    limit = 1,
-                )
-            val fetched = ctx.drainResult(outbox.associateWith { listOf(filter) }, timeoutMs)
+            val (fetched, newest) = AccountSync.readSyncedSettings(ctx, account, timeoutMs)
             if (!fetched.anyRelayServed) return Output.error("no_relays", "none of your outbox relays answered; the synced settings were not changed")
-            val newest = fetched.events.mapNotNull { it.second as? AppSpecificDataEvent }.maxByOrNull { it.createdAt }
-            if (newest != null && !awaitApplied(account, newest, timeoutMs)) {
+            if (newest != null && !AccountSync.awaitApplied(account, newest, timeoutMs)) {
                 return Output.error("not_applied", "could not read your synced settings (${newest.id}); nothing was changed")
             }
 
@@ -210,22 +197,4 @@ object SettingsCommand {
             return 0
         }
     }
-
-    /** Whether the account took [event] as its settings within [timeoutMs] (it decrypts on IO). */
-    private suspend fun awaitApplied(
-        account: Account,
-        event: AppSpecificDataEvent,
-        timeoutMs: Long,
-    ): Boolean =
-        withTimeoutOrNull(timeoutMs) {
-            while (account.settings.backupAppSpecificData?.id != event.id) {
-                // Older than one the account already holds: that one is the newest.
-                val held = account.settings.backupAppSpecificData
-                if (held != null && held.createdAt >= event.createdAt) return@withTimeoutOrNull true
-                delay(POLL_MS)
-            }
-            true
-        } ?: false
-
-    private const val POLL_MS = 50L
 }

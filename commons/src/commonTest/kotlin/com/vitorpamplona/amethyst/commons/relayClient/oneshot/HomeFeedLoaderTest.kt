@@ -21,14 +21,17 @@
 package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
+import com.vitorpamplona.amethyst.commons.model.serverList.MergedFollowListsState.AllFollows
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
@@ -110,5 +113,27 @@ class HomeFeedLoaderTest {
             val notes = listOf(root, bobsReply, carolsReply).map { loader.notes.add(it)!! }
 
             assertEquals(listOf(false, true, false), notes.map { HiddenUsersState.hides(hidden, it) })
+        }
+
+    @Test
+    fun allFollowsBringInFollowedHashtagsUnderTheAccountsWordsAndHashtagLimit() =
+        runTest {
+            val access = FakeRelayAccess()
+            access.publish(relay("bootstrap"), outbox(alice, aliceOut))
+            val alices = alice.sign(TextNoteEvent.build("alice's note", createdAt = 300))
+            // Carol is not followed; her note shows for the hashtag the account follows.
+            val tagged = carol.sign(TextNoteEvent.build("about #kotlin", createdAt = 310) { hashtag("kotlin") })
+            val spammy = carol.sign(TextNoteEvent.build("#kotlin spam", createdAt = 320) { (1..6).forEach { hashtag(if (it == 1) "kotlin" else "tag$it") } })
+            val worded = carol.sign(TextNoteEvent.build("#kotlin with a hidden word: durian", createdAt = 330) { hashtag("kotlin") })
+            // Followed hashtags are asked on the relays Home reads its follows on, as in the app.
+            access.publish(aliceOut, alices, tagged, spammy, worded)
+
+            val loader = HomeFeedLoader(access, timeoutMs = 1)
+            // What the account's hiddenUsers state assembles: a muted word and the synced hashtag limit.
+            val hidden = HiddenUsersState.liveHiddenUsers(blockList = emptyList(), muteList = listOf(WordTag("durian")), maxHashtagLimit = 5)
+            val feed = loader.load(AllFollows(authors = setOf(alice.pubKey), hashtags = setOf("kotlin")), hidden, limit = 10)
+
+            assertEquals(listOf(tagged.id, alices.id), feed.threads.map { it.idHex })
+            assertEquals(setOf(aliceOut), feed.queriedRelays)
         }
 }
