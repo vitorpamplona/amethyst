@@ -2469,9 +2469,10 @@ class Account(
         myRumors.forEach { if (deletePrivately(listOf(it), it)) signed = true }
 
         if (myNotes.isNotEmpty()) {
-            // chunks in 200 elements to avoid going over the 65KB limit for events.
-            myNotes.chunked(DeletionActions.MAX_TARGETS_PER_EVENT).forEach { chunkedList ->
-                val template = DeletionRequestEvent.build(chunkedList.mapNotNull { it.event })
+            // One kind:5 per batch (200 targets at most, to stay under the 65KB event limit, and
+            // one per NIP-29 group, whose deletion carries its h and goes only to its host).
+            DeletionActions.batches(myNotes) { it.event!! }.forEach { chunkedList ->
+                val template = DeletionActions.template(chunkedList.mapNotNull { it.event })
                 val deletionEvent = signer.sign(template)
                 // Relays before the consume: it removes the deleted notes, and with them the relays
                 // they were seen on. Then the cache, so they leave the screen without waiting on the publish.

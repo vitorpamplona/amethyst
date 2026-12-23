@@ -535,17 +535,46 @@ class BroadcastRelayPlanner(
     }
 
     /**
-     * Where a NIP-09 deletion of [notes] goes: our outbox and every relay a target was
-     * seen on — a relay can only honour a deletion it receives.
+     * Where a NIP-09 deletion of [notes] goes: wherever the targets are. A relay can only honour
+     * a deletion it receives (NIP-09: "broadcast deletion request events to other relays which
+     * don't have it"), so that is our outbox, every relay a target was seen on, and every relay
+     * a target was routed to when it was published: a reply or a reaction also went to the
+     * inboxes of the people it notified. A list that tags a crowd (a kind:3) was not sent to
+     * them ([addressedPeople]).
+     *
+     * NIP-29 group content lives only on its group's host relay: its deletion goes there and
+     * nowhere else (the kind:5 carries the group's `h`, see `DeletionActions`), even when the
+     * host is unknown, rather than telling public relays what the group held. Batch group
+     * content per group (`DeletionActions.batches`).
      */
     fun computeDeletionRelays(notes: List<Note>): Set<NormalizedRelayUrl> {
         // A kind 5 names the deleted event's id and kind: for a private repository's event, that
         // must not reach the outbox either.
         privateDeletionRelays(notes)?.let { return it }
+        val events = notes.mapNotNull { it.event }
+        if (events.any { it.isGroupScoped() }) {
+            val hosts = events.flatMapTo(mutableSetOf()) { cache.relayGroupHostsFor(it) }
+            return hosts.ifEmpty { notes.flatMapTo(mutableSetOf()) { it.relays } }
+        }
         val myRelayList = source.outboxRelays().toMutableSet()
-        notes.forEach {
-            myRelayList.addAll(it.relays)
+        notes.forEach { note ->
+            myRelayList.addAll(note.relays)
+            val event = note.event
+            if (event != null && addressedPeople(event).size > 1) {
+                myRelayList.addAll(computeRelayListToBroadcast(event))
+            }
         }
         return myRelayList
+    }
+
+    companion object {
+        /** More tagged people than this and an event is a list (a kind:3 tags every follow), not addressed to them. */
+        const val MAX_ADDRESSED_PEOPLE = 50
+
+        /** Whom [event] is addressed to: its author and the people it tags, unless it tags a whole list of them. */
+        fun addressedPeople(event: Event): List<HexKey> {
+            val tagged = event.taggedUserIds()
+            return if (tagged.size <= MAX_ADDRESSED_PEOPLE) listOf(event.pubKey) + tagged else listOf(event.pubKey)
+        }
     }
 }

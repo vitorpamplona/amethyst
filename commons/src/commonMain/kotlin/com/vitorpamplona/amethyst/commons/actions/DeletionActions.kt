@@ -21,13 +21,21 @@
 package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.groupId
+import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 
 /**
  * NIP-09 deletion requests for the user's own public events. Builds and signs; the
- * caller publishes — to its outbox AND every relay the targets were seen on, since
- * a relay can only honour a deletion it receives.
+ * caller publishes each one to `BroadcastRelayPlanner.computeDeletionRelays` of its own
+ * targets ([batches] keeps a batch's targets routable together). `Account.delete` and
+ * amy's `delete` both do.
+ *
+ * NIP-29 group content is deleted per group: its kind:5 carries the group's `h` tag (a
+ * group relay takes only events naming the group, NIP-29 "MUST have an `h` tag") and goes
+ * only to the group's host, so it never says in public what the group held.
  *
  * Private rumors (empty signature — NIP-17 DMs, Marmot / Concord messages) are
  * refused: a public kind:5 would put their ids on public relays. Those are
@@ -36,6 +44,26 @@ import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 object DeletionActions {
     /** Targets per kind:5, keeping each deletion well under the relays' ~65 KB event limit. */
     const val MAX_TARGETS_PER_EVENT = 200
+
+    /**
+     * [items] split into the batches one kind:5 each covers: one group of public events and one
+     * per NIP-29 group (by its `h`), each chunked to [MAX_TARGETS_PER_EVENT]. Public first.
+     */
+    fun <T> batches(
+        items: List<T>,
+        event: (T) -> Event,
+    ): List<List<T>> =
+        items
+            .groupBy { event(it).groupId() }
+            .entries
+            .sortedBy { it.key != null }
+            .flatMap { (_, group) -> group.chunked(MAX_TARGETS_PER_EVENT) }
+
+    /** The kind:5 template for one [batch]: the group's `h` when its events are NIP-29 group content. */
+    fun template(batch: List<Event>): EventTemplate<DeletionRequestEvent> {
+        val groupId = batch.firstOrNull()?.groupId()
+        return DeletionRequestEvent.build(batch) { groupId?.let { hTag(it) } }
+    }
 
     suspend fun delete(
         events: List<Event>,
@@ -47,9 +75,6 @@ object DeletionActions {
         val rumors = events.filter { it.sig.isEmpty() }
         require(rumors.isEmpty()) { "Cannot publicly delete private rumors: ${rumors.joinToString { it.id }}" }
 
-        return events
-            .distinctBy { it.id }
-            .chunked(MAX_TARGETS_PER_EVENT)
-            .map { signer.sign(DeletionRequestEvent.build(it)) }
+        return batches(events.distinctBy { it.id }) { it }.map { signer.sign(template(it)) }
     }
 }
