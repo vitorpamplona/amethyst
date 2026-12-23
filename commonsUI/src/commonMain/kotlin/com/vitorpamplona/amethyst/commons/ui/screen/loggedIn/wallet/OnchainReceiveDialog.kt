@@ -81,8 +81,8 @@ import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinUri
 
 /**
- * Modal (a bottom sheet on a phone, a centered dialog on a wide window) for funding the NIP-BC wallet from another wallet or an exchange: the account's
- * Taproot address as a BIP-21 QR code the other wallet scans, the address itself to copy, and an
+ * Modal (a bottom sheet on a phone, a centered dialog on a wide window) for funding the NIP-BC
+ * wallet from another wallet or an exchange: the account's Taproot address as a BIP-21 QR code the other wallet scans, the address itself to copy, and an
  * optional amount that turns the code into a payment request (`bitcoin:<address>?amount=…`).
  */
 @OptIn(ExperimentalMaterial3Api::class)

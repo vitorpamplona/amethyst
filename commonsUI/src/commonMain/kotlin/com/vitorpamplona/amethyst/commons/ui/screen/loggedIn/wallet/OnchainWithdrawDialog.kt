@@ -116,8 +116,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Modal (a bottom sheet on a phone, a centered dialog on a wide window) that withdraws from the NIP-BC wallet to another Bitcoin wallet: any standard
- * mainnet address (`bc1q…`, `bc1p…`, `1…`, `3…`), typed, pasted, or scanned from the other
+ * Modal (a bottom sheet on a phone, a centered dialog on a wide window) that withdraws from the
+ * NIP-BC wallet to another Bitcoin wallet: any standard mainnet address (`bc1q…`, `bc1p…`, `1…`, `3…`), typed, pasted, or scanned from the other
  * wallet's receive QR code (a BIP-21 `bitcoin:` URI's amount fills the amount field).
  *
  * A plain wallet send, not a zap: no kind:8333 receipt is published. Validation and the fee
@@ -126,6 +126,7 @@ import kotlinx.coroutines.withContext
  *
  * [initialDestination] and [initialAmountSats] prefill the form, as when an address lands in the
  * zap sheet's recipient field; an amount in a `bitcoin:` link wins over [initialAmountSats].
+ * [initialFees] are estimates the caller already fetched, so the form doesn't wait for them again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,6 +135,7 @@ fun OnchainWithdrawDialog(
     onDismiss: () -> Unit,
     initialDestination: String = "",
     initialAmountSats: Long? = null,
+    initialFees: FeeEstimates? = null,
 ) {
     val scope = rememberCoroutineScope()
     val wallet = accountViewModel.account.onchainWalletState
@@ -150,7 +152,7 @@ fun OnchainWithdrawDialog(
     var sending by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
 
-    val fees = rememberOnchainFeeEstimates()
+    val fees = rememberOnchainFeeEstimates(initialFees)
     val funds by wallet.funds.collectAsStateWithLifecycle()
     // The fee preview needs the UTXO set; fetch it if the cached one is stale.
     LaunchedEffect(Unit) { wallet.refresh() }
@@ -587,10 +589,11 @@ private fun SummaryRow(
 /**
  * The chain backend's fee estimates, fetched once with a bounded retry: the backend is wired up
  * asynchronously at boot and the explorer can be flaky, and without a rate nothing can be sent.
+ * [initial], when given, is used as is and nothing is fetched.
  */
 @Composable
-internal fun rememberOnchainFeeEstimates(): FeeEstimates? {
-    var fees by remember { mutableStateOf<FeeEstimates?>(null) }
+internal fun rememberOnchainFeeEstimates(initial: FeeEstimates? = null): FeeEstimates? {
+    var fees by remember { mutableStateOf(initial) }
     LaunchedEffect(Unit) {
         repeat(4) { attempt ->
             if (fees != null) return@LaunchedEffect

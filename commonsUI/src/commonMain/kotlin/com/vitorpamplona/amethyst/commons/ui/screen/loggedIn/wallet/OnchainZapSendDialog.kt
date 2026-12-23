@@ -51,7 +51,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +72,6 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.MIN_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.User
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.onchain.DustRecipientException
 import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawPlanner
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendError
@@ -154,12 +152,7 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.FeeEstimates
 import com.vitorpamplona.quartz.utils.BigDecimal
-import com.vitorpamplona.quartz.utils.runCatchingCancellable
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
 /** Shared with the profile Send Payment screen's on-chain rail. */
@@ -225,7 +218,8 @@ fun OnchainZapSendDialog(
     var amountInput by remember { mutableStateOf(prefillAmountSats?.toString().orEmpty()) }
     var comment by remember { mutableStateOf(prefillComment) }
     var feeTier by remember { mutableStateOf(FeeTier.NORMAL) }
-    var fees by remember { mutableStateOf<FeeEstimates?>(null) }
+    // Fetched here, above the hand-off to Withdraw below, so that sheet reuses them.
+    val fees = rememberOnchainFeeEstimates()
 
     var sending by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
@@ -238,6 +232,7 @@ fun OnchainZapSendDialog(
             onDismiss = onDismiss,
             initialDestination = destination,
             initialAmountSats = amountInput.trim().toLongOrNull(),
+            initialFees = fees,
         )
         return
     }
@@ -265,26 +260,6 @@ fun OnchainZapSendDialog(
         }
     var useSplits by remember(zappedEventId) { mutableStateOf(onchainSplits.isNotEmpty()) }
     val splitMode = useSplits && onchainSplits.isNotEmpty()
-
-    // Fetch fee estimates with bounded retry. Covers two boot races:
-    //  - LocalCache.onchainBackend is null briefly while AppModules wires it up
-    //  - feeEstimates() throws on a flaky network
-    // Without retry, the Send button would stay permanently disabled because
-    // the build path needs a fee rate.
-    LaunchedEffect(Unit) {
-        repeat(4) { attempt ->
-            if (fees != null) return@LaunchedEffect
-            val backend = LocalCache.onchainBackend
-            if (backend != null) {
-                val newFees = runCatchingCancellable { withContext(Dispatchers.IO) { backend.feeEstimates() } }.getOrNull()
-                if (newFees != null) {
-                    fees = newFees
-                    return@LaunchedEffect
-                }
-            }
-            if (attempt < 3) delay(1_000L * (attempt + 1))
-        }
-    }
 
     // On-chain shares the single zap-amount list now; show only the entries
     // that clear the on-chain minimum as quick presets.
@@ -638,6 +613,7 @@ private fun RecipientSection(
         isError =
             searchInput.isNotBlank() &&
                 searchInput.length > 50 &&
+                !looksLikeBitcoinAddressStart(searchInput) &&
                 decodePublicKeyAsHexOrNull(searchInput.trim()) == null,
         modifier = Modifier.fillMaxWidth(),
         trailingIcon = {
@@ -683,6 +659,19 @@ private fun RecipientSection(
         )
     }
 }
+
+/**
+ * True for the start of a long Bitcoin destination (bech32 `bc1`/`tb1`, silent payment `sp1`/`tsp1`,
+ * or a `bitcoin:` link) that isn't complete yet. A complete one moves the sheet to Withdraw, so this
+ * only keeps the field from turning red while one is typed. Legacy addresses never pass the 50
+ * characters the error waits for.
+ */
+private fun looksLikeBitcoinAddressStart(input: String): Boolean {
+    val trimmed = input.trim()
+    return BITCOIN_DESTINATION_PREFIXES.any { trimmed.startsWith(it, ignoreCase = true) }
+}
+
+private val BITCOIN_DESTINATION_PREFIXES = listOf("bc1", "tb1", "sp1", "tsp1", "bitcoin:")
 
 @Composable
 private fun SelectedRecipientChip(
