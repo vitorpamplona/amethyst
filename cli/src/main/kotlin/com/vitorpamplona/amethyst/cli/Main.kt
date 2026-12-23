@@ -73,7 +73,9 @@ import com.vitorpamplona.amethyst.cli.commands.NotificationsCommand
 import com.vitorpamplona.amethyst.cli.commands.NsiteCommands
 import com.vitorpamplona.amethyst.cli.commands.NwcCommands
 import com.vitorpamplona.amethyst.cli.commands.OfferCommands
+import com.vitorpamplona.amethyst.cli.commands.OnchainCommands
 import com.vitorpamplona.amethyst.cli.commands.OutboxCommand
+import com.vitorpamplona.amethyst.cli.commands.PaymentTargetsCommand
 import com.vitorpamplona.amethyst.cli.commands.Podcast20Commands
 import com.vitorpamplona.amethyst.cli.commands.PodcastCommands
 import com.vitorpamplona.amethyst.cli.commands.PowCommands
@@ -432,6 +434,14 @@ private suspend fun dispatch(argv: Array<String>): Int {
             NwcCommands.dispatch(dataDir, tail)
         }
 
+        "payment-targets" -> {
+            PaymentTargetsCommand.dispatch(dataDir, tail)
+        }
+
+        "onchain" -> {
+            OnchainCommands.dispatch(dataDir, tail)
+        }
+
         "event" -> {
             EventCommand.run(dataDir, tail)
         }
@@ -576,7 +586,7 @@ private fun printVerbList() {
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
         |  releases:    releases
         |  games:       chess
-        |  payments:    cashu offer debit nwc bolt12
+        |  payments:    cashu offer debit nwc bolt12 onchain payment-targets
         |  signing:     bunker signer
         |  agents:      agent schedule
         """.trimMargin(),
@@ -1080,6 +1090,16 @@ private fun printUsage() {
         |  nwc history [--wallet W]          list_transactions [--offset N] [--limit N]
         |  nwc pay BOLT11|LNADDRESS          pay_invoice [--sats N] [--wallet W]
         |  nwc invoice SATS                  make_invoice [--description S] [--wallet W]
+        |
+        |On-chain zaps (NIP-BC):
+        |  onchain zap user|event TARGET SATS pay their Taproot address, publish the kind:8333
+        |    [--fee-rate N] [--comment X]      receipt (--explorer URL: another Esplora)
+        |    [--explorer URL]
+        |
+        |Payment targets (NIP-A3):
+        |  payment-targets list [USER]       a user's kind:10133 targets (yours by default)
+        |  payment-targets add TYPE AUTH     add one (btc→bitcoin, cashapp→cashme), publish
+        |  payment-targets remove TYPE AUTH  remove one, publish
         |
         |BOLT12 zaps (NIP-B1):
         |  bolt12 decode LNO1|LNP1           decode a BOLT12 offer or payer proof
