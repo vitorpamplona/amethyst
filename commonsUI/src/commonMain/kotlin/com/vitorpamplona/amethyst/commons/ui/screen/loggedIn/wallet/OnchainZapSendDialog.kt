@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.MIN_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.model.nipBCOnchainZaps.OnchainBalanceStatus
 import com.vitorpamplona.amethyst.commons.onchain.DustRecipientException
 import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawPlanner
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapCheck
@@ -93,6 +94,8 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_amount
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_broadcast_no_receipt
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_button_amount
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_button_amount_split
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_cannot_build
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_cannot_zap_self
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_change_recipient
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_close
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_comment_label
@@ -126,11 +129,11 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_to
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_use_note_split
 import com.vitorpamplona.amethyst.commons.resources.reload_mint_sats_amount
 import com.vitorpamplona.amethyst.commons.resources.send
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_available
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_insufficient
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_max
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_pending
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_title
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_available
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_insufficient
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_max
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_pending
 import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
@@ -160,6 +163,7 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetupLnAddress
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.FeeEstimates
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
 import com.vitorpamplona.quartz.utils.BigDecimal
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -200,7 +204,7 @@ fun FeeEstimates.rateFor(tier: FeeTier): Double =
  *
  * A plain Bitcoin address (`bc1…`, `1…`, `3…`, `sp1…` or a `bitcoin:` link) typed, pasted or
  * scanned into the recipient field has no Nostr user to zap, so the modal turns into
- * [OnchainWithdrawDialog] for it, carrying the amount over: a plain send without a receipt.
+ * [OnchainAddressSendDialog] for it, carrying the amount over: a plain send without a receipt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -227,12 +231,13 @@ fun OnchainZapSendDialog(
     var amountInput by remember { mutableStateOf(prefillAmountSats?.toString().orEmpty()) }
     var comment by remember { mutableStateOf(prefillComment) }
     var feeTier by remember { mutableStateOf(FeeTier.NORMAL) }
-    // Fetched here, above the hand-off to Withdraw below, so that sheet reuses them.
+    // Fetched here, above the hand-off to the address sheet below, so that sheet reuses them.
     val fees = rememberOnchainFeeEstimates()
     // The balance, for the available amount, Max, and the fee and total before sending. The
     // preview needs the UTXO set; refresh skips a snapshot that is still fresh.
     val wallet = accountViewModel.account.onchainWalletState
     val funds by wallet.funds.collectAsStateWithLifecycle()
+    val balanceStatus by wallet.status.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { wallet.refresh() }
     // While on, the amount follows the maximum as the fee tier or the balance changes.
     var sendMax by remember { mutableStateOf(false) }
@@ -240,14 +245,15 @@ fun OnchainZapSendDialog(
     var sending by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
 
-    // A Bitcoin address in the recipient field: pay it through the withdraw flow.
+    // A Bitcoin address in the recipient field: pay it through the address sheet.
     var payAddress by remember { mutableStateOf<String?>(null) }
     payAddress?.let { destination ->
-        OnchainWithdrawDialog(
+        OnchainAddressSendDialog(
             accountViewModel = accountViewModel,
             onDismiss = onDismiss,
             initialDestination = destination,
             initialAmountSats = if (sendMax) null else amountInput.trim().toLongOrNull(),
+            initialSendMax = sendMax,
             initialFees = fees,
         )
         return
@@ -332,16 +338,25 @@ fun OnchainZapSendDialog(
     val belowMinimum = amountSats != null && amountSats > 0 && amountSats < MIN_ONCHAIN_ZAP_SATS
 
     // Whether the wallet can pay it, and the fee, on the coin selection the send path runs.
-    val check =
-        remember(splitMode, previewShares, resolvedRecipient, amountSats, feeRate, funds) {
-            val recipients =
-                when {
-                    splitMode -> previewShares.orEmpty().map { it.recipientPubKey to it.sats }
-                    resolvedRecipient != null && amountSats != null -> listOf(resolvedRecipient to amountSats)
-                    else -> emptyList()
-                }
-            OnchainZapPlanner.check(senderPubKey, recipients, feeRate, funds?.utxos)
+    val previewRecipients =
+        remember(splitMode, previewShares, resolvedRecipient, amountSats) {
+            when {
+                splitMode -> previewShares.orEmpty().map { it.recipientPubKey to it.sats }
+                resolvedRecipient != null && amountSats != null -> listOf(resolvedRecipient to amountSats)
+                else -> emptyList()
+            }
         }
+    val preview =
+        rememberPaymentPreview(ZapPreviewInput(previewRecipients, feeRate, funds?.utxos)) {
+            OnchainZapPlanner.check(senderPubKey, it.recipients, it.feeRate, it.utxos)
+        }
+    // Shown while the next preview is worked out; only a current one may enable Send.
+    val check = preview.value ?: OnchainZapCheck.Incomplete
+    val ready = (check as? OnchainZapCheck.Ready)?.takeIf { preview.isCurrent }
+    // A failed balance load is not retried for a minute. A zap could always go out without the
+    // preview (the send path loads the coins itself), so it still can, with no fee shown.
+    val balanceFailed = funds == null && balanceStatus == OnchainBalanceStatus.ERROR
+    val isSelfZap = !splitMode && resolvedRecipient == senderPubKey
 
     val canSend =
         !sending &&
@@ -350,7 +365,7 @@ fun OnchainZapSendDialog(
             amountSats != null &&
             amountSats >= MIN_ONCHAIN_ZAP_SATS &&
             fees != null &&
-            check is OnchainZapCheck.Ready &&
+            (ready != null || (balanceFailed && preview.isCurrent && check == OnchainZapCheck.WaitingForBalance)) &&
             (!splitMode || (previewShares != null && belowDustShares.isEmpty()))
 
     val isLargeScreen = LocalScreenLayout.current.isLargeScreen
@@ -498,6 +513,28 @@ fun OnchainZapSendDialog(
                                 PaymentSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
                             }
 
+                            if (check == OnchainZapCheck.WaitingForBalance && balanceFailed) {
+                                SectionSpacer()
+                                BalanceUnavailableNotice(onRetry = { wallet.refresh(force = true) })
+                            }
+
+                            // Refusals with no message of their own elsewhere in the sheet. A split's
+                            // below-dust shares have theirs in the recipients list.
+                            val refusal =
+                                when {
+                                    isSelfZap -> stringRes(Res.string.onchain_send_cannot_zap_self)
+                                    check is OnchainZapCheck.Invalid && belowDustShares.isEmpty() -> stringRes(Res.string.onchain_send_cannot_build)
+                                    else -> null
+                                }
+                            if (refusal != null) {
+                                SectionSpacer()
+                                Text(
+                                    text = refusal,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+
                             Spacer(Modifier.height(20.dp))
                         }
 
@@ -506,8 +543,13 @@ fun OnchainZapSendDialog(
                             amountSats = amountSats,
                             splitWays = if (splitMode) onchainSplits.size else 0,
                             onClick = {
+                                // A second tap (or a held Enter key) before the sheet recomposes must not pay twice.
+                                if (sending) return@SendButton
                                 val amount = amountSats ?: return@SendButton
                                 val feeRate = fees?.rateFor(feeTier) ?: return@SendButton
+                                // The fee on screen is the most this send may pay; null when the
+                                // balance didn't load and no fee was shown.
+                                val maxFeeSats = ready?.feeSats
                                 sending = true
                                 scope.launch {
                                     val r =
@@ -535,6 +577,7 @@ fun OnchainZapSendDialog(
                                                 feeRateSatPerVByte = feeRate,
                                                 comment = comment.trim(),
                                                 zappedEvent = zappedEvent,
+                                                maxFeeSats = maxFeeSats,
                                             )
                                         } else {
                                             val recipient = resolvedRecipient ?: return@launch
@@ -544,6 +587,7 @@ fun OnchainZapSendDialog(
                                                 feeRateSatPerVByte = feeRate,
                                                 comment = comment.trim(),
                                                 zappedEvent = zappedEvent,
+                                                maxFeeSats = maxFeeSats,
                                             )
                                         }
                                     sending = false
@@ -710,6 +754,13 @@ private fun RecipientSection(
     }
 }
 
+/** Everything the zap preview reads, so a change to any of it computes a new one. */
+private data class ZapPreviewInput(
+    val recipients: List<Pair<HexKey, Long>>,
+    val feeRate: Double?,
+    val utxos: List<Utxo>?,
+)
+
 /**
  * True for the start of a long Bitcoin destination (bech32 `bc1`/`tb1`, silent payment `sp1`/`tsp1`,
  * or a `bitcoin:` link) that isn't complete yet. A complete one moves the sheet to Withdraw, so this
@@ -791,7 +842,7 @@ private fun AmountSection(
         Box(Modifier.weight(1f)) { SectionLabel(stringRes(Res.string.onchain_send_amount)) }
         if (availableSats != null) {
             Text(
-                text = stringRes(Res.string.wallet_onchain_withdraw_available, formatGrouped(availableSats)),
+                text = stringRes(Res.string.wallet_onchain_send_available, formatGrouped(availableSats)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 6.dp),
@@ -818,7 +869,7 @@ private fun AmountSection(
     val error =
         when {
             belowMinimum -> stringRes(Res.string.onchain_send_min_warning, formatGrouped(MIN_ONCHAIN_ZAP_SATS))
-            insufficientMaxSats != null -> stringRes(Res.string.wallet_onchain_withdraw_insufficient, formatGrouped(insufficientMaxSats))
+            insufficientMaxSats != null -> stringRes(Res.string.wallet_onchain_send_insufficient, formatGrouped(insufficientMaxSats))
             else -> null
         }
 
@@ -835,7 +886,7 @@ private fun AmountSection(
                 enabled = !sendMax && availableSats != null && availableSats > 0,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.bitcoinColor),
             ) {
-                Text(stringRes(Res.string.wallet_onchain_withdraw_max), fontWeight = FontWeight.SemiBold)
+                Text(stringRes(Res.string.wallet_onchain_send_max), fontWeight = FontWeight.SemiBold)
             }
         },
         isError = error != null,
@@ -854,7 +905,7 @@ private fun AmountSection(
     if (pendingSats > 0) {
         Spacer(Modifier.height(4.dp))
         Text(
-            text = stringRes(Res.string.wallet_onchain_withdraw_pending, formatGrouped(pendingSats)),
+            text = stringRes(Res.string.wallet_onchain_send_pending, formatGrouped(pendingSats)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

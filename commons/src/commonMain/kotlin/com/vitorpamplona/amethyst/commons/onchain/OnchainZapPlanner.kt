@@ -100,10 +100,11 @@ object OnchainZapPlanner {
         if (utxos == null) return OnchainZapCheck.WaitingForBalance
 
         val amountSats = recipients.sumOf { it.second }
-        // More than exists: the builder refuses it with an IllegalArgumentException, not as missing funds.
-        if (amountSats > BitcoinUri.MAX_SATS) {
-            return OnchainZapCheck.InsufficientFunds(maxSendableSats(utxos, feeRateSatPerVByte, recipients.size))
-        }
+        // Over the most the coins can pay (exactly what the builder accepts, fee included): no
+        // transaction to build. Also catches more than exists, which the builder would refuse with
+        // an IllegalArgumentException instead of as missing funds.
+        val maxSats = maxSendableSats(utxos, feeRateSatPerVByte, recipients.size)
+        if (amountSats > maxSats || amountSats > BitcoinUri.MAX_SATS) return OnchainZapCheck.InsufficientFunds(maxSats)
 
         return try {
             val built =
@@ -115,7 +116,7 @@ object OnchainZapPlanner {
                 )
             OnchainZapCheck.Ready(amountSats, built.feeSats)
         } catch (_: InsufficientFundsException) {
-            OnchainZapCheck.InsufficientFunds(maxSendableSats(utxos, feeRateSatPerVByte, recipients.size))
+            OnchainZapCheck.InsufficientFunds(maxSats)
         } catch (e: IllegalArgumentException) {
             OnchainZapCheck.Invalid(e.message)
         }
