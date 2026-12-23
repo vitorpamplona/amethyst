@@ -223,7 +223,7 @@ class EventBroadcaster(
 
     fun sendLiterallyEverywhere(event: Event) {
         account.cache.justConsumeMyOwnEvent(event)
-        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value)
+        account.client.publish(event, planner.computeEverywhereRelays())
     }
 
     /**

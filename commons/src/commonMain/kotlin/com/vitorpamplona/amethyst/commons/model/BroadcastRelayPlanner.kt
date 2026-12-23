@@ -465,6 +465,12 @@ class BroadcastRelayPlanner(
      */
     fun computeMyListRelays(): Set<NormalizedRelayUrl> = source.outboxRelays()
 
+    /**
+     * Every relay the user is known on, for the profile edit's kind:0 and kind:10011.
+     * `EventBroadcaster.sendLiterallyEverywhere` and `amy profile edit` both publish there.
+     */
+    fun computeEverywhereRelays(): Set<NormalizedRelayUrl> = source.everywhereRelays()
+
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> {
         val noteEvent = note.event
         return if (noteEvent != null) {

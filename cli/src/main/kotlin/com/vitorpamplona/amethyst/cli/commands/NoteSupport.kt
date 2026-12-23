@@ -125,7 +125,9 @@ object NoteSupport {
                 { it.publicRelays() },
                 { it.decryptPrivateRelays(ctx.signer) },
             )
-        val everywhere = ctx.bootstrapRelays() + ctx.indexRelays()
+        // The app's is its follows' relays plus all of its own and the index ones; amy knows its
+        // own lists and the bootstrap set.
+        val everywhere = ctx.bootstrapRelays() + ctx.indexRelays() + nip65Outbox + nip65Inbox + privateOutbox + broadcast
 
         return BroadcastRelayPlanner(
             notes.cache,

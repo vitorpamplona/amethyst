@@ -255,7 +255,7 @@ class NotePostFlags private constructor(
         }
 
         /** `URL k=v k=v`: the NIP-92 `imeta` of one attachment (`m`, `x`, `dim`, `alt`, `blurhash`…). */
-        private fun parseImeta(entry: String): IMetaTag {
+        fun parseImeta(entry: String): IMetaTag {
             val parts = entry.trim().split(' ').filter { it.isNotEmpty() }
             require(parts.isNotEmpty()) { "--imeta expects 'URL k=v …'" }
             val props = mutableMapOf<String, List<String>>()
