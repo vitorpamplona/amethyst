@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.articles.actions
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
+import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
@@ -33,10 +34,14 @@ import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
+import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
+import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip57Zaps.splits.BaseZapSplitSetup
+import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplitSetup
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
+import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -68,8 +73,9 @@ object ArticleTemplates {
     )
 
     /**
-     * The composer's fields for editing [article], as the app's editor loads them: title, summary,
-     * cover, body, `published_at`, topics and the `d` it keeps.
+     * Every field of [article] the composer edits: title, summary, cover, body, `published_at`,
+     * topics and the `d` it keeps, and its location, zap goal, zap splits, content warning,
+     * expiration, custom emoji and file metadata, so an edit that touches none of them keeps them.
      */
     fun draftOf(article: LongFormContentEvent): Draft =
         Draft(
@@ -80,7 +86,27 @@ object ArticleTemplates {
             publishedAt = article.publishedAt() ?: article.createdAt,
             existingDTag = article.dTag(),
             topics = article.topics(),
+            geohash = article.getGeoHash(),
+            zapRaiserAmount = article.zapraiserAmount(),
+            zapSplits = article.zapSplitSetup().ifEmpty { null },
+            contentWarning = if (article.isSensitive()) article.contentWarningReason().orEmpty() else null,
+            expiration = article.tags.expiration(),
+            emojis = article.tags.emojis(),
+            imetas = article.imetas(),
         )
+
+    /** [draft] with a new [body]: the emoji and file metadata it no longer uses are dropped. */
+    fun withBody(
+        draft: Draft,
+        body: String,
+    ): Draft {
+        val urls = findURLs(body).toSet()
+        return draft.copy(
+            body = body,
+            emojis = draft.emojis.filter { ":${it.code}:" in body },
+            imetas = draft.imetas.filter { it.url in urls },
+        )
+    }
 
     /** The article's `d`: the one it already has, else the slug, else 16 random characters. */
     fun dTagOf(draft: Draft): String = draft.existingDTag ?: draft.slug.trim().ifBlank { RandomInstance.randomChars(16) }

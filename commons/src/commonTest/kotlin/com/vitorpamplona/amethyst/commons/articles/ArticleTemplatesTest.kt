@@ -86,6 +86,41 @@ class ArticleTemplatesTest {
     }
 
     @Test
+    fun anEditKeepsZapsLocationWarningExpirationAndMedia() {
+        val splitTo = "3".repeat(64)
+        val original =
+            LongFormContentEvent(
+                "a".repeat(64),
+                me,
+                100,
+                arrayOf(
+                    arrayOf("d", "post"),
+                    arrayOf("title", "Old"),
+                    arrayOf("g", "u4pruyd"),
+                    arrayOf("zapraiser", "21000"),
+                    arrayOf("zap", splitTo, "", "1"),
+                    arrayOf("content-warning", "spoilers"),
+                    arrayOf("expiration", "1900000000"),
+                    arrayOf("emoji", "wave", "https://e.example/wave.png"),
+                    arrayOf("emoji", "gone", "https://e.example/gone.png"),
+                    arrayOf("imeta", "url https://f.example/a.png", "m image/png"),
+                    arrayOf("imeta", "url https://f.example/old.png", "m image/png"),
+                ),
+                "body :wave: https://f.example/a.png https://f.example/old.png",
+                "0".repeat(128),
+            )
+        val edited = ArticleTemplates.withBody(ArticleTemplates.draftOf(original), "new :wave: https://f.example/a.png")
+        val tags = ArticleTemplates.article(edited)!!.tags
+        assertTrue(tags.any { it[0] == "g" && it[1] == "u4pruyd" })
+        assertEquals("21000", tags.first { it[0] == "zapraiser" }[1])
+        assertEquals(splitTo, tags.first { it[0] == "zap" }[1])
+        assertEquals("spoilers", tags.first { it[0] == "content-warning" }[1])
+        assertEquals("1900000000", tags.first { it[0] == "expiration" }[1])
+        assertEquals(listOf("wave"), tags.filter { it[0] == "emoji" }.map { it[1] }, "an emoji the new body drops goes too")
+        assertEquals(listOf("url https://f.example/a.png"), tags.filter { it[0] == "imeta" }.map { it[1] }, "so does a file it no longer shows")
+    }
+
+    @Test
     fun aDraftIsTheArticleEncryptedToItsAuthorOnPrivateRelays() =
         runTest {
             val signer = NostrSignerInternal(KeyPair())

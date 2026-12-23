@@ -255,15 +255,11 @@ class LongFormPostViewModel :
         } else {
             val noteEvent = version?.event
 
+            // An edit loads every field the article carries (zap splits, zap goal, location,
+            // content warning, expiration, file metadata), as a draft does, so publishing the
+            // edit keeps the ones the user didn't touch.
             if (noteEvent is LongFormContentEvent) {
-                title = TextFieldValue(noteEvent.title() ?: "")
-                summary = TextFieldValue(noteEvent.summary() ?: "")
-                publishedAt = noteEvent.publishedAt() ?: noteEvent.createdAt
-                coverImageUrl = noteEvent.image() ?: ""
-                message.setTextAndPlaceCursorAtEnd(noteEvent.content)
-                existingDTag = noteEvent.dTag()
-                tags = noteEvent.topics()
-                slug = noteEvent.dTag()
+                loadFromDraft(noteEvent)
             }
 
             val user = account.userProfile()

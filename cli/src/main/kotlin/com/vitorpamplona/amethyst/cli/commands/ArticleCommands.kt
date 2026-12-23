@@ -126,9 +126,8 @@ object ArticleCommands {
             val notes = OneShotNoteCache(NoteSupport.access(ctx))
             val tagged = notes.tag((bodyArg ?: base.body).trim())
             val draft =
-                base.copy(
+                ArticleTemplates.withBody(base, tagged.message).copy(
                     title = title ?: base.title,
-                    body = tagged.message,
                     summary = summary ?: base.summary,
                     image = image ?: base.image,
                     slug = slug ?: base.slug,
