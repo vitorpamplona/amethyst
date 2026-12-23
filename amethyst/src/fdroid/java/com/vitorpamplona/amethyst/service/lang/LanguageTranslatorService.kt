@@ -26,7 +26,9 @@ import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.state.ModelDownloads
 import com.vitorpamplona.amethyst.service.lang.opusmt.MarianOnnxTranslator
 import com.vitorpamplona.amethyst.service.lang.opusmt.ModelDownloader
+import com.vitorpamplona.amethyst.service.lang.opusmt.ModelLoadGuard
 import com.vitorpamplona.amethyst.service.lang.opusmt.ModelStore
+import com.vitorpamplona.amethyst.service.lang.opusmt.ModelVerificationException
 import com.vitorpamplona.amethyst.service.lang.opusmt.OpusMtCatalog
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -80,6 +82,18 @@ object LanguageTranslatorService {
                 oldValue.close()
             }
         }
+
+    // A model that fails to verify or load is deleted once, then not fetched or loaded again for a
+    // while, instead of on every note that needs it (each failed load also cost native memory).
+    private val failedModels =
+        ModelLoadGuard(delete = { name ->
+            translators
+                .snapshot()
+                .keys
+                .filter { it.startsWith(name) }
+                .forEach { translators.remove(it) }
+            File(modelsRoot, name).deleteRecursively()
+        })
 
     private val detectedLanguages = LruCache<String, String>(500)
     private val modelLocks = ConcurrentHashMap<String, Mutex>()
@@ -174,12 +188,19 @@ object LanguageTranslatorService {
         model: OpusMtCatalog.Model,
         downloads: ModelDownloads,
     ) {
+        if (failedModels.isSuspended(model.dirName)) throw TranslationModelUnavailableException()
         if (store.isInstalled(model)) return
         if (downloads == ModelDownloads.NONE) throw TranslationModelUnavailableException()
 
         modelLocks.getOrPut(model.dirName) { Mutex() }.withLock {
             if (store.isInstalled(model)) return
-            store.install(model) { true }
+            try {
+                store.install(model) { true }
+            } catch (e: ModelVerificationException) {
+                // The store already deleted the folder.
+                failedModels.markFailed(model.dirName, deleteFiles = false)
+                throw e
+            }
             Log.d(TAG) { "Downloaded translation model ${model.repo}" }
         }
     }
@@ -187,7 +208,11 @@ object LanguageTranslatorService {
     private fun translatorFor(model: OpusMtCatalog.Model): MarianOnnxTranslator {
         val key = model.dirName + (model.targetToken ?: "")
         translators.get(key)?.let { return it }
-        val created = MarianOnnxTranslator(store.dir(model), model.targetToken)
+        // Runs under [runLock], so no other translator of this model is in use while its files go.
+        val created =
+            failedModels.load(model.dirName) {
+                MarianOnnxTranslator.open(store.dir(model), model.targetToken)
+            }
         translators.put(key, created)
         return created
     }

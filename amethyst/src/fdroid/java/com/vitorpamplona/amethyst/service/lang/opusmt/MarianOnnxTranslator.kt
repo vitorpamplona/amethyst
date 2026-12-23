@@ -33,20 +33,14 @@ import java.nio.LongBuffer
  * `source.spm`, `vocab.json`, `encoder_model_quantized.onnx` and `decoder_model_quantized.onnx` exactly as
  * published in the Hugging Face ONNX exports of Helsinki-NLP's OPUS-MT models.
  */
-class MarianOnnxTranslator(
-    modelDir: File,
-    targetToken: String? = null,
-    threads: Int = 2,
+class MarianOnnxTranslator private constructor(
+    private val env: OrtEnvironment,
+    private val options: OrtSession.SessionOptions,
+    private val tokenizer: MarianTokenizer,
+    private val encoder: OrtSession,
+    private val decoder: OrtSession,
+    targetToken: String?,
 ) : Closeable {
-    private val env: OrtEnvironment = OrtEnvironment.getEnvironment()
-    private val options =
-        OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(threads)
-            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-        }
-    private val tokenizer = MarianTokenizer.load(File(modelDir, OpusMtCatalog.SOURCE_SPM), File(modelDir, OpusMtCatalog.VOCAB))
-    private val encoder = env.createSession(File(modelDir, OpusMtCatalog.ENCODER).path, options)
-    private val decoder = env.createSession(File(modelDir, OpusMtCatalog.DECODER).path, options)
     private val decoderStartId: Int = tokenizer.pad
     private val prefixId: Int? = targetToken?.let { tokenizer.specialPieceId(it) }
 
@@ -124,12 +118,37 @@ class MarianOnnxTranslator(
     }
 
     override fun close() {
-        encoder.close()
         decoder.close()
+        encoder.close()
         options.close()
     }
 
     companion object {
+        /**
+         * Loads the model in [modelDir]. If any part fails (a truncated decoder, a bad tokenizer
+         * file), whatever native sessions were already created are closed before the error goes
+         * on: each holds tens of MB outside the Java heap.
+         */
+        fun open(
+            modelDir: File,
+            targetToken: String? = null,
+            threads: Int = 2,
+        ): MarianOnnxTranslator =
+            OpenedResources.build { opened ->
+                val env = OrtEnvironment.getEnvironment()
+                val tokenizer = MarianTokenizer.load(File(modelDir, OpusMtCatalog.SOURCE_SPM), File(modelDir, OpusMtCatalog.VOCAB))
+                val options =
+                    opened.add(
+                        OrtSession.SessionOptions().apply {
+                            setIntraOpNumThreads(threads)
+                            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                        },
+                    )
+                val encoder = opened.add(env.createSession(File(modelDir, OpusMtCatalog.ENCODER).path, options))
+                val decoder = opened.add(env.createSession(File(modelDir, OpusMtCatalog.DECODER).path, options))
+                MarianOnnxTranslator(env, options, tokenizer, encoder, decoder, targetToken)
+            }
+
         const val MAX_INPUT_TOKENS = 256
         const val MAX_OUTPUT_TOKENS = 320
     }
