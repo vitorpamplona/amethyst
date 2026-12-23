@@ -8273,6 +8273,9 @@
     <string name="cordn_share_copy">Copy link</string>
     <string name="cordn_share_explainer">Anyone with this link can ask to join. An admin still has to let them in.</string>
     <string name="cordn_share_title">Share this group</string>
+    <string name="cordn_system_member_added">%1$s is now in the group</string>
+    <string name="cordn_system_member_removed">%1$s is no longer in the group</string>
+    <string name="cordn_system_renamed">The group is now called %1$s</string>
     <string name="cordn_voice_record">Record a voice note</string>
     <string name="cordn_voice_stop">Stop and send</string>
     <string name="browser_address_hint">Search or enter address</string>

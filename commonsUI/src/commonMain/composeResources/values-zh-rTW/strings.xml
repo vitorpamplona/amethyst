@@ -2875,6 +2875,9 @@
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">無法創建閃電發票。來自 %1$s 的消息：%2$s</string>
     <string name="cordn_info_admins_only">只有管理員可以新增、移除成員及變更此群組的詳細資料。</string>
     <string name="cordn_info_egalitarian">此群組沒有管理員：群組中的任何人都可以新增、移除成員及變更詳細資料，包括指定管理員。</string>
+    <string name="cordn_system_member_added">%1$s 現在在群組中</string>
+    <string name="cordn_system_member_removed">%1$s 已不在群組中</string>
+    <string name="cordn_system_renamed">群組現在名為 %1$s</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

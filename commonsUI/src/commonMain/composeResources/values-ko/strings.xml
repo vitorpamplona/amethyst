@@ -2856,6 +2856,9 @@
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">Lightning 청구서를 생성할 수 없습니다. %1$s의 메시지: %2$s</string>
     <string name="cordn_info_admins_only">관리자만 이 그룹에서 멤버를 추가하거나 내보내고 세부 정보를 변경할 수 있습니다.</string>
     <string name="cordn_info_egalitarian">이 그룹에는 관리자가 없습니다. 누구나 멤버를 추가하거나 내보내고 세부 정보를 변경할 수 있으며, 관리자를 지정할 수도 있습니다.</string>
+    <string name="cordn_system_member_added">%1$s 님이 이제 그룹에 있습니다</string>
+    <string name="cordn_system_member_removed">%1$s 님이 더 이상 그룹에 없습니다</string>
+    <string name="cordn_system_renamed">그룹 이름이 이제 %1$s입니다</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

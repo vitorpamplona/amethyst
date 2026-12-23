@@ -7179,6 +7179,9 @@
     <string name="cordn_share_copy">Kopiraj povezavo</string>
     <string name="cordn_share_explainer">Kdor koli s to povezavo lahko zaprosi za pridružitev. Skrbnik jih mora še vedno sprejeti.</string>
     <string name="cordn_share_title">Deli to skupino</string>
+    <string name="cordn_system_member_added">%1$s je zdaj v skupini</string>
+    <string name="cordn_system_member_removed">%1$s ni več v skupini</string>
+    <string name="cordn_system_renamed">Skupina se zdaj imenuje %1$s</string>
     <string name="cordn_voice_record">Posnemi glasovno sporočilo</string>
     <string name="cordn_voice_stop">Ustavi in pošlji</string>
     <string name="browser_address_hint">Išči ali vnesi naslov</string>

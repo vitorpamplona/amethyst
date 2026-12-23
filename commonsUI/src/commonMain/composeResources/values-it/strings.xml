@@ -2882,6 +2882,9 @@
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">Impossibile creare una fattura lightning. Messaggio da %1$s: %2$s</string>
     <string name="cordn_info_admins_only">Solo gli amministratori possono aggiungere, rimuovere e modificare i dettagli di questo gruppo.</string>
     <string name="cordn_info_egalitarian">Questo gruppo non ha amministratori: chiunque ne faccia parte può aggiungere, rimuovere e modificarne i dettagli, compresa la nomina di amministratori.</string>
+    <string name="cordn_system_member_added">%1$s ora è nel gruppo</string>
+    <string name="cordn_system_member_removed">%1$s non è più nel gruppo</string>
+    <string name="cordn_system_renamed">Il gruppo ora si chiama %1$s</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

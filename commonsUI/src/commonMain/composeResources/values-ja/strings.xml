@@ -6883,6 +6883,9 @@
     <string name="cordn_share_copy">リンクをコピー</string>
     <string name="cordn_share_explainer">このリンクを持つ人は誰でも参加をリクエストできます。参加させるには管理者の承認が必要です。</string>
     <string name="cordn_share_title">このグループを共有</string>
+    <string name="cordn_system_member_added">%1$sがグループのメンバーになりました</string>
+    <string name="cordn_system_member_removed">%1$sはグループのメンバーではなくなりました</string>
+    <string name="cordn_system_renamed">グループ名が%1$sになりました</string>
     <string name="cordn_voice_record">ボイスメモを録音</string>
     <string name="cordn_voice_stop">停止して送信</string>
     <string name="browser_omnibox_go_to">%1$s へ移動</string>

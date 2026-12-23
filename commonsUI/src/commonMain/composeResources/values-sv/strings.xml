@@ -6696,6 +6696,9 @@
     <string name="cordn_share_copy">Kopiera länk</string>
     <string name="cordn_share_explainer">Alla som har den här länken kan be att få gå med. En admin måste fortfarande släppa in dem.</string>
     <string name="cordn_share_title">Dela den här gruppen</string>
+    <string name="cordn_system_member_added">%1$s är nu med i gruppen</string>
+    <string name="cordn_system_member_removed">%1$s är inte längre med i gruppen</string>
+    <string name="cordn_system_renamed">Gruppen heter nu %1$s</string>
     <string name="cordn_voice_record">Spela in ett röstmeddelande</string>
     <string name="cordn_voice_stop">Stoppa och skicka</string>
     <string name="browser_address_hint">Sök eller ange adress</string>

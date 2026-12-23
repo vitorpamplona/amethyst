@@ -2723,6 +2723,9 @@
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">ไม่สามารถสร้าง lightning invoice ข้อความจาก %1$s: %2$s</string>
     <string name="cordn_info_admins_only">เฉพาะผู้ดูแลเท่านั้นที่สามารถเพิ่ม นำออก และเปลี่ยนรายละเอียดของกลุ่มนี้ได้</string>
     <string name="cordn_info_egalitarian">กลุ่มนี้ไม่มีผู้ดูแล: ทุกคนในกลุ่มสามารถเพิ่ม นำออก และเปลี่ยนรายละเอียดของกลุ่มได้ รวมถึงแต่งตั้งผู้ดูแล</string>
+    <string name="cordn_system_member_added">ตอนนี้ %1$s อยู่ในกลุ่มแล้ว</string>
+    <string name="cordn_system_member_removed">%1$s ไม่ได้อยู่ในกลุ่มแล้ว</string>
+    <string name="cordn_system_renamed">ตอนนี้กลุ่มชื่อ %1$s</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

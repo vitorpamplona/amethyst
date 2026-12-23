@@ -2902,6 +2902,9 @@
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">Lightning invoice உருவாக்க முடியவில்லை. %1$s-இலிருந்து செய்தி: %2$s</string>
     <string name="cordn_info_admins_only">நிர்வாகிகள் மட்டுமே இந்தக் குழுவில் சேர்க்கவும், நீக்கவும், இதன் விவரங்களை மாற்றவும் முடியும்.</string>
     <string name="cordn_info_egalitarian">இந்தக் குழுவில் நிர்வாகிகள் இல்லை: இதில் உள்ள எவரும் சேர்க்கலாம், நீக்கலாம், இதன் விவரங்களை மாற்றலாம், நிர்வாகிகளை நியமிப்பது உட்பட.</string>
+    <string name="cordn_system_member_added">%1$s இப்போது குழுவில் உள்ளார்</string>
+    <string name="cordn_system_member_removed">%1$s இனி குழுவில் இல்லை</string>
+    <string name="cordn_system_renamed">குழுவின் பெயர் இப்போது %1$s</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

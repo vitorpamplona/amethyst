@@ -6725,6 +6725,9 @@
     <string name="cordn_share_copy">Link kopiëren</string>
     <string name="cordn_share_explainer">Iedereen met deze link kan vragen om lid te worden. Een admin moet ze nog wel toelaten.</string>
     <string name="cordn_share_title">Deze groep delen</string>
+    <string name="cordn_system_member_added">%1$s zit nu in de groep</string>
+    <string name="cordn_system_member_removed">%1$s zit niet meer in de groep</string>
+    <string name="cordn_system_renamed">De groep heet nu %1$s</string>
     <string name="cordn_voice_record">Spraakbericht opnemen</string>
     <string name="cordn_voice_stop">Stoppen en versturen</string>
     <string name="browser_address_hint">Zoek of voer een adres in</string>

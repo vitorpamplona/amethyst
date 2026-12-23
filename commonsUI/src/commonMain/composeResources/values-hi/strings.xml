@@ -6723,6 +6723,9 @@
     <string name="cordn_share_copy">योजक अनुकृति</string>
     <string name="cordn_share_explainer">इस योजक के साथ कोई भी जुडने का अनुरोध कर सकता है। तब भी प्रशासक द्वारा भीतर आने की अनुमति आवश्यक।</string>
     <string name="cordn_share_title">इस समूह को बाँटें</string>
+    <string name="cordn_system_member_added">%1$s अब समूह में हैं</string>
+    <string name="cordn_system_member_removed">%1$s अब समूह में नहीं हैं</string>
+    <string name="cordn_system_renamed">समूह का नाम अब %1$s है</string>
     <string name="cordn_voice_record">ध्वनि टीका का अभिलेखन करें</string>
     <string name="cordn_voice_stop">रोकें तथा भेजें</string>
     <string name="browser_address_hint">ढूँढें अथवा पता प्रविष्ट करें</string>

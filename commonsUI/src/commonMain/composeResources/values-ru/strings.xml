@@ -7603,6 +7603,9 @@
     <string name="cordn_share_copy">Копировать ссылку</string>
     <string name="cordn_share_explainer">Любой, у кого есть эта ссылка, может попросить вступить. Впустить его всё равно должен администратор.</string>
     <string name="cordn_share_title">Поделиться группой</string>
+    <string name="cordn_system_member_added">%1$s теперь в группе</string>
+    <string name="cordn_system_member_removed">%1$s больше не в группе</string>
+    <string name="cordn_system_renamed">Группа теперь называется %1$s</string>
     <string name="cordn_voice_record">Записать голосовое сообщение</string>
     <string name="cordn_voice_stop">Остановить и отправить</string>
     <string name="browser_omnibox_go_to">Перейти на %1$s</string>

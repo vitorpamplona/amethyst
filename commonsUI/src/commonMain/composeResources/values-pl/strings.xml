@@ -7134,6 +7134,9 @@
     <string name="cordn_share_copy">Kopiuj link</string>
     <string name="cordn_share_explainer">Każdy, kto posiada ten link, może poprosić o dołączenie do grupy. Administrator musi jednak zatwierdzić tę prośbę.</string>
     <string name="cordn_share_title">Udostępnij tę grupę</string>
+    <string name="cordn_system_member_added">%1$s jest teraz w grupie</string>
+    <string name="cordn_system_member_removed">%1$s nie jest już w grupie</string>
+    <string name="cordn_system_renamed">Grupa nazywa się teraz %1$s</string>
     <string name="cordn_voice_record">Nagraj wiadomość głosową</string>
     <string name="cordn_voice_stop">Zatrzymaj i wyślij</string>
     <string name="browser_address_hint">Szukaj lub wprowadź adres</string>

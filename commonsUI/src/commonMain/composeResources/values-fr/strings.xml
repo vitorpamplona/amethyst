@@ -7123,6 +7123,9 @@
     <string name="cordn_share_copy">Copier le lien</string>
     <string name="cordn_share_explainer">Toute personne ayant ce lien peut demander à rejoindre. Un admin doit encore l'accepter.</string>
     <string name="cordn_share_title">Partager ce groupe</string>
+    <string name="cordn_system_member_added">%1$s est maintenant dans le groupe</string>
+    <string name="cordn_system_member_removed">%1$s n'est plus dans le groupe</string>
+    <string name="cordn_system_renamed">Le groupe s'appelle maintenant %1$s</string>
     <string name="cordn_voice_record">Enregistrer une note vocale</string>
     <string name="cordn_voice_stop">Arrêter et envoyer</string>
     <string name="browser_omnibox_go_to">Aller à %1$s</string>

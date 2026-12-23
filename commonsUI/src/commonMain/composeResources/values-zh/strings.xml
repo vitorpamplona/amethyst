@@ -6920,6 +6920,9 @@
     <string name="cordn_share_copy">复制链接</string>
     <string name="cordn_share_explainer">任何拥有此链接的人都可以请求加入。仍需管理员批准。</string>
     <string name="cordn_share_title">分享此群组</string>
+    <string name="cordn_system_member_added">%1$s 现在在群组中</string>
+    <string name="cordn_system_member_removed">%1$s 已不在群组中</string>
+    <string name="cordn_system_renamed">群组现在名为 %1$s</string>
     <string name="cordn_voice_record">录制语音消息</string>
     <string name="cordn_voice_stop">停止并发送</string>
     <string name="browser_omnibox_go_to">前往 %1$s</string>

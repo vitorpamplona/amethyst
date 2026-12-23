@@ -7146,6 +7146,9 @@
     <string name="cordn_share_copy">Kopírovat odkaz</string>
     <string name="cordn_share_explainer">Kdokoli s tímto odkazem může požádat o připojení. Pustit ho dovnitř ale musí administrátor.</string>
     <string name="cordn_share_title">Sdílet tuto skupinu</string>
+    <string name="cordn_system_member_added">%1$s je nyní ve skupině</string>
+    <string name="cordn_system_member_removed">%1$s už není ve skupině</string>
+    <string name="cordn_system_renamed">Skupina se nyní jmenuje %1$s</string>
     <string name="cordn_voice_record">Nahrát hlasovou zprávu</string>
     <string name="cordn_voice_stop">Zastavit a odeslat</string>
     <string name="browser_address_hint">Hledat nebo zadat adresu</string>

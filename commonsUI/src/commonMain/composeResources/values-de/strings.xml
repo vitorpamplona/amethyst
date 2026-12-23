@@ -6698,6 +6698,9 @@
     <string name="cordn_share_copy">Link kopieren</string>
     <string name="cordn_share_explainer">Jeder mit diesem Link kann den Beitritt anfragen. Ein Admin muss ihn trotzdem noch hereinlassen.</string>
     <string name="cordn_share_title">Diese Gruppe teilen</string>
+    <string name="cordn_system_member_added">%1$s ist jetzt in der Gruppe</string>
+    <string name="cordn_system_member_removed">%1$s ist nicht mehr in der Gruppe</string>
+    <string name="cordn_system_renamed">Die Gruppe heißt jetzt %1$s</string>
     <string name="cordn_voice_record">Sprachnachricht aufnehmen</string>
     <string name="cordn_voice_stop">Stoppen und senden</string>
     <string name="browser_address_hint">Suchen oder Adresse eingeben</string>

@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnReactionOutbound
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemPlacement
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
@@ -215,6 +216,7 @@ private fun CordnGroupChat(
     val annotations by room.annotations.collectAsStateWithLifecycle()
     val name by room.name.collectAsStateWithLifecycle()
     val members by room.members.collectAsStateWithLifecycle()
+    val systemEvents by room.systemEvents.collectAsStateWithLifecycle()
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -354,6 +356,10 @@ private fun CordnGroupChat(
             // find a message's row by id.
             val rows = remember(messages) { messages.asReversed() }
 
+            // Membership and name changes, each above the message it came before. Placed once
+            // per change rather than searched per row.
+            val systemPlacement = remember(messages, systemEvents) { CordnSystemPlacement.of(messages, systemEvents) }
+
             // The oldest message this visit had not seen. Own traffic is excluded for
             // the same reason unreadCount excludes it: a message of yours coming back
             // as an echo is not news, and a divider above it would say it was.
@@ -474,6 +480,8 @@ private fun CordnGroupChat(
                                     DaySeparator(message.envelope.createdAt, today)
                                 }
 
+                                systemPlacement.above[message.envelope.id]?.forEach { CordnSystemRow(it, accountViewModel) }
+
                                 if (message.envelope.id == firstUnreadId) {
                                     UnreadDivider()
                                 }
@@ -581,6 +589,9 @@ private fun CordnGroupChat(
                                         },
                                     )
                                 }
+
+                                // A change newer than every message sits under the newest one.
+                                if (index == 0) systemPlacement.trailing.forEach { CordnSystemRow(it, accountViewModel) }
                             }
                         }
                     }

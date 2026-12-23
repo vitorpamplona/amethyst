@@ -2985,6 +2985,9 @@
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">Nevar izveidot Lightning rēķinu. Ziņojums no %1$s: %2$s</string>
     <string name="cordn_info_admins_only">Pievienot, noņemt un mainīt šīs grupas informāciju var tikai administratori.</string>
     <string name="cordn_info_egalitarian">Šai grupai nav administratoru: ikviens tajā var pievienot, noņemt un mainīt tās informāciju, arī iecelt administratorus.</string>
+    <string name="cordn_system_member_added">%1$s tagad ir grupā</string>
+    <string name="cordn_system_member_removed">%1$s vairs nav grupā</string>
+    <string name="cordn_system_renamed">Grupas nosaukums tagad ir %1$s</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

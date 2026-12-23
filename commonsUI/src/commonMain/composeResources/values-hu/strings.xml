@@ -6725,6 +6725,9 @@
     <string name="cordn_share_copy">Hivatkozás másolása</string>
     <string name="cordn_share_explainer">Bárki, aki rendelkezik ezzel a hivatkozással, kérheti a csatlakozást. Egy adminisztrátornak még mindig be kell engednie.</string>
     <string name="cordn_share_title">Csoport megosztása</string>
+    <string name="cordn_system_member_added">%1$s mostantól a csoport tagja</string>
+    <string name="cordn_system_member_removed">%1$s már nem tagja a csoportnak</string>
+    <string name="cordn_system_renamed">A csoport neve mostantól %1$s</string>
     <string name="cordn_voice_record">Hangfelvétel készítése</string>
     <string name="cordn_voice_stop">Leállítás és küldés</string>
     <string name="browser_address_hint">Keresés vagy cím megadása</string>

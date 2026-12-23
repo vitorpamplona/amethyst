@@ -6697,6 +6697,9 @@
     <string name="cordn_share_copy">Copiar link</string>
     <string name="cordn_share_explainer">Qualquer pessoa com este link pode pedir para entrar. Um admin ainda precisa aceitá-la.</string>
     <string name="cordn_share_title">Compartilhar este grupo</string>
+    <string name="cordn_system_member_added">%1$s agora está no grupo</string>
+    <string name="cordn_system_member_removed">%1$s não está mais no grupo</string>
+    <string name="cordn_system_renamed">O grupo agora se chama %1$s</string>
     <string name="cordn_voice_record">Gravar uma mensagem de voz</string>
     <string name="cordn_voice_stop">Parar e enviar</string>
     <string name="browser_address_hint">Pesquise ou digite um endereço</string>
