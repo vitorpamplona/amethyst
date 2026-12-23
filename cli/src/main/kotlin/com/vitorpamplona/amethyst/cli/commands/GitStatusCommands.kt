@@ -24,13 +24,11 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
+import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.TagArrayBuilder
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
-import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
@@ -78,15 +76,7 @@ object GitStatusCommands {
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val target = ctx.resolveTarget(targetRef, args) ?: return@use Output.error("not_found", "no event found for $targetRef")
-            val repoATag = GitSupport.repositoryOf(target)
-            val template =
-                when (kind) {
-                    GitStatusOpenEvent.KIND -> GitStatusOpenEvent.build(msg, EventHintBundle(target)) { repoTags(repoATag, target) }
-                    GitStatusClosedEvent.KIND -> GitStatusClosedEvent.build(msg, EventHintBundle(target)) { repoTags(repoATag, target) }
-                    GitStatusDraftEvent.KIND -> GitStatusDraftEvent.build(msg, EventHintBundle(target)) { repoTags(repoATag, target) }
-                    else -> error("unreachable status kind $kind")
-                }
-            ctx.emitStatus(template, target, repoATag, args, kind)
+            ctx.emitStatus(target, args, kind, msg)
         }
     }
 
@@ -105,20 +95,11 @@ object GitStatusCommands {
         return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val target = ctx.resolveTarget(targetRef, args) ?: return@use Output.error("not_found", "no event found for $targetRef")
-            val repoATag = GitSupport.repositoryOf(target)
             val appliedPatches =
                 patchRefs.mapNotNull { ref ->
                     GitSupport.resolveEventId(ref)?.let { id -> GitSupport.fetchEvent(ctx, id, args) as? GitPatchEvent }?.let { EventHintBundle(it) }
                 }
-            val template =
-                GitStatusAppliedEvent.build(
-                    content = msg,
-                    target = EventHintBundle(target),
-                    appliedPatches = appliedPatches,
-                    mergeCommit = mergeCommit,
-                    appliedAsCommits = appliedAsCommits,
-                ) { repoTags(repoATag, target) }
-            ctx.emitStatus(template, target, repoATag, args, GitStatusAppliedEvent.KIND)
+            ctx.emitStatus(target, args, GitStatusAppliedEvent.KIND, msg, mergeCommit, appliedAsCommits, appliedPatches)
         }
     }
 
@@ -139,27 +120,26 @@ object GitStatusCommands {
     }
 
     /**
-     * Attach the repository `a` tag and, when it differs from the target author
-     * (already p-tagged by the shared status builder), the repo owner `p` tag.
+     * Signs and sends the status the app's status buttons write ([GitTemplates.status]): filed under
+     * every confirmed maintainer's coordinate, with the earliest unique commit, to the repository's relays.
      */
-    private fun <T : Event> TagArrayBuilder<T>.repoTags(
-        repoATag: ATag?,
-        target: Event,
-    ) {
-        repoATag ?: return
-        add(repoATag.toATagArray())
-        if (repoATag.pubKeyHex != target.pubKey) pTag(repoATag.pubKeyHex)
-    }
-
     private suspend fun Context.emitStatus(
-        template: EventTemplate<out Event>,
         target: Event,
-        repoATag: ATag?,
         args: Args,
         kind: Int,
+        content: String,
+        mergeCommit: String? = null,
+        appliedAsCommits: List<String> = emptyList(),
+        appliedPatches: List<EventHintBundle<GitPatchEvent>> = emptyList(),
     ): Int {
+        val repoATag = GitSupport.repositoryOf(target)
+        val repoAddress = repoATag?.let { Address(it.kind, it.pubKeyHex, it.dTag) }
+        val repo = repoAddress?.let { GitSupport.fetchRepo(this, it, args) }
+        val authority = repoAddress?.let { GitSupport.authorityFor(this, it, repo, args) } ?: GitAuthority.EMPTY
+        val template =
+            GitTemplates.status(kind, EventHintBundle(target), signer.pubKey, authority, content, mergeCommit, appliedAsCommits, appliedPatches)
+                ?: error("unreachable status kind $kind")
         val signed = signer.sign(template)
-        val repo = repoATag?.let { GitSupport.fetchRepo(this, Address(it.kind, it.pubKeyHex, it.dTag), args) }
         val targets = GitSupport.deliveryTargets(this, repo, args)
         val ack = publish(signed, targets)
         RawEventSupport.publishGuard(ack, signed.id)?.let { return it }

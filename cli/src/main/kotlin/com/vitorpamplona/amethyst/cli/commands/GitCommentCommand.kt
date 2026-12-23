@@ -24,10 +24,10 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
-import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 
 /**
@@ -59,7 +59,7 @@ object GitCommentCommand {
             val target =
                 resolveTarget(ctx, targetRef, args)
                     ?: return Output.error("not_found", "no event or repository found for $targetRef")
-            val template = CommentEvent.replyBuilder(body, EventHintBundle<Event>(target))
+            val template = GitTemplates.comment(body, EventHintBundle(target))
             val signed = ctx.signer.sign(template)
 
             // Deliver to the repository's advertised relays when we can find them.

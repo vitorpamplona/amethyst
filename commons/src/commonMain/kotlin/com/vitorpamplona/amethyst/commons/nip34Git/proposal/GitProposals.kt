@@ -149,12 +149,14 @@ class GitProposals(
         newObjects: List<GitObject> = emptyList(),
         knownMergeBase: String? = null,
         branchTip: String = tip,
+        earliestUniqueCommitFallback: String? = null,
     ): GitProposalResult {
-        val setup = Setup(target, sourceClones, targetBranch ?: target.defaultBranch)
+        val setup = Setup(target, sourceClones, targetBranch ?: target.defaultBranch, earliestUniqueCommitFallback)
         val head = setup.head
         // [branchTip] is the newest commit a server can serve: the tip itself, or for an edit made
         // here, the parent the new commit sits on (the new commit travels in [newObjects]).
-        val serverBase = head?.let { setup.mergeBaseOrNull(it, branchTip) }
+        // A known base with no GRASP server to push to needs nothing from the servers.
+        val serverBase = if (knownMergeBase != null && setup.graspClones.isEmpty()) null else head?.let { setup.mergeBaseOrNull(it, branchTip) }
         val base = knownMergeBase ?: serverBase
         // With no merge base the branch goes whole, so a server that lacks its history still takes it.
         val branchObjects = if (branchTip == head) null else GitBranchObjects(branchTip, serverBase, setup.sourceObjects)
@@ -167,7 +169,7 @@ class GitProposals(
                 earliestUniqueCommit = setup.earliestUniqueCommit,
                 currentCommit = tip,
                 cloneUrls = clones,
-                subject = title,
+                subject = title.ifBlank { null },
                 labels = labels,
                 branchName = branchName,
                 mergeBase = base,
@@ -207,9 +209,12 @@ class GitProposals(
         target: GitProposalTarget,
         sourceClones: List<String>,
         tip: String,
+        earliestUniqueCommitFallback: String? = null,
+        knownMergeBase: String? = null,
     ): GitProposalResult {
-        val setup = Setup(target, sourceClones, prHint.event.targetBranch() ?: target.defaultBranch)
-        val base = setup.head?.let { setup.mergeBaseOrNull(it, tip) }
+        val setup = Setup(target, sourceClones, prHint.event.targetBranch() ?: target.defaultBranch, earliestUniqueCommitFallback)
+        val serverBase = if (knownMergeBase != null && setup.graspClones.isEmpty()) null else setup.head?.let { setup.mergeBaseOrNull(it, tip) }
+        val base = knownMergeBase ?: serverBase
         val coMaintainers = setup.coMaintainers
         return publishWithCommits(
             target = target,
@@ -217,7 +222,7 @@ class GitProposals(
             fallbackClones = sourceClones,
             tip = tip,
             newObjects = emptyList(),
-            branchObjects = GitBranchObjects(tip, base, setup.sourceObjects),
+            branchObjects = GitBranchObjects(tip, serverBase, setup.sourceObjects),
         ) { clones ->
             GitPullRequestUpdateEvent.build(prHint, setup.repositoryHint, setup.earliestUniqueCommit, tip, clones, base, notify = coMaintainers.map { PTag(it.pubKeyHex) }) {
                 coMaintainers.forEach { repository(ATag(it)) }
@@ -258,7 +263,7 @@ class GitProposals(
                 earliestUniqueCommit = setup.earliestUniqueCommit,
                 currentCommit = tip,
                 cloneUrls = clones,
-                subject = title,
+                subject = title.ifBlank { null },
                 labels = labels,
                 branchName = branchName,
                 mergeBase = mergeBase,
@@ -360,6 +365,7 @@ class GitProposals(
         target: GitProposalTarget,
         sourceClones: List<String>,
         branch: String?,
+        earliestUniqueCommitFallback: String? = null,
     ) {
         val graspClones = target.targets.grasp.map { it.cloneUrl }
         val targetClones = graspClones + target.targets.others
@@ -371,6 +377,7 @@ class GitProposals(
         val earliestUniqueCommit =
             authority.earliestUniqueCommit(target.repository)
                 ?: target.announcements.firstNotNullOfOrNull { it.earliestUniqueCommit() }
+                ?: earliestUniqueCommitFallback
                 ?: ""
 
         /** The other maintainers' coordinates of the repository, which its events also name. */
@@ -507,7 +514,7 @@ class GitProposals(
                     earliestUniqueCommit = setup.earliestUniqueCommit,
                     currentCommit = tip,
                     cloneUrls = clones,
-                    subject = title,
+                    subject = title.ifBlank { null },
                     branchName = GitPatchSend.branchNameTag(branchName),
                     mergeBase = mergeBase,
                     rootPatch = patchRoot,

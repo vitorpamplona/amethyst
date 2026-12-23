@@ -36,7 +36,7 @@ import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
  *    after any other clone URLs, and its relay (`wss://<server>`) before any other
  *    relays, so the first GRASP server is the first relay hint;
  *  - relays are written as ngit writes them, without the bare trailing slash;
- *  - the author is the implicit sole maintainer, so no `maintainers` tag is written;
+ *  - the author is the implicit maintainer, so a `maintainers` tag lists only co-maintainers given;
  *  - hashtags are lowercased without a leading `#`.
  *
  * A phone has no checkout to read the root commit from, so the earliest-unique-commit
@@ -53,6 +53,12 @@ object NewGitRepository {
         val relays: List<String> = emptyList(),
         val earliestUniqueCommit: String = "",
         val hashtags: List<String> = emptyList(),
+        /** Co-maintainers (hex), besides the author, for a repository that has some from the start. */
+        val maintainers: List<String> = emptyList(),
+        /** A personal fork (`t personal-fork`): the user's copy, not a project of its own. */
+        val personalFork: Boolean = false,
+        /** GRASP-08: its servers want a NIP-98 header, and its events stay on its relays. */
+        val isPrivate: Boolean = false,
     )
 
     private val COMMIT_ID = Regex("^([0-9a-f]{40}|[0-9a-f]{64})$")
@@ -89,7 +95,7 @@ object NewGitRepository {
             webUrls = draft.webUrls.distinct(),
             cloneUrls = (draft.cloneUrls + graspClones).distinct(),
             relays = (graspRelays + extraRelays).distinctBy { RelayUrlNormalizer.normalizeOrNull(it) ?: it },
-            maintainers = emptyList(),
+            maintainers = draft.maintainers.distinct(),
             hashtags =
                 draft.hashtags
                     .map { it.trim().removePrefix("#").lowercase() }
@@ -100,9 +106,14 @@ object NewGitRepository {
                     .trim()
                     .lowercase()
                     .ifBlank { null },
+            personalFork = draft.personalFork,
             dTag = identifier,
-        )
+        ) {
+            if (draft.isPrivate) add(arrayOf(PRIVATE, "true"))
+        }
     }
+
+    private const val PRIVATE = "private"
 
     /** `wss://host/` → `wss://host`; a URL with a real path keeps it. */
     private fun withoutRootSlash(url: String): String {

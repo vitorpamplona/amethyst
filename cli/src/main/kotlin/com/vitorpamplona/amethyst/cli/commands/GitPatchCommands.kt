@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
@@ -76,33 +77,27 @@ object GitPatchCommands {
                     )
             val repoBundle = EventHintBundle(repo)
 
-            val template =
-                if (replyTo != null) {
+            val prior =
+                replyTo?.let { ref ->
                     val replyId =
-                        GitSupport.resolveEventId(replyTo)
-                            ?: return Output.error("bad_args", "--in-reply-to expects a note/nevent/64-hex, got '$replyTo'")
-                    val prior =
-                        GitSupport.fetchEvent(ctx, replyId, args) as? GitPatchEvent
-                            ?: return Output.error("not_found", "no patch found to reply to: $replyTo")
-                    GitPatchEvent.reply(
-                        patch = body,
-                        repository = repoBundle,
-                        earliestUniqueCommit = euc,
-                        replyingTo = EventHintBundle(prior),
-                        commit = commit,
-                        parentCommit = parentCommit,
-                    )
-                } else {
-                    GitPatchEvent.build(
-                        patch = body,
-                        repository = repoBundle,
-                        earliestUniqueCommit = euc,
-                        commit = commit,
-                        parentCommit = parentCommit,
-                        root = root,
-                        rootRevision = rootRevision,
-                    )
+                        GitSupport.resolveEventId(ref)
+                            ?: return Output.error("bad_args", "--in-reply-to expects a note/nevent/64-hex, got '$ref'")
+                    GitSupport.fetchEvent(ctx, replyId, args) as? GitPatchEvent
+                        ?: return Output.error("not_found", "no patch found to reply to: $ref")
                 }
+            val authority = GitSupport.authorityFor(ctx, addr, repo, args)
+            val template =
+                GitTemplates.patch(
+                    patch = body,
+                    repository = repoBundle,
+                    earliestUniqueCommit = euc,
+                    authority = authority,
+                    commit = commit,
+                    parentCommit = parentCommit,
+                    root = root,
+                    rootRevision = rootRevision,
+                    replyingTo = prior?.let { EventHintBundle(it) },
+                )
 
             val signed = ctx.signer.sign(template)
             val targets = GitSupport.deliveryTargets(ctx, repo, args)

@@ -74,7 +74,7 @@ object GitProposeCommands {
     }
 
     /** The repository at [address] as a proposal target: its confirmed announcements, signed state and GRASP servers. */
-    private suspend fun targetOf(
+    internal suspend fun targetOf(
         ctx: Context,
         address: Address,
         args: Args,
@@ -101,7 +101,7 @@ object GitProposeCommands {
     }
 
     /** Runs [work], reporting a transport failure (an unreachable or refusing server) as `push_failed`. */
-    private suspend fun proposing(work: suspend () -> GitProposalResult): GitProposalResult =
+    internal suspend fun proposing(work: suspend () -> GitProposalResult): GitProposalResult =
         try {
             work()
         } catch (e: CancellationException) {
@@ -110,7 +110,7 @@ object GitProposeCommands {
             GitProposalResult.Failed(e.message ?: e::class.simpleName ?: "failed")
         }
 
-    private fun emit(
+    internal fun emit(
         result: GitProposalResult,
         extra: Map<String, Any?>,
     ): Int =
