@@ -176,6 +176,23 @@ class DmMessageTemplateTest {
         }
 
     @Test
+    fun aLocalRelayInOurOwnDmInboxCountsAsOurs() =
+        runBlocking<Unit> {
+            val cache = EventCache()
+            val local = relay("ws://127.0.0.1:7798")
+            cache.justConsume(DmRelayListEvent.create(listOf(local), NostrSignerInternal(friend)), null, true)
+            cache.justConsume(DmRelayListEvent.create(listOf(local), NostrSignerInternal(me)), null, true)
+
+            val toFriend = Nip17WrapRelays.resolve(cache, friendHex, meHex) { setOf(relay("wss://mine.example.com")) }
+            assertEquals(Nip17WrapRelaySource.KIND_10050, toFriend.source)
+            assertEquals(setOf(local), toFriend.relays, "both of us read DMs on that local relay")
+
+            val toMe = Nip17WrapRelays.resolve(cache, meHex, meHex) { setOf(relay("wss://mine.example.com")) }
+            assertEquals(Nip17WrapRelaySource.KIND_10050, toMe.source)
+            assertEquals(setOf(local), toMe.relays, "our own copy goes to our own local DM relay")
+        }
+
+    @Test
     fun theSenderMinesEachWrapWhenAsked() =
         runBlocking<Unit> {
             val signer = NostrSignerInternal(me)

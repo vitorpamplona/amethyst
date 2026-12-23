@@ -56,7 +56,8 @@ class Nip17WrapRelaySet(
  * here) and `amy dm`:
  *
  *  1. the recipient's kind:10050, the relays a NIP-17 client should use, without the local relays
- *     of someone else's list (unless they are in [resolve]'s `myRelays` too);
+ *     of someone else's list (unless they are in [resolve]'s `myRelays` or our own kind:10050 too);
+ *     our own copy goes to all of our kind:10050, local relays included;
  *  2. without one, for our own copy, our notification relays (NIP-65 inbox plus local relays);
  *  3. for someone else, their NIP-65 read relays;
  *  4. then the relays the cache has seen them on.
@@ -72,8 +73,14 @@ object Nip17WrapRelays {
         myRelays: (() -> Set<NormalizedRelayUrl>)? = null,
         notificationRelays: () -> Set<NormalizedRelayUrl>,
     ): Nip17WrapRelaySet {
-        // Someone else's local relays are skipped unless they are ours too (OthersRelays.kt).
-        val mine by lazy(LazyThreadSafetyMode.NONE) { (myRelays ?: notificationRelays)() }
+        val myDmInbox = cache.getUserIfExists(me)?.dmInboxRelayList()?.allRelays()
+
+        // Our own copy goes to every relay of our kind:10050, local ones included.
+        if (recipient == me && !myDmInbox.isNullOrEmpty()) return Nip17WrapRelaySet(myDmInbox.toSet(), Nip17WrapRelaySource.KIND_10050)
+
+        // Someone else's local relays are skipped unless they are ours too (OthersRelays.kt):
+        // in our lists, or in our own DM inbox.
+        val mine by lazy(LazyThreadSafetyMode.NONE) { (myRelays ?: notificationRelays)() + myDmInbox.orEmpty() }
 
         val dmInbox =
             cache

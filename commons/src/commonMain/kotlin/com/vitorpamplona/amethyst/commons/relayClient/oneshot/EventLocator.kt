@@ -123,7 +123,9 @@ object EventLocator {
      * Where a stored [event] most likely lives, for the relay slot of a tag pointing at it: its
      * author's NIP-65 write relays as the store holds them. The store does not keep which relay
      * served an event, and the app writes the relay it saw the note on, usually that outbox.
-     * Unfiltered: a hint names a relay for the reader, it dials nothing here.
+     * Only relays others can dial: callers fetch from and publish to [LocatedEvent.seenOn],
+     * and a reader can't use a hint at someone's localhost or LAN (the app's `relayHints`
+     * drop them the same way).
      */
     suspend fun storedHints(
         access: OneShotRelayAccess,
@@ -131,7 +133,7 @@ object EventLocator {
     ): Set<NormalizedRelayUrl> =
         access
             .relayListOf(event.pubKey)
-            ?.allWriteRelaysNorm()
+            ?.dialableWriteRelays()
             ?.toSet() ?: emptySet()
 
     /** [author]'s NIP-65 write relays, fetching their kind:10002 from the bootstrap set on a store miss. */
