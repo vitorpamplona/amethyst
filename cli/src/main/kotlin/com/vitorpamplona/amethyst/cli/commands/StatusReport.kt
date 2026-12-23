@@ -27,8 +27,6 @@ import com.vitorpamplona.amethyst.cli.RunState
 import com.vitorpamplona.amethyst.cli.secrets.IdentityFile
 import com.vitorpamplona.amethyst.cli.secrets.IdentitySecret
 import com.vitorpamplona.amethyst.cli.stores.ConcordStore
-import com.vitorpamplona.amethyst.commons.marmot.EncryptedMarmotMessageStore
-import com.vitorpamplona.amethyst.commons.model.preferences.SecretEncryption
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.metadata.UserMetadata
@@ -39,8 +37,6 @@ import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
-import kotlinx.coroutines.runBlocking
-import okio.Path.Companion.toOkioPath
 import java.io.File
 
 /**
@@ -153,7 +149,12 @@ internal object StatusReport {
         val newestEventAt: Long?,
         val contacts: Int,
         val marmotGroups: Int,
-        val marmotMessages: Int,
+        /**
+         * Messages in the plaintext legacy Marmot files, or null when the account's groups live
+         * in the app's encrypted store: their count is inside the ciphertext, and decrypting a
+         * whole history (tens of thousands of messages) is too slow for a status line.
+         */
+        val marmotMessages: Int?,
         val keyPackage: Boolean,
         val concordCommunities: Int,
         val cashuWallet: Boolean,
@@ -279,7 +280,7 @@ internal object StatusReport {
                     newestEventAt = own.newestAt,
                     contacts = contactCount(File(accountRoot, "aliases.json"), identity?.npub),
                     marmotGroups = marmotFiles(accountRoot, ".state").size + appMarmotGroups(accountRoot, pubkey).size,
-                    marmotMessages = marmotFiles(accountRoot, ".messages").sumOf { countLines(it) } + appMarmotMessages(accountRoot, pubkey),
+                    marmotMessages = if (appMarmotGroups(accountRoot, pubkey).isEmpty()) marmotFiles(accountRoot, ".messages").sumOf { countLines(it) } else null,
                     keyPackage = File(accountRoot, "marmot/keypackages.bundle").isFile || appMarmotKeyPackage(accountRoot, pubkey),
                     concordCommunities = ConcordStore(File(accountRoot, "concord.json")).load().size,
                     cashuWallet = own.hasWallet,
@@ -402,23 +403,6 @@ internal object StatusReport {
         accountRoot: File,
         pubkey: String?,
     ): Boolean = appAccountDir(accountRoot, pubkey)?.let { File(it, "marmot_keypackages/state").isFile } ?: false
-
-    /**
-     * The messages in the apps' layout: encrypted, so counted by reading them back with amy's own
-     * key file (`app/secret.key`; no keychain, no network). Zero while there is no key file.
-     */
-    private fun appMarmotMessages(
-        accountRoot: File,
-        pubkey: String?,
-    ): Int {
-        val dir = appAccountDir(accountRoot, pubkey) ?: return 0
-        val keyFile = File(accountRoot, "app/secret.key").takeIf { it.isFile } ?: return 0
-        val groups = appMarmotGroups(accountRoot, pubkey).ifEmpty { return 0 }
-        return runCatching {
-            val store = EncryptedMarmotMessageStore(dir.toOkioPath(), SecretEncryption(keyFile))
-            runBlocking { groups.sumOf { store.loadMessages(it).size } }
-        }.getOrDefault(0)
-    }
 
     /**
      * Lines in [file] — one decrypted group message per line, per
