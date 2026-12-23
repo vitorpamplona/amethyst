@@ -676,19 +676,30 @@ SHA-384, ML-DSA-44) beside the classical `0x0001` by default, as the app does: a
 the `0x0020` one in its derived slot, both listed in its leaves, and device groups linked on
 `0x0020` (`cli/tests/marmot/tests-pq-suite.sh`). `AMY_MARMOT_CIPHERSUITES` overrides the list;
 `AMY_MARMOT_CIPHERSUITES=0x0001` plays a client without the post-quantum suite. `group create`
-founds on `0x0001` unless `--ciphersuite` says otherwise, since amy creates a group before it knows
-who joins and scripts pick the suite they test. The app does the same for a chat founded alone, so
-a classical-only invitee can still join; only a chat founded with linked devices that all run
-`0x0020` starts post-quantum (`MarmotCiphersuites.founding`).
+founds where the app does (`MarmotCiphersuites.foundingForNewChat`): a chat founded alone (or with
+disappearing messages) on `0x0001`, so a classical-only invitee can still join; one founded with
+linked devices that all run `0x0020` on `0x0020`. `--ciphersuite` overrides it for a test.
+
+amy's Marmot choices are the app's own commons functions, not copies: KeyPackages go to
+`MarmotKeyPackageRelays.choose` (NIP-65 write set, plus the kind:10013/10088 relays and any legacy
+kind:10051, the app's defaults without a kind:10002), what is published and replaced is
+`MarmotKeyPackageUpkeep`, a Welcome goes where `MarmotWelcomeRelays` says (the NIP-17 gift-wrap
+route, our outbox and their DM inbox; no public default set for someone who advertised nothing),
+and custom emoji in a message are attached encrypted by `MarmotCustomEmojiAttacher` (the account's
+packs, uploaded to its first kind:10063 Blossom server). The group commit is published by the
+manager once (publish-before-apply); `group add` sends only the Welcomes after it. Catch-up is
+marmot-kmp's one-shot `MarmotSyncPolicy`, a drain per command; the app catches up through its live
+subscriptions. Both feed the same `MarmotManager` ingest with the same 2-day gift-wrap lookback, and
+a consumed KeyPackage is replaced on the same relays.
 
 | Command | What it does |
 |---|---|
 | `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; also one per extra ciphersuite (`0x0020` by default, see above) in its derived slot (`ciphersuite_key_packages`). |
 | `amy marmot key-package check NPUB [--ciphersuite 0x0020]` | Look up someone else's KeyPackage on relays (`0x0001` unless `--ciphersuite`); shows its `ciphersuite`, `slot` and the `leaf_ciphersuites` its leaf lists. |
-| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on `0x0001` unless `--ciphersuite` names a suite this run runs (`0x0020` by default). |
+| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on the suite the app would found it on (above) unless `--ciphersuite` names one this run runs. |
 | `amy marmot group list` | All groups you're a member of. |
 | `amy marmot group show GID` | Members, admins, epoch, metadata. |
-| `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite. |
+| `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite: one commit (published by the manager; `commit_published`), then each device's Welcome to `welcome_targets`. |
 | `amy marmot group rename GID NAME` | Commit a metadata change. |
 | `amy marmot group set-description GID TEXT` | Commit a new group description; the name stays. `describe` is an alias. |
 | `amy marmot group promote / demote / remove GID NPUB` | Admin verbs. |
@@ -700,8 +711,9 @@ a classical-only invitee can still join; only a chat founded with linked devices
 | `amy marmot devices sync [--timeout SECS]` | One pass: own pairing gift wraps, the group catch-up and the device-group duties (heartbeat, private KeyPackages, adding siblings to chats). |
 | `amy marmot devices remove SLOT` | Remove a linked device from the device group and its leaves from every chat; deletes its KeyPackage slot. |
 | `amy marmot devices clear-work --yes` | When `list` shows `work_unreadable` (the device group's work record cannot be read), start that work over: the histories this device still owes its siblings and the deliveries it keeps are dropped. |
+| `amy marmot group reset GID --yes` | The app's "reset this chat" for a group this device fell out of sync with: drop the local copy (nothing is published to the group), keep a KeyPackage out and wait for an admin's re-invite. Without `--yes`, a dry run (exit 2). |
 | `amy marmot group disband GID --yes` | End the group for every member. Terminal and irreversible — a replacement conversation is a new group with a new id — so `--yes` is required. |
-| `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group. |
+| `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group, as the app's composer builds it: `@npub…` become `nostr:` links with a `p`, and each `:shortcode:` of your emoji packs is attached encrypted (`emoji_not_attached` when one could not be). `reply` and `edit` do the same. |
 | `amy marmot message list GID [--limit N]` | Decrypted inner events, oldest first. Default `--limit 50`. Each row carries `edited`, `deleted` and the pinned `expires_at`. |
 | `amy marmot message react GID EVENT_ID EMOJI` | Publish a kind:7 reaction. |
 | `amy marmot message delete GID EVENT_ID …` | Publish a kind:5 deletion. |
