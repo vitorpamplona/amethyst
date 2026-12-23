@@ -695,6 +695,20 @@ class ConcordCommunitySession(
     /** The buffered kind-3303 wraps seen at [channelRekeyAddresses], for the account's channel-rekey drain. */
     fun pendingChannelRekeyWraps(): List<Event> = lock.withLock { channelRekeyWraps.values.toList() }
 
+    /**
+     * Adopts the channel-rekey [wraps] the session this one replaces had buffered (a Refounding
+     * rebuilds the session). A Refounding seals its channel rekeys under the prior root and ships
+     * them with the base rekey (CORD-06 §3), so they usually land in the old session, and the base
+     * drain rebuilds it before the channel drain runs. The live subscription's `since` is already
+     * past them, so the new session never sees them again: dropping them strands the member on the
+     * old channel key until a restart. Wraps at an address the new session doesn't watch are
+     * ignored by the drain.
+     */
+    fun carryChannelRekeyWraps(wraps: Collection<Event>) {
+        if (wraps.isEmpty()) return
+        lock.withLock { wraps.forEach { if (it.id !in channelRekeyWraps) channelRekeyWraps[it.id] = it } }
+    }
+
     /** The community's current Control Plane editions — the input a moderation edition chains onto. */
     fun controlEditions(): List<ControlEdition> = lock.withLock { editionsLocked(controlWraps.values.toList(), controlKeys) }
 
