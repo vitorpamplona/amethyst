@@ -86,6 +86,22 @@ class CashuSpenderTest {
     }
 
     @Test
+    fun aPreferredMintReportsItsOwnBalance() {
+        val entries = listOf(entry(mintA, 8), entry(mintB, 32))
+        val funding = CashuSpender.nutzapFunding(setOf(mintA, mintB), entries, info(mintA, mintB), preferredMint = mintA)!!
+        assertEquals(mintA, funding.target.mintUrl)
+        assertEquals(8L, funding.bestSingleMintSats, "the balance of the mint that pays, not of the richest one")
+    }
+
+    @Test
+    fun aNamedMintIsRefusedUnlessOursAndAccepted() {
+        assertNull(CashuSpender.nutzapMintRefusal(mintA, setOf(mintA, mintB), info(mintA, mintB)))
+        assertEquals(CashuSpender.NutzapMintRefusal.NotAccepted, CashuSpender.nutzapMintRefusal(mintC, setOf(mintA, mintC), info(mintA, mintB)))
+        assertEquals(CashuSpender.NutzapMintRefusal.NotOurs, CashuSpender.nutzapMintRefusal(mintB, setOf(mintA), info(mintA, mintB)))
+        assertEquals(CashuSpender.NutzapMintRefusal.NotAccepted, CashuSpender.nutzapMintRefusal(mintA, setOf(mintA), info("$mintA/")), "exact URL, as NIP-61 compares")
+    }
+
+    @Test
     fun noSharedMintOrNoMintsIsNoNutzap() {
         assertNull(CashuSpender.nutzapFunding(setOf(mintC), listOf(entry(mintC, 8)), info(mintA)))
         assertNull(CashuSpender.nutzapFunding(emptySet(), emptyList(), info(mintA)))

@@ -265,6 +265,10 @@ class AccountZapActions(
                             onError(Bolt12ZapFailure.InvalidReceipt)
                         }
 
+                        Bolt12ZapSender.Outcome.Unconfirmed -> {
+                            onError(Bolt12ZapFailure.Unconfirmed)
+                        }
+
                         is Bolt12ZapSender.Outcome.NotPaid -> {
                             onNotPaid(outcome.code, outcome.detail)
                         }

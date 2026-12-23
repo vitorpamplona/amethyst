@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.NwcReply
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcConnectionCheck
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.toConnectionString
+import com.vitorpamplona.amethyst.commons.service.nwc.NwcNotSentException
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcRequestPolicy
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcTransport
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -174,6 +175,9 @@ internal class CliNwcTransport(
         request: Request,
     ): NwcReply {
         val secret = requireNotNull(wallet.secret) { "the wallet connection has no secret" }
+        // requestResponse answers null both for "no relay to send to" and for "no reply in time";
+        // only the second may still pay, so the first is told apart here, before anything is sent.
+        if (ctx.dialable(setOf(wallet.relayUri)).isEmpty()) throw NwcNotSentException(notDialable(wallet))
         val info = info(wallet)
         NwcRequestPolicy.dropMetadataIfUnsupported(request, info)
         val client = Nip47Client(wallet.pubKeyHex, wallet.relayUri, NostrSignerInternal(KeyPair(secret.hexToByteArray())), NwcRequestPolicy.prefersNip44(info))
@@ -190,6 +194,8 @@ internal class CliNwcTransport(
     }
 
     companion object {
+        fun notDialable(wallet: Nip47WalletConnect.Nip47URINorm) = "the wallet's relay ${wallet.relayUri.url} is blocked or not dialable here"
+
         /** As the app's `NIP44_NEGOTIATION_WAIT_MS`: the info lookup never holds a request up for long. */
         const val INFO_TIMEOUT_MS = 3_000L
     }

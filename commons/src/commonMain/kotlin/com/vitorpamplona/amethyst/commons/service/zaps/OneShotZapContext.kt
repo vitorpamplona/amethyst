@@ -42,6 +42,8 @@ import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
  *
  * @param ownInbox the sender's NIP-65 inbox relays.
  * @param groupHosts the NIP-29 host relays of an event's group, when the front end knows it.
+ * @param includeOffers whether a stored person without BOLT12 offers is fetched too: on when
+ *   the zap can pay an offer, so a missing kind:10058 is looked for, not taken as "none".
  */
 class OneShotZapContext(
     private val access: OneShotRelayAccess,
@@ -49,18 +51,22 @@ class OneShotZapContext(
     private val ownInbox: suspend () -> Set<NormalizedRelayUrl>,
     private val groupHosts: suspend (Event) -> Set<NormalizedRelayUrl> = { emptySet() },
     private val timeoutMs: Long = 8_000,
+    private val includeOffers: Boolean = false,
 ) : ZapContext {
     private val looked = HashSet<HexKey>()
 
     /** Fetches what the store lacks for [pubKeys] in one request; each key is asked for once. */
-    suspend fun prefetch(pubKeys: Collection<HexKey>) {
-        val missing = pubKeys.filter { it.isValid() && looked.add(it) && !hasProfileAndRelays(it) }
+    override suspend fun prefetch(pubKeys: Collection<HexKey>) {
+        val missing = pubKeys.filter { it.isValid() && looked.add(it) && !isStored(it) }
         if (missing.isEmpty()) return
         val filter = Filter(authors = missing, kinds = listOf(MetadataEvent.KIND, AdvertisedRelayListEvent.KIND, Bolt12OfferListEvent.KIND))
         access.fetch(access.indexRelays() + access.bootstrapRelays(), filter, timeoutMs)
     }
 
-    private suspend fun hasProfileAndRelays(pubKey: HexKey) = latest(pubKey, MetadataEvent.KIND) != null && access.relayListOf(pubKey) != null
+    private suspend fun isStored(pubKey: HexKey) =
+        latest(pubKey, MetadataEvent.KIND) != null &&
+            access.relayListOf(pubKey) != null &&
+            (!includeOffers || latest(pubKey, Bolt12OfferListEvent.KIND) != null)
 
     private suspend fun latest(
         pubKey: HexKey,

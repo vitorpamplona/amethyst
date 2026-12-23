@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.zaps
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceSuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcError
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorCode
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorResponse
@@ -96,5 +97,15 @@ class Bolt12ZapSenderTest {
         runTest {
             val prepared = Bolt12ZapSender.prepare(me, them.pubKey, null, offer, 21_000L, "", ZapReceiptEvent.ZapType.PUBLIC)
             assertEquals(Bolt12ZapSender.Outcome.PaidNoReceipt, Bolt12ZapSender.complete(prepared, PaySuccessResponse(PaySuccessResponse.PayResult(preimage = "00"))) { true })
+        }
+
+    @Test
+    fun anUnreadableOrForeignReplyIsUnconfirmedNotPaid() =
+        runTest {
+            val zap = Bolt12ZapSender.prepare(me, them.pubKey, null, offer, 21_000L, "", ZapReceiptEvent.ZapType.PUBLIC)
+            val nonZap = Bolt12ZapSender.prepare(me, them.pubKey, null, offer, 21_000L, "", ZapReceiptEvent.ZapType.NONZAP)
+            assertEquals(Bolt12ZapSender.Outcome.Unconfirmed, Bolt12ZapSender.complete(zap, null) { true })
+            assertEquals(Bolt12ZapSender.Outcome.Unconfirmed, Bolt12ZapSender.complete(nonZap, null) { true })
+            assertEquals(Bolt12ZapSender.Outcome.Unconfirmed, Bolt12ZapSender.complete(zap, GetBalanceSuccessResponse(GetBalanceSuccessResponse.GetBalanceResult(1000))) { true })
         }
 }

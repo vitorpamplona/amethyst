@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.cashu.CashuSpender
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
+import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
 import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
@@ -97,11 +98,11 @@ object CashuSendCommands {
             val spender = CashuSpender(ctx.cashuOps())
             return try {
                 val done =
-                    spender.withSpendLock(mint) {
+                    lockedSpend(dataDir, ctx, spender, mint) { entries ->
                         // Scrub stale proofs at this mint, then quote; the quote must match the
                         // invoice and fit the fee slack before anything is spent (as the app's melt).
-                        val available = spender.freshEntriesAt(mint, snap.tokenEntries)
-                        if (available.isEmpty()) return@withSpendLock null
+                        val available = spender.freshEntriesAt(mint, entries)
+                        if (available.isEmpty()) return@lockedSpend null
                         val quote = spender.checkedMeltQuote(mint, invoice, ::describeMintError)
                         ctx.cashuOps().meltToLightning(mint, quote, available)
                     } ?: return Output.error("insufficient_funds", "no proofs available at $mint")
@@ -143,8 +144,8 @@ object CashuSendCommands {
             return try {
                 var balance = 0L
                 val done =
-                    spender.withSpendLock(mint) {
-                        val available = spender.freshEntriesAt(mint, snap.tokenEntries)
+                    lockedSpend(dataDir, ctx, spender, mint) { entries ->
+                        val available = spender.freshEntriesAt(mint, entries)
                         balance = available.sumOf { it.content.totalAmount() }
                         if (balance < sats) null else ctx.cashuOps().sendAsToken(mint, sats, available, memo)
                     } ?: return Output.error("insufficient_funds", "mint $mint has only $balance sat")
@@ -184,14 +185,28 @@ object CashuSendCommands {
             val info = resolveNutzapInfo(ctx, recipient) ?: return Output.error("no_mint", "recipient has no kind:10019 nutzap info")
             if (info.p2pkPubkey() == null) return Output.error("nutzap_locked_to_wrong_key", "recipient kind:10019 has no P2PK pubkey")
 
-            // The app's pick: the shared mint (exact URL) where we hold the most, or --mint when shared.
+            // The app's pick: the shared mint (exact URL) where we hold the most. A --mint the
+            // user named is used as is or refused, never swapped for another mint.
             val preferred = args.flag("mint")?.let { walletMint(it, snap.mints) }
+            when (preferred?.let { CashuSpender.nutzapMintRefusal(it, snap.mints.toSet(), info) }) {
+                null -> {}
+
+                CashuSpender.NutzapMintRefusal.NotOurs -> {
+                    return Output.error("no_mint", "--mint $preferred is not a mint of this wallet")
+                }
+
+                CashuSpender.NutzapMintRefusal.NotAccepted -> {
+                    return Output.error("no_mint", "recipient does not accept nutzaps at $preferred; recipient mints=${info.mints().map { it.mintUrl }}")
+                }
+            }
             val funding =
                 CashuSpender.nutzapFunding(snap.mints.toSet(), snap.tokenEntries, info, preferred)
                     ?: return Output.error("no_mint", "no shared mint; recipient mints=${info.mints().map { it.mintUrl }}")
             val mint = funding.target.mintUrl
             val recipientP2pk = funding.target.recipientP2pkPubkeyHex
-            if (funding.bestSingleMintSats < sats && preferred == null) return Output.error("insufficient_funds", "no shared mint holds $sats sat (best: ${funding.bestSingleMintSats} at $mint)")
+            if (funding.bestSingleMintSats < sats) {
+                return Output.error("insufficient_funds", if (preferred != null) "mint $mint has only ${funding.bestSingleMintSats} sat" else "no shared mint holds $sats sat (best: ${funding.bestSingleMintSats} at $mint)")
+            }
 
             val zapped =
                 zappedId?.let { id ->
@@ -203,9 +218,9 @@ object CashuSendCommands {
             return try {
                 var balance = 0L
                 val sent =
-                    spender.withSpendLock(mint) {
+                    lockedSpend(dataDir, ctx, spender, mint) { entries ->
                         // NUT-07 heal first, as the app's sendNutzap does.
-                        val available = spender.freshEntriesAt(mint, snap.tokenEntries)
+                        val available = spender.freshEntriesAt(mint, entries)
                         balance = available.sumOf { it.content.totalAmount() }
                         if (balance < sats) null else ctx.cashuOps().sendNutzap(mint, sats, recipient, recipientP2pk, zapped, message, available)
                     } ?: return Output.error("insufficient_funds", "mint $mint has only $balance sat")
@@ -224,6 +239,23 @@ object CashuSendCommands {
             }
         }
     }
+
+    /**
+     * Runs [block] under the account's cross-process spend lock ([CashuSpendLock]) and
+     * [spender]'s per-mint lock, on the wallet's proofs as they stand once both are held: a
+     * spend another amy process just finished is in the store by then, so its proofs are not
+     * picked again.
+     */
+    private suspend fun <T> lockedSpend(
+        dataDir: DataDir,
+        ctx: Context,
+        spender: CashuSpender,
+        mint: String,
+        block: suspend (List<TokenEntry>) -> T,
+    ): T =
+        CashuSpendLock.withLock(dataDir) {
+            spender.withSpendLock(mint) { block(ctx.cashuSnapshot().tokenEntries) }
+        }
 
     /** Recipient kind:10019 from the local store, falling back to a relay drain. */
     private suspend fun resolveNutzapInfo(

@@ -49,13 +49,17 @@ internal fun Context.invoiceResolver(): LightningInvoiceResolver = LightningInvo
  * its NIP-65 inbox ([Context.nip65ReadRelays]) for receipts, and people's profiles, relay lists
  * and offers from the store, fetched once when missing.
  */
-internal fun Context.zapContext(timeoutMs: Long): OneShotZapContext =
+internal fun Context.zapContext(
+    timeoutMs: Long,
+    includeOffers: Boolean = false,
+): OneShotZapContext =
     OneShotZapContext(
         access = NoteSupport.access(this),
         signer = signer,
         ownInbox = { nip65ReadRelays() },
         groupHosts = { event -> relayGroupHostsOf(event) },
         timeoutMs = timeoutMs,
+        includeOffers = includeOffers,
     )
 
 /**

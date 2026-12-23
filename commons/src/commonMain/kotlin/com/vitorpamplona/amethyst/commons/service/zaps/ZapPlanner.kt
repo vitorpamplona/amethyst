@@ -88,6 +88,15 @@ object ZapPlanner {
         ctx: ZapContext,
     ): List<Recipient> {
         val splits = event.zapSplitSetup()
+        // Every person the zap may pay, and the author (whose inbox takes the receipt), in one
+        // fetch instead of one per split recipient.
+        val people =
+            when {
+                splits.isNotEmpty() -> splits.mapNotNull { (it as? ZapSplitSetup)?.pubKeyHex }
+                event is LiveActivitiesEvent && event.hasHost() -> event.hosts().map { it.pubKey }
+                else -> emptyList()
+            }
+        ctx.prefetch(people + event.pubKey)
         return when {
             splits.isNotEmpty() -> {
                 splits.map { setup ->
