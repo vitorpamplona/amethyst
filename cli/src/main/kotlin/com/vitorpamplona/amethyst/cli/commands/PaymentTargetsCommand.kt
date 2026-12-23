@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.paymentTargets.PaymentTargetsEdit
+import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
@@ -68,7 +69,7 @@ object PaymentTargetsCommand {
     ): PaymentTargetsEvent? {
         val filter = Filter(kinds = listOf(PaymentTargetsEvent.KIND), authors = listOf(user), limit = 1)
         val own = if (user == ctx.signer.pubKey) ctx.outboxRelays() else emptySet()
-        val relays = ctx.bootstrapRelays() + ctx.relaysOf(user)?.writeRelaysNorm().orEmpty() + own
+        val relays = ctx.bootstrapRelays() + ctx.relaysOf(user)?.dialableWriteRelays().orEmpty() + own
         val fetched = ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs).mapNotNull { it.second as? PaymentTargetsEvent }
         return (ctx.store.query<PaymentTargetsEvent>(filter) + fetched)
             .filter { it.pubKey == user }

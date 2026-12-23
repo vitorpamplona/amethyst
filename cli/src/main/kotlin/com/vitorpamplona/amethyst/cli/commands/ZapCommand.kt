@@ -127,7 +127,7 @@ object ZapCommand {
         val pollOption: Int?,
     )
 
-    /** Parses the shared flags; returns the exit code of a bad-args error instead. */
+    /** Parses the shared flags: an [Options], or the exit code of the error it already printed. */
     private fun parse(
         dataDir: DataDir,
         satsArg: String,
@@ -189,7 +189,11 @@ object ZapCommand {
         rest: Array<String>,
     ): Int {
         if (rest.size < 2) return Output.error("bad_args", "zap user <user> <sats> [--comment X] [--anon|--private|--nonzap] [--with NDEBIT|nwc[:WALLET]] [--timeout SECS]")
-        val opts = parse(dataDir, rest[1], Args(rest.drop(2).toTypedArray()), allowPoll = false) as? Options ?: return 2
+        val opts =
+            when (val parsed = parse(dataDir, rest[1], Args(rest.drop(2).toTypedArray()), allowPoll = false)) {
+                is Options -> parsed
+                else -> return parsed as Int
+            }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -221,7 +225,11 @@ object ZapCommand {
             } catch (e: IllegalArgumentException) {
                 return Output.error("bad_args", e.message)
             }
-        val opts = parse(dataDir, rest[1], Args(rest.drop(2).toTypedArray()), allowPoll = true) as? Options ?: return 2
+        val opts =
+            when (val parsed = parse(dataDir, rest[1], Args(rest.drop(2).toTypedArray()), allowPoll = true)) {
+                is Options -> parsed
+                else -> return parsed as Int
+            }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
