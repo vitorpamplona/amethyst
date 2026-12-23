@@ -34,6 +34,8 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.CustomEmoji
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip57Zaps.splits.ZapSplitSetup
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
+import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlin.math.round
@@ -209,14 +211,15 @@ class NotePostFlags private constructor(
             val timeout = args.flag("pow-timeout")?.let { it.toLongOrNull() ?: throw IllegalArgumentException("--pow-timeout expects seconds") }
             if (raw == null) return null
             val target = raw.toIntOrNull()
-            require(target != null && target in 1..MAX_DIFFICULTY) { "--pow must be between 1 and $MAX_DIFFICULTY leading zero bits" }
+            require(target != null && target in 0..MAX_DIFFICULTY) { "--pow must be between 0 (not mined) and $MAX_DIFFICULTY leading zero bits" }
             return Pow(target, timeout)
         }
 
         /**
          * [signer], wrapped to mine [kinds] at [pow] when the app's policy would mine [kind] at that
-         * override ([PoWPolicy.difficultyFor]: never a hard-excluded kind). amy has no PoW settings
-         * of its own, so without `--pow` nothing is mined. A `--pow-timeout` that passes makes the
+         * override ([PoWPolicy.difficultyFor]: never a hard-excluded kind), else at what [settings]
+         * says (`Account.powDifficultyFor`, for the verbs that read the account's PoW settings; none
+         * by default, so without `--pow` nothing is mined). A `--pow-timeout` that passes makes the
          * sign throw a CancellationException.
          */
         fun powSigner(
@@ -224,12 +227,17 @@ class NotePostFlags private constructor(
             pow: Pow?,
             kind: Int,
             kinds: Set<Int> = setOf(kind),
+            settings: () -> Int? = { null },
         ): NostrSigner {
-            val difficulty = PoWPolicy.difficultyFor(kind, pow?.target) { null } ?: return signer
+            val difficulty = PoWPolicy.difficultyFor(kind, pow?.target, settings) ?: return signer
             val deadline = pow?.timeoutSec?.let { System.nanoTime() + it * 1_000_000_000L }
             val threads = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
             System.err.println("mining $difficulty bits… ($threads threads)")
-            return PoWNostrSigner(signer, difficulty, kinds, { deadline == null || System.nanoTime() < deadline }, threads, TimeUtils::now)
+            // Mine under the client tag, never over it: the tag is part of the hashed id, so a tag
+            // appended after mining (the account's signer adds it at sign time) voids the work.
+            val tagged = signer as? NostrSignerWithClientTag
+            val miner = PoWNostrSigner(signer.withoutClientTag(), difficulty, kinds, { deadline == null || System.nanoTime() < deadline }, threads, TimeUtils::now)
+            return if (tagged == null) miner else NostrSignerWithClientTag(miner, tagged.clientTag, tagged.disabled)
         }
 
         private const val GEOHASH_ALPHABET = "0123456789bcdefghjkmnpqrstuvwxyz"

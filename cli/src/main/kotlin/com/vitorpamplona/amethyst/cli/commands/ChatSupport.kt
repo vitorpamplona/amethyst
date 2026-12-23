@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli.commands
 
 import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.tagChannelMessage
 import com.vitorpamplona.amethyst.commons.model.Channel
@@ -40,6 +41,9 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip40Expiration.expiration
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * What amy's chat verbs (`chat`, `relaygroup message|messages`) share: loading a channel's recent
@@ -140,6 +144,28 @@ internal object ChatSupport {
             nickname = nickname,
             teleported = teleported,
         )
+    }
+
+    /**
+     * [template] signed as the app's chat composer sends it (`Account.sendMined`): mined first when
+     * the account's PoW settings mine its kind (public chat: kinds 42 and 1311), or at `--pow` when
+     * given ([pow], 0 not at all). Null, after reporting `timeout`, when `--pow-timeout` ran out:
+     * nothing may be published then.
+     */
+    suspend fun <T : Event> signMined(
+        ctx: Context,
+        template: EventTemplate<T>,
+        pow: NotePostFlags.Pow?,
+    ): Event? {
+        val account = ctx.account()
+        val signer = NotePostFlags.powSigner(ctx.signer, pow, template.kind) { account.powDifficultyFor(template.kind) }
+        if (signer === ctx.signer) return ctx.signer.sign(template)
+        return try {
+            withContext(Dispatchers.Default) { signer.sign(template) }
+        } catch (e: CancellationException) {
+            Output.error("timeout", "pow: did not reach the target within ${pow?.timeoutSec}s; nothing was published")
+            null
+        }
     }
 
     /** A `note1…`/`nevent1…`/hex event id, or null. */

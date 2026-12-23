@@ -40,6 +40,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip13Pow.pow
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
@@ -180,7 +181,7 @@ object ChatCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "chat send CHANNEL TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--relay URL[,URL…]] [--timeout S]"
+        val usage = "chat send CHANNEL TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--relay URL[,URL…]] [--pow BITS [--pow-timeout S]] [--timeout S]"
         val refInput = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val text = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
@@ -190,6 +191,7 @@ object ChatCommands {
         val expiration = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix time") }
         val extra = RawEventSupport.relayFlag(args)
         val timeoutMs = args.timeoutMs(8)
+        val pow = NotePostFlags.parsePow(args)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -204,7 +206,7 @@ object ChatCommands {
             val template =
                 ChatSupport.compose(ctx, notes, channel, text, reply, warning = warning, expiresAt = expiration, timeoutMs = timeoutMs)
                     ?: return Output.error("bad_args", "not a public chat: $refInput")
-            val signed = ctx.signer.sign(template)
+            val signed = ChatSupport.signMined(ctx, template, pow) ?: return 124
             notes.addMine(signed)
             // As the app's chat composer: the channel's relays, else the app's routing for the event.
             val relays = channel.relays().ifEmpty { NoteSupport.planner(ctx, notes).computeRelayListToBroadcast(signed) }
@@ -218,6 +220,7 @@ object ChatCommands {
                     "channel" to channel.toBestDisplayName(),
                     "reply_to" to reply?.idHex,
                     "tags" to signed.tags.map { it.toList() },
+                    "pow" to signed.pow(),
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0
