@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
-import com.vitorpamplona.amethyst.commons.relays.dialableRelays
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySource
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -299,20 +301,7 @@ class BroadcastRelayPlanner(
         // a-tagged events can form cycles; without this the two recursive descents stack-overflow.
         if (!visited.add(event.id)) return emptySet()
 
-        if (event is GiftWrapEvent) {
-            val receiver = event.recipientPubKey()
-            return if (receiver != null) {
-                val relayList =
-                    cache
-                        .getOrCreateUser(receiver)
-                        .dmInboxRelayList()
-                        ?.dialableRelays()
-                        ?.ifEmpty { null }
-                relayList?.toSet() ?: computeRelayListForLinkedUser(receiver)
-            } else {
-                emptySet()
-            }
-        }
+        if (event is GiftWrapEvent) return computeGiftWrapRelays(event).relays
         // Seals, inner DM messages, and unsigned rumors never get broadcast
         // relays: they only travel inside gift wraps.
         if (event is SealEvent || event is BaseDMGroupEvent || event.sig.isEmpty()) {
@@ -456,6 +445,16 @@ class BroadcastRelayPlanner(
         relayList.addAll(computeRelaysForChannels(event))
 
         return relayList
+    }
+
+    /**
+     * Where a gift wrap goes, and which source of [Nip17WrapRelays] the relays came from: the
+     * recipient's kind:10050, then (for our own copy) our notification relays, their NIP-65 inbox
+     * and the relays they were seen on.
+     */
+    fun computeGiftWrapRelays(wrap: GiftWrapEvent): Nip17WrapRelaySet {
+        val receiver = wrap.recipientPubKey() ?: return Nip17WrapRelaySet(emptySet(), Nip17WrapRelaySource.NONE)
+        return Nip17WrapRelays.resolve(cache, receiver, source.userProfile().pubkeyHex, source::notificationRelays)
     }
 
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> {

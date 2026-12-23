@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -75,11 +76,7 @@ import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
-import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
-import com.vitorpamplona.quartz.nip10Notes.content.findNostrEventUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
 import com.vitorpamplona.quartz.nip14Subject.subject
 import com.vitorpamplona.quartz.nip17Dm.base.BaseDMGroupEvent
@@ -88,10 +85,8 @@ import com.vitorpamplona.quartz.nip17Dm.base.NIP17Group
 import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
 import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
-import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
-import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
 import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
@@ -410,7 +405,7 @@ class ChatNewMessageViewModel :
         }
 
         draftEvent.subject()?.let {
-            subject.setTextAndPlaceCursorAtEnd("")
+            subject.setTextAndPlaceCursorAtEnd(it)
         }
 
         if (draftEvent is NIP17Group) {
@@ -735,40 +730,20 @@ class ChatNewMessageViewModel :
         val localZapRaiserAmount = if (wantsZapRaiser) zapRaiserAmount.value else null
         val zapReceiver = if (wantsForwardZapTo) forwardZapTo.value.toZapSplitSetup() else null
 
-        val replyHint = replyTo.value?.toEventHint<BaseDMGroupEvent>()
-
         val template =
-            if (replyHint == null) {
-                ChatMessageEvent.build(message, room.users.map { LocalCache.getOrCreateUser(it).toPTag() }) {
-                    hashtags(findHashtags(message))
-                    references(findURLs(message))
-                    quotes(findNostrEventUris(message))
-
-                    geoHash?.let { geohash(it) }
-                    localZapRaiserAmount?.let { zapraiser(it) }
-                    zapReceiver?.let { zapSplits(it) }
-                    contentWarningReason?.let { contentWarning(it) }
-                    localExpirationDate?.let { expiration(it) }
-
-                    emojis(emojis)
-                    imetas(usedAttachments)
-                }
-            } else {
-                ChatMessageEvent.reply(message, replyHint) {
-                    hashtags(findHashtags(message))
-                    references(findURLs(message))
-                    quotes(findNostrEventUris(message))
-
-                    geoHash?.let { geohash(it) }
-                    localZapRaiserAmount?.let { zapraiser(it) }
-                    zapReceiver?.let { zapSplits(it) }
-                    contentWarningReason?.let { contentWarning(it) }
-                    localExpirationDate?.let { expiration(it) }
-
-                    emojis(emojis)
-                    imetas(usedAttachments)
-                }
-            }
+            dmMessageTemplate(
+                message = message,
+                room = room.users.map { LocalCache.getOrCreateUser(it).toPTag() },
+                reply = replyTo.value?.toEventHint<BaseDMGroupEvent>(),
+                emojis = emojis,
+                attachments = usedAttachments,
+                subject = subject.text.toString(),
+                warning = contentWarningReason,
+                expiresAt = localExpirationDate,
+                geohash = geoHash,
+                zapRaiser = localZapRaiserAmount,
+                zapSplits = zapReceiver,
+            )
 
         if (draftTag != null) {
             accountViewModel.account.createAndSendDraftIgnoreErrors(draftTag, template)
