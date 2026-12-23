@@ -48,7 +48,9 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
@@ -111,7 +113,8 @@ class SocialToolServer(
         arguments: JsonObject,
     ): ApprovalCard? {
         val note by lazy { noteCard(account.cachedNote(arguments.string("note"))) }
-        val person by lazy { personCard(arguments.string("user")) }
+        // One person, or several at once (`users`), on one card.
+        val person by lazy { peopleArgs(arguments)?.let { texts -> if (texts.size == 1) personCard(texts.single()) else CardText.Items(texts.map { personCard(it) }) } ?: personCard(null) }
         val reaction = arguments.string("reaction")?.takeIf { it.isNotBlank() }
         val line =
             when (tool) {
@@ -491,14 +494,17 @@ class SocialToolServer(
         arguments: JsonObject,
         follow: Boolean,
     ): HostToolResult {
-        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
-        if (pubkey == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
-        val user = account.cache.getOrCreateUser(pubkey)
-        if (account.isFollowing(pubkey) == follow) return HostToolResult(if (follow) "You already follow ${who(user)}." else "You don't follow ${who(user)}.")
+        val people = peopleOf(arguments) ?: return unknownUser()
+        if (people.size == 1 && people.single() == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
+        val users = people.filter { it != account.signer.pubKey }.map { account.cache.getOrCreateUser(it) }
+        val (already, toChange) = users.partition { account.isFollowing(it.pubkeyHex) == follow }
+        val unchanged = if (already.isEmpty()) "" else (if (follow) " Already followed: " else " Not followed anyway: ") + already.joinToString { who(it) } + "."
+        if (toChange.isEmpty()) return HostToolResult((if (follow) "Nothing to follow." else "Nothing to unfollow.") + unchanged)
+        val names = toChange.joinToString { who(it) }
         return if (follow) {
-            act("Followed ${who(user)}.") { account.follow(user) }
+            act("Followed $names.$unchanged") { account.follow(toChange) }
         } else {
-            act("Unfollowed ${who(user)}.") { account.unfollow(user) }
+            act("Unfollowed $names.$unchanged") { account.unfollow(toChange) }
         }
     }
 
@@ -506,15 +512,32 @@ class SocialToolServer(
         arguments: JsonObject,
         mute: Boolean,
     ): HostToolResult {
-        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
-        if (pubkey == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
-        val user = account.cache.getOrCreateUser(pubkey)
-        if (account.isHidden(pubkey) == mute) return HostToolResult(if (mute) "${who(user)} is already muted." else "${who(user)} isn't muted.")
+        val people = peopleOf(arguments) ?: return unknownUser()
+        if (people.size == 1 && people.single() == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
+        val users = people.filter { it != account.signer.pubKey }.map { account.cache.getOrCreateUser(it) }
+        val (already, toChange) = users.partition { account.isHidden(it.pubkeyHex) == mute }
+        val unchanged = if (already.isEmpty()) "" else (if (mute) " Already muted: " else " Not muted anyway: ") + already.joinToString { who(it) } + "."
+        if (toChange.isEmpty()) return HostToolResult((if (mute) "Nothing to mute." else "Nothing to unmute.") + unchanged)
+        val names = toChange.joinToString { who(it) }
         return if (mute) {
-            act("Muted ${who(user)}.") { account.hideUser(pubkey) }
+            act("Muted $names.$unchanged") { toChange.forEach { account.hideUser(it.pubkeyHex) } }
         } else {
-            act("Unmuted ${who(user)}.") { account.showUser(pubkey) }
+            act("Unmuted $names.$unchanged") { account.showUsers(toChange.map { it.pubkeyHex }) }
         }
+    }
+
+    /** The people a call names, as given: `user`, then each of `users`. Null when it names none. */
+    private fun peopleArgs(arguments: JsonObject): List<String>? {
+        val many = (arguments["users"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.takeIf { t -> t.isNotBlank() } }.orEmpty()
+        val all = listOfNotNull(arguments.string("user")?.takeIf { it.isNotBlank() }) + many
+        return all.takeIf { it.isNotEmpty() }
+    }
+
+    /** [peopleArgs] as keys, each once; null when it names none or one isn't a person. */
+    private fun peopleOf(arguments: JsonObject): List<HexKey>? {
+        val texts = peopleArgs(arguments) ?: return null
+        val keys = texts.map { pubkeyOf(it) ?: return null }
+        return keys.distinct().take(MAX_PEOPLE)
     }
 
     private suspend fun muteWord(
@@ -895,6 +918,13 @@ class SocialToolServer(
         private const val USER_ARG = """"user":{"type":"string","description":"The person's npub1…, nprofile1… or hex key"}"""
         private const val NOTE_ONLY = """{"type":"object","properties":{$NOTE_ARG},"required":["note"]}"""
         private const val USER_ONLY = """{"type":"object","properties":{$USER_ARG},"required":["user"]}"""
+
+        /** At most this many people in one follow or mute call. */
+        private const val MAX_PEOPLE = 50
+
+        /** One person (`user`) or several at once (`users`), approved on one card. */
+        private const val PEOPLE =
+            """{"type":"object","properties":{$USER_ARG,"users":{"type":"array","items":{"type":"string"},"description":"Several people at once, instead of user: npubs, nprofiles or hex keys. One approval covers them all."}}}"""
         private const val FEED =
             """{"type":"object","properties":{"type":{"type":"string","enum":["hashtag","geohash","relay"]},"value":{"type":"string","description":"The hashtag, the geohash, or the relay's address (wss://…)"}},"required":["type","value"]}"""
         private const val LIST_ARGS =
@@ -926,12 +956,12 @@ class SocialToolServer(
                 ),
                 HostTool(REPOST, "Reposts a note to the user's followers. The user approves it.", schema(NOTE_ONLY)),
                 HostTool(DELETE, "Deletes one of the user's own notes (a deletion request to relays). Refuses other people's notes. The user approves it.", schema(NOTE_ONLY)),
-                HostTool(FOLLOW, "Follows a person (adds them to the user's follow list). The user approves it.", schema(USER_ONLY)),
-                HostTool(UNFOLLOW, "Unfollows a person. The user approves it.", schema(USER_ONLY)),
+                HostTool(FOLLOW, "Follows a person (adds them to the user's follow list). Give `users` to follow several at once. The user approves it.", schema(PEOPLE)),
+                HostTool(UNFOLLOW, "Unfollows a person. Give `users` to unfollow several at once. The user approves it.", schema(PEOPLE)),
                 HostTool(FOLLOW_FEED, "Follows a hashtag, a place (geohash) or a relay's feed, so it shows among the user's feeds. The user approves it.", schema(FEED)),
                 HostTool(UNFOLLOW_FEED, "Unfollows a hashtag, a place (geohash) or a relay's feed. The user approves it.", schema(FEED)),
-                HostTool(MUTE, "Mutes a person: hides their notes and messages everywhere in the app. The user approves it.", schema(USER_ONLY)),
-                HostTool(UNMUTE, "Unmutes a person. The user approves it.", schema(USER_ONLY)),
+                HostTool(MUTE, "Mutes a person: hides their notes and messages everywhere in the app. Give `users` to mute several at once. The user approves it.", schema(PEOPLE)),
+                HostTool(UNMUTE, "Unmutes a person. Give `users` to unmute several at once. The user approves it.", schema(PEOPLE)),
                 HostTool(
                     MUTE_WORD,
                     "Mutes a word or phrase: hides notes that contain it. A #hashtag mutes that hashtag. The user approves it.",

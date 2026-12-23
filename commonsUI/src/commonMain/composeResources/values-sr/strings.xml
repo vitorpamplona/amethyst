@@ -3051,6 +3051,9 @@
     <string name="assistant_card_emoji_pack_add">Dodaj paket emodžija %1$s na vašu listu emodžija.</string>
     <string name="assistant_card_emoji_pack_remove">Ukloni paket emodžija %1$s sa vaše liste emodžija.</string>
     <string name="assistant_card_follow_pack_all">Prati sve u %1$s koje još ne pratite.</string>
+    <string name="assistant_undo">Opozovi</string>
+    <string name="assistant_undone">Opozvano</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s to možda neće dobiti: aplikacija nije našla relee na kojima prima privatne poruke.</string>
     <string name="assistant_card_rsvp_accepted">Javno odgovori na %1$s: dolazim.</string>
     <string name="assistant_card_rsvp_declined">Javno odgovori na %1$s: ne dolazim.</string>
     <string name="assistant_card_rsvp_tentative">Javno odgovori na %1$s: možda.</string>
@@ -3065,6 +3068,11 @@
         <item quantity="one">Pročitaj vaše privatne poruke za poslednji %1$d sat u svim razgovorima. Njihov tekst, uključujući ono što su vam drugi privatno pisali, biće poslat veštačkoj inteligenciji.</item>
         <item quantity="few">Pročitaj vaše privatne poruke za poslednja %1$d sata u svim razgovorima. Njihov tekst, uključujući ono što su vam drugi privatno pisali, biće poslat veštačkoj inteligenciji.</item>
         <item quantity="other">Pročitaj vaše privatne poruke za poslednjih %1$d sati u svim razgovorima. Njihov tekst, uključujući ono što su vam drugi privatno pisali, biće poslat veštačkoj inteligenciji.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Pregled poslednjeg %1$d sata: vaša obaveštenja, odgovori i pominjanja i ko vam je pisao privatno. Njihova imena i javne objave biće poslati veštačkoj inteligenciji, a ne ono što su vam pisali privatno.</item>
+        <item quantity="few">Pregled poslednja %1$d sata: vaša obaveštenja, odgovori i pominjanja i ko vam je pisao privatno. Njihova imena i javne objave biće poslati veštačkoj inteligenciji, a ne ono što su vam pisali privatno.</item>
+        <item quantity="other">Pregled poslednjih %1$d sati: vaša obaveštenja, odgovori i pominjanja i ko vam je pisao privatno. Njihova imena i javne objave biće poslati veštačkoj inteligenciji, a ne ono što su vam pisali privatno.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Prati %1$d osobu iz %2$s.</item>

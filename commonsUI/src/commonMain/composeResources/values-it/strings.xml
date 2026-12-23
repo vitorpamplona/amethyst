@@ -2968,6 +2968,9 @@
     <string name="assistant_card_emoji_pack_add">Aggiungi il pacchetto di emoji %1$s alla tua lista di emoji.</string>
     <string name="assistant_card_emoji_pack_remove">Rimuovi il pacchetto di emoji %1$s dalla tua lista di emoji.</string>
     <string name="assistant_card_follow_pack_all">Segui tutti in %1$s che non segui ancora.</string>
+    <string name="assistant_undo">Annulla</string>
+    <string name="assistant_undone">Annullato</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s potrebbe non riceverlo: l'app non ha trovato relay dove riceve i messaggi privati.</string>
     <string name="assistant_card_rsvp_accepted">Rispondi pubblicamente a %1$s: partecipo.</string>
     <string name="assistant_card_rsvp_declined">Rispondi pubblicamente a %1$s: non partecipo.</string>
     <string name="assistant_card_rsvp_tentative">Rispondi pubblicamente a %1$s: forse.</string>
@@ -2981,6 +2984,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Leggi i tuoi messaggi privati dell'ultima ora, in tutte le conversazioni. Il loro testo, compreso ciò che gli altri ti hanno scritto in privato, verrà inviato all'IA.</item>
         <item quantity="other">Leggi i tuoi messaggi privati delle ultime %1$d ore, in tutte le conversazioni. Il loro testo, compreso ciò che gli altri ti hanno scritto in privato, verrà inviato all'IA.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Riassumi l'ultima ora: le tue notifiche, le risposte e le menzioni, e chi ti ha scritto in privato. I loro nomi e ciò che hanno pubblicato andranno all'IA, non ciò che ti hanno scritto in privato.</item>
+        <item quantity="other">Riassumi le ultime %1$d ore: le tue notifiche, le risposte e le menzioni, e chi ti ha scritto in privato. I loro nomi e ciò che hanno pubblicato andranno all'IA, non ciò che ti hanno scritto in privato.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Segui %1$d persona da %2$s.</item>

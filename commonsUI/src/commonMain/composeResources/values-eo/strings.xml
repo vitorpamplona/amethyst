@@ -3093,6 +3093,9 @@
     <string name="assistant_card_emoji_pack_add">Aldoni la emoĝian pakaĵon %1$s al via emoĝia listo.</string>
     <string name="assistant_card_emoji_pack_remove">Forigi la emoĝian pakaĵon %1$s el via emoĝia listo.</string>
     <string name="assistant_card_follow_pack_all">Sekvi ĉiujn en %1$s, kiujn vi ankoraŭ ne sekvas.</string>
+    <string name="assistant_undo">Malfari</string>
+    <string name="assistant_undone">Malfarita</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s eble ne ricevos ĝin: la aplikaĵo trovis neniun relajson, kie tiu ricevas privatajn mesaĝojn.</string>
     <string name="assistant_card_rsvp_accepted">Publike respondi al %1$s: mi venos.</string>
     <string name="assistant_card_rsvp_declined">Publike respondi al %1$s: mi ne venos.</string>
     <string name="assistant_card_rsvp_tentative">Publike respondi al %1$s: eble.</string>
@@ -3106,6 +3109,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Legi viajn privatajn mesaĝojn de la lasta horo, en ĉiuj konversacioj. Ilia teksto, inkluzive de tio, kion aliaj private skribis al vi, estos sendita al la AI.</item>
         <item quantity="other">Legi viajn privatajn mesaĝojn de la lastaj %1$d horoj, en ĉiuj konversacioj. Ilia teksto, inkluzive de tio, kion aliaj private skribis al vi, estos sendita al la AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Resumi la lastan %1$d horon: viajn sciigojn, la respondojn kaj mencojn, kaj kiu skribis al vi private. Iliaj nomoj kaj tio, kion ili publike afiŝis, iros al la AI, ne tio, kion ili private skribis al vi.</item>
+        <item quantity="other">Resumi la lastajn %1$d horojn: viajn sciigojn, la respondojn kaj mencojn, kaj kiu skribis al vi private. Iliaj nomoj kaj tio, kion ili publike afiŝis, iros al la AI, ne tio, kion ili private skribis al vi.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Sekvi %1$d personon el %2$s.</item>

@@ -1205,6 +1205,16 @@ class ClaudeChat internal constructor(
                         permissionNotes = if (note != null) it.permissionNotes + (permission.requestId to note) else it.permissionNotes,
                     )
                 }
+                // What the card needs from the relays (a recipient's DM relays) loads now; the card
+                // says it again while the call still waits.
+                if (card != null) {
+                    val (server, tool) = own
+                    scope.launch {
+                        withTimeoutOrNull(ApprovalCards.PREPARE_TIMEOUT_MS) { (server as? ApprovalCards)?.prepare(tool, asked.input) }
+                        val again = (server as? ApprovalCards)?.card(tool, asked.input)?.tidied() ?: return@launch
+                        publish { state -> if (state.pendingPermissions.any { it.requestId == permission.requestId }) state.copy(permissionCards = state.permissionCards + (permission.requestId to again)) else state }
+                    }
+                }
             }
 
             is AgentEvent.ApprovalWithdrawn -> {

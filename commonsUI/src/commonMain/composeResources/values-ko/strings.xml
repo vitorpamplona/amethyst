@@ -2940,6 +2940,9 @@
     <string name="assistant_card_emoji_pack_add">이모지 팩 %1$s을(를) 내 이모지 목록에 추가합니다.</string>
     <string name="assistant_card_emoji_pack_remove">이모지 팩 %1$s을(를) 내 이모지 목록에서 제거합니다.</string>
     <string name="assistant_card_follow_pack_all">%1$s에서 아직 팔로우하지 않은 모든 사람을 팔로우합니다.</string>
+    <string name="assistant_undo">실행 취소</string>
+    <string name="assistant_undone">취소됨</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s 님은 받지 못할 수 있습니다: 이 사람이 비공개 메시지를 받는 릴레이를 찾지 못했습니다.</string>
     <string name="assistant_card_rsvp_accepted">%1$s에 공개로 응답: 참석.</string>
     <string name="assistant_card_rsvp_declined">%1$s에 공개로 응답: 불참.</string>
     <string name="assistant_card_rsvp_tentative">%1$s에 공개로 응답: 미정.</string>
@@ -2952,6 +2955,9 @@
     <string name="assistant_card_relay_auth">내 이름으로 %1$s에 로그인합니다(NIP-42). 릴레이가 내가 누구인지 알게 됩니다.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">모든 대화에서 지난 %1$d시간 동안의 비공개 메시지를 읽습니다. 다른 사람이 나에게 비공개로 쓴 내용을 포함한 메시지 텍스트가 AI로 전송됩니다.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="other">지난 %1$d시간 요약: 알림, 답글과 멘션, 그리고 누가 비공개로 메시지를 보냈는지. 그들의 이름과 공개 게시물은 AI에 전송되지만, 비공개로 쓴 내용은 전송되지 않습니다.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="other">%2$s에서 %1$d명을 팔로우합니다.</item>

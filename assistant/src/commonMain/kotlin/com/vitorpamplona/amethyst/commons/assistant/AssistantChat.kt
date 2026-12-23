@@ -27,6 +27,7 @@ import com.vitorpamplona.agents.AgentEvent
 import com.vitorpamplona.agents.AgentFile
 import com.vitorpamplona.agents.AgentStartOptions
 import com.vitorpamplona.agents.ContentBlock
+import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.agents.ImageInput
 import com.vitorpamplona.agents.PermissionDecision
@@ -35,9 +36,12 @@ import com.vitorpamplona.agents.TranscriptEntry
 import com.vitorpamplona.agents.filePath
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCards
+import com.vitorpamplona.amethyst.commons.claudecode.AssistantUndo
 import com.vitorpamplona.amethyst.commons.claudecode.tidied
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -52,7 +56,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import okio.IOException
 import okio.Path.Companion.toPath
 
@@ -87,6 +93,11 @@ sealed interface AssistantItem {
          * is, because the cache forgets a note nothing holds.
          */
         val notes: List<Note> = emptyList(),
+        /** The tool as the agent called it (`mcp__amethyst-social__follow_person`), and its input: what undoing it runs again. */
+        val name: String = tool,
+        val input: JsonObject = JsonObject(emptyMap()),
+        /** The user took it back from the chat ([AssistantChat.undo]). */
+        val undone: Boolean = false,
     ) : AssistantItem {
         val done: Boolean get() = result != null
     }
@@ -228,7 +239,7 @@ class AssistantChat(
                     _state.update { it.copy(status = AssistantStatus.NO_AGENT, agentName = null) }
                     return@launch
                 }
-                open.send(prompt, images)
+                open.send(withUndone(prompt), images)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
@@ -337,6 +348,16 @@ class AssistantChat(
                 notes = if (note != null) it.notes + (request.requestId to note) else it.notes,
             )
         }
+        // What the card needs from the relays (a recipient's DM relays) loads now; the card says it
+        // again while the call still waits.
+        if (card != null) {
+            val (server, tool) = own
+            scope.launch {
+                withTimeoutOrNull(ApprovalCards.PREPARE_TIMEOUT_MS) { (server as? ApprovalCards)?.prepare(tool, asked.input) }
+                val again = (server as? ApprovalCards)?.card(tool, asked.input)?.tidied() ?: return@launch
+                _state.update { state -> if (state.pending.any { it.requestId == request.requestId }) state.copy(cards = state.cards + (request.requestId to again)) else state }
+            }
+        }
     }
 
     fun approve(request: PermissionRequest) = answer(request, PermissionDecision.Allow())
@@ -364,6 +385,52 @@ class AssistantChat(
                 connection?.interrupt()
             } catch (e: IOException) {
                 Log.w(TAG, "Could not stop the turn", e)
+            }
+        }
+    }
+
+    /** What the user took back since the last message, for the agent to hear with the next one. */
+    private val undoneNotes = ArrayList<String>()
+    private val undoneLock = KmpLock()
+
+    private fun withUndone(prompt: String): String {
+        val notes = undoneLock.withLock { undoneNotes.toList().also { undoneNotes.clear() } }
+        return if (notes.isEmpty()) prompt else notes.joinToString("\n", postfix = "\n\n") + prompt
+    }
+
+    /** The server and tool that take back [call], or null when nothing can. */
+    private fun undoOf(call: AssistantItem.ToolCall): Pair<HostToolServer, String>? {
+        if (!call.done || call.isError || call.undone) return null
+        val inverse = AssistantUndo.inverseOf(call.name) ?: return null
+        val server = tools.firstOrNull { inverse.startsWith(it.qualifiedName("")) } ?: return null
+        return server to inverse.removePrefix(server.qualifiedName(""))
+    }
+
+    /** Whether [call] went through and the app can take it back. */
+    fun canUndo(call: AssistantItem.ToolCall): Boolean = undoOf(call) != null
+
+    /**
+     * Takes back [call] (unfollows whom it followed, unmutes whom it muted) with the same input, at the
+     * user's tap on its row: the tap is the user's say-so, so no approval asks again. The agent hears
+     * of it with the next message.
+     */
+    fun undo(call: AssistantItem.ToolCall) {
+        val (server, inverse) = undoOf(call) ?: return
+        scope.launch {
+            val result =
+                try {
+                    server.call(inverse, call.input)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not undo ${call.name}", e)
+                    HostToolResult(e.message ?: e.toString(), isError = true)
+                }
+            if (result.isError) {
+                _state.update { it.copy(items = it.items + AssistantItem.Notice(nextId(), result.text, isError = true)) }
+            } else {
+                undoneLock.withLock { undoneNotes.add("(From the app, the user undid ${call.tool}${call.summary?.let { " ($it)" } ?: ""}: ${result.text})") }
+                _state.update { state -> state.copy(items = state.items.map { if (it.id == call.id && it is AssistantItem.ToolCall) it.copy(undone = true) else it }) }
             }
         }
     }
@@ -413,7 +480,7 @@ class AssistantChat(
         content.mapNotNull { block ->
             when (block) {
                 is ContentBlock.Text -> block.text.takeIf { it.isNotBlank() }?.let { AssistantItem.Reply(nextId(), it) }
-                is ContentBlock.ToolUse -> AssistantItem.ToolCall(block.id, toolLabel(block.name), block.summary)
+                is ContentBlock.ToolUse -> AssistantItem.ToolCall(block.id, toolLabel(block.name), block.summary, name = block.name, input = block.input)
                 else -> null
             }
         }

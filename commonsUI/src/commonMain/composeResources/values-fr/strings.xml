@@ -10347,6 +10347,9 @@
     <string name="assistant_card_emoji_pack_add">Ajouter le pack d'emojis %1$s à votre liste d'emojis.</string>
     <string name="assistant_card_emoji_pack_remove">Retirer le pack d'emojis %1$s de votre liste d'emojis.</string>
     <string name="assistant_card_follow_pack_all">Suivre toutes les personnes de %1$s que vous ne suivez pas encore.</string>
+    <string name="assistant_undo">Annuler</string>
+    <string name="assistant_undone">Annulé</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s risque de ne pas le recevoir : l'app n'a trouvé aucun relais où recevoir ses messages privés.</string>
     <string name="assistant_card_rsvp_accepted">Répondre publiquement à %1$s : je viens.</string>
     <string name="assistant_card_rsvp_declined">Répondre publiquement à %1$s : je ne viens pas.</string>
     <string name="assistant_card_rsvp_tentative">Répondre publiquement à %1$s : peut-être.</string>
@@ -10360,6 +10363,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Lire vos messages privés depuis %1$d heure, dans toutes les conversations. Leur texte, y compris ce que d'autres vous ont écrit en privé, sera envoyé à l'IA.</item>
         <item quantity="other">Lire vos messages privés des %1$d dernières heures, dans toutes les conversations. Leur texte, y compris ce que d'autres vous ont écrit en privé, sera envoyé à l'IA.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Faire le point sur la dernière heure : vos notifications, les réponses et mentions, et qui vous a écrit en privé. Leurs noms et ce qu'ils ont publié seront envoyés à l'IA, pas ce qu'ils vous ont écrit en privé.</item>
+        <item quantity="other">Faire le point sur les %1$d dernières heures : vos notifications, les réponses et mentions, et qui vous a écrit en privé. Leurs noms et ce qu'ils ont publié seront envoyés à l'IA, pas ce qu'ils vous ont écrit en privé.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Suivre %1$d personne de %2$s.</item>

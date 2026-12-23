@@ -3071,6 +3071,9 @@
     <string name="assistant_card_emoji_pack_add">Pievienot emocijzīmju paku %1$s jūsu emocijzīmju sarakstam.</string>
     <string name="assistant_card_emoji_pack_remove">Noņemt emocijzīmju paku %1$s no jūsu emocijzīmju saraksta.</string>
     <string name="assistant_card_follow_pack_all">Sekot visiem no %1$s, kuriem vēl nesekojat.</string>
+    <string name="assistant_undo">Atsaukt</string>
+    <string name="assistant_undone">Atsaukts</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s to var nesaņemt: lietotne neatrada releju, kur šī persona saņem privātas ziņas.</string>
     <string name="assistant_card_rsvp_accepted">Publiski atbildēt uz %1$s: ieradīšos.</string>
     <string name="assistant_card_rsvp_declined">Publiski atbildēt uz %1$s: neieradīšos.</string>
     <string name="assistant_card_rsvp_tentative">Publiski atbildēt uz %1$s: varbūt.</string>
@@ -3085,6 +3088,11 @@
         <item quantity="zero">Lasīt jūsu privātās ziņas pēdējās %1$d stundās visās sarunās. To teksts, ieskaitot to, ko citi jums rakstīja privāti, tiks nosūtīts AI.</item>
         <item quantity="one">Lasīt jūsu privātās ziņas pēdējā %1$d stundā visās sarunās. To teksts, ieskaitot to, ko citi jums rakstīja privāti, tiks nosūtīts AI.</item>
         <item quantity="other">Lasīt jūsu privātās ziņas pēdējās %1$d stundās visās sarunās. To teksts, ieskaitot to, ko citi jums rakstīja privāti, tiks nosūtīts AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="zero">Kopsavilkums par pēdējām %1$d stundām: jūsu paziņojumi, atbildes un pieminējumi un kas jums rakstīja privāti. Viņu vārdi un publiskās ziņas tiks nosūtītas MI, nevis tas, ko viņi jums rakstīja privāti.</item>
+        <item quantity="one">Kopsavilkums par pēdējo %1$d stundu: jūsu paziņojumi, atbildes un pieminējumi un kas jums rakstīja privāti. Viņu vārdi un publiskās ziņas tiks nosūtītas MI, nevis tas, ko viņi jums rakstīja privāti.</item>
+        <item quantity="other">Kopsavilkums par pēdējām %1$d stundām: jūsu paziņojumi, atbildes un pieminējumi un kas jums rakstīja privāti. Viņu vārdi un publiskās ziņas tiks nosūtītas MI, nevis tas, ko viņi jums rakstīja privāti.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="zero">Sekot %1$d personām no %2$s.</item>

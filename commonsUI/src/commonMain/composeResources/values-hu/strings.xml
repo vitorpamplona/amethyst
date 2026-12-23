@@ -10347,6 +10347,9 @@
     <string name="assistant_card_emoji_pack_add">A(z) %1$s emojicsomag hozzáadása az emojilistájához.</string>
     <string name="assistant_card_emoji_pack_remove">A(z) %1$s emojicsomag eltávolítása az emojilistájából.</string>
     <string name="assistant_card_follow_pack_all">Mindenki követése a(z) %1$s csomagból, akit még nem követ.</string>
+    <string name="assistant_undo">Visszavonás</string>
+    <string name="assistant_undone">Visszavonva</string>
+    <string name="assistant_card_messages_may_not_arrive">Lehet, hogy %1$s nem kapja meg: az alkalmazás nem talált relét, ahol privát üzeneteket fogad.</string>
     <string name="assistant_card_rsvp_accepted">Nyilvános válasz erre: %1$s – ott leszek.</string>
     <string name="assistant_card_rsvp_declined">Nyilvános válasz erre: %1$s – nem leszek ott.</string>
     <string name="assistant_card_rsvp_tentative">Nyilvános válasz erre: %1$s – talán.</string>
@@ -10360,6 +10363,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Az Ön privát üzeneteinek olvasása az elmúlt órából, minden beszélgetésben. A szövegük, beleértve azt is, amit mások privátban írtak Önnek, el lesz küldve az MI-nek.</item>
         <item quantity="other">Az Ön privát üzeneteinek olvasása az elmúlt %1$d órából, minden beszélgetésben. A szövegük, beleértve azt is, amit mások privátban írtak Önnek, el lesz küldve az MI-nek.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Az elmúlt %1$d óra összefoglalója: értesítései, a válaszok és említések, és hogy ki írt Önnek privátban. A nevük és amit nyilvánosan közzétettek, az MI-hez kerül, az nem, amit privátban írtak Önnek.</item>
+        <item quantity="other">Az elmúlt %1$d óra összefoglalója: értesítései, a válaszok és említések, és hogy ki írt Önnek privátban. A nevük és amit nyilvánosan közzétettek, az MI-hez kerül, az nem, amit privátban írtak Önnek.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">%1$d személy követése innen: %2$s.</item>

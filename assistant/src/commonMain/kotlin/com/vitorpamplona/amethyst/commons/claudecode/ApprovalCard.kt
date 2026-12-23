@@ -101,6 +101,21 @@ interface ApprovalCards {
         tool: String,
         arguments: JsonObject,
     ): ApprovalCard?
+
+    /**
+     * Loads what [card] needs to say what calling [tool] with [arguments] would do (a recipient's
+     * relays, to warn that a message may not reach them), before the card is shown. The chat waits
+     * for it a short while at most ([PREPARE_TIMEOUT_MS]), then shows the card with what it has.
+     */
+    suspend fun prepare(
+        tool: String,
+        arguments: JsonObject,
+    ) {}
+
+    companion object {
+        /** How long a card waits for [prepare] before it shows. */
+        const val PREPARE_TIMEOUT_MS = 3_000L
+    }
 }
 
 /** A card of [lines], the null ones (an optional line that doesn't apply) left out. */

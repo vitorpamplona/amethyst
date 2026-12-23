@@ -145,6 +145,7 @@ enum class CardKey {
     MESSAGES_UNTIL,
     MESSAGES_SEND,
     MESSAGES_SEND_NOWHERE,
+    MESSAGES_MAY_NOT_ARRIVE,
     MESSAGES_SEND_REPLY,
     MUTE,
     MUTE_THREAD,
@@ -354,6 +355,7 @@ enum class CardKey {
 
 /** A sentence of a card with a count in it, worded per plural form; `%1$d` is the count. */
 enum class CardCountKey {
+    CATCH_UP,
     CLOSES_IN_HOURS,
     EXPIRES_AFTER_HOURS,
     FOLLOW_PACK,

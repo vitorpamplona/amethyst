@@ -25,10 +25,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,10 +48,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -87,6 +91,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_no_agent_text_desk
 import com.vitorpamplona.amethyst.commons.resources.assistant_no_agent_title
 import com.vitorpamplona.amethyst.commons.resources.assistant_runs_on
 import com.vitorpamplona.amethyst.commons.resources.assistant_thinking
+import com.vitorpamplona.amethyst.commons.resources.assistant_undo
+import com.vitorpamplona.amethyst.commons.resources.assistant_undone
 import com.vitorpamplona.amethyst.commons.resources.claude_code_allow
 import com.vitorpamplona.amethyst.commons.resources.claude_code_deny
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_data
@@ -100,8 +106,10 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackBu
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.ApprovalCardBody
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.rememberAssistantExtraTools
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.rememberSettingsTools
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.fitness.formatDuration
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.delay
 
 /**
  * The Amethyst assistant as a screen of its own: what a phone opens from Settings, and what a
@@ -218,7 +226,7 @@ private fun Messages(
 
                 is AssistantItem.ToolCall -> {
                     Column {
-                        ToolCallRow(item)
+                        ToolCallRow(item, canUndo = runtime.chat.canUndo(item), onUndo = { runtime.chat.undo(item) })
                         // What a read found, as the app's own screens draw it.
                         if (item.done && !item.isError) AssistantNoteCards(item.tool, item.notes, accountViewModel, nav)
                     }
@@ -285,7 +293,11 @@ private fun PromptBubble(
 }
 
 @Composable
-private fun ToolCallRow(call: AssistantItem.ToolCall) {
+private fun ToolCallRow(
+    call: AssistantItem.ToolCall,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
+) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
@@ -293,15 +305,42 @@ private fun ToolCallRow(call: AssistantItem.ToolCall) {
             call.isError -> Icon(MaterialSymbols.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
             else -> Icon(MaterialSymbols.Check, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
         }
+        // A call still running says how long it has taken, so a slow download reads as working.
+        val running = if (call.done) null else runningFor(call.id)
         Text(
-            listOfNotNull(call.tool.replace('_', ' '), call.summary).joinToString(" · "),
+            listOfNotNull(call.tool.replace('_', ' '), call.summary, running).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
             color = muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
+        // A follow, a mute, a reaction that went through can be taken back here, without asking again.
+        if (call.undone) {
+            Text(stringRes(Res.string.assistant_undone), style = MaterialTheme.typography.bodySmall, color = muted)
+        } else if (canUndo) {
+            TextButton(onClick = onUndo, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.height(28.dp)) {
+                Text(stringRes(Res.string.assistant_undo), style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
+
+/** How long the call [id] has run, ticking each second, once it has run a few; null before that. */
+@Composable
+private fun runningFor(id: String): String? {
+    var seconds by remember(id) { mutableLongStateOf(0L) }
+    LaunchedEffect(id) {
+        while (true) {
+            delay(1_000)
+            seconds++
+        }
+    }
+    return if (seconds < SHOW_RUNNING_AFTER_SECONDS) null else formatDuration(seconds)
+}
+
+/** A call shows how long it runs once it has taken this long. */
+private const val SHOW_RUNNING_AFTER_SECONDS = 3L
 
 @Composable
 private fun NoticeRow(notice: AssistantItem.Notice) {

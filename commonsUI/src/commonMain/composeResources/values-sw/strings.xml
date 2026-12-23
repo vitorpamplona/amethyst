@@ -2998,6 +2998,9 @@
     <string name="assistant_card_emoji_pack_add">Ongeza kifurushi cha emoji %1$s kwenye orodha yako ya emoji.</string>
     <string name="assistant_card_emoji_pack_remove">Ondoa kifurushi cha emoji %1$s kwenye orodha yako ya emoji.</string>
     <string name="assistant_card_follow_pack_all">Fuata kila mtu katika %1$s ambaye bado humfuati.</string>
+    <string name="assistant_undo">Tendua</string>
+    <string name="assistant_undone">Imetenduliwa</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s huenda asiupate: programu haikupata relay anazopokelea ujumbe wa faragha.</string>
     <string name="assistant_card_rsvp_accepted">Jibu %1$s hadharani: nitahudhuria.</string>
     <string name="assistant_card_rsvp_declined">Jibu %1$s hadharani: sitahudhuria.</string>
     <string name="assistant_card_rsvp_tentative">Jibu %1$s hadharani: huenda.</string>
@@ -3011,6 +3014,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Soma ujumbe wako wa faragha wa saa iliyopita, katika mazungumzo yote. Maandishi yake, pamoja na yale wengine waliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
         <item quantity="other">Soma ujumbe wako wa faragha wa saa %1$d zilizopita, katika mazungumzo yote. Maandishi yake, pamoja na yale wengine waliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Muhtasari wa saa %1$d iliyopita: arifa zako, majibu na kutajwa, na nani alikuandikia faraghani. Majina yao na walichochapisha hadharani vitatumwa kwa AI, si walichokuandikia faraghani.</item>
+        <item quantity="other">Muhtasari wa saa %1$d zilizopita: arifa zako, majibu na kutajwa, na nani alikuandikia faraghani. Majina yao na walichochapisha hadharani vitatumwa kwa AI, si walichokuandikia faraghani.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Fuata mtu %1$d kutoka %2$s.</item>

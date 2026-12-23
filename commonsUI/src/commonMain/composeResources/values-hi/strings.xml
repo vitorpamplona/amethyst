@@ -10347,6 +10347,9 @@
     <string name="assistant_card_emoji_pack_add">इमोजी पैक %1$s को अपनी इमोजी सूची में जोड़ें।</string>
     <string name="assistant_card_emoji_pack_remove">इमोजी पैक %1$s को अपनी इमोजी सूची से हटाएँ।</string>
     <string name="assistant_card_follow_pack_all">%1$s में उन सभी को फ़ॉलो करें जिन्हें आप अभी फ़ॉलो नहीं करते।</string>
+    <string name="assistant_undo">पूर्ववत करें</string>
+    <string name="assistant_undone">पूर्ववत किया गया</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s को शायद यह न मिले: ऐप को ऐसे कोई रिले नहीं मिले जहाँ वे निजी संदेश पाते हैं।</string>
     <string name="assistant_card_rsvp_accepted">%1$s को सार्वजनिक रूप से जवाब दें: आ रहा/रही हूँ।</string>
     <string name="assistant_card_rsvp_declined">%1$s को सार्वजनिक रूप से जवाब दें: नहीं आ रहा/रही।</string>
     <string name="assistant_card_rsvp_tentative">%1$s को सार्वजनिक रूप से जवाब दें: शायद।</string>
@@ -10360,6 +10363,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">सभी वार्तालापों में पिछले %1$d घण्टे के अपने निजी सन्देश पढ़ें। उनका पाठ, जिसमें अन्य लोगों द्वारा आपको निजी रूप से लिखा गया भी सम्मिलित है, तर्कणयन्त्र को भेजा जाएगा।</item>
         <item quantity="other">सभी वार्तालापों में पिछले %1$d घण्टों के अपने निजी सन्देश पढ़ें। उनका पाठ, जिसमें अन्य लोगों द्वारा आपको निजी रूप से लिखा गया भी सम्मिलित है, तर्कणयन्त्र को भेजा जाएगा।</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">पिछले %1$d घंटे का हाल: आपकी सूचनाएँ, जवाब और उल्लेख, और किसने आपको निजी तौर पर लिखा। उनके नाम और सार्वजनिक पोस्ट AI को भेजे जाएँगे, न कि जो उन्होंने आपको निजी तौर पर लिखा।</item>
+        <item quantity="other">पिछले %1$d घंटों का हाल: आपकी सूचनाएँ, जवाब और उल्लेख, और किसने आपको निजी तौर पर लिखा। उनके नाम और सार्वजनिक पोस्ट AI को भेजे जाएँगे, न कि जो उन्होंने आपको निजी तौर पर लिखा।</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">%2$s से %1$d व्यक्ति को फ़ॉलो करें।</item>

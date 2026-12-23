@@ -3031,6 +3031,9 @@
     <string name="assistant_card_emoji_pack_add">Tambahkan paket emoji %1$s ke daftar emoji Anda.</string>
     <string name="assistant_card_emoji_pack_remove">Hapus paket emoji %1$s dari daftar emoji Anda.</string>
     <string name="assistant_card_follow_pack_all">Ikuti semua orang di %1$s yang belum Anda ikuti.</string>
+    <string name="assistant_undo">Urungkan</string>
+    <string name="assistant_undone">Diurungkan</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s mungkin tidak menerimanya: aplikasi tidak menemukan relay tempat ia menerima pesan pribadi.</string>
     <string name="assistant_card_rsvp_accepted">Jawab %1$s secara publik: hadir.</string>
     <string name="assistant_card_rsvp_declined">Jawab %1$s secara publik: tidak hadir.</string>
     <string name="assistant_card_rsvp_tentative">Jawab %1$s secara publik: mungkin.</string>
@@ -3043,6 +3046,9 @@
     <string name="assistant_card_relay_auth">Masuk ke %1$s atas nama Anda (NIP-42): relay mengetahui siapa Anda.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">Baca pesan pribadi Anda dari %1$d jam terakhir, di semua percakapan. Teksnya, termasuk apa yang ditulis orang lain kepada Anda secara pribadi, akan dikirim ke AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="other">Rangkum %1$d jam terakhir: notifikasi Anda, balasan dan sebutan, dan siapa yang menulis kepada Anda secara pribadi. Nama mereka dan yang mereka unggah secara publik akan dikirim ke AI, bukan yang mereka tulis kepada Anda secara pribadi.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="other">Ikuti %1$d orang dari %2$s.</item>

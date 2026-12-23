@@ -11129,6 +11129,9 @@
     <string name="assistant_card_emoji_pack_add">Dodaj paket čustvenčkov %1$s na vaš seznam čustvenčkov.</string>
     <string name="assistant_card_emoji_pack_remove">Odstrani paket čustvenčkov %1$s z vašega seznama čustvenčkov.</string>
     <string name="assistant_card_follow_pack_all">Sledi vsem v %1$s, ki jim še ne sledite.</string>
+    <string name="assistant_undo">Razveljavi</string>
+    <string name="assistant_undone">Razveljavljeno</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s tega morda ne bo prejel: aplikacija ni našla posrednikov, kjer prejema zasebna sporočila.</string>
     <string name="assistant_card_rsvp_accepted">Javno odgovori na %1$s: pridem.</string>
     <string name="assistant_card_rsvp_declined">Javno odgovori na %1$s: ne pridem.</string>
     <string name="assistant_card_rsvp_tentative">Javno odgovori na %1$s: morda.</string>
@@ -11144,6 +11147,12 @@
         <item quantity="two">Preberi vaša zasebna sporočila za zadnji %1$d uri v vseh pogovorih. Njihovo besedilo, vključno s tem, kar so vam drugi pisali zasebno, bo poslano umetni inteligenci.</item>
         <item quantity="few">Preberi vaša zasebna sporočila za zadnje %1$d ure v vseh pogovorih. Njihovo besedilo, vključno s tem, kar so vam drugi pisali zasebno, bo poslano umetni inteligenci.</item>
         <item quantity="other">Preberi vaša zasebna sporočila za zadnjih %1$d ur v vseh pogovorih. Njihovo besedilo, vključno s tem, kar so vam drugi pisali zasebno, bo poslano umetni inteligenci.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Povzetek zadnje %1$d ure: vaša obvestila, odgovori in omembe ter kdo vam je pisal zasebno. Njihova imena in javne objave bodo poslani UI, ne pa tisto, kar so vam napisali zasebno.</item>
+        <item quantity="two">Povzetek zadnjih %1$d ur: vaša obvestila, odgovori in omembe ter kdo vam je pisal zasebno. Njihova imena in javne objave bodo poslani UI, ne pa tisto, kar so vam napisali zasebno.</item>
+        <item quantity="few">Povzetek zadnjih %1$d ur: vaša obvestila, odgovori in omembe ter kdo vam je pisal zasebno. Njihova imena in javne objave bodo poslani UI, ne pa tisto, kar so vam napisali zasebno.</item>
+        <item quantity="other">Povzetek zadnjih %1$d ur: vaša obvestila, odgovori in omembe ter kdo vam je pisal zasebno. Njihova imena in javne objave bodo poslani UI, ne pa tisto, kar so vam napisali zasebno.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Sledi %1$d osebi iz %2$s.</item>

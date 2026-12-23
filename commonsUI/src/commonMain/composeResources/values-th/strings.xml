@@ -3031,6 +3031,9 @@
     <string name="assistant_card_emoji_pack_add">เพิ่มชุดอีโมจิ %1$s ลงในรายการอีโมจิของคุณ</string>
     <string name="assistant_card_emoji_pack_remove">นำชุดอีโมจิ %1$s ออกจากรายการอีโมจิของคุณ</string>
     <string name="assistant_card_follow_pack_all">ติดตามทุกคนใน %1$s ที่คุณยังไม่ได้ติดตาม</string>
+    <string name="assistant_undo">เลิกทำ</string>
+    <string name="assistant_undone">เลิกทำแล้ว</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s อาจไม่ได้รับ: แอปไม่พบรีเลย์ที่บุคคลนี้ใช้รับข้อความส่วนตัว</string>
     <string name="assistant_card_rsvp_accepted">ตอบ %1$s แบบสาธารณะ: ไป</string>
     <string name="assistant_card_rsvp_declined">ตอบ %1$s แบบสาธารณะ: ไม่ไป</string>
     <string name="assistant_card_rsvp_tentative">ตอบ %1$s แบบสาธารณะ: อาจจะ</string>
@@ -3043,6 +3046,9 @@
     <string name="assistant_card_relay_auth">เข้าสู่ระบบ %1$s ในนามของคุณ (NIP-42): รีเลย์จะรู้ว่าคุณเป็นใคร</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">อ่านข้อความส่วนตัวของคุณใน %1$d ชั่วโมงที่ผ่านมา ในทุกการสนทนา ข้อความเหล่านั้น รวมถึงสิ่งที่ผู้อื่นเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="other">สรุป %1$d ชั่วโมงที่ผ่านมา: การแจ้งเตือน การตอบกลับและการกล่าวถึง และใครเขียนถึงคุณแบบส่วนตัว ชื่อของพวกเขาและสิ่งที่โพสต์แบบสาธารณะจะถูกส่งไปยัง AI แต่ไม่ใช่สิ่งที่เขียนถึงคุณแบบส่วนตัว</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="other">ติดตาม %1$d คนจาก %2$s</item>

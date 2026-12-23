@@ -2141,6 +2141,19 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * What the user missed over the last `hours` (24 by default, 168 at most), for "what did I miss?":
+     * their notifications by kind (reactions, zaps, reposts) with who sent them, the replies and mentions
+     * themselves, and who wrote to them in private (names and counts only, not what they wrote).
+     *
+     * @param hours The hours. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun catchUp(hours: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("catch_up") {
+            hours?.let { put("hours", it) }
+        }
+
+    /**
      * Reads the user's notifications (replies, mentions, reactions, zaps, reposts) as the app shows them,
      * newest first, over the last `hours` (24 by default).
      *
@@ -2284,25 +2297,38 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
-     * Mutes a person: hides their notes and messages everywhere in the app.
+     * Mutes a person: hides their notes and messages everywhere in the app. Give `users` to mute several
+     * at once.
      *
-     * @param user The person's npub1…, nprofile1… or hex key.
+     * @param user The person's npub1…, nprofile1… or hex key. Optional.
+     * @param users Several people at once, instead of user: npubs, nprofiles or hex keys. One approval
+     *   covers them all. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun mutePerson(user: String): AssistantToolResult =
+    suspend fun mutePerson(
+        user: String? = null,
+        users: List<String>? = null,
+    ): AssistantToolResult =
         AssistantToolBridge.call("mute_person") {
-            put("user", user)
+            user?.let { put("user", it) }
+            putStrings("users", users)
         }
 
     /**
-     * Unmutes a person.
+     * Unmutes a person. Give `users` to unmute several at once.
      *
-     * @param user The person's npub1…, nprofile1… or hex key.
+     * @param user The person's npub1…, nprofile1… or hex key. Optional.
+     * @param users Several people at once, instead of user: npubs, nprofiles or hex keys. One approval
+     *   covers them all. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun unmutePerson(user: String): AssistantToolResult =
+    suspend fun unmutePerson(
+        user: String? = null,
+        users: List<String>? = null,
+    ): AssistantToolResult =
         AssistantToolBridge.call("unmute_person") {
-            put("user", user)
+            user?.let { put("user", it) }
+            putStrings("users", users)
         }
 
     /**

@@ -3016,6 +3016,9 @@
     <string name="assistant_card_emoji_pack_add">%1$s ইমোজি প্যাকটি আপনার ইমোজি তালিকায় যোগ করুন।</string>
     <string name="assistant_card_emoji_pack_remove">%1$s ইমোজি প্যাকটি আপনার ইমোজি তালিকা থেকে সরান।</string>
     <string name="assistant_card_follow_pack_all">%1$s-এর মধ্যে যাদের আপনি এখনও ফলো করেন না, তাদের সবাইকে ফলো করুন।</string>
+    <string name="assistant_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="assistant_undone">ফেরানো হয়েছে</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s হয়তো এটি পাবেন না: অ্যাপটি এমন কোনো রিলে খুঁজে পায়নি যেখানে তাঁরা ব্যক্তিগত বার্তা পান।</string>
     <string name="assistant_card_rsvp_accepted">%1$s-এ প্রকাশ্যে উত্তর দিন: যাচ্ছি।</string>
     <string name="assistant_card_rsvp_declined">%1$s-এ প্রকাশ্যে উত্তর দিন: যাচ্ছি না।</string>
     <string name="assistant_card_rsvp_tentative">%1$s-এ প্রকাশ্যে উত্তর দিন: হয়তো।</string>
@@ -3029,6 +3032,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">সব কথোপকথনে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। অন্যরা আপনাকে ব্যক্তিগতভাবে যা লিখেছে তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
         <item quantity="other">সব কথোপকথনে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। অন্যরা আপনাকে ব্যক্তিগতভাবে যা লিখেছে তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">গত %1$d ঘণ্টায় কী মিস করেছেন দেখুন: আপনার নোটিফিকেশন, উত্তর ও উল্লেখ, এবং কে আপনাকে ব্যক্তিগতভাবে লিখেছেন। তাঁদের নাম ও প্রকাশ্যে যা পোস্ট করেছেন তা AI-কে পাঠানো হবে, ব্যক্তিগতভাবে যা লিখেছেন তা নয়।</item>
+        <item quantity="other">গত %1$d ঘণ্টায় কী মিস করেছেন দেখুন: আপনার নোটিফিকেশন, উত্তর ও উল্লেখ, এবং কে আপনাকে ব্যক্তিগতভাবে লিখেছেন। তাঁদের নাম ও প্রকাশ্যে যা পোস্ট করেছেন তা AI-কে পাঠানো হবে, ব্যক্তিগতভাবে যা লিখেছেন তা নয়।</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">%2$s থেকে %1$d জনকে ফলো করুন।</item>

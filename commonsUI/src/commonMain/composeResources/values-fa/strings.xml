@@ -3093,6 +3093,9 @@
     <string name="assistant_card_emoji_pack_add">بسته ایموجی %1$s را به فهرست ایموجی‌های خود اضافه کنید.</string>
     <string name="assistant_card_emoji_pack_remove">بسته ایموجی %1$s را از فهرست ایموجی‌های خود حذف کنید.</string>
     <string name="assistant_card_follow_pack_all">همه کسانی را در %1$s که هنوز دنبال نمی‌کنید دنبال کنید.</string>
+    <string name="assistant_undo">واگرد</string>
+    <string name="assistant_undone">واگردانده شد</string>
+    <string name="assistant_card_messages_may_not_arrive">ممکن است %1$s آن را دریافت نکند: برنامه هیچ رله‌ای پیدا نکرد که پیام‌های خصوصی را در آن دریافت کند.</string>
     <string name="assistant_card_rsvp_accepted">پاسخ علنی به %1$s: می‌آیم.</string>
     <string name="assistant_card_rsvp_declined">پاسخ علنی به %1$s: نمی‌آیم.</string>
     <string name="assistant_card_rsvp_tentative">پاسخ علنی به %1$s: شاید.</string>
@@ -3106,6 +3109,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">خواندن پیام‌های خصوصی شما در %1$d ساعت گذشته، در همه گفتگوها. متن آن‌ها، از جمله آنچه دیگران به‌طور خصوصی برای شما نوشته‌اند، برای هوش مصنوعی فرستاده می‌شود.</item>
         <item quantity="other">خواندن پیام‌های خصوصی شما در %1$d ساعت گذشته، در همه گفتگوها. متن آن‌ها، از جمله آنچه دیگران به‌طور خصوصی برای شما نوشته‌اند، برای هوش مصنوعی فرستاده می‌شود.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">خلاصه %1$d ساعت گذشته: اعلان‌ها، پاسخ‌ها و اشاره‌ها، و اینکه چه کسی به شما پیام خصوصی داده است. نام آن‌ها و آنچه علنی منتشر کرده‌اند برای هوش مصنوعی فرستاده می‌شود، نه آنچه به شما خصوصی نوشته‌اند.</item>
+        <item quantity="other">خلاصه %1$d ساعت گذشته: اعلان‌ها، پاسخ‌ها و اشاره‌ها، و اینکه چه کسی به شما پیام خصوصی داده است. نام آن‌ها و آنچه علنی منتشر کرده‌اند برای هوش مصنوعی فرستاده می‌شود، نه آنچه به شما خصوصی نوشته‌اند.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">%1$d نفر از %2$s را دنبال کنید.</item>

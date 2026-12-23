@@ -2926,6 +2926,9 @@
     <string name="assistant_card_emoji_pack_add">Thêm gói emoji %1$s vào danh sách emoji của bạn.</string>
     <string name="assistant_card_emoji_pack_remove">Xóa gói emoji %1$s khỏi danh sách emoji của bạn.</string>
     <string name="assistant_card_follow_pack_all">Theo dõi mọi người trong %1$s mà bạn chưa theo dõi.</string>
+    <string name="assistant_undo">Hoàn tác</string>
+    <string name="assistant_undone">Đã hoàn tác</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s có thể không nhận được: ứng dụng không tìm thấy relay nào nơi người này nhận tin nhắn riêng.</string>
     <string name="assistant_card_rsvp_accepted">Trả lời %1$s công khai: sẽ đến.</string>
     <string name="assistant_card_rsvp_declined">Trả lời %1$s công khai: không đến.</string>
     <string name="assistant_card_rsvp_tentative">Trả lời %1$s công khai: có thể.</string>
@@ -2938,6 +2941,9 @@
     <string name="assistant_card_relay_auth">Đăng nhập vào %1$s với tư cách là bạn (NIP-42): relay biết bạn là ai.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">Đọc tin nhắn riêng tư của bạn trong %1$d giờ qua, trong mọi cuộc trò chuyện. Nội dung của chúng, kể cả những gì người khác viết riêng cho bạn, sẽ được gửi đến AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="other">Tóm tắt %1$d giờ qua: thông báo của bạn, các trả lời và nhắc đến, và ai đã nhắn riêng cho bạn. Tên của họ và những gì họ đăng công khai sẽ được gửi cho AI, không phải những gì họ nhắn riêng cho bạn.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="other">Theo dõi %1$d người từ %2$s.</item>

@@ -3093,6 +3093,9 @@
     <string name="assistant_card_emoji_pack_add">%1$s emoji paketinin emoji listenize eklenmesi.</string>
     <string name="assistant_card_emoji_pack_remove">%1$s emoji paketinin emoji listenizden kaldırılması.</string>
     <string name="assistant_card_follow_pack_all">%1$s içinde henüz takip etmediğiniz herkesin takip edilmesi.</string>
+    <string name="assistant_undo">Geri al</string>
+    <string name="assistant_undone">Geri alındı</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s bunu almayabilir: uygulama, bu kişinin özel mesaj aldığı bir röle bulamadı.</string>
     <string name="assistant_card_rsvp_accepted">%1$s etkinliğine herkese açık yanıt: katılıyorum.</string>
     <string name="assistant_card_rsvp_declined">%1$s etkinliğine herkese açık yanıt: katılmıyorum.</string>
     <string name="assistant_card_rsvp_tentative">%1$s etkinliğine herkese açık yanıt: belki.</string>
@@ -3106,6 +3109,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Tüm konuşmalardaki son bir saatlik özel mesajlarınızın okunması. Başkalarının size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
         <item quantity="other">Tüm konuşmalardaki son %1$d saatlik özel mesajlarınızın okunması. Başkalarının size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Son %1$d saati özetle: bildirimlerin, yanıtlar ve bahsetmeler, ve sana kimin özelden yazdığı. Adları ve herkese açık paylaştıkları yapay zekâya gönderilir, sana özelden yazdıkları gönderilmez.</item>
+        <item quantity="other">Son %1$d saati özetle: bildirimlerin, yanıtlar ve bahsetmeler, ve sana kimin özelden yazdığı. Adları ve herkese açık paylaştıkları yapay zekâya gönderilir, sana özelden yazdıkları gönderilmez.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">%2$s içinden %1$d kişinin takip edilmesi.</item>

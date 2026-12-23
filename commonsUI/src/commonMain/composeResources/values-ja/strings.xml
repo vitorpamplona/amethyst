@@ -9957,6 +9957,9 @@
     <string name="assistant_card_emoji_pack_add">絵文字パック %1$s を絵文字リストに追加します。</string>
     <string name="assistant_card_emoji_pack_remove">絵文字パック %1$s を絵文字リストから削除します。</string>
     <string name="assistant_card_follow_pack_all">%1$s のうち、まだフォローしていない全員をフォローします。</string>
+    <string name="assistant_undo">元に戻す</string>
+    <string name="assistant_undone">元に戻しました</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s には届かないかもしれません: この人がプライベートメッセージを受け取るリレーが見つかりませんでした。</string>
     <string name="assistant_card_rsvp_accepted">%1$s に公開で回答: 参加します。</string>
     <string name="assistant_card_rsvp_declined">%1$s に公開で回答: 参加しません。</string>
     <string name="assistant_card_rsvp_tentative">%1$s に公開で回答: 未定。</string>
@@ -9969,6 +9972,9 @@
     <string name="assistant_card_relay_auth">あなたとして %1$s にログインします (NIP-42)。リレーはあなたが誰かを知ります。</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">すべての会話で、過去 %1$d 時間のプライベートメッセージを読みます。その本文は、ほかの人があなたに非公開で書いた内容も含めて AI に送信されます。</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="other">過去 %1$d 時間のまとめ: 通知、返信とメンション、プライベートメッセージを送ってきた人。その人たちの名前と公開投稿は AI に送られますが、プライベートで書かれた内容は送られません。</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="other">%2$s から %1$d 人をフォローします。</item>

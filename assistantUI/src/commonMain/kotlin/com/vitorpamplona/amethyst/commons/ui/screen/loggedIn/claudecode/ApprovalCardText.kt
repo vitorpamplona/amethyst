@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_pay
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_pay_at
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_receive_lightning
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_redeem_token
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_catch_up
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_clear_status
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_closes_in_hours
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment
@@ -155,6 +156,7 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_method
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_not_pushed_to
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_resolves
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_signed_as
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_may_not_arrive
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_any
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_private
@@ -651,6 +653,7 @@ fun CardKey.resource(): StringResource =
         CardKey.MESSAGES_UNTIL -> Res.string.assistant_card_messages_until
         CardKey.MESSAGES_SEND -> Res.string.assistant_card_messages_send
         CardKey.MESSAGES_SEND_NOWHERE -> Res.string.assistant_card_messages_send_nowhere
+        CardKey.MESSAGES_MAY_NOT_ARRIVE -> Res.string.assistant_card_messages_may_not_arrive
         CardKey.MESSAGES_SEND_REPLY -> Res.string.assistant_card_messages_send_reply
         CardKey.MUTE -> Res.string.assistant_card_mute
         CardKey.MUTE_THREAD -> Res.string.assistant_card_mute_thread
@@ -842,6 +845,7 @@ fun CardCountKey.resource(): PluralStringResource =
         CardCountKey.MESSAGES_READ_RECENT_WITH -> Res.plurals.assistant_card_messages_read_recent_with
         CardCountKey.OBSERVER_PUBLISH -> Res.plurals.assistant_card_observer_publish
         CardCountKey.SATS -> Res.plurals.assistant_card_sats
+        CardCountKey.CATCH_UP -> Res.plurals.assistant_card_catch_up
         CardCountKey.FOLLOW_PACK -> Res.plurals.assistant_card_follow_pack
         CardCountKey.START_ONE_RELAY_ONLY -> Res.plurals.assistant_card_start_one_relay_only
         CardCountKey.TEST_WRITE -> Res.plurals.assistant_card_test_write

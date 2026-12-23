@@ -12128,6 +12128,9 @@
     <string name="assistant_card_members_remove">Remove %1$s from %2$s (%3$s).</string>
     <string name="assistant_card_messages_read_any">Read a conversation. Its messages' text will be sent to the AI.</string>
     <string name="assistant_card_messages_send">Send to %1$s over %2$s (%3$s):</string>
+    <string name="assistant_undo">Undo</string>
+    <string name="assistant_undone">Undone</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s may not get it: the app found no relays where they receive private messages.</string>
     <string name="assistant_card_messages_send_nowhere">Send a message (no valid conversation or recipients given).</string>
     <string name="assistant_card_messages_send_reply">Send to %1$s over %2$s (%3$s), replying to %4$s:</string>
     <string name="assistant_card_mute">Mute %1$s: hide their notes and messages</string>
@@ -12343,6 +12346,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Read your private messages of the last hour, in every conversation. Their text, including what others wrote to you in private, will be sent to the AI.</item>
         <item quantity="other">Read your private messages of the last %1$d hours, in every conversation. Their text, including what others wrote to you in private, will be sent to the AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Catch you up on the last hour: your notifications, the replies and mentions, and who wrote to you in private. Their names and what they posted in public will be sent to the AI, not what they wrote to you in private.</item>
+        <item quantity="other">Catch you up on the last %1$d hours: your notifications, the replies and mentions, and who wrote to you in private. Their names and what they posted in public will be sent to the AI, not what they wrote to you in private.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Follow %1$d person from %2$s.</item>

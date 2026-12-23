@@ -235,7 +235,7 @@ class MessagesToolServer(
                     } else {
                         phrase(CardKey.MESSAGES_SEND, titleCard(id), protocolCard(id), audience)
                     }
-                cardOf(head, verbatim(arguments.string("text").orEmpty()))
+                cardOf(head, verbatim(arguments.string("text").orEmpty()), reachCard(id))
             }
 
             JOIN -> {
@@ -572,6 +572,7 @@ class MessagesToolServer(
                         .distinctBy { it.idHex }
                         .sortedBy { it.createdAt() ?: 0 }
                         .takeLast(limit)
+                        .also { account.loadNamesOf(it) }
                         .map { noteLine(it, true) }
                 }
 
@@ -581,6 +582,7 @@ class MessagesToolServer(
                     notes
                         .sortedBy { it.createdAt() ?: 0 }
                         .takeLast(limit)
+                        .also { account.loadNamesOf(it) }
                         .map { noteLine(it, isPrivate(id)) }
                 }
             }
@@ -625,6 +627,7 @@ class MessagesToolServer(
         val window = if (until == null) "in the last $hours hours" else "in the $hours hours before ${Instant.fromEpochSeconds(until)}"
         if (recent.isEmpty()) return HostToolResult("No private messages$who $window that the app has loaded or found.")
         val older = "\n\nFor older ones, call again with until=${recent.minOf { it.createdAt() ?: since }}."
+        account.loadNamesOf(recent)
         return HostToolResult("${plural(recent.size, "private message")}$who $window, newest first:\n\n" + recent.map { noteLine(it, private = true) }.joinToString("\n\n") + older)
     }
 
@@ -646,6 +649,7 @@ class MessagesToolServer(
         val who = peer?.let { " with " + account.cache.getOrCreateUser(it).toBestDisplayName() } ?: ""
         val asked = "\"" + words.joinToString(" ") + "\""
         if (found.isEmpty()) return HostToolResult("No private messages$who have $asked (searched ${plural(searched, "message")}, the last $days days downloaded first).")
+        account.loadNamesOf(found)
         return HostToolResult("${plural(found.size, "private message")}$who with $asked, newest first:\n\n" + found.map { noteLine(it, private = true) }.joinToString("\n\n"))
     }
 
@@ -821,14 +825,7 @@ class MessagesToolServer(
                         ChatMessageEvent.build(message, key.users.map { account.cache.getOrCreateUser(it).toPTag() }) { common(message, emptyList()) }
                     }
                 account.sendNip17PrivateMessage(template)
-                val unreachable =
-                    id.users.filter {
-                        it != account.signer.pubKey &&
-                            account.cache
-                                .getOrCreateUser(it)
-                                .dmInboxRelays()
-                                .isNullOrEmpty()
-                    }
+                val unreachable = unreachableIn(id.users)
                 val warning =
                     if (unreachable.isEmpty()) {
                         ""
@@ -841,6 +838,33 @@ class MessagesToolServer(
             }
         }
     }
+
+    /** Before a message's card shows: its recipients' DM relays, so the card can say who may not get it ([reachCard]). */
+    override suspend fun prepare(
+        tool: String,
+        arguments: JsonObject,
+    ) {
+        if (tool != SEND) return
+        val id = targetOf(arguments) as? ConversationId.Dm ?: return
+        loadDmRelays(id.users)
+    }
+
+    /** The recipients of a private message the app knows no DM relays for, who may not get it; null when there are none. */
+    private fun reachCard(id: ConversationId): CardText? {
+        if (id !is ConversationId.Dm) return null
+        val unreachable = unreachableIn(id.users).map { account.cache.getOrCreateUser(it) }
+        return if (unreachable.isEmpty()) null else phrase(CardKey.MESSAGES_MAY_NOT_ARRIVE, peopleCard(unreachable))
+    }
+
+    /** The people in [users], other than the user, the app knows no DM relays for. */
+    private fun unreachableIn(users: Set<HexKey>): List<HexKey> =
+        users.filter {
+            it != account.signer.pubKey &&
+                account.cache
+                    .getOrCreateUser(it)
+                    .dmInboxRelays()
+                    .isNullOrEmpty()
+        }
 
     /** Asks for the recipients' DM and relay lists the app doesn't hold yet, so the gift wraps know where to go. */
     private suspend fun loadDmRelays(users: Set<HexKey>) {

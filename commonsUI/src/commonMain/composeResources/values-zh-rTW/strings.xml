@@ -2959,6 +2959,9 @@
     <string name="assistant_card_emoji_pack_add">將表情包 %1$s 加入您的表情清單。</string>
     <string name="assistant_card_emoji_pack_remove">從您的表情清單中移除表情包 %1$s。</string>
     <string name="assistant_card_follow_pack_all">追蹤 %1$s 中您尚未追蹤的所有人。</string>
+    <string name="assistant_undo">復原</string>
+    <string name="assistant_undone">已復原</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s 可能收不到：應用程式找不到對方接收私人訊息的中繼。</string>
     <string name="assistant_card_rsvp_accepted">公開回覆 %1$s：參加。</string>
     <string name="assistant_card_rsvp_declined">公開回覆 %1$s：不參加。</string>
     <string name="assistant_card_rsvp_tentative">公開回覆 %1$s：可能參加。</string>
@@ -2971,6 +2974,9 @@
     <string name="assistant_card_relay_auth">以您的身分登入 %1$s（NIP-42）：中繼器會知道您是誰。</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">讀取您在所有對話中過去 %1$d 小時的私訊。其內容，包括他人私下寫給您的內容，都會傳送給 AI。</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="other">總結過去 %1$d 小時：你的通知、回覆和提及，以及誰傳了私人訊息給你。他們的名字和公開發佈的內容會傳送給 AI，私人訊息的內容不會。</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="other">追蹤 %2$s 中的 %1$d 人。</item>

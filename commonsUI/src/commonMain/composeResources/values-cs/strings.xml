@@ -11808,6 +11808,9 @@
     <string name="assistant_card_emoji_pack_add">Přidat balíček emoji %1$s do vašeho seznamu emoji.</string>
     <string name="assistant_card_emoji_pack_remove">Odebrat balíček emoji %1$s z vašeho seznamu emoji.</string>
     <string name="assistant_card_follow_pack_all">Sledovat všechny v %1$s, které ještě nesledujete.</string>
+    <string name="assistant_undo">Zpět</string>
+    <string name="assistant_undone">Vráceno</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s to možná nedostane: aplikace nenašla žádné relé, kde přijímá soukromé zprávy.</string>
     <string name="assistant_card_rsvp_accepted">Veřejně odpovědět na %1$s: přijdu.</string>
     <string name="assistant_card_rsvp_declined">Veřejně odpovědět na %1$s: nepřijdu.</string>
     <string name="assistant_card_rsvp_tentative">Veřejně odpovědět na %1$s: možná.</string>
@@ -11823,6 +11826,12 @@
         <item quantity="few">Přečíst vaše soukromé zprávy za poslední %1$d hodiny ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
         <item quantity="many">Přečíst vaše soukromé zprávy za posledních %1$d hodiny ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
         <item quantity="other">Přečíst vaše soukromé zprávy za posledních %1$d hodin ve všech konverzacích. Jejich text, včetně toho, co vám ostatní napsali soukromě, bude odeslán do AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Shrnout, co jste za poslední %1$d hodinu zmeškali: oznámení, odpovědi a zmínky a kdo vám psal soukromě. Jejich jména a to, co zveřejnili, se pošlou AI, ne to, co vám napsali soukromě.</item>
+        <item quantity="few">Shrnout, co jste za poslední %1$d hodiny zmeškali: oznámení, odpovědi a zmínky a kdo vám psal soukromě. Jejich jména a to, co zveřejnili, se pošlou AI, ne to, co vám napsali soukromě.</item>
+        <item quantity="many">Shrnout, co jste za posledních %1$d hodiny zmeškali: oznámení, odpovědi a zmínky a kdo vám psal soukromě. Jejich jména a to, co zveřejnili, se pošlou AI, ne to, co vám napsali soukromě.</item>
+        <item quantity="other">Shrnout, co jste za posledních %1$d hodin zmeškali: oznámení, odpovědi a zmínky a kdo vám psal soukromě. Jejich jména a to, co zveřejnili, se pošlou AI, ne to, co vám napsali soukromě.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Sledovat %1$d osobu z %2$s.</item>

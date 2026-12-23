@@ -11129,6 +11129,9 @@
     <string name="assistant_card_emoji_pack_add">Dodanie pakietu emoji %1$s do Twojej listy emoji.</string>
     <string name="assistant_card_emoji_pack_remove">Usunięcie pakietu emoji %1$s z Twojej listy emoji.</string>
     <string name="assistant_card_follow_pack_all">Obserwowanie wszystkich z %1$s, których jeszcze nie obserwujesz.</string>
+    <string name="assistant_undo">Cofnij</string>
+    <string name="assistant_undone">Cofnięto</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s może tego nie dostać: aplikacja nie znalazła przekaźników, na których ta osoba odbiera prywatne wiadomości.</string>
     <string name="assistant_card_rsvp_accepted">Publiczna odpowiedź na %1$s: będę.</string>
     <string name="assistant_card_rsvp_declined">Publiczna odpowiedź na %1$s: nie będę.</string>
     <string name="assistant_card_rsvp_tentative">Publiczna odpowiedź na %1$s: może.</string>
@@ -11144,6 +11147,12 @@
         <item quantity="few">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godzin we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
         <item quantity="many">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godzin we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
         <item quantity="other">Odczytanie Twoich prywatnych wiadomości z ostatnich %1$d godziny we wszystkich rozmowach. Ich treść, w tym to, co inni napisali do Ciebie prywatnie, zostanie wysłana do AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Podsumowanie ostatniej %1$d godziny: Twoje powiadomienia, odpowiedzi i wzmianki oraz kto napisał do Ciebie prywatnie. Ich nazwy i to, co opublikowali, trafią do AI, ale nie to, co napisali Ci prywatnie.</item>
+        <item quantity="few">Podsumowanie ostatnich %1$d godzin: Twoje powiadomienia, odpowiedzi i wzmianki oraz kto napisał do Ciebie prywatnie. Ich nazwy i to, co opublikowali, trafią do AI, ale nie to, co napisali Ci prywatnie.</item>
+        <item quantity="many">Podsumowanie ostatnich %1$d godzin: Twoje powiadomienia, odpowiedzi i wzmianki oraz kto napisał do Ciebie prywatnie. Ich nazwy i to, co opublikowali, trafią do AI, ale nie to, co napisali Ci prywatnie.</item>
+        <item quantity="other">Podsumowanie ostatnich %1$d godziny: Twoje powiadomienia, odpowiedzi i wzmianki oraz kto napisał do Ciebie prywatnie. Ich nazwy i to, co opublikowali, trafią do AI, ale nie to, co napisali Ci prywatnie.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Obserwowanie %1$d osoby z %2$s.</item>

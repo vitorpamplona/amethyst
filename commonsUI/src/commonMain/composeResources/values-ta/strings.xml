@@ -3093,6 +3093,9 @@
     <string name="assistant_card_emoji_pack_add">%1$s எமோஜி தொகுப்பை உங்கள் எமோஜி பட்டியலில் சேர்.</string>
     <string name="assistant_card_emoji_pack_remove">%1$s எமோஜி தொகுப்பை உங்கள் எமோஜி பட்டியலிலிருந்து நீக்கு.</string>
     <string name="assistant_card_follow_pack_all">%1$s இல் நீங்கள் இன்னும் பின்தொடராத அனைவரையும் பின்தொடர்.</string>
+    <string name="assistant_undo">செயல்தவிர்</string>
+    <string name="assistant_undone">செயல்தவிர்க்கப்பட்டது</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s இதைப் பெறாமல் போகலாம்: அவர் தனிப்பட்ட செய்திகளைப் பெறும் ரிலேக்களை ஆப் கண்டுபிடிக்கவில்லை.</string>
     <string name="assistant_card_rsvp_accepted">%1$s க்குப் பொதுவில் பதில்: வருகிறேன்.</string>
     <string name="assistant_card_rsvp_declined">%1$s க்குப் பொதுவில் பதில்: வரவில்லை.</string>
     <string name="assistant_card_rsvp_tentative">%1$s க்குப் பொதுவில் பதில்: ஒருவேளை.</string>
@@ -3106,6 +3109,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">எல்லா உரையாடல்களிலும், கடந்த ஒரு மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. மற்றவர்கள் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>
         <item quantity="other">எல்லா உரையாடல்களிலும், கடந்த %1$d மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. மற்றவர்கள் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">கடந்த %1$d மணிநேரச் சுருக்கம்: உங்கள் அறிவிப்புகள், பதில்கள் மற்றும் குறிப்பிடல்கள், யார் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதினார்கள். அவர்களின் பெயர்களும் பொதுவில் இட்டவையும் AI-க்கு அனுப்பப்படும், தனிப்பட்ட முறையில் எழுதியவை அல்ல.</item>
+        <item quantity="other">கடந்த %1$d மணிநேரங்களின் சுருக்கம்: உங்கள் அறிவிப்புகள், பதில்கள் மற்றும் குறிப்பிடல்கள், யார் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதினார்கள். அவர்களின் பெயர்களும் பொதுவில் இட்டவையும் AI-க்கு அனுப்பப்படும், தனிப்பட்ட முறையில் எழுதியவை அல்ல.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">%2$s இலிருந்து %1$d நபரைப் பின்தொடர்.</item>

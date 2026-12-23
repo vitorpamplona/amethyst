@@ -38,8 +38,13 @@ import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
@@ -90,15 +95,28 @@ internal suspend fun Account.downloadDms(
     } catch (e: Exception) {
         Log.w(TAG, "Downloading DMs failed", e)
     }
-    val found = ArrayList<Note>()
-    for (event in lock.withLock { events.values.toList() }) {
-        val note =
-            when (event) {
-                // The cache's copy of a wrap the app opened already names what is inside, so it isn't decrypted again.
-                is GiftWrapEvent -> orNullUnlessCancelled { unwrapToNote(cache.getNoteIfExists(event.id)?.event as? GiftWrapEvent ?: event, signer) }
+    // Each wrap takes two decryptions, a round trip each with a remote signer: open them side by side.
+    val gate = Semaphore(UNWRAP_PARALLELISM)
+    val opened =
+        coroutineScope {
+            lock
+                .withLock { events.values.toList() }
+                .map { event ->
+                    async {
+                        gate.withPermit {
+                            when (event) {
+                                // The cache's copy of a wrap the app opened already names what is inside, so it isn't decrypted again.
+                                is GiftWrapEvent -> orNullUnlessCancelled { unwrapToNote(cache.getNoteIfExists(event.id)?.event as? GiftWrapEvent ?: event, signer) }
 
-                else -> cache.getNoteIfExists(event.id)?.takeIf { it.event != null }
-            } ?: continue
+                                else -> cache.getNoteIfExists(event.id)?.takeIf { it.event != null }
+                            }
+                        }
+                    }
+                }.awaitAll()
+        }
+    val found = ArrayList<Note>()
+    for (note in opened) {
+        if (note == null) continue
         val dm = note.event as? ChatroomKeyable ?: continue
         val at = note.createdAt() ?: 0
         if (at < since || (until != null && at > until)) continue
@@ -107,6 +125,9 @@ internal suspend fun Account.downloadDms(
     }
     return found
 }
+
+/** How many wraps are opened at once: enough to hide a remote signer's round trips, few enough not to flood it. */
+private const val UNWRAP_PARALLELISM = 8
 
 /**
  * A tool server's last DM download, kept for [reuseSeconds]: a read whose window it covers uses

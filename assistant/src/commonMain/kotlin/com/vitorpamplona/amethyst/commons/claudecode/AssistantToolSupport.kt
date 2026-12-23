@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -274,6 +275,31 @@ internal suspend fun Account.loadIntoCache(
     } catch (e: Exception) {
         Log.w(TAG, "Reading from ${filters.size} relays failed", e)
     }
+}
+
+/** How long a read waits for the profiles of the people it names. */
+internal const val NAMES_TIMEOUT_MS = 3_000L
+
+/** At most this many profiles asked for at once. */
+internal const val MAX_NAMES = 100
+
+/**
+ * Asks the relays, in one request, for the profiles of the authors of [notes] and of [people] that
+ * the app doesn't hold yet, so what a read tells the model names them instead of giving a key.
+ * Waits [NAMES_TIMEOUT_MS] at most; whoever doesn't answer keeps their key.
+ */
+internal suspend fun Account.loadNamesOf(
+    notes: Collection<Note>,
+    people: Collection<HexKey> = emptyList(),
+) {
+    val missing =
+        (notes.mapNotNull { it.author?.pubkeyHex ?: it.event?.pubKey } + people)
+            .distinct()
+            .filter { cache.getUserIfExists(it)?.metadataOrNull() == null }
+            .take(MAX_NAMES)
+    if (missing.isEmpty()) return
+    val relays = (indexerRelayList.flow.value + lookupRelays()).take(MAX_FETCH_RELAYS)
+    fetchIntoCache(relays, Filter(kinds = listOf(MetadataEvent.KIND), authors = missing), NAMES_TIMEOUT_MS)
 }
 
 /** [loadIntoCache] of one [filter] on every relay in [relays]. */

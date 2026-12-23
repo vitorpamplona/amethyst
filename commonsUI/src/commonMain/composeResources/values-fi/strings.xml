@@ -2998,6 +2998,9 @@
     <string name="assistant_card_emoji_pack_add">Lisää emojipaketti %1$s emojiluetteloosi.</string>
     <string name="assistant_card_emoji_pack_remove">Poista emojipaketti %1$s emojiluettelostasi.</string>
     <string name="assistant_card_follow_pack_all">Seuraa kaikkia ryhmässä %1$s, joita et vielä seuraa.</string>
+    <string name="assistant_undo">Kumoa</string>
+    <string name="assistant_undone">Kumottu</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s ei ehkä saa sitä: sovellus ei löytänyt välityspalvelimia, joilla hän vastaanottaa yksityisviestejä.</string>
     <string name="assistant_card_rsvp_accepted">Vastaa julkisesti tapahtumaan %1$s: tulen.</string>
     <string name="assistant_card_rsvp_declined">Vastaa julkisesti tapahtumaan %1$s: en tule.</string>
     <string name="assistant_card_rsvp_tentative">Vastaa julkisesti tapahtumaan %1$s: ehkä.</string>
@@ -3011,6 +3014,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Lue yksityisviestisi viimeisen tunnin ajalta kaikista keskusteluista. Niiden teksti, myös se, mitä muut ovat kirjoittaneet sinulle yksityisesti, lähetetään tekoälylle.</item>
         <item quantity="other">Lue yksityisviestisi viimeisten %1$d tunnin ajalta kaikista keskusteluista. Niiden teksti, myös se, mitä muut ovat kirjoittaneet sinulle yksityisesti, lähetetään tekoälylle.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Kokoa viimeinen %1$d tunti: ilmoituksesi, vastaukset ja maininnat sekä kuka kirjoitti sinulle yksityisesti. Heidän nimensä ja julkiset julkaisunsa lähetetään tekoälylle, ei sitä, mitä he kirjoittivat sinulle yksityisesti.</item>
+        <item quantity="other">Kokoa viimeiset %1$d tuntia: ilmoituksesi, vastaukset ja maininnat sekä kuka kirjoitti sinulle yksityisesti. Heidän nimensä ja julkiset julkaisunsa lähetetään tekoälylle, ei sitä, mitä he kirjoittivat sinulle yksityisesti.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Seuraa %1$d henkilöä kohteesta %2$s.</item>

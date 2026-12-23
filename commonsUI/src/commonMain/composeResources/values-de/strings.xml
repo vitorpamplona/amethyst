@@ -11023,6 +11023,9 @@
     <string name="assistant_card_emoji_pack_add">Das Emoji-Paket %1$s zu deiner Emoji-Liste hinzufügen.</string>
     <string name="assistant_card_emoji_pack_remove">Das Emoji-Paket %1$s aus deiner Emoji-Liste entfernen.</string>
     <string name="assistant_card_follow_pack_all">Allen in %1$s folgen, denen du noch nicht folgst.</string>
+    <string name="assistant_undo">Rückgängig</string>
+    <string name="assistant_undone">Rückgängig gemacht</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s bekommt sie vielleicht nicht: Die App hat keine Relays gefunden, auf denen diese Person private Nachrichten empfängt.</string>
     <string name="assistant_card_rsvp_accepted">Öffentlich auf %1$s antworten: Ich komme.</string>
     <string name="assistant_card_rsvp_declined">Öffentlich auf %1$s antworten: Ich komme nicht.</string>
     <string name="assistant_card_rsvp_tentative">Öffentlich auf %1$s antworten: Vielleicht.</string>
@@ -11036,6 +11039,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Deine privaten Nachrichten der letzten Stunde lesen, in allen Unterhaltungen. Ihr Text, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</item>
         <item quantity="other">Deine privaten Nachrichten der letzten %1$d Stunden lesen, in allen Unterhaltungen. Ihr Text, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Fasse die letzte Stunde zusammen: deine Benachrichtigungen, Antworten und Erwähnungen und wer dir privat geschrieben hat. Ihre Namen und was sie öffentlich gepostet haben, gehen an die KI, nicht was sie dir privat geschrieben haben.</item>
+        <item quantity="other">Fasse die letzten %1$d Stunden zusammen: deine Benachrichtigungen, Antworten und Erwähnungen und wer dir privat geschrieben hat. Ihre Namen und was sie öffentlich gepostet haben, gehen an die KI, nicht was sie dir privat geschrieben haben.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">%1$d Person aus %2$s folgen.</item>

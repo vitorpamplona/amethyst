@@ -3005,6 +3005,9 @@
     <string name="assistant_card_emoji_pack_add">%1$s emoji to'plamini emoji ro'yxatingizga qo'shish.</string>
     <string name="assistant_card_emoji_pack_remove">%1$s emoji to'plamini emoji ro'yxatingizdan olib tashlash.</string>
     <string name="assistant_card_follow_pack_all">%1$s dagi hali kuzatmayotgan hammani kuzatish.</string>
+    <string name="assistant_undo">Bekor qilish</string>
+    <string name="assistant_undone">Bekor qilindi</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s buni olmasligi mumkin: ilova u shaxsiy xabarlarni qabul qiladigan relay topmadi.</string>
     <string name="assistant_card_rsvp_accepted">%1$s ga ommaviy javob: boraman.</string>
     <string name="assistant_card_rsvp_declined">%1$s ga ommaviy javob: bormayman.</string>
     <string name="assistant_card_rsvp_tentative">%1$s ga ommaviy javob: balki.</string>
@@ -3018,6 +3021,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Barcha suhbatlardagi oxirgi bir soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, boshqalar sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
         <item quantity="other">Barcha suhbatlardagi oxirgi %1$d soatlik shaxsiy xabarlaringizni o'qish. Ularning matni, boshqalar sizga shaxsan yozganlari ham, AI ga yuboriladi.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Soʻnggi %1$d soat xulosasi: bildirishnomalaringiz, javoblar va eslatmalar hamda sizga kim shaxsan yozgani. Ularning ismlari va ochiq eʼlonlari AIga yuboriladi, sizga shaxsan yozganlari emas.</item>
+        <item quantity="other">Soʻnggi %1$d soat xulosasi: bildirishnomalaringiz, javoblar va eslatmalar hamda sizga kim shaxsan yozgani. Ularning ismlari va ochiq eʼlonlari AIga yuboriladi, sizga shaxsan yozganlari emas.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">%2$s dan %1$d kishini kuzatish.</item>

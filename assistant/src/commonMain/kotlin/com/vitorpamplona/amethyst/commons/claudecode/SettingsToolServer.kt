@@ -242,6 +242,13 @@ class BoundToolServer(
         arguments: JsonObject,
     ): ApprovalCard? = (target as? ApprovalCards)?.card(tool, arguments)
 
+    override suspend fun prepare(
+        tool: String,
+        arguments: JsonObject,
+    ) {
+        (target as? ApprovalCards)?.prepare(tool, arguments)
+    }
+
     override fun alwaysAsks(tool: String): Boolean = tool in alwaysAsking || target?.alwaysAsks(tool) == true
 
     companion object {

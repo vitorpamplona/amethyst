@@ -10564,6 +10564,9 @@
     <string name="assistant_card_emoji_pack_add">Añadir el paquete de emojis %1$s a tu lista de emojis.</string>
     <string name="assistant_card_emoji_pack_remove">Quitar el paquete de emojis %1$s de tu lista de emojis.</string>
     <string name="assistant_card_follow_pack_all">Seguir a todos en %1$s a quienes aún no sigues.</string>
+    <string name="assistant_undo">Deshacer</string>
+    <string name="assistant_undone">Deshecho</string>
+    <string name="assistant_card_messages_may_not_arrive">Puede que %1$s no lo reciba: la app no encontró relés donde reciba mensajes privados.</string>
     <string name="assistant_card_rsvp_accepted">Responder a %1$s públicamente: asistiré.</string>
     <string name="assistant_card_rsvp_declined">Responder a %1$s públicamente: no asistiré.</string>
     <string name="assistant_card_rsvp_tentative">Responder a %1$s públicamente: quizás.</string>
@@ -10577,6 +10580,10 @@
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Leer tus mensajes privados de la última hora, en todas las conversaciones. Su texto, incluido lo que otros te escribieron en privado, se enviará a la IA.</item>
         <item quantity="other">Leer tus mensajes privados de las últimas %1$d horas, en todas las conversaciones. Su texto, incluido lo que otros te escribieron en privado, se enviará a la IA.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Ponerte al día de la última hora: tus notificaciones, las respuestas y menciones, y quién te escribió en privado. Sus nombres y lo que publicaron se enviarán a la IA, no lo que te escribieron en privado.</item>
+        <item quantity="other">Ponerte al día de las últimas %1$d horas: tus notificaciones, las respuestas y menciones, y quién te escribió en privado. Sus nombres y lo que publicaron se enviarán a la IA, no lo que te escribieron en privado.</item>
     </plurals>
     <plurals name="assistant_card_follow_pack">
         <item quantity="one">Seguir a %1$d persona de %2$s.</item>
