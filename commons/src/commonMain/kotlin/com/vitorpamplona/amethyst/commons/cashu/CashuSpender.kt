@@ -116,7 +116,32 @@ class CashuSpender(
         return atMint.filter { it.event.id !in stale }
     }
 
+    /** Why a mint the user named cannot fund a nutzap ([nutzapMintRefusal]). */
+    enum class NutzapMintRefusal {
+        /** Not a mint of our wallet. */
+        NotOurs,
+
+        /** The recipient's kind:10019 does not list it (exact URL, as NIP-61 compares). */
+        NotAccepted,
+    }
+
     companion object {
+        /**
+         * Why [mintUrl], which the user named, cannot fund a nutzap to the owner of [info]: null
+         * when it can. [nutzapFunding] alone falls back to the best shared mint; a front end
+         * that let the user pick one refuses instead.
+         */
+        fun nutzapMintRefusal(
+            mintUrl: String,
+            ourMints: Set<String>,
+            info: NutzapInfoEvent,
+        ): NutzapMintRefusal? =
+            when {
+                mintUrl !in ourMints -> NutzapMintRefusal.NotOurs
+                info.mints().none { it.mintUrl == mintUrl } -> NutzapMintRefusal.NotAccepted
+                else -> null
+            }
+
         /** An invoice's amount in whole sats, rounded down and up (a msat invoice sits between). */
         fun invoiceSatsBounds(invoice: String): Pair<Long, Long> {
             val invoiceSats = LnInvoiceUtil.getAmountInSats(invoice)
@@ -144,7 +169,9 @@ class CashuSpender(
          * Where a nutzap to the owner of [info] is funded from: of the mints we hold
          * ([ourMints]) that they accept, the one where we hold the most, compared by exact URL
          * as NIP-61 lists them. [preferredMint] wins when it is such a mint (a screen that just
-         * funded it). Null when they publish no P2PK key or share no mint with us.
+         * funded it); a caller whose user named the mint checks [nutzapMintRefusal] first, so it
+         * is never swapped for another. [NutzapFunding.bestSingleMintSats] is the balance at the
+         * mint chosen. Null when they publish no P2PK key or share no mint with us.
          *
          * The most-balance pick matters: the first shared mint can be empty and fail with "No
          * proofs available" while another shared mint holds the funds.
@@ -189,7 +216,7 @@ class CashuSpender(
 
             return NutzapFunding(
                 target = NutzapTarget(mintUrl = chosen, recipientP2pkPubkeyHex = p2pk),
-                bestSingleMintSats = bestMintSats,
+                bestSingleMintSats = satsPerMint[chosen] ?: 0L,
                 totalWalletSats = totalWalletSats,
             )
         }
