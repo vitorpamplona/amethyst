@@ -37,6 +37,7 @@ import com.vitorpamplona.quartz.experimental.zapPolls.tags.PollOptionTag
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
@@ -68,6 +69,9 @@ import com.vitorpamplona.quartz.nip88Polls.poll.tags.OptionTag
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nip92IMeta.imetas
+
+/** Signs a template of any kind ([NotePostBuilder.build] returns one whose kind depends on the options). */
+suspend fun NostrSigner.signTemplate(template: EventTemplate<out Event>): Event = sign(template.createdAt, template.kind, template.tags, template.content)
 
 /** One poll option as written: its NIP-88 id and its text (before tagging). */
 class NotePollOption(
@@ -107,7 +111,7 @@ sealed interface NotePoll {
  * without the muted ones; for a reply, the thread members, [threadMembers]); [threadNotes] are the
  * notes the reply chain names (the parent and what it replies to).
  */
-class NotePostOptions(
+data class NotePostOptions(
     val message: String,
     val audience: List<User>? = null,
     val threadNotes: List<Note>? = null,
@@ -127,6 +131,12 @@ class NotePostOptions(
     val poll: NotePoll? = null,
     /** A NIP-29 kind-11 thread in this group (the composer's group-thread mode). */
     val groupThreadId: String? = null,
+    /**
+     * Reply with a NIP-22 comment whatever [replyingTo] is. Without it only the replies
+     * [ReplyActions.repliesAsComment] picks are comments; [ReplyActions.replyOptions] sets it for
+     * every parent that is not a kind 1.
+     */
+    val asComment: Boolean = false,
 )
 
 /**
@@ -293,7 +303,7 @@ class NotePostBuilder(
     private fun repliesAsComment(options: NotePostOptions): Boolean {
         if (options.privateNote || options.forkedFrom != null) return false
         val parent = options.replyingTo?.event ?: return false
-        return ReplyActions.repliesAsComment(parent)
+        return options.asComment || ReplyActions.repliesAsComment(parent)
     }
 
     private class TaggedOption(
@@ -341,6 +351,29 @@ class NotePostBuilder(
             val authors = threadNotes?.mapNotNull { it.author } ?: emptyList()
             return (mentions + authors + listOfNotNull(replyNote.author)).distinct()
         }
+
+        /**
+         * The zap splits a quote of a note by [quotedAuthor] starts with: 90% to the quoted
+         * author, 10% to [me], each with their best relay hint. Null when quoting yourself or a
+         * note whose author is unknown. The composer pre-fills its split editor with these; amy
+         * uses them unless `--zap-split` says otherwise.
+         */
+        fun quoteZapSplits(
+            quotedAuthor: User?,
+            me: User,
+        ): List<ZapSplitSetup>? {
+            if (quotedAuthor == null || quotedAuthor.pubkeyHex == me.pubkeyHex) return null
+            return listOf(
+                ZapSplitSetup(quotedAuthor.pubkeyHex, quotedAuthor.bestRelayHint(), QUOTED_AUTHOR_SHARE),
+                ZapSplitSetup(me.pubkeyHex, me.bestRelayHint(), QUOTER_SHARE),
+            )
+        }
+
+        /** The quoted author's share of a quote's zaps ([quoteZapSplits]). */
+        const val QUOTED_AUTHOR_SHARE = 0.9
+
+        /** The quoter's share of a quote's zaps ([quoteZapSplits]). */
+        const val QUOTER_SHARE = 0.1
 
         /** The notes a reply to [replyNote] names: what a threaded parent replies to, then the parent. */
         fun threadNotes(replyNote: Note): List<Note> =

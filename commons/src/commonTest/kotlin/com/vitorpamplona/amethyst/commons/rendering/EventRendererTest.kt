@@ -82,8 +82,8 @@ class EventRendererTest {
     fun replyCarriesReplyAndRootRefs() =
         runTest {
             val root = alice.sign(TextNoteEvent.build("root"))
-            val mid = ReplyActions.replyTo(EventHintBundle(root), "mid", bob)
-            val leaf = ReplyActions.replyTo(EventHintBundle(mid), "leaf", alice)
+            val mid = ReplyActions.reply(EventHintBundle(root), "mid", bob)
+            val leaf = ReplyActions.reply(EventHintBundle(mid), "leaf", alice)
 
             val renderedMid = EventRendererRegistry.render(mid)
             assertEquals(root.id, renderedMid.replyTo?.eventId)

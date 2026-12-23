@@ -25,6 +25,9 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.ReplyActions
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
+import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
 import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
@@ -37,16 +40,24 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip17Dm.NIP17Factory
+import com.vitorpamplona.quartz.nip17Dm.base.NIP17Group
+import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
+import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * `amy notes reply|quote|react|repost EVENT …` — the interactions on an existing
  * event. Each one locates the target (cache-first, `--refresh` to re-drain), loads it
- * into a [OneShotNoteCache] and then runs the app's own code end to end: the text goes
- * through the composer's `NewMessageTagger`, the event is built by the shared
- * builder ([ReplyActions], [ReactionAction], [RepostAction]; a quote is the composer's
- * pre-filled quote text posted as a note), and it
- * is routed by [BroadcastRelayPlanner] with the same call the app makes for that action.
+ * into a [OneShotNoteCache] and then runs the app's own code end to end: replies and
+ * quotes are built by the composer's [NotePostBuilder] (through [ReplyActions] for a
+ * reply), reactions and reposts by [ReactionAction] / [RepostAction] with the app's
+ * dedupe rules, `--pow` follows the app's PoW policy, and the event is routed by
+ * [BroadcastRelayPlanner] with the same call the app makes for that action.
  */
 object NoteActionCommands {
     /** NIP-10 kind:1 reply to a kind:1, NIP-22 kind:1111 comment on anything else. */
@@ -55,17 +66,23 @@ object NoteActionCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes reply EVENT TEXT")
-        val text = args.positionalOrNull(1) ?: return Output.error("bad_args", "notes reply EVENT TEXT")
+        val usage = "notes reply EVENT TEXT ${NotePostFlags.USAGE.replace(" [--poll-option TEXT|…] [--poll-closes WHEN] [--poll-multi]", "")}"
+        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
+        val text = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "reply text must not be blank")
+        // The composer offers no poll on a reply.
+        val flags = NotePostFlags.parse(args, allowPoll = false)
         // The composer publishes with signAndComputeBroadcast: routed as the new note.
         return interact(
             dataDir,
             args,
             ref,
-            build = { ctx, notes, _, hint ->
-                val tagged = notes.tag(text)
-                ReplyActions.reply(hint, tagged.message, ctx.signer, tagged.mentions)
+            build = { ctx, notes, target, _, seenOn ->
+                notes.loadMentions(text)
+                // Every author up the chain is notified: their notes must be loaded to be known.
+                notes.loadReplyChain(target, seenOn)
+                val options = flags.applyTo(ReplyActions.replyOptions(target, text, notes.cache), ctx, notes)
+                ReplyActions.reply(options, flags.signer(ctx.signer, TextNoteEvent.KIND, setOf(TextNoteEvent.KIND, CommentEvent.KIND)), notes.cache)
             },
             route = { planner, _, _, mine -> planner.computeRelayListToBroadcast(mine) },
         )
@@ -76,35 +93,67 @@ object NoteActionCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val args = Args(rest)
-        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes quote EVENT [TEXT]")
+        val args = Args(rest, booleanFlags = setOf("poll-multi"))
+        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes quote EVENT [TEXT] ${NotePostFlags.USAGE}")
         val text = args.positionalOrNull(1).orEmpty()
+        val flags = NotePostFlags.parse(args)
         return interact(
             dataDir,
             args,
             ref,
-            // Exactly the app's quote: the composer's pre-filled text, posted as a note.
-            build = { ctx, notes, target, _ -> ctx.signer.sign(notes.textNote(notes.tag(quoteMessage(text, target).trim()))) },
+            // Exactly the app's quote: the composer's pre-filled text and zap splits, posted as a note.
+            build = { ctx, notes, target, _, _ ->
+                val message = quoteMessage(text, target).trim()
+                notes.loadMentions(message)
+                flags.pollOptions().forEach { notes.loadMentions(it) }
+                val me = notes.user(ctx.identity.pubKeyHex)
+                val base = NotePostOptions(message, zapSplits = NotePostBuilder.quoteZapSplits(target.author, me))
+                val options = flags.applyTo(base, ctx, notes)
+                val template = NotePostBuilder(notes.cache, emojiTags = flags::emojiTags).build(options) ?: throw IllegalArgumentException("nothing to post")
+                flags.signer(ctx.signer, template.kind).signTemplate(template)
+            },
             route = { planner, _, _, mine -> planner.computeRelayListToBroadcast(mine) },
             scopesToGroup = false,
         )
     }
 
-    /** NIP-25 reaction. `--content` defaults to `+` (a like); `-` is a dislike; any emoji works. */
+    /**
+     * NIP-25 reaction. `--content` defaults to `+` (a like); `-` is a dislike; any emoji works.
+     * As in the app ([ReactionAction.reactTo] over the note): a reaction we already sent is not
+     * sent again, and one to a private note or a NIP-17 group message is gift-wrapped to its
+     * participants instead of published.
+     */
     suspend fun react(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes react EVENT [--content +|-|EMOJI]")
+        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes react EVENT [--content +|-|EMOJI] [--pow BITS [--pow-timeout SECS]]")
         val content = args.flag("content") ?: args.positionalOrNull(1) ?: "+"
         if (content.isEmpty()) return Output.error("bad_args", "--content must not be empty")
+        val pow = NotePostFlags.parsePow(args)
         // Account.reactTo publishes through sendAutomatic: routed as the event itself.
         return interact(
             dataDir,
             args,
             ref,
-            build = { ctx, _, _, hint -> ReactionAction.reactTo(hint, content, ctx.signer) },
+            preflight = { ctx, notes, target, hint, seenOn, planner ->
+                val me = notes.user(ctx.identity.pubKeyHex)
+                val isPrivate = hint.event is NIP17Group || hint.event.sig.isEmpty()
+                // A private note's id must never be asked of a relay: its reactions are in the store or nowhere.
+                val askRelays = if (isPrivate) emptySet() else seenOn + planner.computeMyReactionToNote(target, hint.event)
+                notes.loadInteractionsOf(me.pubkeyHex, target, listOf(ReactionEvent.KIND), askRelays)
+                val existing = target.allReactionsOfContentByAuthor(me, content).firstOrNull()
+                if (existing != null) {
+                    Output.emit(mapOf("already_reacted" to true, "event_id" to existing.idHex, "content" to content))
+                    0
+                } else if (isPrivate) {
+                    reactPrivately(ctx, notes, planner, hint, content)
+                } else {
+                    null
+                }
+            },
+            build = { ctx, _, _, hint, _ -> ReactionAction.reactTo(hint, content, NotePostFlags.powSigner(ctx.signer, pow, ReactionEvent.KIND)) },
             route = { planner, _, signed, _ -> planner.computeRelayListToBroadcast(signed) },
         )
     }
@@ -115,27 +164,70 @@ object NoteActionCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes repost EVENT")
+        val ref = args.positionalOrNull(0) ?: return Output.error("bad_args", "notes repost EVENT [--pow BITS [--pow-timeout SECS]]")
+        val pow = NotePostFlags.parsePow(args)
         // Account.boost publishes to computeMyReactionToNote.
         return interact(
             dataDir,
             args,
             ref,
-            build = { ctx, _, _, hint -> RepostAction.repost(hint, ctx.signer) },
+            preflight = { ctx, notes, target, hint, seenOn, planner ->
+                val kinds = listOf(RepostEvent.KIND, GenericRepostEvent.KIND)
+                notes.loadInteractionsOf(ctx.identity.pubKeyHex, target, kinds, seenOn + planner.computeMyReactionToNote(target, hint.event))
+                if (target.hasBoostedInTheLast5Minutes(ctx.identity.pubKeyHex)) {
+                    Output.emit(mapOf("already_reposted" to true, "target" to target.idHex))
+                    0
+                } else {
+                    null
+                }
+            },
+            build = { ctx, _, target, _, _ ->
+                val kinds = setOf(RepostEvent.KIND, GenericRepostEvent.KIND)
+                RepostAction.repost(target, NotePostFlags.powSigner(ctx.signer, pow, RepostEvent.KIND, kinds))
+                    ?: throw IllegalArgumentException("event ${target.idHex} can't be reposted (a private note, or reposted in the last 5 minutes)")
+            },
             route = { planner, target, signed, _ -> planner.computeMyReactionToNote(target, signed) },
             // A repost embeds the whole event: of group content, that is the group's message in public.
             scopesToGroup = false,
         )
     }
 
+    /** The app's gift-wrapped reaction (ReactionAction's private path), each wrap to its recipient's DM relays. */
+    private suspend fun reactPrivately(
+        ctx: Context,
+        notes: OneShotNoteCache,
+        planner: BroadcastRelayPlanner,
+        hint: EventHintBundle<Event>,
+        content: String,
+    ): Int {
+        var result: NIP17Factory.Result? = null
+        ReactionAction.reactToWithGroupSupport(hint, content, ctx.signer, onPublic = {}, onPrivate = { result = it })
+        val wrapped = result ?: return Output.error("runtime", "could not wrap the reaction")
+        notes.addUsers(wrapped.wraps.mapNotNull { it.recipientPubKey() }, fetchMissing = true)
+        val acks = wrapped.wraps.map { wrap -> ctx.publish(wrap, planner.computeRelayListToBroadcast(wrap)) }
+        Output.emit(
+            mapOf(
+                "event_id" to wrapped.msg.id,
+                "kind" to wrapped.msg.kind,
+                "content" to wrapped.msg.content,
+                "private" to true,
+                "wraps" to wrapped.wraps.map { it.id },
+                "accepted" to acks.any { ack -> ack.isEmpty() || ack.values.any { it.accepted } },
+            ),
+        )
+        return 0
+    }
+
     private suspend fun interact(
         dataDir: DataDir,
         args: Args,
         refInput: String,
-        build: suspend (Context, OneShotNoteCache, target: Note, hint: EventHintBundle<Event>) -> Event,
+        build: suspend (Context, OneShotNoteCache, target: Note, hint: EventHintBundle<Event>, seenOn: Set<NormalizedRelayUrl>) -> Event,
         route: (BroadcastRelayPlanner, target: Note, signed: Event, mine: Note) -> Set<NormalizedRelayUrl>,
         /** Whether the event built stays in the target's NIP-29 group (it copies the `h` tag). A repost or quote does not. */
         scopesToGroup: Boolean = true,
+        /** Runs before [build]; a non-null exit code ends the verb there (it already reported). */
+        preflight: (suspend (Context, OneShotNoteCache, Note, EventHintBundle<Event>, Set<NormalizedRelayUrl>, BroadcastRelayPlanner) -> Int?)? = null,
     ): Int {
         val extraRelays = RawEventSupport.relayFlag(args)
         val refresh = args.bool("refresh")
@@ -167,7 +259,14 @@ object NoteActionCommands {
 
             // The same hint the app writes: the relay it saw the note on, and its author's home relay.
             val hint = targetNote.toEventHint<Event>() ?: EventHintBundle(target.event, target.seenOn.firstOrNull())
-            val signed = build(ctx, notes, targetNote, hint)
+            preflight?.let { check -> check(ctx, notes, targetNote, hint, target.seenOn, NoteSupport.planner(ctx, notes))?.let { return it } }
+            val signed =
+                try {
+                    build(ctx, notes, targetNote, hint, target.seenOn)
+                } catch (e: CancellationException) {
+                    Output.error("timeout", "pow: the proof of work was not reached within --pow-timeout; nothing was published")
+                    return 124
+                }
             // People only our event adds (mentions in the text were loaded while tagging).
             notes.addUsers(signed.taggedUserIds(), fetchMissing = true, alsoAsk = target.seenOn)
             val planner = NoteSupport.planner(ctx, notes)

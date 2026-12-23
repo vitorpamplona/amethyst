@@ -2082,13 +2082,7 @@ class Account(
     fun powDifficultyFor(
         kind: Int,
         overrideDifficulty: Int?,
-    ): Int? =
-        when {
-            overrideDifficulty == null -> powDifficultyFor(kind)
-            overrideDifficulty <= 0 -> null
-            PoWPolicy.neverMine(kind) -> null
-            else -> overrideDifficulty
-        }
+    ): Int? = PoWPolicy.difficultyFor(kind, overrideDifficulty) { powDifficultyFor(kind) }
 
     /**
      * Parallel workers a single nonce search should use — the mining queue's

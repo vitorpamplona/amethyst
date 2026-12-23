@@ -21,12 +21,17 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import com.vitorpamplona.amethyst.commons.actions.ReplyActions
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostBuilder
+import com.vitorpamplona.amethyst.commons.actions.notes.NotePostOptions
+import com.vitorpamplona.amethyst.commons.actions.notes.signTemplate
 import com.vitorpamplona.amethyst.commons.model.AMETHYST_CLIENT_TAG_NAME
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.InMemoryGeohashIdentityStore
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.composer.quoteMessage
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
@@ -291,6 +296,53 @@ class ShortNoteTemplatePinTest {
             )
             // The poll names where its responses go: the account's outbox.
             assertTrue(tags.any { it.startsWith("[relay, ") }, tags.toString())
+        }
+
+    /** amy's `notes reply` (ReplyActions over the same cache) signs what the composer signs. */
+    @Test
+    fun amysReplyIsTheComposersReply() =
+        runTest {
+            val root = signed(alice, TextNoteEvent.build("parity root"))
+            LocalCache.justConsume(root, real, true)
+            val parent =
+                signed(
+                    carol,
+                    TextNoteEvent.build("parity parent") {
+                        markedETags(listOf(MarkedETag(root.id, relay("wss://stale.pin.example"), MarkedETag.MARKER.ROOT, null)))
+                        pTags(listOf(PTag(alice.pubKey.toHex(), null), PTag(dave.pubKey.toHex(), null)))
+                    },
+                )
+            LocalCache.justConsume(parent, carolHome, true)
+            val parentNote = LocalCache.getNoteIfExists(parent.id)!!
+            val text = "same words ${NPub.create(bob.pubKey.toHex())}"
+
+            vm.load(replyingTo = parentNote, quote = null, fork = null, version = null, draft = null)
+            vm.message.setTextAndPlaceCursorAtEnd(text)
+            val app = post()
+
+            val amy = ReplyActions.reply(ReplyActions.replyOptions(parentNote, text, LocalCache), signer, LocalCache)
+            assertEquals(app.kind, amy.kind)
+            assertEquals(app.content, amy.content)
+            assertEquals(symbolic(app), symbolic(amy))
+        }
+
+    /** amy's `notes quote` (the composer's quote text and zap splits through NotePostBuilder) signs what the composer signs. */
+    @Test
+    fun amysQuoteIsTheComposersQuote() =
+        runTest {
+            val quoted = signed(alice, TextNoteEvent.build("quote me"))
+            LocalCache.justConsume(quoted, real, true)
+            val quotedNote = LocalCache.getNoteIfExists(quoted.id)!!
+
+            vm.load(replyingTo = null, quote = quotedNote, fork = null, version = null, draft = null)
+            val app = post()
+
+            val me = LocalCache.getOrCreateUser(this@ShortNoteTemplatePinTest.me.pubKey.toHex())
+            val options = NotePostOptions(quoteMessage("", quotedNote).trim(), zapSplits = NotePostBuilder.quoteZapSplits(quotedNote.author, me))
+            val amy = signer.signTemplate(NotePostBuilder(LocalCache).build(options)!!)
+            assertEquals(app.content, amy.content)
+            assertEquals(symbolic(app), symbolic(amy))
+            assertTrue(symbolic(amy).any { it.startsWith("[zap, ALICE") }, symbolic(amy).toString())
         }
 
     private suspend fun post(): Event {
