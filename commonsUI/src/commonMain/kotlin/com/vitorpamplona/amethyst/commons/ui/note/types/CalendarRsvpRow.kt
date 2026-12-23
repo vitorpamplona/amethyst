@@ -24,15 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip52Calendar.ui.CalendarRsvpButtons
 import com.vitorpamplona.amethyst.commons.ui.note.observeShown
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
-import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip52Calendar.appt.tags.RSVPStatusTag
 import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 
@@ -84,12 +82,12 @@ fun CalendarRsvpRow(
  */
 private fun rsvpKey(targetAddress: Address) = PendingActions.Key.Answer("rsvp:${targetAddress.toValue()}")
 
-fun rsvpDTagFor(targetAddress: Address): String = "rsvp:${targetAddress.kind}:${targetAddress.pubKeyHex}:${targetAddress.dTag}"
+fun rsvpDTagFor(targetAddress: Address): String = CalendarTemplates.rsvpDTag(targetAddress)
 
 fun rsvpAddressFor(
     myPubKey: String,
     targetAddress: Address,
-): Address = Address(CalendarRSVPEvent.KIND, myPubKey, rsvpDTagFor(targetAddress))
+): Address = CalendarTemplates.rsvpAddress(myPubKey, targetAddress)
 
 private fun sendRsvp(
     accountViewModel: AccountViewModel,
@@ -99,35 +97,8 @@ private fun sendRsvp(
     status: RSVPStatusTag.STATUS,
 ) {
     val relayHint = LocalCache.getNoteIfExists(eventId)?.relays?.firstOrNull()
-    val aTag = ATag(targetAddress, relayHint)
-    // NIP-52's optional `e` tag: the `a` tag names the appointment's coordinate, which follows
-    // the host's edits, while this pins the exact revision the user answered. A reader can then
-    // tell an "accepted" cast against last week's time from one cast against the current one.
-    val eTag = ETag(eventId, relayHint, targetAddress.pubKeyHex)
-    val pTag = PTag(targetAddress.pubKeyHex)
-    val dTag = rsvpDTagFor(targetAddress)
-
-    // Only the host is p-tagged, per NIP-52 ("pubkey of the author of the calendar event being
-    // responded to"). The other invitees still receive this RSVP: EventBroadcaster follows the
-    // a-tag into the appointment and reads its participants' inbox relays from the appointment's
-    // own p tags (CalendarTimeSlotEvent/CalendarDateSlotEvent are PubKeyHintProviders).
-    //
-    // Copying those participants onto the RSVP as extra p tags would add no routing - the
-    // broadcaster's recursion and any local participant lookup read the same
-    // LocalCache.getAddressableNoteIfExists(targetAddress), so they are reachable in exactly the
-    // same cases - while giving every invitee a notification row for every other invitee's RSVP
-    // (kind 31925 is in NOTIFICATION_KINDS and tagsAnEventByUser returns true for it), bloating
-    // the signed event by a host-controlled number of tags, and muddying the spec's meaning of
-    // this kind's p tag.
+    // Tagging rules (the `e` pin, only the host `p`-tagged) are in [CalendarTemplates.rsvp].
     accountViewModel.launchPending(rsvpKey(targetAddress), status) {
-        accountViewModel.account.signAndComputeBroadcast(
-            CalendarRSVPEvent.build(
-                calendarEventAddress = aTag,
-                status = status,
-                calendarEventId = eTag,
-                calendarEventAuthor = pTag,
-                dTag = dTag,
-            ),
-        )
+        accountViewModel.account.signAndComputeBroadcast(CalendarTemplates.rsvp(targetAddress, eventId, relayHint, status))
     }
 }

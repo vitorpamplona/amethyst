@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.dvms
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.dvms.actions.DvmTemplates
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -36,9 +37,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 fun dvmRequestRelays(
     dvm: User,
     hintsForKey: (HexKey) -> List<NormalizedRelayUrl>,
-): Set<NormalizedRelayUrl> =
-    dvm.inboxRelays()?.toSet()?.ifEmpty { null }
-        ?: (dvm.allUsedRelays() + hintsForKey(dvm.pubkeyHex))
+): Set<NormalizedRelayUrl> = DvmTemplates.requestRelays(dvm.inboxRelays(), dvm.allUsedRelays(), hintsForKey(dvm.pubkeyHex))
 
 /** A content-discovery [request] to [dvmPubKey] and the relays it was sent to, where its reply is heard. */
 @Stable

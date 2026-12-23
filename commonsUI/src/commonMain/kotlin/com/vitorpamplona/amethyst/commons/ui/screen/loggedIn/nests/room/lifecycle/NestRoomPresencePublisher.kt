@@ -26,10 +26,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.nests.actions.NestTemplates
 import com.vitorpamplona.amethyst.commons.viewmodels.BroadcastUiState
 import com.vitorpamplona.amethyst.commons.viewmodels.NestUiState
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
-import com.vitorpamplona.quartz.nip53LiveActivities.presence.MeetingRoomPresenceEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -137,15 +137,7 @@ private suspend fun publishPresence(
 ) {
     val _ =
         runCatching {
-            account.signAndComputeBroadcast(
-                MeetingRoomPresenceEvent.build(
-                    root = event,
-                    handRaised = handRaised,
-                    muted = micMuted,
-                    publishing = publishing,
-                    onstage = onstage,
-                ),
-            )
+            account.signAndComputeBroadcast(NestTemplates.presence(event, handRaised, micMuted, publishing, onstage))
         }
 }
 

@@ -22,13 +22,19 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.commands.AdminCommand
 import com.vitorpamplona.amethyst.cli.commands.AgentCommands
+import com.vitorpamplona.amethyst.cli.commands.AppRecommendationCommand
+import com.vitorpamplona.amethyst.cli.commands.ArticleCommands
 import com.vitorpamplona.amethyst.cli.commands.AwaitCommands
+import com.vitorpamplona.amethyst.cli.commands.BadgeCommands
 import com.vitorpamplona.amethyst.cli.commands.BlossomCommands
 import com.vitorpamplona.amethyst.cli.commands.Bolt12Commands
 import com.vitorpamplona.amethyst.cli.commands.BunkerCommand
 import com.vitorpamplona.amethyst.cli.commands.BuzzCommands
+import com.vitorpamplona.amethyst.cli.commands.CalendarCommands
 import com.vitorpamplona.amethyst.cli.commands.ChatCommands
 import com.vitorpamplona.amethyst.cli.commands.ChessCommands
+import com.vitorpamplona.amethyst.cli.commands.ClassifiedCommand
+import com.vitorpamplona.amethyst.cli.commands.CommunityCommands
 import com.vitorpamplona.amethyst.cli.commands.ConcordCommands
 import com.vitorpamplona.amethyst.cli.commands.CordnCommands
 import com.vitorpamplona.amethyst.cli.commands.CountCommand
@@ -39,6 +45,8 @@ import com.vitorpamplona.amethyst.cli.commands.DecodeCommand
 import com.vitorpamplona.amethyst.cli.commands.DecryptCommand
 import com.vitorpamplona.amethyst.cli.commands.DeleteCommand
 import com.vitorpamplona.amethyst.cli.commands.DmCommands
+import com.vitorpamplona.amethyst.cli.commands.DvmCommand
+import com.vitorpamplona.amethyst.cli.commands.EditCommand
 import com.vitorpamplona.amethyst.cli.commands.EmojiCommands
 import com.vitorpamplona.amethyst.cli.commands.EncodeCommand
 import com.vitorpamplona.amethyst.cli.commands.EncryptCommand
@@ -47,15 +55,18 @@ import com.vitorpamplona.amethyst.cli.commands.FetchCommand
 import com.vitorpamplona.amethyst.cli.commands.FilterCommand
 import com.vitorpamplona.amethyst.cli.commands.FofCommand
 import com.vitorpamplona.amethyst.cli.commands.FollowCommand
+import com.vitorpamplona.amethyst.cli.commands.GeocacheCommands
 import com.vitorpamplona.amethyst.cli.commands.GeochatCommands
 import com.vitorpamplona.amethyst.cli.commands.GiftCommands
 import com.vitorpamplona.amethyst.cli.commands.GitCommands
 import com.vitorpamplona.amethyst.cli.commands.GrapeRankCommand
 import com.vitorpamplona.amethyst.cli.commands.GroupCommands
+import com.vitorpamplona.amethyst.cli.commands.HighlightCommand
 import com.vitorpamplona.amethyst.cli.commands.InitCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyPackageCommands
 import com.vitorpamplona.amethyst.cli.commands.KindCommand
+import com.vitorpamplona.amethyst.cli.commands.ListCommands
 import com.vitorpamplona.amethyst.cli.commands.LoginCommand
 import com.vitorpamplona.amethyst.cli.commands.LogoffCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotDevicesCommands
@@ -65,9 +76,11 @@ import com.vitorpamplona.amethyst.cli.commands.MarmotPqSuiteCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotResetCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotTreeBlobCommands
 import com.vitorpamplona.amethyst.cli.commands.MessageCommands
+import com.vitorpamplona.amethyst.cli.commands.MusicCommand
 import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
 import com.vitorpamplona.amethyst.cli.commands.NamecoinCommand
 import com.vitorpamplona.amethyst.cli.commands.NappletCommands
+import com.vitorpamplona.amethyst.cli.commands.NestCommands
 import com.vitorpamplona.amethyst.cli.commands.NipCommand
 import com.vitorpamplona.amethyst.cli.commands.NotesCommands
 import com.vitorpamplona.amethyst.cli.commands.NotificationsCommand
@@ -76,12 +89,15 @@ import com.vitorpamplona.amethyst.cli.commands.OfferCommands
 import com.vitorpamplona.amethyst.cli.commands.OutboxCommand
 import com.vitorpamplona.amethyst.cli.commands.Podcast20Commands
 import com.vitorpamplona.amethyst.cli.commands.PodcastCommands
+import com.vitorpamplona.amethyst.cli.commands.PollVoteCommand
 import com.vitorpamplona.amethyst.cli.commands.PowCommands
 import com.vitorpamplona.amethyst.cli.commands.ProfileCommands
 import com.vitorpamplona.amethyst.cli.commands.PublishCommand
 import com.vitorpamplona.amethyst.cli.commands.RelayCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayGroupCommands
+import com.vitorpamplona.amethyst.cli.commands.RelayMembershipCommands
 import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
+import com.vitorpamplona.amethyst.cli.commands.ReportCommand
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
 import com.vitorpamplona.amethyst.cli.commands.SearchCommand
 import com.vitorpamplona.amethyst.cli.commands.ServeCommand
@@ -89,13 +105,18 @@ import com.vitorpamplona.amethyst.cli.commands.SettingsCommand
 import com.vitorpamplona.amethyst.cli.commands.SignerCommand
 import com.vitorpamplona.amethyst.cli.commands.SnoCommands
 import com.vitorpamplona.amethyst.cli.commands.StatusCommand
+import com.vitorpamplona.amethyst.cli.commands.StatusCommands
 import com.vitorpamplona.amethyst.cli.commands.StoreCommands
 import com.vitorpamplona.amethyst.cli.commands.SubscribeCommand
 import com.vitorpamplona.amethyst.cli.commands.SyncCommand
 import com.vitorpamplona.amethyst.cli.commands.TrustCommand
 import com.vitorpamplona.amethyst.cli.commands.UseCommand
 import com.vitorpamplona.amethyst.cli.commands.VerifyCommand
+import com.vitorpamplona.amethyst.cli.commands.WebBookmarkCommand
+import com.vitorpamplona.amethyst.cli.commands.WikiCommand
+import com.vitorpamplona.amethyst.cli.commands.WorkoutCommand
 import com.vitorpamplona.amethyst.cli.commands.ZapCommand
+import com.vitorpamplona.amethyst.cli.commands.ZapGoalCommand
 import com.vitorpamplona.amethyst.cli.commands.cashu.CashuCommands
 import com.vitorpamplona.amethyst.cli.commands.cashu.CashuMintCommands
 import com.vitorpamplona.amethyst.cli.commands.route
@@ -513,6 +534,106 @@ private suspend fun dispatch(argv: Array<String>): Int {
             Podcast20Commands.dispatch(dataDir, tail)
         }
 
+        "nest" -> {
+            NestCommands.dispatch(dataDir, tail)
+        }
+
+        "calendar" -> {
+            CalendarCommands.dispatch(dataDir, tail)
+        }
+
+        "geocache" -> {
+            GeocacheCommands.dispatch(dataDir, tail)
+        }
+
+        "relay-member" -> {
+            RelayMembershipCommands.dispatch(dataDir, tail)
+        }
+
+        "badge" -> {
+            BadgeCommands.dispatch(dataDir, tail)
+        }
+
+        "article" -> {
+            ArticleCommands.dispatch(dataDir, tail)
+        }
+
+        "highlight" -> {
+            HighlightCommand.run(dataDir, tail)
+        }
+
+        "wiki" -> {
+            WikiCommand.dispatch(dataDir, tail)
+        }
+
+        "goal" -> {
+            ZapGoalCommand.dispatch(dataDir, tail)
+        }
+
+        "workout" -> {
+            WorkoutCommand.dispatch(dataDir, tail)
+        }
+
+        "classified" -> {
+            ClassifiedCommand.dispatch(dataDir, tail)
+        }
+
+        "music" -> {
+            MusicCommand.dispatch(dataDir, tail)
+        }
+
+        "webbookmark" -> {
+            WebBookmarkCommand.dispatch(dataDir, tail)
+        }
+
+        "report" -> {
+            ReportCommand.report(dataDir, tail)
+        }
+
+        "label" -> {
+            ReportCommand.label(dataDir, tail)
+        }
+
+        "user-status" -> {
+            StatusCommands.dispatch(dataDir, tail)
+        }
+
+        "edit" -> {
+            EditCommand.run(dataDir, tail)
+        }
+
+        "poll" -> {
+            PollVoteCommand.dispatch(dataDir, tail)
+        }
+
+        "dvm" -> {
+            DvmCommand.dispatch(dataDir, tail)
+        }
+
+        "app" -> {
+            AppRecommendationCommand.dispatch(dataDir, tail)
+        }
+
+        "bookmark" -> {
+            ListCommands.bookmark(dataDir, tail)
+        }
+
+        "pin" -> {
+            ListCommands.pin(dataDir, tail)
+        }
+
+        "list" -> {
+            ListCommands.list(dataDir, tail)
+        }
+
+        "pack" -> {
+            ListCommands.pack(dataDir, tail)
+        }
+
+        "community" -> {
+            CommunityCommands.dispatch(dataDir, tail)
+        }
+
         "bunker" -> {
             BunkerCommand.run(dataDir, tail)
         }
@@ -579,6 +700,9 @@ private fun printVerbList() {
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
+        |  content:     nest calendar geocache relay-member badge community article highlight wiki
+        |               goal workout classified music webbookmark report label user-status edit poll
+        |               dvm app bookmark pin list pack
         |  releases:    releases
         |  games:       chess
         |  payments:    cashu offer debit
@@ -961,6 +1085,33 @@ private fun printUsage() {
         |  podcast20 trailer --title T --url URL          publish a kind:30055 trailer
         |      [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822]
         |  podcast20 list [USER] [--limit N]            list a creator's metadata + episodes + trailers
+        |
+        |Content (built by the app's shared commons templates; `amy <cmd> --help` for each):
+        |  nest create|edit|close|presence|hand|react|role|remove   NIP-53 audio rooms
+        |  calendar rsvp|add|remove                     NIP-52 RSVPs and calendar membership
+        |  geocache log|archive|lock-ftf                geocache logs and owner revisions
+        |  relay-member join|leave                      NIP-43 relay membership requests
+        |  badge define|award|accept|unaccept           NIP-58 badges
+        |  community define|approve                     NIP-72 moderated communities
+        |  article publish|edit|draft                   NIP-23 articles and NIP-37 drafts
+        |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]
+        |  wiki publish SLUG --title T [BODY]           a NIP-54 wiki article [--fork EVENT]
+        |  goal create --amount SATS [DESCRIPTION]      a NIP-75 zap goal
+        |  workout log --exercise X --duration SECS     a workout record
+        |  classified publish --title T --price SATS    a NIP-99 classified listing
+        |  music publish --title T --artist A --audio U a music track [--edit TRACK]
+        |  webbookmark save URL                         a NIP-B0 web bookmark
+        |  report EVENT|USER TYPE [REASON]              a NIP-56 report
+        |  label EVENT HASHTAG                          a NIP-32 hashtag label
+        |  user-status set|clear                        a NIP-38 user status
+        |  edit EVENT TEXT                              a NIP-41 note edit (or proposal)
+        |  poll vote POLL OPTION[,OPTION]               a NIP-88 poll response
+        |  dvm request DVM                              a NIP-90 content-discovery request
+        |  app recommend|unrecommend APP                NIP-89 app recommendations
+        |  bookmark add|remove EVENT [--private]        the NIP-51 bookmark list
+        |  pin add|remove EVENT                         the NIP-51 pinned notes
+        |  list create|add|remove                       NIP-51 people lists
+        |  pack create|add|remove                       follow packs (kind 39089)
         |
         |Static websites (NIP-5A kind:15128/35128):
         |  nsite fetch AUTHOR [--d ID] [--path P]      resolve one path over Nostr + Blossom and

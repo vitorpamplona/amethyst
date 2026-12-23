@@ -20,21 +20,18 @@
  */
 package com.vitorpamplona.amethyst.commons.nip34Git.status
 
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.TagArrayBuilder
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip18Reposts.quotes.QEventTag
 import com.vitorpamplona.quartz.nip34Git.issue.GitClosingReferences
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
-import com.vitorpamplona.quartz.nip34Git.status.earliestUniqueCommit
-import com.vitorpamplona.quartz.nip34Git.status.repository
 
 /**
  * The statuses a merge publishes, written the way gitworkshop writes them, for the app and `amy`
@@ -70,24 +67,7 @@ object GitMergeStatuses {
         appliedAsCommits: List<String> = emptyList(),
         content: String = "",
         extra: TagArrayBuilder<GitStatusAppliedEvent>.() -> Unit = {},
-    ): EventTemplate<GitStatusAppliedEvent> =
-        GitStatusAppliedEvent.build(
-            content = content,
-            target = target,
-            appliedPatches = appliedPatches,
-            mergeCommit = mergeCommit,
-            appliedAsCommits = appliedAsCommits,
-            notify =
-                coordinates
-                    .map { it.pubKeyHex }
-                    .filter { it != signer && it != target.event.pubKey }
-                    .distinct()
-                    .map { PTag(it) },
-        ) {
-            coordinates.forEach { repository(ATag(it)) }
-            earliestUniqueCommit?.let { earliestUniqueCommit(it) }
-            extra()
-        }
+    ): EventTemplate<GitStatusAppliedEvent> = GitTemplates.applied(target, coordinates, earliestUniqueCommit, signer, content, mergeCommit, appliedAsCommits, appliedPatches, extra)
 
     /**
      * The issues of [issues], filed under one of [coordinates] and still open ([isOpen]), that the

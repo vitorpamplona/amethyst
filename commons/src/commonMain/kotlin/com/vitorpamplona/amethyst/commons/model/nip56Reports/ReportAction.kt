@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.nip56Reports
 
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.moderation.actions.ReportTemplates
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportType
@@ -40,7 +41,7 @@ class ReportAction {
                 return null
             }
 
-            val template = ReportEvent.build(user.pubkeyHex, type, content)
+            val template = ReportTemplates.reportUser(user.pubkeyHex, type, content)
 
             return signer.sign(template)
         }
@@ -58,7 +59,7 @@ class ReportAction {
             }
 
             return note.event?.let {
-                signer.sign(ReportEvent.build(it, type, content))
+                signer.sign(ReportTemplates.report(it, type, content))
             }
         }
     }

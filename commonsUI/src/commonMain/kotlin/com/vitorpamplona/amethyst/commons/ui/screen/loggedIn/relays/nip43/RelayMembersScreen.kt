@@ -67,6 +67,8 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip43RelayMembers.ui.RelayRoleChips
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
+import com.vitorpamplona.amethyst.commons.relayManagement.nip43.requestRelayJoin
+import com.vitorpamplona.amethyst.commons.relayManagement.nip43.requestRelayLeave
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_members_count
 import com.vitorpamplona.amethyst.commons.resources.relay_members_empty
@@ -99,8 +101,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
-import com.vitorpamplona.quartz.nip43RelayMembers.joinRequest.RelayJoinRequestEvent
-import com.vitorpamplona.quartz.nip43RelayMembers.leaveRequest.RelayLeaveRequestEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.list.RelayMembershipListEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.list.tags.RelayMember
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
@@ -535,18 +535,12 @@ suspend fun sendJoinRequest(
     claim: String,
     accountViewModel: AccountViewModel,
 ) {
-    val template = RelayJoinRequestEvent.build(claim)
-    val signedEvent = accountViewModel.account.signer.sign(template)
-    accountViewModel.account.cache.justConsumeMyOwnEvent(signedEvent)
-    accountViewModel.account.client.publish(signedEvent, setOf(relay))
+    accountViewModel.account.requestRelayJoin(relay, claim)
 }
 
 suspend fun sendLeaveRequest(
     relay: NormalizedRelayUrl,
     accountViewModel: AccountViewModel,
 ) {
-    val template = RelayLeaveRequestEvent.build()
-    val signedEvent = accountViewModel.account.signer.sign(template)
-    accountViewModel.account.cache.justConsumeMyOwnEvent(signedEvent)
-    accountViewModel.account.client.publish(signedEvent, setOf(relay))
+    accountViewModel.account.requestRelayLeave(relay)
 }

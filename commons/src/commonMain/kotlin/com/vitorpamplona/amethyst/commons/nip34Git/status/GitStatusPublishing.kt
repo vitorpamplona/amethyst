@@ -23,20 +23,12 @@ package com.vitorpamplona.amethyst.commons.nip34Git.status
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
-import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.TagArrayBuilder
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusDraftEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusOpenEvent
-import com.vitorpamplona.quartz.nip34Git.status.earliestUniqueCommit
-import com.vitorpamplona.quartz.nip34Git.status.repository
 
 /**
  * Signs and broadcasts a NIP-34 status of [kind] (`GitStatusEvent.KIND_*`) on [item], an issue,
@@ -51,23 +43,7 @@ suspend fun Account.publishGitStatus(
     authority: GitAuthority = LocalCache.gitAuthority,
 ): GitStatusEvent? {
     val hint = item.toEventHint<Event>() ?: return null
-    val coordinates = authority.coordinatesToTag(hint.event)
-    val euc = coordinates.firstOrNull()?.let(authority::earliestUniqueCommit)
-    val notify =
-        coordinates
-            .map { it.pubKeyHex }
-            .filter { it != signer.pubKey && it != hint.event.pubKey }
-            .distinct()
-            .map { PTag(it) }
-
-    val template =
-        when (kind) {
-            GitStatusEvent.KIND_OPEN -> GitStatusOpenEvent.build("", hint, notify = notify) { fileUnder(coordinates, euc) }
-            GitStatusEvent.KIND_APPLIED -> GitStatusAppliedEvent.build("", hint, notify = notify) { fileUnder(coordinates, euc) }
-            GitStatusEvent.KIND_CLOSED -> GitStatusClosedEvent.build("", hint, notify = notify) { fileUnder(coordinates, euc) }
-            GitStatusEvent.KIND_DRAFT -> GitStatusDraftEvent.build("", hint, notify = notify) { fileUnder(coordinates, euc) }
-            else -> return null
-        }
+    val template = GitTemplates.status(kind, hint, signer.pubKey, authority) ?: return null
     return signAndComputeBroadcast(template)
 }
 
@@ -120,12 +96,4 @@ suspend fun Account.publishGitIssueResolved(
             signer = signer.pubKey,
         )
     return signAndComputeBroadcast(template)
-}
-
-private fun <T : GitStatusEvent> TagArrayBuilder<T>.fileUnder(
-    coordinates: List<Address>,
-    earliestUniqueCommit: String?,
-) {
-    coordinates.forEach { repository(ATag(it)) }
-    earliestUniqueCommit?.let { earliestUniqueCommit(it) }
 }

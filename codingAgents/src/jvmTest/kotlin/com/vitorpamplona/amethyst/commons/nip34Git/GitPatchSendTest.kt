@@ -37,7 +37,9 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip34Git.git.GitPerson
@@ -76,8 +78,9 @@ class GitPatchSendTest {
             event: Event,
             repositoryRelays: Set<NormalizedRelayUrl>,
             private: Boolean,
-        ) {
+        ): Map<NormalizedRelayUrl, PublishResult> {
             published.add(event)
+            return mapOf(RelayUrlNormalizer.normalize("wss://relay.example.com") to PublishResult(true, ""))
         }
     }
 

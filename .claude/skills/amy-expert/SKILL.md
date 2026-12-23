@@ -82,6 +82,17 @@ account's `marmotManager` (loaded on first use, after its restore), on the apps'
 `ctx.signer` signs as the app does (the client tag, by `amy settings set client-tag`); sign someone
 else's template (a bunker client's) with `ctx.baseSigner`.
 
+A content verb builds its event with the commons `*Templates` object the app's screen uses
+(`nip34Git/actions/GitTemplates`, `articles/actions/ArticleTemplates`, `nests/actions/NestTemplates`,
+`badges/actions/BadgeTemplates`, …: pure, returning an `EventTemplate`), signs it with `ctx.signer`
+and sends it with `RawEventSupport.publishAndEmit` (or `NoteSupport.planner` for the app's broadcast
+routing). Naming and loading an addressable target goes through `commands/ActionSupport.kt`. If the
+app builds the event inside a composable or ViewModel, move the builder into such an object first
+and point both at it; never rebuild the tags in `cli/`. `ActionSupport.broadcastLikeTheApp` sends where the app's
+broadcast planner would, `sendToOutbox`/`sendSigned` where list and status edits go; NIP-51 list
+edits (`bookmark`, `pin`, `list`, `pack`) go through `lists/actions/ListTemplates` and quartz's
+list builders, as `PinListState` and `FollowSetsState` do.
+
 ## Relay checks
 
 Every relay query, publish or relay debugging step goes through the repo-built `amy`

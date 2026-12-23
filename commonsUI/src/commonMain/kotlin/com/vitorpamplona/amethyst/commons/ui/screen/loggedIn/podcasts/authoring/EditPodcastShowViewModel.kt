@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastTemplates
 import com.vitorpamplona.amethyst.commons.podcasts.V4VSplitEditorState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.podcast_show_save_failed_title
@@ -90,8 +91,7 @@ class EditPodcastShowViewModel : ViewModel() {
     val splitEditor = V4VSplitEditorState()
 
     /** Fields the editor doesn't surface but must not drop on save. */
-    private var preservedGuid: String? = null
-    private var hasExisting = false
+    private var existing: Podcasting20PodcastMetadata? = null
 
     fun init(accountViewModel: AccountViewModel) {
         if (::account.isInitialized) return
@@ -101,9 +101,8 @@ class EditPodcastShowViewModel : ViewModel() {
 
         val address = Address(AppSpecificDataEvent.KIND, account.userProfile().pubkeyHex, Podcasting20PodcastMetadata.PODCAST_METADATA_D_TAG)
         val existing = (LocalCache.addressables.get(address)?.event as? AppSpecificDataEvent)?.let { Podcasting20PodcastMetadata.parse(it) }
+        this.existing = existing
         if (existing != null) {
-            hasExisting = true
-            preservedGuid = existing.guid()
             splitEditor.load(existing.showValue())
             title.value = existing.showTitle().orEmpty()
             description.value = existing.showDescription().orEmpty()
@@ -148,23 +147,22 @@ class EditPodcastShowViewModel : ViewModel() {
 
         val snapshot =
             Snapshot(
-                content =
-                    Podcasting20PodcastMetadata.Content(
-                        title = title.value.trim(),
-                        description = description.value.trim().ifBlank { null },
-                        author = author.value.trim().ifBlank { null },
-                        email = email.value.trim().ifBlank { null },
-                        image = coverUrl.value.trim().ifBlank { null },
-                        language = language.value.trim().ifBlank { null },
-                        categories = PodcastComposerMedia.parseCsv(categories.value),
-                        explicit = explicit.value.takeIf { it },
-                        website = website.value.trim().ifBlank { null },
-                        copyright = copyright.value.trim().ifBlank { null },
-                        funding = PodcastComposerMedia.parseCsv(funding.value),
-                        locked = locked.value.takeIf { it },
-                        type = type.value.trim().ifBlank { null },
-                        complete = complete.value.takeIf { it },
-                        guid = preservedGuid,
+                draft =
+                    PodcastTemplates.ShowDraft(
+                        title = title.value,
+                        description = description.value,
+                        author = author.value,
+                        email = email.value,
+                        image = coverUrl.value,
+                        language = language.value,
+                        categories = PodcastTemplates.parseCsv(categories.value),
+                        explicit = explicit.value,
+                        website = website.value,
+                        copyright = copyright.value,
+                        funding = PodcastTemplates.parseCsv(funding.value),
+                        locked = locked.value,
+                        type = type.value,
+                        complete = complete.value,
                         value = splitEditor.toPodcastValue(),
                     ),
                 coverOrchestrator = coverOrch,
@@ -186,14 +184,14 @@ class EditPodcastShowViewModel : ViewModel() {
                             server = snapshot.server!!,
                             quality = snapshot.quality,
                             stripMetadata = snapshot.stripMetadata,
-                            alt = snapshot.content.title,
+                            alt = snapshot.draft.title.trim(),
                             uploader = snapshot.uploader,
                             onStrippingFailed = strippingFailureConfirmation::awaitConfirmation,
                         )
                     }
 
-                val finalContent = newCoverUrl?.let { snapshot.content.copyWithImage(it) } ?: snapshot.content
-                account.signAndComputeBroadcast(Podcasting20PodcastMetadata.build(finalContent))
+                val finalDraft = newCoverUrl?.let { snapshot.draft.copy(image = it) } ?: snapshot.draft
+                account.signAndComputeBroadcast(PodcastTemplates.show(finalDraft, existing))
 
                 if (snapshot.coverOrchestrator != null) {
                     account.settings.changeDefaultFileServer(snapshot.server!!)
@@ -218,7 +216,7 @@ class EditPodcastShowViewModel : ViewModel() {
     }
 
     private class Snapshot(
-        val content: Podcasting20PodcastMetadata.Content,
+        val draft: PodcastTemplates.ShowDraft,
         val coverOrchestrator: MultiOrchestrator?,
         val server: ServerName?,
         val quality: CompressorQuality,
@@ -226,24 +224,3 @@ class EditPodcastShowViewModel : ViewModel() {
         val uploader: MediaUploader,
     )
 }
-
-/** Copies a metadata content with a new image URL (Content has no copy() — it's a plain class). */
-private fun Podcasting20PodcastMetadata.Content.copyWithImage(image: String): Podcasting20PodcastMetadata.Content =
-    Podcasting20PodcastMetadata.Content(
-        title = title,
-        description = description,
-        author = author,
-        email = email,
-        image = image,
-        language = language,
-        categories = categories,
-        explicit = explicit,
-        website = website,
-        copyright = copyright,
-        funding = funding,
-        locked = locked,
-        type = type,
-        complete = complete,
-        guid = guid,
-        value = value,
-    )

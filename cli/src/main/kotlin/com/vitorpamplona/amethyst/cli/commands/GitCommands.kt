@@ -24,13 +24,13 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
+import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
-import com.vitorpamplona.quartz.nip34Git.state.tags.RefTag
 
 /**
  * `amy git <verb>` — NIP-34 Nostr-native git collaboration, adapted to amy's
@@ -55,7 +55,8 @@ object GitCommands {
         |  git announce --name N [--description D]        publish a kind:30617 repo announcement
         |      [--clone URL[,URL]] [--web URL[,URL]]       (--d / --identifier sets the identifier;
         |      [--relay URL[,URL]] [--maintainer HEX[,]]    defaults to name)
-        |      [--hashtag T[,T]] [--earliest-commit C]
+        |      [--hashtag T[,T]] [--earliest-commit C]      (--grasp adds each GRASP server's clone
+        |      [--grasp HOST[,HOST]] [--private]            URL and relay, as the app's New repository)
         |      [--personal-fork] [--d ID | --identifier ID]
         |  git state REPO|IDENTIFIER                       publish a kind:30618 repository state
         |      [--head BRANCH] [--branch name=commit[,…]]   (branches/tags as name=commit CSV)
@@ -94,6 +95,10 @@ object GitCommands {
         |Comments, labels & status:
         |  git comment TARGET [BODY]                      NIP-22 kind:1111 comment (BODY arg or stdin)
         |  git label TARGET LABEL[,LABEL] [--namespace N] NIP-32 kind:1985 labels on an issue/patch/PR
+        |                                                   (default: one hashtag label each, as the app)
+        |  git rename TARGET TITLE                        retitle an issue/patch/PR (subject label)
+        |  git review TARGET ack|nack|concept-ack|…       a review verdict [--summary S]
+        |  git resolve TARGET COMMENT_ID                  mark an inline review thread resolved
         |  git open|applied|close|draft TARGET [MESSAGE]  publish a kind:1630/1631/1632/1633 status
         |      applied: [--merge-commit C] [--commit C[,C]] [--patch ID[,ID]]
         |
@@ -108,7 +113,7 @@ object GitCommands {
         route(
             "git",
             tail,
-            "git <init|announce|state|list|show|grasp|browse|cat|log|issue|patch|apply|merge|pr|comment|label|open|applied|close|draft|issues|patches|prs|thread>",
+            "git <init|announce|state|list|show|grasp|browse|cat|log|issue|patch|apply|merge|pr|comment|label|open|applied|close|draft|rename|review|resolve|issues|patches|prs|thread>",
             mapOf(
                 "init" to { rest -> GitInitCommand.init(dataDir, rest) },
                 "announce" to { rest -> announce(dataDir, rest) },
@@ -130,6 +135,9 @@ object GitCommands {
                 "thread" to { rest -> GitReadCommands.thread(dataDir, rest) },
                 "comment" to { rest -> GitCommentCommand.comment(dataDir, rest) },
                 "label" to { rest -> GitLabelCommand.label(dataDir, rest) },
+                "rename" to { rest -> GitTriageCommands.rename(dataDir, rest) },
+                "review" to { rest -> GitTriageCommands.review(dataDir, rest) },
+                "resolve" to { rest -> GitTriageCommands.resolve(dataDir, rest) },
                 "apply" to { rest -> GitApplyCommand.apply(dataDir, rest) },
                 "open" to { rest -> GitStatusCommands.open(dataDir, rest) },
                 "merge" to { rest -> GitMergeCommand.merge(dataDir, rest) },
@@ -158,22 +166,25 @@ object GitCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            // The same announcement the app's "New repository" screen writes ([NewGitRepository]).
             val template =
-                GitRepositoryEvent.build(
-                    name = name,
-                    description = args.flag("description"),
-                    webUrls = GitSupport.csv(args, "web"),
-                    cloneUrls = GitSupport.csv(args, "clone"),
-                    relays = GitSupport.csv(args, "relay"),
-                    maintainers = GitSupport.csv(args, "maintainer"),
-                    hashtags = GitSupport.csv(args, "hashtag"),
-                    earliestUniqueCommit = args.flag("earliest-commit"),
-                    personalFork = args.bool("personal-fork"),
-                    dTag = identifier,
-                ) {
-                    // GRASP-08: its servers want a NIP-98 header, and its events stay on its relays.
-                    if (private) add(arrayOf("private", "true"))
-                }
+                NewGitRepository.build(
+                    NewGitRepository.Draft(
+                        name = name,
+                        identifier = identifier,
+                        description = args.flag("description").orEmpty(),
+                        graspServers = GitSupport.csv(args, "grasp"),
+                        cloneUrls = GitSupport.csv(args, "clone"),
+                        webUrls = GitSupport.csv(args, "web"),
+                        relays = GitSupport.csv(args, "relay"),
+                        earliestUniqueCommit = args.flag("earliest-commit").orEmpty(),
+                        hashtags = GitSupport.csv(args, "hashtag"),
+                        maintainers = GitSupport.csv(args, "maintainer").map { ctx.requireUserHex(it) },
+                        personalFork = args.bool("personal-fork"),
+                        isPrivate = private,
+                    ),
+                    ctx.identity.pubKeyHex,
+                )
             val signed = ctx.signer.sign(template)
             val targets = RawEventSupport.publishTargets(ctx, args)
             args.rejectUnknown()
@@ -207,10 +218,7 @@ object GitCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val refs =
-                branches.map { RefTag.branch(it.first, it.second) } +
-                    tagRefs.map { RefTag.tag(it.first, it.second) }
-            val template = GitRepositoryStateEvent.build(dTag = dTag, refs = refs, head = head)
+            val template = GitTemplates.state(dTag, branches, tagRefs, head)
             val signed = ctx.signer.sign(template)
             // Deliver to the announcement's advertised relays (the announcement may
             // be someone else's when we're a maintainer publishing state for it).
@@ -296,14 +304,9 @@ object GitCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val repo = GitSupport.fetchRepo(ctx, addr, args) ?: return Output.error("not_found", "no repository announcement found for $coord")
-            val template =
-                GitIssueEvent.build(
-                    subject = subject,
-                    content = body,
-                    repository = EventHintBundle(repo),
-                    notify = emptyList(),
-                    topics = topics,
-                )
+            // The issue the app's "New issue" screen writes, filed under every confirmed maintainer.
+            val authority = GitSupport.authorityFor(ctx, addr, repo, args)
+            val template = GitTemplates.issue(subject, body, EventHintBundle(repo), topics.map { it.removePrefix("#") }, authority)
             val signed = ctx.signer.sign(template)
             val targets = GitSupport.deliveryTargets(ctx, repo, args)
             val ack = ctx.publish(signed, targets)
