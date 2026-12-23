@@ -42,9 +42,11 @@ import com.vitorpamplona.amethyst.commons.service.upload.MediaCompressor
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadata
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
 import com.vitorpamplona.amethyst.commons.service.upload.file
+import com.vitorpamplona.amethyst.commons.service.upload.previewHashes
 import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegVideoCompressor
 import com.vitorpamplona.amethyst.commons.service.upload.video.VideoCompressionResult
 import com.vitorpamplona.amethyst.commons.service.upload.video.VideoCompressor
+import com.vitorpamplona.amethyst.commons.service.upload.withPreparedMediaFile
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCompressionPreview
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
@@ -54,7 +56,6 @@ import com.vitorpamplona.amethyst.commons.service.uploads.MediaCompressorResult
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.service.uploads.PictureHeaders
-import com.vitorpamplona.amethyst.commons.service.uploads.PreviewHashes
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.ServerUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.StringMediaUri
@@ -87,7 +88,6 @@ import java.lang.ref.SoftReference
 import java.net.URI
 import java.nio.file.Files
 import javax.imageio.ImageIO
-import com.vitorpamplona.amethyst.commons.service.upload.UploadOrchestrator as BlossomUploadPipeline
 import org.jetbrains.skia.Image as SkiaImage
 
 /**
@@ -138,13 +138,6 @@ class DesktopMediaUploader(
         thumbHash = thumbhash?.let { ThumbhashWrapper(it) },
     )
 
-    private fun MediaMetadata.local() =
-        PreviewHashes(
-            blurhash = blurhash?.let { BlurhashWrapper(it) },
-            thumbhash = thumbhash?.let { ThumbhashWrapper(it) },
-            dim = width?.let { w -> height?.let { h -> DimensionTag(w, h) } },
-        )
-
     private suspend fun readUploadMetadata(file: File) = readDesktopUploadMetadata(file, videoCompressor::displaySize)
 
     /** The shared upload orchestration, as on Android and iOS; each server gets its own client, so a fallback keeps its own route. */
@@ -152,7 +145,7 @@ class DesktopMediaUploader(
         ServerUploader(
             blossomFor = clientFor,
             nip96 = HttpPortNip96(OkHttpPort(httpClients::okHttpClientForUploads)),
-            describeImage = { bytes, mime -> withContext(Dispatchers.IO) { MediaMetadataReader.compute(bytes, mime ?: OCTET_STREAM, ::decodeImageWithSkia).local() } },
+            describeImage = { bytes, mime -> withContext(Dispatchers.IO) { MediaMetadataReader.compute(bytes, mime ?: OCTET_STREAM, ::decodeImageWithSkia).previewHashes() } },
             failureText = ::uploadFailureText,
         )
 
@@ -212,12 +205,12 @@ class DesktopMediaUploader(
     ): UploadingState.UploadingFinalState =
         try {
             withVideoPrepared(progress, uri, mimeType, compressionQuality, useH265, stripMetadata, convertGifToMp4, BLOSSOM_COMPRESSING_CEILING, onStrippingFailed = onStrippingFailed) { file, prepared ->
-                BlossomUploadPipeline.withPreparedFile(file, stripMetadata && !prepared, if (prepared) null else compressionQuality.toTarget(), ::readUploadMetadata) { ready, metadata ->
+                withPreparedMediaFile(file, stripMetadata && !prepared, if (prepared) null else compressionQuality.toTarget(), ::readUploadMetadata) { ready, metadata ->
                     val blob =
                         if (cipher == null) {
-                            UploadBlob(HttpBody.file(ready, metadata.mimeType), metadata.sha256, file.name, metadata.local())
+                            UploadBlob(HttpBody.file(ready, metadata.mimeType), metadata.sha256, file.name, metadata.previewHashes())
                         } else {
-                            UploadBlob.encrypted(withContext(Dispatchers.IO) { ready.readBytes() }, metadata.mimeType, cipher, metadata.local())
+                            UploadBlob.encrypted(withContext(Dispatchers.IO) { ready.readBytes() }, metadata.mimeType, cipher, metadata.previewHashes())
                         }
                     servers.upload(progress, blob, server, account.uploadAccount(), alt, contentWarningReason, forcedSigner)
                 }
