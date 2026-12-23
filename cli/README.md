@@ -329,7 +329,7 @@ default search relays.
 | Command | What it does |
 |---|---|
 | `amy search user QUERY [--limit N] [--timeout SECS]` | Search kind:0 profiles. Default `--limit 50`. |
-| `amy search note QUERY [--kind K[,K…]] [--limit N] [--timeout SECS]` | Search event content. Default kind:1 (e.g. `--kind 1,30023`); `--kinds` is accepted as an alias. |
+| `amy search note QUERY [--kind K[,K…]] [--limit N] [--timeout SECS]` | Search event content the way the app's search screen does: `from:`, `to:`, `#tag`, `kind:`, `since:`/`until:` become filter fields and the rest is the NIP-50 text; negated terms and `kind:reply`/`kind:media` are applied to the results. Default window is every kind the app renders; `--kind 1,30023` narrows it (`--kinds` is an alias). |
 
 ### Encryption
 

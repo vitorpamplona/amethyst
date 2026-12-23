@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
+import com.vitorpamplona.amethyst.commons.search.QueryParser
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -40,15 +41,16 @@ import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
  *   * `search user <query>` drains kind:0 metadata events whose content
  *     matches [query] — useful for resolving a partial display name to
  *     an npub before a follow / DM.
- *   * `search note <query>` drains kind:1 short text notes matching
- *     [query]. Use `--kind 1,30023` to widen to long-form articles
- *     (`--kinds` is kept as a silent alias).
+ *   * `search note <query>` runs the app's search: the query is parsed the
+ *     way the search screen parses it (`from:`, `to:`, `#tag`, `kind:`,
+ *     `since:`… become filter fields, the rest is the NIP-50 text), over
+ *     every kind the app renders unless the query or `--kind` names a
+ *     window (`--kinds` is kept as a silent alias). Built by
+ *     [SearchActions.searchNotesFilters], the search screen's builder.
  *
- * Output is the raw relay-side hit set deduped by event id and sorted
- * by `created_at` descending. Client-side pseudo-kind filters
- * (`reply` / `media`) live in
- * [com.vitorpamplona.amethyst.commons.search.SearchResultFilter] and
- * are not exposed here yet.
+ * Output is the hit set deduped by event id and sorted by `created_at`
+ * descending, after the app's client-side pass ([SearchActions.keep]:
+ * negated terms, `kind:reply`, `kind:media`).
  */
 object SearchCommand {
     val USAGE: String =
@@ -57,8 +59,9 @@ object SearchCommand {
         |  search user QUERY [--limit N]              search kind:0 profiles (default limit 50)
         |                    [--timeout SECS]
         |  search note QUERY [--limit N]              search event content
-        |                    [--kind K[,K…]]           (default kind:1; e.g. 1,30023;
-        |                    [--timeout SECS]           --kinds is accepted as an alias)
+        |                    [--kind K[,K…]]           (the app's query syntax: from:, #tag,
+        |                    [--timeout SECS]           kind:, since:…; default every kind the
+        |                                              app renders; --kinds is an alias)
         |                                              uses your kind:10007 search-relay
         |                                              list, falls back to Amethyst defaults
         """.trimMargin()
@@ -94,7 +97,7 @@ object SearchCommand {
             SearchActions.searchProfilesFilter(query, limit)
                 ?: return Output.error("bad_args", "query must not be blank")
 
-        return runSearch(dataDir, query, filter, timeoutMs) { events ->
+        return runSearch(dataDir, query, listOf(filter), timeoutMs) { events ->
             events
                 .mapNotNull { it as? MetadataEvent }
                 // Dedup by pubkey, not event id — multiple relays may return
@@ -137,16 +140,15 @@ object SearchCommand {
                 ?.split(',')
                 ?.mapNotNull { it.trim().toIntOrNull() }
                 ?.takeIf { it.isNotEmpty() }
-                ?: SearchActions.DEFAULT_NOTE_KINDS
         args.rejectUnknown()
 
-        val filter =
-            SearchActions.searchNotesFilter(query, kinds = kindList, limit = limit)
-                ?: return Output.error("bad_args", "query must not be blank")
+        val parsed = QueryParser.parse(query)
+        val filters = SearchActions.searchNotesFilters(parsed, kinds = kindList, limit = limit)
+        if (filters.isEmpty()) return Output.error("bad_args", "query must not be blank or name nothing a relay can search")
 
-        return runSearch(dataDir, query, filter, timeoutMs) { events ->
-            events
-                .filter { it.kind in kindList }
+        return runSearch(dataDir, query, filters, timeoutMs) { events ->
+            SearchActions
+                .keep(events, parsed, kindList)
                 .map { ev ->
                     mapOf(
                         "event_id" to ev.id,
@@ -162,7 +164,7 @@ object SearchCommand {
     private suspend fun runSearch(
         dataDir: DataDir,
         query: String,
-        filter: Filter,
+        filters: List<Filter>,
         timeoutMs: Long,
         render: (List<Event>) -> List<Map<String, Any?>>,
     ): Int {
@@ -177,7 +179,7 @@ object SearchCommand {
                 return Output.error("no_relays", "no search relays available (no kind:10007 and DefaultSearchRelayList is empty?)")
             }
 
-            val received = ctx.drain(relays.associateWith { listOf(filter) }, timeoutMs)
+            val received = ctx.drain(relays.associateWith { filters }, timeoutMs)
             val deduped =
                 received
                     .map { it.second }

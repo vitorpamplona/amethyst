@@ -21,6 +21,9 @@
 package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
+import com.vitorpamplona.amethyst.commons.relayClient.search.searchPostsByText
+import com.vitorpamplona.amethyst.commons.search.RenderableKinds
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -64,24 +67,43 @@ class SearchActionsTest {
     }
 
     @Test
-    fun searchNotesFilter_defaultsToKind1() {
-        val filter = SearchActions.searchNotesFilter("hello")
-        assertNotNull(filter)
-        assertEquals(listOf(TextNoteEvent.KIND), filter.kinds)
-        assertEquals("hello", filter.search)
+    fun searchNotesFilters_spanEveryRenderableKind() {
+        val filters = SearchActions.searchNotesFilters("hello")
+        assertEquals(RenderableKinds.GROUPS.size, filters.size)
+        assertEquals(RenderableKinds.ALL.toSet(), filters.flatMap { it.kinds.orEmpty() }.toSet())
+        assertTrue(filters.all { it.search == "hello" })
     }
 
     @Test
-    fun searchNotesFilter_acceptsCustomKindsAndTimeWindow() {
+    fun searchNotesFilters_parseChipsIntoFilterFields() {
+        val author = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
+        val filter = SearchActions.searchNotesFilters("from:$author kind:1 price").single()
+        assertEquals(listOf(TextNoteEvent.KIND), filter.kinds)
+        assertEquals(listOf(author), filter.authors)
+        assertEquals("price", filter.search)
+    }
+
+    @Test
+    fun searchNotesFilters_matchTheSearchScreen() {
+        val relay = RelayUrlNormalizer.normalizeOrNull("wss://relay.example.com")!!
+        val query = "kind:30023 nostr since:2024-01-01"
+        fun fields(f: Filter) = listOf(f.kinds, f.authors, f.tags, f.since, f.until, f.limit, f.search)
+        val screen = searchPostsByText(query, relay).map { fields(it.filter) }
+        val shared = SearchActions.searchNotesFilters(query).map { fields(it) }
+        assertEquals(shared, screen)
+    }
+
+    @Test
+    fun searchNotesFilters_acceptCustomKindsAndTimeWindow() {
         val filter =
-            SearchActions.searchNotesFilter(
-                query = "music",
-                kinds = listOf(1, 30023),
-                limit = 100,
-                since = 1_700_000_000,
-                until = 1_800_000_000,
-            )
-        assertNotNull(filter)
+            SearchActions
+                .searchNotesFilters(
+                    query = "music",
+                    kinds = listOf(1, 30023),
+                    limit = 100,
+                    since = 1_700_000_000,
+                    until = 1_800_000_000,
+                ).single()
         assertEquals(listOf(1, 30023), filter.kinds)
         assertEquals(100, filter.limit)
         assertEquals(1_700_000_000, filter.since)
@@ -89,9 +111,9 @@ class SearchActionsTest {
     }
 
     @Test
-    fun searchNotesFilter_returnsNullForBlankQuery() {
-        assertNull(SearchActions.searchNotesFilter(""))
-        assertNull(SearchActions.searchNotesFilter("\t\n"))
+    fun searchNotesFilters_areEmptyForABlankQuery() {
+        assertTrue(SearchActions.searchNotesFilters("").isEmpty())
+        assertTrue(SearchActions.searchNotesFilters("\t\n").isEmpty())
     }
 
     @Test
