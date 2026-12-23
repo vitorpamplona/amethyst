@@ -72,8 +72,11 @@ object CodexModes {
     /** Codex runs the app's tools without asking: the app asks the user before each one runs. */
     const val HOST_TOOLS_APPROVAL = "approve"
 
-    /** How long Codex waits on one app tool, approval card included. */
-    const val HOST_TOOL_TIMEOUT_SEC = 3600
+    /**
+     * How long Codex waits on one app tool, approval card included. A publish waits on up to two
+     * runs of the pre-push checks, three hours each, so this stays above six hours.
+     */
+    const val HOST_TOOL_TIMEOUT_SEC = 7 * 60 * 60
 
     /** For `thread/start`, `thread/resume`, `thread/fork`. */
     fun sandbox(mode: PermissionMode) = if (mode == PermissionMode.PLAN) "read-only" else "workspace-write"
