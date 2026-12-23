@@ -230,9 +230,12 @@ class ModelStore(
         try {
             for (file in pin.files) {
                 val dest = File(dir, file.localName)
-                // Files are only renamed into place after their SHA-256 matched.
-                if (dest.exists() && dest.length() == file.size) continue
-                dest.delete()
+                // A file already in place (from an interrupted install, or from a build that didn't
+                // verify downloads) is kept only if it still has the pinned size and SHA-256.
+                if (dest.exists()) {
+                    if (dest.length() == file.size && ModelDownloader.sha256(dest).equals(file.sha256, ignoreCase = true)) continue
+                    dest.delete()
+                }
                 downloader.download("$host/${model.repo}/resolve/${pin.commit}/${file.path}", dest, file, mayContinue)
             }
         } catch (e: ModelVerificationException) {

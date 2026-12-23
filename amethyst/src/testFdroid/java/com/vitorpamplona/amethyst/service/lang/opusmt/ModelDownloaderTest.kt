@@ -239,4 +239,25 @@ class ModelDownloaderTest {
         val newer = ModelStore(temp.root, downloader, server.url("").toString().trimEnd('/')) { pin.copy(commit = "f".repeat(40)) }
         assertFalse(newer.isInstalled(model))
     }
+
+    @Test
+    fun `a file already in place is downloaded again unless its SHA-256 matches`() {
+        val pin = OpusMtCatalog.Pin("0123456789abcdef0123456789abcdef01234567", listOf(spec))
+        val model = OpusMtCatalog.Model("Xenova/opus-mt-test")
+        val store = ModelStore(temp.root, downloader, server.url("").toString().trimEnd('/')) { pin }
+
+        // Same size, other bytes: what an unverified download from another revision leaves.
+        store.dir(model).mkdirs()
+        File(store.dir(model), "model.onnx").writeBytes(other)
+        server.enqueue(full())
+        store.install(model) { true }
+        assertArrayEquals(content, File(store.dir(model), "model.onnx").readBytes())
+        assertEquals(1, server.requestCount)
+
+        // A matching file is kept without a request.
+        File(store.dir(model), ModelStore.COMPLETE_MARKER).delete()
+        store.install(model) { true }
+        assertEquals(1, server.requestCount)
+        assertTrue(store.isInstalled(model))
+    }
 }
