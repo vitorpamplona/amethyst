@@ -1173,18 +1173,11 @@ class Context(
             }
         client.subscribe(subId, filters, listener)
         return try {
-            val acks = publish(request, reachable)
-            // Every relay refused it (an `OK false`) or could not be connected to: nobody holds
-            // the request. A silent relay or a dropped socket may still have passed it on.
-            if (!reply.isCompleted && acks.isNotEmpty() && acks.values.all { it.neverDelivered() }) return RequestOutcome.NotSent(acks)
-            val event = withTimeoutOrNull(timeoutMs) { reply.await() } ?: return RequestOutcome.TimedOut
-            if (verifyAndStore(event)) RequestOutcome.Reply(event) else RequestOutcome.TimedOut
+            RequestOutcome.settle(publish(request, reachable), reply, timeoutMs, ::verifyAndStore)
         } finally {
             client.unsubscribe(subId)
         }
     }
-
-    private fun PublishResult.neverDelivered() = !accepted && (!isTransportFailure || message.startsWith(PublishResult.CANNOT_CONNECT_PREFIX))
 
     /**
      * Verify [event]'s NIP-01 id+signature and, if valid, persist it to [store].
@@ -1701,19 +1694,4 @@ class Context(
                 )
             }
     }
-}
-
-/** How a [Context.requestOutcome] round trip ended. */
-sealed interface RequestOutcome {
-    class Reply(
-        val event: Event,
-    ) : RequestOutcome
-
-    /** No relay took the request: refused, unreachable or not dialable. [acks] says why, per relay. */
-    class NotSent(
-        val acks: Map<NormalizedRelayUrl, PublishResult>,
-    ) : RequestOutcome
-
-    /** Sent, but nothing answered in time: it may still have been acted on. */
-    data object TimedOut : RequestOutcome
 }
