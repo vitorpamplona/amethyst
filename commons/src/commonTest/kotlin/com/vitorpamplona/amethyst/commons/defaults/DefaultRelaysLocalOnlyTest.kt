@@ -27,6 +27,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -54,6 +55,7 @@ class DefaultRelaysLocalOnlyTest {
             "DefaultTrustObserverRelays" to DefaultTrustObserverRelays,
             "DefaultDmIndexerRelays" to DefaultDmIndexerRelays.RELAYS.map { RelayUrlNormalizer.normalize(it) },
             "ShareSite.RELAYS" to ShareSite.RELAYS,
+            "brainstormIfReachable" to Constants.brainstormIfReachable,
         )
 
     @Test
@@ -68,5 +70,18 @@ class DefaultRelaysLocalOnlyTest {
     fun theDefaultsAreUntouchedWithoutTheGate() {
         assertEquals(setOf(Constants.primal, Constants.ditto, Constants.bitcoiner, Constants.oxtr, Constants.yabu), Constants.bootstrapInbox)
         assertTrue(defaults().values.all { it.isNotEmpty() })
+    }
+
+    @Test
+    fun aLocalOnlyDefaultIsFilteredOncePerGate() {
+        LocalOnlyNetwork.restrictTo(listOf(lab, Constants.primal))
+        val first = Constants.bootstrapInbox
+        // Read on every subscription plan: the same filtered set, not a new one each time.
+        assertSame(first, Constants.bootstrapInbox)
+        assertEquals(setOf(Constants.primal), first)
+
+        // A new gate filters again.
+        LocalOnlyNetwork.restrictTo(listOf(lab, Constants.ditto))
+        assertEquals(setOf(Constants.ditto), Constants.bootstrapInbox)
     }
 }

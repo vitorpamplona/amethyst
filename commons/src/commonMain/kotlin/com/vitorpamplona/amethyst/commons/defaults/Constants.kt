@@ -64,4 +64,9 @@ object Constants {
 
     /** The outbox an account is assumed to have until its own list loads; see [bootstrapInbox]. */
     val eventFinderRelays: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(eventFinderRelaysAll)
+
+    private val brainstormAll = setOf(brainstorm)
+
+    /** [brainstorm] as a set, or none on a local-only run; see [bootstrapInbox]. */
+    val brainstormIfReachable: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(brainstormAll)
 }
