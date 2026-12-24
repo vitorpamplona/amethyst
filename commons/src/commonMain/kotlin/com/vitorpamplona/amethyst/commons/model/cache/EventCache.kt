@@ -4349,8 +4349,8 @@ open class EventCache :
                             val channel = getOrCreateLiveChannel(event.address())
                             if (relay != null) channel.addRelay(relay)
                             if (!alreadyCurrent || channel.infoNote !== note) {
-                                val host = event.participants().firstOrNull { it.isHost() }?.let { checkGetOrCreateUser(it.pubKey) }
-                                channel.updateMeetingSpace(host ?: getOrCreateUser(event.pubKey), note)
+                                // The host is the event author, whatever the `p` tags claim (EGG-07).
+                                channel.updateMeetingSpace(getOrCreateUser(event.pubKey), note)
                             }
                         }
                     }

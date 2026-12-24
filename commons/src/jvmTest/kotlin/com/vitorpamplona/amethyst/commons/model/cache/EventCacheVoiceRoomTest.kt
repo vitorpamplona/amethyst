@@ -86,27 +86,27 @@ class EventCacheVoiceRoomTest {
     }
 
     @Test
-    fun specExampleWithExplicitHostUsesTheHostAndVouchesForIt() {
+    fun taggedHostIsVouchedForButTheAuthorIsTheHost() {
         val cache = EventCache()
         val closed = room(100, "Spec room", "closed", tag = "room", host = hostB)
         cache.justConsume(closed, null, true)
         val channel = cache.getOrCreateLiveChannel(closed.address())
         assertEquals("Spec room", channel.toBestDisplayName())
-        assertEquals(hostB, channel.creator?.pubkeyHex)
+        assertEquals(author, channel.creator?.pubkeyHex)
         assertTrue(hostB in channel.participantKeys())
         assertFalse(outsider in channel.participantKeys())
         assertNull(channel.info)
     }
 
     @Test
-    fun replacingTheHostUpdatesCreatorAndParticipants() {
+    fun replacingTheTaggedHostUpdatesParticipantsAndKeepsTheAuthorAsHost() {
         val cache = EventCache()
         val first = room(100, "Room", "live", host = hostB)
         cache.justConsume(first, null, true)
         val channel = cache.getOrCreateLiveChannel(first.address())
         val second = room(200, "Room", "ended", host = hostC)
         cache.justConsume(second, null, true)
-        assertEquals(hostC, channel.creator?.pubkeyHex)
+        assertEquals(author, channel.creator?.pubkeyHex)
         assertTrue(hostC in channel.participantKeys())
         assertFalse(hostB in channel.participantKeys())
     }
