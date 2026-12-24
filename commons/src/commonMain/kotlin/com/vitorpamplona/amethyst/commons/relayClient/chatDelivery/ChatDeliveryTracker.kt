@@ -94,7 +94,11 @@ data class ChatDelivery(
 
     /** The reason the first targeted relay gave for refusing it, without its machine prefix. */
     val rejectionReason: String?
-        get() = rejectedRelays.values.firstOrNull()?.let { it.substringAfter(": ", it).ifBlank { null } }
+        get() {
+            // A local relay's copy refusing says nothing about the room: prefer a targeted relay.
+            val reason = targetRelays.firstNotNullOfOrNull { rejectedRelays[it] } ?: rejectedRelays.values.firstOrNull()
+            return reason?.let { it.substringAfter(": ", it).ifBlank { null } }
+        }
 
     /** The other participants' wraps (self-copy excluded); null for rooms. */
     val otherRecipients: List<RecipientDelivery>?
