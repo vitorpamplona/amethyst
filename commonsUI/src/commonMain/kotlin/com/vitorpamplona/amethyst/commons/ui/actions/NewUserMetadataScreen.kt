@@ -53,8 +53,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.nip01UserMetadata.IdentityProofs
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.about_me
+import com.vitorpamplona.amethyst.commons.resources.attestation_invalid
 import com.vitorpamplona.amethyst.commons.resources.avatar_url
 import com.vitorpamplona.amethyst.commons.resources.banner_url
 import com.vitorpamplona.amethyst.commons.resources.bluesky
@@ -129,6 +131,7 @@ fun NewUserMetadataScreen(
         topBar = {
             SavingTopBar(
                 titleRes = Res.string.profile,
+                isActive = { postViewModel.identityProblems.isEmpty() },
                 onCancel = {
                     nav.popBack()
                 },
@@ -379,6 +382,8 @@ fun NewUserMetadataScreen(
                         modifier = Modifier.fillMaxWidth(),
                         value = postViewModel.twitter.value,
                         onValueChange = { postViewModel.twitter.value = it },
+                        isError = IdentityProofs.Field.TWITTER in postViewModel.identityProblems,
+                        supportingText = invalidProofText(IdentityProofs.Field.TWITTER in postViewModel.identityProblems),
                         placeholder = {
                             Text(
                                 text = stringRes(Res.string.twitter_proof_url_template),
@@ -394,6 +399,8 @@ fun NewUserMetadataScreen(
                         modifier = Modifier.fillMaxWidth(),
                         value = postViewModel.mastodon.value,
                         onValueChange = { postViewModel.mastodon.value = it },
+                        isError = IdentityProofs.Field.MASTODON in postViewModel.identityProblems,
+                        supportingText = invalidProofText(IdentityProofs.Field.MASTODON in postViewModel.identityProblems),
                         placeholder = {
                             Text(
                                 text = stringRes(Res.string.mastodon_proof_url_template),
@@ -409,6 +416,8 @@ fun NewUserMetadataScreen(
                         modifier = Modifier.fillMaxWidth(),
                         value = postViewModel.github.value,
                         onValueChange = { postViewModel.github.value = it },
+                        isError = IdentityProofs.Field.GITHUB in postViewModel.identityProblems,
+                        supportingText = invalidProofText(IdentityProofs.Field.GITHUB in postViewModel.identityProblems),
                         placeholder = {
                             Text(
                                 text = stringRes(Res.string.github_proof_url_template),
@@ -424,6 +433,8 @@ fun NewUserMetadataScreen(
                         modifier = Modifier.fillMaxWidth(),
                         value = postViewModel.bluesky.value,
                         onValueChange = { postViewModel.bluesky.value = it },
+                        isError = IdentityProofs.Field.BLUESKY in postViewModel.identityProblems,
+                        supportingText = invalidProofText(IdentityProofs.Field.BLUESKY in postViewModel.identityProblems),
                         placeholder = {
                             Text(
                                 text = stringRes(Res.string.bluesky_proof_url_template),
@@ -440,6 +451,8 @@ fun NewUserMetadataScreen(
                         modifier = Modifier.fillMaxWidth(),
                         value = postViewModel.discordUsername.value,
                         onValueChange = { postViewModel.discordUsername.value = it },
+                        isError = IdentityProofs.Field.DISCORD_USERNAME in postViewModel.identityProblems,
+                        supportingText = invalidProofText(IdentityProofs.Field.DISCORD_USERNAME in postViewModel.identityProblems),
                         singleLine = true,
                     )
 
@@ -450,6 +463,8 @@ fun NewUserMetadataScreen(
                         modifier = Modifier.fillMaxWidth(),
                         value = postViewModel.discord.value,
                         onValueChange = { postViewModel.discord.value = it },
+                        isError = IdentityProofs.Field.DISCORD in postViewModel.identityProblems,
+                        supportingText = invalidProofText(IdentityProofs.Field.DISCORD in postViewModel.identityProblems),
                         placeholder = {
                             Text(
                                 text = stringRes(Res.string.discord_proof_url_template),
@@ -529,3 +544,5 @@ private fun ExpandableSection(
         }
     }
 }
+
+private fun invalidProofText(isInvalid: Boolean): (@Composable () -> Unit)? = if (isInvalid) ({ Text(stringRes(Res.string.attestation_invalid)) }) else null
