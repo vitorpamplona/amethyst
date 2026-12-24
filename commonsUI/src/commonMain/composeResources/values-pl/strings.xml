@@ -2533,6 +2533,15 @@
     <string name="buzz_invite_expired">To zaproszenie wygasło. Poproś o nowe.</string>
     <string name="buzz_invite_after_browser">Zaakceptuj warunki w przeglądarce, a potem wróć — Twoja przestrzeń robocza będzie już na Ciebie czekała.</string>
     <string name="buzz_invite_open_workspace">Otwórz moje przestrzenie robocze</string>
+    <string name="buzz_invite_body_native">Przejrzyj tutaj warunki przestrzeni roboczej, a potem dołącz kluczem Amethyst — bez hasła.</string>
+    <string name="buzz_invite_join">Dołącz do przestrzeni roboczej</string>
+    <string name="buzz_invite_terms">Warunki</string>
+    <string name="buzz_invite_privacy">Prywatność</string>
+    <string name="buzz_invite_accept_terms">Akceptuję warunki i politykę prywatności przestrzeni roboczej</string>
+    <string name="buzz_invite_confirm_age">Potwierdzam, że spełniam wymóg wieku przestrzeni roboczej</string>
+    <string name="buzz_invite_joined">Dołączono do przestrzeni roboczej.</string>
+    <string name="buzz_invite_used_up">To zaproszenie zostało wykorzystane. Poproś o nowe.</string>
+    <string name="buzz_invite_join_failed">Nie udało się dołączyć: %1$s</string>
     <string name="buzz_import_loading">Znajdowanie kanałów…</string>
     <string name="buzz_import_add_all">Dodaj wszystko</string>
     <string name="buzz_import_added">Dodano</string>

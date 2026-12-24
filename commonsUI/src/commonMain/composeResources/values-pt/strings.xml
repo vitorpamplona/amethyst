@@ -2481,6 +2481,15 @@
     <string name="buzz_invite_expired">Este convite expirou. Peça um novo.</string>
     <string name="buzz_invite_after_browser">Termine de aceitar os termos no navegador e depois volte — seu espaço de trabalho estará esperando.</string>
     <string name="buzz_invite_open_workspace">Abrir meus espaços de trabalho</string>
+    <string name="buzz_invite_body_native">Revise aqui os termos do espaço de trabalho e entre com sua chave do Amethyst — sem senha.</string>
+    <string name="buzz_invite_join">Entrar no espaço de trabalho</string>
+    <string name="buzz_invite_terms">Termos</string>
+    <string name="buzz_invite_privacy">Privacidade</string>
+    <string name="buzz_invite_accept_terms">Aceito os termos e a política de privacidade do espaço de trabalho</string>
+    <string name="buzz_invite_confirm_age">Confirmo que atendo ao requisito de idade do espaço de trabalho</string>
+    <string name="buzz_invite_joined">Você entrou no espaço de trabalho.</string>
+    <string name="buzz_invite_used_up">Este convite já foi esgotado. Peça um novo.</string>
+    <string name="buzz_invite_join_failed">Não foi possível entrar: %1$s</string>
     <string name="buzz_import_loading">Procurando seus canais…</string>
     <string name="buzz_import_add_all">Adicionar todos</string>
     <string name="buzz_import_added">Adicionado</string>

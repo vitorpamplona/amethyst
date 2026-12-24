@@ -2484,6 +2484,15 @@
     <string name="buzz_invite_expired">Deze uitnodiging is verlopen. Vraag om een nieuwe.</string>
     <string name="buzz_invite_after_browser">Rond het accepteren van de voorwaarden af in de browser en kom dan terug — je workspace staat klaar.</string>
     <string name="buzz_invite_open_workspace">Mijn workspaces openen</string>
+    <string name="buzz_invite_body_native">Bekijk hier de voorwaarden van de werkruimte en doe mee met je Amethyst-sleutel — zonder wachtwoord.</string>
+    <string name="buzz_invite_join">Lid worden van werkruimte</string>
+    <string name="buzz_invite_terms">Voorwaarden</string>
+    <string name="buzz_invite_privacy">Privacy</string>
+    <string name="buzz_invite_accept_terms">Ik accepteer de voorwaarden en het privacybeleid van de werkruimte</string>
+    <string name="buzz_invite_confirm_age">Ik bevestig dat ik voldoe aan de leeftijdseis van de werkruimte</string>
+    <string name="buzz_invite_joined">Je bent lid geworden van de werkruimte.</string>
+    <string name="buzz_invite_used_up">Deze uitnodiging is opgebruikt. Vraag om een nieuwe.</string>
+    <string name="buzz_invite_join_failed">Lid worden mislukt: %1$s</string>
     <string name="buzz_import_loading">Je kanalen zoeken…</string>
     <string name="buzz_import_add_all">Alles toevoegen</string>
     <string name="buzz_import_added">Toegevoegd</string>

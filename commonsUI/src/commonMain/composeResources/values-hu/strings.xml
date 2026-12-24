@@ -2484,6 +2484,15 @@
     <string name="buzz_invite_expired">Ez a meghívó lejárt. Kérjen egy újat.</string>
     <string name="buzz_invite_after_browser">Fejezze be a feltételek elfogadását a böngészőben, majd térjen vissza – a munkaterület várni fogja.</string>
     <string name="buzz_invite_open_workspace">Saját munkaterületek megnyitása</string>
+    <string name="buzz_invite_body_native">Itt nézd át a munkaterület feltételeit, majd csatlakozz az Amethyst-kulcsoddal — jelszó nélkül.</string>
+    <string name="buzz_invite_join">Csatlakozás a munkaterülethez</string>
+    <string name="buzz_invite_terms">Feltételek</string>
+    <string name="buzz_invite_privacy">Adatvédelem</string>
+    <string name="buzz_invite_accept_terms">Elfogadom a munkaterület feltételeit és adatvédelmi irányelveit</string>
+    <string name="buzz_invite_confirm_age">Megerősítem, hogy megfelelek a munkaterület korhatárának</string>
+    <string name="buzz_invite_joined">Csatlakoztál a munkaterülethez.</string>
+    <string name="buzz_invite_used_up">Ez a meghívó elfogyott. Kérj újat.</string>
+    <string name="buzz_invite_join_failed">Nem sikerült csatlakozni: %1$s</string>
     <string name="buzz_import_loading">Saját csatornák keresése…</string>
     <string name="buzz_import_add_all">Összes hozzáadása</string>
     <string name="buzz_import_added">Hozzáadva</string>
