@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/setup-java@v6.3.0
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: 25
       - name: App image with an AOT cache
         run: |
@@ -51,7 +51,7 @@ jobs:
       - name: dmg
         if: runner.os == 'macOS'
         run: |
-          set -uxo pipefail
+          set +e; set -uxo pipefail
           codesign -dv Hello.app; codesign --verify --deep --strict Hello.app; echo "seal after edit: $?"
           cat $A/.jpackage.xml
           codesign --force --preserve-metadata=entitlements,flags,runtime,identifier -s - Hello.app; codesign --verify --deep --strict Hello.app; echo "resealed: $?"
@@ -65,10 +65,10 @@ jobs:
       - name: msi
         if: runner.os == 'Windows'
         run: |
-          set -uxo pipefail
+          set +e; set -uxo pipefail
           export MSYS_NO_PATHCONV=1
           tzutil /g; echo; date
-          mkdir res; cp "$JAVA_HOME/jmods/jdk.jpackage.jmod" . 2>/dev/null
+          mkdir res
           cat > X.java <<'J'
           import java.nio.file.*; import java.net.*;
           public class X { public static void main(String[] a) throws Exception {
