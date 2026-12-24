@@ -32,7 +32,8 @@ import java.io.File
 /**
  * What the owner's app shows about their server, as the `stats` NIP-86 method answers it (owner
  * only, over NIP-98): the version, how much each store and the blobs take, the disk left, the trust
- * network held how far each pulled relay is caught up, and the image update the host last ran ([PersonalUpdate]). Sizes are bytes, times unix seconds,
+ * network held how far each pulled relay is caught up, the image update the host last ran ([PersonalUpdate]),
+ * the server's own key (`self`) and how far a copy from another server got (`import`, [com.vitorpamplona.geode.transfer.RelayTransfer]). Sizes are bytes, times unix seconds,
  * and a part the server doesn't run is null.
  */
 object PersonalStatus {
@@ -45,9 +46,13 @@ object PersonalStatus {
         network: TrustNetworkHeader?,
         pull: Map<String, Long>?,
         update: JsonObject? = null,
+        self: String? = null,
+        transfer: JsonObject? = null,
     ): JsonObject =
         buildJsonObject {
             put("version", BuildConfig.VERSION)
+            // The server's own key: what the owner grants reads to on the server this one copies.
+            put("self", self)
             put("started_at", startedAt)
             if (dataDir == null) {
                 put("disk", null)
@@ -86,6 +91,7 @@ object PersonalStatus {
                 putJsonObject("pull") { pull.toSortedMap().forEach { (url, since) -> put(url, since) } }
             }
             put("update", update ?: JsonNull)
+            put("import", transfer ?: JsonNull)
         }
 
     val STORES = listOf("inbox", "dm", "private")

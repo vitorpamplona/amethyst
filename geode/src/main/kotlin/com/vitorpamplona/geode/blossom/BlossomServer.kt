@@ -64,16 +64,20 @@ interface BlossomPolicy {
     ): Boolean
 }
 
-/** One person's server: only [owner] uploads, mirrors and lists; anyone fetches. */
+/**
+ * One person's server: only [owner] uploads and mirrors, and lists their files with any key they
+ * granted reads ([mayRead]: another server copying this one); anyone fetches.
+ */
 class OwnerBlossomPolicy(
     private val owner: HexKey,
+    private val mayRead: (HexKey) -> Boolean = { false },
 ) : BlossomPolicy {
     override fun mayUpload(pubkey: HexKey) = pubkey == owner
 
     override fun mayList(
         requester: HexKey?,
         target: HexKey,
-    ) = requester == owner && target == owner
+    ) = target == owner && requester != null && (requester == owner || mayRead(requester))
 }
 
 /**

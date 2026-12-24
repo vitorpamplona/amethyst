@@ -27,26 +27,32 @@ import com.vitorpamplona.geode.StoreFactory
 import com.vitorpamplona.geode.blossom.BlossomServer
 import com.vitorpamplona.geode.blossom.FileBlobStore
 import com.vitorpamplona.geode.blossom.OwnerBlossomPolicy
+import com.vitorpamplona.geode.config.RelayIdentity
 import com.vitorpamplona.geode.config.RuntimeConfig
 import com.vitorpamplona.geode.config.RuntimeConfigData
 import com.vitorpamplona.geode.config.StaticConfig
 import com.vitorpamplona.geode.extraPragmas
 import com.vitorpamplona.geode.server.PublicOnlyDns
 import com.vitorpamplona.geode.server.RelayHttpExtension
+import com.vitorpamplona.geode.transfer.OwnerDmOrGrantedPolicy
+import com.vitorpamplona.geode.transfer.OwnerOnlyOrGrantedPolicy
+import com.vitorpamplona.geode.transfer.ReadGrants
+import com.vitorpamplona.geode.transfer.RelayTransfer
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
-import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerDmPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerInboxPolicy
-import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerOnlyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OwnerPayments
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyAuthOnlyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.owner
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
@@ -60,6 +66,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import java.io.File
@@ -78,6 +86,11 @@ import java.net.URI
  * The owner is the NIP-86 admin of all three: bans and `banevent` (how the app deletes a spam
  * DM) are kept in `<data_dir>/<name>.state.json`, and the `stats` method answers [status].
  *
+ * Moving to another machine: the server has its own key ([relayKey], NIP-11 `self`, kept in
+ * `<data_dir>/relay.key`). The owner grants the new server's key reads on the old one
+ * ([ReadGrants], `grantread`), then asks the new one to copy the old ([RelayTransfer],
+ * `importfrom`), which it does signed in as its own key.
+ *
  * Signatures are checked like the plain relay's: [VerifyPolicy], or the ingest queue when
  * [parallelVerify] (then [VerifyAuthOnlyPolicy] for AUTH alone).
  */
@@ -89,8 +102,16 @@ class PersonalServer(
     fullTextSearch: Boolean,
     private val info: Nip11RelayInformation,
     private val negentropySettings: NegentropySettings,
+    /** What [transfer] connects through; null for one that only reaches public addresses. Tests pass their own to copy from 127.0.0.1. */
+    transferHttp: OkHttpClient? = null,
 ) : AutoCloseable {
     private val section = config.personal
+
+    /** This server's own key: NIP-11 `self`, and who it signs in as when it copies another server. */
+    val relayKey: KeyPair = section.data_dir?.let { RelayIdentity.loadOrCreate(File(it, RELAY_KEY_FILE)) } ?: KeyPair()
+
+    /** Keys the owner let read the DM and private relays and list the files: a new server copying this one. */
+    val grants = ReadGrants(section.data_dir?.let { File(it, GRANTS_FILE) })
 
     /** The owner's image updates, when the host runs the update unit ([PersonalUpdate]). Before the engines, which offer its method. */
     private val updates: PersonalUpdate? = section.update_dir?.let { PersonalUpdate(File(it)) }
@@ -155,7 +176,13 @@ class PersonalServer(
                 put(PersonalStatus.METHOD) { _ -> status() }
                 updates?.let { u -> put(PersonalUpdate.METHOD) { params -> u.request(params) } }
                 put(PersonalLogs.METHOD) { params -> logs.read(params) }
+                put(ReadGrants.METHOD_GRANT) { params -> grants.grant(params) }
+                put(ReadGrants.METHOD_REVOKE) { params -> grants.revoke(params) }
+                put(ReadGrants.METHOD_LIST) { _ -> grants.list() }
+                put(RelayTransfer.METHOD_START) { params -> importFrom(params) }
+                put(RelayTransfer.METHOD_STATUS) { _ -> transfer.status() }
             },
+        relayKey = relayKey,
     )
 
     /** Payments to the owner, proven against what the owner published; shared by every connection. */
@@ -178,9 +205,9 @@ class PersonalServer(
     val paymentsWorker = PersonalPaymentsWorker(owner, payments, inbox.store, PersonalPaymentsWorker.httpFetcher(publicHttp), OkHttpMintTransport { publicHttp })
 
     // Wraps are ciphertext: nothing to search.
-    val dm = engine(dmUrl, "dm", search = false) { stack(OptionalSignInPolicy(dmUrl), OwnerDmPolicy(owner)) }
+    val dm = engine(dmUrl, "dm", search = false) { stack(OptionalSignInPolicy(dmUrl), OwnerDmOrGrantedPolicy(owner, grants)) }
 
-    val private = engine(privateUrl, "private", fullTextSearch) { stack(OptionalSignInPolicy(privateUrl), OwnerOnlyPolicy(owner)) }
+    val private = engine(privateUrl, "private", fullTextSearch) { stack(OptionalSignInPolicy(privateUrl), OwnerOnlyOrGrantedPolicy(owner, grants)) }
 
     val mounts =
         listOf(
@@ -188,13 +215,16 @@ class PersonalServer(
             KtorRelay.RelayMount(section.private_path, private),
         )
 
+    /** Where the Blossom files live, in `[personal].data_dir`; null when it serves none. */
+    private val blobStore: FileBlobStore? = section.data_dir?.takeIf { section.blossom }?.let { FileBlobStore(File(it, "blobs")) }
+
     /** The Blossom server, at the domain root beside the inbox; needs `[personal].data_dir`. */
     val blossom: BlossomServer? =
-        section.data_dir?.takeIf { section.blossom }?.let { dir ->
+        blobStore?.let { blobs ->
             val base = inboxUrl.httpBase()
             BlossomServer(
-                store = FileBlobStore(File(dir, "blobs")),
-                policy = OwnerBlossomPolicy(owner),
+                store = blobs,
+                policy = OwnerBlossomPolicy(owner, grants::isGranted),
                 publicBase = { base },
                 verifier = BlossomAuthVerifier(URI(base).host?.lowercase()),
             )
@@ -251,10 +281,35 @@ class PersonalServer(
             null
         }
 
+    /** Copies another server into this one, signed in as [relayKey]. */
+    val transfer = RelayTransfer(NostrSignerInternal(relayKey), transferHttp ?: publicHttp, scope)
+
+    /**
+     * `[inbox, dm?, private?, files?]`: copies the server whose inbox is `inbox` into this one. The
+     * others default to that server's addresses laid out like this one's (the same paths, Blossom
+     * at its root). Answers [RelayTransfer.status]; refused while a copy runs.
+     */
+    internal fun importFrom(params: JsonArray): JsonElement {
+        val source = requireNotNull(RelayTransfer.relayParam(RelayTransfer.stringAt(params, 0))) { "invalid: expected [\"wss://<old server>/\", dm?, private?, files?]" }
+        require(source != inboxUrl) { "invalid: that is this server" }
+        val dmSource = RelayTransfer.stringAt(params, 1)?.let { requireNotNull(RelayTransfer.relayParam(it)) { "invalid: dm" } } ?: source.withPath(section.dm_path)
+        val privateSource = RelayTransfer.stringAt(params, 2)?.let { requireNotNull(RelayTransfer.relayParam(it)) { "invalid: private" } } ?: source.withPath(section.private_path)
+        val filesSource = RelayTransfer.stringAt(params, 3)?.let { requireNotNull(RelayTransfer.filesParam(it)) { "invalid: files" } } ?: source.httpBase()
+        val relays =
+            listOf(
+                RelayTransfer.Relay("inbox", source, inbox.store),
+                RelayTransfer.Relay("dm", dmSource, dm.store),
+                RelayTransfer.Relay("private", privateSource, private.store),
+            )
+        val files = blobStore?.let { RelayTransfer.Files(filesSource, owner, it) }
+        check(transfer.start(relays, files)) { "error: a copy is already running" }
+        return transfer.status()
+    }
+
     private val startedAt = TimeUtils.now()
 
     /** The owner's view of this server: [PersonalStatus], the same from each of the three relays. */
-    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors(), updates?.status())
+    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors(), updates?.status(), relayKey.pubKey.toHexKey(), transfer.status())
 
     fun start() {
         trustWorker.start(scope)
@@ -264,6 +319,7 @@ class PersonalServer(
 
     override fun close() {
         puller?.save()
+        transfer.close()
         scope.cancel()
         relayClient.disconnect()
         listOf(inbox, dm, private).forEach { val _ = runCatching { it.close() } }
@@ -282,6 +338,12 @@ fun NormalizedRelayUrl.httpBase(): String {
     val scheme = if (uri.scheme == "wss") "https" else "http"
     return URI(scheme, uri.rawAuthority, null, null, null).toString()
 }
+
+/** The server's own key, in `[personal].data_dir`. */
+internal const val RELAY_KEY_FILE = "relay.key"
+
+/** [ReadGrants]' file, in `[personal].data_dir`. */
+internal const val GRANTS_FILE = "read-grants"
 
 /** Reader connections per personal store unless `[database].readers` is set. */
 internal const val PERSONAL_READERS = 2

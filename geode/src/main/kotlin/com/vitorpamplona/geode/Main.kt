@@ -34,7 +34,10 @@ import com.vitorpamplona.geode.mirror.SyncCoverageFile
 import com.vitorpamplona.geode.personal.PersonalServer
 import com.vitorpamplona.geode.personal.httpBase
 import com.vitorpamplona.geode.server.ClientAddresses
+import com.vitorpamplona.geode.server.PublicOnlyDns
+import com.vitorpamplona.geode.transfer.RelayTransfer
 import com.vitorpamplona.quartz.nip01Core.core.OptimizedJsonMapper
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
@@ -44,6 +47,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RejectFutureEventsPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyAuthOnlyPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.VerifyPolicy
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.IEventStore
 import com.vitorpamplona.quartz.nip01Core.store.NdjsonImportExport
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
@@ -57,6 +61,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import java.io.File
 
 /**
@@ -350,6 +355,13 @@ private fun serve(args: Array<String>) {
             needed = config.membership.enabled,
             stateFile = config.admin.state_file,
         )
+    // An admin's `importfrom`: copies another relay into this one, signed in as this relay's key.
+    val transfer =
+        RelayTransfer(
+            NostrSignerInternal(relayKey ?: KeyPair()),
+            OkHttpClient.Builder().dns(PublicOnlyDns).build(),
+            CoroutineScope(Dispatchers.IO + SupervisorJob()),
+        )
     val relay =
         RelayEngine(
             advertisedUrl,
@@ -359,6 +371,16 @@ private fun serve(args: Array<String>) {
             parallelVerify = parallelVerify,
             negentropySettings = negentropySettings,
             adminPubkeys = config.admin.pubkeys.toSet(),
+            nip86Extras =
+                mapOf(
+                    RelayTransfer.METHOD_START to { params ->
+                        val source = requireNotNull(RelayTransfer.relayParam(RelayTransfer.stringAt(params, 0))) { "invalid: expected [\"wss://<relay>\"]" }
+                        require(source != advertisedUrl) { "invalid: that is this relay" }
+                        check(transfer.start(listOf(RelayTransfer.Relay("relay", source, store)), files = null)) { "error: a copy is already running" }
+                        transfer.status()
+                    },
+                    RelayTransfer.METHOD_STATUS to { _ -> transfer.status() },
+                ),
             relayKey = relayKey,
             membership = config.membership.enabled,
             membershipRequestWindowSeconds = config.membership.request_window_seconds,
