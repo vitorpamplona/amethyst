@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -96,6 +98,8 @@ internal fun RelayRolesTab(
                 .sortedWith(compareBy({ it.order ?: Int.MAX_VALUE }, { it.label ?: it.id }))
         }
 
+    val holders = remember(roster, roles) { roles.associate { it.id to roster.membersWith(it.id) } }
+
     var editing by remember { mutableStateOf<RelayRole?>(null) }
     var creating by remember { mutableStateOf(false) }
     var assigning by remember { mutableStateOf<RelayRole?>(null) }
@@ -116,18 +120,23 @@ internal fun RelayRolesTab(
         if (roles.isEmpty()) {
             item { EmptyListMessage(stringRes(Res.string.relay_management_no_roles)) }
         } else {
-            items(roles, key = { it.id }) { role ->
-                RoleCard(
-                    role = role,
-                    members = remember(roster, role.id) { roster.membersWith(role.id) },
-                    onEdit = { editing = role }.takeIf { supportedMethods.contains(Nip86Method.EDIT_ROLE) },
-                    onDelete = { deleting = role }.takeIf { supportedMethods.contains(Nip86Method.DELETE_ROLE) },
-                    onAssign = { assigning = role }.takeIf { supportedMethods.contains(Nip86Method.ASSIGN_ROLE) },
-                    onUnassign =
-                        { member: HexKey -> viewModel.unassignRole(member, role.id) }
-                            .takeIf { supportedMethods.contains(Nip86Method.UNASSIGN_ROLE) },
-                    accountViewModel = accountViewModel,
-                )
+            roles.forEach { role ->
+                item(key = "role:${role.id}", contentType = "role") {
+                    RoleCard(
+                        role = role,
+                        onEdit = { editing = role }.takeIf { supportedMethods.contains(Nip86Method.EDIT_ROLE) },
+                        onDelete = { deleting = role }.takeIf { supportedMethods.contains(Nip86Method.DELETE_ROLE) },
+                        onAssign = { assigning = role }.takeIf { supportedMethods.contains(Nip86Method.ASSIGN_ROLE) },
+                    )
+                }
+                // Each its own row: a relay's member role may be held by thousands.
+                items(holders[role.id].orEmpty(), key = { "member:${role.id}:$it" }, contentType = { "member" }) { member ->
+                    RoleMember(
+                        member = member,
+                        onUnassign = { viewModel.unassignRole(member, role.id) }.takeIf { supportedMethods.contains(Nip86Method.UNASSIGN_ROLE) },
+                        accountViewModel = accountViewModel,
+                    )
+                }
             }
         }
     }
@@ -196,12 +205,9 @@ internal fun RelayRolesTab(
 @Composable
 private fun RoleCard(
     role: RelayRole,
-    members: List<HexKey>,
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onAssign: (() -> Unit)?,
-    onUnassign: ((HexKey) -> Unit)?,
-    accountViewModel: AccountViewModel,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -241,24 +247,31 @@ private fun RoleCard(
             role.description?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
             }
-            members.forEach { member ->
-                val user = remember(member) { accountViewModel.account.cache.getOrCreateUser(member) }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    ClickableUserPicture(user, 30.dp, accountViewModel = accountViewModel, onClick = null)
-                    Row(Modifier.weight(1f)) { UsernameDisplay(user, accountViewModel = accountViewModel) }
-                    onUnassign?.let {
-                        IconButton(onClick = { it(member) }) {
-                            Icon(
-                                MaterialSymbols.Close,
-                                contentDescription = stringRes(Res.string.relay_management_remove),
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                }
+        }
+    }
+}
+
+@Composable
+private fun RoleMember(
+    member: HexKey,
+    onUnassign: (() -> Unit)?,
+    accountViewModel: AccountViewModel,
+) {
+    val user = remember(member) { accountViewModel.account.cache.getOrCreateUser(member) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        ClickableUserPicture(user, 30.dp, accountViewModel = accountViewModel, onClick = null)
+        Row(Modifier.weight(1f)) { UsernameDisplay(user, accountViewModel = accountViewModel) }
+        onUnassign?.let {
+            IconButton(onClick = it) {
+                Icon(
+                    MaterialSymbols.Close,
+                    contentDescription = stringRes(Res.string.relay_management_remove),
+                    tint = MaterialTheme.colorScheme.error,
+                )
             }
         }
     }
@@ -290,7 +303,7 @@ private fun RoleDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 if (edited.label != null) RelayRoleChip(edited)
                 SpellCheckedOutlinedTextField(
                     value = label,

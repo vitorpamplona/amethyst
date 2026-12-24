@@ -69,4 +69,11 @@ class RelayRosterTest {
                 assertEquals(roles.minBy { it.id }.role().label, roster.roles["mod"]?.label)
             }
         }
+
+    @Test
+    fun aKeyNamedTwiceIsOneMemberWithBothRoles() =
+        runTest {
+            val list = relay.sign(RelayMembershipListEvent.buildWithRoles(listOf(RelayMember(alice, listOf("mod")), RelayMember(bob), RelayMember(alice, listOf("mod", "vip"))), createdAt = 20))
+            assertEquals(listOf(RelayMember(alice, listOf("mod", "vip")), RelayMember(bob)), RelayRoster.of(relay.pubKey, listOf(list)).members)
+        }
 }

@@ -47,7 +47,13 @@ class RelayRoster(
     /** The newest definition (33534) of each role, by its id. */
     val roles: Map<String, RelayRole> = emptyMap(),
 ) {
-    val members: List<RelayMember> = membership?.membersWithRoles() ?: emptyList()
+    /** Each key once, with the roles of all its tags when the relay named it twice. */
+    val members: List<RelayMember> =
+        membership
+            ?.membersWithRoles()
+            ?.groupBy { it.pubKey }
+            ?.map { (_, same) -> if (same.size == 1) same[0] else same[0].copy(roles = same.flatMap { it.roles }.distinct()) }
+            ?: emptyList()
 
     fun membersWith(roleId: String): List<HexKey> = members.filter { roleId in it.roles }.map { it.pubKey }
 

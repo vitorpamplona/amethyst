@@ -134,6 +134,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
+import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.listItem.SlimListItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.AboutDisplay
@@ -191,7 +192,7 @@ fun RelayManagementScreen(
     val retriever = LocalAppServices.current.nip86Executor
 
     val viewModel =
-        remember(relay) {
+        rememberViewModel(key = relay.url) {
             RelayManagementViewModel(
                 relayUrl = relay,
                 account = accountViewModel.account,
