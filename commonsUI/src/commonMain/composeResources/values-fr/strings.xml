@@ -12807,6 +12807,10 @@
     <string name="relay_group_host_unknown_title">Relais du groupe inconnu</string>
     <string name="relay_group_host_unknown_description">Non envoyé : cette note appartient à un groupe dont cet appareil ne connaît pas encore le relais. Ouvrez le groupe, puis réessayez.</string>
     <string name="poll_withdraw_vote">Retirer le vote</string>
+    <string name="marmot_system_description_changed">%1$s a modifié la description du groupe</string>
+    <string name="marmot_system_description_changed_passive">La description du groupe a été modifiée</string>
+    <string name="marmot_system_timer_set_passive">Messages éphémères réglés sur %1$s</string>
+    <string name="marmot_system_timer_off_passive">Messages éphémères désactivés</string>
     <string name="cordn_link_shared_name">Nom dans le lien</string>
     <string name="cordn_system_admins_changed">Les admins du groupe ont changé</string>
     <string name="cordn_system_admins_changed_by">%1$s a changé les admins du groupe</string>

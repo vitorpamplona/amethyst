@@ -45,6 +45,8 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotDeletedMessageNote
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.concord_timer_notice_off
+import com.vitorpamplona.amethyst.commons.resources.concord_timer_notice_set
 import com.vitorpamplona.amethyst.commons.resources.marmot_message_deleted
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_admin_added
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_admin_added_passive
@@ -52,6 +54,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_system_admin_removed
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_admin_removed_passive
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_avatar_changed
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_avatar_changed_passive
+import com.vitorpamplona.amethyst.commons.resources.marmot_system_description_changed
+import com.vitorpamplona.amethyst.commons.resources.marmot_system_description_changed_passive
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_disbanded
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_disbanded_passive
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_group_renamed
@@ -61,9 +65,12 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_system_member_added_p
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_member_left
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_member_removed
 import com.vitorpamplona.amethyst.commons.resources.marmot_system_member_removed_passive
+import com.vitorpamplona.amethyst.commons.resources.marmot_system_timer_off_passive
+import com.vitorpamplona.amethyst.commons.resources.marmot_system_timer_set_passive
 import com.vitorpamplona.amethyst.commons.ui.note.elements.TimeAgoStyle
 import com.vitorpamplona.amethyst.commons.ui.note.elements.ToggleableTimeAgoText
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.ChatFeedRowRenderer
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.concordTimerText
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotAppEvent
@@ -166,6 +173,23 @@ class MarmotSystemRowRenderer(
             MarmotSystemType.GROUP_AVATAR_CHANGED -> {
                 actor?.let { stringRes(Res.string.marmot_system_avatar_changed, it) }
                     ?: stringRes(Res.string.marmot_system_avatar_changed_passive)
+            }
+
+            MarmotSystemType.GROUP_DESCRIPTION_CHANGED -> {
+                actor?.let { stringRes(Res.string.marmot_system_description_changed, it) }
+                    ?: stringRes(Res.string.marmot_system_description_changed_passive)
+            }
+
+            // MDK's `disappearing_timer_changed`: the new duration, 0 when switched off.
+            MarmotSystemType.DISAPPEARING_TIMER_CHANGED -> {
+                val seconds = row.newRetentionSeconds
+                when {
+                    seconds == null -> row.text
+                    seconds > 0 && actor != null -> stringRes(Res.string.concord_timer_notice_set, actor, concordTimerText(seconds))
+                    seconds > 0 -> stringRes(Res.string.marmot_system_timer_set_passive, concordTimerText(seconds))
+                    actor != null -> stringRes(Res.string.concord_timer_notice_off, actor)
+                    else -> stringRes(Res.string.marmot_system_timer_off_passive)
+                }
             }
 
             MarmotSystemType.GROUP_DISBANDED -> {

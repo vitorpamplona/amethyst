@@ -13848,6 +13848,10 @@
     <string name="relay_group_host_unknown_title">Nieznany transmiter grupy</string>
     <string name="relay_group_host_unknown_description">Nie wysłano: ta notatka należy do grupy, której transmitera to urządzenie jeszcze nie zna. Otwórz grupę, a potem spróbuj ponownie.</string>
     <string name="poll_withdraw_vote">Wycofaj głos</string>
+    <string name="marmot_system_description_changed">%1$s zmienił opis grupy</string>
+    <string name="marmot_system_description_changed_passive">Opis grupy został zmieniony</string>
+    <string name="marmot_system_timer_set_passive">Znikające wiadomości ustawione na %1$s</string>
+    <string name="marmot_system_timer_off_passive">Znikające wiadomości wyłączone</string>
     <string name="cordn_link_shared_name">Nazwa w linku</string>
     <string name="cordn_system_admins_changed">Administratorzy grupy się zmienili</string>
     <string name="cordn_system_admins_changed_by">%1$s zmienił(a) administratorów grupy</string>

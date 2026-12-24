@@ -12810,6 +12810,10 @@
     <string name="relay_group_host_unknown_title">Relé del grupo desconocido</string>
     <string name="relay_group_host_unknown_description">No enviado: esta nota pertenece a un grupo cuyo relé este dispositivo aún no conoce. Abre el grupo y vuelve a intentarlo.</string>
     <string name="poll_withdraw_vote">Retirar voto</string>
+    <string name="marmot_system_description_changed">%1$s cambió la descripción del grupo</string>
+    <string name="marmot_system_description_changed_passive">La descripción del grupo cambió</string>
+    <string name="marmot_system_timer_set_passive">Mensajes temporales configurados en %1$s</string>
+    <string name="marmot_system_timer_off_passive">Mensajes temporales desactivados</string>
     <string name="cordn_link_shared_name">Nombre en el enlace</string>
     <string name="cordn_system_admins_changed">Los administradores del grupo cambiaron</string>
     <string name="cordn_system_admins_changed_by">%1$s cambió los administradores del grupo</string>

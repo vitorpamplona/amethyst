@@ -13848,6 +13848,10 @@
     <string name="relay_group_host_unknown_title">Реле группы неизвестно</string>
     <string name="relay_group_host_unknown_description">Не отправлено: эта заметка относится к группе, реле которой это устройство пока не знает. Откройте группу и повторите попытку.</string>
     <string name="poll_withdraw_vote">Отозвать голос</string>
+    <string name="marmot_system_description_changed">%1$s изменил(а) описание группы</string>
+    <string name="marmot_system_description_changed_passive">Описание группы изменено</string>
+    <string name="marmot_system_timer_set_passive">Исчезающие сообщения: %1$s</string>
+    <string name="marmot_system_timer_off_passive">Исчезающие сообщения отключены</string>
     <string name="cordn_link_shared_name">Название в ссылке</string>
     <string name="cordn_system_admins_changed">Администраторы группы изменились</string>
     <string name="cordn_system_admins_changed_by">%1$s изменил(а) администраторов группы</string>

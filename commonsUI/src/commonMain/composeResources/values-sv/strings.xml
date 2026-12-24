@@ -12796,6 +12796,10 @@
     <string name="relay_group_host_unknown_title">Gruppens relä är okänt</string>
     <string name="relay_group_host_unknown_description">Inte skickat: den här anteckningen hör till en grupp vars relä den här enheten inte känner till än. Öppna gruppen och försök sedan igen.</string>
     <string name="poll_withdraw_vote">Återkalla röst</string>
+    <string name="marmot_system_description_changed">%1$s ändrade gruppbeskrivningen</string>
+    <string name="marmot_system_description_changed_passive">Gruppbeskrivningen ändrades</string>
+    <string name="marmot_system_timer_set_passive">Försvinnande meddelanden inställda på %1$s</string>
+    <string name="marmot_system_timer_off_passive">Försvinnande meddelanden avstängda</string>
     <string name="cordn_link_shared_name">Namn i länken</string>
     <string name="cordn_system_admins_changed">Gruppens administratörer har ändrats</string>
     <string name="cordn_system_admins_changed_by">%1$s ändrade gruppens administratörer</string>

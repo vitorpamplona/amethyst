@@ -12769,6 +12769,10 @@
     <string name="relay_group_host_unknown_title">Plusendilo de la grupo nekonata</string>
     <string name="relay_group_host_unknown_description">Ne sendita: ĉi tiu noto apartenas al grupo, kies plusendilon ĉi tiu aparato ankoraŭ ne konas. Malfermu la grupon, poste reprovu.</string>
     <string name="poll_withdraw_vote">Retiri voĉdonon</string>
+    <string name="marmot_system_description_changed">%1$s ŝanĝis la priskribon de la grupo</string>
+    <string name="marmot_system_description_changed_passive">La priskribo de la grupo ŝanĝiĝis</string>
+    <string name="marmot_system_timer_set_passive">Malaperantaj mesaĝoj agorditaj al %1$s</string>
+    <string name="marmot_system_timer_off_passive">Malaperantaj mesaĝoj malŝaltitaj</string>
     <string name="cordn_link_shared_name">Nomo en la ligilo</string>
     <string name="cordn_system_admins_changed">La administrantoj de la grupo ŝanĝiĝis</string>
     <string name="cordn_system_admins_changed_by">%1$s ŝanĝis la grupajn administrantojn</string>

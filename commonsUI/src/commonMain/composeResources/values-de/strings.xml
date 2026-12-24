@@ -12835,6 +12835,10 @@
     <string name="relay_group_host_unknown_title">Relay der Gruppe unbekannt</string>
     <string name="relay_group_host_unknown_description">Nicht gesendet: Diese Notiz gehört zu einer Gruppe, deren Relay dieses Gerät noch nicht kennt. Öffne die Gruppe und versuche es dann erneut.</string>
     <string name="poll_withdraw_vote">Stimme zurückziehen</string>
+    <string name="marmot_system_description_changed">%1$s hat die Gruppenbeschreibung geändert</string>
+    <string name="marmot_system_description_changed_passive">Die Gruppenbeschreibung wurde geändert</string>
+    <string name="marmot_system_timer_set_passive">Verschwindende Nachrichten auf %1$s gesetzt</string>
+    <string name="marmot_system_timer_off_passive">Verschwindende Nachrichten ausgeschaltet</string>
     <string name="cordn_link_shared_name">Name im Link</string>
     <string name="cordn_system_admins_changed">Die Admins der Gruppe haben sich geändert</string>
     <string name="cordn_system_admins_changed_by">%1$s hat die Gruppenadmins geändert</string>

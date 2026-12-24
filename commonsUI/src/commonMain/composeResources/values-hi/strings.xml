@@ -12796,6 +12796,10 @@
     <string name="relay_group_host_unknown_title">समूह का पुनःप्रसारक अज्ञात</string>
     <string name="relay_group_host_unknown_description">नहीं भेजा गया: यह नोट ऐसे समूह का है जिसका पुनःप्रसारक यह डिवाइस अभी नहीं जानता। समूह खोलें, फिर दोबारा कोशिश करें।</string>
     <string name="poll_withdraw_vote">वोट वापस लें</string>
+    <string name="marmot_system_description_changed">%1$s ने समूह का विवरण बदला</string>
+    <string name="marmot_system_description_changed_passive">समूह का विवरण बदला गया</string>
+    <string name="marmot_system_timer_set_passive">गायब होने वाले सन्देश %1$s पर सेट किए गए</string>
+    <string name="marmot_system_timer_off_passive">गायब होने वाले सन्देश बंद किए गए</string>
     <string name="cordn_link_shared_name">लिंक में नाम</string>
     <string name="cordn_system_admins_changed">समूह के एडमिन बदल गए</string>
     <string name="cordn_system_admins_changed_by">%1$s ने समूह के एडमिन बदले</string>

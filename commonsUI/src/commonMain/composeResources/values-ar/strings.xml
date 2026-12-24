@@ -14865,6 +14865,10 @@
     <string name="relay_group_host_unknown_title">مُرحّل المجموعة غير معروف</string>
     <string name="relay_group_host_unknown_description">لم يُرسل: هذه الملاحظة تنتمي إلى مجموعة لا يعرف هذا الجهاز مُرحّلها بعد. افتح المجموعة ثم حاول مرة أخرى.</string>
     <string name="poll_withdraw_vote">سحب التصويت</string>
+    <string name="marmot_system_description_changed">غيّر %1$s وصف المجموعة</string>
+    <string name="marmot_system_description_changed_passive">تغيّر وصف المجموعة</string>
+    <string name="marmot_system_timer_set_passive">تم ضبط الرسائل المؤقتة على %1$s</string>
+    <string name="marmot_system_timer_off_passive">تم إيقاف الرسائل المؤقتة</string>
     <string name="cordn_link_shared_name">الاسم في الرابط</string>
     <string name="cordn_system_admins_changed">تغيّر مشرفو المجموعة</string>
     <string name="cordn_system_admins_changed_by">غيّر %1$s مشرفي المجموعة</string>

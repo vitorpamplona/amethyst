@@ -13293,6 +13293,10 @@
     <string name="relay_group_host_unknown_title">Relay grupe nije poznat</string>
     <string name="relay_group_host_unknown_description">Nije poslato: ova beleška pripada grupi čiji relay ovaj uređaj još ne zna. Otvorite grupu, pa pokušajte ponovo.</string>
     <string name="poll_withdraw_vote">Povuci glas</string>
+    <string name="marmot_system_description_changed">%1$s je promenio opis grupe</string>
+    <string name="marmot_system_description_changed_passive">Opis grupe je promenjen</string>
+    <string name="marmot_system_timer_set_passive">Nestajuće poruke podešene na %1$s</string>
+    <string name="marmot_system_timer_off_passive">Nestajuće poruke isključene</string>
     <string name="cordn_link_shared_name">Назив у линку</string>
     <string name="cordn_system_admins_changed">Администратори групе су се променили</string>
     <string name="cordn_system_admins_changed_by">%1$s је променио/ла администраторе групе</string>
