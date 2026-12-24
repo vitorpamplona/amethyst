@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
 import com.vitorpamplona.amethyst.commons.hosting.MoveStage
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerGuide
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Phase
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
@@ -141,7 +142,7 @@ class PersonalServerRenderTest {
             HostingPlan("s-2vcpu-2gb", 2048, 2, 60, 3000, 1800, "USD", regions),
             HostingPlan("s-2vcpu-4gb", 4096, 2, 80, 4000, 2400, "USD", regions),
         )
-    private val host = "203.0.113.42.sslip.io"
+    private val host = "203.0.113.42"
     private val deployment = Deployment("digitalocean", "1234", "s-1vcpu-1gb", "nyc1", "geode-personal", "1", 600, "USD", 0, host)
     private val status =
         PersonalServerStatus(
@@ -166,12 +167,12 @@ class PersonalServerRenderTest {
             "pick-provider" to { PickProvider(listOf(FakeProvider, FakeProvider), {}, {}) },
             "connect" to { Connect(Step.Connect(error = PersonalServerHosting.ConnectError.NOT_ANSWERING, detail = host), {}, {}) },
             "sign-in" to { SignIn(Step.SignIn(FakeProvider, error = "Unable to authenticate you"), {}, {}) },
-            "pick-plan" to { PickPlan(Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans), {}, { _, _ -> }) },
+            "pick-plan" to { PickPlan(Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans), {}, { _, _, _ -> }) },
             "pick-plan-recommended" to {
                 PickPlan(
                     Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans, PlanRecommendation.of(plans.worthOffering(), "Europe/Amsterdam")),
                     {},
-                    { _, _ -> },
+                    { _, _, _ -> },
                 )
             },
             "creating-machine" to { Creating(Step.Creating(deployment.copy(host = null), Phase.MACHINE)) },
@@ -261,6 +262,37 @@ class PersonalServerRenderTest {
                     transfer = TransferUsage(412_500_000_000, 2_000_000_000_000, pooled = true),
                 )
             },
+            "running-access" to {
+                Running(
+                    Step.Running(deployment, status),
+                    diskAdvice = DiskAdvice.BIGGER_SIZE,
+                    onAddStorage = {},
+                    onMove = {},
+                    onDestroyOld = {},
+                    onKeepOld = {},
+                    billingUrl = null,
+                    canUpdate = false,
+                    destroying = false,
+                    joined = null,
+                    listed = false,
+                    onUndoJoin = {},
+                    onDismissJoin = {},
+                    onUpdate = {},
+                    onRefresh = {},
+                    onDestroy = {},
+                    onForget = {},
+                    lists = {},
+                    maintenanceSections = {},
+                    ownAccess = {
+                        OwnAccessSection(deployment, status.copy(domain = "relay.example.com", domainReady = true), PersonalServerHosting.DomainCheck("relay.example.com", PersonalServerHosting.DomainCheck.State.WAITING), { "" }, {}, {}, {}, {})
+                    },
+                )
+            },
+            "domain-ask" to { DomainContent(deployment, ready = true, check = PersonalServerHosting.DomainCheck("relay..example", PersonalServerHosting.DomainCheck.State.INVALID), pending = null, text = "relay..example") {} },
+            "domain-waiting" to { DomainContent(deployment, ready = true, check = PersonalServerHosting.DomainCheck("relay.example.com", PersonalServerHosting.DomainCheck.State.NOT_YET), pending = "relay.example.com", text = "") {} },
+            "domain-active" to { DomainContent(deployment.copy(domain = "relay.example.com"), ready = true, check = null, pending = null, text = "") {} },
+            "domain-old-setup" to { DomainContent(deployment, ready = false, check = null, pending = null, text = "") {} },
+            "guide" to { GuideContent(PersonalServerGuide.render(deployment, "npub1owner", FakeProvider.name, status)) },
             "storage" to { StorageContent(10, mapOf(20 to 200L, 60 to 600L, 110 to 1100L), "USD", null, picked = 60) {} },
         )
 

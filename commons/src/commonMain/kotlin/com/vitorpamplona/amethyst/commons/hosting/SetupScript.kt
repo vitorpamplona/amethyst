@@ -26,13 +26,15 @@ package com.vitorpamplona.amethyst.commons.hosting
  *
  *  - finds the machine's public IPv4 address, which becomes the server's address;
  *  - adds 1 GB of swap, turns on unattended OS security updates (rebooting at 04:00 UTC when one
- *    needs it), caps Docker's logs, and a firewall that lets in only 80 and 443 (SSH stays closed);
+ *    needs it), caps Docker's logs, and a firewall that lets in only 80 and 443 (SSH stays closed
+ *    unless the owner gave a key, [SshPublicKey]);
  *  - runs the recipe's image with its data on a Docker volume that outlives the container (on
  *    the host's storage volume when it attached one, [DATA_DISK]), and
  *    the memory settings that keep geode inside 512 MB (`MALLOC_ARENA_MAX=2`,
  *    `MaxRAMPercentage=50`);
  *  - puts Caddy in front for HTTPS, with a Let's Encrypt certificate for the address itself
- *    (the short-lived profile, the one that covers IP addresses; Caddy renews it);
+ *    (the short-lived profile, the one that covers IP addresses; Caddy renews it), and one for the
+ *    owner's own domain, on demand, once they set one;
  *  - installs the update unit: geode's owner-only `update` method writes a wanted digest to
  *    `/opt/amethyst/update`, and a systemd path unit runs [UPDATE_SCRIPT], which pulls that digest
  *    of the recipe's repository (never another), backs up the databases, restarts geode, and
@@ -57,12 +59,14 @@ object SetupScript {
     /**
      * The setup for [recipe] with [settings]. [dataDevice] is the block device of a storage volume
      * the host attaches ([HostingProvider.volumeDevice]): the data goes there instead of the
-     * machine's own disk, so it can grow without a restart and outlive the machine.
+     * machine's own disk, so it can grow without a restart and outlive the machine. With [sshKey]
+     * the owner can sign in as root over SSH with that key ([SSH]); without one port 22 stays closed.
      */
     fun render(
         recipe: ServerRecipe,
         settings: PersonalServerSettings,
         dataDevice: String? = null,
+        sshKey: SshPublicKey? = null,
     ): String {
         require(dataDevice == null || DEVICE.matches(dataDevice)) { "not a device path: $dataDevice" }
         // The template writes the shell's dollar sign as § so Kotlin leaves it alone.
@@ -80,7 +84,25 @@ object SetupScript {
             .replace("@REPORT_SH@", REPORT_SCRIPT)
             .replace("@REPORT_UNITS@", REPORT_UNITS)
             .replace('§', '$')
+            // Last: the key is checked ASCII, and no placeholder in it may be read as one.
+            .replace("@SSH@\n", sshKey?.let { SSH.replace("@KEY@", it.line) + "\n" } ?: "")
     }
+
+    /**
+     * Lets the owner's key sign in as root, and nothing else: no passwords, no keyboard-interactive
+     * sign-in (the drop-in sorts before cloud-init's, and sshd keeps the first value it reads).
+     */
+    private val SSH =
+        """
+        mkdir -p /root/.ssh && chmod 700 /root/.ssh
+        cat >> /root/.ssh/authorized_keys <<'AMETHYST_EOF'
+        @KEY@
+        AMETHYST_EOF
+        chmod 600 /root/.ssh/authorized_keys
+        printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/10-amethyst.conf
+        systemctl reload ssh || systemctl reload sshd || true
+        ufw allow 22/tcp
+        """.trimIndent()
 
     /** What a host's volume device path may look like: nothing the shell could read as more than a path. */
     private val DEVICE = Regex("^/dev/[A-Za-z0-9_./-]+$")
@@ -149,10 +171,14 @@ object SetupScript {
             appendLine("owner = \"${settings.owner}\"")
             appendLine("data_dir = \"/var/lib/geode\"")
             appendLine("update_dir = \"$UPDATE_MOUNT\"")
+            appendLine("domain_ask_port = $ASK_PORT")
             settings.trustProvider?.let { appendLine("trust_provider = \"$it\"") }
             settings.trustRelay?.let { appendLine("trust_relay = \"$it\"") }
             append("min_rank = ${settings.minRank}")
         }
+
+    /** Where geode answers Caddy's on-demand `ask` for the owner's domain: on the Docker network only, never published. */
+    private const val ASK_PORT = 7448
 
     /** The folder the host shares with geode: update wishes and results, and the host's reports. */
     private const val SHARED = "/opt/amethyst/update"
@@ -216,7 +242,6 @@ object SetupScript {
           result failed "§WANT" "the image could not be downloaded"
           exit 0
         fi
-        # The databases, not the files: a newer geode may migrate them, an older one can't read that.
         DATA="§(docker volume inspect geode-data --format '{{or .Options.device .Mountpoint}}')"
         if mountpoint -q $DATA_MOUNT; then BACKUP=$DATA_MOUNT/backup; fi
         NEED="§(find "§DATA" -maxdepth 1 -type f -printf '%s\n' | awk '{ s += §1 } END { print s + 0 }')"
@@ -333,10 +358,22 @@ object SetupScript {
     // A client sends no SNI for an IP address (RFC 6066), and Caddy, in its container, sees its
     // private address, not the public one: without default_sni the handshake finds no certificate
     // and fails with an internal-error alert.
+    // Any other name is the owner's domain ([PersonalServerDomain]): Caddy gets its certificate on
+    // the first request for it, once geode's ask listener says it is the one the owner set.
     private val CADDYFILE =
         """
         {
         	default_sni $ADDRESS
+        	on_demand_tls {
+        		ask http://geode:$ASK_PORT/
+        	}
+        }
+
+        https:// {
+        	tls {
+        		on_demand
+        	}
+        	reverse_proxy geode:7447
         }
 
         $ADDRESS {
@@ -360,6 +397,25 @@ object SetupScript {
         }
         """.trimIndent()
 
+    /**
+     * The setup itself. Why each step is the way it is (kept here, not in the shell, whose every
+     * byte counts against SHC's cloud-init cap):
+     *
+     *  - Until the relay answers, the app reads how far the setup got at
+     *    `http://<address>/amethyst-setup`. After a failure Caddy serves the report once it runs;
+     *    before that, or when it didn't start, the small Python server does. The owner also reads
+     *    how the setup went through geode's `logs`, when geode runs.
+     *  - Swap is a cushion, not a requirement: a host that refuses it still gets a server.
+     *  - Containers log to disk forever by default; a full disk stops the relay, so logs are capped.
+     *  - Behind a host's NAT (LunaNode's floating IPs, OpenStack) the machine only sees a private
+     *    address; the cloud's own metadata service, on the link-local address, knows the public one.
+     *  - A kernel fix only counts once the machine restarts: unattended upgrades reboot at 04:00.
+     *  - Caddy takes port 80 over from the small server, and serves the report from then on.
+     *  - The update script backs up the databases, not the files: a newer geode may migrate them,
+     *    and an older one can't read that.
+     *  - It is done when the relay answers over HTTPS, with the certificate Let's Encrypt issued for
+     *    the address.
+     */
     private val TEMPLATE =
         """
         #!/bin/bash
@@ -369,7 +425,6 @@ object SetupScript {
         exec > >(tee -a $LOG_FILE) 2>&1
         echo "setup: start §(date -u +%FT%TZ)"
 
-        # Until the relay answers, the app reads how far the setup got at http://<address>${SetupReport.PATH}.
         STAGE=start
         mkdir -p $STATUS
         report() { printf '%s\n' "§@" > $STATUS/amethyst-setup.tmp && mv -f $STATUS/amethyst-setup.tmp $STATUS/amethyst-setup; }
@@ -386,10 +441,8 @@ object SetupScript {
             echo "setup: failed at §STAGE (exit §code)"
             sleep 1
             { echo "failed §STAGE"; tail -n ${SetupReport.MAX_LOG_LINES} $LOG_FILE; } > $STATUS/amethyst-setup.tmp && mv -f $STATUS/amethyst-setup.tmp $STATUS/amethyst-setup || true
-            # Caddy serves the report once it runs; before that, or when it didn't start, the small server does.
             if ! grep -qx caddy <<< "§(docker ps --format '{{.Names}}' 2>/dev/null || true)"; then serve_status; fi
           fi
-          # The owner also reads how the setup went through geode's `logs`, when geode runs.
           mkdir -p $SHARED && cp -f $LOG_FILE $SHARED/setup.log || true
         }
         trap finish EXIT
@@ -403,7 +456,6 @@ object SetupScript {
         fi
         echo "setup: address §ADDR"
 
-        # Swap is a cushion, not a requirement: a host that refuses it still gets a server.
         if [ ! -f /swapfile ]; then
           {
             { fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024; } &&
@@ -412,7 +464,6 @@ object SetupScript {
           } || echo "setup: no swap"
         fi
 
-        # Containers log to disk forever by default; a full disk stops the relay.
         mkdir -p /etc/docker
         cat > /etc/docker/daemon.json <<'AMETHYST_EOF'
         {"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
@@ -421,8 +472,6 @@ object SetupScript {
         apt-get update -q
         apt-get install -y -q docker.io unattended-upgrades ufw curl
 
-        # Behind a host's NAT (LunaNode's floating IPs, OpenStack) the machine only sees a private
-        # address; the cloud's own metadata service, on the link-local address, knows the public one.
         if [[ "§ADDR" =~ ^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; then
           PUBLIC="§(curl -fs --max-time 10 http://169.254.169.254/latest/meta-data/public-ipv4 || true)"
           if [[ "§PUBLIC" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}§ ]]; then
@@ -438,7 +487,6 @@ object SetupScript {
         APT::Periodic::Update-Package-Lists "1";
         APT::Periodic::Unattended-Upgrade "1";
         AMETHYST_EOF
-        # A kernel fix only counts once the machine restarts: do it at a quiet hour, not never.
         cat > /etc/apt/apt.conf.d/52amethyst-reboot <<'AMETHYST_EOF'
         Unattended-Upgrade::Automatic-Reboot "true";
         Unattended-Upgrade::Automatic-Reboot-Time "04:00";
@@ -451,6 +499,7 @@ object SetupScript {
         ufw allow 80/tcp
         ufw allow 443/tcp
         ufw allow 443/udp
+        @SSH@
         ufw --force enable
 
         mkdir -p /opt/amethyst
@@ -483,7 +532,6 @@ object SetupScript {
         docker rm -f caddy >/dev/null 2>&1 || true
         /opt/amethyst/run-geode.sh "@IMAGE@"
         docker image inspect "@IMAGE@" --format '{{index .RepoDigests 0}}' | sed 's/.*@//' > /opt/amethyst/update/current || true
-        # Caddy takes port 80 over from the small server, and serves the report from then on.
         systemctl stop amethyst-setup-status >/dev/null 2>&1 || true
         docker run -d --name caddy --restart unless-stopped --network personal \
           -p 80:80 -p 443:443 -p 443:443/udp \
@@ -497,7 +545,6 @@ object SetupScript {
 
         echo "@RECIPE@" > /opt/amethyst/recipe
 
-        # Done when the relay answers over HTTPS, with the certificate Let's Encrypt issued for the address.
         stage certificate
         ANSWERED=no
         for _ in §(seq 1 60); do

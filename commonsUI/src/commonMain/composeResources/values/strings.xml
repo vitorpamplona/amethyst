@@ -12923,4 +12923,26 @@
     <string name="hosting_alert_transfer_title">Your server's data transfer is running out</string>
     <string name="hosting_alert_transfer_text">%1$s of the %2$s of data transfer included this month is used. Past it the host bills extra; the server keeps its speed. A bigger size includes more, or move to a host that includes more.</string>
     <string name="hosting_alert_transfer_pace_text">At this pace, %1$s of data transfer will be used this month, past the %2$s included. The host bills the rest; the server keeps its speed. A bigger size includes more, or move to a host that includes more.</string>
+    <string name="hosting_access_title">Access</string>
+    <string name="hosting_domain">Your own domain</string>
+    <string name="hosting_domain_desc">A name you own instead of the IP, so a move never changes your addresses</string>
+    <string name="hosting_domain_waiting">Waiting for %1$s</string>
+    <string name="hosting_domain_text">Point a domain you own at this server. Your lists and links will use it, and moving to another machine will only take a DNS change.</string>
+    <string name="hosting_domain_label">Domain</string>
+    <string name="hosting_domain_use">Use this domain</string>
+    <string name="hosting_domain_invalid">Enter a name like relay.example.com, without https:// or a path</string>
+    <string name="hosting_domain_record">Where you bought the domain, add this DNS record (type, name, value):</string>
+    <string name="hosting_domain_checking">Waiting for %1$s to answer as your server…</string>
+    <string name="hosting_domain_not_yet">%1$s doesn't answer as your server yet. DNS changes can take up to an hour.</string>
+    <string name="hosting_domain_check">Check again</string>
+    <string name="hosting_domain_active">Your server answers at %1$s, and your lists use it.</string>
+    <string name="hosting_domain_remove">Stop using it</string>
+    <string name="hosting_domain_old_setup">This server was set up before domains were supported. Move it to a new server to use one.</string>
+    <string name="hosting_guide">Running it without Amethyst</string>
+    <string name="hosting_guide_desc">How you, or an AI you trust, can reach, update, export or move it</string>
+    <string name="hosting_guide_text">Everything about this server in one document, in English: give it to an AI assistant to help you run it. It holds no passwords or keys.</string>
+    <string name="hosting_guide_copy">Copy the guide</string>
+    <string name="hosting_ssh_key">SSH key (optional)</string>
+    <string name="hosting_ssh_key_desc">Paste your public key (ssh-ed25519 …) to sign in to the machine yourself. Without one, SSH stays closed.</string>
+    <string name="hosting_ssh_key_invalid">That is not an OpenSSH public key</string>
 </resources>

@@ -204,6 +204,14 @@ minimum rank comes the same way.
     its heartbeat). Owner-only `health [since]` returns samples and events, merged to 300 worst-of
     samples for a long look; `stats.health` is the latest. It records only: the app decides what is
     too little. Test: `PersonalHealthTest`.
+14. **The owner's own domain.** *Done:* owner-only `setdomain ["name"|null]` keeps it in
+    `data_dir/domain`; from then on the relays' NIP-42 and NIP-98 checks and Blossom's tokens
+    take either the IP or the domain (quartz's `Nip86HttpHandler` and `BlossomAuthVerifier` take
+    a set of addresses), Blossom links name the domain, the puller treats both as its own, and
+    `stats` says `domain` and `domain_ready`. With `[personal].domain_ask_port`, a listener on
+    that port answers Caddy's on-demand TLS `ask` with 200 for that name alone, so no one can make
+    the server request certificates for names it doesn't serve; the setup never publishes the
+    port. Nothing changes on the relay's port. Test: `PersonalDomainTest`.
 
 ## Memory
 

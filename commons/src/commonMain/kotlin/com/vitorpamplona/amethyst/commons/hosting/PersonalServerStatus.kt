@@ -30,6 +30,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
@@ -70,6 +71,10 @@ data class PersonalServerStatus(
     val transfer: ServerTransfer? = null,
     /** The latest health sample ([ServerHealth]); null on a geode from before health. */
     val health: HealthSample? = null,
+    /** The domain the owner set on the server ([PersonalServerHosting.setDomain]), or null. */
+    val domain: String? = null,
+    /** Whether the server's setup can serve a domain at all; false on one set up before domains. */
+    val domainReady: Boolean = false,
 ) {
     /** Share of the disk in use, 0 to 1, or null when the server didn't say. */
     val diskUsed: Double? get() = if (diskFree != null && diskTotal != null && diskTotal > 0) 1.0 - diskFree.toDouble() / diskTotal else null
@@ -91,6 +96,8 @@ data class PersonalServerStatus(
             val result = update?.get("result") as? JsonObject
             return PersonalServerStatus(
                 self = json.str("self"),
+                domain = json.str("domain"),
+                domainReady = (json["domain_ready"] as? JsonPrimitive)?.booleanOrNull == true,
                 transfer = (json["import"] as? JsonObject)?.let(ServerTransfer::parse),
                 health = (json["health"] as? JsonObject)?.let(HealthSample::parse),
                 version = json.str("version"),

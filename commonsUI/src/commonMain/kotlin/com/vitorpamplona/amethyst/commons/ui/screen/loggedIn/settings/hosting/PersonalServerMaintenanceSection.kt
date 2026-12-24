@@ -471,7 +471,7 @@ private fun CountPill(count: Int) {
 
 /** [M3ActionDialog] with a close button, and an [action] beside it when there is one. */
 @Composable
-private fun HostingDialog(
+internal fun HostingDialog(
     title: String,
     onDismiss: () -> Unit,
     action: (@Composable () -> Unit)? = null,

@@ -56,7 +56,8 @@ object ServerRecipes {
     val GEODE_PERSONAL =
         ServerRecipe(
             id = "geode-personal",
-            version = "1",
+            // 2: the owner's own domain (Caddy on demand, geode's ask listener) and an optional SSH key.
+            version = "2",
             imageRepository = "ghcr.io/vitorpamplona/geode",
             // The first geode release with [personal]; pin its digest when it is published.
             imageTag = "1.23.0",

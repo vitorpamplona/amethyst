@@ -448,6 +448,25 @@ Added 2026-12-22:
   on a device holding the host's token; when the host can't be asked, the last look's alert
   (or its dismissal) holds.
 
+- **Without Amethyst (2026-12-24).** Three things so the server stays the owner's if the app
+  goes away. (1) *Their own domain*: Access, Your own domain, asks for a name, sends it to the
+  server (`setdomain`, at the IP), shows the A record to create, and waits until
+  `https://<name>/` answers with the server's own `self`; only then do the lists and the file
+  server move to it (`movePersonalServer`) and `Deployment.domain` is kept, so a typo or a record
+  still on its way never points anyone at nothing. "Stop using it" moves the lists back first.
+  Caddy gets the certificate on demand after geode's ask listener says yes (geode plan, step 14);
+  servers set up before recipe 2 have no listener and are told to move. (2) *An SSH key*,
+  optional, when a server is created or moved: written to root's `authorized_keys`, password
+  sign-in off, port 22 opened. Without one SSH stays closed, and the owner's Nostr key never
+  grants a shell. No host lets a portal add a key to a running machine; DigitalOcean's recovery
+  console and reset root password, Hetzner's rescue system and LunaNode's VNC console are the
+  ways in without it (`PersonalServerGuide.recovery`). (3) *The guide*, Running it without
+  Amethyst: a markdown document filled in for this machine (addresses, files, owner-only
+  methods, updating by digest, exporting, moving with or without the app, and rules for an AI
+  assistant), copied with one button. It stays in English, as the commands it is made of; the
+  screen around it is translated. To make room under SHC's cap the setup's shell comments moved
+  to `SetupScript`'s KDoc. Tests: `OwnAccessTest`.
+
 Open:
 
 - **OAuth.** It needs an OAuth app registered for Amethyst at DigitalOcean (the maintainer's

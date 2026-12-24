@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
 import com.vitorpamplona.amethyst.commons.hosting.MoveStage
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerGuide
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerJoin
@@ -83,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMove
 import com.vitorpamplona.amethyst.commons.hosting.ServerAlert
 import com.vitorpamplona.amethyst.commons.hosting.ServerHealthRules
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
+import com.vitorpamplona.amethyst.commons.hosting.SshPublicKey
 import com.vitorpamplona.amethyst.commons.hosting.TransferRules
 import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
@@ -191,6 +193,9 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_at
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_unknown
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_log
 import com.vitorpamplona.amethyst.commons.resources.hosting_signed_in_as
+import com.vitorpamplona.amethyst.commons.resources.hosting_ssh_key
+import com.vitorpamplona.amethyst.commons.resources.hosting_ssh_key_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_ssh_key_invalid
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_disk
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_disk_value
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_error
@@ -237,6 +242,8 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
@@ -263,6 +270,7 @@ fun PersonalServerScreen(
     val step by hosting.step.collectAsState()
     val joined by hosting.joined.collectAsState()
     val moving by hosting.moving.collectAsState()
+    val domainCheck by hosting.domainCheck.collectAsState()
     // The disk-low banner's "Add storage" opens the maintenance section's storage dialog.
     var storageRequests by remember { mutableStateOf(0) }
     // The same for the sizes: an alert's "Change size", here or on the notifications.
@@ -328,7 +336,7 @@ fun PersonalServerScreen(
                 }
 
                 is Step.PickPlan -> {
-                    PickPlan(s, onBack = { scope.launch { hosting.back() } }) { plan, region -> scope.launch { hosting.create(s.provider, plan, region) } }
+                    PickPlan(s, onBack = { scope.launch { hosting.back() } }) { plan, region, sshKey -> scope.launch { hosting.create(s.provider, plan, region, sshKey) } }
                 }
 
                 is Step.Creating -> {
@@ -392,6 +400,27 @@ fun PersonalServerScreen(
                         onDestroy = destroy,
                         onForget = { scope.launch { hosting.forget() } },
                         lists = { s.deployment.addresses?.let { UseYourServer(account, it, nav) } },
+                        ownAccess = {
+                            OwnAccessSection(
+                                deployment = s.deployment,
+                                status = s.status,
+                                check = domainCheck,
+                                guide = {
+                                    PersonalServerGuide.render(
+                                        s.deployment,
+                                        account.signer.pubKey
+                                            .hexToByteArray()
+                                            .toNpub(),
+                                        provider?.name,
+                                        s.status,
+                                    )
+                                },
+                                onSetDomain = { scope.launch { hosting.setDomain(it) } },
+                                onCheckDomain = { scope.launch { hosting.checkDomain() } },
+                                onRemoveDomain = { scope.launch { hosting.removeDomain() } },
+                                onDismissCheck = { hosting.dismissDomainCheck() },
+                            )
+                        },
                         maintenanceSections = {
                             PersonalServerMaintenanceSections(
                                 maintenance,
@@ -596,9 +625,12 @@ private fun OpenOut() {
 internal fun PickPlan(
     step: Step.PickPlan,
     onBack: () -> Unit,
-    onCreate: (HostingPlan, HostingRegion) -> Unit,
+    onCreate: (HostingPlan, HostingRegion, SshPublicKey?) -> Unit,
 ) {
     val recommended = step.recommendation
+    var sshText by remember { mutableStateOf("") }
+    val sshKey = remember(sshText) { SshPublicKey.parse(sshText) }
+    val sshInvalid = sshText.isNotBlank() && sshKey == null
     val plans =
         remember(step.plans, recommended) {
             val offered = step.plans.worthOffering().take(MAX_PLANS)
@@ -648,6 +680,17 @@ internal fun PickPlan(
             }
         }
     }
+    // The one way into the machine besides the host's console: optional, and only a public key.
+    OutlinedTextField(
+        value = sshText,
+        onValueChange = { sshText = it },
+        label = { Text(stringRes(Res.string.hosting_ssh_key)) },
+        supportingText = { Text(stringRes(if (sshInvalid) Res.string.hosting_ssh_key_invalid else Res.string.hosting_ssh_key_desc)) },
+        isError = sshInvalid,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+        modifier = Modifier.fillMaxWidth(),
+    )
     step.error?.let { HostingBanner(it, BannerTone.ERROR) }
     step.missingImage?.let { HostingBanner(stringRes(Res.string.hosting_image_missing, it), BannerTone.ERROR) }
 
@@ -667,8 +710,8 @@ internal fun PickPlan(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    WizardButtons(onBack, stringRes(Res.string.hosting_create), enabled = plan != null && region != null && step.account.canCreate, busy = false) {
-        onCreate(plan ?: return@WizardButtons, region ?: return@WizardButtons)
+    WizardButtons(onBack, stringRes(Res.string.hosting_create), enabled = plan != null && region != null && step.account.canCreate && !sshInvalid, busy = false) {
+        onCreate(plan ?: return@WizardButtons, region ?: return@WizardButtons, sshKey)
     }
 }
 
@@ -735,6 +778,8 @@ internal fun Running(
     maintenanceSections: @Composable () -> Unit,
     /** The host's count of the month's data transfer, on a device signed in to it. */
     transfer: TransferUsage? = null,
+    /** The owner's own domain and the guide to running it without the app ([OwnAccessSection]). */
+    ownAccess: @Composable () -> Unit = {},
 ) {
     val addresses = step.deployment.addresses ?: return
     val uri = LocalUriHandler.current
@@ -786,6 +831,8 @@ internal fun Running(
         SettingsDivider()
         AddressRow(Res.string.hosting_address_files, addresses.blossom)
     }
+
+    ownAccess()
 
     maintenanceSections()
 

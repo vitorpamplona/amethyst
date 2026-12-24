@@ -67,8 +67,19 @@ data class Deployment(
     val moveStage: MoveStage? = null,
     /** The plan's monthly data transfer allowance, in GB, when the host lists one ([HostingPlan.transferGb]). */
     val transferGb: Int? = null,
+    /**
+     * The owner's own domain, once it answers for this server ([PersonalServerHosting.setDomain]):
+     * every address and list then names it instead of [host], so it survives a move.
+     */
+    val domain: String? = null,
+    /** The public SSH key the setup let sign in as root ([SshPublicKey]); null when port 22 is closed. */
+    val sshKey: String? = null,
 ) {
-    val addresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
+    /** Where the server answers: at the owner's domain once it has one, else at its IP. */
+    val addresses: PersonalServerAddresses? get() = (domain ?: host)?.let(::PersonalServerAddresses)
+
+    /** The server at its IP, which always answers too: where the domain's A record points. */
+    val ipAddresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
 
     /** False for a server connected by address, which this app didn't rent and can't destroy. */
     val isManaged: Boolean get() = providerId != EXISTING

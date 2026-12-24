@@ -32,6 +32,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Creating and watching one account's personal server, step by step, so every screen of it is a
@@ -56,8 +59,10 @@ class PersonalServerHosting(
     private val zoneId: () -> String? = { LocalClock.zoneId() },
     /** The account's lists and default file server, which a new server joins on its first answer. */
     private val lists: PersonalServerAccountLists = PersonalServerAccountLists.None,
-    /** The owner-only calls a move makes on the old and the new server. */
-    rpc: PersonalServerRpc = PersonalServerRpc.None,
+    /** The owner-only calls a move makes on the old and the new server, and the domain's. */
+    private val rpc: PersonalServerRpc = PersonalServerRpc.None,
+    /** How long [checkDomain] waits for the domain's record to reach the server before it says "not yet". */
+    private val domainTimeoutMs: Long = 5 * 60_000,
 ) {
     private val mover = PersonalServerMove(rpc, fetchStatus, pollMs)
 
@@ -373,6 +378,7 @@ class PersonalServerHosting(
         provider: HostingProvider,
         plan: HostingPlan,
         region: HostingRegion,
+        sshKey: SshPublicKey? = null,
     ) {
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
         // A setup that can't download its image leaves a billed machine serving nothing. A registry
@@ -388,7 +394,7 @@ class PersonalServerHosting(
             try {
                 // The data's own disk first, in the same region, so the machine starts with it attached.
                 if (provider.volumes) volume = provider.createVolume(token, region.id, DEFAULT_VOLUME_GB, "amethyst-data-${owner.take(8)}-${TimeUtils.now()}")
-                val userData = SetupScript.render(recipe, settings(), volume?.device)
+                val userData = SetupScript.render(recipe, settings(), volume?.device, sshKey)
                 provider.create(token, MachineRequest(name = "amethyst-${owner.take(8)}", planId = plan.id, regionId = region.id, userData = userData, volumeId = volume?.id))
             } catch (e: CancellationException) {
                 throw e
@@ -413,6 +419,7 @@ class PersonalServerHosting(
                 currency = plan.currency,
                 createdAt = TimeUtils.now(),
                 transferGb = plan.transferGb,
+                sshKey = sshKey?.line,
                 host = machine.ipv4.takeUnless { provider.installsAfterCreate },
                 // A move puts the new server where the old one was instead, once it holds everything.
                 joinOnFirstAnswer = movingFrom == null,
@@ -445,7 +452,7 @@ class PersonalServerHosting(
                         // The host took no startup script with the order: it goes on now, and
                         // the address is kept only once it has, so a stop halfway installs again.
                         _step.value = Step.Creating(current, Phase.MACHINE)
-                        provider.install(token, current.machineId, SetupScript.render(recipe, settings()))
+                        provider.install(token, current.machineId, SetupScript.render(recipe, settings(), sshKey = current.sshKey?.let(SshPublicKey::parse)))
                     }
                     current = current.copy(host = ip, installPending = false)
                     keep(current)
@@ -687,6 +694,129 @@ class PersonalServerHosting(
             null
         }
     }
+
+    /** Where giving the server the owner's domain got ([setDomain]); null when nothing is going on. */
+    data class DomainCheck(
+        val domain: String,
+        val state: State,
+        /** The server's or the network's answer, when [state] is [State.FAILED]. */
+        val detail: String? = null,
+    ) {
+        enum class State {
+            /** Not a domain name. */
+            INVALID,
+
+            /** Telling the server. */
+            SAVING,
+
+            /** Waiting for `https://<domain>/` to answer as this server: the A record, then the certificate. */
+            WAITING,
+
+            /** It didn't within [domainTimeoutMs]; the record may still be on its way. */
+            NOT_YET,
+
+            /** Pointing the lists and the file server at the domain. */
+            SWITCHING,
+
+            /** The server refused, or couldn't be reached. */
+            FAILED,
+        }
+    }
+
+    private val _domainCheck = MutableStateFlow<DomainCheck?>(null)
+    val domainCheck: StateFlow<DomainCheck?> = _domainCheck.asStateFlow()
+
+    /**
+     * Gives the running server the owner's domain: the server learns it first, so it answers there
+     * once the A record points at it, then [checkDomain] waits for that and moves the lists over.
+     */
+    suspend fun setDomain(raw: String) {
+        val running = _step.value as? Step.Running ?: return
+        val domain = PersonalServerDomain.parse(raw) ?: return run { _domainCheck.value = DomainCheck(raw.trim(), DomainCheck.State.INVALID) }
+        val ip = running.deployment.ipAddresses ?: return
+        _domainCheck.value = DomainCheck(domain, DomainCheck.State.SAVING)
+        rpc.call(ip.inbox, PersonalServerDomain.METHOD, JsonArray(listOf(JsonPrimitive(domain)))).onFailure {
+            _domainCheck.value = DomainCheck(domain, DomainCheck.State.FAILED, it.message)
+            return
+        }
+        refreshStatus()
+        checkDomain(domain)
+    }
+
+    /**
+     * Waits for [domain] (by default the one the server holds and the app doesn't use yet) to answer
+     * as this server, then points the account's lists and file server at it and keeps it.
+     */
+    suspend fun checkDomain(domain: String? = null) {
+        val running = _step.value as? Step.Running ?: return
+        val name = domain ?: running.status?.domain?.takeIf { it != running.deployment.domain } ?: return
+        _domainCheck.value = DomainCheck(name, DomainCheck.State.WAITING)
+        val self = running.status?.self
+        val started = TimeUtils.nowMillis()
+        while (!domainAnswers(name, self)) {
+            if (TimeUtils.nowMillis() - started > domainTimeoutMs) {
+                _domainCheck.value = DomainCheck(name, DomainCheck.State.NOT_YET)
+                return
+            }
+            delay(pollMs)
+        }
+        _domainCheck.value = DomainCheck(name, DomainCheck.State.SWITCHING)
+        val current = (_step.value as? Step.Running) ?: return
+        val from = current.deployment.addresses
+        val to = PersonalServerAddresses(name)
+        try {
+            if (from != null && from != to) lists.move(from, to)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Pointing the lists at $name failed", e)
+        }
+        val kept = current.deployment.copy(domain = name)
+        keep(kept)
+        _step.value = current.copy(deployment = kept)
+        _domainCheck.value = null
+        refreshStatus()
+    }
+
+    /** Back to the IP: the lists first, so no one loses the server, then the server forgets the name. */
+    suspend fun removeDomain() {
+        val running = _step.value as? Step.Running ?: return
+        val ip = running.deployment.ipAddresses ?: return
+        val name = running.deployment.domain ?: running.status?.domain ?: _domainCheck.value?.domain
+        try {
+            running.deployment.domain?.let { lists.move(PersonalServerAddresses(it), ip) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Pointing the lists back at ${ip.host} failed", e)
+        }
+        val kept = running.deployment.copy(domain = null)
+        if (kept != running.deployment) keep(kept)
+        _step.value = running.copy(deployment = kept)
+        rpc.call(ip.inbox, PersonalServerDomain.METHOD, JsonArray(listOf(JsonNull))).onFailure {
+            _domainCheck.value = DomainCheck(name.orEmpty(), DomainCheck.State.FAILED, it.message)
+            return
+        }
+        _domainCheck.value = null
+        refreshStatus()
+    }
+
+    fun dismissDomainCheck() {
+        _domainCheck.value = null
+    }
+
+    private suspend fun domainAnswers(
+        domain: String,
+        self: String?,
+    ): Boolean =
+        try {
+            PersonalServerDomain.answersAs(http, domain, self)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.d(TAG) { "Not answering yet at $domain: ${e.message}" }
+            false
+        }
 
     suspend fun refreshStatus() {
         val running = _step.value as? Step.Running ?: return
