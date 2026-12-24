@@ -69,7 +69,7 @@ jobs:
           - { os: ubuntu-latest,    arch: x64,   family: linux-portable, tasks: "createReleaseDistributable trainReleaseAotCache createReleaseAppImage" }
           - { os: ubuntu-24.04-arm, arch: arm64, family: linux-portable, tasks: "createReleaseDistributable trainReleaseAotCache createReleaseAppImage" }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90  # every leg but Windows arm64 also trains the AOT cache; linux-portable downloads the freedesktop runtime + builds the Flatpak bundle
+    timeout-minutes: 120  # every leg but Windows arm64 also trains the AOT cache; linux-portable downloads the freedesktop runtime + builds the Flatpak bundle
     defaults:
       run:
         shell: bash
@@ -124,7 +124,8 @@ jobs:
 
       - name: Install RPM tooling (deb+rpm leg only)
         if: matrix.family == 'linux'
-        # cpio: check-package-aot-cache.sh unpacks the .rpm. xvfb, libegl1: trainReleaseAotCache starts the app (see the Flatpak step below).
+        # cpio: check-package-aot-cache.sh unpacks the .rpm. xvfb, libegl1: trainReleaseAotCache
+        # starts the app (see the Flatpak step below).
         run: sudo apt-get update && sudo apt-get install -y rpm cpio fakeroot xvfb libegl1
 
       - name: Fetch appimagetool (linux-portable only, SHA-verified)
@@ -225,9 +226,10 @@ jobs:
           # macOS needs far longer: notarizeReleaseDmg blocks on `notarytool
           # submit --wait`, which is minutes-to-tens-of-minutes on Apple's side.
           # The legs build, then train the AOT cache (a start, a scroll of the feed,
-          # then assembling the cache); linux-portable also makes the AppImage. A cold
-          # attempt ran past 15 min on both Linux architectures (release run 478).
-          timeout_minutes: ${{ matrix.family == 'macos' && 60 || 30 }}
+          # then assembling the cache); linux-portable also makes the AppImage. Cold
+          # builds with the training took 21 min on Windows, 24-28 on Linux and 43 on macOS
+          # (before notarization).
+          timeout_minutes: ${{ matrix.family == 'macos' && 75 || 45 }}
           # Append notarization on the macOS leg. `packageReleaseDmg` only SIGNS
           # the DMG — notarization is a separate Compose task, and because it was
           # never invoked every release up to v1.13.1 shipped a signed but
