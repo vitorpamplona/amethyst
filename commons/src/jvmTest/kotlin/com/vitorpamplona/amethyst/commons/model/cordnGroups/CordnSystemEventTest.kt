@@ -25,6 +25,7 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnEnvelope
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class CordnSystemEventTest {
     private val alice = "a".repeat(64)
@@ -65,5 +66,22 @@ class CordnSystemEventTest {
         assertEquals(listOf<CordnSystemEvent>(renamed, added), placement.above[m5.envelope.id])
         assertEquals(null, placement.above[m1.envelope.id])
         assertEquals(listOf<CordnSystemEvent>(late), placement.trailing)
+    }
+
+    @Test
+    fun aLongHistoryPlacesEachEventWhereALinearScanWould() {
+        val messages = (1L..999L step 2).map { message("m$it", it) }
+        val events = (0L..1001L).map { CordnSystemEvent.Renamed(it, "n$it") }
+
+        val placement = CordnSystemPlacement.of(messages, events)
+
+        events.forEach { event ->
+            val expected = messages.firstOrNull { it.cursor >= event.cursor }
+            if (expected == null) {
+                assertTrue(event in placement.trailing)
+            } else {
+                assertTrue(event in placement.above.getValue(expected.envelope.id))
+            }
+        }
     }
 }

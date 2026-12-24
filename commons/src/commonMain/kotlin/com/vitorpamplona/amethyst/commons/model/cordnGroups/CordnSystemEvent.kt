@@ -110,10 +110,24 @@ class CordnSystemPlacement(
             val above = HashMap<HexKey, MutableList<CordnSystemEvent>>()
             val trailing = mutableListOf<CordnSystemEvent>()
             events.forEach { event ->
-                val at = messagesOldestFirst.firstOrNull { it.cursor >= event.cursor }
+                val at = messagesOldestFirst.getOrNull(firstAtOrAfter(messagesOldestFirst, event.cursor))
                 if (at == null) trailing.add(event) else above.getOrPut(at.envelope.id) { mutableListOf() }.add(event)
             }
             return CordnSystemPlacement(above, trailing)
+        }
+
+        /** The index of the first message at or past [cursor], or the size when none is: a binary search, since they are in cursor order. */
+        private fun firstAtOrAfter(
+            messages: List<CordnDeliveredMessage>,
+            cursor: Long,
+        ): Int {
+            var low = 0
+            var high = messages.size
+            while (low < high) {
+                val mid = (low + high) ushr 1
+                if (messages[mid].cursor < cursor) low = mid + 1 else high = mid
+            }
+            return low
         }
     }
 }
