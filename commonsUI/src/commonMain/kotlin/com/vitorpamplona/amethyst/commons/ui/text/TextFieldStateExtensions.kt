@@ -125,6 +125,61 @@ fun TextFieldState.currentWord(): String {
     }
 }
 
+/** The most words an @-mention query spans, so "@Lab BZ" (a display name with a space) still matches. */
+const val MAX_MENTION_QUERY_WORDS = 3
+
+/**
+ * The @-mention the author is typing: from an `@` that starts a word up to the cursor, which may
+ * hold up to [MAX_MENTION_QUERY_WORDS] words so a display name with spaces keeps matching
+ * ("@Lab BZ"). Null when the cursor is not in one, when the text is selected, or when the `@`
+ * starts a mention already picked (`@npub1…`).
+ */
+fun TextFieldState.currentMentionQuery(): String? {
+    val selection = this.selection
+    if (!selection.collapsed) return null
+    val text = this.text
+    val cursor = selection.start
+    var words = 1
+    var i = cursor - 1
+    while (i >= 0) {
+        val c = text[i]
+        if (c == '\n') return null
+        if (c == ' ' && i < cursor - 1 && text[i + 1] != ' ') {
+            words++
+            if (words > MAX_MENTION_QUERY_WORDS) return null
+        }
+        if (c == '@' && (i == 0 || text[i - 1].isWhitespace())) {
+            val query = text.subSequence(i, cursor).toString()
+            val firstWord = query.substringBefore(' ')
+            return if (MENTION_REGEX.matches(firstWord)) null else query
+        }
+        i--
+    }
+    return null
+}
+
+/**
+ * Replaces the [query] that ends at the cursor ([currentMentionQuery]) with [mention], which ends
+ * in a space. When a space already follows the cursor the mention's own is dropped and the cursor
+ * goes past the one there, so the text never holds two.
+ */
+fun TextFieldState.replaceMentionQuery(
+    query: String,
+    mention: String,
+) {
+    edit {
+        val text = asCharSequence()
+        val end = selection.end
+        val start = (end - query.length).coerceAtLeast(0)
+        val spaceAfter = end < length && text[end] == ' '
+        val reuseSpace = spaceAfter && mention.endsWith(' ')
+        val toInsert = if (reuseSpace) mention.dropLast(1) else mention
+        replace(start, end, toInsert)
+        val cursor = start + toInsert.length + if (reuseSpace) 1 else 0
+        selection = TextRange(cursor, cursor)
+    }
+}
+
 private fun currentWordStartIdx(
     text: CharSequence,
     selectionStart: Int,
