@@ -43,8 +43,10 @@ internal fun testAccount(
     signer: NostrSignerInternal,
     client: INostrClient,
     scope: CoroutineScope,
+    /** Relays set as the account's local relays, which count as its inbox, DM and home relays. */
+    localRelays: Set<String> = emptySet(),
 ) = Account(
-    settings = AccountSettings(signer.keyPair),
+    settings = AccountSettings(signer.keyPair).also { if (localRelays.isNotEmpty()) it.updateLocalRelayServers(localRelays) },
     signer = signer,
     geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
     nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },

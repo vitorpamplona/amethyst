@@ -10414,7 +10414,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">Спросить ассистента о «%1$s»</string>
     <string name="claude_code_permission_setting">Claude хочет изменить настройку</string>
-    <string name="claude_code_settings_starter_data">Почему Amethyst расходует так много мобильного трафика?</string>
+    <string name="claude_code_settings_starter_catch_up">Что я сегодня пропустил?</string>
     <string name="claude_code_settings_starter_text">Сделай текст крупнее и удобнее для чтения</string>
     <string name="claude_code_settings_starter_notifications">Слишком много уведомлений. Что можно изменить?</string>
     <string name="claude_code_settings_starter_privacy">Какие настройки важны для моей приватности?</string>
@@ -11121,6 +11121,25 @@
     <string name="assistant_card_event_replaces">Оно заменяет ваше текущее событие kind %1$s: всё, чего в нём нет, будет потеряно.</string>
     <string name="assistant_card_event_send_signed">Опубликовать событие, подписанное %1$s (kind %2$s), на %3$s.</string>
     <string name="assistant_card_event_sign_only">Подписать от вашего имени событие kind %1$s, не публикуя его. Любой, кто его получит, сможет опубликовать его позже.</string>
+    <string name="assistant_card_badge_accept">Показать значок %1$s в вашем публичном профиле.</string>
+    <string name="assistant_card_badge_remove">Убрать значок %1$s из вашего публичного профиля.</string>
+    <string name="assistant_card_calendar_create">Опубликовать от вашего имени событие календаря %1$s, начало %2$s.</string>
+    <string name="assistant_card_calendar_ends">Окончание: %1$s</string>
+    <string name="assistant_card_calendar_location">Место: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Добавить набор эмодзи %1$s в ваш список эмодзи.</string>
+    <string name="assistant_card_emoji_pack_remove">Убрать набор эмодзи %1$s из вашего списка эмодзи.</string>
+    <string name="assistant_card_follow_pack_all">Подписаться на всех из %1$s, на кого вы ещё не подписаны.</string>
+    <string name="assistant_undo">Отменить</string>
+    <string name="assistant_undone">Отменено</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s может не получить сообщение: приложение не нашло реле, где этот человек получает личные сообщения.</string>
+    <string name="assistant_card_rsvp_accepted">Публично ответить на %1$s: приду.</string>
+    <string name="assistant_card_rsvp_declined">Публично ответить на %1$s: не приду.</string>
+    <string name="assistant_card_rsvp_tentative">Публично ответить на %1$s: возможно.</string>
+    <string name="assistant_card_messages_search">Искать %1$s в ваших личных сообщениях. Текст найденных сообщений, включая то, что другие написали вам лично, будет отправлен ИИ.</string>
+    <string name="assistant_card_messages_search_with">Искать %1$s в ваших личных сообщениях с %2$s. Текст найденных сообщений, включая то, что этот человек написал вам лично, будет отправлен ИИ.</string>
+    <string name="assistant_card_messages_until">Период заканчивается %1$s.</string>
+    <string name="assistant_card_encrypt_text">Зашифровать вашим ключом сообщение для %1$s (%2$s), не отправляя его.</string>
+    <string name="assistant_card_decrypt_text">Расшифровать вашим ключом сообщение из переписки с %1$s. Его текст будет отправлен ИИ.</string>
     <string name="assistant_card_event_tags">Теги: %1$s</string>
     <string name="assistant_card_relay_auth">Войти на %1$s от вашего имени (NIP-42): relay узнает, кто вы.</string>
     <plurals name="assistant_card_messages_read_recent">
@@ -11128,6 +11147,18 @@
         <item quantity="few">Прочитать ваши личные сообщения за последние %1$d часа во всех беседах. Их текст, включая то, что другие написали вам лично, будет отправлен ИИ.</item>
         <item quantity="many">Прочитать ваши личные сообщения за последние %1$d часов во всех беседах. Их текст, включая то, что другие написали вам лично, будет отправлен ИИ.</item>
         <item quantity="other">Прочитать ваши личные сообщения за последние %1$d часа во всех беседах. Их текст, включая то, что другие написали вам лично, будет отправлен ИИ.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Сводка за последний %1$d час: ваши уведомления, ответы и упоминания, и кто писал вам лично. Их имена и публичные посты отправятся ИИ, но не то, что они написали вам лично.</item>
+        <item quantity="few">Сводка за последние %1$d часа: ваши уведомления, ответы и упоминания, и кто писал вам лично. Их имена и публичные посты отправятся ИИ, но не то, что они написали вам лично.</item>
+        <item quantity="many">Сводка за последние %1$d часов: ваши уведомления, ответы и упоминания, и кто писал вам лично. Их имена и публичные посты отправятся ИИ, но не то, что они написали вам лично.</item>
+        <item quantity="other">Сводка за последние %1$d часа: ваши уведомления, ответы и упоминания, и кто писал вам лично. Их имена и публичные посты отправятся ИИ, но не то, что они написали вам лично.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Подписаться на %1$d человека из %2$s.</item>
+        <item quantity="few">Подписаться на %1$d человек из %2$s.</item>
+        <item quantity="many">Подписаться на %1$d человек из %2$s.</item>
+        <item quantity="other">Подписаться на %1$d человека из %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Прочитать ваши личные сообщения с %2$s за последний %1$d час. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>

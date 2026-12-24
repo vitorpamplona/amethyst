@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupFailedExcep
 import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupState
 import com.vitorpamplona.amethyst.commons.devices.DeviceToolServer
 import com.vitorpamplona.amethyst.commons.devices.Devices
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.util.appDataDir
 import com.vitorpamplona.claudecode.ClaudeBackend
 import com.vitorpamplona.codex.CodexBackend
@@ -1397,6 +1398,7 @@ class ClaudeCodeService(
         kind: ChatKind = ChatKind.CODE,
         agent: AgentBackend = backend,
         folderKnown: Boolean = true,
+        notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
     ): ClaudeChat {
         // In a workstream, an agent that takes the app's tools can ask the user to publish its work.
         val publish = if (agent.capabilities.hostTools && agentWorkspaces.isInWorkstreams(cwd)) publishTool(key, cwd) else null
@@ -1446,6 +1448,7 @@ class ClaudeCodeService(
                     },
                 kind = kind,
                 forkBefore = forkBefore,
+                notesOf = notesOf,
                 workstreamOf = { agentWorkspaces.of(it) },
                 pushScopes = pushScopeStore,
                 restoreFolder = ::restoreBeforeStart,
@@ -2065,6 +2068,7 @@ class ClaudeCodeService(
             null,
             kind = ChatKind.SETTINGS,
             mcpServers = listOf(settingsTools, accountTools, screenTools) + extraTools,
+            notesOf = { tool, result -> (accountTools.target as? AccountToolServer)?.notesIn(tool, result).orEmpty() },
             agent = chosen ?: sessionId?.let { backendOf(it) }?.takeIf { it.capabilities.hostTools } ?: assistantAgent(),
             launchOptions = { options ->
                 options.copy(

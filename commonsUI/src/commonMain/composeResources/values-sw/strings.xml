@@ -2990,11 +2990,39 @@
     <string name="assistant_card_event_replaces">Linachukua nafasi ya tukio lako la sasa la aina %1$s: chochote kisichojumuishwa kitapotea.</string>
     <string name="assistant_card_event_send_signed">Chapisha tukio lililosainiwa na %1$s (aina %2$s) kwenye %3$s.</string>
     <string name="assistant_card_event_sign_only">Saini tukio la aina %1$s kwa niaba yako, bila kulichapisha. Yeyote atakayelipata anaweza kulichapisha baadaye.</string>
+    <string name="assistant_card_badge_accept">Onyesha beji %1$s kwenye wasifu wako wa umma.</string>
+    <string name="assistant_card_badge_remove">Ondoa beji %1$s kwenye wasifu wako wa umma.</string>
+    <string name="assistant_card_calendar_create">Chapisha tukio la kalenda %1$s, linaloanza %2$s, kwa jina lako.</string>
+    <string name="assistant_card_calendar_ends">Linaisha: %1$s</string>
+    <string name="assistant_card_calendar_location">Mahali: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Ongeza kifurushi cha emoji %1$s kwenye orodha yako ya emoji.</string>
+    <string name="assistant_card_emoji_pack_remove">Ondoa kifurushi cha emoji %1$s kwenye orodha yako ya emoji.</string>
+    <string name="assistant_card_follow_pack_all">Fuata kila mtu katika %1$s ambaye bado humfuati.</string>
+    <string name="claude_code_settings_starter_catch_up">Nimekosa nini leo?</string>
+    <string name="assistant_undo">Tendua</string>
+    <string name="assistant_undone">Imetenduliwa</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s huenda asiupate: programu haikupata relay anazopokelea ujumbe wa faragha.</string>
+    <string name="assistant_card_rsvp_accepted">Jibu %1$s hadharani: nitahudhuria.</string>
+    <string name="assistant_card_rsvp_declined">Jibu %1$s hadharani: sitahudhuria.</string>
+    <string name="assistant_card_rsvp_tentative">Jibu %1$s hadharani: huenda.</string>
+    <string name="assistant_card_messages_search">Tafuta %1$s katika ujumbe wako wa faragha. Maandishi ya ujumbe unaolingana, pamoja na kile wengine walichokuandikia kwa faragha, yatatumwa kwa AI.</string>
+    <string name="assistant_card_messages_search_with">Tafuta %1$s katika ujumbe wako wa faragha na %2$s. Maandishi ya ujumbe unaolingana, pamoja na kile alichokuandikia kwa faragha, yatatumwa kwa AI.</string>
+    <string name="assistant_card_messages_until">Kipindi kinaisha %1$s.</string>
+    <string name="assistant_card_encrypt_text">Simba fiche ujumbe kwa ajili ya %1$s kwa ufunguo wako (%2$s), bila kuutuma.</string>
+    <string name="assistant_card_decrypt_text">Fungua fiche ujumbe uliobadilishana na %1$s kwa ufunguo wako. Maandishi yake yatatumwa kwa AI.</string>
     <string name="assistant_card_event_tags">Lebo: %1$s</string>
     <string name="assistant_card_relay_auth">Ingia kwenye %1$s kwa niaba yako (NIP-42): relay inajua wewe ni nani.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Soma ujumbe wako wa faragha wa saa iliyopita, katika mazungumzo yote. Maandishi yake, pamoja na yale wengine waliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
         <item quantity="other">Soma ujumbe wako wa faragha wa saa %1$d zilizopita, katika mazungumzo yote. Maandishi yake, pamoja na yale wengine waliyokuandikia kwa faragha, yatatumwa kwa AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Muhtasari wa saa %1$d iliyopita: arifa zako, majibu na kutajwa, na nani alikuandikia faraghani. Majina yao na walichochapisha hadharani vitatumwa kwa AI, si walichokuandikia faraghani.</item>
+        <item quantity="other">Muhtasari wa saa %1$d zilizopita: arifa zako, majibu na kutajwa, na nani alikuandikia faraghani. Majina yao na walichochapisha hadharani vitatumwa kwa AI, si walichokuandikia faraghani.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Fuata mtu %1$d kutoka %2$s.</item>
+        <item quantity="other">Fuata watu %1$d kutoka %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Soma ujumbe wako wa faragha na %2$s wa saa iliyopita. Maandishi yake, pamoja na yale aliyokuandikia kwa faragha, yatatumwa kwa AI.</item>

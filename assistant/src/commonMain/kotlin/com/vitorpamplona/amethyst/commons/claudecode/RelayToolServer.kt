@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
@@ -40,6 +41,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
+import com.vitorpamplona.quartz.nip04Dm.crypto.EncryptedInfo
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip42RelayAuth.RelayAuthEvent
 import com.vitorpamplona.quartz.utils.Hex
@@ -61,7 +63,9 @@ import kotlinx.serialization.json.jsonObject
  * High level, on the app's own relay pool, so the user's NIP-42 policy, Tor routing and the
  * outbox's retries all apply: [FETCH] any NIP-01 filters from any relays (paging past a relay's
  * cap on request), [COUNT] them (NIP-45), [SIGN] an event as the user without sending it, and
- * [PUBLISH] an event with each relay's OK, through an AUTH challenge.
+ * [PUBLISH] an event with each relay's OK, through an AUTH challenge. [ENCRYPT] and [DECRYPT] run
+ * the user's signer on a text (NIP-44, or NIP-04 for old payloads) for what the dedicated tools
+ * don't cover: a payload pasted in, an encrypted tag or content to build.
  *
  * Low level, a raw WebSocket per [RelaySession] like the Relay Console: [OPEN] one, [SEND] any
  * REQ / CLOSE / COUNT / NEG-* frame and [READ] exactly what the relay answers, [AUTH] answers
@@ -101,6 +105,8 @@ class RelayToolServer(
                 FETCH -> fetch(arguments)
                 COUNT -> count(arguments)
                 SIGN -> sign(arguments)
+                ENCRYPT -> encrypt(arguments)
+                DECRYPT -> decrypt(arguments)
                 PUBLISH -> publish(arguments)
                 OPEN -> open(arguments)
                 SEND -> send(arguments)
@@ -262,6 +268,27 @@ class RelayToolServer(
         val template = (input as? EventInput.Template)?.template ?: return HostToolResult("That event is signed already: nothing to sign.", isError = true)
         val event = account.signer.sign<Event>(template)
         return HostToolResult("Signed (not published):\n${event.toJson()}")
+    }
+
+    private suspend fun encrypt(arguments: JsonObject): HostToolResult {
+        val text = arguments.string("text")?.takeIf { it.isNotEmpty() } ?: return HostToolResult("Give `text`: what to encrypt.", isError = true)
+        val to = pubkeyOf(arguments.string("to")) ?: return HostToolResult(peerShape("to"), isError = true)
+        val scheme = schemeOf(arguments.string("scheme")) ?: return HostToolResult(SCHEME_SHAPE, isError = true)
+        val ciphertext =
+            when (scheme) {
+                Scheme.NIP44 -> account.signer.nip44Encrypt(text, to)
+                Scheme.NIP04 -> account.signer.nip04Encrypt(text, to)
+            }
+        return HostToolResult("Encrypted with ${scheme.label} for ${Hex.decode(to).toNpub()} (not sent):\n$ciphertext")
+    }
+
+    private suspend fun decrypt(arguments: JsonObject): HostToolResult {
+        val ciphertext = arguments.string("ciphertext")?.trim()?.takeIf { it.isNotEmpty() } ?: return HostToolResult("Give `ciphertext`: what to decrypt.", isError = true)
+        val from = pubkeyOf(arguments.string("from")) ?: return HostToolResult(peerShape("from"), isError = true)
+        val scheme = if (EncryptedInfo.isNIP04(ciphertext)) Scheme.NIP04 else Scheme.NIP44
+        val text = account.signer.decrypt(ciphertext, from)
+        val shown = if (text.length > OUTPUT_BUDGET) text.take(OUTPUT_BUDGET) + "\n(${text.length - OUTPUT_BUDGET} more characters left out)" else text
+        return HostToolResult("Decrypted (${scheme.label}), between the user and ${Hex.decode(from).toNpub()}:\n$shown")
     }
 
     private suspend fun publish(arguments: JsonObject): HostToolResult {
@@ -468,6 +495,21 @@ class RelayToolServer(
                 }
             }
 
+            ENCRYPT -> {
+                val to = pubkeyOf(arguments.string("to"))
+                val scheme = schemeOf(arguments.string("scheme"))
+                val text = arguments.string("text")
+                if (to == null || scheme == null || text.isNullOrEmpty()) {
+                    null
+                } else {
+                    cardOf(phrase(CardKey.ENCRYPT_TEXT, personOf(to), verbatim(scheme.label)), phrase(CardKey.EVENT_CONTENT, quoted(shorten(text, CARD_CONTENT_CHARS))))
+                }
+            }
+
+            DECRYPT -> {
+                pubkeyOf(arguments.string("from"))?.let { cardOf(phrase(CardKey.DECRYPT_TEXT, personOf(it))) }
+            }
+
             PUBLISH -> {
                 (eventInputOf(arguments["event"]) as? Parsed.Ok)?.value?.let { input ->
                     val relays = (relaysOf(arguments) as? Parsed.Ok)?.value
@@ -498,6 +540,14 @@ class RelayToolServer(
             }
         }
 
+    /** The user themselves, a known person's name, or the start of their key. */
+    private fun personOf(pubkey: HexKey): CardText =
+        if (pubkey == account.signer.pubKey) {
+            phrase(CardKey.YOURSELF)
+        } else {
+            personCard(account.cache.getOrCreateUser(pubkey))
+        }
+
     private fun publishCard(
         input: EventInput,
         where: CardText,
@@ -508,7 +558,7 @@ class RelayToolServer(
             }
 
             is EventInput.Signed -> {
-                val author = if (input.event.pubKey == account.signer.pubKey) phrase(CardKey.YOURSELF) else verbatim(account.cache.getUserIfExists(input.event.pubKey)?.toBestDisplayName() ?: input.event.pubKey.take(12))
+                val author = if (input.event.pubKey == account.signer.pubKey) phrase(CardKey.YOURSELF) else personCard(account.cache.getOrCreateUser(input.event.pubKey))
                 ApprovalCard(listOf(phrase(CardKey.EVENT_SEND_SIGNED, author, verbatim(input.kind.toString()), where)) + detailLines(input))
             }
         }
@@ -534,6 +584,8 @@ class RelayToolServer(
         const val FETCH = "fetch_events"
         const val COUNT = "count_events"
         const val SIGN = "sign_event"
+        const val ENCRYPT = "encrypt_text"
+        const val DECRYPT = "decrypt_text"
         const val PUBLISH = "publish_event"
         const val OPEN = "relay_open"
         const val SEND = "relay_send"
@@ -545,14 +597,43 @@ class RelayToolServer(
 
         private const val TAG = "RelayToolServer"
 
-        /** Every call that signs an event as the user and hands it out. */
-        val ALWAYS_ASK = setOf(SIGN, PUBLISH, SESSION_PUBLISH)
+        /**
+         * Every call that signs an event as the user and hands it out, or runs the user's key on a
+         * text: an encryption speaks as the user, a decryption sends private text to the model.
+         */
+        val ALWAYS_ASK = setOf(SIGN, ENCRYPT, DECRYPT, PUBLISH, SESSION_PUBLISH)
 
         /** The calls that need the user's key. */
         private val SIGNS = ALWAYS_ASK + AUTH
 
         /** Reading, counting, raw REQs and the sockets themselves: they run without asking. */
         val READ_ONLY_TOOLS = listOf(FETCH, COUNT, OPEN, SEND, READ, CLOSE, SESSIONS)
+
+        /** How a text is encrypted: NIP-44 v2, or NIP-04 for the old DMs and lists that still use it. */
+        internal enum class Scheme(
+            val label: String,
+        ) {
+            NIP44("NIP-44"),
+            NIP04("NIP-04"),
+        }
+
+        /** The scheme `scheme` names, NIP-44 when left out; null when it names neither. */
+        internal fun schemeOf(text: String?): Scheme? =
+            when (
+                text
+                    ?.trim()
+                    ?.lowercase()
+                    ?.replace("-", "")
+                    ?.replace("_", "")
+            ) {
+                null, "", "nip44", "44" -> Scheme.NIP44
+                "nip04", "04", "4" -> Scheme.NIP04
+                else -> null
+            }
+
+        private fun peerShape(argument: String) = "Give `$argument`: the other person's npub1…, nprofile1… or hex key (the user's own key for something encrypted to themselves)."
+
+        private const val SCHEME_SHAPE = "`scheme` is \"nip44\" (the default) or \"nip04\"."
 
         private val SUB_ENDS = setOf("EOSE", "CLOSED", "COUNT", "NEG-MSG", "NEG-ERR")
 
@@ -656,6 +737,27 @@ class RelayToolServer(
                     schema("""{"type":"object","properties":{$EVENT_SCHEMA},"required":["event"]}"""),
                 ),
                 HostTool(
+                    ENCRYPT,
+                    "Encrypts a text with the user's key for one person, NIP-44 by default (NIP-04 only for the old DMs and lists that still " +
+                        "use it), and returns the ciphertext without sending anything: for an encrypted content or tag of an event to sign, or " +
+                        "a payload someone asked for. Give the user's own key in `to` for something only the user can read (private list " +
+                        "items). Prefer the dedicated tools (send_message, add_to_people_list with private...) when one fits: they encrypt " +
+                        "for you. The user approves each one.",
+                    schema(
+                        """{"type":"object","properties":{"text":{"type":"string","description":"The plain text to encrypt"},"to":{"type":"string","description":"Who can read it with the user: npub1…, nprofile1… or hex key"},"scheme":{"type":"string","enum":["nip44","nip04"],"description":"Default nip44"}},"required":["text","to"]}""",
+                    ),
+                ),
+                HostTool(
+                    DECRYPT,
+                    "Decrypts a NIP-44 or NIP-04 ciphertext (told apart by its shape) with the user's key and returns the text. `from` is the " +
+                        "other side of it: the sender of something encrypted to the user, the recipient of something the user encrypted, or " +
+                        "the user's own key for their private list items. For reading conversations use read_conversation and read_private, " +
+                        "which decrypt for you. The user approves each one, since the text comes to you.",
+                    schema(
+                        """{"type":"object","properties":{"ciphertext":{"type":"string","description":"The encrypted text, as in an event's content"},"from":{"type":"string","description":"The other person's npub1…, nprofile1… or hex key"}},"required":["ciphertext","from"]}""",
+                    ),
+                ),
+                HostTool(
                     PUBLISH,
                     "Publishes an event through the app's relay pool and reports each relay's OK. Give a template to have it signed as the user, or an " +
                         "event someone already signed to rebroadcast it. Without `relays` the app picks them as for its own posts (the user's outbox " +
@@ -717,7 +819,8 @@ class RelayToolServer(
                 alwaysAsk = ALWAYS_ASK,
                 brief =
                     "You can talk Nostr to any relay directly (amethyst-relays). fetch_events and count_events take raw NIP-01 filters for anything " +
-                        "the other tools don't cover; publish_event and sign_event handle any event kind, approved by the user each time. For " +
+                        "the other tools don't cover; publish_event and sign_event handle any event kind, and encrypt_text and decrypt_text run " +
+                        "the user's key on a text (NIP-44, NIP-04), approved by the user each time. For " +
                         "testing or debugging a relay, open a raw session (relay_open) and drive it frame by frame with relay_send and relay_read, " +
                         "answering its AUTH with relay_auth.",
             )

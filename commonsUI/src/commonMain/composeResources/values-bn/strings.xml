@@ -3008,11 +3008,39 @@
     <string name="assistant_card_event_replaces">এটি আপনার বর্তমান kind %1$s ইভেন্টটি প্রতিস্থাপন করে: এতে যা বাদ থাকবে তা মুছে যাবে।</string>
     <string name="assistant_card_event_send_signed">%1$s দ্বারা স্বাক্ষরিত একটি ইভেন্ট (kind %2$s) %3$s-এ প্রকাশ করুন।</string>
     <string name="assistant_card_event_sign_only">প্রকাশ না করে আপনার নামে kind %1$s ইভেন্ট স্বাক্ষর করুন। যে এটি পাবে সে পরে এটি প্রকাশ করতে পারবে।</string>
+    <string name="assistant_card_badge_accept">আপনার পাবলিক প্রোফাইলে %1$s ব্যাজটি দেখান।</string>
+    <string name="assistant_card_badge_remove">আপনার পাবলিক প্রোফাইল থেকে %1$s ব্যাজটি সরান।</string>
+    <string name="assistant_card_calendar_create">আপনার নামে %1$s ক্যালেন্ডার ইভেন্টটি প্রকাশ করুন, শুরু %2$s।</string>
+    <string name="assistant_card_calendar_ends">শেষ: %1$s</string>
+    <string name="assistant_card_calendar_location">স্থান: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">%1$s ইমোজি প্যাকটি আপনার ইমোজি তালিকায় যোগ করুন।</string>
+    <string name="assistant_card_emoji_pack_remove">%1$s ইমোজি প্যাকটি আপনার ইমোজি তালিকা থেকে সরান।</string>
+    <string name="assistant_card_follow_pack_all">%1$s-এর মধ্যে যাদের আপনি এখনও ফলো করেন না, তাদের সবাইকে ফলো করুন।</string>
+    <string name="claude_code_settings_starter_catch_up">আজ আমি কী কী মিস করেছি?</string>
+    <string name="assistant_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="assistant_undone">ফেরানো হয়েছে</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s হয়তো এটি পাবেন না: অ্যাপটি এমন কোনো রিলে খুঁজে পায়নি যেখানে তাঁরা ব্যক্তিগত বার্তা পান।</string>
+    <string name="assistant_card_rsvp_accepted">%1$s-এ প্রকাশ্যে উত্তর দিন: যাচ্ছি।</string>
+    <string name="assistant_card_rsvp_declined">%1$s-এ প্রকাশ্যে উত্তর দিন: যাচ্ছি না।</string>
+    <string name="assistant_card_rsvp_tentative">%1$s-এ প্রকাশ্যে উত্তর দিন: হয়তো।</string>
+    <string name="assistant_card_messages_search">আপনার ব্যক্তিগত বার্তায় %1$s খুঁজুন। মিলে যাওয়া বার্তার লেখা, অন্যরা আপনাকে ব্যক্তিগতভাবে যা লিখেছে তা সহ, AI-কে পাঠানো হবে।</string>
+    <string name="assistant_card_messages_search_with">%2$s-এর সাথে আপনার ব্যক্তিগত বার্তায় %1$s খুঁজুন। মিলে যাওয়া বার্তার লেখা, তারা আপনাকে ব্যক্তিগতভাবে যা লিখেছে তা সহ, AI-কে পাঠানো হবে।</string>
+    <string name="assistant_card_messages_until">সময়সীমা শেষ হয় %1$s-এ।</string>
+    <string name="assistant_card_encrypt_text">আপনার কী দিয়ে %1$s-এর জন্য একটি বার্তা এনক্রিপ্ট করুন (%2$s), পাঠানো ছাড়াই।</string>
+    <string name="assistant_card_decrypt_text">আপনার কী দিয়ে %1$s-এর সাথে আদান-প্রদান করা একটি বার্তা ডিক্রিপ্ট করুন। এর লেখা AI-কে পাঠানো হবে।</string>
     <string name="assistant_card_event_tags">ট্যাগ: %1$s</string>
     <string name="assistant_card_relay_auth">আপনার পরিচয়ে %1$s-এ লগ ইন করুন (NIP-42): রিলে জানতে পারবে আপনি কে।</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">সব কথোপকথনে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। অন্যরা আপনাকে ব্যক্তিগতভাবে যা লিখেছে তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
         <item quantity="other">সব কথোপকথনে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। অন্যরা আপনাকে ব্যক্তিগতভাবে যা লিখেছে তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">গত %1$d ঘণ্টায় কী মিস করেছেন দেখুন: আপনার নোটিফিকেশন, উত্তর ও উল্লেখ, এবং কে আপনাকে ব্যক্তিগতভাবে লিখেছেন। তাঁদের নাম ও প্রকাশ্যে যা পোস্ট করেছেন তা AI-কে পাঠানো হবে, ব্যক্তিগতভাবে যা লিখেছেন তা নয়।</item>
+        <item quantity="other">গত %1$d ঘণ্টায় কী মিস করেছেন দেখুন: আপনার নোটিফিকেশন, উত্তর ও উল্লেখ, এবং কে আপনাকে ব্যক্তিগতভাবে লিখেছেন। তাঁদের নাম ও প্রকাশ্যে যা পোস্ট করেছেন তা AI-কে পাঠানো হবে, ব্যক্তিগতভাবে যা লিখেছেন তা নয়।</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%2$s থেকে %1$d জনকে ফলো করুন।</item>
+        <item quantity="other">%2$s থেকে %1$d জনকে ফলো করুন।</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">%2$s-এর সাথে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। তিনি আপনাকে ব্যক্তিগতভাবে যা লিখেছেন তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>

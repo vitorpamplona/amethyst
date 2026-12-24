@@ -9711,7 +9711,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">Preguntarle al asistente sobre “%1$s”</string>
     <string name="claude_code_permission_setting">Claude quiere cambiar un ajuste</string>
-    <string name="claude_code_settings_starter_data">¿Por qué Amethyst usa tantos datos móviles?</string>
+    <string name="claude_code_settings_starter_catch_up">¿Qué me perdí hoy?</string>
     <string name="claude_code_settings_starter_text">Haz el texto más grande y fácil de leer</string>
     <string name="claude_code_settings_starter_notifications">Mis notificaciones son demasiado ruidosas. ¿Qué puedo cambiar?</string>
     <string name="claude_code_settings_starter_privacy">¿Qué ajustes importan para mi privacidad?</string>
@@ -10556,11 +10556,38 @@
     <string name="assistant_card_event_replaces">Reemplaza tu evento actual de kind %1$s: lo que omita se pierde.</string>
     <string name="assistant_card_event_send_signed">Publicar un evento firmado por %1$s (kind %2$s) en %3$s.</string>
     <string name="assistant_card_event_sign_only">Firmar un evento de kind %1$s en tu nombre, sin publicarlo. Quien lo reciba puede publicarlo después.</string>
+    <string name="assistant_card_badge_accept">Mostrar la insignia %1$s en tu perfil público.</string>
+    <string name="assistant_card_badge_remove">Quitar la insignia %1$s de tu perfil público.</string>
+    <string name="assistant_card_calendar_create">Publicar el evento de calendario %1$s, que empieza %2$s, en tu nombre.</string>
+    <string name="assistant_card_calendar_ends">Termina: %1$s</string>
+    <string name="assistant_card_calendar_location">Lugar: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Añadir el paquete de emojis %1$s a tu lista de emojis.</string>
+    <string name="assistant_card_emoji_pack_remove">Quitar el paquete de emojis %1$s de tu lista de emojis.</string>
+    <string name="assistant_card_follow_pack_all">Seguir a todos en %1$s a quienes aún no sigues.</string>
+    <string name="assistant_undo">Deshacer</string>
+    <string name="assistant_undone">Deshecho</string>
+    <string name="assistant_card_messages_may_not_arrive">Puede que %1$s no lo reciba: la app no encontró relés donde reciba mensajes privados.</string>
+    <string name="assistant_card_rsvp_accepted">Responder a %1$s públicamente: asistiré.</string>
+    <string name="assistant_card_rsvp_declined">Responder a %1$s públicamente: no asistiré.</string>
+    <string name="assistant_card_rsvp_tentative">Responder a %1$s públicamente: quizás.</string>
+    <string name="assistant_card_messages_search">Buscar %1$s en tus mensajes privados. El texto de los mensajes encontrados, incluido lo que otros te escribieron en privado, se enviará a la IA.</string>
+    <string name="assistant_card_messages_search_with">Buscar %1$s en tus mensajes privados con %2$s. El texto de los mensajes encontrados, incluido lo que te escribió en privado, se enviará a la IA.</string>
+    <string name="assistant_card_messages_until">El periodo termina el %1$s.</string>
+    <string name="assistant_card_encrypt_text">Cifrar un mensaje para %1$s con tu clave (%2$s), sin enviarlo.</string>
+    <string name="assistant_card_decrypt_text">Descifrar con tu clave un mensaje intercambiado con %1$s. Su texto se enviará a la IA.</string>
     <string name="assistant_card_event_tags">Etiquetas: %1$s</string>
     <string name="assistant_card_relay_auth">Iniciar sesión en %1$s en tu nombre (NIP-42): el relé sabe quién eres.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Leer tus mensajes privados de la última hora, en todas las conversaciones. Su texto, incluido lo que otros te escribieron en privado, se enviará a la IA.</item>
         <item quantity="other">Leer tus mensajes privados de las últimas %1$d horas, en todas las conversaciones. Su texto, incluido lo que otros te escribieron en privado, se enviará a la IA.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Ponerte al día de la última hora: tus notificaciones, las respuestas y menciones, y quién te escribió en privado. Sus nombres y lo que publicaron se enviarán a la IA, no lo que te escribieron en privado.</item>
+        <item quantity="other">Ponerte al día de las últimas %1$d horas: tus notificaciones, las respuestas y menciones, y quién te escribió en privado. Sus nombres y lo que publicaron se enviarán a la IA, no lo que te escribieron en privado.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">Seguir a %1$d persona de %2$s.</item>
+        <item quantity="other">Seguir a %1$d personas de %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Leer tus mensajes privados con %2$s de la última hora. Su texto, incluido lo que esa persona te escribió en privado, se enviará a la IA.</item>

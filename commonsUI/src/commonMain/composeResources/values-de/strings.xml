@@ -9983,7 +9983,7 @@
     <string name="claude_code_context_used_little">unter 1 % des Kontexts</string>
     <string name="claude_code_settings_assistant_ask">Den Assistenten zu „%1$s“ fragen</string>
     <string name="claude_code_permission_setting">Claude möchte eine Einstellung ändern</string>
-    <string name="claude_code_settings_starter_data">Warum verbraucht Amethyst so viele mobile Daten?</string>
+    <string name="claude_code_settings_starter_catch_up">Was habe ich heute verpasst?</string>
     <string name="claude_code_settings_starter_text">Mach den Text größer und leichter lesbar</string>
     <string name="claude_code_settings_starter_notifications">Ich bekomme zu viele Benachrichtigungen. Was kann ich ändern?</string>
     <string name="claude_code_settings_starter_privacy">Welche Einstellungen sind für meine Privatsphäre wichtig?</string>
@@ -11015,11 +11015,38 @@
     <string name="assistant_card_event_replaces">Es ersetzt dein aktuelles Ereignis vom Typ %1$s: Was darin fehlt, ist weg.</string>
     <string name="assistant_card_event_send_signed">Ein von %1$s signiertes Ereignis (Typ %2$s) auf %3$s veröffentlichen.</string>
     <string name="assistant_card_event_sign_only">Ein Ereignis vom Typ %1$s in deinem Namen signieren, ohne es zu veröffentlichen. Wer es erhält, kann es später veröffentlichen.</string>
+    <string name="assistant_card_badge_accept">Das Abzeichen %1$s in deinem öffentlichen Profil zeigen.</string>
+    <string name="assistant_card_badge_remove">Das Abzeichen %1$s aus deinem öffentlichen Profil entfernen.</string>
+    <string name="assistant_card_calendar_create">Den Kalendertermin %1$s, Beginn %2$s, in deinem Namen veröffentlichen.</string>
+    <string name="assistant_card_calendar_ends">Ende: %1$s</string>
+    <string name="assistant_card_calendar_location">Ort: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Das Emoji-Paket %1$s zu deiner Emoji-Liste hinzufügen.</string>
+    <string name="assistant_card_emoji_pack_remove">Das Emoji-Paket %1$s aus deiner Emoji-Liste entfernen.</string>
+    <string name="assistant_card_follow_pack_all">Allen in %1$s folgen, denen du noch nicht folgst.</string>
+    <string name="assistant_undo">Rückgängig</string>
+    <string name="assistant_undone">Rückgängig gemacht</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s bekommt sie vielleicht nicht: Die App hat keine Relays gefunden, auf denen diese Person private Nachrichten empfängt.</string>
+    <string name="assistant_card_rsvp_accepted">Öffentlich auf %1$s antworten: Ich komme.</string>
+    <string name="assistant_card_rsvp_declined">Öffentlich auf %1$s antworten: Ich komme nicht.</string>
+    <string name="assistant_card_rsvp_tentative">Öffentlich auf %1$s antworten: Vielleicht.</string>
+    <string name="assistant_card_messages_search">Deine privaten Nachrichten nach %1$s durchsuchen. Der Text der Treffer, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</string>
+    <string name="assistant_card_messages_search_with">Deine privaten Nachrichten mit %2$s nach %1$s durchsuchen. Der Text der Treffer, auch was diese Person dir privat geschrieben hat, wird an die KI gesendet.</string>
+    <string name="assistant_card_messages_until">Der Zeitraum endet am %1$s.</string>
+    <string name="assistant_card_encrypt_text">Eine Nachricht für %1$s mit deinem Schlüssel verschlüsseln (%2$s), ohne sie zu senden.</string>
+    <string name="assistant_card_decrypt_text">Eine mit %1$s ausgetauschte Nachricht mit deinem Schlüssel entschlüsseln. Ihr Text wird an die KI gesendet.</string>
     <string name="assistant_card_event_tags">Tags: %1$s</string>
     <string name="assistant_card_relay_auth">In deinem Namen bei %1$s anmelden (NIP-42): Das Relay erfährt, wer du bist.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Deine privaten Nachrichten der letzten Stunde lesen, in allen Unterhaltungen. Ihr Text, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</item>
         <item quantity="other">Deine privaten Nachrichten der letzten %1$d Stunden lesen, in allen Unterhaltungen. Ihr Text, auch was andere dir privat geschrieben haben, wird an die KI gesendet.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Fasse die letzte Stunde zusammen: deine Benachrichtigungen, Antworten und Erwähnungen und wer dir privat geschrieben hat. Ihre Namen und was sie öffentlich gepostet haben, gehen an die KI, nicht was sie dir privat geschrieben haben.</item>
+        <item quantity="other">Fasse die letzten %1$d Stunden zusammen: deine Benachrichtigungen, Antworten und Erwähnungen und wer dir privat geschrieben hat. Ihre Namen und was sie öffentlich gepostet haben, gehen an die KI, nicht was sie dir privat geschrieben haben.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%1$d Person aus %2$s folgen.</item>
+        <item quantity="other">%1$d Personen aus %2$s folgen.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Deine privaten Nachrichten mit %2$s der letzten Stunde lesen. Ihr Text, auch was diese Person dir privat geschrieben hat, wird an die KI gesendet.</item>

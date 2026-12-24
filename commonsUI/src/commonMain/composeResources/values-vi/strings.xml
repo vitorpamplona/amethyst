@@ -2918,10 +2918,36 @@
     <string name="assistant_card_event_replaces">Nó thay thế sự kiện kind %1$s hiện tại của bạn: những gì bị bỏ sót sẽ mất.</string>
     <string name="assistant_card_event_send_signed">Xuất bản một sự kiện được ký bởi %1$s (kind %2$s) lên %3$s.</string>
     <string name="assistant_card_event_sign_only">Ký một sự kiện kind %1$s với tư cách là bạn, không xuất bản. Bất kỳ ai nhận được có thể xuất bản nó sau.</string>
+    <string name="assistant_card_badge_accept">Hiển thị huy hiệu %1$s trên hồ sơ công khai của bạn.</string>
+    <string name="assistant_card_badge_remove">Gỡ huy hiệu %1$s khỏi hồ sơ công khai của bạn.</string>
+    <string name="assistant_card_calendar_create">Đăng sự kiện lịch %1$s, bắt đầu %2$s, dưới tên bạn.</string>
+    <string name="assistant_card_calendar_ends">Kết thúc: %1$s</string>
+    <string name="assistant_card_calendar_location">Địa điểm: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Thêm gói emoji %1$s vào danh sách emoji của bạn.</string>
+    <string name="assistant_card_emoji_pack_remove">Xóa gói emoji %1$s khỏi danh sách emoji của bạn.</string>
+    <string name="assistant_card_follow_pack_all">Theo dõi mọi người trong %1$s mà bạn chưa theo dõi.</string>
+    <string name="claude_code_settings_starter_catch_up">Hôm nay tôi đã bỏ lỡ gì?</string>
+    <string name="assistant_undo">Hoàn tác</string>
+    <string name="assistant_undone">Đã hoàn tác</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s có thể không nhận được: ứng dụng không tìm thấy relay nào nơi người này nhận tin nhắn riêng.</string>
+    <string name="assistant_card_rsvp_accepted">Trả lời %1$s công khai: sẽ đến.</string>
+    <string name="assistant_card_rsvp_declined">Trả lời %1$s công khai: không đến.</string>
+    <string name="assistant_card_rsvp_tentative">Trả lời %1$s công khai: có thể.</string>
+    <string name="assistant_card_messages_search">Tìm %1$s trong tin nhắn riêng của bạn. Nội dung các tin nhắn khớp, kể cả những gì người khác viết riêng cho bạn, sẽ được gửi tới AI.</string>
+    <string name="assistant_card_messages_search_with">Tìm %1$s trong tin nhắn riêng của bạn với %2$s. Nội dung các tin nhắn khớp, kể cả những gì người đó viết riêng cho bạn, sẽ được gửi tới AI.</string>
+    <string name="assistant_card_messages_until">Khoảng thời gian kết thúc lúc %1$s.</string>
+    <string name="assistant_card_encrypt_text">Mã hóa một tin nhắn cho %1$s bằng khóa của bạn (%2$s), không gửi đi.</string>
+    <string name="assistant_card_decrypt_text">Giải mã bằng khóa của bạn một tin nhắn đã trao đổi với %1$s. Nội dung của nó sẽ được gửi tới AI.</string>
     <string name="assistant_card_event_tags">Thẻ: %1$s</string>
     <string name="assistant_card_relay_auth">Đăng nhập vào %1$s với tư cách là bạn (NIP-42): relay biết bạn là ai.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">Đọc tin nhắn riêng tư của bạn trong %1$d giờ qua, trong mọi cuộc trò chuyện. Nội dung của chúng, kể cả những gì người khác viết riêng cho bạn, sẽ được gửi đến AI.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="other">Tóm tắt %1$d giờ qua: thông báo của bạn, các trả lời và nhắc đến, và ai đã nhắn riêng cho bạn. Tên của họ và những gì họ đăng công khai sẽ được gửi cho AI, không phải những gì họ nhắn riêng cho bạn.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="other">Theo dõi %1$d người từ %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">Đọc tin nhắn riêng tư của bạn với %2$s trong %1$d giờ qua. Nội dung của chúng, kể cả những gì người đó viết riêng cho bạn, sẽ được gửi đến AI.</item>

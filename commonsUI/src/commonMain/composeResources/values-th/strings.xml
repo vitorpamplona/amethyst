@@ -3023,10 +3023,36 @@
     <string name="assistant_card_event_replaces">อีเวนต์นี้จะแทนที่อีเวนต์ kind %1$s ปัจจุบันของคุณ: สิ่งที่ไม่ได้ใส่ไว้จะหายไป</string>
     <string name="assistant_card_event_send_signed">เผยแพร่อีเวนต์ที่ลงนามโดย %1$s (kind %2$s) ไปยัง %3$s</string>
     <string name="assistant_card_event_sign_only">ลงนามอีเวนต์ kind %1$s ในนามของคุณ โดยไม่เผยแพร่ ผู้ที่ได้รับสามารถเผยแพร่ได้ภายหลัง</string>
+    <string name="assistant_card_badge_accept">แสดงเหรียญตรา %1$s บนโปรไฟล์สาธารณะของคุณ</string>
+    <string name="assistant_card_badge_remove">นำเหรียญตรา %1$s ออกจากโปรไฟล์สาธารณะของคุณ</string>
+    <string name="assistant_card_calendar_create">เผยแพร่กิจกรรมปฏิทิน %1$s ซึ่งเริ่ม %2$s ในนามของคุณ</string>
+    <string name="assistant_card_calendar_ends">สิ้นสุด: %1$s</string>
+    <string name="assistant_card_calendar_location">สถานที่: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">เพิ่มชุดอีโมจิ %1$s ลงในรายการอีโมจิของคุณ</string>
+    <string name="assistant_card_emoji_pack_remove">นำชุดอีโมจิ %1$s ออกจากรายการอีโมจิของคุณ</string>
+    <string name="assistant_card_follow_pack_all">ติดตามทุกคนใน %1$s ที่คุณยังไม่ได้ติดตาม</string>
+    <string name="claude_code_settings_starter_catch_up">วันนี้ฉันพลาดอะไรไปบ้าง?</string>
+    <string name="assistant_undo">เลิกทำ</string>
+    <string name="assistant_undone">เลิกทำแล้ว</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s อาจไม่ได้รับ: แอปไม่พบรีเลย์ที่บุคคลนี้ใช้รับข้อความส่วนตัว</string>
+    <string name="assistant_card_rsvp_accepted">ตอบ %1$s แบบสาธารณะ: ไป</string>
+    <string name="assistant_card_rsvp_declined">ตอบ %1$s แบบสาธารณะ: ไม่ไป</string>
+    <string name="assistant_card_rsvp_tentative">ตอบ %1$s แบบสาธารณะ: อาจจะ</string>
+    <string name="assistant_card_messages_search">ค้นหา %1$s ในข้อความส่วนตัวของคุณ ข้อความที่ตรงกัน รวมถึงสิ่งที่ผู้อื่นเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</string>
+    <string name="assistant_card_messages_search_with">ค้นหา %1$s ในข้อความส่วนตัวของคุณกับ %2$s ข้อความที่ตรงกัน รวมถึงสิ่งที่เขาเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</string>
+    <string name="assistant_card_messages_until">ช่วงเวลาสิ้นสุดที่ %1$s</string>
+    <string name="assistant_card_encrypt_text">เข้ารหัสข้อความถึง %1$s ด้วยกุญแจของคุณ (%2$s) โดยไม่ส่ง</string>
+    <string name="assistant_card_decrypt_text">ถอดรหัสข้อความที่แลกเปลี่ยนกับ %1$s ด้วยกุญแจของคุณ ข้อความจะถูกส่งไปยัง AI</string>
     <string name="assistant_card_event_tags">แท็ก: %1$s</string>
     <string name="assistant_card_relay_auth">เข้าสู่ระบบ %1$s ในนามของคุณ (NIP-42): รีเลย์จะรู้ว่าคุณเป็นใคร</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="other">อ่านข้อความส่วนตัวของคุณใน %1$d ชั่วโมงที่ผ่านมา ในทุกการสนทนา ข้อความเหล่านั้น รวมถึงสิ่งที่ผู้อื่นเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="other">สรุป %1$d ชั่วโมงที่ผ่านมา: การแจ้งเตือน การตอบกลับและการกล่าวถึง และใครเขียนถึงคุณแบบส่วนตัว ชื่อของพวกเขาและสิ่งที่โพสต์แบบสาธารณะจะถูกส่งไปยัง AI แต่ไม่ใช่สิ่งที่เขียนถึงคุณแบบส่วนตัว</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="other">ติดตาม %1$d คนจาก %2$s</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">อ่านข้อความส่วนตัวของคุณกับ %2$s ใน %1$d ชั่วโมงที่ผ่านมา ข้อความเหล่านั้น รวมถึงสิ่งที่เขาเขียนถึงคุณแบบส่วนตัว จะถูกส่งไปยัง AI</item>

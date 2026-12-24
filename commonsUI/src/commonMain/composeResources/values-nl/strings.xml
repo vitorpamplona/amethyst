@@ -9642,7 +9642,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">Vraag de assistent naar “%1$s”</string>
     <string name="claude_code_permission_setting">Claude wil een instelling wijzigen</string>
-    <string name="claude_code_settings_starter_data">Waarom gebruikt Amethyst zoveel mobiele data?</string>
+    <string name="claude_code_settings_starter_catch_up">Wat heb ik vandaag gemist?</string>
     <string name="claude_code_settings_starter_text">Maak de tekst groter en beter leesbaar</string>
     <string name="claude_code_settings_starter_notifications">Mijn meldingen zijn te druk. Wat kan ik veranderen?</string>
     <string name="claude_code_settings_starter_privacy">Welke instellingen zijn belangrijk voor mijn privacy?</string>
@@ -10339,11 +10339,38 @@
     <string name="assistant_card_event_replaces">Het vervangt je huidige kind %1$s-event: wat het weglaat, is weg.</string>
     <string name="assistant_card_event_send_signed">Publiceer een event ondertekend door %1$s (kind %2$s) naar %3$s.</string>
     <string name="assistant_card_event_sign_only">Onderteken namens jou een kind %1$s-event zonder het te publiceren. Wie het krijgt, kan het later publiceren.</string>
+    <string name="assistant_card_badge_accept">De badge %1$s op je openbare profiel tonen.</string>
+    <string name="assistant_card_badge_remove">De badge %1$s van je openbare profiel halen.</string>
+    <string name="assistant_card_calendar_create">Het agenda-evenement %1$s, begint %2$s, namens jou publiceren.</string>
+    <string name="assistant_card_calendar_ends">Eindigt: %1$s</string>
+    <string name="assistant_card_calendar_location">Locatie: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">Het emojipakket %1$s aan je emojilijst toevoegen.</string>
+    <string name="assistant_card_emoji_pack_remove">Het emojipakket %1$s uit je emojilijst verwijderen.</string>
+    <string name="assistant_card_follow_pack_all">Iedereen in %1$s volgen die je nog niet volgt.</string>
+    <string name="assistant_undo">Ongedaan maken</string>
+    <string name="assistant_undone">Ongedaan gemaakt</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s krijgt het misschien niet: de app vond geen relays waar diegene privéberichten ontvangt.</string>
+    <string name="assistant_card_rsvp_accepted">Openbaar antwoorden op %1$s: ik kom.</string>
+    <string name="assistant_card_rsvp_declined">Openbaar antwoorden op %1$s: ik kom niet.</string>
+    <string name="assistant_card_rsvp_tentative">Openbaar antwoorden op %1$s: misschien.</string>
+    <string name="assistant_card_messages_search">Je privéberichten doorzoeken op %1$s. De tekst van de gevonden berichten, ook wat anderen je privé schreven, wordt naar de AI gestuurd.</string>
+    <string name="assistant_card_messages_search_with">Je privéberichten met %2$s doorzoeken op %1$s. De tekst van de gevonden berichten, ook wat die persoon je privé schreef, wordt naar de AI gestuurd.</string>
+    <string name="assistant_card_messages_until">De periode eindigt op %1$s.</string>
+    <string name="assistant_card_encrypt_text">Een bericht voor %1$s versleutelen met jouw sleutel (%2$s), zonder het te versturen.</string>
+    <string name="assistant_card_decrypt_text">Een bericht dat je met %1$s hebt uitgewisseld ontsleutelen met jouw sleutel. De tekst wordt naar de AI gestuurd.</string>
     <string name="assistant_card_event_tags">Tags: %1$s</string>
     <string name="assistant_card_relay_auth">Log namens jou in bij %1$s (NIP-42): de relay weet dan wie je bent.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Lees je privéberichten van het afgelopen uur, in alle gesprekken. De tekst ervan, inclusief wat anderen je privé hebben geschreven, wordt naar de AI gestuurd.</item>
         <item quantity="other">Lees je privéberichten van de afgelopen %1$d uur, in alle gesprekken. De tekst ervan, inclusief wat anderen je privé hebben geschreven, wordt naar de AI gestuurd.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Bijpraten over het laatste uur: je meldingen, de antwoorden en vermeldingen, en wie je privé schreef. Hun namen en wat ze openbaar plaatsten gaan naar de AI, niet wat ze je privé schreven.</item>
+        <item quantity="other">Bijpraten over de laatste %1$d uur: je meldingen, de antwoorden en vermeldingen, en wie je privé schreef. Hun namen en wat ze openbaar plaatsten gaan naar de AI, niet wat ze je privé schreven.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%1$d persoon uit %2$s volgen.</item>
+        <item quantity="other">%1$d personen uit %2$s volgen.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Lees je privéberichten met %2$s van het afgelopen uur. De tekst ervan, inclusief wat die persoon je privé heeft geschreven, wordt naar de AI gestuurd.</item>

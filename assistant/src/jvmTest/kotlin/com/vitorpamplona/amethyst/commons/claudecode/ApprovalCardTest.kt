@@ -21,11 +21,16 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.amethyst.commons.frontpage.WritingEffort
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /** The approval cards are data: which sentence, with which names and amounts, never English. */
 class ApprovalCardTest {
@@ -88,5 +93,23 @@ class ApprovalCardTest {
         assertEquals(CardText.Text(CardKey.EFFORT_DEEP), ObserverToolServer.effortCard(WritingEffort.DEEP))
         assertEquals(CardText.Text(CardKey.UNDER_A_CENT), ObserverToolServer.usdCard(0.001))
         assertEquals(CardText.Verbatim("$1.50"), ObserverToolServer.usdCard(1.5))
+    }
+
+    @Test
+    fun aNoteOnACardIsWordedAsItStandsWhenShown() {
+        val event = NostrSignerSync(KeyPair()).sign(TextNoteEvent.build("gm from the card test"))
+        val note = LocalCache.getOrCreateNote(event.id)
+        val card = noteCard(note) as CardText.Post
+        // The card holds the note itself, so the cache keeps it while the card shows.
+        assertSame(note, card.note)
+        // Not loaded yet: its id.
+        assertEquals(CardKey.NOTE_ID, (card.resolved() as CardText.Text).key)
+
+        LocalCache.justConsume(event, null, true)
+        val loaded = card.resolved() as CardText.Text
+        assertEquals(CardKey.NOTE_BY, loaded.key)
+        // The author is the person, worded by the UI from their profile when it shows the card.
+        assertSame(LocalCache.getUserIfExists(event.pubKey), (loaded.args[0] as CardText.Person).user)
+        assertEquals(CardText.Verbatim("gm from the card test"), loaded.args[1])
     }
 }

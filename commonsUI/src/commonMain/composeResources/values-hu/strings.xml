@@ -9642,7 +9642,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">Kérdezze az asszisztenst erről: „%1$s”</string>
     <string name="claude_code_permission_setting">Claude módosítana egy beállítást</string>
-    <string name="claude_code_settings_starter_data">Miért használ az Amethyst ennyi mobiladatot?</string>
+    <string name="claude_code_settings_starter_catch_up">Mi maradt ki ma?</string>
     <string name="claude_code_settings_starter_text">Legyen a szöveg nagyobb és jobban olvasható</string>
     <string name="claude_code_settings_starter_notifications">Túl sok az értesítésem. Mit módosíthatok?</string>
     <string name="claude_code_settings_starter_privacy">Mely beállítások fontosak az adatvédelmem szempontjából?</string>
@@ -10339,11 +10339,38 @@
     <string name="assistant_card_event_replaces">Lecseréli az Ön jelenlegi %1$s típusú eseményét: ami kimarad belőle, elvész.</string>
     <string name="assistant_card_event_send_signed">A(z) %1$s által aláírt esemény (típus: %2$s) közzététele itt: %3$s.</string>
     <string name="assistant_card_event_sign_only">Egy %1$s típusú esemény aláírása az Ön nevében, közzététel nélkül. Aki megkapja, később közzéteheti.</string>
+    <string name="assistant_card_badge_accept">A(z) %1$s jelvény megjelenítése a nyilvános profilján.</string>
+    <string name="assistant_card_badge_remove">A(z) %1$s jelvény eltávolítása a nyilvános profiljáról.</string>
+    <string name="assistant_card_calendar_create">A(z) %1$s naptáresemény közzététele az Ön nevében, kezdés: %2$s.</string>
+    <string name="assistant_card_calendar_ends">Vége: %1$s</string>
+    <string name="assistant_card_calendar_location">Helyszín: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">A(z) %1$s emojicsomag hozzáadása az emojilistájához.</string>
+    <string name="assistant_card_emoji_pack_remove">A(z) %1$s emojicsomag eltávolítása az emojilistájából.</string>
+    <string name="assistant_card_follow_pack_all">Mindenki követése a(z) %1$s csomagból, akit még nem követ.</string>
+    <string name="assistant_undo">Visszavonás</string>
+    <string name="assistant_undone">Visszavonva</string>
+    <string name="assistant_card_messages_may_not_arrive">Lehet, hogy %1$s nem kapja meg: az alkalmazás nem talált relét, ahol privát üzeneteket fogad.</string>
+    <string name="assistant_card_rsvp_accepted">Nyilvános válasz erre: %1$s – ott leszek.</string>
+    <string name="assistant_card_rsvp_declined">Nyilvános válasz erre: %1$s – nem leszek ott.</string>
+    <string name="assistant_card_rsvp_tentative">Nyilvános válasz erre: %1$s – talán.</string>
+    <string name="assistant_card_messages_search">Keresés az Ön privát üzeneteiben: %1$s. A talált üzenetek szövegét, beleértve azt is, amit mások privátban írtak Önnek, elküldjük az MI-nek.</string>
+    <string name="assistant_card_messages_search_with">Keresés az Ön %2$s partnerrel váltott privát üzeneteiben: %1$s. A talált üzenetek szövegét, beleértve azt is, amit privátban írt Önnek, elküldjük az MI-nek.</string>
+    <string name="assistant_card_messages_until">Az időszak vége: %1$s.</string>
+    <string name="assistant_card_encrypt_text">Üzenet titkosítása %1$s számára az Ön kulcsával (%2$s), elküldés nélkül.</string>
+    <string name="assistant_card_decrypt_text">Egy %1$s partnerrel váltott üzenet visszafejtése az Ön kulcsával. A szövegét elküldjük az MI-nek.</string>
     <string name="assistant_card_event_tags">Címkék: %1$s</string>
     <string name="assistant_card_relay_auth">Bejelentkezés a(z) %1$s átjátszóba az Ön nevében (NIP-42): az átjátszó megtudja, ki Ön.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">Az Ön privát üzeneteinek olvasása az elmúlt órából, minden beszélgetésben. A szövegük, beleértve azt is, amit mások privátban írtak Önnek, el lesz küldve az MI-nek.</item>
         <item quantity="other">Az Ön privát üzeneteinek olvasása az elmúlt %1$d órából, minden beszélgetésben. A szövegük, beleértve azt is, amit mások privátban írtak Önnek, el lesz küldve az MI-nek.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">Az elmúlt %1$d óra összefoglalója: értesítései, a válaszok és említések, és hogy ki írt Önnek privátban. A nevük és amit nyilvánosan közzétettek, az MI-hez kerül, az nem, amit privátban írtak Önnek.</item>
+        <item quantity="other">Az elmúlt %1$d óra összefoglalója: értesítései, a válaszok és említések, és hogy ki írt Önnek privátban. A nevük és amit nyilvánosan közzétettek, az MI-hez kerül, az nem, amit privátban írtak Önnek.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%1$d személy követése innen: %2$s.</item>
+        <item quantity="other">%1$d személy követése innen: %2$s.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">Az Ön és %2$s közötti privát üzenetek olvasása az elmúlt órából. A szövegük, beleértve azt is, amit ő privátban írt Önnek, el lesz küldve az MI-nek.</item>

@@ -33,7 +33,9 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
+import com.vitorpamplona.quartz.nip51Lists.privateTagsForEdit
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +92,21 @@ class MuteListState(
                 signer = signer,
             )
         }
+    }
+
+    /**
+     * [hideUser] for several people in one new version of the list: one encryption and one
+     * signature, so a refusal leaves none of them muted rather than some.
+     */
+    suspend fun hideUsers(pubkeys: List<String>): MuteListEvent? {
+        if (pubkeys.isEmpty()) return null
+        val mutes = pubkeys.map { UserTag(it) }
+        val muteList = getMuteList() ?: return MuteListEvent.create(privateMutes = mutes, signer = signer)
+        val cache = decryptionCache.cachedPrivateLists
+        val privateTags = cache.privateTagsForEdit(muteList) + mutes.map { it.toTagArray() }
+        return MuteListEvent
+            .resign(publicTags = muteList.tags, privateTags = privateTags, signer = signer, createdAt = TimeUtils.nextCreatedAt(muteList.createdAt))
+            .also { cache.put(it, privateTags) }
     }
 
     suspend fun showUser(pubkeyHex: String): MuteListEvent? {

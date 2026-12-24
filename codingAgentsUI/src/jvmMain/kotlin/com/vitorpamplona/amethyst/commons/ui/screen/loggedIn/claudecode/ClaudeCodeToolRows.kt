@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.ChatItem
 import com.vitorpamplona.amethyst.commons.claudecode.PublishedArtifacts
 import com.vitorpamplona.amethyst.commons.claudecode.ToolKind
@@ -56,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ToolViews
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.claude_code_subagent_running
 import com.vitorpamplona.amethyst.commons.resources.claude_code_subagent_steps
@@ -188,6 +191,18 @@ internal fun FileChangeRow(
     }
 }
 
+/**
+ * Draws a read's result as the app draws those notes ([AssistantNoteCards]): provided
+ * by the chat screen, which has the account and the navigation a tool row doesn't.
+ */
+internal val LocalNoteCards = staticCompositionLocalOf<(@Composable (tool: String, notes: List<Note>) -> Unit)?> { null }
+
+/**
+ * Draws an approval card as the assistant pane does ([ApprovalCardBody]): its names and notes link,
+ * with faces and the notes it acts on. Provided by the chat screen, which has the account.
+ */
+internal val LocalApprovalCardBody = staticCompositionLocalOf<(@Composable (ApprovalCard) -> Unit)?> { null }
+
 /** One tool call: what it did in a line; opened, what came of it. */
 @Composable
 internal fun ToolCallRow(
@@ -218,6 +233,11 @@ internal fun ToolCallRow(
                 Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp),
                 onOpen = open?.let { { index -> it(call.images, index) } },
             )
+        }
+        // What the assistant read, as the app's own screens draw it, without opening the call.
+        if (call.isDone && !call.isError && call.notes.isNotEmpty()) {
+            val cards = LocalNoteCards.current
+            cards?.let { Box(Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp)) { it(call.name, call.notes) } }
         }
         AnimatedVisibility(expanded) {
             Column(Modifier.padding(start = 26.dp, top = 2.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

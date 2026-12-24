@@ -182,7 +182,7 @@ class PostingToolServer(
                         mode is PostMode.Private -> {
                             phrase(
                                 CardKey.POST_PRIVATE,
-                                itemsOf(mode.recipients.map { pk -> account.cache.getOrCreateUser(pk).let { "${it.toBestDisplayName()} (${it.pubkeyNpub()})" } }),
+                                CardText.Items(mode.recipients.map { pk -> personCard(account.cache.getOrCreateUser(pk), withNpub = true) }),
                             )
                         }
 
@@ -661,7 +661,7 @@ class PostingToolServer(
     private fun voteCard(arguments: JsonObject): ApprovalCard {
         val poll = cachedNote(arguments.string("note"))
         val wanted = arguments.strings("options").map { it.trim() }.filter { it.isNotEmpty() }
-        val author = nameOr(poll?.author?.toBestDisplayName(), CardKey.SOMEONE)
+        val author = poll?.author?.let { personCard(it) } ?: phrase(CardKey.SOMEONE)
         val question = poll?.event?.content?.let { quoted(snippetOf(it)) }
         return when (val event = poll?.event) {
             is ZapPollEvent -> {

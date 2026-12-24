@@ -252,11 +252,14 @@ class AccountMuteSetSubscriptionTest {
         }
     }
 
-    /** Whether the account asked any relay for its own event of [kind], one version, as the write guards do. */
+    /**
+     * Whether the account asked any relay for its own event of [kind], one version, as the write
+     * guards do. Read from a copy: the client's thread adds to the list while the test reads it.
+     */
     private fun lookedUp(
         kind: Int,
         relay: NormalizedRelayUrl? = null,
-    ) = client.asked.any { (asked, filter) -> (relay == null || asked == relay) && filter.kinds == listOf(kind) && filter.authors == listOf(keyPair.pubKey.toHexKey()) && filter.limit == 1 }
+    ) = synchronized(client.asked) { client.asked.toList() }.any { (asked, filter) -> (relay == null || asked == relay) && filter.kinds == listOf(kind) && filter.authors == listOf(keyPair.pubKey.toHexKey()) && filter.limit == 1 }
 
     /**
      * A new device, its relay list not loaded: the default relays hold the relay list and no

@@ -3085,11 +3085,39 @@
     <string name="assistant_card_event_replaces">جایگزین رویداد فعلی شما از نوع %1$s می‌شود: هر چه در آن نیاید از بین می‌رود.</string>
     <string name="assistant_card_event_send_signed">انتشار رویدادی امضاشده توسط %1$s (نوع %2$s) در %3$s.</string>
     <string name="assistant_card_event_sign_only">امضای یک رویداد از نوع %1$s به نام شما، بدون انتشار آن. هر کس آن را دریافت کند می‌تواند بعداً منتشرش کند.</string>
+    <string name="assistant_card_badge_accept">نشان %1$s را در نمایه عمومی خود نشان دهید.</string>
+    <string name="assistant_card_badge_remove">نشان %1$s را از نمایه عمومی خود بردارید.</string>
+    <string name="assistant_card_calendar_create">رویداد تقویم %1$s را که %2$s شروع می‌شود، به نام خود منتشر کنید.</string>
+    <string name="assistant_card_calendar_ends">پایان: %1$s</string>
+    <string name="assistant_card_calendar_location">مکان: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">بسته ایموجی %1$s را به فهرست ایموجی‌های خود اضافه کنید.</string>
+    <string name="assistant_card_emoji_pack_remove">بسته ایموجی %1$s را از فهرست ایموجی‌های خود حذف کنید.</string>
+    <string name="assistant_card_follow_pack_all">همه کسانی را در %1$s که هنوز دنبال نمی‌کنید دنبال کنید.</string>
+    <string name="claude_code_settings_starter_catch_up">امروز چه چیزهایی را از دست دادم؟</string>
+    <string name="assistant_undo">واگرد</string>
+    <string name="assistant_undone">واگردانده شد</string>
+    <string name="assistant_card_messages_may_not_arrive">ممکن است %1$s آن را دریافت نکند: برنامه هیچ رله‌ای پیدا نکرد که پیام‌های خصوصی را در آن دریافت کند.</string>
+    <string name="assistant_card_rsvp_accepted">پاسخ علنی به %1$s: می‌آیم.</string>
+    <string name="assistant_card_rsvp_declined">پاسخ علنی به %1$s: نمی‌آیم.</string>
+    <string name="assistant_card_rsvp_tentative">پاسخ علنی به %1$s: شاید.</string>
+    <string name="assistant_card_messages_search">جستجوی %1$s در پیام‌های خصوصی شما. متن پیام‌های یافت‌شده، از جمله آنچه دیگران به‌طور خصوصی برایتان نوشته‌اند، برای هوش مصنوعی فرستاده خواهد شد.</string>
+    <string name="assistant_card_messages_search_with">جستجوی %1$s در پیام‌های خصوصی شما با %2$s. متن پیام‌های یافت‌شده، از جمله آنچه او به‌طور خصوصی برایتان نوشته، برای هوش مصنوعی فرستاده خواهد شد.</string>
+    <string name="assistant_card_messages_until">بازه در %1$s به پایان می‌رسد.</string>
+    <string name="assistant_card_encrypt_text">رمزگذاری یک پیام برای %1$s با کلید شما (%2$s)، بدون ارسال آن.</string>
+    <string name="assistant_card_decrypt_text">رمزگشایی پیامی که با %1$s رد و بدل شده، با کلید شما. متن آن برای هوش مصنوعی فرستاده خواهد شد.</string>
     <string name="assistant_card_event_tags">برچسب‌ها: %1$s</string>
     <string name="assistant_card_relay_auth">ورود به %1$s به نام شما (NIP-42): رله می‌فهمد شما چه کسی هستید.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">خواندن پیام‌های خصوصی شما در %1$d ساعت گذشته، در همه گفتگوها. متن آن‌ها، از جمله آنچه دیگران به‌طور خصوصی برای شما نوشته‌اند، برای هوش مصنوعی فرستاده می‌شود.</item>
         <item quantity="other">خواندن پیام‌های خصوصی شما در %1$d ساعت گذشته، در همه گفتگوها. متن آن‌ها، از جمله آنچه دیگران به‌طور خصوصی برای شما نوشته‌اند، برای هوش مصنوعی فرستاده می‌شود.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">خلاصه %1$d ساعت گذشته: اعلان‌ها، پاسخ‌ها و اشاره‌ها، و اینکه چه کسی به شما پیام خصوصی داده است. نام آن‌ها و آنچه علنی منتشر کرده‌اند برای هوش مصنوعی فرستاده می‌شود، نه آنچه به شما خصوصی نوشته‌اند.</item>
+        <item quantity="other">خلاصه %1$d ساعت گذشته: اعلان‌ها، پاسخ‌ها و اشاره‌ها، و اینکه چه کسی به شما پیام خصوصی داده است. نام آن‌ها و آنچه علنی منتشر کرده‌اند برای هوش مصنوعی فرستاده می‌شود، نه آنچه به شما خصوصی نوشته‌اند.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%1$d نفر از %2$s را دنبال کنید.</item>
+        <item quantity="other">%1$d نفر از %2$s را دنبال کنید.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">خواندن پیام‌های خصوصی شما با %2$s در %1$d ساعت گذشته. متن آن‌ها، از جمله آنچه او به‌طور خصوصی برای شما نوشته است، برای هوش مصنوعی فرستاده می‌شود.</item>

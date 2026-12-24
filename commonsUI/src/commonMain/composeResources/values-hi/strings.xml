@@ -9642,7 +9642,7 @@
     </plurals>
     <string name="claude_code_settings_assistant_ask">“%1$s” के विषय में सहायक से पूछें</string>
     <string name="claude_code_permission_setting">Claude एक स्थापना विकल्प परिवर्तित करना चाहता है</string>
-    <string name="claude_code_settings_starter_data">Amethyst इतना अधिक चलदूरभाष तथ्यांश क्यों उपयोग करता है?</string>
+    <string name="claude_code_settings_starter_catch_up">आज मुझसे क्या छूट गया?</string>
     <string name="claude_code_settings_starter_text">लेख को बडा तथा पढने में सरल बनाएँ</string>
     <string name="claude_code_settings_starter_notifications">मेरी सूचनाएँ अति कोलाहलपूर्ण हैं। मैं क्या परिवर्तित कर सकता हूँ?</string>
     <string name="claude_code_settings_starter_privacy">कौन से स्थापना विकल्प मेरी गोपनीयता के लिए महत्वपूर्ण हैं?</string>
@@ -10339,11 +10339,38 @@
     <string name="assistant_card_event_replaces">यह आपकी वर्तमान प्रकार %1$s घटना को बदल देती है: जो इसमें छूट जाए वह मिट जाता है।</string>
     <string name="assistant_card_event_send_signed">%1$s द्वारा हस्ताक्षरित घटना (प्रकार %2$s) %3$s पर प्रकाशित करें।</string>
     <string name="assistant_card_event_sign_only">प्रकाशित किए बिना आपके रूप में प्रकार %1$s घटना हस्ताक्षरित करें। जिसे भी यह मिले वह इसे बाद में प्रकाशित कर सकता है।</string>
+    <string name="assistant_card_badge_accept">अपनी सार्वजनिक प्रोफ़ाइल पर बैज %1$s दिखाएँ।</string>
+    <string name="assistant_card_badge_remove">अपनी सार्वजनिक प्रोफ़ाइल से बैज %1$s हटाएँ।</string>
+    <string name="assistant_card_calendar_create">अपने नाम से कैलेंडर इवेंट %1$s प्रकाशित करें, जो %2$s शुरू होता है।</string>
+    <string name="assistant_card_calendar_ends">समाप्ति: %1$s</string>
+    <string name="assistant_card_calendar_location">स्थान: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">इमोजी पैक %1$s को अपनी इमोजी सूची में जोड़ें।</string>
+    <string name="assistant_card_emoji_pack_remove">इमोजी पैक %1$s को अपनी इमोजी सूची से हटाएँ।</string>
+    <string name="assistant_card_follow_pack_all">%1$s में उन सभी को फ़ॉलो करें जिन्हें आप अभी फ़ॉलो नहीं करते।</string>
+    <string name="assistant_undo">पूर्ववत करें</string>
+    <string name="assistant_undone">पूर्ववत किया गया</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s को शायद यह न मिले: ऐप को ऐसे कोई रिले नहीं मिले जहाँ वे निजी संदेश पाते हैं।</string>
+    <string name="assistant_card_rsvp_accepted">%1$s को सार्वजनिक रूप से जवाब दें: आ रहा/रही हूँ।</string>
+    <string name="assistant_card_rsvp_declined">%1$s को सार्वजनिक रूप से जवाब दें: नहीं आ रहा/रही।</string>
+    <string name="assistant_card_rsvp_tentative">%1$s को सार्वजनिक रूप से जवाब दें: शायद।</string>
+    <string name="assistant_card_messages_search">अपने निजी संदेशों में %1$s खोजें। मिलते-जुलते संदेशों का पाठ, जिसमें दूसरों ने आपको निजी तौर पर जो लिखा वह भी शामिल है, AI को भेजा जाएगा।</string>
+    <string name="assistant_card_messages_search_with">%2$s के साथ अपने निजी संदेशों में %1$s खोजें। मिलते-जुलते संदेशों का पाठ, जिसमें उन्होंने आपको निजी तौर पर जो लिखा वह भी शामिल है, AI को भेजा जाएगा।</string>
+    <string name="assistant_card_messages_until">अवधि %1$s पर समाप्त होती है।</string>
+    <string name="assistant_card_encrypt_text">अपनी कुंजी से %1$s के लिए एक संदेश एन्क्रिप्ट करें (%2$s), बिना भेजे।</string>
+    <string name="assistant_card_decrypt_text">अपनी कुंजी से %1$s के साथ आदान-प्रदान किया गया एक संदेश डिक्रिप्ट करें। इसका पाठ AI को भेजा जाएगा।</string>
     <string name="assistant_card_event_tags">टैग: %1$s</string>
     <string name="assistant_card_relay_auth">आपके रूप में %1$s में प्रवेश करें (NIP-42): पुनःप्रसारक जान लेता है कि आप कौन हैं।</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">सभी वार्तालापों में पिछले %1$d घण्टे के अपने निजी सन्देश पढ़ें। उनका पाठ, जिसमें अन्य लोगों द्वारा आपको निजी रूप से लिखा गया भी सम्मिलित है, तर्कणयन्त्र को भेजा जाएगा।</item>
         <item quantity="other">सभी वार्तालापों में पिछले %1$d घण्टों के अपने निजी सन्देश पढ़ें। उनका पाठ, जिसमें अन्य लोगों द्वारा आपको निजी रूप से लिखा गया भी सम्मिलित है, तर्कणयन्त्र को भेजा जाएगा।</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">पिछले %1$d घंटे का हाल: आपकी सूचनाएँ, जवाब और उल्लेख, और किसने आपको निजी तौर पर लिखा। उनके नाम और सार्वजनिक पोस्ट AI को भेजे जाएँगे, न कि जो उन्होंने आपको निजी तौर पर लिखा।</item>
+        <item quantity="other">पिछले %1$d घंटों का हाल: आपकी सूचनाएँ, जवाब और उल्लेख, और किसने आपको निजी तौर पर लिखा। उनके नाम और सार्वजनिक पोस्ट AI को भेजे जाएँगे, न कि जो उन्होंने आपको निजी तौर पर लिखा।</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%2$s से %1$d व्यक्ति को फ़ॉलो करें।</item>
+        <item quantity="other">%2$s से %1$d लोगों को फ़ॉलो करें।</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">%2$s के साथ पिछले %1$d घण्टे के अपने निजी सन्देश पढ़ें। उनका पाठ, जिसमें उनके द्वारा आपको निजी रूप से लिखा गया भी सम्मिलित है, तर्कणयन्त्र को भेजा जाएगा।</item>

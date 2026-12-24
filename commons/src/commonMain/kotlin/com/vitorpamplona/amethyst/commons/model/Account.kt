@@ -4604,6 +4604,27 @@ class Account(
         }
     }
 
+    /** [hideUser] for several people, in one edit of the mute list: all of them are muted, or none. */
+    suspend fun hideUsers(pubkeys: List<HexKey>) {
+        if (pubkeys.isEmpty()) return
+        pubkeys.forEach {
+            hiddenUsers.endShow(it)
+            hiddenUsers.beginHide(it)
+        }
+        try {
+            editList(muteList) { muteList.hideUsers(pubkeys) }
+        } catch (e: Throwable) {
+            pubkeys.forEach { hiddenUsers.endHide(it) }
+            throw e
+        }
+        pubkeys.forEach { pubkeyHex ->
+            scope.launch {
+                withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitMuted(pubkeyHex) }
+                hiddenUsers.endHide(pubkeyHex)
+            }
+        }
+    }
+
     /**
      * Nicknames a user by publishing the account's kind:30382 contact card about
      * them, with the petname, summary and their custom emoji mappings NIP-44

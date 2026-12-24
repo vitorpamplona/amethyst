@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import com.vitorpamplona.agents.HostToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.ActivitiesToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.BlossomToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.MessagesToolServer
@@ -68,6 +69,7 @@ fun rememberAssistantExtraTools(
                 goBack = { withContext(Dispatchers.Main) { nav.popBack() } },
             ),
             SocialToolServer(accountViewModel),
+            ActivitiesToolServer(accountViewModel),
             ConfigToolServer(accountViewModel),
             PostingToolServer(accountViewModel),
             WalletToolServer(accountViewModel),

@@ -3085,11 +3085,39 @@
     <string name="assistant_card_event_replaces">இது உங்கள் தற்போதைய kind %1$s நிகழ்வை மாற்றுகிறது: இதில் விடுபட்டவை அனைத்தும் இழக்கப்படும்.</string>
     <string name="assistant_card_event_send_signed">%1$s கையொப்பமிட்ட ஒரு நிகழ்வை (kind %2$s) %3$s இல் வெளியிடு.</string>
     <string name="assistant_card_event_sign_only">வெளியிடாமல், உங்கள் சார்பாக kind %1$s நிகழ்வில் கையொப்பமிடு. அதைப் பெறும் எவரும் பின்னர் அதை வெளியிடலாம்.</string>
+    <string name="assistant_card_badge_accept">உங்கள் பொது சுயவிவரத்தில் %1$s பேட்ஜைக் காட்டு.</string>
+    <string name="assistant_card_badge_remove">உங்கள் பொது சுயவிவரத்திலிருந்து %1$s பேட்ஜை நீக்கு.</string>
+    <string name="assistant_card_calendar_create">%2$s தொடங்கும் %1$s நாட்காட்டி நிகழ்வை உங்கள் பெயரில் வெளியிடு.</string>
+    <string name="assistant_card_calendar_ends">முடிவு: %1$s</string>
+    <string name="assistant_card_calendar_location">இடம்: %1$s</string>
+    <string name="assistant_card_emoji_pack_add">%1$s எமோஜி தொகுப்பை உங்கள் எமோஜி பட்டியலில் சேர்.</string>
+    <string name="assistant_card_emoji_pack_remove">%1$s எமோஜி தொகுப்பை உங்கள் எமோஜி பட்டியலிலிருந்து நீக்கு.</string>
+    <string name="assistant_card_follow_pack_all">%1$s இல் நீங்கள் இன்னும் பின்தொடராத அனைவரையும் பின்தொடர்.</string>
+    <string name="claude_code_settings_starter_catch_up">இன்று நான் எதைத் தவறவிட்டேன்?</string>
+    <string name="assistant_undo">செயல்தவிர்</string>
+    <string name="assistant_undone">செயல்தவிர்க்கப்பட்டது</string>
+    <string name="assistant_card_messages_may_not_arrive">%1$s இதைப் பெறாமல் போகலாம்: அவர் தனிப்பட்ட செய்திகளைப் பெறும் ரிலேக்களை ஆப் கண்டுபிடிக்கவில்லை.</string>
+    <string name="assistant_card_rsvp_accepted">%1$s க்குப் பொதுவில் பதில்: வருகிறேன்.</string>
+    <string name="assistant_card_rsvp_declined">%1$s க்குப் பொதுவில் பதில்: வரவில்லை.</string>
+    <string name="assistant_card_rsvp_tentative">%1$s க்குப் பொதுவில் பதில்: ஒருவேளை.</string>
+    <string name="assistant_card_messages_search">உங்கள் தனிப்பட்ட செய்திகளில் %1$s தேடு. பொருந்தும் செய்திகளின் உரை, மற்றவர்கள் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியது உட்பட, AI-க்கு அனுப்பப்படும்.</string>
+    <string name="assistant_card_messages_search_with">%2$s உடனான உங்கள் தனிப்பட்ட செய்திகளில் %1$s தேடு. பொருந்தும் செய்திகளின் உரை, அவர் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியது உட்பட, AI-க்கு அனுப்பப்படும்.</string>
+    <string name="assistant_card_messages_until">காலம் %1$s அன்று முடிகிறது.</string>
+    <string name="assistant_card_encrypt_text">உங்கள் விசையால் %1$s-க்கான ஒரு செய்தியை மறையாக்கு (%2$s), அனுப்பாமல்.</string>
+    <string name="assistant_card_decrypt_text">%1$s உடன் பரிமாறிய ஒரு செய்தியை உங்கள் விசையால் மறைவிலக்கு. அதன் உரை AI-க்கு அனுப்பப்படும்.</string>
     <string name="assistant_card_event_tags">குறிச்சொற்கள்: %1$s</string>
     <string name="assistant_card_relay_auth">உங்கள் சார்பாக %1$s இல் உள்நுழை (NIP-42): ரிலே நீங்கள் யார் என்பதை அறியும்.</string>
     <plurals name="assistant_card_messages_read_recent">
         <item quantity="one">எல்லா உரையாடல்களிலும், கடந்த ஒரு மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. மற்றவர்கள் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>
         <item quantity="other">எல்லா உரையாடல்களிலும், கடந்த %1$d மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. மற்றவர்கள் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>
+    </plurals>
+    <plurals name="assistant_card_catch_up">
+        <item quantity="one">கடந்த %1$d மணிநேரச் சுருக்கம்: உங்கள் அறிவிப்புகள், பதில்கள் மற்றும் குறிப்பிடல்கள், யார் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதினார்கள். அவர்களின் பெயர்களும் பொதுவில் இட்டவையும் AI-க்கு அனுப்பப்படும், தனிப்பட்ட முறையில் எழுதியவை அல்ல.</item>
+        <item quantity="other">கடந்த %1$d மணிநேரங்களின் சுருக்கம்: உங்கள் அறிவிப்புகள், பதில்கள் மற்றும் குறிப்பிடல்கள், யார் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதினார்கள். அவர்களின் பெயர்களும் பொதுவில் இட்டவையும் AI-க்கு அனுப்பப்படும், தனிப்பட்ட முறையில் எழுதியவை அல்ல.</item>
+    </plurals>
+    <plurals name="assistant_card_follow_pack">
+        <item quantity="one">%2$s இலிருந்து %1$d நபரைப் பின்தொடர்.</item>
+        <item quantity="other">%2$s இலிருந்து %1$d நபர்களைப் பின்தொடர்.</item>
     </plurals>
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="one">%2$s உடனான கடந்த ஒரு மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. அவர் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>

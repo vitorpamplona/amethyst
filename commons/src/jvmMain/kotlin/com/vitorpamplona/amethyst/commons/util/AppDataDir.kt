@@ -23,13 +23,17 @@ package com.vitorpamplona.amethyst.commons.util
 import java.io.File
 
 /**
- * Where this desktop OS keeps per-user application data.
+ * Where this desktop OS keeps per-user application data, or the folder `-Damethyst.dataDir=...`
+ * names when a run sets one.
  *
  * One definition, so the key file, the preference stores and anything else
- * persistent land together rather than each picking their own convention.
+ * persistent land together rather than each picking their own convention. A run with its own data
+ * folder (a second profile, `tools/desktop-run`) keeps all of it there: otherwise it would share
+ * the user's preference key, their assistant's conversation and their coding-agent checkouts.
  */
 val appDataDir: File
     get() {
+        System.getProperty(DATA_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let { return File(it) }
         val home = System.getProperty("user.home") ?: "."
         val os = System.getProperty("os.name").orEmpty().lowercase()
         return when {
@@ -46,3 +50,6 @@ val appDataDir: File
             }
         }
     }
+
+/** The system property a run sets to keep its files apart from the user's. */
+const val DATA_DIR_PROPERTY = "amethyst.dataDir"
