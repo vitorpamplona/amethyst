@@ -184,8 +184,8 @@ open class ConcordNewMessageViewModel : ViewModel() {
     fun onMessageChanged() {
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
-                userSuggestions?.processCurrentWord(lastWord)
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
                 emojiSuggestions?.reset()
             } else if (lastWord.startsWith(":")) {
                 emojiSuggestions?.processCurrentWord(lastWord)
@@ -199,7 +199,7 @@ open class ConcordNewMessageViewModel : ViewModel() {
 
     fun autocompleteWithUser(item: User) {
         userSuggestions?.let {
-            it.replaceCurrentWord(message, message.currentWord(), item)
+            it.replaceCurrentWord(message, it.mentionQueryIn(message) ?: message.currentWord(), item)
             it.reset()
         }
     }

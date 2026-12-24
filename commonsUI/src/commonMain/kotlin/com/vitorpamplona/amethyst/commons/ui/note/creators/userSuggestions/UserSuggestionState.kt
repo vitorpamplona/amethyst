@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.search.SearchQueryState
+import com.vitorpamplona.amethyst.commons.ui.text.currentMentionQuery
 import com.vitorpamplona.amethyst.commons.ui.text.replaceMentionQuery
 import com.vitorpamplona.amethyst.commons.util.logTime
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -58,6 +59,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlin.concurrent.Volatile
+
+/** Whether a name or address of any of [users] contains [term], case-insensitively. */
+fun anyShownNameContains(
+    users: List<User>,
+    term: String,
+): Boolean {
+    if (term.isBlank()) return false
+    val terms = listOf(DualCase(term.lowercase(), term.uppercase()))
+    return users.any { it.metadataOrNull()?.anyNameOrAddressContains(terms) == true }
+}
 
 val userUriPrefixes =
     listOf(
@@ -242,7 +254,31 @@ class UserSuggestionState(
             } else {
                 emptyList()
             }
-        }.flowOn(ioDispatcher)
+        }.onEach { shown = it }
+            .flowOn(ioDispatcher)
+
+    /** The users the dropdown shows now, which decide whether a query may run past its first word. */
+    @Volatile
+    private var shown: List<User> = emptyList()
+
+    /**
+     * The @-mention query at the cursor of [state] ([currentMentionQuery]). It runs past its first
+     * word ("@Lab Ow") only while a user the dropdown shows still has a name holding the words
+     * typed, the same contains-match the search runs, so "@alice how are" closes the dropdown at
+     * "how" instead of searching for every word that follows.
+     */
+    fun mentionQueryIn(state: TextFieldState): String? = state.currentMentionQuery { term -> anyShownNameContains(shown, term) }
+
+    /**
+     * Searches for the @-mention query at the cursor of [state], or closes the dropdown when the
+     * cursor is in none. True when a query is open, so the caller anchors the dropdown to [state]
+     * and keeps other pickers (emoji) closed.
+     */
+    fun processMentionIn(state: TextFieldState): Boolean {
+        val query = mentionQueryIn(state)
+        if (query != null) processCurrentWord(query.trimEnd()) else reset()
+        return query != null
+    }
 
     fun reset() {
         if (!currentWord.value.isEmpty()) {
