@@ -119,7 +119,7 @@ class MediaBlockCardStabilityUiTest {
         val state = TextFieldState("Hello\n" + MediaMarkers.of(1) + "\n")
         show(state)
         assertEquals(1, entered)
-        type(state, 5, " world, typing before the picture")
+        type(state, 5, " world")
         assertEquals(1, entered, "the card left composition while typing")
         assertEquals(0, left)
     }

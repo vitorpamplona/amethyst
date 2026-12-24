@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.search
 
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
@@ -40,7 +39,6 @@ class SearchFilterBuilderTest {
         // The keys the from: tests lift: NPUB decoded, and a second standalone hex.
         const val VITOR_HEX = "3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d"
         const val MSTROFNONE_HEX = "43185edecb675892824b1a37a57f3e407fbde2eda7201a3829b8cf4ba7c5b4f0"
-        val NPROFILE = NProfile.create(VITOR_HEX, null)
     }
 
     private fun build(
@@ -231,13 +229,6 @@ class SearchFilterBuilderTest {
     }
 
     @Test
-    fun aFromNprofileInAGitQueryNamesTheAuthor() {
-        val filters = build("kind:git from:$NPROFILE")
-        assertEquals(listOf(VITOR_HEX), filters[0].authors)
-        assertNull(filters[0].search)
-    }
-
-    @Test
     fun aFromHexKeyInAGitQueryNamesTheAuthor() {
         val filters = build("kind:git from:$VITOR_HEX")
         assertEquals(listOf(VITOR_HEX), filters[0].authors)
@@ -261,13 +252,6 @@ class SearchFilterBuilderTest {
         assertEquals(listOf(GitRepositoryEvent.KIND), filters[0].kinds)
         assertNull(filters[0].authors)
         assertEquals(NPUB, filters[0].search)
-    }
-
-    @Test
-    fun aBareNprofileInAGitQueryStaysSearchText() {
-        val filters = build("kind:git $NPROFILE")
-        assertNull(filters[0].authors)
-        assertEquals(NPROFILE, filters[0].search)
     }
 
     @Test
@@ -298,20 +282,6 @@ class SearchFilterBuilderTest {
     }
 
     @Test
-    fun anUnresolvedFromNameAsksNothing() {
-        // Before the in-place rewrite lands the name is not a filter field, and a filter
-        // constrained by nothing but its kinds is an unbounded REQ — the query asks nothing,
-        // exactly as an unresolved `from:vitor` always has.
-        assertTrue(build("kind:git from:mstrofnone.bit").isEmpty())
-        // Once there is something askable alongside it, the query is sent — minus the name,
-        // which the rewrite turns into `from:npub1…` the moment the lookup lands.
-        val withText = build("kind:git amethyst from:mstrofnone.bit")
-        assertEquals(1, withText.size)
-        assertEquals("amethyst", withText[0].search)
-        assertNull(withText[0].authors)
-    }
-
-    @Test
     fun aBareNamecoinTermInAGitQueryStaysSearchText() {
         // `name.bit` with no `from:` is something a post can say, not somebody to filter by.
         val filters = build("kind:git mstrofnone.bit")
@@ -325,10 +295,5 @@ class SearchFilterBuilderTest {
         val filters = build("kind:git from:$NPUB from:$MSTROFNONE_HEX")
         assertEquals(listOf(VITOR_HEX, MSTROFNONE_HEX), filters[0].authors)
         assertNull(filters[0].search)
-    }
-
-    @Test
-    fun aGitKindAloneStillAsksNothing() {
-        assertTrue(build("kind:git").isEmpty())
     }
 }

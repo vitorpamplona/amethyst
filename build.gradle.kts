@@ -169,6 +169,20 @@ subprojects {
         if (providers.environmentVariable("AGENT_CONTAINER_LIVE").orNull != "1") {
             environment("AMETHYST_NO_GH", "1")
         }
+        // Benchmarks measure, they don't check: they cost ~5 min of every run (RichTextParserBenchmark
+        // alone ~95 s) and catch nothing a test doesn't. Opt in with `-Pbenchmarks`, e.g.
+        // `./gradlew :commons:jvmTest -Pbenchmarks --tests "*RichTextParserBenchmark"`.
+        // A `--tests` filter that names a benchmark opts in too, so the documented commands still run.
+        val benchmarkRequested =
+            project.hasProperty("benchmarks") ||
+                gradle.startParameter.taskRequests.any { req -> req.args.any { "Bench" in it } }
+        if (!benchmarkRequested) {
+            filter {
+                excludeTestsMatching("*Benchmark")
+                excludeTestsMatching("*BenchmarkTest")
+                excludeTestsMatching("*Bench")
+            }
+        }
     }
 
     afterEvaluate {

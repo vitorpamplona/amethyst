@@ -64,7 +64,8 @@ import kotlin.test.assertTrue
 
 /**
  * Renders the Move wizard's steps (E1 plan + preflight, E2 copying, E3 verify + switch) from
- * made-up states, on a phone and a wide window, light and dark. Checks that each draws; set
+ * made-up states. The plan step draws on a phone and a wide window, light and dark; each other
+ * step draws once, the variants spread across them. Checks that each draws; set
  * RELAY_MOVE_RENDER_DIR to also write the PNGs for a human to look at.
  */
 class RelayMoveRenderTest {
@@ -180,7 +181,7 @@ class RelayMoveRenderTest {
             }
         return try {
             var image = scene.render(0)
-            repeat(5) { i ->
+            repeat(2) { i ->
                 Thread.sleep(150)
                 image = scene.render((i + 1) * 100_000_000L)
             }
@@ -222,23 +223,31 @@ class RelayMoveRenderTest {
         state: RelayMoveState,
         pendingFrom: NormalizedRelayUrl? = null,
         removeOld: Boolean = true,
+        dark: Boolean = false,
+        wide: Boolean = false,
+    ) {
+        val image = render(name, state, dark, wide, pendingFrom, removeOld)
+        assertTrue(image.distinctColours() > 20, "$name drew ${image.distinctColours()} colours")
+    }
+
+    private fun assertDrawsEverywhere(
+        name: String,
+        state: RelayMoveState,
+        pendingFrom: NormalizedRelayUrl? = null,
     ) {
         for (dark in listOf(false, true)) {
-            for (wide in listOf(false, true)) {
-                val image = render(name, state, dark, wide, pendingFrom, removeOld)
-                assertTrue(image.distinctColours() > 20, "$name drew ${image.distinctColours()} colours")
-            }
+            for (wide in listOf(false, true)) assertDraws(name, state, pendingFrom, dark = dark, wide = wide)
         }
     }
 
     @Test
-    fun planWithoutDestinationRenders() = assertDraws("e0-plan", RelayMoveState(), pendingFrom = from)
+    fun planWithoutDestinationRenders() = assertDrawsEverywhere("e0-plan", RelayMoveState(), pendingFrom = from)
 
     @Test
-    fun preflightRenders() = assertDraws("e1-preflight", preflight)
+    fun preflightRenders() = assertDraws("e1-preflight", preflight, wide = true)
 
     @Test
-    fun preflightRunningRenders() = assertDraws("e1-preflight-running", preflight.copy(preflight = null, checking = true))
+    fun preflightRunningRenders() = assertDraws("e1-preflight-running", preflight.copy(preflight = null, checking = true), dark = true)
 
     @Test
     fun preflightMidwayRenders() =
@@ -251,25 +260,25 @@ class RelayMoveRenderTest {
         )
 
     @Test
-    fun refusedPreflightRenders() = assertDraws("e1-preflight-refused", preflight.copy(preflight = refusedPreflight, failure = MoveFailure.DESTINATION_REFUSES_WRITES))
+    fun refusedPreflightRenders() = assertDraws("e1-preflight-refused", preflight.copy(preflight = refusedPreflight, failure = MoveFailure.DESTINATION_REFUSES_WRITES), dark = true, wide = true)
 
     @Test
-    fun copyingRenders() = assertDraws("e2-copying", copying)
+    fun copyingRenders() = assertDraws("e2-copying", copying, wide = true)
 
     @Test
-    fun pausedRenders() = assertDraws("e2-paused", copying.copy(paused = true, negentropyWith = null))
+    fun pausedRenders() = assertDraws("e2-paused", copying.copy(paused = true, negentropyWith = null), dark = true)
 
     @Test
     fun verifyingRenders() = assertDraws("e3-verifying", switch.copy(step = MoveStep.VERIFYING, verify = null))
 
     @Test
-    fun switchRenders() = assertDraws("e3-switch", switch)
+    fun switchRenders() = assertDraws("e3-switch", switch, dark = true, wide = true)
 
     @Test
     fun switchKeepingOldRenders() = assertDraws("e3-switch-keep", switch, removeOld = false)
 
     @Test
-    fun switchWithMissingRenders() = assertDraws("e3-switch-missing", switchMissing)
+    fun switchWithMissingRenders() = assertDraws("e3-switch-missing", switchMissing, wide = true)
 
     @Test
     fun fillOnlyDoneRenders() = assertDraws("e3-fill-done", switch.copy(step = MoveStep.DONE, plan = plan.copy(from = null)))

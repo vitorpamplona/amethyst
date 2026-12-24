@@ -81,7 +81,7 @@ class TrustNetworkSyncRegressionTest {
             return block(engine, client, server.url.normalizeRelayUrl())
         } finally {
             client.close()
-            server.stop(gracePeriodMillis = 200, timeoutMillis = 1_000)
+            server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
             engine.close()
         }
     }

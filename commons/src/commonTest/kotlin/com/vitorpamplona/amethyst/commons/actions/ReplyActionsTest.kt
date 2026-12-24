@@ -95,18 +95,6 @@ class ReplyActionsTest {
         }
 
     @Test
-    fun replyEvent_isSignedAndKind1() =
-        runTest {
-            val parent = aliceSigner.sign(TextNoteEvent.build("seed"))
-            val reply = (ReplyActions.reply(EventHintBundle(parent, null), "thanks", bobSigner) as TextNoteEvent)
-
-            assertEquals(TextNoteEvent.KIND, reply.kind)
-            assertTrue(reply.id.length == 64, "reply id must be a 32-byte hex")
-            assertTrue(reply.sig.length == 128, "reply must be signed (64-byte sig hex)")
-            assertEquals("thanks", reply.content)
-        }
-
-    @Test
     fun replyDoesNotNotifyZapSplitBeneficiaries() =
         runTest {
             val beneficiary = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"

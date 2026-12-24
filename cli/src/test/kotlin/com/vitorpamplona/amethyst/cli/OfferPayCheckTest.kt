@@ -106,7 +106,7 @@ class OfferPayCheckTest {
         withSharedAmyHome {
             assertEquals(0, amy("--secret-backend", "plaintext", "--account", "me", "init").exit)
             val ndebit = NDebit(service.pubKey, listOf(relay.url.normalizeRelayUrl()), "debit", null).encode()
-            amy("--secret-backend", "plaintext", "--account", "me", "--json", "offer", "pay", noffer, "--with", ndebit, "--timeout", "3", *flags)
+            amy("--secret-backend", "plaintext", "--account", "me", "--json", "offer", "pay", noffer, "--with", ndebit, "--timeout", "2", *flags)
         }
 
     private fun jsonErrorOf(r: CliResult): JsonNode = JsonNode.parse(r.stderr.lines().single { it.startsWith("{") })

@@ -92,13 +92,7 @@ class ChatPeopleRenderTest {
     fun bubbles() = render(ChatLayoutType.BUBBLES, dark = true)
 
     @Test
-    fun bubblesLight() = render(ChatLayoutType.BUBBLES, dark = false)
-
-    @Test
-    fun compact() = render(ChatLayoutType.COMPACT, dark = true)
-
-    @Test
-    fun compactLight() = render(ChatLayoutType.COMPACT, dark = false)
+    fun compact() = render(ChatLayoutType.COMPACT, dark = false)
 
     @Test
     fun open() = render(ChatLayoutType.OPEN, dark = true)

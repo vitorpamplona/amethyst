@@ -217,24 +217,9 @@ class BlossomReadAuthInterceptorTest {
             val interceptor = BlossomReadAuthInterceptor(provider::cachedHeader, provider::warm)
             val chain = fakeChain("https://$host/media/$sha.png", codes = listOf(401))
 
-            // What the previous design cost: the interceptor bridged the suspend
-            // signer with runBlocking, so the calling thread wore the full
-            // signing latency. Same signer, same host, measured on this thread.
-            val blockingScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-            val blockingProbe = BlossomReadAuthTokenProvider({ DelayingTestSigner(delayMs = SIGN_MS) }, blockingScope)
-            val beforeAt = System.nanoTime()
-            runBlocking { blockingProbe.header(host) }
-            val beforeMs = (System.nanoTime() - beforeAt) / 1_000_000
-            blockingScope.cancel()
-
             val startedAt = System.nanoTime()
             interceptor.intercept(chain.asChain()).close()
             val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
-
-            println(
-                "[measure] signature=${SIGN_MS}ms  waiting-for-it=${beforeMs}ms  " +
-                    "intercept-now=${elapsedMs}ms",
-            )
 
             assertTrue(
                 "intercept must not wait out the ${SIGN_MS}ms signature; it took ${elapsedMs}ms",
@@ -259,8 +244,8 @@ class BlossomReadAuthInterceptorTest {
 
     private companion object {
         // Long enough that a blocking implementation could not possibly pass the
-        // assertion above, short enough to keep the suite quick.
-        const val SIGN_MS = 2_000L
+        // assertion above (it would wait the full second), short enough to keep the suite quick.
+        const val SIGN_MS = 1_000L
     }
 
     private class RecordingProvider(

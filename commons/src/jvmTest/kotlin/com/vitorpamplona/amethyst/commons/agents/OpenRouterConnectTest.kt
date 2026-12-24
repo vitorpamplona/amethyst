@@ -111,7 +111,7 @@ class OpenRouterConnectTest {
             // A forged answer is ignored, not taken as the end: nothing is exchanged, the wait runs out.
             assertEquals(
                 OpenRouterConnectResult.TimedOut,
-                clients.connectOpenRouter("done", 2_000, browser { cb, _ -> "$cb?code=x&state=forged" }),
+                clients.connectOpenRouter("done", 1_000, browser { cb, _ -> "$cb?code=x&state=forged" }),
             )
             assertEquals(null, exchangedBody)
         }
@@ -145,6 +145,6 @@ class OpenRouterConnectTest {
     @Test
     fun noAnswerTimesOut() =
         runBlocking {
-            assertEquals(OpenRouterConnectResult.TimedOut, clients.connectOpenRouter("done", 1_500) { })
+            assertEquals(OpenRouterConnectResult.TimedOut, clients.connectOpenRouter("done", 300) { })
         }
 }

@@ -76,11 +76,11 @@ class MarmotReadPositionShareTest {
                 }
             val actions = AccountMarmotActions(account)
 
-            // The chat opens, the user reads it, and leaves a second later: well inside the 3 s.
+            // The chat opens, the user reads it, and leaves soon after: well inside the 3 s.
             val open = launch(Dispatchers.IO) { actions.shareMarmotReadPositions(chat) }
             delay(200)
             lastRead.value = 1_000
-            delay(1_000)
+            delay(300)
             open.cancel()
 
             val (epoch, at, id) = withTimeout(5_000) { shared.await() }

@@ -149,8 +149,8 @@ class Nip42AuthDmDeliveryTest {
 
             client.publish(wrap, setOf(relayUrl))
 
-            // Give the client ample time to connect, get rejected, and (wrongly) retry.
-            delay(2_000)
+            // In-process relay: give the client time to connect, get rejected, and (wrongly) retry.
+            delay(300)
             assertEquals(0, storedGiftWrapCount(), "an unauthenticated EVENT must never be stored")
             assertNull(
                 hub

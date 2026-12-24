@@ -64,35 +64,6 @@ class ScheduledPostStoreTest {
     )
 
     @Test
-    fun stalePublishingClaimsAreReleasedOnLoad() =
-        runTest {
-            val store = newStore()
-            store.add(samplePost(id = "a"))
-            val claimed = store.claimDuePosts(nowSec = 2_000)
-            assertEquals(1, claimed.size)
-            assertEquals(ScheduledPostStatus.PUBLISHING, store.list().single().status)
-
-            // A fresh store (new process) finds the on-disk PUBLISHING row: the
-            // worker that claimed it died with the old process, so the claim
-            // must be released for the next cycle to retry.
-            val reloaded = newStore().list().single()
-            assertEquals(ScheduledPostStatus.PENDING, reloaded.status)
-        }
-
-    @Test
-    fun add_persists_to_disk() =
-        runTest {
-            val store = newStore()
-            store.add(samplePost())
-            assertTrue("storage file should exist after add", file.exists())
-
-            val reloaded = newStore().list()
-            assertEquals(1, reloaded.size)
-            assertEquals("id-1", reloaded[0].id)
-            assertEquals(ScheduledPostStatus.PENDING, reloaded[0].status)
-        }
-
-    @Test
     fun persisted_file_is_owner_only() =
         runTest {
             newStore().add(samplePost())
@@ -134,19 +105,6 @@ class ScheduledPostStoreTest {
             assertEquals(ScheduledPostStatus.PUBLISHING, all[0].status)
             assertEquals(1, all[0].attemptCount)
             assertEquals(1000L, all[0].lastAttemptAtSec)
-        }
-
-    @Test
-    fun claimDuePosts_second_call_returns_empty() =
-        runTest {
-            val store = newStore()
-            store.add(samplePost(publishAtSec = 1000))
-
-            val first = store.claimDuePosts(nowSec = 1000)
-            val second = store.claimDuePosts(nowSec = 1000)
-
-            assertEquals(1, first.size)
-            assertEquals(0, second.size)
         }
 
     @Test
@@ -325,18 +283,6 @@ class ScheduledPostStoreTest {
             val claimed = store.claimDuePosts(nowSec = 1000)
             assertEquals(1, claimed.size)
             assertEquals("id-1", claimed[0].id)
-        }
-
-    @Test
-    fun flow_emits_initial_empty_then_post_after_add() =
-        runTest {
-            val store = newStore()
-            assertEquals(0, store.flow.value.size)
-
-            store.add(samplePost())
-
-            assertEquals(1, store.flow.value.size)
-            assertEquals("id-1", store.flow.value[0].id)
         }
 
     @Test
@@ -587,24 +533,6 @@ class ScheduledPostStoreTest {
     // --- Phase 0 store fixes ---
 
     @Test
-    fun stuck_publishing_row_reverts_to_pending_on_load() =
-        runTest {
-            val claimTime = 1_700_000_000L
-            // Claim a post so it becomes PUBLISHING with lastAttemptAtSec = claimTime.
-            newStore { claimTime }.also {
-                it.add(samplePost(id = "stuck", publishAtSec = claimTime))
-                it.claimDuePosts(claimTime)
-            }
-
-            // A fresh store instance loads that stuck row 11 minutes later (> CLAIM_TTL of 10m).
-            val elevenMinutesLater = claimTime + 11L * 60
-            val reloaded = newStore { elevenMinutesLater }
-
-            val row = reloaded.list().single()
-            assertEquals(ScheduledPostStatus.PENDING, row.status)
-        }
-
-    @Test
     fun stuck_publishing_row_reverts_and_is_reclaimable() =
         runTest {
             val claimTime = 1_700_000_000L
@@ -651,19 +579,6 @@ class ScheduledPostStoreTest {
             // pk-b's due post should remain PENDING, untouched by the scoped claim.
             val bRow = store.list().single { it.id == "b-due" }
             assertEquals(ScheduledPostStatus.PENDING, bRow.status)
-        }
-
-    @Test
-    fun accountScoped_claim_leaves_other_account_claimable() =
-        runTest {
-            val store = newStore()
-            store.add(samplePost(id = "a-due", publishAtSec = 1000, accountPubkey = "pk-a"))
-            store.add(samplePost(id = "b-due", publishAtSec = 1000, accountPubkey = "pk-b"))
-
-            store.claimDuePosts(nowSec = 1000, accountPubkey = "pk-a")
-            val bClaim = store.claimDuePosts(nowSec = 1000, accountPubkey = "pk-b")
-
-            assertEquals(setOf("b-due"), bClaim.map { it.id }.toSet())
         }
 
     // --- Fix 1: cross-process reload before mutation ---

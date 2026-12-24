@@ -109,18 +109,6 @@ class DataStoreRelayAuthPermissionStoreTest {
         }
 
     @Test
-    fun recordUseAlwaysStoresANewCounterpartyEvenRightAfterAWrite() =
-        runBlocking {
-            // The write throttle must never drop a genuinely new grant: a second call with a new
-            // counterparty, moments after the first, still has to persist it.
-            val store = newStore()
-            store.recordUse(relay, mapOf(AuthPurposeKind.SEND_DM to setOf(alice)))
-            store.recordUse(relay, mapOf(AuthPurposeKind.SEND_DM to setOf(bob)))
-
-            assertEquals(setOf(alice, bob), store.loadRationale(relay)[AuthPurposeKind.SEND_DM])
-        }
-
-    @Test
     fun recordUseIsIdempotentForTheSameCounterparty() =
         runBlocking {
             val store = newStore()

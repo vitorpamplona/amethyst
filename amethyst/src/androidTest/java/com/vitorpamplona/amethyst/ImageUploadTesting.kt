@@ -51,7 +51,6 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
@@ -197,54 +196,8 @@ class ImageUploadTesting {
         }
 
     @Test()
-    @Ignore("Not Working anymore")
-    fun testNostrage() =
-        runBlocking {
-            testBase(ServerName("nostrage", "https://nostrage.com", ServerType.NIP96))
-        }
-
-    @Test()
     fun testNostrBuild() =
         runBlocking {
             testBase(ServerName("nostr.build", "https://nostr.build", ServerType.NIP96))
-        }
-
-    @Test()
-    @Ignore("Returns invalid hash")
-    fun testSovbit() =
-        runBlocking {
-            testBase(ServerName("sovbit", "https://files.sovbit.host", ServerType.Blossom))
-        }
-
-    @Test()
-    @Ignore("Returns invalid image size")
-    fun testNostrPic() =
-        runBlocking {
-            testBase(ServerName("nostpic.com", "https://nostpic.com", ServerType.NIP96))
-        }
-
-    @Test(expected = RuntimeException::class)
-    fun testSprovoostNl() =
-        runBlocking {
-            testBase(ServerName("sprovoost.nl", "https://img.sprovoost.nl/", ServerType.NIP96))
-        }
-
-    @Ignore("Changes sha256")
-    fun testPrimalBlossom() =
-        runBlocking {
-            testBase(ServerName("primal.net", "https://blossom.primal.net", ServerType.Blossom))
-        }
-
-    @Test()
-    @Ignore("Not Working anymore/ Timeout")
-    fun testNostrCheckBlossom() =
-        runBlocking {
-            testBase(ServerName("nostrcheck", "https://cdn.nostrcheck.me", ServerType.Blossom))
-        }
-
-    @Ignore("Requires Payment")
-    fun testSatelliteBlossom() =
-        runBlocking {
-            testBase(ServerName("satellite", "https://cdn.satellite.earth", ServerType.Blossom))
         }
 }

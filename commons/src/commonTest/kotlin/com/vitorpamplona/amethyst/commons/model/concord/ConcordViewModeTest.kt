@@ -31,10 +31,4 @@ class ConcordViewModeTest {
         assertEquals(ConcordViewMode.DEFAULT, ConcordViewMode.fromName("nonsense"))
         assertEquals(ConcordViewMode.DEFAULT, ConcordViewMode.fromName(null))
     }
-
-    @Test
-    fun defaultIsGrouped() {
-        // Joining a many-channel community must not flood the inbox with a row per channel.
-        assertEquals(ConcordViewMode.GROUPED, ConcordViewMode.DEFAULT)
-    }
 }

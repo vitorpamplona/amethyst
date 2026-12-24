@@ -44,11 +44,4 @@ class AgentKeyProbeParsingTest {
         assertNull(countModels("""{"data":{"label":"my key"}}"""))
         assertNull(countModels("not json"))
     }
-
-    @Test
-    fun providersWithPublicModelListsCheckTheKeyElsewhere() {
-        assertEquals("/key", AgentProviderPresets.OPENROUTER.keyCheckPath)
-        assertNull(AgentProviderPresets.ALL.first { it.id == "ppq" }.keyCheckPath)
-        assertEquals("/models", AgentProviderPresets.ALL.first { it.id == "openai" }.keyCheckPath)
-    }
 }

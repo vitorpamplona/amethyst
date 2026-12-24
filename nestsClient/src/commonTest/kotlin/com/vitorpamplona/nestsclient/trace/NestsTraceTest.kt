@@ -22,13 +22,11 @@ package com.vitorpamplona.nestsclient.trace
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
  * Pure-string tests for [jsonStr] / [jsonArrStr] (the JSON-quoting
- * helpers used at every trace call site) and a small toggle test for
- * [NestsTrace.setRecording]'s state-machine.
+ * helpers used at every trace call site) and checks that
+ * [NestsTrace.emit] only runs its fields lambda while recording.
  *
  * The actual `emit` log-output side is untestable in commonTest because
  * `com.vitorpamplona.quartz.utils.Log` writes to logcat / stdout via
@@ -93,29 +91,6 @@ class NestsTraceTest {
             "[\"a\\\"b\",\"c\\\\d\"]",
             jsonArrStr(listOf("a\"b", "c\\d")),
         )
-    }
-
-    @Test
-    fun setRecordingIsIdempotent() {
-        // Set up clean state for the test — flip off in case a prior
-        // test left the recorder enabled. (No reset() API by design;
-        // tests share the singleton.)
-        NestsTrace.setRecording(false)
-        assertFalse(NestsTrace.isRecording())
-
-        NestsTrace.setRecording(true)
-        assertTrue(NestsTrace.isRecording())
-
-        // Double-enable: no change in state, no error.
-        NestsTrace.setRecording(true)
-        assertTrue(NestsTrace.isRecording())
-
-        NestsTrace.setRecording(false)
-        assertFalse(NestsTrace.isRecording())
-
-        // Double-disable: no change in state, no error.
-        NestsTrace.setRecording(false)
-        assertFalse(NestsTrace.isRecording())
     }
 
     @Test

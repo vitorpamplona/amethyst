@@ -66,7 +66,7 @@ import kotlin.test.assertTrue
 
 /**
  * Renders events of kinds the app has no renderer for, offscreen, into
- * `commonsUI/build/unknown-kinds/<case>-<theme>.png`: the old text path beside [RenderUnknownKind]
+ * `commonsUI/build/unknown-kinds/<case>-<theme>.png` (light; the recipe also dark): the old text path beside [RenderUnknownKind]
  * as NoteCompose draws it, full and quoted, so the card can be checked against the row's own first
  * line (expiration, location, PoW). It fails only if a case draws nothing.
  */
@@ -212,7 +212,7 @@ class UnknownKindRenderTest {
             "Replying to my own question: yes, and it's great #food",
         )
 
-    @Test fun recipeCase() = render("1-recipe", recipe(), 1500)
+    @Test fun recipeCase() = render("1-recipe", recipe(), 1500, themes = listOf(false, true))
 
     @Test fun jsonRecordCase() = render("2-json-record", jsonRecord(), 1500)
 
@@ -228,12 +228,13 @@ class UnknownKindRenderTest {
         name: String,
         event: Event,
         heightDp: Int,
+        themes: List<Boolean> = listOf(false),
     ) {
         assertTrue(isUnknownKind(event), "$name: kind ${event.kind} has a class in quartz, pick another")
         val note = consume(event)
         val nav = mockk<INav>(relaxed = true)
         val density = 2f
-        for (dark in listOf(false, true)) {
+        for (dark in themes) {
             val scene =
                 ImageComposeScene(width = (1640 * density).toInt(), height = (heightDp * density).toInt(), density = Density(density)) {
                     AmethystPreviewTheme(dark = dark) {

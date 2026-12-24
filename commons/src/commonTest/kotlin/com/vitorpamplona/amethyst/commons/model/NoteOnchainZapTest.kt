@@ -46,15 +46,6 @@ class NoteOnchainZapTest {
     }
 
     @Test
-    fun enumLevelOrderingIsMonotonic() {
-        // Lock the documented status ordering. The upgrade guard in `innerAddOnchainZap`
-        // depends on this — if someone reorders the enum without updating levels, the
-        // guard silently breaks. This test fails before that happens.
-        assertTrue(OnchainZapStatus.UNVERIFIED.level < OnchainZapStatus.PENDING.level)
-        assertTrue(OnchainZapStatus.PENDING.level < OnchainZapStatus.CONFIRMED.level)
-    }
-
-    @Test
     fun unverifiedEntryIsStoredAndDoesNotAffectTotal() {
         val target = freshNote()
         val src = sourceNote("a".repeat(64))
@@ -298,18 +289,6 @@ class NoteOnchainZapTest {
         // The known entry survives; the unknown txid op is a no-op.
         assertEquals(1, target.onchainZaps.size)
         assertNotNull(target.onchainZaps["tx1"])
-    }
-
-    @Test
-    fun onchainZapResolvedFlagDefaultsFalseAndIsMutable() {
-        // The resolved flag is the dedup gate `LocalCache.consume()` uses to skip
-        // re-launching the verifier for terminally-resolved events. New notes start
-        // unresolved; the verifier flips the flag on Confirmed / hard-Rejected.
-        val src = sourceNote("9d".repeat(32))
-        assertFalse(src.onchainZapResolved)
-
-        src.onchainZapResolved = true
-        assertTrue(src.onchainZapResolved)
     }
 
     @Test

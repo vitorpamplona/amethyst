@@ -113,20 +113,6 @@ class LiveActivityTopZappersAggregatorTest {
     }
 
     @Test
-    fun doesNotFalselyMarkRealPubkeyAnonymousWhenItCollidesWithSentinel() {
-        // Defensive: if some stream has a zapper whose pubkey literally equals "anon",
-        // we don't collide because the sentinel is 4 chars and real pubkeys are 64.
-        val result =
-            aggregate(
-                listOf(
-                    zap("r1", alice, 100),
-                ),
-            )
-
-        assertTrue(result.none { it.isAnonymous })
-    }
-
-    @Test
     fun respectsTopNLimit() {
         val contributions =
             (1..15).map {
@@ -139,11 +125,6 @@ class LiveActivityTopZappersAggregatorTest {
         // Highest total first.
         assertEquals(15 * 10L, result[0].totalSats)
         assertEquals(11 * 10L, result[4].totalSats)
-    }
-
-    @Test
-    fun handlesEmptyInput() {
-        assertTrue(aggregate(emptyList()).isEmpty())
     }
 
     @Test

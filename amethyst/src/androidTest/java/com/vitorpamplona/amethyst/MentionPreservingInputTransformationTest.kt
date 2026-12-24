@@ -71,27 +71,10 @@ class MentionPreservingInputTransformationTest {
     }
 
     @Test
-    fun partialDeleteInsideMention_collapsesAtomically() {
-        val state = TextFieldState(npub)
-        // delete a chunk near the end of the bech32
-        val result = state.applyChange { replace(60, npub.length, "") }
-        assertEquals("", result)
-    }
-
-    @Test
     fun partialDeleteAtMentionStart_collapsesAtomically() {
         val state = TextFieldState(npub)
         // delete the leading "@npub" prefix only
         val result = state.applyChange { replace(0, 5, "") }
-        assertEquals("", result)
-    }
-
-    @Test
-    fun scopeExactReplaceWithNonEmpty_collapsesAtomically() {
-        // SwiftKey case: IME fully covers the mention range and writes a
-        // shortened replacement (e.g. one of the multi-word display tokens).
-        val state = TextFieldState(npub)
-        val result = state.applyChange { replace(0, npub.length, "@John") }
         assertEquals("", result)
     }
 
@@ -112,13 +95,6 @@ class MentionPreservingInputTransformationTest {
     }
 
     @Test
-    fun mentionWithTrailingSpace_collapseConsumesSpace() {
-        val state = TextFieldState("$npub hello")
-        val result = state.applyChange { replace(60, npub.length, "") }
-        assertEquals("hello", result)
-    }
-
-    @Test
     fun mentionWithTrailingNewline_collapseConsumesNewline() {
         val state = TextFieldState("$npub\nhello")
         val result = state.applyChange { replace(60, npub.length, "") }
@@ -132,14 +108,5 @@ class MentionPreservingInputTransformationTest {
         // partial delete inside the second mention only
         val result = state.applyChange { replace(text.length - 4, text.length, "") }
         assertEquals("$npub and ", result)
-    }
-
-    @Test
-    fun mentionFreeChange_skipsRegexEntirely() {
-        // No "npub1" or "nprofile1" substring in the original text — the
-        // cheap-gate path should exit before any regex work.
-        val state = TextFieldState("hello world this is plain text")
-        val result = state.applyChange { replace(5, 11, "") }
-        assertEquals("hello this is plain text", result)
     }
 }

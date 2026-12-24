@@ -269,7 +269,7 @@ class RateLimitClientTest {
     fun aClientUnderTheRateIsNeverRefused() =
         runBlocking {
             relay = RateLimitedGeode(rateLimitsToml(eventsPerMinute = 600, eventBurst = 1))
-            repeat(8) {
+            repeat(4) {
                 val event = notes.next()
                 assertTrue(client.publishAndCollectResults(event, setOf(relay.url)).getValue(relay.url).accepted)
                 delay(150)

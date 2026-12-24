@@ -215,6 +215,10 @@ interface CopyObserver {
 class EventCopier(
     private val clientBuilder: () -> INostrClient,
     private val nip77Hint: (NormalizedRelayUrl) -> Boolean? = { null },
+    /** How long a relay may stay silent on a page before it is given up ([RELAY_TIMEOUT_MS] in the app). */
+    private val relayTimeoutMs: Long = RELAY_TIMEOUT_MS,
+    /** Idle window of a NIP-77 attempt ([NEGENTROPY_IDLE_MS] in the app). */
+    private val negentropyIdleMs: Long = NEGENTROPY_IDLE_MS,
 ) {
     companion object {
         /** Maximum number of source relays read at the same time. */
@@ -490,7 +494,7 @@ class EventCopier(
                 } else {
                     client.fetchAllPagesFromPool(
                         filters = perRelayFilters,
-                        idleTimeoutMs = RELAY_TIMEOUT_MS,
+                        idleTimeoutMs = relayTimeoutMs,
                         maxConcurrentRelays = MAX_CONCURRENT_RELAYS,
                         onNewPage = { until, relay -> observer.onSourcePage(relay, until) },
                         onRelayStart = { relay ->
@@ -544,7 +548,7 @@ class EventCopier(
                         client.negentropyReconcile(
                             relay = target,
                             filter = categoryFilter(spec, category),
-                            idleTimeoutMs = NEGENTROPY_IDLE_MS,
+                            idleTimeoutMs = negentropyIdleMs,
                         ) { ids -> ids.forEach { held.add(it) } }
                     }
                 }
@@ -575,7 +579,7 @@ class EventCopier(
                         client.negentropySync(
                             relay = relay,
                             filter = filter,
-                            idleTimeoutMs = NEGENTROPY_IDLE_MS,
+                            idleTimeoutMs = negentropyIdleMs,
                             wantId = wantId,
                         ) { event -> onEvent(event, relay) }
                         false
@@ -592,7 +596,7 @@ class EventCopier(
                 client.fetchAllPages(
                     relay = relay,
                     filters = toPage,
-                    idleTimeoutMs = RELAY_TIMEOUT_MS,
+                    idleTimeoutMs = relayTimeoutMs,
                     onNewPage = { until -> observer.onSourcePage(relay, until) },
                 ) { event -> onEvent(event, relay) }
             } catch (e: CancellationException) {
@@ -606,14 +610,14 @@ class EventCopier(
 
     /**
      * Waits until no forwarded event in [ids] has a relay left in the client's outbox, or until
-     * [RELAY_TIMEOUT_MS] passes. Returns whether the outbox emptied.
+     * [relayTimeoutMs] passes. Returns whether the outbox emptied.
      */
     private suspend fun awaitOutboxDrain(
         client: INostrClient,
         ids: Set<HexKey>,
     ): Boolean {
         val pending = ids.toMutableSet()
-        return withTimeoutOrNull(RELAY_TIMEOUT_MS) {
+        return withTimeoutOrNull(relayTimeoutMs) {
             while (pending.isNotEmpty()) {
                 pending.removeAll { client.pendingPublishRelaysFor(it).isNullOrEmpty() }
                 if (pending.isNotEmpty()) delay(OUTBOX_DRAIN_POLL_MS)

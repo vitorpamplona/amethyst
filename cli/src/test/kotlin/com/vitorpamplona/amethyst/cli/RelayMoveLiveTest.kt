@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupTimeouts
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyCategory
@@ -29,7 +30,6 @@ import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyObserver
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyOutcome
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopySpec
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargets
-import com.vitorpamplona.amethyst.commons.relays.eventsync.EventCopier
 import com.vitorpamplona.amethyst.commons.relays.move.MoveFailure
 import com.vitorpamplona.amethyst.commons.relays.move.MoveStep
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
@@ -100,7 +100,7 @@ class RelayMoveLiveTest {
         val replaced = Collections.synchronizedList(mutableListOf<Triple<RelayRole, NormalizedRelayUrl, NormalizedRelayUrl?>>())
         override val pubKey: String get() = me
         override val scope: CoroutineScope = rig.scope
-        override val copier = EventCopier({ rig.client() })
+        override val copier = fastCopier { rig.client() }
 
         override fun relaysIn(role: RelayRole) = lists[role].orEmpty()
 
@@ -139,7 +139,7 @@ class RelayMoveLiveTest {
         predicate: (RelayMoveState) -> Boolean,
     ): RelayMoveState = withTimeout(timeoutMs) { state.first(predicate) }
 
-    private fun checker() = RelayCheckup(subject, rig.scope)
+    private fun checker() = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
 
     @Test
     fun movingOutboxAndInboxCopiesBothVerifiesTheNewRelayAndRemovesTheOld() =
@@ -286,7 +286,7 @@ class RelayMoveLiveTest {
             move.stop()
             val paused = move.state.value
             assertTrue(paused.paused)
-            delay(2_000)
+            delay(500)
             assertEquals(MoveStep.COPYING, move.state.value.step, "no verify after a pause")
             assertTrue(move.state.value.paused)
 
@@ -373,7 +373,7 @@ class RelayMoveLiveTest {
             listOf(false, true).forEach { negentropy ->
                 val target = if (negentropy) d else c
                 val log = Log()
-                val result = withTimeout(120_000) { EventCopier({ rig.client() }).copy(spec(listOf(a, b), setOf(target), negentropy), log) }
+                val result = withTimeout(120_000) { fastCopier { rig.client() }.copy(spec(listOf(a, b), setOf(target), negentropy), log) }
                 assertEquals(notes.size, result.found, "negentropy=$negentropy")
                 assertEquals(notes.size, result.copied, "negentropy=$negentropy")
                 assertEquals(notes.size, result.sent, "each event sent once, negentropy=$negentropy")
@@ -390,7 +390,7 @@ class RelayMoveLiveTest {
             rig.seed(a, notes)
             rig.policy(d) { RefuseWrites("blocked: no thanks") }
             val log = Log()
-            val result = withTimeout(120_000) { EventCopier({ rig.client() }).copy(spec(listOf(a), setOf(c, d), negentropy = false), log) }
+            val result = withTimeout(120_000) { fastCopier { rig.client() }.copy(spec(listOf(a), setOf(c, d), negentropy = false), log) }
             assertEquals(notes.size, result.copied)
             assertEquals(notes.size, result.refused)
             notes.forEach {
@@ -408,7 +408,7 @@ class RelayMoveLiveTest {
             rig.seed(b, notes)
             rig.modes[a] = RelayMode.DEAD
             val log = Log()
-            val result = withTimeout(120_000) { EventCopier({ rig.client() }).copy(spec(listOf(a, b), setOf(c), negentropy = true), log) }
+            val result = withTimeout(120_000) { fastCopier { rig.client() }.copy(spec(listOf(a, b), setOf(c), negentropy = true), log) }
             assertTrue(a in log.errors.keys, log.errors.toString())
             assertEquals(notes.size, result.found)
             assertEquals(notes.size, result.copied)
@@ -424,7 +424,7 @@ class RelayMoveLiveTest {
             val job =
                 rig.scope.launch {
                     try {
-                        EventCopier({ rig.client() }).copy(spec(listOf(a, b), setOf(c), negentropy = true), Log())
+                        fastCopier { rig.client() }.copy(spec(listOf(a, b), setOf(c), negentropy = true), Log())
                     } catch (e: CancellationException) {
                         cancelled = true
                         throw e
