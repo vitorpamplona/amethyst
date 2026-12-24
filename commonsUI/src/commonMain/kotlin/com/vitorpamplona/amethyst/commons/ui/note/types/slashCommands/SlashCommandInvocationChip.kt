@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.observeNoteRelays
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.invocation.SlashCommandInvocation
@@ -74,9 +75,11 @@ fun WithSlashCommandChips(
     LoadInstalledSlashCommands(accountViewModel)
     val installed by accountViewModel.account.installedSlashCommands.definitions
         .collectAsStateWithLifecycle()
+    // More relays may deliver it later, the one a command listens on among them.
+    val seenOn by observeNoteRelays(note)
     val commands =
-        remember(installed, invocation, event) {
-            val relays = note.relays.toSet().ifEmpty { null }
+        remember(installed, invocation, event, seenOn) {
+            val relays = seenOn.toSet().ifEmpty { null }
             installed.filter { it.isNamedBy(invocation) && it.isInScope(event.kind, event.pubKey, event.tags, relays) }
         }
     if (commands.isEmpty()) return body(text)
