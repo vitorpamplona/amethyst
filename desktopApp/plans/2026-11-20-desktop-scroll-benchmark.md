@@ -642,6 +642,24 @@ boot. `-XX:+PrintCompilation` shows a plain warm-up, ~27,000 compilations by the
 pass, and no method compiled over and over. Only a trained cache shortens it, which the `.deb`
 lacked and now gets from release CI (next, 4).
 
+### The `.deb`, trained
+
+The release's `.deb` steps run here on one build, with and without `add-deb-aot-cache.sh`; 4 boots each,
+taking turns, after a warm-up boot (medians, the per-boot range for the first pass):
+
+| | per-user archive (before) | trained cache |
+|---|---|---|
+| down: fps | 27.5 (23.6-30.5) | **34.6** (32.4-42.8) |
+| down: gap p90 / p99 ms | 76 / 140 | **54 / 96** |
+| down: hitches (gaps over 50 ms) | 21.8% (18.2-29.2) | **10.4%** (2.6-16.9) |
+| up: fps, gap p99 | 51.9, 63 | **57.0, 47** |
+| down-again: fps, gap p99 | 58.7, 37 | 59.6, 33 |
+| JIT ms in down / up / down-again | 10,008 / 5,210 / 2,509 | 10,028 / **1,584 / 933** |
+| download / installed | 251 / 409 MB | 282 / 610 MB |
+
+The first pass compiles as much as before, only sooner: smoother, not lighter on the CPU. The passes after
+it compile a third as much.
+
 ## Next
 
 1. **Count first loads apart from misses** in the summary: `img_mem_pct` mixes them, which is what
