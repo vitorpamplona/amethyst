@@ -35,9 +35,12 @@ import com.vitorpamplona.geode.RelayEngine
 import com.vitorpamplona.geode.grasp.GraspGitHost
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -87,7 +90,43 @@ abstract class GraspRepositoryTest {
             .dns { throw UnknownHostException("$it: no network in this test") }
             .build()
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    private val client = NostrClient(BasicOkHttpWebSocket.Builder { _ -> http }, scope)
+    private val client = DialsAtOnce(NostrClient(BasicOkHttpWebSocket.Builder { _ -> http }, scope))
+
+    /**
+     * Every relay a request names is dialed now. The public relays an account falls back to fail
+     * their lookup, and the pool then parks them on a backoff; parked, a relay is not dialed again,
+     * so it reports nothing and each later fetch sat out its whole idle window (5 s) for them.
+     * Dialed again, each fails at once, as on its first dial.
+     */
+    private class DialsAtOnce(
+        private val delegate: INostrClient,
+    ) : INostrClient by delegate {
+        override fun subscribe(
+            subId: String,
+            filters: Map<NormalizedRelayUrl, List<Filter>>,
+            listener: SubscriptionListener?,
+        ) {
+            filters.keys.forEach { delegate.resetBackoff(it) }
+            delegate.subscribe(subId, filters, listener)
+        }
+
+        override fun publish(
+            event: Event,
+            relayList: Set<NormalizedRelayUrl>,
+        ) {
+            relayList.forEach { delegate.resetBackoff(it) }
+            delegate.publish(event, relayList)
+        }
+
+        override fun publishRaw(
+            event: Event,
+            eventJson: String,
+            relayList: Set<NormalizedRelayUrl>,
+        ) {
+            relayList.forEach { delegate.resetBackoff(it) }
+            delegate.publishRaw(event, eventJson, relayList)
+        }
+    }
 
     protected val maintainer = NostrSignerInternal(KeyPair())
     protected val contributor = NostrSignerInternal(KeyPair())

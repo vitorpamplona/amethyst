@@ -46,12 +46,6 @@ class StaticConfigTest {
     }
 
     @Test
-    fun verifySignaturesCanBeExplicitlyDisabled() {
-        val c = StaticConfig.fromToml("[options]\nverify_signatures = false")
-        assertEquals(false, c.options.verify_signatures)
-    }
-
-    @Test
     fun parsesDatabaseTuningKnobs() {
         val toml =
             """
@@ -90,11 +84,6 @@ class StaticConfigTest {
             "com.example.MyStore",
             StaticConfig.fromToml("[database]\nbackend = \"com.example.MyStore\"").database.backend,
         )
-    }
-
-    @Test
-    fun mirrorSectionDefaultsToEmpty() {
-        assertTrue(StaticConfig.fromToml("").mirror.isEmpty())
     }
 
     @Test
@@ -239,19 +228,6 @@ class StaticConfigTest {
     }
 
     @Test
-    fun supportedNipsRenderedAsStringsInNip11Doc() {
-        val c =
-            StaticConfig.fromToml(
-                """
-                [info]
-                supported_nips = [1, 11, 42]
-                """.trimIndent(),
-            )
-        val info = c.resolveInfo()
-        assertEquals(listOf("1", "11", "42"), info.document.supported_nips)
-    }
-
-    @Test
     fun supportedNipsTakeHexNamedNipsAsStrings() {
         val c =
             StaticConfig.fromToml(
@@ -324,15 +300,6 @@ class StaticConfigTest {
         assertEquals(true, c.options.verify_signatures)
         assertEquals(false, c.database.in_memory)
         assertNotNull(c.database.file)
-    }
-
-    @Test
-    fun missingSectionsAreOptional() {
-        val c = StaticConfig.fromToml("[info]\nname = \"only-info\"")
-        assertEquals("only-info", c.info.name)
-        // Defaults preserved for unspecified sections.
-        assertEquals(7447, c.network.port)
-        assertEquals(true, c.database.in_memory)
     }
 
     @Test

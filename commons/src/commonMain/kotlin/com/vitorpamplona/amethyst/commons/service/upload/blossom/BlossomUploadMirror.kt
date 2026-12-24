@@ -23,10 +23,12 @@ package com.vitorpamplona.amethyst.commons.service.upload.blossom
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nipB7Blossom.BlossomAuthorizationEvent
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServerUrl
 import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -78,25 +80,48 @@ object BlossomUploadMirror {
         val hash = sha256 ?: url.substringAfterLast('/').substringBefore('.')
         if (hash.length != 64) return
 
-        val targets = targets(primary, account.blossomServers.flow.value)
-        if (targets.isEmpty()) return
+        mirror(url, hash, size, contentType, targets(primary, account.blossomServers.flow.value), account.signer, clientFor)
+    }
 
-        val auth = account.createBlossomUploadAuth(hash, size ?: 0L, "Mirror $hash").toAuthorizationHeader()
+    /**
+     * [mirror] without an [Account]: [targets] pull the blob at [sourceUrl], each asked with one
+     * `t=upload` token [signer] signs. amy runs it with the servers of its kind 10063.
+     */
+    suspend fun mirror(
+        sourceUrl: String,
+        sha256: String,
+        size: Long?,
+        contentType: String?,
+        targets: List<String>,
+        signer: NostrSigner,
+        clientFor: (serverBaseUrl: String) -> BlossomBlobClient,
+    ): List<MirrorOutcome> {
+        if (targets.isEmpty()) return emptyList()
+        val auth = BlossomAuthorizationEvent.createUploadAuth(sha256, size ?: 0L, "Mirror $sha256", signer).toAuthorizationHeader()
         // All at once: each server takes as long as it needs to fetch the blob, so one at a time
         // would leave the last server waiting for every other one.
-        coroutineScope {
-            targets.forEach { target ->
-                launch {
-                    try {
-                        clientFor(target).mirrorOrUpload(url, hash, contentType ?: OCTET_STREAM, target, auth)
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "Failed to mirror $hash to $target", e)
+        return coroutineScope {
+            targets
+                .map { target ->
+                    async {
+                        try {
+                            clientFor(target).mirrorOrUpload(sourceUrl, sha256, contentType ?: OCTET_STREAM, target, auth)
+                            MirrorOutcome(target, null)
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            Log.w(TAG, "Failed to mirror $sha256 to $target", e)
+                            MirrorOutcome(target, e.message ?: e::class.simpleName.orEmpty())
+                        }
                     }
-                }
-            }
+                }.awaitAll()
         }
     }
+
+    /** One server's answer to a mirror: [error] is null when it holds the blob now. */
+    class MirrorOutcome(
+        val server: String,
+        val error: String?,
+    )
 
     private const val TAG = "BlossomUploadMirror"
     private const val OCTET_STREAM = "application/octet-stream"

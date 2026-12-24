@@ -22,8 +22,10 @@ package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationItem
 import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationKinds
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapReceiptCheck
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -33,6 +35,7 @@ import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlEndpointResolver
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
@@ -63,6 +66,7 @@ object NotificationsLoader {
         until: Long? = null,
         types: Set<String> = TYPES,
         timeoutMs: Long = 8_000,
+        receiptCheck: (suspend (ZapReceiptEvent) -> ZapReceiptCheck.Verdict)? = null,
     ): List<NotificationItem> {
         val kinds = kindsFor(types)
         if (kinds.isEmpty()) return emptyList()
@@ -74,14 +78,73 @@ object NotificationsLoader {
         val fetched = access.fetch(relays, filter, timeoutMs).map { it.second }
         val events = access.withoutStoredDeletions((access.query(filter) + fetched).distinctBy { it.id })
         val authoredByMe = targetsAuthoredBy(access, me, events, outboxRelays, timeoutMs)
-        return events
-            .asSequence()
-            .filter { NotificationKinds.tagsAnEventForUser(it, me) { id -> id in authoredByMe } }
-            .mapNotNull(NotificationItem::classify)
-            .filter { it.type in types }
-            .sortedByDescending { it.timestamp }
-            .take(limit)
-            .toList()
+        val items =
+            events
+                .asSequence()
+                .filter { NotificationKinds.tagsAnEventForUser(it, me) { id -> id in authoredByMe } }
+                .mapNotNull(NotificationItem::classify)
+                .filter { it.type in types }
+                .sortedByDescending { it.timestamp }
+                .toList()
+        if (receiptCheck == null) return items.take(limit)
+
+        // NIP-57 Appendix F, as LocalCache judges every receipt: a forged one is dropped, one
+        // nothing can vouch for is kept but marked unverified.
+        val checked = ArrayList<NotificationItem>(limit)
+        for (item in items) {
+            if (checked.size >= limit) break
+            val receipt = (item as? NotificationItem.Zap)?.event as? ZapReceiptEvent
+            if (receipt == null) {
+                checked.add(item)
+                continue
+            }
+            when (receiptCheck(receipt)) {
+                is ZapReceiptCheck.Verdict.Forged -> {}
+
+                is ZapReceiptCheck.Verdict.Valid -> {
+                    checked.add(item.copy(verified = true))
+                }
+
+                is ZapReceiptCheck.Verdict.Unverifiable -> {
+                    checked.add(item.copy(verified = false))
+                }
+            }
+        }
+        return checked
+    }
+
+    /**
+     * The receipt check [load] takes: the recipient (the receipt's `p`) and their Lightning
+     * address from the store's kind:0, judged by [ZapReceiptCheck.verify] over [resolver].
+     */
+    fun receiptCheck(
+        access: OneShotRelayAccess,
+        resolver: LnurlEndpointResolver,
+        timeoutMs: Long = 8_000,
+    ): suspend (ZapReceiptEvent) -> ZapReceiptCheck.Verdict {
+        val lnurls = HashMap<HexKey, String?>()
+
+        suspend fun storedLnurl(pubKey: HexKey): String? =
+            (access.query(Filter(authors = listOf(pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)).firstOrNull() as? MetadataEvent)
+                ?.contactMetaData()
+                ?.lnAddress()
+
+        return { receipt ->
+            val recipient = receipt.zappedAuthor().firstOrNull()
+            val lnurl =
+                recipient?.let { pubKey ->
+                    if (pubKey !in lnurls) {
+                        // A profile missing from the store is looked up once, like the app's cache would hold it.
+                        lnurls[pubKey] = storedLnurl(pubKey) ?: run {
+                            val filter = Filter(authors = listOf(pubKey), kinds = listOf(MetadataEvent.KIND), limit = 1)
+                            access.fetch(access.indexRelays() + access.bootstrapRelays(), filter, timeoutMs)
+                            storedLnurl(pubKey)
+                        }
+                    }
+                    lnurls[pubKey]
+                }
+            ZapReceiptCheck.verify(receipt, lnurl, resolver)
+        }
     }
 
     /**

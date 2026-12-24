@@ -233,8 +233,8 @@ class MirrorWorkerTest {
             val live = signedEvent("both live")
             downstream.publish(live)
             await { upstreamStore.count(Filter()) == 3 }
-            // Let any echo settle, then confirm counts are exact.
-            delay(500)
+            // Let any echo settle (in-process hub), then confirm counts are exact.
+            delay(200)
             assertEquals(3, downstreamStore.count(Filter()))
             assertEquals(3, upstreamStore.count(Filter()))
             assertTrue(mirror.sentUp.get() >= 2)

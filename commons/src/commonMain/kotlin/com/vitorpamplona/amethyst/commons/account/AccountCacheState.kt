@@ -178,24 +178,14 @@ class AccountCacheState(
     val marmotCiphersuites: List<Int>? = null,
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
+    /** Handed to every [Account] it builds ([Account.eagerBackgroundWork]); true in the apps. */
+    val eagerBackgroundWork: Boolean = true,
     private val fileSystem: FileSystem = platformFileSystem,
 ) : AccountCache {
     val accounts = MutableStateFlow<Map<HexKey, Account>>(emptyMap())
 
     /** Guards [loadAccount]'s check-then-create so concurrent callers can't build twin Accounts. */
     private val loadLock = KmpLock()
-
-    /**
-     * One [AppPreferenceStores] per account directory, kept for the life of the
-     * process.
-     *
-     * [buildAccount] runs again for the same account on re-login and on cache
-     * races, and DataStore throws if a second instance is ever live on a file
-     * that already has one. Caching the holder — rather than the store — keeps
-     * that guarantee for every per-account store that gets added here later,
-     * not just the relay-auth one.
-     */
-    private val accountStoreHolders = LargeCache<String, AppPreferenceStores>()
 
     private fun storesFor(accountDir: Path): AppPreferenceStores =
         accountStoreHolders.getOrCreate(accountDir.toString()) {
@@ -528,11 +518,14 @@ class AccountCacheState(
             // An override (a test's) leaves no setting to change; otherwise the account's own choice.
             marmotCiphersuites = marmotCiphersuites ?: MarmotCiphersuites.of(stores.marmotPostQuantumSwitch?.isEnabled() ?: true),
             marmotPostQuantumSwitch = stores.marmotPostQuantumSwitch.takeIf { marmotCiphersuites == null },
+            marmotPublishesOnItsOwn = stores.marmotPublishesOnItsOwn,
+            marmotBeforePublish = stores.marmotBeforePublish,
             powQueue = powQueue,
             relayAuthPermissionStore = relayAuthPermissionStore,
             signerPermissionStore = signerPermissionStore,
             nip46ClientStore = nip46ClientStore,
             moneyOpRelays = moneyOpRelays,
+            eagerBackgroundWork = eagerBackgroundWork,
         ).also { newAccount ->
             // Per account, not per device: the joined set makes a relay first-party for NIP-42, so a
             // shared one hands every other logged-in account an automatic login on a workspace it
@@ -575,6 +568,20 @@ class AccountCacheState(
 
     companion object {
         const val CLIENT_TAG_NAME = AMETHYST_CLIENT_TAG_NAME
+
+        /**
+         * One [AppPreferenceStores] per account directory, kept for the life of the
+         * process, whichever [AccountCacheState] asks.
+         *
+         * [buildAccount] runs again for the same account on re-login and on cache
+         * races, and DataStore throws if a second instance is ever live on a file
+         * that already has one. Caching the holder — rather than the store — keeps
+         * that guarantee for every per-account store that gets added here later,
+         * not just the relay-auth one. Process-wide, not per instance: a process
+         * that builds the cache twice (amy, one per command run in-process) opens
+         * the same files again.
+         */
+        private val accountStoreHolders = LargeCache<String, AppPreferenceStores>()
     }
 }
 

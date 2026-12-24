@@ -43,5 +43,19 @@ class DmSendArgsTest {
         val send = DmCommands.USAGE.substringAfter("dm send RECIPIENT").substringBefore("dm react")
         assertTrue(send.contains("[--timeout SECS]"), send)
         assertTrue(send.contains("must") && send.contains("be in that room"), send)
+        assertTrue(send.contains("[--strict]"), send)
+    }
+
+    @Test
+    fun deleteAndTheNip04ReadAreListed() {
+        assertTrue(DmCommands.USAGE.contains("dm delete EVENT_ID"), DmCommands.USAGE)
+        assertTrue(DmCommands.USAGE.contains("[--nip04]"), DmCommands.USAGE)
+    }
+
+    @Test
+    fun aDeleteNeedsItsEventId() {
+        val r = amy("dm", "delete")
+        assertEquals(2, r.exit, r.stderr)
+        assertTrue(r.stderr.contains("bad_args"), r.stderr)
     }
 }

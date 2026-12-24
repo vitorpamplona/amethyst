@@ -22,10 +22,13 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEntries
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
+import com.vitorpamplona.quartz.nip10Notes.threadRootIdOrSelf
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.EventTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
@@ -97,47 +100,21 @@ class HiddenUsersState(
         lists: AppliedMuteSets,
         showSensitiveContent: Boolean?,
         maxHashtagLimit: Int,
-    ): LiveHiddenUsers {
-        val transientHiddenUsers = local.transientHiddenUsers
-        val hiddenUsers =
-            blockList.mapNotNullTo(mutableSetOf()) { if (it is UserTag) it.pubKey else null } +
-                muteList.mapNotNull { if (it is UserTag) it.pubKey else null } +
-                local.pendingHiddenUsers -
-                local.pendingShownUsers
-        val hiddenWords = blockList.mapNotNullTo(mutableSetOf()) { if (it is WordTag) it.word else null } + muteList.mapNotNull { if (it is WordTag) it.word else null }
-        val hiddenHashtags = blockList.mapNotNullTo(mutableSetOf()) { if (it is HashtagTag) it.hashtag.lowercase() else null } + muteList.mapNotNull { if (it is HashtagTag) it.hashtag.lowercase() else null }
-        val mutedThreads = muteList.mapNotNullTo(mutableSetOf()) { if (it is EventTag) it.eventId else null }
-
-        // Only what the lists add: an entry the account also has is its own. A list can't hide the
-        // account from itself, and an unmute being signed shows someone a list names too.
-        val listEntries =
-            if (lists.entries.isEmpty()) {
-                MuteSetEntries.EMPTY
-            } else {
-                MuteSetEntries(
-                    users = lists.entries.users - hiddenUsers - myPubKey - local.pendingShownUsers,
-                    hashtags = lists.entries.hashtags - hiddenHashtags,
-                    threads = lists.entries.threads - mutedThreads,
-                )
-            }
-        val allHiddenUsers = hiddenUsers + listEntries.users
-
-        return LiveHiddenUsers(
-            showSensitiveContent = showSensitiveContent,
-            hiddenWordsMatcher = matcherFor(hiddenWords, lists.words),
-            hiddenUsersHashCodes = allHiddenUsers.mapTo(HashSet()) { it.hashCode() },
-            spammersHashCodes = transientHiddenUsers.mapTo(HashSet()) { it.hashCode() },
-            hiddenUsers = allHiddenUsers,
-            spammers = transientHiddenUsers,
-            hiddenWords = hiddenWords,
-            hiddenHashtags = hiddenHashtags + listEntries.hashtags,
-            maxHashtagLimit = maxHashtagLimit,
-            mutedThreads = mutedThreads + listEntries.threads,
+    ): LiveHiddenUsers =
+        liveHiddenUsers(
+            blockList = blockList,
+            muteList = muteList,
             listWords = lists.words,
-            listEntries = listEntries,
+            listEntries = lists.entries,
+            myPubKey = myPubKey,
+            showSensitiveContent = showSensitiveContent,
+            maxHashtagLimit = maxHashtagLimit,
+            transientHiddenUsers = local.transientHiddenUsers,
+            pendingHiddenUsers = local.pendingHiddenUsers,
+            pendingShownUsers = local.pendingShownUsers,
             pendingDeletedNotes = local.pendingDeletedNotes,
+            matcher = ::matcherFor,
         )
-    }
 
     /** What the subscribed sets that apply hide, over every such set. */
     private data class AppliedMuteSets(
@@ -285,6 +262,87 @@ class HiddenUsersState(
     }
 
     companion object {
+        /**
+         * Who and what [blockList] and [muteList] hide, with this device's [transientHiddenUsers]
+         * (spam) and the hides, shows and deletions being signed. The app's hidden users, and
+         * `amy`'s for its feed and thread over the same lists. [listWords] and [listEntries] are
+         * what the subscribed mute sets add; they can't hide [myPubKey], the account itself.
+         */
+        fun liveHiddenUsers(
+            blockList: List<MuteTag>,
+            muteList: List<MuteTag>,
+            listWords: Set<String> = emptySet(),
+            listEntries: MuteSetEntries = MuteSetEntries.EMPTY,
+            myPubKey: HexKey? = null,
+            showSensitiveContent: Boolean? = null,
+            maxHashtagLimit: Int = DEFAULT_MAX_HASHTAG_LIMIT,
+            transientHiddenUsers: Set<String> = emptySet(),
+            pendingHiddenUsers: Set<String> = emptySet(),
+            pendingShownUsers: Set<String> = emptySet(),
+            pendingDeletedNotes: Set<String> = emptySet(),
+            matcher: (Set<String>, Set<String>) -> HiddenWordsMatcher = HiddenWordsMatcher::of,
+        ): LiveHiddenUsers {
+            val hiddenUsers =
+                blockList.mapNotNullTo(mutableSetOf()) { if (it is UserTag) it.pubKey else null } +
+                    muteList.mapNotNull { if (it is UserTag) it.pubKey else null } +
+                    pendingHiddenUsers -
+                    pendingShownUsers
+            val hiddenWords = blockList.mapNotNullTo(mutableSetOf()) { if (it is WordTag) it.word else null } + muteList.mapNotNull { if (it is WordTag) it.word else null }
+            val hiddenHashtags = blockList.mapNotNullTo(mutableSetOf()) { if (it is HashtagTag) it.hashtag.lowercase() else null } + muteList.mapNotNull { if (it is HashtagTag) it.hashtag.lowercase() else null }
+            val mutedThreads = muteList.mapNotNullTo(mutableSetOf()) { if (it is EventTag) it.eventId else null }
+
+            // Only what the lists add: an entry the account also has is its own. A list can't hide the
+            // account from itself, and an unmute being signed shows someone a list names too.
+            val added =
+                if (listEntries.isEmpty()) {
+                    MuteSetEntries.EMPTY
+                } else {
+                    MuteSetEntries(
+                        users = listEntries.users - hiddenUsers - setOfNotNull(myPubKey) - pendingShownUsers,
+                        hashtags = listEntries.hashtags - hiddenHashtags,
+                        threads = listEntries.threads - mutedThreads,
+                    )
+                }
+            val allHiddenUsers = hiddenUsers + added.users
+
+            return LiveHiddenUsers(
+                showSensitiveContent = showSensitiveContent,
+                hiddenWordsMatcher = matcher(hiddenWords, listWords),
+                hiddenUsersHashCodes = allHiddenUsers.mapTo(HashSet()) { it.hashCode() },
+                spammersHashCodes = transientHiddenUsers.mapTo(HashSet()) { it.hashCode() },
+                hiddenUsers = allHiddenUsers,
+                spammers = transientHiddenUsers,
+                hiddenWords = hiddenWords,
+                hiddenHashtags = hiddenHashtags + added.hashtags,
+                maxHashtagLimit = maxHashtagLimit,
+                mutedThreads = mutedThreads + added.threads,
+                listWords = listWords,
+                listEntries = added,
+                pendingDeletedNotes = pendingDeletedNotes,
+            )
+        }
+
+        /**
+         * Whether [hidden] hides [note] the way `Account.isAcceptable` does for its mute and block
+         * lists: a hidden or spamming author, a muted thread, a note being deleted, or more
+         * hashtags than the limit. For a caller without an Account (`amy notes thread`).
+         */
+        fun hides(
+            hidden: LiveHiddenUsers,
+            note: Note,
+        ): Boolean {
+            val event = note.event
+            val author = event?.pubKey ?: note.author?.pubkeyHex
+            if (author != null && (author in hidden.hiddenUsers || author in hidden.spammers)) return true
+            if (note.idHex in hidden.pendingDeletedNotes) return true
+            if (event == null) return false
+            if (hidden.mutedThreads.isNotEmpty() && event.threadRootIdOrSelf() in hidden.mutedThreads) return true
+            return hidden.maxHashtagLimit > 0 && event.hasMoreHashtagsThan(hidden.maxHashtagLimit)
+        }
+
+        /** The security setting's default: notes with more hashtags than this are hidden. */
+        const val DEFAULT_MAX_HASHTAG_LIMIT = 8
+
         /** The words of the [sets] whose state applies, in their order. */
         fun appliedListWords(sets: List<SubscribedMuteSet>): Set<String> {
             val words = LinkedHashSet<String>()

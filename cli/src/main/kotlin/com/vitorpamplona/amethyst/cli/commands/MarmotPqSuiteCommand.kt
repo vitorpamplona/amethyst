@@ -25,8 +25,8 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageUpkeep
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
-import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 
 /**
  * `amy marmot pq-suite show|on|off`: the account's post-quantum suite setting, the app's
@@ -105,18 +105,24 @@ object MarmotPqSuiteCommand {
             ctx.postQuantumSwitch.setEnabled(on)
             MarmotPostQuantumSuite.apply(ctx.marmot, on)
             // The KeyPackage work the app does on its next pass, now: a run per command keeps none.
+            // The app's upkeep (MarmotKeyPackageUpkeep.ensurePublished): a turned-off suite's slot is
+            // deleted, then every stale KeyPackage replaced, on the app's KeyPackage relays.
             var deleted: List<String> = emptyList()
             var replaced: List<String> = emptyList()
             if (ctx.marmot.hasActiveKeyPackages()) {
-                ctx.marmot.droppedCiphersuiteSlotDeletion()?.let { deletion ->
-                    val relays = KeyPackageFetcher.publishRelaysFor(ctx.outboxRelays(), ctx.keyPackageRelays()).ifEmpty { ctx.anyRelays() }
-                    val ack = ctx.publish(deletion, relays)
-                    if (RawEventSupport.publishGuard(ack, deletion.id) == null) {
-                        ctx.marmot.confirmDroppedCiphersuiteSlotsDeleted(deletion)
-                        deleted = deletion.tags.filter { it.size >= 2 && it[0] == "a" }.map { it[1].substringAfterLast(':') }
-                    }
+                val publisher = CliKeyPackagePublisher(ctx)
+                try {
+                    MarmotKeyPackageUpkeep.ensurePublished(ctx.marmot, ctx.keyPackagePublishRelays(), publisher)
+                } catch (e: CliKeyPackagePublisher.Refused) {
+                    return e.exitCode
                 }
-                replaced = ctx.replaceStaleKeyPackages()
+                deleted =
+                    publisher.slotDeletion
+                        ?.tags
+                        ?.filter { it.size >= 2 && it[0] == "a" }
+                        ?.map { it[1].substringAfterLast(':') }
+                        .orEmpty()
+                replaced = publisher.published.map { it.first.id }
             }
             Output.emit(state(ctx) + mapOf("slots_deleted" to deleted, "key_packages_published" to replaced))
             return 0

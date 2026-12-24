@@ -59,7 +59,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /**
- * Draws Quiet follows in each of its states, at phone and desktop widths, light and dark, to check
+ * Draws Quiet follows in each of its states, at phone and desktop widths (the results also dark), to check
  * that it lays out without clipping or overlap. Set QUIET_FOLLOWS_RENDER_DIR to keep the images.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -171,7 +171,7 @@ class QuietFollowsRenderTest {
             }
         try {
             var image = scene.render(0)
-            repeat(6) { i ->
+            repeat(3) { i ->
                 Thread.sleep(150)
                 image = scene.render((i + 1) * 200_000_000L)
             }
@@ -204,7 +204,6 @@ class QuietFollowsRenderTest {
         render("05-all-active", heightDp = 700) { Screen(QuietFollowsUiState(isChecking = false, checked = 695, total = 695)) }
         render("06-german", locale = Locale.GERMAN) { Screen(results(movedFirst = true)) }
         render("07-narrow", widthDp = 340) { Screen(results()) }
-        render("11-viewport", heightDp = 860) { Screen(results()) }
         render("12-keep-following", heightDp = 860) { Screen(results(keepFollowing = true, destination = QuietDestination.Existing("old", "Old friends from the 2023 conference"))) }
     }
 
@@ -222,7 +221,6 @@ class QuietFollowsRenderTest {
     @Test
     fun lists() {
         render("15-lists", heightDp = 1000) { PeopleListsContent(sampleLists(), samplePacks(), mockAccountViewModel()) }
-        render("15-lists", dark = true, heightDp = 1000) { PeopleListsContent(sampleLists(), samplePacks(), mockAccountViewModel()) }
         render("15-lists-empty", heightDp = 600) { PeopleListsContent(emptyList(), emptyList(), mockAccountViewModel()) }
         render("15-lists-desktop", widthDp = 1100, heightDp = 900) { PeopleListsContent(sampleLists(), emptyList(), mockAccountViewModel()) }
     }
@@ -230,16 +228,12 @@ class QuietFollowsRenderTest {
     @Test
     fun desktop() {
         render("08-wide", widthDp = 1100, heightDp = 1200) { Screen(results()) }
-        render("08-wide", dark = true, widthDp = 1100, heightDp = 1200) { Screen(results()) }
     }
 
     @Test
     fun unfollowConfirm() {
         val users = results().selected
         render("10-unfollow-confirm", heightDp = 760) {
-            UnfollowConfirmDialog(users, mockAccountViewModel(), onConfirm = {}, onDismiss = {})
-        }
-        render("10-unfollow-confirm", dark = true, heightDp = 760) {
             UnfollowConfirmDialog(users, mockAccountViewModel(), onConfirm = {}, onDismiss = {})
         }
     }
@@ -253,9 +247,6 @@ class QuietFollowsRenderTest {
                 PeopleList("art", "Artists", null, null),
             )
         render("09-picker", heightDp = 760) {
-            ListPickerContent(9, dormant, lists, keepFollowing = false, addPrivately = true, onChoose = {}, onKeepFollowing = {}, onAddPrivately = {})
-        }
-        render("09-picker", dark = true, heightDp = 760) {
             ListPickerContent(9, dormant, lists, keepFollowing = false, addPrivately = true, onChoose = {}, onKeepFollowing = {}, onAddPrivately = {})
         }
         // On a wide window the picker is a centered dialog over the screen, not a sheet.

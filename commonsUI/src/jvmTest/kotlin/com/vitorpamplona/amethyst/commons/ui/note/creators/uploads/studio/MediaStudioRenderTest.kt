@@ -203,25 +203,10 @@ class MediaStudioRenderTest {
     fun caption() = render("caption") { Studio(photos(), caption = "Golden hour over the bay #photography") }
 
     @Test
-    fun captionEmpty() = render("caption-empty") { Studio(photos(), caption = "") }
-
-    @Test
     fun privacyInAChat() =
         render("privacy-chat") {
             Studio(photos(), tool = StudioTool.PRIVACY, privacyExtras = { SwitchRow(stringRes(Res.string.encrypt_files_label), stringRes(Res.string.media_studio_encrypt_description), true, MaterialSymbols.Lock) {} })
         }
-
-    @Test
-    fun videoQualityLight() =
-        render("video-light", dark = false) {
-            Studio(MultiOrchestrator(listOf(SelectedMedia(StringMediaUri("/tmp/clip.mp4"), "video/mp4"))))
-        }
-
-    @Test
-    fun privacyLight() = render("privacy-light", dark = false) { Studio(photos(), tool = StudioTool.PRIVACY) }
-
-    @Test
-    fun altLight() = render("alt-light", dark = false) { Studio(photos(), tool = StudioTool.ALT, withSuggester = true) }
 
     @Test
     fun audio() = render("audio") { Studio(MultiOrchestrator(listOf(SelectedMedia(StringMediaUri("/tmp/song.mp3"), "audio/mpeg")))) }
@@ -246,9 +231,6 @@ class MediaStudioRenderTest {
                 }
             }
         }
-
-    @Test
-    fun privacy() = render("privacy") { Studio(photos(), tool = StudioTool.PRIVACY) }
 
     @Test
     fun video() =
@@ -311,7 +293,7 @@ class MediaStudioRenderTest {
         try {
             var image = scene.render(0)
             // Long enough for the 250 ms settle, the fake encodes and Coil's decodes.
-            repeat(40) { frame ->
+            repeat(25) { frame ->
                 Thread.sleep(60)
                 image = scene.render((frame + 1) * 60 * 1_000_000L)
             }

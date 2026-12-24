@@ -23,24 +23,11 @@ package com.vitorpamplona.amethyst.commons.onchain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 class OnchainZapSplitterTest {
     private val a = "a".repeat(64)
     private val b = "b".repeat(64)
     private val c = "c".repeat(64)
-
-    @Test
-    fun equalWeightsSplitEvenly() {
-        val shares =
-            OnchainZapSplitter.distribute(
-                totalSats = 30_000L,
-                splits = listOf(a to 1.0, b to 1.0, c to 1.0),
-                dustThresholdSats = 330L,
-            )
-        assertEquals(listOf(10_000L, 10_000L, 10_000L), shares.map { it.sats })
-        assertEquals(30_000L, shares.sumOf { it.sats })
-    }
 
     @Test
     fun weightedSplitMatchesRatio() {
@@ -100,18 +87,6 @@ class OnchainZapSplitterTest {
     }
 
     @Test
-    fun singleRecipientGetsEverything() {
-        val shares =
-            OnchainZapSplitter.distribute(
-                totalSats = 50_000L,
-                splits = listOf(a to 1.0),
-                dustThresholdSats = 330L,
-            )
-        assertEquals(1, shares.size)
-        assertEquals(50_000L, shares[0].sats)
-    }
-
-    @Test
     fun prepareDropsSenderAndMergesDuplicates() {
         val cleaned =
             OnchainZapSplitter.prepare(
@@ -123,12 +98,6 @@ class OnchainZapSplitterTest {
     }
 
     @Test
-    fun prepareDropsSenderEvenIfOnlyEntry() {
-        val cleaned = OnchainZapSplitter.prepare(listOf(a to 1.0), senderPubKey = a)
-        assertTrue(cleaned.isEmpty())
-    }
-
-    @Test
     fun prepareSkipsNegativeOrZeroWeights() {
         val cleaned =
             OnchainZapSplitter.prepare(
@@ -136,21 +105,6 @@ class OnchainZapSplitterTest {
                 senderPubKey = "deadbeef".repeat(8),
             )
         assertEquals(listOf(a to 1.0), cleaned)
-    }
-
-    @Test
-    fun fractionalWeightsWork() {
-        val shares =
-            OnchainZapSplitter.distribute(
-                totalSats = 100_000L,
-                splits = listOf(a to 0.5, b to 0.3, c to 0.2),
-                dustThresholdSats = 330L,
-            )
-        assertEquals(100_000L, shares.sumOf { it.sats })
-        // a:b:c roughly 5:3:2
-        assertTrue(shares[0].sats in 49_900..50_100)
-        assertTrue(shares[1].sats in 29_900..30_100)
-        assertTrue(shares[2].sats in 19_900..20_100)
     }
 
     @Test

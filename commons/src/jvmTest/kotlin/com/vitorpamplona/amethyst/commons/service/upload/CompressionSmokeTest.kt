@@ -20,20 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.service.upload
 
-import net.coobird.thumbnailator.Thumbnails
-import java.awt.Color
-import java.awt.image.BufferedImage
-import java.io.File
-import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
- * Phase 0 smoke: confirms the Thumbnailator dep is on the classpath, AWT
- * is headless during tests, and a basic re-encode produces a readable
- * JPEG. Deeper compression behavior is verified by ImageReencoderTest in
- * Phase 1.
+ * Confirms AWT is headless during tests. The re-encode itself (Thumbnailator) is covered by
+ * ImageReencoderTest, including the no-upscale gate.
  */
 class CompressionSmokeTest {
     @Test
@@ -47,105 +39,5 @@ class CompressionSmokeTest {
             System.getProperty("java.awt.headless"),
             "java.awt.headless must be true during commons jvmTest",
         )
-    }
-
-    @Test
-    fun thumbnailatorReencodesJpeg() {
-        val src = makeSyntheticImage(640, 480)
-        val out = File.createTempFile("amethyst_smoke_", ".jpg")
-        try {
-            Thumbnails
-                .of(src)
-                .size(320, 320)
-                .outputFormat("jpg")
-                .outputQuality(0.9f)
-                .toFile(out)
-
-            assertTrue(out.length() > 0, "output file must be non-empty")
-
-            val decoded = ImageIO.read(out)
-            assertTrue(decoded != null, "output must decode as a valid image")
-            assertEquals(320, decoded.width, "downscale must hit target width")
-            assertEquals(
-                240,
-                decoded.height,
-                "aspect ratio preserved → 480 × (320/640) = 240",
-            )
-        } finally {
-            out.delete()
-        }
-    }
-
-    @Test
-    fun thumbnailatorUpscalesByDefault() {
-        // Documents the trap: Thumbnailator's .size(w, h) WILL upscale a
-        // smaller source up to the box. ImageReencoder must gate the
-        // resize itself — see thumbnailatorNeverUpscalesWhenGated below
-        // for the pattern.
-        val src = makeSyntheticImage(200, 150)
-        val out = File.createTempFile("amethyst_smoke_upscale_", ".jpg")
-        try {
-            Thumbnails
-                .of(src)
-                .size(1920, 1920)
-                .outputFormat("jpg")
-                .outputQuality(0.9f)
-                .toFile(out)
-
-            val decoded = ImageIO.read(out)
-            // 200×150 was upscaled to fit the 1920×1920 box (aspect kept).
-            assertEquals(1920, decoded.width)
-            assertEquals(1440, decoded.height)
-        } finally {
-            out.delete()
-        }
-    }
-
-    @Test
-    fun thumbnailatorNeverUpscalesWhenGated() {
-        // The pattern ImageReencoder will use: skip the .size() call
-        // entirely when the source is already within the target box.
-        val src = makeSyntheticImage(200, 150)
-        val out = File.createTempFile("amethyst_smoke_no_upscale_", ".jpg")
-        try {
-            val targetMax = 1920
-            val builder = Thumbnails.of(src).outputFormat("jpg").outputQuality(0.9f)
-            if (src.width > targetMax || src.height > targetMax) {
-                builder.size(targetMax, targetMax)
-            } else {
-                // Re-encode only — no resize.
-                builder.scale(1.0)
-            }
-            builder.toFile(out)
-
-            val decoded = ImageIO.read(out)
-            assertEquals(200, decoded.width, "source within box → no resize")
-            assertEquals(150, decoded.height, "source within box → no resize")
-        } finally {
-            out.delete()
-        }
-    }
-
-    private fun makeSyntheticImage(
-        width: Int,
-        height: Int,
-    ): BufferedImage {
-        val img = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
-        val g = img.createGraphics()
-        try {
-            // Diagonal gradient so the encoder produces realistic
-            // entropy (a flat-color image compresses suspiciously well).
-            for (y in 0 until height) {
-                for (x in 0 until width) {
-                    val r = (x * 255 / width)
-                    val g0 = (y * 255 / height)
-                    val b = ((x + y) * 255 / (width + height))
-                    img.setRGB(x, y, Color(r, g0, b).rgb)
-                }
-            }
-        } finally {
-            g.dispose()
-        }
-        return img
     }
 }

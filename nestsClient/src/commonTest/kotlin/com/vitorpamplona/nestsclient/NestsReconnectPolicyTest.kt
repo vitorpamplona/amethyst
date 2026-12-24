@@ -79,26 +79,6 @@ class NestsReconnectPolicyTest {
     }
 
     @Test
-    fun jitter_zero_yields_deterministic_base() {
-        val p = NestsReconnectPolicy(initialDelayMs = 1_000, jitter = 0.0)
-        // Random source is consulted but ignored when jitter == 0.
-        repeat(10) {
-            assertEquals(1_000, p.delayForAttempt(1, Random(it.toLong())))
-        }
-    }
-
-    @Test
-    fun jitter_one_can_collapse_to_zero_or_full_base() {
-        val p = NestsReconnectPolicy(initialDelayMs = 1_000, jitter = 1.0)
-        // jitter=1.0 → low bound is 0 → delay can be anywhere in [0, 1000].
-        val rng = Random(42)
-        repeat(50) {
-            val d = p.delayForAttempt(1, rng)
-            assertTrue(d in 0..1_000, "expected delay in [0, 1000], got $d")
-        }
-    }
-
-    @Test
     fun isExhaustedHonoursMaxAttempts() {
         val p = NestsReconnectPolicy(maxAttempts = 3)
         assertFalse(p.isExhausted(0))

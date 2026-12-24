@@ -81,6 +81,7 @@ class AssistantRuntime(
             preApproved = preApproved(),
             instructions = instructions(hasScreenTools),
             scope = scope,
+            notesOf = { tool, result -> (accountTools.target as? AccountToolServer)?.notesIn(tool, result).orEmpty() },
         )
 
     /** Points the tools at the account and navigation of the screen showing the assistant now. */

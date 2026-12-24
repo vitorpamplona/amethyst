@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.articles.actions.ArticleTemplates
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -73,18 +74,12 @@ import com.vitorpamplona.amethyst.commons.ui.text.replaceCurrentWord
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadDrawingIntoText
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadToDefaultServer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.references.references
-import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
-import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
-import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
@@ -94,7 +89,6 @@ import com.vitorpamplona.quartz.nip36SensitiveContent.isSensitive
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
-import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiser
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip94FileMetadata.alt
@@ -261,15 +255,11 @@ class LongFormPostViewModel :
         } else {
             val noteEvent = version?.event
 
+            // An edit loads every field the article carries (zap splits, zap goal, location,
+            // content warning, expiration, file metadata), as a draft does, so publishing the
+            // edit keeps the ones the user didn't touch.
             if (noteEvent is LongFormContentEvent) {
-                title = TextFieldValue(noteEvent.title() ?: "")
-                summary = TextFieldValue(noteEvent.summary() ?: "")
-                publishedAt = noteEvent.publishedAt() ?: noteEvent.createdAt
-                coverImageUrl = noteEvent.image() ?: ""
-                message.setTextAndPlaceCursorAtEnd(noteEvent.content)
-                existingDTag = noteEvent.dTag()
-                tags = noteEvent.topics()
-                slug = noteEvent.dTag()
+                loadFromDraft(noteEvent)
             }
 
             val user = account.userProfile()
@@ -474,27 +464,25 @@ class LongFormPostViewModel :
         val contentWarningReason = if (wantsToMarkAsSensitive) contentWarningDescription else null
         val localExpirationDate = if (wantsExpirationDate) expirationDate else null
 
-        return LongFormContentEvent.build(
-            description = tagger.message,
-            title = title.text.trim(),
-            summary = summary.text.trim().ifBlank { null },
-            image = coverImageUrl.trim().ifBlank { null },
-            publishedAt = publishedAt,
-            dTag = existingDTag ?: slug.ifBlank { RandomInstance.randomChars(16) },
-        ) {
-            hashtags(findHashtags(tagger.message) + tags)
-            references(findURLs(tagger.message))
-            quotes(findNostrUris(tagger.message))
-
-            geoHash?.let { geohash(it) }
-            localZapRaiserAmount?.let { zapraiser(it) }
-            zapReceiver?.let { zapSplits(it) }
-            contentWarningReason?.let { contentWarning(it) }
-            localExpirationDate?.let { expiration(it) }
-
-            emojis(emojis)
-            imetas(usedAttachments)
-        }
+        return ArticleTemplates.article(
+            ArticleTemplates.Draft(
+                title = title.text,
+                body = tagger.message,
+                summary = summary.text,
+                image = coverImageUrl,
+                publishedAt = publishedAt,
+                existingDTag = existingDTag,
+                slug = slug,
+                topics = tags,
+                geohash = geoHash,
+                zapRaiserAmount = localZapRaiserAmount,
+                zapSplits = zapReceiver,
+                contentWarning = contentWarningReason,
+                expiration = localExpirationDate,
+                emojis = emojis,
+                imetas = usedAttachments,
+            ),
+        )
     }
 
     fun uploadCoverImage(

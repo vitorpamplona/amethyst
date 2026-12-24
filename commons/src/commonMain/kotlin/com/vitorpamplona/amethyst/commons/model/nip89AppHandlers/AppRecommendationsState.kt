@@ -23,12 +23,12 @@ package com.vitorpamplona.amethyst.commons.model.nip89AppHandlers
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
+import com.vitorpamplona.amethyst.commons.softwareapps.actions.AppRecommendationTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.awaitCreatedAtToSupersede
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip89AppHandlers.PlatformType
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.recommendation.AppRecommendationEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.recommendation.tags.RecommendationTag
@@ -117,8 +117,6 @@ class AppRecommendationsState(
         val kinds = app.supportedKinds()
         if (kinds.isEmpty()) return
 
-        val newTag = RecommendationTag(app.address(), relayHint, PlatformType.ANDROID.code)
-
         publishMutex.withLock {
             kinds.forEach { kind ->
                 val supportedKind = kind.toString()
@@ -126,11 +124,8 @@ class AppRecommendationsState(
                 if (current.any { it.address == app.address() }) return@forEach
 
                 val template =
-                    AppRecommendationEvent.buildFromTags(
-                        supportedKind = supportedKind,
-                        recommendations = current + newTag,
-                        createdAt = nextCreatedAt(supportedKind),
-                    )
+                    AppRecommendationTemplates.recommend(supportedKind, current, app.address(), relayHint, nextCreatedAt(supportedKind))
+                        ?: return@forEach
                 account.sendMyPublicAndPrivateOutbox(account.signer.sign(template))
             }
         }
@@ -146,15 +141,11 @@ class AppRecommendationsState(
         publishMutex.withLock {
             existingRecommendationEvents().forEach { event ->
                 val current = event.recommendations()
-                val updated = current.filterNot { it.address == address }
-                if (updated.size == current.size) return@forEach
+                if (current.none { it.address == address }) return@forEach
 
                 val template =
-                    AppRecommendationEvent.buildFromTags(
-                        supportedKind = event.dTag(),
-                        recommendations = updated,
-                        createdAt = nextCreatedAt(event.dTag()),
-                    )
+                    AppRecommendationTemplates.unrecommend(event.dTag(), current, address, nextCreatedAt(event.dTag()))
+                        ?: return@forEach
                 account.sendMyPublicAndPrivateOutbox(account.signer.sign(template))
             }
         }

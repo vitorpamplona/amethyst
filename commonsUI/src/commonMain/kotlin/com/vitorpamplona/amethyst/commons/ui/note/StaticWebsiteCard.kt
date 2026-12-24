@@ -43,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,12 +59,14 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.favorites.favoriteCoordinateOf
 import com.vitorpamplona.amethyst.commons.frontpage.AssistantPaper
+import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinter
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.napplet.isLaunchable
 import com.vitorpamplona.amethyst.commons.napplet.unsupportedRequired
+import com.vitorpamplona.amethyst.commons.relayClient.observer.ObserverSitesSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.front_page_printed_by_assistant
 import com.vitorpamplona.amethyst.commons.resources.front_page_title
@@ -77,11 +80,14 @@ import com.vitorpamplona.amethyst.commons.resources.nsite_source
 import com.vitorpamplona.amethyst.commons.resources.nsite_website_kind
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppLauncher
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.platform.PrefetchNappletFiles
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberAppLauncher
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberNappletIconModel
 import com.vitorpamplona.amethyst.commons.ui.platform.runsNappletsInline
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.favorites.FavoriteToggleButton
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.RootSiteEvent
@@ -251,13 +257,24 @@ private fun SiteCard(
  * as the paper, whose Open shows the Observer screen on the newest edition. The paper's files are on
  * the reader's own Blossom servers, which the site may not list, and the Observer screen reads them
  * there and counts the day as printed.
+ *
+ * Showing the card warms The Observer up: the sites' subscription runs, and the printer follows
+ * them and fetches the newest paper ([FrontPagePrinter.warm]), so Open shows it at once.
  */
 @Composable
 fun ObserverPaperCard(
     event: NamedSiteEvent,
+    accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     val day = remember(event) { AssistantPaper.newestDay(event) }
+    ObserverSitesSubscription(accountViewModel)
+    val printers = LocalAppServices.current.frontPagePrinters
+    LaunchedEffect(printers, accountViewModel.account, day) {
+        printers?.of(accountViewModel.account)?.warm(day)
+    }
+    // The page is ready by now; the web engine that draws it takes longer to start than it does to load.
+    LocalAppPlatform.current.WarmPaperSurface()
     StaticWebsiteCard(
         title = stringResource(Res.string.front_page_title),
         description = stringResource(Res.string.front_page_printed_by_assistant),

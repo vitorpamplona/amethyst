@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
-import com.vitorpamplona.amethyst.commons.model.composer.messageTags
 import com.vitorpamplona.amethyst.commons.model.composer.pTagsWithHints
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -34,12 +33,10 @@ import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
-import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
-import com.vitorpamplona.quartz.nip10Notes.tags.notify
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.utils.cache.LargeCache
 
 /**
  * A short-lived [EventCache] — the class behind the app's `LocalCache` — filled on demand
@@ -54,6 +51,25 @@ class OneShotNoteCache(
     private val timeoutMs: Long = 8_000,
 ) {
     val cache = EventCache()
+
+    /*
+     * [EventCache] holds its users and notes weakly: in the app, the screens showing them keep
+     * them alive. A one-shot command has no screens, so this cache keeps every user and note it
+     * loads or hands out, or a GC between loading a relay list and routing on it would drop it
+     * (a DM then found no kind:10050 for its recipient, or for us).
+     */
+    private val heldUsers = LargeCache<HexKey, User>()
+    private val heldNotes = LargeCache<String, Note>()
+
+    private fun hold(note: Note?): Note? {
+        if (note != null) heldNotes.put(note.idHex, note)
+        return note
+    }
+
+    private fun hold(user: User): User {
+        heldUsers.put(user.pubkeyHex, user)
+        return user
+    }
 
     /** Users whose kind:10002 this cache already asked relays for: asking again in the same run cannot help. */
     private val relayListsAsked = mutableSetOf<HexKey>()
@@ -72,7 +88,8 @@ class OneShotNoteCache(
     ): Note? {
         val first = relays.firstOrNull()
         if (!cache.checkDeletionAndConsume(event, first, true) && cache.deletionIndex.hasBeenDeleted(event)) return null
-        val note = noteOf(event)
+        val note = hold(noteOf(event))
+        if (event.pubKey.isValid()) hold(cache.getOrCreateUser(event.pubKey))
         // Consuming hints the first relay for the event and what it links to; every relay that
         // served it is also where its author publishes.
         relays.forEach { relay ->
@@ -96,7 +113,8 @@ class OneShotNoteCache(
     /** Our own just-signed event, consumed the way the app consumes what it publishes. */
     fun addMine(event: Event): Note? {
         cache.justConsumeMyOwnEvent(event)
-        return noteOf(event)
+        hold(cache.getOrCreateUser(event.pubKey))
+        return hold(noteOf(event))
     }
 
     /**
@@ -130,14 +148,7 @@ class OneShotNoteCache(
         }
     }
 
-    fun user(pubKey: HexKey): User = cache.getOrCreateUser(pubKey)
-
-    /** The composer's kind:1 for a tagged message: the users it cites as `p`, plus [messageTags]. */
-    fun textNote(tagged: Tagged): EventTemplate<TextNoteEvent> =
-        TextNoteEvent.build(tagged.message) {
-            notify(tagged.mentions)
-            messageTags(tagged.message)
-        }
+    fun user(pubKey: HexKey): User = hold(cache.getOrCreateUser(pubKey))
 
     /** A message after the composer's tagging: the rewritten text and the users it notifies. */
     class Tagged(
@@ -148,13 +159,23 @@ class OneShotNoteCache(
     /**
      * Runs the app's [NewMessageTagger] over [text]: bare `npub`/`note`/`nevent`/`naddr`
      * words (and `@npub`) become `nostr:` references with relay hints, and every cited
-     * user — plus the author of every cited note — is collected for `p` tags. A first
-     * pass finds who and what is cited so their relay lists and events can be loaded
-     * from the store; the second pass then writes the same hints the app would.
+     * user — plus the author of every cited note — is collected for `p` tags, after
+     * [loadMentions] loaded what the hints come from.
      */
     suspend fun tag(text: String): Tagged {
+        loadMentions(text)
+        val tagger = NewMessageTagger(message = text, dao = cache).also { it.run() }
+        return Tagged(tagger.message, tagger.pTagsWithHints(cache.relayHints).orEmpty())
+    }
+
+    /**
+     * Loads what tagging [text] needs: a first tagger pass finds who and what it cites, then
+     * their relay lists (fetching any the store lacks: their inboxes are where the app sends
+     * the mention) and the cited events come from the store. A builder that tags [text] over
+     * [cache] afterwards (`NotePostBuilder`) writes the hints the app would.
+     */
+    suspend fun loadMentions(text: String) {
         val probe = NewMessageTagger(message = text, dao = cache).also { it.run() }
-        // Cited users must be reachable: their inboxes are where the app sends the mention.
         addUsers(probe.directMentionsUsers.map { it.pubkeyHex }, fetchMissing = true)
         val (addressable, plain) = probe.directMentionsNotes.partition { it is AddressableNote }
         if (plain.isNotEmpty()) access.query(Filter(ids = plain.map { it.idHex })).forEach { add(it) }
@@ -162,8 +183,44 @@ class OneShotNoteCache(
             val filter = Filter(kinds = listOf(note.address.kind), authors = listOf(note.address.pubKeyHex), tags = mapOf("d" to listOf(note.address.dTag)))
             access.query(filter).forEach { add(it) }
         }
-        val tagger = NewMessageTagger(message = text, dao = cache).also { it.run() }
-        return Tagged(tagger.message, tagger.pTagsWithHints(cache.relayHints).orEmpty())
+    }
+
+    /**
+     * Loads the notes [note] replies to (its NIP-10 chain) from the store, fetching the missing
+     * ones from [alsoAsk]: the composer notifies the author of every note up the chain, which it
+     * only knows once those notes are loaded.
+     */
+    suspend fun loadReplyChain(
+        note: Note,
+        alsoAsk: Collection<NormalizedRelayUrl> = emptyList(),
+    ) {
+        val ids =
+            note.replyTo
+                ?.filter { it !is AddressableNote && it.event == null }
+                ?.map { it.idHex }
+                .orEmpty()
+        if (ids.isEmpty()) return
+        access.query(Filter(ids = ids)).forEach { add(it) }
+        val missing = ids.filter { cache.getNoteIfExists(it)?.event == null }
+        if (missing.isEmpty() || alsoAsk.isEmpty()) return
+        access.fetch(alsoAsk.associateWith { listOf(Filter(ids = missing)) }, timeoutMs)
+        access.query(Filter(ids = missing)).forEach { add(it) }
+    }
+
+    /**
+     * Loads what [author] already published about [note] in [kinds] (their reactions, reposts),
+     * from the store and from [relays], so the app's dedupe rules (`Note.hasReacted`,
+     * `hasBoostedInTheLast5Minutes`) see them.
+     */
+    suspend fun loadInteractionsOf(
+        author: HexKey,
+        note: Note,
+        kinds: List<Int>,
+        relays: Collection<NormalizedRelayUrl> = emptyList(),
+    ) {
+        val filter = Filter(kinds = kinds, authors = listOf(author), tags = mapOf("e" to listOf(note.idHex)))
+        if (relays.isNotEmpty()) access.fetch(relays.associateWith { listOf(filter) }, timeoutMs)
+        access.query(filter).forEach { add(it) }
     }
 
     private fun noteOf(event: Event): Note? = if (event is AddressableEvent) cache.getAddressableNoteIfExists(event.address()) else cache.getNoteIfExists(event.id)

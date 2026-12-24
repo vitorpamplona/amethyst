@@ -42,7 +42,7 @@ import com.vitorpamplona.quartz.utils.Hex
  * Assembly-only: it re-exposes [Bolt12ZapBuilder] / [Bolt12ZapValidator] and the
  * BOLT12 codecs. Obtaining a settled `lnp` payer proof (the wallet's job over
  * NIP-47/nwc#2) lives outside these builders — a caller supplies the proof.
- * Pattern matches [ZapActions].
+ * Pattern matches [FollowActions].
  */
 object Bolt12ZapActions {
     fun satsToMillisats(sats: Long): Long = sats * 1000L

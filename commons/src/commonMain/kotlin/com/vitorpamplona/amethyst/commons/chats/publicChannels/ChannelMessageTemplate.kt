@@ -21,9 +21,11 @@
 package com.vitorpamplona.amethyst.commons.chats.publicChannels
 
 import com.vitorpamplona.amethyst.commons.model.Channel
+import com.vitorpamplona.amethyst.commons.model.Dao
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
+import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.geohashChat.GeohashChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
@@ -63,6 +65,24 @@ import com.vitorpamplona.quartz.nip53LiveActivities.chat.notify
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
+
+/**
+ * Runs the chat composer's tagging over a typed [text]: bare `npub`/`note`/`nevent`/`naddr` words
+ * become `nostr:` references and everyone cited is collected, seeded with the [reply] target and its
+ * author. Its [NewMessageTagger.message] and [NewMessageTagger.pTags] are what
+ * [channelMessageTemplate] takes; the chat composer and amy's chat verbs both tag here.
+ */
+suspend fun tagChannelMessage(
+    text: String,
+    reply: Note?,
+    dao: Dao,
+): NewMessageTagger =
+    NewMessageTagger(
+        message = text,
+        pTags = listOfNotNull(reply?.author),
+        eTags = listOfNotNull(reply),
+        dao = dao,
+    ).also { it.run() }
 
 /**
  * The event a message to a public chat becomes, for each public chat kind: a NIP-28 channel, a

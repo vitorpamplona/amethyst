@@ -20,18 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip01UserMetadata
 
+import com.vitorpamplona.amethyst.commons.actions.ProfileActions
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip39ExtIdentities.BlueskyIdentity
-import com.vitorpamplona.quartz.nip39ExtIdentities.DiscordIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.ExternalIdentitiesEvent
-import com.vitorpamplona.quartz.nip39ExtIdentities.GitHubIdentity
-import com.vitorpamplona.quartz.nip39ExtIdentities.IdentityClaimTag
-import com.vitorpamplona.quartz.nip39ExtIdentities.MastodonIdentity
-import com.vitorpamplona.quartz.nip39ExtIdentities.TwitterIdentity
-import com.vitorpamplona.quartz.nip39ExtIdentities.identityClaims
 import com.vitorpamplona.quartz.nip68Picture.PictureMeta
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -81,43 +75,12 @@ class UserMetadataState(
         pictureMeta: PictureMeta? = null,
         bannerMeta: PictureMeta? = null,
     ): MetadataEvent {
-        val latest = getUserMetadataEvent()
-
+        // The read-modify-write is ProfileActions', which `amy profile edit` calls too.
         val template =
-            if (latest != null) {
-                MetadataEvent.updateFromPast(
-                    latest = latest,
-                    name = name,
-                    displayName = displayName,
-                    picture = picture,
-                    banner = banner,
-                    website = website,
-                    pronouns = pronouns,
-                    about = about,
-                    nip05 = nip05,
-                    lnAddress = lnAddress,
-                    lnURL = lnURL,
-                    clinkOffer = clinkOffer,
-                    pictureMeta = pictureMeta,
-                    bannerMeta = bannerMeta,
-                )
-            } else {
-                MetadataEvent.createNew(
-                    name = name,
-                    displayName = displayName,
-                    picture = picture,
-                    banner = banner,
-                    website = website,
-                    pronouns = pronouns,
-                    about = about,
-                    nip05 = nip05,
-                    lnAddress = lnAddress,
-                    lnURL = lnURL,
-                    clinkOffer = clinkOffer,
-                    pictureMeta = pictureMeta,
-                    bannerMeta = bannerMeta,
-                )
-            }
+            ProfileActions.metadata(
+                getUserMetadataEvent(),
+                ProfileActions.Fields(name, displayName, picture, banner, website, pronouns, about, nip05, lnAddress, lnURL, clinkOffer, pictureMeta, bannerMeta),
+            )
 
         return signer.sign(template)
     }
@@ -135,39 +98,7 @@ class UserMetadataState(
         discordUsername: String? = null,
         discord: String? = null,
     ): ExternalIdentitiesEvent {
-        val latest = getExternalIdentitiesEvent()
-        val current = latest?.identityClaims() ?: emptyList()
-
-        // The proof as it was loaded keeps its claim, even one another client wrote in a form the
-        // url parsers don't take. So does a proof nobody can read (a typo): only a blank one removes.
-        fun claim(
-            platform: String,
-            proofUrl: String,
-            parse: (String) -> IdentityClaimTag?,
-        ): IdentityClaimTag? {
-            if (proofUrl.isBlank()) return null
-            val held = current.filter { it.platform() == platform }
-            return parse(proofUrl) ?: held.firstOrNull { it.toProofUrl() == proofUrl } ?: held.firstOrNull()
-        }
-
-        val replaced =
-            buildMap {
-                twitter?.let { put(TwitterIdentity.platform, claim(TwitterIdentity.platform, it, TwitterIdentity::parseProofUrl)) }
-                mastodon?.let { put(MastodonIdentity.platform, claim(MastodonIdentity.platform, it, MastodonIdentity::parseProofUrl)) }
-                github?.let { put(GitHubIdentity.platform, claim(GitHubIdentity.platform, it, GitHubIdentity::parseProofUrl)) }
-                bluesky?.let { put(BlueskyIdentity.platform, claim(BlueskyIdentity.platform, it, BlueskyIdentity::parseProofUrl)) }
-                discord?.let {
-                    val username = discordUsername.orEmpty()
-                    put(DiscordIdentity.platform, claim(DiscordIdentity.platform, it) { url -> DiscordIdentity.parseProofUrl(username, url) })
-                }
-            }
-
-        val template =
-            if (latest != null) {
-                ExternalIdentitiesEvent.updateClaims(latest, replaced)
-            } else {
-                ExternalIdentitiesEvent.build(replaced.values.filterNotNull())
-            }
+        val template = ProfileActions.identities(getExternalIdentitiesEvent(), twitter, mastodon, github, bluesky, discordUsername, discord)
 
         return signer.sign(template)
     }

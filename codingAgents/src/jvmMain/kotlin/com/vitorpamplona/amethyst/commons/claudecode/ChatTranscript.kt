@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.PlanStep
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.amethyst.commons.model.Note
 import kotlinx.serialization.json.JsonObject
 
 /** One row of a Claude Code conversation as the chat screen shows it. */
@@ -62,6 +63,11 @@ sealed interface ChatItem {
         val subagentRunning: Boolean = false,
         /** The images the call returned (a screenshot it read), shown on its row. */
         val images: List<SentImage> = emptyList(),
+        /**
+         * The notes [result] names, drawn as cards under it. Held here, as long as the chat is,
+         * because the cache forgets a note nothing holds.
+         */
+        val notes: List<Note> = emptyList(),
     ) : ChatItem {
         val isDone: Boolean get() = result != null
     }
@@ -101,6 +107,8 @@ enum class NoticeKind {
 class ChatTranscript(
     /** Where a saved prompt's images, and the ones a tool returned, are written out to be shown. */
     private val savedImages: SavedImages = SavedImages.DEFAULT,
+    /** The notes a tool's result names, to keep with its row ([ChatItem.ToolCall.notes]). */
+    private val notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
 ) {
     private val items = ArrayList<ChatItem>()
     private val toolRows = HashMap<String, Int>()
@@ -201,7 +209,7 @@ class ChatTranscript(
         toolUseId: String,
         blocks: List<ContentBlock>,
     ) {
-        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages) }.addAssistantBlocks(blocks)
+        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages, notesOf) }.addAssistantBlocks(blocks)
         refreshSubagent(toolUseId)
     }
 
@@ -213,7 +221,7 @@ class ChatTranscript(
     ) {
         val results = blocks.filterIsInstance<ContentBlock.ToolResult>()
         if (results.isEmpty()) return
-        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages) }.addUserBlocks(results, typedByUser = false)
+        subagents.getOrPut(toolUseId) { ChatTranscript(savedImages, notesOf) }.addUserBlocks(results, typedByUser = false)
         refreshSubagent(toolUseId)
     }
 
@@ -346,7 +354,7 @@ class ChatTranscript(
     private fun attachResult(block: ContentBlock.ToolResult) {
         // Written out before the row changes, like a saved prompt's: the row shows them from files.
         val images = block.images.map { SentImage(name = null, file = savedImages.file(it)) }
-        updateCall(block.toolUseId) { it.copy(result = block.text, isError = block.isError, images = images) }
+        updateCall(block.toolUseId) { it.copy(result = block.text, isError = block.isError, images = images, notes = if (block.isError) emptyList() else notesOf(it.name, block.text)) }
     }
 }
 
@@ -473,9 +481,10 @@ enum class ToolKind {
 
 /**
  * Folds every run of two or more tool calls into a [ChatRow.ToolGroup]. A single call stays on
- * its own row, so a turn that runs one command still shows it. Edits, questions and calls that
- * returned images are never folded: what a turn changed, what the user was asked, and what the
- * agent looked at (a test's screenshot) is what the chat is read for. Calls that keep the
+ * its own row, so a turn that runs one command still shows it. Edits, questions, calls that
+ * returned images and the assistant's reads ([NoteCards]) are never folded: what a turn
+ * changed, what the user was asked, and what the agent looked at (a test's screenshot, the messages
+ * and notes it read) is what the chat is read for. Calls that keep the
  * agent's task list are left out, unless refused: the task card shows what they did.
  */
 fun List<ChatItem>.toChatRows(): List<ChatRow> {
@@ -545,7 +554,7 @@ fun List<ChatItem>.toChatRows(): List<ChatRow> {
             rows.add(ChatRow.Published(item, artifact, repeat = earlier != null))
             artifact.url?.let { shown[it] = artifact }
             if (sameFile != null && artifact.url != null) shownFiles[sameFile] = artifact
-        } else if (item is ChatItem.ToolCall && (ToolKind.of(item.name) == ToolKind.EDIT || ToolKind.of(item.name) == ToolKind.QUESTION || item.images.isNotEmpty())) {
+        } else if (item is ChatItem.ToolCall && (ToolKind.of(item.name) == ToolKind.EDIT || ToolKind.of(item.name) == ToolKind.QUESTION || item.images.isNotEmpty() || NoteCards.styleOf(item.name) != null)) {
             flush()
             rows.add(ChatRow.Single(item))
         } else if (item is ChatItem.ToolCall) {

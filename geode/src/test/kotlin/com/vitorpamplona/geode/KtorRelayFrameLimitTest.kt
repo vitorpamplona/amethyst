@@ -57,7 +57,7 @@ class KtorRelayFrameLimitTest {
 
     @AfterTest
     fun teardown() {
-        server.stop()
+        server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
         relay.close()
     }
 

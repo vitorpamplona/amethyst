@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.DeletionActions
+import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
@@ -35,9 +36,10 @@ import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
  * deletion requests for your own events, any kind (`notes delete` is the same
  * verb). Each EVENT is located first (a kind:5 needs the target's kind, and its
  * coordinate when addressable), then [DeletionActions] builds the kind:5s and the
- * app's [com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner] routes them
- * (your outbox plus every relay a target was seen on — a relay can only honour a
- * deletion it receives).
+ * app's [BroadcastRelayPlanner.computeDeletionRelays] routes each one, as `Account.delete`
+ * does: your outbox, every relay a target was seen on and everywhere it was routed when
+ * published (the inboxes a reply notified); NIP-29 group content in its own kind:5 with
+ * the group's `h`, to the group's host alone.
  */
 object DeleteCommand {
     suspend fun run(
@@ -66,36 +68,30 @@ object DeleteCommand {
                 return Output.error("forbidden", "event ${it.event.id} was signed by ${it.event.pubKey}, not this account; only its author can delete it")
             }
 
-            val deletions = DeletionActions.delete(located.map { it.event }, ctx.signer)
-
-            // Account.delete's routing (our outbox + where each target was seen) plus where each
-            // target was routed when it was published: our own events are cache hits, so "where it
-            // was seen" is usually unknown, and a reply also went to the inboxes it notified.
+            // The app's path (Account.delete): one kind:5 per batch, each routed by the planner's
+            // computeDeletionRelays over its own targets.
             val notes = OneShotNoteCache(access, timeoutMs)
-            val targetNotes = located.mapNotNull { notes.add(it.event, it.seenOn) }
-
-            // NIP-29 group content was only ever on its host, and a kind:5 carries no `h` tag for the
-            // planner to see: the deletion goes to the host alone, so it can't be mixed with others.
-            val (grouped, public) = located.partition { it.event.isGroupScoped() }
-            if (grouped.isNotEmpty() && public.isNotEmpty()) {
-                return Output.error("bad_args", "delete NIP-29 group content separately from other events")
-            }
-            grouped.forEach { NoteSupport.requireGroupHost(notes, it.event, extraRelays)?.let { code -> return code } }
-
-            val relays =
-                if (grouped.isNotEmpty()) {
-                    grouped.flatMapTo(mutableSetOf()) { notes.cache.relayGroupHostsFor(it.event) } + extraRelays
-                } else {
-                    // A list (a kind:3 tags every follow) was never routed to the people it names.
-                    notes.addUsers(located.flatMap { NoteSupport.addressedPeople(it.event) }, fetchMissing = true, alsoAsk = located.flatMap { it.seenOn })
-                    val planner = NoteSupport.planner(ctx, notes, targetNotes.mapNotNull { it.event })
-                    val addressed = targetNotes.filter { note -> note.event?.let { NoteSupport.addressedPeople(it).size > 1 } == true }
-                    planner.computeDeletionRelays(targetNotes) + addressed.flatMap { planner.computeRelayListToBroadcast(it) } + extraRelays
+            val byId = located.associateBy { it.event.id }
+            located.forEach { notes.add(it.event, it.seenOn) }
+            // NIP-29 group content was only ever on its host: without one known, the deletion has nowhere to go.
+            located.filter { it.event.isGroupScoped() }.forEach { NoteSupport.requireGroupHost(notes, it.event, extraRelays)?.let { code -> return code } }
+            // Whoever a target notified got it in their inbox: the deletion goes there too.
+            notes.addUsers(located.flatMap { BroadcastRelayPlanner.addressedPeople(it.event) }, fetchMissing = true, alsoAsk = located.flatMap { it.seenOn })
+            val deletions = DeletionActions.delete(located.map { it.event }, ctx.signer)
+            // Deleting a kind:0 or kind:10002 reaches everywhere it went; only then are the follows' relays settled.
+            val routed =
+                NoteSupport.route(ctx, notes) { planner ->
+                    deletions.map { deletion ->
+                        val targets = deletion.deleteEventIds().mapNotNull { byId[it]?.event?.let { e -> notes.cache.getNoteIfExists(e) } }
+                        // --relay adds to public deletions; group content goes to its host alone.
+                        val extra = if (targets.any { it.event?.isGroupScoped() == true }) emptySet() else extraRelays
+                        deletion to planner.computeDeletionRelays(targets) + extra
+                    }
                 }
 
             // Every chunk is published before deciding the outcome: an early return after chunk 1
             // would hide the deletions that did go out.
-            val published = deletions.map { it to ctx.publish(it, relays) }
+            val published = routed.map { (deletion, relays) -> deletion to ctx.publish(deletion, relays) }
             val results =
                 published.map { (deletion, ack) ->
                     mapOf(

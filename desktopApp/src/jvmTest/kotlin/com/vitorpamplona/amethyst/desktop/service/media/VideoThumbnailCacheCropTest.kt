@@ -32,7 +32,8 @@ import kotlin.test.assertNotNull
 /**
  * H.264 codes whole 16-pixel macroblocks, so a video whose size isn't a multiple of 16 decodes to a
  * larger frame plus a crop. The poster must be the cropped picture: a 624x626 phone clip came out
- * 624x640, and the card was the wrong shape until the video loaded.
+ * 624x640, and the card was the wrong shape until the video loaded. The test encodes a small clip
+ * of the same kind (a width in whole macroblocks, a height two pixels past one) to stay quick.
  */
 class VideoThumbnailCacheCropTest {
     private val video = File.createTempFile("crop", ".mp4")
@@ -45,10 +46,10 @@ class VideoThumbnailCacheCropTest {
     @Test
     fun posterOfAVideoNotSizedInMacroblocksIsTheVideosSize() {
         val encoder = AWTSequenceEncoder.create30Fps(video)
-        val frame = BufferedImage(624, 626, BufferedImage.TYPE_3BYTE_BGR)
+        val frame = BufferedImage(160, 162, BufferedImage.TYPE_3BYTE_BGR)
         val g = frame.createGraphics()
         g.color = Color(200, 120, 60)
-        g.fillRect(0, 0, 624, 626)
+        g.fillRect(0, 0, 160, 162)
         g.dispose()
         // The poster is taken about a second in.
         repeat(45) { encoder.encodeImage(frame) }
@@ -56,7 +57,7 @@ class VideoThumbnailCacheCropTest {
 
         val poster = assertNotNull(VideoThumbnailCache.tryJCodec(video, "https://example.com/crop.mp4"))
 
-        assertEquals(624, poster.width)
-        assertEquals(626, poster.height)
+        assertEquals(160, poster.width)
+        assertEquals(162, poster.height)
     }
 }

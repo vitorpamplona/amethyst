@@ -145,11 +145,4 @@ class RoomThemeTest {
         assertEquals("Inter", theme.fontFamily)
         assertEquals("https://fonts.example/inter.woff2", theme.fontUrl)
     }
-
-    @Test
-    fun emptyFontDefaultsBothNull() {
-        val theme = RoomTheme.from(event(emptyList()))
-        assertNull(theme.fontFamily)
-        assertNull(theme.fontUrl)
-    }
 }

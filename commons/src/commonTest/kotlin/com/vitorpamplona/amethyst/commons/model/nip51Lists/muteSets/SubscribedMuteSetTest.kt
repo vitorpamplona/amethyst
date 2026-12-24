@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.Loaded
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.OverLimit
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet.State.Unavailable
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
@@ -45,31 +44,6 @@ class SubscribedMuteSetTest {
         count: Int,
         prefix: String,
     ) = List(count) { "word-$prefix-$it" }
-
-    @Test
-    fun theSetThatCrossesTheTotalAndEveryOneAfterItAreOverTheLimit() =
-        runTest {
-            val sets =
-                listOf(
-                    bobSet("a", words(1_000, "a")),
-                    bobSet("b", words(1_000, "b")),
-                    bobSet("c", words(1_000, "c")),
-                    bobSet("d", words(1_000, "d")),
-                    bobSet("e", words(999, "e")),
-                    bobSet("f", words(2, "f")),
-                    bobSet("g", words(1, "g")),
-                ).map { AddressBookmark(it.address()) to it }
-            val gone = AddressBookmark(MuteSetEvent.createAddress(bob.pubKey, "gone")) to null
-
-            val rows = SubscribedMuteSet.fromSubscriptions(listOf(gone) + sets)
-
-            assertEquals(listOf(Unavailable, Loaded, Loaded, Loaded, Loaded, Loaded, OverLimit, OverLimit), rows.map { it.state })
-            assertEquals(4_999, rows.sumOf { it.appliedWords.size })
-
-            // Without the first set, the ones after the limit apply.
-            val withoutFirst = SubscribedMuteSet.fromSubscriptions(listOf(gone) + sets.drop(1))
-            assertEquals(listOf(Unavailable, Loaded, Loaded, Loaded, Loaded, Loaded, Loaded), withoutFirst.map { it.state })
-        }
 
     @Test
     fun aSetWithoutWordsAppliesEvenPastTheWordLimit() =

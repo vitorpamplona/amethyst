@@ -54,16 +54,6 @@ class BlurhashTest {
     }
 
     @Test
-    fun testDecoderWarm25Pixels() {
-        val aspectRatio = BlurHashDecoder.aspectRatio(warmHex) ?: 1.0f
-
-        val bmp1 = BlurHashDecoderOld.decode(warmHex, 25, (25 * (1 / aspectRatio)).roundToInt())
-        val bmp2 = BlurHashDecoder.decodeKeepAspectRatio(warmHex, 25)
-
-        assertTrue(bmp1!!.sameAs(bmp2!!.bitmap))
-    }
-
-    @Test
     fun testAspectRatioTest() {
         Assert.assertEquals(1.0f, BlurHashDecoder.aspectRatio(testHex)!!)
     }

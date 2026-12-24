@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
-import com.vitorpamplona.amethyst.commons.relays.dialableRelays
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySet
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelaySource
+import com.vitorpamplona.amethyst.commons.model.nip17Dms.Nip17WrapRelays
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -305,20 +307,7 @@ class BroadcastRelayPlanner(
         // a-tagged events can form cycles; without this the two recursive descents stack-overflow.
         if (!visited.add(event.id)) return emptySet()
 
-        if (event is GiftWrapEvent) {
-            val receiver = event.recipientPubKey()
-            return if (receiver != null) {
-                val relayList =
-                    cache
-                        .getOrCreateUser(receiver)
-                        .dmInboxRelayList()
-                        ?.dialableRelays()
-                        ?.ifEmpty { null }
-                relayList?.toSet() ?: computeRelayListForLinkedUser(receiver)
-            } else {
-                emptySet()
-            }
-        }
+        if (event is GiftWrapEvent) return computeGiftWrapRelays(event).relays
         // Seals, inner DM messages, and unsigned rumors never get broadcast
         // relays: they only travel inside gift wraps.
         if (event is SealEvent || event is BaseDMGroupEvent || event.sig.isEmpty()) {
@@ -483,6 +472,35 @@ class BroadcastRelayPlanner(
             commands.flatMap { it.scopes() }.filterIsInstance<ScopeTag.OnRelay>().map { it.relay }
     }
 
+    /**
+     * Where a gift wrap goes, and which source of [Nip17WrapRelays] the relays came from: the
+     * recipient's kind:10050, then (for our own copy) our notification relays, their NIP-65 inbox
+     * and the relays they were seen on.
+     */
+    fun computeGiftWrapRelays(wrap: GiftWrapEvent): Nip17WrapRelaySet {
+        val receiver = wrap.recipientPubKey() ?: return Nip17WrapRelaySet(emptySet(), Nip17WrapRelaySource.NONE)
+        return Nip17WrapRelays.resolve(
+            cache,
+            receiver,
+            source.userProfile().pubkeyHex,
+            myRelays = { source.notificationRelays() + source.outboxRelays() },
+            notificationRelays = source::notificationRelays,
+        )
+    }
+
+    /**
+     * Where the user's own lists and settings go (kind:3, kind:0 edits aside): their full outbox,
+     * NIP-65 plus private storage, local and broadcast relays. `EventBroadcaster.sendMyPublicAndPrivateOutbox`
+     * and amy's follow/unfollow both publish there.
+     */
+    fun computeMyListRelays(): Set<NormalizedRelayUrl> = source.outboxRelays()
+
+    /**
+     * Every relay the user is known on, for the profile edit's kind:0 and kind:10011.
+     * `EventBroadcaster.sendLiterallyEverywhere` and `amy profile edit` both publish there.
+     */
+    fun computeEverywhereRelays(): Set<NormalizedRelayUrl> = source.everywhereRelays()
+
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> {
         val noteEvent = note.event
         return if (noteEvent != null) {
@@ -560,17 +578,46 @@ class BroadcastRelayPlanner(
     }
 
     /**
-     * Where a NIP-09 deletion of [notes] goes: our outbox and every relay a target was
-     * seen on — a relay can only honour a deletion it receives.
+     * Where a NIP-09 deletion of [notes] goes: wherever the targets are. A relay can only honour
+     * a deletion it receives (NIP-09: "broadcast deletion request events to other relays which
+     * don't have it"), so that is our outbox, every relay a target was seen on, and every relay
+     * a target was routed to when it was published: a reply or a reaction also went to the
+     * inboxes of the people it notified. A list that tags a crowd (a kind:3) was not sent to
+     * them ([addressedPeople]).
+     *
+     * NIP-29 group content lives only on its group's host relay: its deletion goes there and
+     * nowhere else (the kind:5 carries the group's `h`, see `DeletionActions`), even when the
+     * host is unknown, rather than telling public relays what the group held. Batch group
+     * content per group (`DeletionActions.batches`).
      */
     fun computeDeletionRelays(notes: List<Note>): Set<NormalizedRelayUrl> {
         // A kind 5 names the deleted event's id and kind: for a private repository's event, that
         // must not reach the outbox either.
         privateDeletionRelays(notes)?.let { return it }
+        val events = notes.mapNotNull { it.event }
+        if (events.any { it.isGroupScoped() }) {
+            val hosts = events.flatMapTo(mutableSetOf()) { cache.relayGroupHostsFor(it) }
+            return hosts.ifEmpty { notes.flatMapTo(mutableSetOf()) { it.relays } }
+        }
         val myRelayList = source.outboxRelays().toMutableSet()
-        notes.forEach {
-            myRelayList.addAll(it.relays)
+        notes.forEach { note ->
+            myRelayList.addAll(note.relays)
+            val event = note.event
+            if (event != null && addressedPeople(event).size > 1) {
+                myRelayList.addAll(computeRelayListToBroadcast(event))
+            }
         }
         return myRelayList
+    }
+
+    companion object {
+        /** More tagged people than this and an event is a list (a kind:3 tags every follow), not addressed to them. */
+        const val MAX_ADDRESSED_PEOPLE = 50
+
+        /** Whom [event] is addressed to: its author and the people it tags, unless it tags a whole list of them. */
+        fun addressedPeople(event: Event): List<HexKey> {
+            val tagged = event.taggedUserIds()
+            return if (tagged.size <= MAX_ADDRESSED_PEOPLE) listOf(event.pubKey) + tagged else listOf(event.pubKey)
+        }
     }
 }

@@ -22,12 +22,19 @@ package com.vitorpamplona.amethyst.cli
 
 import com.vitorpamplona.amethyst.cli.commands.AdminCommand
 import com.vitorpamplona.amethyst.cli.commands.AgentCommands
+import com.vitorpamplona.amethyst.cli.commands.AppRecommendationCommand
+import com.vitorpamplona.amethyst.cli.commands.ArticleCommands
 import com.vitorpamplona.amethyst.cli.commands.AwaitCommands
+import com.vitorpamplona.amethyst.cli.commands.BadgeCommands
 import com.vitorpamplona.amethyst.cli.commands.BlossomCommands
 import com.vitorpamplona.amethyst.cli.commands.Bolt12Commands
 import com.vitorpamplona.amethyst.cli.commands.BunkerCommand
 import com.vitorpamplona.amethyst.cli.commands.BuzzCommands
+import com.vitorpamplona.amethyst.cli.commands.CalendarCommands
+import com.vitorpamplona.amethyst.cli.commands.ChatCommands
 import com.vitorpamplona.amethyst.cli.commands.ChessCommands
+import com.vitorpamplona.amethyst.cli.commands.ClassifiedCommand
+import com.vitorpamplona.amethyst.cli.commands.CommunityCommands
 import com.vitorpamplona.amethyst.cli.commands.ConcordCommands
 import com.vitorpamplona.amethyst.cli.commands.CordnCommands
 import com.vitorpamplona.amethyst.cli.commands.CountCommand
@@ -38,6 +45,8 @@ import com.vitorpamplona.amethyst.cli.commands.DecodeCommand
 import com.vitorpamplona.amethyst.cli.commands.DecryptCommand
 import com.vitorpamplona.amethyst.cli.commands.DeleteCommand
 import com.vitorpamplona.amethyst.cli.commands.DmCommands
+import com.vitorpamplona.amethyst.cli.commands.DvmCommand
+import com.vitorpamplona.amethyst.cli.commands.EditCommand
 import com.vitorpamplona.amethyst.cli.commands.EmojiCommands
 import com.vitorpamplona.amethyst.cli.commands.EncodeCommand
 import com.vitorpamplona.amethyst.cli.commands.EncryptCommand
@@ -46,15 +55,18 @@ import com.vitorpamplona.amethyst.cli.commands.FetchCommand
 import com.vitorpamplona.amethyst.cli.commands.FilterCommand
 import com.vitorpamplona.amethyst.cli.commands.FofCommand
 import com.vitorpamplona.amethyst.cli.commands.FollowCommand
+import com.vitorpamplona.amethyst.cli.commands.GeocacheCommands
 import com.vitorpamplona.amethyst.cli.commands.GeochatCommands
 import com.vitorpamplona.amethyst.cli.commands.GiftCommands
 import com.vitorpamplona.amethyst.cli.commands.GitCommands
 import com.vitorpamplona.amethyst.cli.commands.GrapeRankCommand
 import com.vitorpamplona.amethyst.cli.commands.GroupCommands
+import com.vitorpamplona.amethyst.cli.commands.HighlightCommand
 import com.vitorpamplona.amethyst.cli.commands.InitCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyCommands
 import com.vitorpamplona.amethyst.cli.commands.KeyPackageCommands
 import com.vitorpamplona.amethyst.cli.commands.KindCommand
+import com.vitorpamplona.amethyst.cli.commands.ListCommands
 import com.vitorpamplona.amethyst.cli.commands.LoginCommand
 import com.vitorpamplona.amethyst.cli.commands.LogoffCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotDevicesCommands
@@ -64,36 +76,50 @@ import com.vitorpamplona.amethyst.cli.commands.MarmotPqSuiteCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotResetCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotTreeBlobCommands
 import com.vitorpamplona.amethyst.cli.commands.MessageCommands
+import com.vitorpamplona.amethyst.cli.commands.MusicCommand
 import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
 import com.vitorpamplona.amethyst.cli.commands.NamecoinCommand
 import com.vitorpamplona.amethyst.cli.commands.NappletCommands
+import com.vitorpamplona.amethyst.cli.commands.NestCommands
 import com.vitorpamplona.amethyst.cli.commands.NipCommand
 import com.vitorpamplona.amethyst.cli.commands.NotesCommands
 import com.vitorpamplona.amethyst.cli.commands.NotificationsCommand
 import com.vitorpamplona.amethyst.cli.commands.NsiteCommands
+import com.vitorpamplona.amethyst.cli.commands.NwcCommands
 import com.vitorpamplona.amethyst.cli.commands.OfferCommands
+import com.vitorpamplona.amethyst.cli.commands.OnchainCommands
 import com.vitorpamplona.amethyst.cli.commands.OutboxCommand
+import com.vitorpamplona.amethyst.cli.commands.PaymentTargetsCommand
 import com.vitorpamplona.amethyst.cli.commands.Podcast20Commands
 import com.vitorpamplona.amethyst.cli.commands.PodcastCommands
+import com.vitorpamplona.amethyst.cli.commands.PollVoteCommand
 import com.vitorpamplona.amethyst.cli.commands.PowCommands
 import com.vitorpamplona.amethyst.cli.commands.ProfileCommands
 import com.vitorpamplona.amethyst.cli.commands.PublishCommand
 import com.vitorpamplona.amethyst.cli.commands.RelayCommands
 import com.vitorpamplona.amethyst.cli.commands.RelayGroupCommands
+import com.vitorpamplona.amethyst.cli.commands.RelayMembershipCommands
 import com.vitorpamplona.amethyst.cli.commands.ReleasesCommands
+import com.vitorpamplona.amethyst.cli.commands.ReportCommand
 import com.vitorpamplona.amethyst.cli.commands.ScheduleCommands
 import com.vitorpamplona.amethyst.cli.commands.SearchCommand
 import com.vitorpamplona.amethyst.cli.commands.ServeCommand
+import com.vitorpamplona.amethyst.cli.commands.SettingsCommand
 import com.vitorpamplona.amethyst.cli.commands.SignerCommand
 import com.vitorpamplona.amethyst.cli.commands.SnoCommands
 import com.vitorpamplona.amethyst.cli.commands.StatusCommand
+import com.vitorpamplona.amethyst.cli.commands.StatusCommands
 import com.vitorpamplona.amethyst.cli.commands.StoreCommands
 import com.vitorpamplona.amethyst.cli.commands.SubscribeCommand
 import com.vitorpamplona.amethyst.cli.commands.SyncCommand
 import com.vitorpamplona.amethyst.cli.commands.TrustCommand
 import com.vitorpamplona.amethyst.cli.commands.UseCommand
 import com.vitorpamplona.amethyst.cli.commands.VerifyCommand
+import com.vitorpamplona.amethyst.cli.commands.WebBookmarkCommand
+import com.vitorpamplona.amethyst.cli.commands.WikiCommand
+import com.vitorpamplona.amethyst.cli.commands.WorkoutCommand
 import com.vitorpamplona.amethyst.cli.commands.ZapCommand
+import com.vitorpamplona.amethyst.cli.commands.ZapGoalCommand
 import com.vitorpamplona.amethyst.cli.commands.cashu.CashuCommands
 import com.vitorpamplona.amethyst.cli.commands.cashu.CashuMintCommands
 import com.vitorpamplona.amethyst.cli.commands.route
@@ -335,6 +361,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
             RelayCommands.dispatch(dataDir, tail)
         }
 
+        "settings" -> {
+            SettingsCommand.dispatch(dataDir, tail)
+        }
+
         "marmot" -> {
             marmotDispatch(dataDir, tail)
         }
@@ -353,6 +383,10 @@ private suspend fun dispatch(argv: Array<String>): Int {
 
         "geochat" -> {
             GeochatCommands.dispatch(dataDir, tail)
+        }
+
+        "chat" -> {
+            ChatCommands.dispatch(dataDir, tail)
         }
 
         "profile" -> {
@@ -425,6 +459,18 @@ private suspend fun dispatch(argv: Array<String>): Int {
 
         "debit" -> {
             DebitCommands.dispatch(dataDir, tail)
+        }
+
+        "nwc" -> {
+            NwcCommands.dispatch(dataDir, tail)
+        }
+
+        "payment-targets" -> {
+            PaymentTargetsCommand.dispatch(dataDir, tail)
+        }
+
+        "onchain" -> {
+            OnchainCommands.dispatch(dataDir, tail)
         }
 
         "event" -> {
@@ -503,6 +549,106 @@ private suspend fun dispatch(argv: Array<String>): Int {
             Podcast20Commands.dispatch(dataDir, tail)
         }
 
+        "nest" -> {
+            NestCommands.dispatch(dataDir, tail)
+        }
+
+        "calendar" -> {
+            CalendarCommands.dispatch(dataDir, tail)
+        }
+
+        "geocache" -> {
+            GeocacheCommands.dispatch(dataDir, tail)
+        }
+
+        "relay-member" -> {
+            RelayMembershipCommands.dispatch(dataDir, tail)
+        }
+
+        "badge" -> {
+            BadgeCommands.dispatch(dataDir, tail)
+        }
+
+        "article" -> {
+            ArticleCommands.dispatch(dataDir, tail)
+        }
+
+        "highlight" -> {
+            HighlightCommand.run(dataDir, tail)
+        }
+
+        "wiki" -> {
+            WikiCommand.dispatch(dataDir, tail)
+        }
+
+        "goal" -> {
+            ZapGoalCommand.dispatch(dataDir, tail)
+        }
+
+        "workout" -> {
+            WorkoutCommand.dispatch(dataDir, tail)
+        }
+
+        "classified" -> {
+            ClassifiedCommand.dispatch(dataDir, tail)
+        }
+
+        "music" -> {
+            MusicCommand.dispatch(dataDir, tail)
+        }
+
+        "webbookmark" -> {
+            WebBookmarkCommand.dispatch(dataDir, tail)
+        }
+
+        "report" -> {
+            ReportCommand.report(dataDir, tail)
+        }
+
+        "label" -> {
+            ReportCommand.label(dataDir, tail)
+        }
+
+        "user-status" -> {
+            StatusCommands.dispatch(dataDir, tail)
+        }
+
+        "edit" -> {
+            EditCommand.run(dataDir, tail)
+        }
+
+        "poll" -> {
+            PollVoteCommand.dispatch(dataDir, tail)
+        }
+
+        "dvm" -> {
+            DvmCommand.dispatch(dataDir, tail)
+        }
+
+        "app" -> {
+            AppRecommendationCommand.dispatch(dataDir, tail)
+        }
+
+        "bookmark" -> {
+            ListCommands.bookmark(dataDir, tail)
+        }
+
+        "pin" -> {
+            ListCommands.pin(dataDir, tail)
+        }
+
+        "list" -> {
+            ListCommands.list(dataDir, tail)
+        }
+
+        "pack" -> {
+            ListCommands.pack(dataDir, tail)
+        }
+
+        "community" -> {
+            CommunityCommands.dispatch(dataDir, tail)
+        }
+
         "bunker" -> {
             BunkerCommand.run(dataDir, tail)
         }
@@ -561,17 +707,20 @@ private fun printVerbList() {
         """
         |
         |Commands (see `amy --help` for the full reference, `amy <cmd> --help` for one group):
-        |  identity:    init create login logoff whoami use status
+        |  identity:    init create login logoff whoami use status settings
         |  primitives:  decode encode verify key filter nip kind pow namecoin
         |  events:      event publish fetch subscribe count sync encrypt decrypt gift
         |  social:      notes delete notifications profile follow unfollow search zap dm outbox muteset
-        |  groups:      marmot relaygroup concord cordn geochat
+        |  groups:      marmot relaygroup concord cordn geochat chat
         |  relays:      relay admin serve store
         |  trust:       trust graperank fof
         |  media/sites: blossom emoji nsite napplet podcast podcast20 git
+        |  content:     nest calendar geocache relay-member badge community article highlight wiki
+        |               goal workout classified music webbookmark report label user-status edit poll
+        |               dvm app bookmark pin list pack
         |  releases:    releases
         |  games:       chess
-        |  payments:    cashu offer debit
+        |  payments:    cashu offer debit nwc bolt12 onchain payment-targets
         |  signing:     bunker signer
         |  agents:      agent schedule
         """.trimMargin(),
@@ -765,6 +914,12 @@ private fun printUsage() {
         |    [--perms P] [--interactive]    (default: ~/.local/share/nostr/signer.sock); same gating
         |    [--timeout SECS]               flags as bunker. Runs until interrupt/timeout.
         |
+        |Settings (the account's, as the apps keep them):
+        |  settings                      list every key and its value
+        |  settings get KEY | set KEY VALUE   client-tag on|off, relay-auth-policy
+        |                                 always|never|custom (both synced: set reads the newest
+        |                                 NIP-78 blob first, then publishes), relay-auth-ask allow|deny
+        |
         |Relays: `relay NOUN [add|remove|set|clear|list] …` (bare NOUN lists it)
         |  NOUN = outbox|inbox|nip65 (kind:10002)  dm (10050)  key-package (10051)
         |         search (10007)  private (10013)  blocked|trusted|proxy|indexer|
@@ -946,6 +1101,33 @@ private fun printUsage() {
         |      [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822]
         |  podcast20 list [USER] [--limit N]            list a creator's metadata + episodes + trailers
         |
+        |Content (built by the app's shared commons templates; `amy <cmd> --help` for each):
+        |  nest create|edit|close|presence|hand|react|role|remove   NIP-53 audio rooms
+        |  calendar rsvp|add|remove                     NIP-52 RSVPs and calendar membership
+        |  geocache log|archive|lock-ftf                geocache logs and owner revisions
+        |  relay-member join|leave                      NIP-43 relay membership requests
+        |  badge define|award|accept|unaccept           NIP-58 badges
+        |  community define|approve                     NIP-72 moderated communities
+        |  article publish|edit|draft                   NIP-23 articles and NIP-37 drafts
+        |  highlight QUOTE --url|--event|--article      a NIP-84 highlight [--comment C]
+        |  wiki publish SLUG --title T [BODY]           a NIP-54 wiki article [--fork EVENT]
+        |  goal create --amount SATS [DESCRIPTION]      a NIP-75 zap goal
+        |  workout log --exercise X --duration SECS     a workout record
+        |  classified publish --title T --price SATS    a NIP-99 classified listing
+        |  music publish --title T --artist A --audio U a music track [--edit TRACK]
+        |  webbookmark save URL                         a NIP-B0 web bookmark
+        |  report EVENT|USER TYPE [REASON]              a NIP-56 report
+        |  label EVENT HASHTAG                          a NIP-32 hashtag label
+        |  user-status set|clear                        a NIP-38 user status
+        |  edit EVENT TEXT                              a NIP-41 note edit (or proposal)
+        |  poll vote POLL OPTION[,OPTION]               a NIP-88 poll response
+        |  dvm request DVM                              a NIP-90 content-discovery request
+        |  app recommend|unrecommend APP                NIP-89 app recommendations
+        |  bookmark add|remove EVENT [--private]        the NIP-51 bookmark list
+        |  pin add|remove EVENT                         the NIP-51 pinned notes
+        |  list create|add|remove                       NIP-51 people lists
+        |  pack create|add|remove                       follow packs (kind 39089)
+        |
         |Static websites (NIP-5A kind:15128/35128):
         |  nsite fetch AUTHOR [--d ID] [--path P]      resolve one path over Nostr + Blossom and
         |        [--server URL[,URL]] [--relay URL[,URL]]  VERIFY it against the manifest's sha256 pin
@@ -1059,13 +1241,32 @@ private fun printUsage() {
         |  fof sync [--timeout SECS]                  refresh your follows' kind:3 from the index relays
         |                                              so the next get/list is current (`wot` = alias).
         |
-        |Zaps (NIP-57):
-        |  zap user USER SATS               build a profile zap-request, fetch a BOLT11
-        |    [--comment X] [--anon|--private]  invoice from the recipient's LN service
-        |    [--timeout SECS]                   (no auto-payment — paste invoice into a wallet)
-        |  zap event EVENT-ID SATS           same, but attribute the zap to a specific
-        |    [--comment X] [--anon|--private]  event (must be in local store)
-        |    [--timeout SECS]
+        |Zaps (NIP-57, NIP-B1):
+        |  zap user USER SATS               sign the zap request, fetch a BOLT11 from USER's
+        |    [--comment X]                     LN service (not paid unless --with)
+        |    [--anon|--private|--nonzap]
+        |    [--with NDEBIT|nwc[:WALLET]]      pay through a CLINK debit or a stored NWC wallet
+        |    [--timeout SECS]                  (BOLT12 first when the wallet pays offers)
+        |  zap event EVENT SATS              same for an event (hex, note1, nevent1, naddr1);
+        |    [--poll-option N] [...]           splits honored, --poll-option votes in a poll
+        |
+        |Nostr Wallet Connect (NIP-47):
+        |  nwc add URI [--name N]            store a wallet (secret kept like the account key)
+        |  nwc list | nwc remove WALLET      stored wallets, without secrets
+        |  nwc balance [--wallet W]          get_balance
+        |  nwc history [--wallet W]          list_transactions [--offset N] [--limit N]
+        |  nwc pay BOLT11|LNADDRESS          pay_invoice [--sats N] [--wallet W]
+        |  nwc invoice SATS                  make_invoice [--description S] [--wallet W]
+        |
+        |On-chain zaps (NIP-BC):
+        |  onchain zap user|event TARGET SATS pay their Taproot address, publish the kind:8333
+        |    [--fee-rate N] [--comment X]      receipt (--explorer URL: another Esplora)
+        |    [--explorer URL]
+        |
+        |Payment targets (NIP-A3):
+        |  payment-targets list [USER]       a user's kind:10133 targets (yours by default)
+        |  payment-targets add TYPE AUTH     add one (btc→bitcoin, cashapp→cashme), publish
+        |  payment-targets remove TYPE AUTH  remove one, publish
         |
         |BOLT12 zaps (NIP-B1):
         |  bolt12 decode LNO1|LNP1           decode a BOLT12 offer or payer proof
@@ -1073,9 +1274,10 @@ private fun printUsage() {
         |  bolt12 offer get USER             fetch + show a user's kind:10058 offers
         |  bolt12 offer set LNO1 [LNO1 …]    publish your own kind:10058 offer list
         |  bolt12 intent [event] TARGET SATS sign a 9737 intent; prints its payer_note
-        |    --offer LNO1 [--comment X]        (pay the offer out-of-band with that note)
+        |    --offer LNO1 [--comment X]        (pay the offer out-of-band with that note;
+        |    [--anon]                          --anon signs with a throwaway key)
         |  bolt12 zap --intent JSON          wrap a signed intent + settled proof into a
-        |    --proof LNP1                      kind:9736, validate, and publish
+        |    --proof LNP1 [--anon-key HEX]     kind:9736, validate, and publish
         |
         |CLINK Offers:
         |  offer info NOFFER                          decode a noffer1… pointer (local, no network)
@@ -1126,7 +1328,11 @@ private fun printUsage() {
         |    [--about A] [--private] [--closed]
         |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
         |  relaygroup leave RELAY GID                 leave (kind 9022)
-        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group
+        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group, as the app does
+        |    [--reply-to ID] [--cw R] [--expiration TS]
+        |  relaygroup messages RELAY GID [--limit N]  the group's recent messages
+        |  relaygroup delete-event RELAY GID ID[,ID…] remove messages (kind 9005)
+        |  relaygroup delete RELAY GID                delete the group (kind 9008)
         |  relaygroup edit RELAY GID [--name N]       edit metadata (kind 9002, admin);
         |    [--about A] [--private|--public]         reads current visibility and only
         |    [--closed|--open]                        changes the axis you specify
@@ -1134,6 +1340,12 @@ private fun printUsage() {
         |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
         |    [--role admin|moderator]
         |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
+        |
+        |Public chats (NIP-28 channels, ephemeral rooms, live-activity chat, geohash cells):
+        |  chat send CHANNEL TEXT [--reply-to ID]     post as the app's chat composer does
+        |  chat list CHANNEL [--limit N]              the newest messages
+        |  geochat send GEOHASH TEXT [--as-self]      your per-cell identity, 8-bit PoW
+        |  geochat listen|keys|nick …                 see `amy geochat --help`
         |
         |Buzz (block/buzz agent workspaces — NIP-29 dialect):
         |  buzz post RELAY GID <text>                 post a channel message (kind 9)

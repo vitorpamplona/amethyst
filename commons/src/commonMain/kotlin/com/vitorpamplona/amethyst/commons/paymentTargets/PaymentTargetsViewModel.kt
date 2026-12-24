@@ -24,7 +24,6 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
-import com.vitorpamplona.amethyst.commons.model.payments.PaymentTargetTypes
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,12 +63,8 @@ class PaymentTargetsViewModel : ViewModel() {
         authority: String,
     ) {
         // Stores the NIP-A3 spelling of known aliases (btc -> bitcoin, cashapp -> cashme).
-        val trimmedType = PaymentTargetTypes.canonical(type)
-        val trimmedAuthority = authority.trim()
-        if (trimmedType.isEmpty() || trimmedAuthority.isEmpty()) return
-        val target = PaymentTarget(trimmedType, trimmedAuthority)
-        if (_paymentTargets.value.any { it.type == target.type && it.authority == target.authority }) return
-        _paymentTargets.update { it.plus(target) }
+        val updated = PaymentTargetsEdit.add(_paymentTargets.value, type, authority) ?: return
+        _paymentTargets.update { updated }
         isModified = true
     }
 

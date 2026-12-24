@@ -22,11 +22,13 @@ package com.vitorpamplona.amethyst.commons.cyberspace
 
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagContents
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagEvent
+import com.vitorpamplona.quartz.cyberspace.RegionSweep
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -187,4 +189,28 @@ class BagSweepTest {
             assertTrue(BagSweep.sweep(bag(hint(box121212, 12))).toList().isEmpty())
             assertTrue(BagSweep.sweep(bag()).toList().isEmpty())
         }
+
+    @Test
+    fun amysWalkFindsTheSameKeyTheAppsSweepOpensWith() =
+        runTest {
+            // `amy cyberspace sweep` walks the box with [BagSweep.walk], the loop [BagSweep.sweep] runs.
+            val bag = bag(hint(box666, 6))
+            val walk = BagSweep.walk(RegionSweep.of(bag.hint()!!, bag.height()!!), bag.lookupId())
+            val found = assertNotNull(walk.found)
+            assertEquals(false, walk.exhausted)
+            val opened = assertIs<BagSweepState.Opened>(BagSweep.sweep(bag).toList().last())
+            assertEquals(bag.open(found.decryptionKey)?.let { it::class }, opened.contents?.let { it::class })
+            assertNotNull(bag.open(found.decryptionKey))
+        }
+
+    @Test
+    fun aLimitedWalkStopsWithoutClaimingTheBoxIsEmpty() {
+        val bag = bag(hint(box666, 6))
+        val walk = BagSweep.walk(RegionSweep.of(bag.hint()!!, bag.height()!!), "f".repeat(64), limit = 3)
+        assertEquals(3, walk.examined)
+        assertEquals(false, walk.exhausted)
+        val all = BagSweep.walk(RegionSweep.of(bag.hint()!!, bag.height()!!), "f".repeat(64))
+        assertEquals(64, all.examined)
+        assertEquals(true, all.exhausted)
+    }
 }

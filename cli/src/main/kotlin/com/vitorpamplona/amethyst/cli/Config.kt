@@ -230,9 +230,19 @@ class DataDir(
     val stateFile = File(root, "state.json")
     val aliasesFile = File(root, "aliases.json")
 
+    /** Follows no relay held a kind:10002 for, and when that was found ([RelayListMisses]). */
+    val relayListMissesFile = File(root, "relay-list-misses.json")
+
     /** Clients logged in to `amy signer` (NIP-5F): their ids, which are hashes of their secrets. */
     val localSignerFile = File(root, "local-signer.json")
     val cashuFile = File(root, "cashu.json")
+
+    /**
+     * The shared app graph's files for this account (`AmyPlatformFactories`): its DataStores, the
+     * account's settings records and encrypted secrets under their own `secret.key`, the per-account
+     * directories and the relay health file. Made on the first verb that loads the account.
+     */
+    val appDir = File(root, "app")
     val concordFile = File(root, "concord.json")
     val concordInvitesFile = File(root, "concord-invites.json")
     val marmotDir = File(root, "marmot")
@@ -310,7 +320,7 @@ class DataDir(
         // The accountless dir only ever exposes the shared event store; don't
         // seed per-account marmot dirs / tighten identity files under it.
         if (hasAccount) {
-            SecureFileIO.secureMkdirs(groupsDir)
+            // No marmot/groups/ any more: Marmot lives in the account's stores under app/ (AmyMarmotStores).
             // Tighten perms on any data already on disk from an older, unhardened CLI.
             SecureFileIO.tighten(identityFile)
             SecureFileIO.tighten(stateFile)

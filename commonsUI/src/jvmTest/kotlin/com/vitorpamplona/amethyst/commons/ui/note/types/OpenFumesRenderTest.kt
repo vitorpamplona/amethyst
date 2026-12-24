@@ -70,8 +70,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Renders every OpenFumes card offscreen, in a feed row and quoted, light and dark, into
- * `commonsUI/build/openfumes/<case>-<theme>.png`, from events shaped as the OpenFumes v1 spec's
+ * Renders every OpenFumes card offscreen, in a feed row and quoted, light (the two main cards
+ * also dark), into `commonsUI/build/openfumes/<case>-<theme>.png`, from events shaped as the OpenFumes v1 spec's
  * examples. It fails only if a case draws nothing.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -442,9 +442,9 @@ class OpenFumesRenderTest {
             ),
         )
 
-    @Test fun priceReportCase() = render("1-price-report", priceReport(), 900)
+    @Test fun priceReportCase() = render("1-price-report", priceReport(), 900, themes = BOTH_THEMES)
 
-    @Test fun stationPriceCase() = render("2-station-price", stationPrice(), 900)
+    @Test fun stationPriceCase() = render("2-station-price", stationPrice(), 900, themes = BOTH_THEMES)
 
     @Test fun pointsCase() = render("3-points", points(), 500)
 
@@ -494,11 +494,12 @@ class OpenFumesRenderTest {
         name: String,
         event: Event,
         heightDp: Int,
+        themes: List<Boolean> = LIGHT_ONLY,
     ) {
         val note = consume(event)
         val nav = mockk<INav>(relaxed = true)
         val density = 2f
-        for (dark in listOf(false, true)) {
+        for (dark in themes) {
             val scene =
                 ImageComposeScene(width = (1000 * density).toInt(), height = (heightDp * density).toInt(), density = Density(density)) {
                     AmethystPreviewTheme(dark = dark) {
@@ -598,6 +599,8 @@ class OpenFumesRenderTest {
     private companion object {
         const val SETTLE_FRAMES = 12
         const val FRAME_MILLIS = 80L
+        val LIGHT_ONLY = listOf(false)
+        val BOTH_THEMES = listOf(false, true)
 
         /** A checksum-valid mainnet invoice for 10 µBTC (1,000 sats). */
         const val INVOICE_1000_SATS =

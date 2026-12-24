@@ -20,11 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.search
 
+import com.vitorpamplona.amethyst.commons.actions.SearchActions
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
-import com.vitorpamplona.amethyst.commons.search.QueryParser
-import com.vitorpamplona.amethyst.commons.search.RenderableKinds
-import com.vitorpamplona.amethyst.commons.search.SearchPipeline
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
@@ -38,39 +36,31 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
  * its own tokens and matched nothing.
  *
  * A `kind:` token names the window itself, and is asked as the one group it says. Only a query
- * that names no kind falls back to [RenderableKinds] — the kinds Amethyst can put on screen,
+ * that names no kind falls back to `RenderableKinds` — the kinds Amethyst can put on screen,
  * which is more than most relays accept in one filter, so it is asked in groups and the union
  * merged client-side. That list used to be spelled out here, and separately in desktop's filter
- * factory, and the two had already drifted apart.
+ * factory, and the two had already drifted apart. The filters come from
+ * [SearchActions.searchNotesFilters], which amy and AppFunctions call too.
  */
 fun searchPostsByText(
     searchString: String,
     relay: NormalizedRelayUrl,
 ): List<RelayBasedFilter> {
-    val query = QueryParser.parse(searchString)
-    if (query.isEmpty) return emptyList()
-
-    // One group when the query names its own window — SearchPipeline.filters lets a `kind:` win
-    // over the caller's fallback, so passing the groups here would be asking for a narrowing the
-    // pipeline has already decided against.
-    val kindGroups = if (query.kinds.isNotEmpty()) listOf(null) else RenderableKinds.GROUPS
-
-    return kindGroups.flatMap { kinds ->
-        SearchPipeline.filters(query, kinds, limit = 100).map { filter ->
-            RelayBasedFilter(
-                relay = relay,
-                filter =
-                    ExplainedFilter(
-                        purpose = SubPurpose.SEARCH,
-                        kinds = filter.kinds,
-                        authors = filter.authors,
-                        tags = filter.tags,
-                        since = filter.since,
-                        until = filter.until,
-                        limit = filter.limit,
-                        search = filter.search,
-                    ),
-            )
-        }
+    // The one note-search filter builder: amy's `search note` and AppFunctions ask the same REQs.
+    return SearchActions.searchNotesFilters(searchString, limit = 100).map { filter ->
+        RelayBasedFilter(
+            relay = relay,
+            filter =
+                ExplainedFilter(
+                    purpose = SubPurpose.SEARCH,
+                    kinds = filter.kinds,
+                    authors = filter.authors,
+                    tags = filter.tags,
+                    since = filter.since,
+                    until = filter.until,
+                    limit = filter.limit,
+                    search = filter.search,
+                ),
+        )
     }
 }

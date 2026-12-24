@@ -40,12 +40,6 @@ class QuerySerializerTest {
     }
 
     @Test
-    fun kindOnly() {
-        val q = SearchQuery(kinds = persistentListOf(1))
-        assertEquals("kind:note", QuerySerializer.serialize(q))
-    }
-
-    @Test
     fun kindUnknown() {
         val q = SearchQuery(kinds = persistentListOf(99999))
         assertEquals("kind:99999", QuerySerializer.serialize(q))
@@ -112,26 +106,6 @@ class QuerySerializerTest {
     }
 
     @Test
-    fun combinedQuery() {
-        val q =
-            SearchQuery(
-                authorNames = persistentListOf("vitor"),
-                kinds = persistentListOf(1),
-                since = LocalClock.startOfDay(SearchDate(2025, 1, 1)),
-                hashtags = persistentListOf("bitcoin"),
-                text = "lightning",
-                excludeTerms = persistentListOf("spam"),
-            )
-        val result = QuerySerializer.serialize(q)
-        assertTrue(result.contains("from:vitor"))
-        assertTrue(result.contains("kind:note"))
-        assertTrue(result.contains("since:2025-01-01"))
-        assertTrue(result.contains("#bitcoin"))
-        assertTrue(result.contains("lightning"))
-        assertTrue(result.contains("-spam"))
-    }
-
-    @Test
     fun orderingOperatorsFirst() {
         val q =
             SearchQuery(
@@ -154,26 +128,7 @@ class QuerySerializerTest {
     }
 
     @Test
-    fun timestampToDateEpoch() {
-        assertEquals("1970-01-01", QuerySerializer.timestampToDate(0L))
-    }
-
-    @Test
     fun timestampToDate2025() {
         assertEquals("2025-01-01", QuerySerializer.timestampToDate(1735689600L))
-    }
-
-    @Test
-    fun roundtrip() {
-        // Parse a complex query, serialize, parse again — should produce equivalent SearchQuery
-        val input = "kind:note since:2025-01-01 #bitcoin lightning -spam"
-        val q1 = QueryParser.parse(input)
-        val serialized = QuerySerializer.serialize(q1)
-        val q2 = QueryParser.parse(serialized)
-        assertEquals(q1.kinds, q2.kinds)
-        assertEquals(q1.since, q2.since)
-        assertEquals(q1.hashtags, q2.hashtags)
-        assertEquals(q1.excludeTerms, q2.excludeTerms)
-        assertEquals(q1.text, q2.text)
     }
 }

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.resolveGitThread
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_review_resolve
@@ -49,14 +50,12 @@ import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitDiffFile
 import com.vitorpamplona.quartz.nip34Git.patch.GitDiffLine
 import com.vitorpamplona.quartz.nip34Git.patch.GitDiffLineType
 import com.vitorpamplona.quartz.nip34Git.review.gitCodeLocation
 import com.vitorpamplona.quartz.nip34Git.review.isGitThreadResolution
-import com.vitorpamplona.quartz.nip34Git.review.resolvesThread
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /** Where an inline comment sits in a diff: the file, the line it ends on, and which side. */
@@ -210,7 +209,7 @@ private fun InlineThread(
             Text(stringRes(Res.string.git_review_resolved), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText)
         }
         if (canJudge && resolutions.isEmpty()) {
-            TextButton(onClick = { accountViewModel.launchSigner { resolve(item, comment, accountViewModel) } }) {
+            TextButton(onClick = { accountViewModel.launchSigner { accountViewModel.account.resolveGitThread(item, comment) } }) {
                 Text(stringRes(Res.string.git_review_resolve), style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -221,16 +220,4 @@ private fun InlineThread(
             }
         }
     }
-}
-
-/** gitworkshop's resolution: a reply to the thread's first comment, rooted at the item, labelled `resolved`. */
-private suspend fun resolve(
-    item: Note,
-    comment: Note,
-    accountViewModel: AccountViewModel,
-) {
-    val root = item.toEventHint<Event>() ?: return
-    val parent = comment.toEventHint<Event>() ?: return
-    val template = CommentEvent.replyBuilder("marked as resolved", root = root, replyingTo = parent) { resolvesThread() }
-    accountViewModel.account.signAndComputeBroadcast(template)
 }

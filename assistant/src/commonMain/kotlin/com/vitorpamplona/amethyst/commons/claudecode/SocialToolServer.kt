@@ -36,7 +36,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
-import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import com.vitorpamplona.quartz.utils.Log
@@ -49,7 +48,9 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
@@ -62,7 +63,20 @@ import kotlinx.serialization.json.jsonObject
 class SocialToolServer(
     private val accountViewModel: BaseAccountViewModel,
 ) : HostToolServer,
-    ApprovalCards {
+    ApprovalCards,
+    UndoableTools {
+    private val undoLog = UndoLog(NAME)
+
+    override fun undoOf(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = undoLog.undoOf(tool, arguments)
+
+    override fun takeUndo(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = undoLog.takeUndo(tool, arguments)
+
     override val name = NAME
     override val tools = TOOLS
 
@@ -75,7 +89,14 @@ class SocialToolServer(
         arguments: JsonObject,
     ): HostToolResult {
         if (tool in ALWAYS_ASK && !account.isWriteable()) return readOnlyRefusal()
-        return when (tool) {
+        return undoLog.record(tool, arguments) { run(tool, arguments) }
+    }
+
+    private suspend fun run(
+        tool: String,
+        arguments: JsonObject,
+    ): HostToolResult =
+        when (tool) {
             RELATIONSHIP -> relationship(arguments)
             LISTS -> HostToolResult(myLists())
             REACTIONS -> HostToolResult(myReactions())
@@ -104,7 +125,6 @@ class SocialToolServer(
             ZAP_PERSON -> zapPerson(arguments)
             else -> HostToolResult("No tool named $tool", isError = true)
         }
-    }
 
     /** For the approval card: who or which note, and what will change, in plain words. */
     override fun card(
@@ -112,7 +132,8 @@ class SocialToolServer(
         arguments: JsonObject,
     ): ApprovalCard? {
         val note by lazy { noteCard(account.cachedNote(arguments.string("note"))) }
-        val person by lazy { personCard(arguments.string("user")) }
+        // One person, or several at once (`users`), on one card.
+        val person by lazy { peopleArgs(arguments)?.let { texts -> if (texts.size == 1) personCard(texts.single()) else CardText.Items(texts.map { personCard(it) }) } ?: personCard(null) }
         val reaction = arguments.string("reaction")?.takeIf { it.isNotBlank() }
         val line =
             when (tool) {
@@ -352,7 +373,7 @@ class SocialToolServer(
         val me = account.userProfile()
         if (note.reactionsOfAuthorLike(me, reaction).isNotEmpty()) return HostToolResult("You already reacted to it with $reaction.")
         val room = note.roomFor(account)
-        return act("Reacted $reaction to ${noteRef(note)}.") {
+        return act("Reacted $reaction to ${noteRef(note)}.", undo = noteInput(arguments, "reaction" to JsonPrimitive(reaction))) {
             if (room != null) {
                 if (!room.react(account, note, reaction, accountViewModel.notices)) error("the group did not take the reaction")
             } else {
@@ -380,7 +401,9 @@ class SocialToolServer(
             }
         if (mine.isEmpty()) return HostToolResult("You have no ${wanted?.let { "“$it” " } ?: ""}reaction on that note to take back.", isError = true)
         val room = note.roomFor(account)
-        return act("Took back ${plural(mine.size, "reaction")} on ${noteRef(note)}.") {
+        // One reaction comes back as it was; several of them, the app can't put back one by one.
+        val single = mine.singleOrNull()?.event?.content
+        return act("Took back ${plural(mine.size, "reaction")} on ${noteRef(note)}.", undoable = single != null, undo = single?.let { noteInput(arguments, "reaction" to JsonPrimitive(it)) }) {
             if (room != null) {
                 if (!room.delete(account, mine)) error("the group did not take the deletion")
             } else {
@@ -459,7 +482,9 @@ class SocialToolServer(
         if (!private && account.refusesPrivateNote(note, "bookmark publicly")) return HostToolResult(PRIVATE_REFUSAL + " Bookmark it privately instead.", isError = true)
         val already = if (private) account.bookmarkState.isInPrivateBookmarks(note) else account.bookmarkState.isInPublicBookmarks(note)
         if (already) return HostToolResult("It's already in your ${if (private) "private" else "public"} bookmarks.")
-        return act("Bookmarked ${noteRef(note)} ${if (private) "privately" else "publicly"}.") { account.addBookmark(note, private) }
+        // Unbookmarking takes it out of both lists: not undoable when it was in the other one already.
+        val inOther = if (private) account.bookmarkState.isInPublicBookmarks(note) else account.bookmarkState.isInPrivateBookmarks(note)
+        return act("Bookmarked ${noteRef(note)} ${if (private) "privately" else "publicly"}.", undoable = !inOther) { account.addBookmark(note, private) }
     }
 
     private suspend fun unbookmark(arguments: JsonObject): HostToolResult {
@@ -467,7 +492,7 @@ class SocialToolServer(
         val inPrivate = account.bookmarkState.isInPrivateBookmarks(note)
         val inPublic = account.bookmarkState.isInPublicBookmarks(note)
         if (!inPrivate && !inPublic) return HostToolResult("That note isn't in your bookmarks.", isError = true)
-        return act("Removed ${noteRef(note)} from your bookmarks.") { account.removeBookmark(note) }
+        return act("Removed ${noteRef(note)} from your bookmarks.", undoable = inPrivate != inPublic, undo = noteInput(arguments, "private" to JsonPrimitive(inPrivate))) { account.removeBookmark(note) }
     }
 
     private suspend fun pin(
@@ -492,14 +517,18 @@ class SocialToolServer(
         arguments: JsonObject,
         follow: Boolean,
     ): HostToolResult {
-        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
-        if (pubkey == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
-        val user = account.cache.getOrCreateUser(pubkey)
-        if (account.isFollowing(pubkey) == follow) return HostToolResult(if (follow) "You already follow ${who(user)}." else "You don't follow ${who(user)}.")
+        tooManyPeople(arguments)?.let { return it }
+        val people = peopleOf(arguments) ?: return unknownUser()
+        if (people.size == 1 && people.single() == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
+        val users = people.filter { it != account.signer.pubKey }.map { account.cache.getOrCreateUser(it) }
+        val (already, toChange) = users.partition { account.isFollowing(it.pubkeyHex) == follow }
+        val unchanged = if (already.isEmpty()) "" else (if (follow) " Already followed: " else " Not followed anyway: ") + already.joinToString { who(it) } + "."
+        if (toChange.isEmpty()) return HostToolResult((if (follow) "Nothing to follow." else "Nothing to unfollow.") + unchanged)
+        val names = toChange.joinToString { who(it) }
         return if (follow) {
-            act("Followed ${who(user)}.") { account.follow(user) }
+            act("Followed $names.$unchanged", undo = peopleInput(toChange)) { account.follow(toChange) }
         } else {
-            act("Unfollowed ${who(user)}.") { account.unfollow(user) }
+            act("Unfollowed $names.$unchanged", undo = peopleInput(toChange)) { account.unfollow(toChange) }
         }
     }
 
@@ -507,15 +536,48 @@ class SocialToolServer(
         arguments: JsonObject,
         mute: Boolean,
     ): HostToolResult {
-        val pubkey = pubkeyOf(arguments.string("user")) ?: return unknownUser()
-        if (pubkey == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
-        val user = account.cache.getOrCreateUser(pubkey)
-        if (account.isHidden(pubkey) == mute) return HostToolResult(if (mute) "${who(user)} is already muted." else "${who(user)} isn't muted.")
+        tooManyPeople(arguments)?.let { return it }
+        val people = peopleOf(arguments) ?: return unknownUser()
+        if (people.size == 1 && people.single() == account.signer.pubKey) return HostToolResult("That is the user themselves.", isError = true)
+        val users = people.filter { it != account.signer.pubKey }.map { account.cache.getOrCreateUser(it) }
+        val (already, toChange) = users.partition { account.isHidden(it.pubkeyHex) == mute }
+        val unchanged = if (already.isEmpty()) "" else (if (mute) " Already muted: " else " Not muted anyway: ") + already.joinToString { who(it) } + "."
+        if (toChange.isEmpty()) return HostToolResult((if (mute) "Nothing to mute." else "Nothing to unmute.") + unchanged)
+        val names = toChange.joinToString { who(it) }
         return if (mute) {
-            act("Muted ${who(user)}.") { account.hideUser(pubkey) }
+            act("Muted $names.$unchanged", undo = peopleInput(toChange)) { account.hideUsers(toChange.map { it.pubkeyHex }) }
         } else {
-            act("Unmuted ${who(user)}.") { account.showUser(pubkey) }
+            act("Unmuted $names.$unchanged", undo = peopleInput(toChange)) { account.showUsers(toChange.map { it.pubkeyHex }) }
         }
+    }
+
+    /** The input that names just [users]: what takes back a change to them and no one else. */
+    private fun peopleInput(users: List<User>) = JsonObject(mapOf("users" to JsonArray(users.map { JsonPrimitive(it.pubkeyNpub()) })))
+
+    /** The call's note, with [extra] beside it: what takes back a change to that note. */
+    private fun noteInput(
+        arguments: JsonObject,
+        vararg extra: Pair<String, JsonPrimitive>,
+    ) = JsonObject(listOfNotNull(arguments["note"]?.let { "note" to it }).toMap() + extra)
+
+    /** The people a call names, as given: `user`, then each of `users`. Null when it names none. */
+    private fun peopleArgs(arguments: JsonObject): List<String>? {
+        val many = (arguments["users"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.takeIf { t -> t.isNotBlank() } }.orEmpty()
+        val all = listOfNotNull(arguments.string("user")?.takeIf { it.isNotBlank() }) + many
+        return all.takeIf { it.isNotEmpty() }
+    }
+
+    /** [peopleArgs] as keys, each once; null when it names none or one isn't a person. */
+    private fun peopleOf(arguments: JsonObject): List<HexKey>? {
+        val texts = peopleArgs(arguments) ?: return null
+        val keys = texts.map { pubkeyOf(it) ?: return null }
+        return keys.distinct()
+    }
+
+    /** The refusal of a call naming more than [MAX_PEOPLE], before anything changes: the card named them all. */
+    private fun tooManyPeople(arguments: JsonObject): HostToolResult? {
+        val count = peopleArgs(arguments)?.size ?: return null
+        return if (count > MAX_PEOPLE) HostToolResult("That names $count people; one call takes at most $MAX_PEOPLE. Split it, and nothing was changed.", isError = true) else null
     }
 
     private suspend fun muteWord(
@@ -655,10 +717,14 @@ class SocialToolServer(
      */
     private suspend fun act(
         done: String,
+        undoable: Boolean = true,
+        undo: JsonObject? = null,
         action: suspend () -> Unit,
     ): HostToolResult =
         try {
             withContext(Dispatchers.IO) { action() }
+            // What takes it back: [undo], else the call's own input (it changed just what it names).
+            if (undoable) markChanged(undo)
             HostToolResult(done)
         } catch (e: CancellationException) {
             throw e
@@ -680,8 +746,7 @@ class SocialToolServer(
     /** A person for a card: name and npub when the cache knows them, else the npub, else what was given. */
     private fun personCard(text: String?): CardText {
         val pubkey = pubkeyOf(text) ?: return text?.let(::verbatim) ?: phrase(CardKey.SOMEONE)
-        val user = account.cache.getUserIfExists(pubkey)
-        return verbatim(if (user != null) who(user) else NPub.create(pubkey))
+        return personCard(account.cache.getOrCreateUser(pubkey), withNpub = true)
     }
 
     private fun listTitle(text: String?): String {
@@ -897,6 +962,13 @@ class SocialToolServer(
         private const val USER_ARG = """"user":{"type":"string","description":"The person's npub1…, nprofile1… or hex key"}"""
         private const val NOTE_ONLY = """{"type":"object","properties":{$NOTE_ARG},"required":["note"]}"""
         private const val USER_ONLY = """{"type":"object","properties":{$USER_ARG},"required":["user"]}"""
+
+        /** At most this many people in one follow or mute call. */
+        private const val MAX_PEOPLE = 50
+
+        /** One person (`user`) or several at once (`users`), approved on one card. */
+        private const val PEOPLE =
+            """{"type":"object","properties":{$USER_ARG,"users":{"type":"array","items":{"type":"string"},"description":"Several people at once, instead of user: npubs, nprofiles or hex keys. One approval covers them all."}}}"""
         private const val FEED =
             """{"type":"object","properties":{"type":{"type":"string","enum":["hashtag","geohash","relay"]},"value":{"type":"string","description":"The hashtag, the geohash, or the relay's address (wss://…)"}},"required":["type","value"]}"""
         private const val LIST_ARGS =
@@ -928,12 +1000,12 @@ class SocialToolServer(
                 ),
                 HostTool(REPOST, "Reposts a note to the user's followers. The user approves it.", schema(NOTE_ONLY)),
                 HostTool(DELETE, "Deletes one of the user's own notes (a deletion request to relays). Refuses other people's notes. The user approves it.", schema(NOTE_ONLY)),
-                HostTool(FOLLOW, "Follows a person (adds them to the user's follow list). The user approves it.", schema(USER_ONLY)),
-                HostTool(UNFOLLOW, "Unfollows a person. The user approves it.", schema(USER_ONLY)),
+                HostTool(FOLLOW, "Follows a person (adds them to the user's follow list). Give `users` to follow several at once. The user approves it.", schema(PEOPLE)),
+                HostTool(UNFOLLOW, "Unfollows a person. Give `users` to unfollow several at once. The user approves it.", schema(PEOPLE)),
                 HostTool(FOLLOW_FEED, "Follows a hashtag, a place (geohash) or a relay's feed, so it shows among the user's feeds. The user approves it.", schema(FEED)),
                 HostTool(UNFOLLOW_FEED, "Unfollows a hashtag, a place (geohash) or a relay's feed. The user approves it.", schema(FEED)),
-                HostTool(MUTE, "Mutes a person: hides their notes and messages everywhere in the app. The user approves it.", schema(USER_ONLY)),
-                HostTool(UNMUTE, "Unmutes a person. The user approves it.", schema(USER_ONLY)),
+                HostTool(MUTE, "Mutes a person: hides their notes and messages everywhere in the app. Give `users` to mute several at once. The user approves it.", schema(PEOPLE)),
+                HostTool(UNMUTE, "Unmutes a person. Give `users` to unmute several at once. The user approves it.", schema(PEOPLE)),
                 HostTool(
                     MUTE_WORD,
                     "Mutes a word or phrase: hides notes that contain it. A #hashtag mutes that hashtag. The user approves it.",

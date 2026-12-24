@@ -329,3 +329,32 @@ sealed interface V4VNotice : UserNotice {
         val failure: NwcFailure,
     ) : V4VNotice
 }
+
+/** English text of an LNURL failure detail, for logs and for callers with no screen. */
+fun LnurlFailureDetail.describe(): String =
+    when (this) {
+        is LnurlFailureDetail.ServerMessage -> text
+        is LnurlFailureDetail.HttpStatus -> if (reason.isBlank()) "HTTP $code" else "HTTP $code $reason"
+    }
+
+/**
+ * English text of an invoice failure, for callers that hand it to another program (amy's JSON,
+ * an assistant); screens word the notice with `UserNoticeText` instead.
+ */
+fun InvoiceNotice.describe(): String =
+    when (this) {
+        is InvoiceNotice.CannotAssembleLnurl -> "Invalid lightning address: $lnAddress"
+        is InvoiceNotice.ServiceUnavailable -> "The LNURL service of $lnAddress at $url refused the request (${detail.describe()})"
+        is InvoiceNotice.CannotResolve -> "Could not reach the LNURL service of $lnAddress at $url" + (cause?.let { " ($it)" } ?: "")
+        is InvoiceNotice.CannotFetch -> "The LNURL callback $callback refused the invoice request (${detail.describe()})"
+        is InvoiceNotice.AddressJsonInvalid -> "The LNURL service of $lnAddress answered with invalid JSON"
+        is InvoiceNotice.CallbackNotFound -> "The LNURL service of $lnAddress has no callback URL"
+        is InvoiceNotice.InvoiceJsonInvalid -> "The invoice answer of $lnAddress is not valid JSON"
+        is InvoiceNotice.WalletRefused -> "The wallet of $lnAddress refused: $reason"
+        is InvoiceNotice.AmountBelowMinimum -> "$lnAddress only accepts payments of at least $minSats sats"
+        is InvoiceNotice.AmountAboveMaximum -> "$lnAddress only accepts payments of at most $maxSats sats"
+        is InvoiceNotice.InvoiceMissing -> "The wallet of $lnAddress returned no invoice"
+        is InvoiceNotice.WrongAmount -> "$lnAddress sent an invoice for $invoiceSats sats instead of $expectedSats; nothing was paid"
+        is InvoiceNotice.ReceiverFailed -> message ?: "The receiver failed to create the invoice"
+        is InvoiceNotice.Unexpected -> message ?: "Unexpected error while creating the invoice"
+    }

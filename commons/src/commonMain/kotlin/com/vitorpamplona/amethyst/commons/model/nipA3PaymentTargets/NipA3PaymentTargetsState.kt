@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.nipA3PaymentTargets
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.paymentTargets.PaymentTargetsEdit
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsEvent
@@ -58,14 +59,7 @@ class NipA3PaymentTargetsState(
             .flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    suspend fun savePaymentTargets(targets: List<PaymentTarget>): PaymentTargetsEvent {
-        val existing = getPaymentTargetsEvent()
-        return if (existing != null && existing.tags.isNotEmpty()) {
-            PaymentTargetsEvent.updatePaymentTargets(existing, targets, signer)
-        } else {
-            PaymentTargetsEvent.create(targets, signer)
-        }
-    }
+    suspend fun savePaymentTargets(targets: List<PaymentTarget>): PaymentTargetsEvent = PaymentTargetsEdit.sign(getPaymentTargetsEvent(), targets, signer)
 
     init {
         settings.backupNipA3PaymentTargets?.let {

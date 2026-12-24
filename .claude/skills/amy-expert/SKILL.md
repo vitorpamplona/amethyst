@@ -62,7 +62,43 @@ Don't re-invent what exists: user identifiers via `ctx.requireUserHex` (or quart
 (`EventRendererRegistry`, `json/JsonEventFormatter`); event lookup and loading via commons
 `relayClient/oneshot/` (`OneShotNoteCache`, `EventLocator`, `ThreadLoader`, `NotificationsLoader`,
 over `OneShotRelayAccess`; amy's adapter is `NoteSupport.access(ctx)`); builders in commons
-`actions/` and `model/`.
+`actions/` and `model/`. Payments run the app's code, never a copy: zaps through
+`service/zaps/ZapPlanner` over `ctx.zapContext()` (`PaymentSupport.kt`), NWC through
+`service/nwc/NwcWalletService` over `CliNwcTransport` (`NwcSupport.kt`), CLINK through
+`clink/ClinkOfferFlow`/`ClinkDebitFlow` over `ctx.clinkTransport()`, Cashu spends through
+`cashu/CashuSpender`.
+
+### The account: `ctx.account()`
+
+`ctx.account()` (suspend, once per run) is the real `Account` the apps run, from the same
+`AppGraph` (`cli/…/AmyGraph.kt`, files under `~/.amy/<account>/app/`): its settings, its signer
+wrapped with the NIP-89 client tag, its list states over the store's events, its NIP-42 ledger.
+New verbs read and build through it instead of re-deriving app logic in `Context`:
+`account.outboxRelays.current()`, `account.<x>RelayList.saveRelayList(relays)` for the next
+version of a list (keeps public entries public, private private; see `RelayCommands`'s `Flat`),
+`account.settings` (see `SettingsCommand`). Store what you sign with `ctx.verifyAndStore` (it also
+files it into the account's cache) and publish with `ctx.publish`, which waits for the OKs the
+account's own fire-and-forget `send*` methods do not. Loading it costs ~0.2–0.8 s, so a verb that
+does not need it never calls it; `ctx.loadedAccount` is null until one does. `ctx.marmot` is the
+account's `marmotManager` (loaded on first use, after its restore), on the apps' encrypted stores
+(`AmyMarmotStores`, `app/accounts/<hex>/`); amy's account publishes nothing on its own
+(`AccountStores.marmotPublishesOnItsOwn = false`), so a verb publishes KeyPackages and the rest.
+`ctx.signer` signs as the app does (the client tag, by `amy settings set client-tag`); sign someone
+else's template (a bunker client's) with `ctx.baseSigner`. A state that maps on IO, samples or
+decrypts settles before a one-shot read: `flow.settled()` and `AccountSync` (`refreshHomeLists`,
+`awaitRoutingLists`) in `commands/AccountSync.kt`. Group events (kind 445) are applied only by the
+account's `GroupEventHandler`, in the catch-up `ctx.syncIncoming()` opens; never ingest one in a verb.
+
+A content verb builds its event with the commons `*Templates` object the app's screen uses
+(`nip34Git/actions/GitTemplates`, `articles/actions/ArticleTemplates`, `nests/actions/NestTemplates`,
+`badges/actions/BadgeTemplates`, …: pure, returning an `EventTemplate`), signs it with `ctx.signer`
+and sends it with `RawEventSupport.publishAndEmit` (or `NoteSupport.planner` for the app's broadcast
+routing, over the loaded account's `AccountBroadcastRelaySource`; it loads the account). Naming and loading an addressable target goes through `commands/ActionSupport.kt`. If the
+app builds the event inside a composable or ViewModel, move the builder into such an object first
+and point both at it; never rebuild the tags in `cli/`. `ActionSupport.broadcastLikeTheApp` sends where the app's
+broadcast planner would, `sendToOutbox`/`sendSigned` where list and status edits go; NIP-51 list
+edits (`bookmark`, `pin`, `list`, `pack`) go through `lists/actions/ListTemplates` and quartz's
+list builders, as `PinListState` and `FollowSetsState` do.
 
 ## Relay checks
 
@@ -88,6 +124,15 @@ user agent gets HTTP 403) but serves Amethyst, and that once got a healthy relay
   usage), `Args.kt`, `Output.kt`, `Config.kt` (`DataDir`, identity, state), `Context.kt` (per-run
   wiring), `stores/`, `secrets/`, and `commands/` (~110 files, one per verb or group, plus
   `cashu/`, `graperank/`, `trust/`). Run `ls` on `commands/` rather than trusting a list.
+- Chat verbs (`chat`, `relaygroup message|messages`, `geochat send`) compose through
+  `commands/ChatSupport.kt`: the app's `tagChannelMessage` + `channelMessageTemplate`, its channel
+  filters and `Channel` model over a `OneShotNoteCache`, and `customEmojiTagsIn`. A new public-chat
+  verb reuses it rather than building a kind 9/42/1311/20000 itself.
+- `dm` verbs run the app's NIP-17 path: `dmMessageTemplate` / `dmFileTemplate`
+  (`commons/…/chats/privateDM/send/`), `Nip17DmSender` over a `Nip17SendPort` (amy's publishes
+  and reports acks), routing via `BroadcastRelayPlanner.computeGiftWrapRelays` → `Nip17WrapRelays`
+  (`--strict` = kind:10050 only), `visibleDmRumors` for `dm list`. Change the policy there, not in
+  `DmCommands.kt`.
 - `cli/README.md` (user tour), `cli/DEVELOPMENT.md` (contract), `cli/ROADMAP.md`, `cli/plans/`.
 - Build: `./gradlew :cli:installDist` → `cli/build/install/amy/bin/amy`. JVM contract tests:
   `./gradlew :cli:test` (`ArgsTest`, `ExitCodeContractTest`, `JsonContractTest`, harness in

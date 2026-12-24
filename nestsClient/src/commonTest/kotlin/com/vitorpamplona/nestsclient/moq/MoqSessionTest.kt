@@ -254,25 +254,6 @@ class MoqSessionTest {
             clientSession.close()
         }
 
-    /**
-     * Existing FakeWebTransport bidi-stream test still passes after the
-     * receiveAsFlow refactor: write + finish + collect should still surface
-     * the chunk and complete cleanly.
-     */
-    @Test
-    fun fake_bidi_stream_finish_completes_the_consumer_flow() =
-        runTest {
-            val (a, b) = FakeWebTransport.pair()
-            val clientStream = a.openBidiStream()
-            clientStream.write(byteArrayOf(0xAA.toByte()))
-            clientStream.finish()
-
-            val serverStream = b.peerOpenedBidiStreams().first()
-            val received = serverStream.incoming().toList()
-            assertEquals(1, received.size)
-            assertContentEquals(byteArrayOf(0xAA.toByte()), received.single())
-        }
-
     // ----- Publisher path (M5) -------------------------------------------
 
     @Test

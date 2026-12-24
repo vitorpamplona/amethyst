@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.frontpage
 
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ObserverScheduleState
+import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.SyncedSchedule
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
@@ -45,6 +46,16 @@ object AssistantPaper {
         if (event.pubKey != schedule.signer.pubKey) return null
         return ScheduledTask(event.tags, emptyArray()).runnerFor(event.pubKey)
     }
+
+    /**
+     * The runner [synced] names: from its plaintext once open, else from the newest schedule's
+     * public tags ([runnerOf]), so a schedule a remote signer hasn't opened yet still finds the
+     * Assistant's paper.
+     */
+    fun runnerNamedBy(
+        synced: SyncedSchedule,
+        schedule: ObserverScheduleState,
+    ): HexKey? = synced.runner() ?: runnerOf(schedule)
 
     /** Whether [event] is [reader]'s paper by [runner]; never true without a runner. */
     fun isPaper(

@@ -24,7 +24,6 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.mediaServers.DEFAULT_MEDIA_SERVERS
@@ -32,11 +31,12 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
 import com.vitorpamplona.amethyst.commons.model.nipB7Blossom.BlossomServerListState
 import com.vitorpamplona.amethyst.commons.service.http.DefaultContentTypeInterceptor
+import com.vitorpamplona.amethyst.commons.service.http.OkHttpPort
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageDownloader
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Uploader
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.ServerInfoRetriever
-import com.vitorpamplona.amethyst.service.uploads.blossom.BlossomUploader
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadBlob
+import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
 import com.vitorpamplona.amethyst.service.uploads.prepare
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -51,7 +51,6 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
@@ -106,21 +105,8 @@ class ImageUploadTesting {
     private suspend fun testBlossom(server: ServerName) {
         val paylod = getBitmap()
         val initialHash = sha256(paylod).toHexKey()
-        val result =
-            BlossomUploader()
-                .upload(
-                    openStream = { paylod.inputStream() },
-                    hash = initialHash,
-                    length = paylod.size.toLong(),
-                    baseFileName = "filename.png",
-                    contentType = "image/png",
-                    alt = null,
-                    sensitiveContent = null,
-                    serverBaseUrl = server.baseUrl,
-                    okHttpClient = { client },
-                    httpAuth = blossomServerListState::createBlossomUploadAuth,
-                    context = InstrumentationRegistry.getInstrumentation().targetContext,
-                )
+        val auth = blossomServerListState.createBlossomUploadAuth(initialHash, paylod.size.toLong(), "Uploading filename.png").toAuthorizationHeader()
+        val result = BlossomClient(client).upload(paylod, "image/png", server.baseUrl, auth, null)
 
         assertEquals(server.baseUrl, "image/png", result.type)
         assertEquals(server.baseUrl, paylod.size.toLong(), result.size)
@@ -139,28 +125,17 @@ class ImageUploadTesting {
     }
 
     private suspend fun testNip96(server: ServerName) {
-        val serverInfo =
-            ServerInfoRetriever()
-                .loadInfo(
-                    server.baseUrl,
-                ) { client }
-
         val payload = getBitmap()
         val result =
-            Nip96Uploader()
-                .upload(
-                    openStream = { payload.inputStream() },
-                    length = payload.size.toLong(),
-                    contentType = "image/png",
-                    alt = null,
-                    sensitiveContent = null,
-                    server = serverInfo,
-                    okHttpClient = { client },
-                    onProgress = {},
-                    httpAuth = { url, method, body ->
-                        signer.sign(HTTPAuthorizationEvent.build(url, method, body))
-                    },
-                )
+            HttpPortNip96(OkHttpPort { client }).upload(
+                blob = UploadBlob.of(payload, "image/png"),
+                alt = null,
+                sensitiveContent = null,
+                serverBaseUrl = server.baseUrl,
+                httpAuth = { url, method, body -> signer.sign(HTTPAuthorizationEvent.build(url, method, body)) },
+                onUploadProgress = { _, _ -> },
+                onProcessing = {},
+            )
 
         val url = result.url!!
         val size = result.size?.toInt()
@@ -196,8 +171,6 @@ class ImageUploadTesting {
         )
 
         // delay(1000)
-
-        // assertTrue(Nip96Uploader(account).delete(ox, contentType, serverInfo))
     }
 
     @Test
@@ -223,54 +196,8 @@ class ImageUploadTesting {
         }
 
     @Test()
-    @Ignore("Not Working anymore")
-    fun testNostrage() =
-        runBlocking {
-            testBase(ServerName("nostrage", "https://nostrage.com", ServerType.NIP96))
-        }
-
-    @Test()
     fun testNostrBuild() =
         runBlocking {
             testBase(ServerName("nostr.build", "https://nostr.build", ServerType.NIP96))
-        }
-
-    @Test()
-    @Ignore("Returns invalid hash")
-    fun testSovbit() =
-        runBlocking {
-            testBase(ServerName("sovbit", "https://files.sovbit.host", ServerType.Blossom))
-        }
-
-    @Test()
-    @Ignore("Returns invalid image size")
-    fun testNostrPic() =
-        runBlocking {
-            testBase(ServerName("nostpic.com", "https://nostpic.com", ServerType.NIP96))
-        }
-
-    @Test(expected = RuntimeException::class)
-    fun testSprovoostNl() =
-        runBlocking {
-            testBase(ServerName("sprovoost.nl", "https://img.sprovoost.nl/", ServerType.NIP96))
-        }
-
-    @Ignore("Changes sha256")
-    fun testPrimalBlossom() =
-        runBlocking {
-            testBase(ServerName("primal.net", "https://blossom.primal.net", ServerType.Blossom))
-        }
-
-    @Test()
-    @Ignore("Not Working anymore/ Timeout")
-    fun testNostrCheckBlossom() =
-        runBlocking {
-            testBase(ServerName("nostrcheck", "https://cdn.nostrcheck.me", ServerType.Blossom))
-        }
-
-    @Ignore("Requires Payment")
-    fun testSatelliteBlossom() =
-        runBlocking {
-            testBase(ServerName("satellite", "https://cdn.satellite.earth", ServerType.Blossom))
         }
 }

@@ -99,7 +99,7 @@ class LazyFeedContentStateTest {
         state.invalidateData()
         state.checkKeysInvalidateDataAndSendToTop()
         // Longer than the bundlers' 250 ms, so a build would have happened by now.
-        Thread.sleep(800)
+        Thread.sleep(500)
 
         assertFalse(state.isActive())
         assertIs<FeedState.Loading>(state.feedContent.value)
@@ -199,7 +199,7 @@ class LazyFeedContentStateTest {
 
         state.onResume()
         state.onResume()
-        Thread.sleep(800)
+        Thread.sleep(500)
         assertEquals(1, filter.scans.get(), "a built feed rescanned the cache on resume")
 
         // The default still rebuilds, as every other screen expects.
@@ -208,7 +208,7 @@ class LazyFeedContentStateTest {
         other.onResume()
         waitUntil("the default build") { other.visibleNotes() == listOf(a) }
         // ignoreIfDoing: a resume within the bundler's window of the last build is dropped.
-        Thread.sleep(800)
+        Thread.sleep(500)
         other.onResume()
         waitUntil("the default rebuild") { everyTime.scans.get() == 2 }
     }

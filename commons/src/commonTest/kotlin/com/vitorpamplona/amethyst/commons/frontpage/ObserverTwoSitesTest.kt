@@ -130,6 +130,36 @@ class ObserverTwoSitesTest {
         assertEquals(noon - 3_600, last.printedAt)
     }
 
+    @Test
+    fun aSiteInTheCacheOpensAtOnceAndItsIndexFillsItIn() =
+        runTest {
+            val io = Sites(listOf("https://blossom.reader.example"))
+            val publisher = ObserverPublisher(io, reader.pubKey, { "Reader" }, { noon })
+            io.publishAs(assistant, reader.pubKey, listOf(entry(noon - 600, 'b', "By the Assistant")), noon - 500)
+            val site = io.sites.single()
+
+            // From the paths alone: the day and its page, enough to open it, but no headline yet.
+            val quick = publisher.quickView(site)
+            assertFalse(quick.indexed)
+            assertEquals(listOf(ObserverSite.utcDay(noon - 600)), quick.editions.map { it.day })
+            assertEquals("b".repeat(64), quick.editions.single().sha256)
+
+            val full = publisher.view(site)
+            assertTrue(full.indexed)
+            assertEquals(listOf("By the Assistant"), full.editions.map { it.headline })
+
+            // The index fills the quick view in; the quick view of the same site never undoes it.
+            assertTrue(supersedes(quick, null))
+            assertTrue(supersedes(full, quick))
+            assertFalse(supersedes(quick, full))
+
+            // A newer site replaces either; an older one, arriving late from a slow relay, neither.
+            io.publishAs(assistant, reader.pubKey, listOf(entry(noon - 60, 'c'), entry(noon - 600, 'b')), noon - 50)
+            val newer = publisher.quickView(io.sites.last())
+            assertTrue(supersedes(newer, full))
+            assertFalse(supersedes(full, newer))
+        }
+
     /** Relays and Blossom in memory, for the runner's site read. */
     private class Sites(
         private val readerServers: List<String>,

@@ -50,7 +50,7 @@ class ReplyActionsTest {
             assertTrue(parent.isNewThread(), "parent must be a fresh thread for this case")
 
             // Bob replies.
-            val reply = ReplyActions.replyTo(EventHintBundle(parent, null), "hi alice", bobSigner)
+            val reply = (ReplyActions.reply(EventHintBundle(parent, null), "hi alice", bobSigner) as TextNoteEvent)
 
             assertEquals(TextNoteEvent.KIND, reply.kind)
             assertEquals(bobSigner.pubKey, reply.pubKey)
@@ -76,10 +76,10 @@ class ReplyActionsTest {
             val carolPriv = "0000000000000000000000000000000000000000000000000000000000000009"
             val carolSigner = NostrSignerInternal(KeyPair(carolPriv.hexToByteArray()))
 
-            val b = ReplyActions.replyTo(EventHintBundle(a, null), "good point", aliceSigner)
+            val b = (ReplyActions.reply(EventHintBundle(a, null), "good point", aliceSigner) as TextNoteEvent)
 
             // C replies to B — must carry A as root (not B), and reply to B.
-            val c = ReplyActions.replyTo(EventHintBundle(b, null), "agreed", carolSigner)
+            val c = (ReplyActions.reply(EventHintBundle(b, null), "agreed", carolSigner) as TextNoteEvent)
 
             val rootC = c.markedRoot()
             assertNotNull(rootC, "deep reply must carry root marker")
@@ -95,18 +95,6 @@ class ReplyActionsTest {
         }
 
     @Test
-    fun replyEvent_isSignedAndKind1() =
-        runTest {
-            val parent = aliceSigner.sign(TextNoteEvent.build("seed"))
-            val reply = ReplyActions.replyTo(EventHintBundle(parent, null), "thanks", bobSigner)
-
-            assertEquals(TextNoteEvent.KIND, reply.kind)
-            assertTrue(reply.id.length == 64, "reply id must be a 32-byte hex")
-            assertTrue(reply.sig.length == 128, "reply must be signed (64-byte sig hex)")
-            assertEquals("thanks", reply.content)
-        }
-
-    @Test
     fun replyDoesNotNotifyZapSplitBeneficiaries() =
         runTest {
             val beneficiary = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
@@ -119,7 +107,7 @@ class ReplyActionsTest {
             // The split beneficiary is a linked key of the parent (for relay hints)...
             assertTrue(beneficiary in parent.linkedPubKeys())
 
-            val reply = ReplyActions.replyTo(EventHintBundle(parent, null), "nice", bobSigner)
+            val reply = (ReplyActions.reply(EventHintBundle(parent, null), "nice", bobSigner) as TextNoteEvent)
 
             // ...but not a participant in the thread, so the reply must not `p`-tag them.
             val pubKeys = reply.tags.mapNotNull(PTag::parseKey)

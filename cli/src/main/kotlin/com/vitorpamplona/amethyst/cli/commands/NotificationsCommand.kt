@@ -24,11 +24,14 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.lnurlTransport
+import com.vitorpamplona.amethyst.commons.moderation.notifications.NotificationItem
 import com.vitorpamplona.amethyst.commons.moderation.notifications.effectiveAuthorPubKey
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.NotificationsLoader
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
 import com.vitorpamplona.amethyst.commons.rendering.RenderSupport
 import com.vitorpamplona.amethyst.commons.rendering.json.JsonEventFormatter
+import com.vitorpamplona.amethyst.commons.service.lnurl.HttpLnurlEndpointResolver
 
 /**
  * `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N]
@@ -67,7 +70,9 @@ object NotificationsCommand {
             val access = NoteSupport.access(ctx)
             val relays = ctx.nip65ReadRelays() + ctx.outboxRelays()
 
-            val items = NotificationsLoader.load(access, me, relays, ctx.outboxRelays(), limit, since, until, types, timeoutMs)
+            // Receipts are judged as LocalCache judges them (NIP-57 Appendix F): forged ones are dropped.
+            val receiptCheck = NotificationsLoader.receiptCheck(access, HttpLnurlEndpointResolver(ctx.lnurlTransport()), timeoutMs)
+            val items = NotificationsLoader.load(access, me, relays, ctx.outboxRelays(), limit, since, until, types, timeoutMs, receiptCheck)
             val renderCtx =
                 ProfileLoader.renderContext(access, items.map { it.effectiveAuthorPubKey } + items.map { it.event.pubKey }, fetchMissing = true, timeoutMs = timeoutMs)
 
@@ -81,7 +86,8 @@ object NotificationsCommand {
                             mapOf(
                                 "type" to item.type,
                                 "from" to JsonEventFormatter.author(RenderSupport.authorRef(item.effectiveAuthorPubKey, renderCtx)),
-                            ) + NoteSupport.render(item.event, renderCtx, includeBody = false)
+                            ) + (item as? NotificationItem.Zap)?.verified?.let { mapOf("verified" to it) }.orEmpty() +
+                                NoteSupport.render(item.event, renderCtx, includeBody = false)
                         },
                 ),
             )

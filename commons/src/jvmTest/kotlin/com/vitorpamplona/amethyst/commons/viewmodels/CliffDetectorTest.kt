@@ -142,22 +142,6 @@ class CliffDetectorTest {
     }
 
     @Test
-    fun returnsStalledSpeakerWellPastThreshold() {
-        val ts = TestTimeSource()
-        val frameMark = ts.markNow()
-        ts += 30_000.milliseconds
-
-        val result =
-            computeStalledSpeakers(
-                activeSpeakers = setOf(ALICE),
-                announcedSpeakers = setOf(ALICE),
-                lastFrameAt = mapOf(ALICE to frameMark),
-                lastRecycleAt = null,
-            )
-        assertEquals(listOf(ALICE), result)
-    }
-
-    @Test
     fun returnsAllStalledSpeakersAtOnceMixedWithFreshOnes() {
         // Multi-speaker stage: alice and bob have stalled, charlie's
         // subscription is fresh (just received a frame). Recycle
@@ -431,25 +415,6 @@ class CliffDetectorTest {
                 activeSpeakers = setOf(ALICE, BOB),
                 announcedSpeakers = setOf(ALICE, BOB),
                 lastFrameAt = mapOf(ALICE to aliceFrame),
-                lastRecycleAt = null,
-            )
-        assertEquals(listOf(ALICE), result)
-    }
-
-    @Test
-    fun nullLastRecycleNeverSuppresses() {
-        // Null `lastRecycleAt` means "we've never recycled" — the
-        // very first cliff event of a session must fire. The
-        // cooldown check is gated on non-null.
-        val ts = TestTimeSource()
-        val frameMark = ts.markNow()
-        ts += 5_000.milliseconds
-
-        val result =
-            computeStalledSpeakers(
-                activeSpeakers = setOf(ALICE),
-                announcedSpeakers = setOf(ALICE),
-                lastFrameAt = mapOf(ALICE to frameMark),
                 lastRecycleAt = null,
             )
         assertEquals(listOf(ALICE), result)

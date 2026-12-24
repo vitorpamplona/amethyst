@@ -21,9 +21,18 @@
 package com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.actions.ReplyActions
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip10Notes.tags.markedETags
+import com.vitorpamplona.quartz.nip10Notes.tags.prepareETagsAsReplyTo
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.groupId
+import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.tags.ArgTag
 import com.vitorpamplona.quartz.nipCDSlashCommands.invocation.SlashCommandInvocation
@@ -37,7 +46,29 @@ data class SlashCommandTarget(
     val kind: Int,
     val tags: TagArray = emptyArray(),
     val relays: Set<NormalizedRelayUrl>? = null,
-)
+) {
+    companion object {
+        /** A post, or the reply to [replyingTo], with the kind and reply tags `NotePostBuilder` gives it. */
+        fun ofPost(
+            replyingTo: Note?,
+            isFork: Boolean = false,
+            isPrivate: Boolean = false,
+        ): SlashCommandTarget {
+            val parent = replyingTo?.toEventHint<Event>() ?: return SlashCommandTarget(TextNoteEvent.KIND)
+            if (!isFork && !isPrivate && ReplyActions.repliesAsComment(parent.event)) {
+                val comment = CommentEvent.replyBuilder("", parent) { parent.event.groupId()?.let { hTag(it) } }
+                return SlashCommandTarget(CommentEvent.KIND, comment.tags)
+            }
+            val note = replyingTo.toEventHint<TextNoteEvent>() ?: return SlashCommandTarget(TextNoteEvent.KIND)
+            val reply =
+                TextNoteEvent.build("") {
+                    markedETags(prepareETagsAsReplyTo(note, null))
+                    note.event.groupId()?.let { hTag(it) }
+                }
+            return SlashCommandTarget(TextNoteEvent.KIND, reply.tags)
+        }
+    }
+}
 
 /** Completes a slash command's trigger while it is typed at the start of a message. */
 object SlashCommandCompletion {

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip02FollowLists
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.amethyst.commons.actions.FollowActions
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.User
@@ -114,62 +115,21 @@ class Kind3FollowListState(
         )
     }
 
-    suspend fun follow(users: List<User>): ContactListEvent {
-        val contactList = getFollowListEvent()
+    // The read-modify-write of the list is FollowActions', which amy's follow/unfollow call too.
 
-        val contacts =
-            users.map {
-                ContactTag(it.pubkeyHex, it.bestRelayHint(), null)
-            }
+    suspend fun follow(users: List<User>): ContactListEvent = FollowActions.buildFollowBatch(signer, users.map { it.pubkeyHex to it.bestRelayHint() }, getFollowListEvent())
 
-        return if (contactList != null) {
-            ContactListEvent.followUsers(contactList, contacts, signer)
-        } else {
-            ContactListEvent.createFromScratch(
-                followUsers = contacts,
-                relayUse = emptyMap(),
-                signer = signer,
-            )
-        }
-    }
+    suspend fun follow(user: User): ContactListEvent = FollowActions.buildFollow(signer, user.pubkeyHex, getFollowListEvent(), user.bestRelayHint())
 
-    suspend fun follow(user: User): ContactListEvent {
-        val contactList = getFollowListEvent()
-
-        return if (contactList != null) {
-            ContactListEvent.followUser(contactList, user.pubkeyHex, signer)
-        } else {
-            ContactListEvent.createFromScratch(
-                followUsers = listOf(ContactTag(user.pubkeyHex, user.bestRelayHint(), null)),
-                relayUse = emptyMap(),
-                signer = signer,
-            )
-        }
-    }
-
-    suspend fun unfollow(user: User): ContactListEvent? {
-        val contactList = getFollowListEvent()
-
-        return if (contactList != null && contactList.tags.isNotEmpty()) {
-            ContactListEvent.unfollowUser(
-                contactList,
-                user.pubkeyHex,
-                signer,
-            )
-        } else {
-            null
-        }
-    }
+    suspend fun unfollow(user: User): ContactListEvent? = FollowActions.buildUnfollow(signer, user.pubkeyHex, getFollowListEvent())
 
     /**
      * Drops every follow in [users] in one new version of the follow list, or returns null when
      * none of them is followed (so nothing is signed or sent).
      */
     suspend fun unfollow(users: Collection<User>): ContactListEvent? {
-        val contactList = getFollowListEvent() ?: return null
-        if (contactList.tags.isEmpty()) return null
-
-        val updated = ContactListEvent.unfollowUsers(contactList, users.mapTo(mutableSetOf()) { it.pubkeyHex }, signer)
+        val contactList = getFollowListEvent()
+        val updated = FollowActions.buildUnfollowBatch(signer, users.mapTo(mutableSetOf()) { it.pubkeyHex }, contactList)
         return if (updated === contactList) null else updated
     }
 
@@ -180,15 +140,7 @@ class Kind3FollowListState(
     }
 
     /** Follows [contacts] again exactly as they were written, for an undo of [unfollow]. */
-    suspend fun followContacts(contacts: List<ContactTag>): ContactListEvent? {
-        if (contacts.isEmpty()) return null
-        val contactList = getFollowListEvent()
-        return if (contactList != null) {
-            ContactListEvent.followUsers(contactList, contacts, signer)
-        } else {
-            ContactListEvent.createFromScratch(followUsers = contacts, relayUse = emptyMap(), signer = signer)
-        }
-    }
+    suspend fun followContacts(contacts: List<ContactTag>): ContactListEvent? = FollowActions.buildFollowContacts(signer, contacts, getFollowListEvent())
 
     init {
         settings.backupContactList?.let {

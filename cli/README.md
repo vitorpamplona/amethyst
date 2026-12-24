@@ -110,9 +110,13 @@ recipients:
       - wss://nostr.wine/
 ```
 
-`recipients[*].relay_source` tells you how amy resolved the recipient's
-inbox — `kind_10050` is the strict NIP-17 inbox; `nip65_read` /
-`bootstrap` only fire when you pass `--allow-fallback`.
+`recipients[*].relay_source` tells you where each gift wrap went, by the
+app's own rule (`Nip17WrapRelays`): `kind_10050` is the recipient's NIP-17
+inbox; without one, `notification` (your own copy: your NIP-65 inbox),
+`nip65_inbox` (their NIP-65 read relays) or `hints` (where they were seen).
+`--strict` delivers only to a `kind_10050` and refuses otherwise. The message
+is the app composer's (mentions rewritten, hashtags, links, `q`, custom emoji,
+`--subject`, `--cw`, `--expiration`), and `--pow BITS` mines each wrap.
 
 ### 3. Read a DM thread
 
@@ -254,9 +258,9 @@ Two amy processes can talk: one **hosts** a bunker with its local key; the other
 
 | Command | What it does |
 |---|---|
-| `amy bunker [--relay URL[,URL…]] [--secret S] [--timeout SECS]` | Run a NIP-46 remote signer for the active local-key account. Prints a `bunker://…` URI, then services sign / nip04 / nip44 / get_public_key / ping requests until interrupted (or `--timeout`). |
-| `amy login bunker://PUBKEY?relay=…&secret=…` | Log in through a bunker (signer advertises). Mints a local transport keypair, connects, and asks the bunker which account it signs for (`get_public_key`): the account is that key, which for most signers is not PUBKEY (their transport key). Every signing/encryption call is delegated to the remote signer. A bunker that can't answer fails the login with `signer_error` and saves nothing. Percent-encoded relay params are decoded. |
-| `amy bunker connect nostrconnect://…` | Client-initiated (NostrConnect) flow, signer side: ack a client's offer (echo its secret) and service its requests. |
+| `amy bunker [--relay URL[,URL…]] [--secret S] [--perms P] [--interactive] [--timeout SECS] [--dev-transport-self]` | Run a NIP-46 remote signer for the active local-key account: the app's own (`Nip46SignerState`), listening on the account's inbox relays plus `--relay`, under its own transport key (the URI does not name the account; `transport_pubkey` in the output) and its pairing secret, both kept in the account's settings (`--secret` replaces it). Paired clients are kept in the account's Connected Apps ledger: an ungated run pairs them with full trust, a gated one (`--perms`/`--interactive`) as paranoid, so every request comes back to the gate. Prints a `bunker://…` URI once the listener is on, then services requests until interrupted (or `--timeout`). `--dev-transport-self` runs the old interop driver: the account key is the transport key, the relays default to the outbox, and nothing is kept. |
+| `amy login bunker://PUBKEY?relay=…&secret=…` | Log in through a bunker (signer advertises), as the app does (`BunkerLoginUseCase`). Mints a local transport keypair, connects, and asks the bunker which account it signs for (`get_public_key`): the account is that key, which for most signers is not PUBKEY (their transport key). Every signing/encryption call is delegated to the remote signer. A bunker that can't answer fails the login with `signer_error` and saves nothing. Percent-encoded relay params are decoded. |
+| `amy bunker connect nostrconnect://…` | Client-initiated (NostrConnect) flow, signer side, as the app pairs (`connectViaNostrConnect`): ack a client's offer from the transport key (echo its secret), keep the client and its relays, and service its requests. Same gate and `--dev-transport-self` as `bunker`. |
 | `amy login name@domain [--read-only] [--timeout SECS]` | Log in from a NIP-05 address. When the domain's `nostr.json` advertises a NIP-46 signer for it (`nip46`, either the `nip46[<pubkey>]` relays or the `name=_` announcement), amy logs in through that signer: it connects with no secret, or opens the signer's `nostrconnect_url` page with a `nostrconnect://` code (printed to stderr, like any page to approve). The signer's account must be the address's key, or the login fails with `signer_error`. Without a signer, or with `--read-only`, the address logs in read-only as before. Output adds `nip05`. |
 | `amy login --nostrconnect [--relay URL[,URL…]] [--name N] [--perms P] [--timeout SECS]` | Client-initiated flow, client side: print a `nostrconnect://` offer, wait for a signer that answers with its secret, ask it which account it signs for (`get_public_key`), then persist a bunker account for that key. `timeout` when no signer answers, `signer_error` when one answers but won't say. |
 
@@ -329,7 +333,7 @@ default search relays.
 | Command | What it does |
 |---|---|
 | `amy search user QUERY [--limit N] [--timeout SECS]` | Search kind:0 profiles. Default `--limit 50`. |
-| `amy search note QUERY [--kind K[,K…]] [--limit N] [--timeout SECS]` | Search event content. Default kind:1 (e.g. `--kind 1,30023`); `--kinds` is accepted as an alias. |
+| `amy search note QUERY [--kind K[,K…]] [--limit N] [--timeout SECS]` | Search event content the way the app's search screen does: `from:`, `to:`, `#tag`, `kind:`, `since:`/`until:` become filter fields and the rest is the NIP-50 text; negated terms and `kind:reply`/`kind:media` are applied to the results. Default window is every kind the app renders; `--kind 1,30023` narrows it (`--kinds` is an alias). |
 
 ### Encryption
 
@@ -358,7 +362,7 @@ the default is the repo's advertised relays, else your outbox.
 | Command | What it does |
 |---|---|
 | `amy git init [--name N] [--description D] [--clone URL[,URL]] [--relay URL[,URL]] [--no-state] [--repo PATH] [--d ID]` | Bootstrap a repo from the local git checkout (like `ngit init`): derive name, clone URL, earliest-unique-commit, and branch/tag state via `git`, then publish the kind:30617 announcement and (unless `--no-state`) the kind:30618 state. Any flag overrides a derived value. |
-| `amy git announce --name N [--description D] [--clone URL[,URL]] [--web URL[,URL]] [--relay URL[,URL]] [--maintainer HEX[,HEX]] [--hashtag T[,T]] [--earliest-commit C] [--personal-fork] [--d ID]` | Publish a kind:30617 repository announcement (manual, no local repo needed). |
+| `amy git announce --name N [--description D] [--clone URL[,URL]] [--web URL[,URL]] [--relay URL[,URL]] [--grasp URL[,URL]] [--maintainer USER[,USER]] [--hashtag T[,T]] [--earliest-commit C] [--personal-fork] [--private] [--d ID]` | Publish a kind:30617 repository announcement (manual, no local repo needed), built by the app's `NewGitRepository`: `--grasp` adds GRASP servers (clone URL + relay), `--private` marks it private. |
 | `amy git state REPO\|IDENTIFIER [--head BRANCH] [--branch name=commit[,…]] [--tag name=commit[,…]]` | Publish a kind:30618 repository state (branch/tag tips + HEAD). |
 | `amy git list [USER]` | List a user's repo announcements (defaults to self). |
 | `amy git show NADDR\|kind:pubkey:id` | Print one repo announcement (cache-first). |
@@ -381,10 +385,10 @@ URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
 
 | Command | What it does |
 |---|---|
-| `amy git issue REPO --subject S [BODY] [--hashtag T[,T]]` | Publish a kind:1621 issue. BODY from arg or stdin. |
+| `amy git issue REPO --subject S [BODY] [--hashtag T[,T]]` | Publish a kind:1621 issue (the app's `GitTemplates.issue`: tags every co-maintainer's repo and notifies them). BODY from arg or stdin. |
 | `amy git patch REPO [--file PATH] [--root\|--root-revision] [--commit C] [--parent-commit P] [--in-reply-to ID]` | Publish a kind:1617 patch. Body is `git format-patch` output from `--file` or stdin. |
 | `amy git apply PATCH_ID [--check\|--print] [--repo PATH]` | Fetch a kind:1617 patch and apply it to the local working tree (`git am`); `--check` dry-runs, `--print` emits the patch. |
-| `amy git pr REPO --commit TIP --clone URL[,URL] [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]] [DESC]` | Publish a kind:1618 pull request (references a pushed branch tip by clone URL + commit). |
+| `amy git pr REPO --commit TIP --clone URL[,URL] [--subject S] [--branch-name N] [--merge-base C] [--label L[,L]] [DESC]` | Publish a kind:1618 pull request (references a pushed branch tip by clone URL + commit). Goes through the same `GitProposals` path as `git propose` and the app. |
 | `amy git pr-update PR --commit TIP --clone URL[,URL] [--merge-base C]` | Publish a kind:1619 update to a pull request's tip. |
 | `amy git issues\|patches\|prs REPO [--open\|--applied\|--closed\|--draft\|--status a,b] [--limit N]` | List a repo's issues / patches / PRs with their derived status. |
 | `amy git thread EVENT_ID` | Print one item plus its status timeline and comments. |
@@ -394,7 +398,10 @@ URL) **or** a raw `http(s)` clone URL. This is the git-object read side of
 | Command | What it does |
 |---|---|
 | `amy git comment TARGET [BODY]` | Reply to an issue/patch/PR/repo with a NIP-22 kind:1111 comment. BODY from arg or stdin. |
-| `amy git label TARGET LABEL[,LABEL] [--namespace N]` | Attach NIP-32 kind:1985 labels to an issue/patch/PR (namespace defaults to `ugc`). |
+| `amy git label TARGET LABEL[,LABEL] [--namespace N]` | Attach NIP-32 kind:1985 labels to an issue/patch/PR. Without `--namespace`, one hashtag label per (normalized) label, as the app's triage bar writes them (`event_ids` in the output); with it, one event in that namespace. |
+| `amy git rename TARGET TITLE` | Retitle an issue/patch/PR (a kind:1985 `#subject` label, as the app's triage bar). |
+| `amy git review TARGET approve\|request-changes\|comment [BODY]` | A review verdict as a kind:1111 comment, folding in your own pending inline comments (the app's review panel). |
+| `amy git resolve COMMENT` | Mark an inline-review thread resolved (a kind:1111 reply, the app's inline review). |
 | `amy git open TARGET [MSG]` | Publish a kind:1630 status (open / reopen / ready-for-review). |
 | `amy git applied TARGET [MSG] [--merge-commit C] [--commit C[,C]] [--patch ID[,ID]]` | Publish a kind:1631 status (applied / merged / resolved). Aliases: `merged`, `resolved`. |
 | `amy git merge PR_OR_PATCH [--yes]` | Merge a pull request or patch series on the repository's GRASP servers, as gitworkshop does: a merge commit (or the patches applied to the tip), the signed kind:30618 state published to each server's relay, the push, then a kind:1631 status naming the merge commit. Without `--yes` it prints the plan. Needs every clone URL to be a GRASP server and you to be a confirmed maintainer. |
@@ -420,6 +427,52 @@ events. `--identifier` is accepted as an alias of `--d` everywhere here.
 | `amy podcast20 episode --title T --audio URL[,URL] [--d ID] [--audio-type MIME] [--description D] [--image URL] [--duration SECS] [--video URL] [--video-type MIME] [--episode N] [--season N] [--transcript URL] [--chapters URL] [--value-json JSON] [--topic A,B] [--content MARKDOWN] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30054 episode. |
 | `amy podcast20 trailer --title T --url URL [--d ID] [--type MIME] [--length BYTES] [--season N] [--pubdate RFC2822] [--relay URL[,URL…]]` | Publish a kind:30055 trailer. |
 | `amy podcast20 list [USER] [--limit N] [--relay URL[,URL…]]` | List a creator's metadata + episodes + trailers. |
+
+`podcast20 metadata` keeps the show's GUID and people from the version it replaces; `podcast20 episode
+--d ID` with an existing ID edits that episode in place (keeps its pubdate, people, soundbites, extra
+audio and body; output `edited: true`). All three verbs build through the app's `PodcastTemplates`.
+
+### Content (shared templates)
+
+These verbs build their events with the same commons `*Templates` the app's screens use, so an
+event from `amy` and one from the app match tag for tag. Each accepts `[--relay URL[,URL]]` and
+`--help`.
+
+| Command | What it does |
+|---|---|
+| `amy article publish [BODY\|-] --title T [--summary S] [--image URL] [--slug D] [--topic A,B] [--published-at UNIX] [--file PATH]` | Publish a NIP-23 kind:30023 article, tagged and routed like the app's article composer. |
+| `amy article edit ARTICLE [BODY\|-] [--title …] …` | A new version of one of your articles: keeps its `d` and `published_at`; unset flags keep the old values. |
+| `amy article draft [BODY\|-] --title T [--draft-tag TAG] …` | Save the article as a private NIP-37 draft (kind:31234) to your private outbox (kind:10013). |
+| `amy highlight QUOTE (--url URL\|--event NOTE\|--article ADDR) [--comment C] [--context C] [--prefix P] [--suffix S]` | Publish a NIP-84 kind:9802 highlight. |
+| `amy badge define --id ID [--name N] [--image URL] [--description D]` | Publish a NIP-58 kind:30009 badge definition. |
+| `amy badge award DEFINITION USER[,USER]` | Award it (kind:8), sent to your outbox and each awardee's inbox. |
+| `amy badge accept AWARD` / `amy badge unaccept AWARD` | Add an award to (or take it off) your profile badges list. |
+| `amy community define --d ID --name N [--description D] [--image URL] [--rules R] [--moderators USER,USER] [--community-relays URL,URL]` | Define or edit a NIP-72 kind:34550 community. |
+| `amy community approve COMMUNITY EVENT` | A moderator approves a post (kind:4550), sent to the community's relays and the author's inbox. |
+| `amy calendar rsvp APPOINTMENT accepted\|declined\|tentative [--note TEXT]` | RSVP (kind:31925) to a NIP-52 appointment. |
+| `amy calendar add\|remove CALENDAR APPOINTMENT` | Add an appointment to (or remove it from) one of your calendars. |
+| `amy geocache log CACHE dnf\|note\|maintenance MESSAGE` | A log comment on a geocache. |
+| `amy geocache archive CACHE` / `amy geocache lock-ftf CACHE` | Owner revisions: archive the cache, or lock in its first finder. |
+| `amy nest create\|edit\|close\|presence\|hand\|react\|role\|remove …` | NIP-53 audio rooms (kind:30312): the room, presence and hand raises (kind:10312), reactions, and the host's stage roles. `amy nest --help` lists the flags. |
+| `amy relay-member join RELAY CLAIM` / `amy relay-member leave RELAY` | NIP-43 membership requests to a relay. |
+| `amy wiki publish SLUG --title T [BODY\|-\|--file PATH] [--summary S] [--fork ARTICLE]` | A NIP-54 kind:30818 wiki article; the slug is normalized as the app does. |
+| `amy goal create --amount SATS [DESCRIPTION] [--summary S] [--image URL] [--website URL] [--closed-at UNIX]` | A NIP-75 kind:9041 zap goal counted on your relays. |
+| `amy workout log --exercise X --duration SECS [--distance N] [--unit km\|mi] [--calories K] [--title T] [NOTES]` | A workout record, as the app's workout logger writes it. |
+| `amy classified publish --title T --price SATS [DESCRIPTION\|-] [--location L] [--condition C] [--category C] [--image URL,URL]` | A NIP-99 kind:30402 classified listing. |
+| `amy music publish --title T --artist A --audio URL [--cover URL] [--album A] [--duration SECS] [--format F] [--edit TRACK] [DESCRIPTION]` | A music track; `--edit` keeps the track's address. |
+| `amy webbookmark save URL [--title T] [--topic A,B] [DESCRIPTION]` | A NIP-B0 kind:39701 web bookmark; saving a URL again edits it and keeps its first date. |
+| `amy report EVENT\|USER TYPE [REASON]` | A NIP-56 kind:1984 report of a note or of a user (USER as npub, nprofile or NIP-05; a hex id names an event). TYPE: `illegal`, `spam`, `impersonation`, `nudity`, `profanity`, `malware`, `harassment`, `violence`, `other`. |
+| `amy label EVENT HASHTAG` | A NIP-32 kind:1985 hashtag label on an event. |
+| `amy user-status set TEXT [--type general\|music] [--url URL] [--expiration UNIX]` / `amy user-status clear [--type T]` | Your NIP-38 kind:30315 status. |
+| `amy edit EVENT TEXT\|- [--summary WHY]` | A NIP-41 kind:1010 edit of a note; on someone else's note it is a proposal that notifies the author. |
+| `amy poll vote POLL OPTION[,OPTION]` | A NIP-88 kind:1018 vote; codes that are not the poll's options are dropped. Sent to the poll's relays and your outbox. |
+| `amy poll results POLL` | The count the app's poll card shows: votes per option (share of voters), who voted, the leader, and the votes NIP-88 does not count (late, backdated, ignored). Read from the poll's relays, its author's inbox and your outbox. |
+| `amy dvm request DVM` | A NIP-90 kind:5300 content-discovery request, sent to the DVM's inbox (else where it was seen). |
+| `amy app recommend\|unrecommend APP` | Add or drop an app in your NIP-89 kind:31989 recommendations for each kind it handles. |
+| `amy bookmark add\|remove EVENT [--private]` | Your NIP-51 kind:10003 bookmarks (an addressable event is bookmarked by address). |
+| `amy pin add\|remove EVENT` | Your NIP-51 kind:10001 pinned notes. |
+| `amy list create TITLE [USER…] [--private]` / `amy list add\|remove LIST USER… [--private]` | NIP-51 kind:30000 people lists; LIST is a `d` tag, naddr or coordinate. |
+| `amy pack create NAME [USER…]` / `amy pack add\|remove PACK USER…` | Follow packs (kind:39089). |
 
 ### Static websites & napplets (NIP-5A / NIP-5D)
 
@@ -531,9 +584,9 @@ amy's on-relay events match the app's. NUT-13 counters persist in
 | `amy cashu receive complete QUOTE_ID` | Poll the quote; once the invoice is settled, mint proofs (kind:7375 + kind:7376). (`resume` is a deprecated alias.) |
 | `amy cashu receive token TOKEN` | Redeem a `cashuB…` token into the wallet. |
 | `amy cashu receive nutzap-sweep [--mint URL]` | Redeem inbound NIP-61 nutzaps locked to your wallet key. |
-| `amy cashu send ln INVOICE [--mint URL]` | Melt proofs to pay a bolt11 (scrubs stale proofs first). |
-| `amy cashu send token SATS [--mint URL] [--memo S]` | Export a `cashuB…` token of SATS. |
-| `amy cashu send nutzap USER SATS [--zapped EVENT_ID] [--message S]` | Send a P2PK-locked nutzap to USER (resolves their kind:10019). |
+| `amy cashu send ln INVOICE [--mint URL]` | Melt proofs to pay a bolt11, through the app's `CashuSpender`: the mint that covers the invoice with fee slack unless `--mint` names one, the mint's spend lock (and the account's `cashu.lock`, so concurrent amy runs never pick the same proofs), stale proofs scrubbed first, and a melt quote refused (`payment_failed`, nothing spent) unless it matches the invoice and its fee fits the slack. |
+| `amy cashu send token SATS [--mint URL] [--memo S]` | Export a `cashuB…` token of SATS (scrubbed first, under the mint's spend lock). |
+| `amy cashu send nutzap USER SATS [--zapped EVENT_ID] [--message S] [--mint URL]` | Send a P2PK-locked nutzap to USER (resolves their kind:10019) from the shared mint, by exact URL, where you hold the most, as the app picks. `--mint` pays from that mint or fails `no_mint` when it is not yours or the recipient does not accept it; it is never swapped for another. |
 | `amy cashu maintenance scrub [--mint URL]` | NUT-07 + NIP-09 prune of spent proofs. |
 | `amy cashu maintenance restore MINT_URL` | NUT-09 restore unspent proofs from the wallet seed. |
 | `amy cashu maintenance migrate-keysets [--mint URL]` | Consolidate proofs onto each mint's active keyset. |
@@ -571,28 +624,29 @@ HTTP endpoint. Reuses quartz's `Nip86Client` and the shared `Nip86Retriever`
 |---|---|
 | `amy --account NAME init [--nsec NSEC]` | Create or import a bare keypair. No relay traffic. |
 | `amy --account NAME create [--name X]` | Full Amethyst-style bootstrap: keypair, default relays, kind:0, kind:3, the works. |
-| `amy login KEY [--password X]` | Import an existing identity (`nsec`/`ncryptsec`/mnemonic/`npub`/`nprofile`/hex/NIP-05). |
+| `amy login KEY [--password X]` | Import an existing identity (`nsec`/`ncryptsec`/mnemonic/`npub`/`nprofile`/hex/NIP-05), read by the app's own parser (`LoginKeyParser`); a bare 64-hex key is a pubkey (read-only) unless `--private`. |
 | `amy whoami` | Print the active account's name + npub. |
 | `amy use NAME` / `--clear` / no-arg | Pin / clear / inspect the active account. |
 | `amy status` | Who is signed in and what each account has saved. Per account: the profile name/NIP-05 amy holds locally, the npub, how it signs (local key — keychain/passphrase/plaintext — NIP-46 bunker, or read-only), and its local footprint: follows, NIP-65 relays (with the read/write split) and NIP-17 DM inbox, own events in the store, contacts, Marmot groups + messages, a Marmot key package, Concord communities, a Cashu wallet, DM sync cursor. Warns up front when **no account is selected** (a stale `current` pin, or several accounts and no pin) — the state that makes every other command fail — and reports the machine-level GrapeRank operator key. Whatever an account doesn't have is left out, so a fresh one is four lines. Built for the returning user: no keychain prompt, no network. (Event-store size and backend: `amy store stat`.) |
-| `amy logoff [--yes] [--keep-events] [--offline]` | Log off an account: delete its key + backend secret, the whole `~/.amy/<account>/` directory (run-state, aliases, cashu counters, Marmot state), the `current` pin if it points here, and the account's events (authored + `#p`-addressed) in the shared store. `--keep-events` leaves the shared cache alone. A NIP-46 bunker account first sends its signer `logout` (bounded to 15 s, best effort; `signer_notified` in the output, `notify_signer` in the dry run); `--offline` skips it, and a transport key that needs a passphrase with no TTY skips it with a warning. Destructive and irreversible — requires `--yes`; without it, prints a dry run and exits 2. |
+| `amy settings` / `get KEY` / `set KEY VALUE [--timeout SECS]` | The account's settings, the apps' `AccountSettings`: `client-tag on\|off` (NIP-89 tag on what the account signs), `relay-auth-policy always\|never\|custom` (NIP-42), `nip17 on\|off` (NIP-17 DMs; off refuses `dm send` with `nip17_off`), `pow-difficulty 0..40` and `pow-categories ID,ID…\|none` (NIP-13 mining of what the account sends, per category: `short_notes`, `comments`, `reports`, `long_form`, `voice`, `reposts`, `reactions`, `public_chat`, `gift_wraps`, `other_public`), `max-hashtags 0..100` (Home hides notes with more hashtags), all synced through the NIP-78 blob (`set` reads the newest one from the outbox, changes the key and publishes: `event_id`, `based_on`, `published_to`), and the amy-only `relay-auth-ask allow\|deny` (the answer to a NIP-42 question a custom policy leaves open). |
+| `amy logoff [--yes] [--keep-events] [--offline]` | Log off an account: delete its key + backend secret, the whole `~/.amy/<account>/` directory (run-state, aliases, cashu counters, Marmot state), the `current` pin if it points here, and the account's events (authored + `#p`-addressed) in the shared store. `--keep-events` leaves the shared cache alone. A device linked into a Marmot device group first signs out through the account's other devices (`device_group_signed_out`). A NIP-46 bunker account first sends its signer `logout` (bounded to 15 s, best effort; `signer_notified` in the output, `notify_signer` in the dry run); `--offline` skips it, and a transport key that needs a passphrase with no TTY skips it with a warning. Destructive and irreversible — requires `--yes`; without it, prints a dry run and exits 2. |
 
 ### Social
 
 | Command | What it does |
 |---|---|
-| `amy notes post TEXT [--relay URL] [--pow BITS [--pow-timeout SECS]]` | Publish a kind:1 short text note; `--pow` mines a NIP-13 proof of work into it first, using all cores (blocks while mining, exit 124 on timeout with nothing published; `--json` adds `pow`, `pow_target`, `pow_millis`). |
-| `amy notes feed [--author USER \| --following \| --hashtag TAG] [--limit N]` | Read recent kind:1 notes (yours, one user's, your follow set, or anyone's under a hashtag). Each note carries the shared renderer's `author_name`, `reply_to`, `root`, `mentions`, `quotes`, `hashtags`, `media`. |
+| `amy notes post TEXT [composer flags] [--relay URL]` | Publish a short note built by the app composer's `NotePostBuilder`. Composer flags (all optional): `--cw REASON` (NIP-36), `--expire WHEN` (NIP-40; unix seconds or `30m`/`12h`/`7d`), `--geohash HASH`, `--zap-split USER[:WEIGHT],…`, `--zapraiser SATS`, `--subject TEXT`, `--emoji CODE=URL,…` (tagged when the text uses `:CODE:`), `--imeta 'URL k=v …'\|…` (tagged when the text carries the URL), `--poll-option TEXT\|TEXT…` (2+ options make a NIP-88 kind:1068 poll; `--poll-closes WHEN`, default one day; `--poll-multi`), `--pow BITS [--pow-timeout SECS]` (NIP-13, all cores, blocks while mining; exit 124 on timeout with nothing published). `--json` echoes `tags` and `pow`, `pow_target`, `pow_millis`. |
+| `amy notes feed [--author USER \| --following \| --hashtag TAG] [--limit N]` | Read recent kind:1 notes (yours, one user's, your follow set, or anyone's under a hashtag). `--following` is the app's Home (commons `HomeFeedLoader`) over the account's All Follows (kind 3, follow sets, starter packs, followed hashtags, geohashes and communities, refreshed from your outbox first): each follow asked on their own write relays with Home's filters, followed hashtags on those relays, `notes` = Home's new threads (every kind Home shows), `conversations` = its replies, without what your mute and block lists, the words of your subscribed mute sets and the synced `max-hashtags` hide; `--hashtag` also drops hidden authors. Each note carries the shared renderer's `author_name`, `reply_to`, `root`, `mentions`, `quotes`, `hashtags`, `media`. |
 | `amy notes show EVENT [--raw] [--refresh]` | Render one event of any kind through the shared commons renderer: author (with cached/fetched profile), body split into spans (text, link, image, hashtag, user/event mention, payment tokens), reply/root refs, mentions, quotes, media, content warning, and kind-specific `details` (profile, follows, reaction, repost + verified embedded copy, zap, relay list, deletion, long-form). EVENT is a 64-hex id, `note1`, `nevent1` or `naddr1`; cache-first. `--raw` adds the signed event JSON. |
-| `amy notes thread EVENT [--limit N]` | The whole conversation EVENT belongs to: the root plus every NIP-10 reply and NIP-22 comment, loaded, ordered and indented by the app's own thread code (`depth`, `parent_ids`, `is_focus`; `missing` counts referenced notes no relay returned) and rendered. |
-| `amy notes reply EVENT TEXT` | Reply: a NIP-10 kind:1 (marked `root`/`reply` + the parent's `p` chain) to a kind:1, a NIP-22 kind:1111 comment to any other kind — and to a top-level kind:1 posted from Amethyst, exactly as the app does. Text is tagged like the app's composer (`p`/`q`/`t`/`r`). |
-| `amy notes quote EVENT [TEXT]` | NIP-18 quote post: kind:1 ending in `nostr:nevent…` (`naddr…` for addressable events) with a `q` tag and the quoted author's `p`. |
-| `amy notes react EVENT [--content +\|-\|EMOJI]` | NIP-25 reaction (default `+`). |
-| `amy notes repost EVENT` | NIP-18 repost: kind:6 for a kind:1, kind:16 for anything else. |
-| `amy delete EVENT…` (also `notes delete`) | NIP-09 deletion requests for your own events, any kind; sent to your outbox, every relay a target was seen on, and everywhere the target was routed when published (e.g. the inboxes a reply notified). Refuses events signed by someone else (`forbidden`). Over 200 targets are split into several kind:5s; all are published, and if only some are refused it exits 1 with `partial` and the per-event results. The interaction verbs and `delete` exit 1 with `read_only` up front on an npub-only account. |
-| `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N] [--since TS] [--until TS]` | What others did that involves you, newest first, each with a `type` and the actor in `from` (the zapper for zaps). Reactions and reposts count only when they target your own note. DMs are `amy dm list`. |
+| `amy notes thread EVENT [--limit N]` | The whole conversation EVENT belongs to: the root plus every NIP-10 reply and NIP-22 comment, loaded, ordered and indented by the app's own thread code (`depth`, `parent_ids`, `is_focus`; `missing` counts referenced notes no relay returned) and rendered. Notes your mute and block lists hide keep their slot as `{event_id, hidden: true}` (no author or text), as the app draws a hidden card; `hidden` counts them. |
+| `amy notes reply EVENT TEXT [composer flags]` | Reply, built by the app's composer: a NIP-10 kind:1 to a kind:1 (marked `root`/`reply`, authors and relay hints repaired from what amy has seen, every member of the thread `p`-tagged: the parent's `p`s and the author of each note up the chain), a NIP-22 kind:1111 comment to any other kind and to a top-level kind:1 posted from Amethyst; a reply to NIP-29 group content keeps the group's `h` tag. Takes `notes post`'s composer flags except the poll ones. |
+| `amy notes quote EVENT [TEXT] [composer flags]` | NIP-18 quote post: kind:1 ending in `nostr:nevent…` (`naddr…` for addressable events) with a `q` tag and the quoted author's `p`; like the app, 90% of its zaps split to the quoted author unless `--zap-split` says otherwise. Takes `notes post`'s composer flags. |
+| `amy notes react EVENT [--content +\|-\|EMOJI] [--pow BITS]` | NIP-25 reaction (default `+`). As in the app, a reaction you already sent is not sent again (`already_reacted`), and one to a private note or NIP-17 group message is gift-wrapped to its participants (`private: true`). |
+| `amy notes repost EVENT [--pow BITS]` | NIP-18 repost: kind:6 for a kind:1, kind:16 for anything else; skipped (`already_reposted`) when you reposted it in the last 5 minutes, as in the app. |
+| `amy delete EVENT…` (also `notes delete`) | NIP-09 deletion requests for your own events, any kind; sent to your outbox, every relay a target was seen on, and everywhere the target was routed when published (e.g. the inboxes a reply notified), the routing the app's delete uses. NIP-29 group content gets its own kind:5 per group, carrying the group's `h` tag and sent only to the group's host (pass `--relay HOST` when amy hasn't seen the host). Refuses events signed by someone else (`forbidden`). Over 200 targets are split into several kind:5s; all are published, and if only some are refused it exits 1 with `partial` and the per-event results. The interaction verbs and `delete` exit 1 with `read_only` up front on an npub-only account. |
+| `amy notifications [--type reply,mention,reaction,repost,zap] [--limit N] [--since TS] [--until TS]` | What others did that involves you, newest first, each with a `type` and the actor in `from` (the zapper for zaps). Zap receipts are checked as the app checks them (NIP-57 Appendix F, against your LNURL provider's `nostrPubkey`): a forged one is dropped, and `verified` says whether the provider vouched for the rest. Reactions and reposts count only when they target your own note. DMs are `amy dm list`. |
 | `amy profile show [USER]` | Print kind:0 metadata. USER accepts npub/nprofile/hex/NIP-05; defaults to self. |
-| `amy profile edit --name … --about … --picture URL …` | Patch and re-publish your kind:0. |
+| `amy profile edit --name … --about … --picture URL [--picture-meta 'dim=WxH m=…'] [--github PROOF_URL] …` | The profile screen's edit: patches your newest kind:0 (NIP-68 picture/banner metadata as `imeta`) and puts the NIP-39 identity proofs in kind:10011, both sent everywhere you are known. |
 | `amy follow USER` / `amy unfollow USER` | Add/remove USER from your kind:3 contact list (fetches the freshest list first). |
 | `amy graperank [OBSERVER] [--offline] [--min-rank N]` | Crawl + score: compute GrapeRank web-of-trust scores (0..1) over the follow/mute/report graph, then persist the result. Exhaustively crawls each user's kind:10002 outbox for their latest kind:3/10000/1984 until every discovered user is checked (no user cap), dropping reports the author retracted via NIP-09. **Every score run persists its result locally**: the cards (rank cutoff `--min-rank`, default 2) are reconciled into the shared store as NIP-85 kind:30382 cards signed by a per-observer **service key** — each carries `rank`, `followers` (trusted-follower count, cutoff `--followers-threshold`, default 0.02) and `hops` (follow distance from the observer); changed cards re-signed, unchanged skipped (no event-id churn), dropped targets retracted (kind:5). `--offline` skips the crawl. |
 | `amy graperank crawl [OBSERVER] [--max-hops N] [--no-preconnect]` | Pipeline stage 1 — network only: crawl the follow/mute/report graph (kind 3/10000/1984/10002) into the local store, no scoring. Idempotent and cumulative: run it a few times to load everything, then `score`. |
@@ -662,11 +716,13 @@ kind:10040 out-of-band.
 
 | Command | What it does |
 |---|---|
-| `amy dm send RECIPIENT[,RECIPIENT…] TEXT [--subject S] [--allow-fallback]` | Gift-wrap a kind:14 to RECIPIENT (several make a group room). Strict kind:10050 routing by default. |
+| `amy dm send RECIPIENT[,RECIPIENT…] TEXT [--subject S] [--cw REASON] [--expiration TS] [--pow BITS] [--strict]` | Gift-wrap a kind:14 to RECIPIENT (several make a group room), built and routed as the app's DM composer does: kind:10050, else the NIP-65 inbox or where they were seen. Refused (`nip17_off`) while the account's `nip17` setting is off; each wrap is mined at the account's PoW difficulty when `gift_wraps` is on (`--pow BITS` overrides, `--pow 0` sends unmined). `--strict`: kind:10050 only (`--allow-fallback`, the old opt-in, is now the default and still accepted). |
 | `amy dm send [RECIPIENT…] TEXT --reply-to EVENT_ID [--timeout SECS]` | Reply in the room of a DM in your inbox (searched for up to `--timeout`, default 8 s). Recipients may be left out; any given must be in that room, or the command fails with `bad_args` rather than leave them out. |
-| `amy dm send-file RECIPIENT --file PATH --server URL` | Encrypt a local file, upload to a Blossom server, publish a kind:15 referencing it. |
-| `amy dm send-file RECIPIENT URL --key HEX --nonce HEX` | Reference-mode: file already uploaded; just publish the kind:15. |
-| `amy dm list [USER] [--peer USER] [--since TS] [--limit N]` | Drain and decrypt gift wraps. Positional USER is an alternative to `--peer` (the flag wins). Default `--limit 50`. |
+| `amy dm react EVENT_ID EMOJI [--strict]` | React (kind:7) to a DM in your inbox, wrapped to its room. |
+| `amy dm delete EVENT_ID [--strict]` | Delete one of your DMs or DM reactions as the app does: a kind:5 gift-wrapped to everyone the DM went to. |
+| `amy dm send-file RECIPIENT[,…] --file PATH --server URL [--alt TEXT] [--cw REASON] [--keep-metadata]` | Encrypt a local file (metadata stripped unless `--keep-metadata`), upload to a Blossom server, publish the chat's kind:15 (alt, content warning, blurhash, thumbhash) to every recipient. |
+| `amy dm send-file RECIPIENT[,…] URL --key HEX --nonce HEX` | Reference-mode: file already uploaded; just publish the kind:15. |
+| `amy dm list [USER] [--peer USER] [--since TS] [--limit N] [--nip04]` | Drain and decrypt gift wraps (plus the ones already stored here). Deleted (gift-wrapped kind:5) and expired DMs are left out, as in the app. `--nip04` adds legacy kind:4 DMs (`type: nip04`). Positional USER is an alternative to `--peer` (the flag wins). Default `--limit 50`. |
 | `amy dm await [USER] --match TEXT [--peer USER] [--timeout SECS]` | Block until a matching DM arrives (positional USER or `--peer`; the flag wins). |
 
 ### Groups (Marmot / MLS)
@@ -676,19 +732,30 @@ SHA-384, ML-DSA-44) beside the classical `0x0001` by default, as the app does: a
 the `0x0020` one in its derived slot, both listed in its leaves, and device groups linked on
 `0x0020` (`cli/tests/marmot/tests-pq-suite.sh`). `AMY_MARMOT_CIPHERSUITES` overrides the list;
 `AMY_MARMOT_CIPHERSUITES=0x0001` plays a client without the post-quantum suite. `group create`
-founds on `0x0001` unless `--ciphersuite` says otherwise, since amy creates a group before it knows
-who joins and scripts pick the suite they test. The app does the same for a chat founded alone, so
-a classical-only invitee can still join; only a chat founded with linked devices that all run
-`0x0020` starts post-quantum (`MarmotCiphersuites.founding`).
+founds where the app does (`MarmotCiphersuites.foundingForNewChat`): a chat founded alone (or with
+disappearing messages) on `0x0001`, so a classical-only invitee can still join; one founded with
+linked devices that all run `0x0020` on `0x0020`. `--ciphersuite` overrides it for a test.
+
+amy's Marmot choices are the app's own commons functions, not copies: KeyPackages go to
+`MarmotKeyPackageRelays.choose` (NIP-65 write set, plus the kind:10013/10088 relays and any legacy
+kind:10051, the app's defaults without a kind:10002), what is published and replaced is
+`MarmotKeyPackageUpkeep`, a Welcome goes where `MarmotWelcomeRelays` says (the NIP-17 gift-wrap
+route, our outbox and their DM inbox; no public default set for someone who advertised nothing),
+and custom emoji in a message are attached encrypted by `MarmotCustomEmojiAttacher` (the account's
+packs, uploaded to its first kind:10063 Blossom server). The group commit is published by the
+manager once (publish-before-apply); `group add` sends only the Welcomes after it. Catch-up is
+marmot-kmp's one-shot `MarmotSyncPolicy`, a drain per command; the app catches up through its live
+subscriptions. Both feed the same `MarmotManager` ingest with the same 2-day gift-wrap lookback, and
+a consumed KeyPackage is replaced on the same relays.
 
 | Command | What it does |
 |---|---|
 | `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; also one per extra ciphersuite (`0x0020` by default, see above) in its derived slot (`ciphersuite_key_packages`). |
 | `amy marmot key-package check NPUB [--ciphersuite 0x0020]` | Look up someone else's KeyPackage on relays (`0x0001` unless `--ciphersuite`); shows its `ciphersuite`, `slot` and the `leaf_ciphersuites` its leaf lists. |
-| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on `0x0001` unless `--ciphersuite` names a suite this run runs (`0x0020` by default). |
+| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on the suite the app would found it on (above) unless `--ciphersuite` names one this run runs. |
 | `amy marmot group list` | All groups you're a member of. |
 | `amy marmot group show GID` | Members, admins, epoch, metadata. |
-| `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite. |
+| `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite: one commit (published by the manager; `commit_published`), then each device's Welcome to `welcome_targets`. |
 | `amy marmot group rename GID NAME` | Commit a metadata change. |
 | `amy marmot group set-description GID TEXT` | Commit a new group description; the name stays. `describe` is an alias. |
 | `amy marmot group promote / demote / remove GID NPUB` | Admin verbs. |
@@ -700,8 +767,9 @@ a classical-only invitee can still join; only a chat founded with linked devices
 | `amy marmot devices sync [--timeout SECS]` | One pass: own pairing gift wraps, the group catch-up and the device-group duties (heartbeat, private KeyPackages, adding siblings to chats). |
 | `amy marmot devices remove SLOT` | Remove a linked device from the device group and its leaves from every chat; deletes its KeyPackage slot. |
 | `amy marmot devices clear-work --yes` | When `list` shows `work_unreadable` (the device group's work record cannot be read), start that work over: the histories this device still owes its siblings and the deliveries it keeps are dropped. |
+| `amy marmot group reset GID --yes` | The app's "reset this chat" for a group this device fell out of sync with: drop the local copy (nothing is published to the group), keep a KeyPackage out and wait for an admin's re-invite. Without `--yes`, a dry run (exit 2). |
 | `amy marmot group disband GID --yes` | End the group for every member. Terminal and irreversible — a replacement conversation is a new group with a new id — so `--yes` is required. |
-| `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group. |
+| `amy marmot message send GID TEXT` | Publish a kind:9 inner event into the group, as the app's composer builds it: `@npub…` become `nostr:` links with a `p`, and each `:shortcode:` of your emoji packs is attached encrypted (`emoji_not_attached` when one could not be). `reply` and `edit` do the same. |
 | `amy marmot message list GID [--limit N]` | Decrypted inner events, oldest first. Default `--limit 50`. Each row carries `edited`, `deleted` and the pinned `expires_at`. |
 | `amy marmot message react GID EVENT_ID EMOJI` | Publish a kind:7 reaction. |
 | `amy marmot message delete GID EVENT_ID …` | Publish a kind:5 deletion. |
@@ -722,7 +790,10 @@ screen speaks.
 | `amy relaygroup join RELAY GID [--code CODE]` | Request to join (9021) and add it to your kind:10009 list. `pending` is true when the relay stored it for the channel's membership authority to decide (NIP-MA's `pending:` OK); the same field is on `leave`, `put-user` and `remove-user`. |
 | `amy relaygroup join naddr1…[?invite=CODE]` | Same, from NIP-29's shareable group identifier; the `?invite=` suffix becomes the join `code`. |
 | `amy relaygroup leave RELAY GID` | Leave (9022) and drop it from your kind:10009 list. |
-| `amy relaygroup message RELAY GID TEXT` | Post a kind:9 chat message into the group. |
+| `amy relaygroup message RELAY GID TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--pow BITS [--pow-timeout SECS]] [--timeout S]` | Post a chat message as the app's composer does (`tagChannelMessage` + `channelMessageTemplate`): kind 9 with `h`, `previous` refs to the group's recent messages (read from the host), `p` for everyone cited, `q` for cited notes and the reply target, your selected packs' custom emoji; on a Buzz relay, Buzz's own kind 9. Prints the signed `tags` and `pow`; mined at the account's PoW difficulty when `public_chat` is on (`--pow` overrides, `0` for none). |
+| `amy relaygroup messages RELAY GID [--limit N] [--until TS] [--timeout S]` | The group's newest messages, oldest first, read with the app's open-chat filters (timeline + `#h` deletions/reactions) into the app's channel model, paged past a relay's per-REQ cap; deleted ones are left out (default `--limit 50`). Works without an account. |
+| `amy relaygroup delete-event RELAY GID ID[,ID…]` | Remove messages (9005, moderator or the author; `relayGroupDeleteEventsTemplate`, as the app's moderation menu). |
+| `amy relaygroup delete RELAY GID` | Delete the group for everyone (9008, owner/admin; `relayGroupDeleteTemplate`), then drop it from your kind:10009 list and remember the deletion on this device (`RelayGroupDeletions`), as the app does. |
 | `amy relaygroup edit RELAY GID [--name X] [--about A] [--picture URL] [--banner URL] [--parent GID\|--root] [--private\|--public] [--closed\|--open] [--admin-adds true\|false] [--unlisted true\|false] [--handle H] [--mentionable true\|false]` | Edit metadata (9002, admin only). Reads the current 39000 and changes only what you pass: picture, banner, subgroup links, other flags and unknown tags are carried over. `--admin-adds` (Buzz only) turns admin-only adds on or off, a group's included; `--handle` and `--mentionable` change a group's mention settings. |
 | `amy relaygroup invite RELAY GID --code CODE` | Mint an invite code (9009, moderator). |
 | `amy relaygroup put-user RELAY GID PUBKEY [--role admin\|moderator] [--buzz-role owner\|admin\|member\|guest\|bot\|writer]` | Add or promote a user (9000, moderator). `writer` is Buzz's write-only role (posts, never reads). On Buzz, only `--buzz-role` sets a role (sent as the `role` tag with a bare `p`, since Buzz reads `p[2]` first and refuses NIP-29 roles there); without it an existing member keeps theirs. |
@@ -907,29 +978,51 @@ reference coordinator:
 ### Geochat (Bitchat geohash channels)
 
 Bitchat-interoperable public location chat: ephemeral kind:20000 events
-tagged `["g", geohash]`, signed with a per-geohash **throwaway identity**
+tagged `["g", geohash]`, signed with the account's per-cell **geohash identity**
 and routed to the relays geographically nearest the cell. Relays broadcast
 ephemeral events live but don't store them, so `listen` holds an open
 subscription for a window.
 
+The identity is the app's (`GeohashChatIdentityState`): a local-key account
+derives each cell's key from its private key, a bunker account from a random
+device seed kept in `~/.amy/<account>/geohash-identity.json` (0600, with the
+location-chat nickname). The message is built and mined by the app's code too
+(`channelMessageTemplate`, `prepareGeohashChatPost`: 8-bit PoW, at most 2 s).
+
 | Command | What it does |
 |---|---|
 | `amy geochat listen GEOHASH [--seconds N] [--limit N] [--relay URL[,URL…]] [--no-fetch]` | Hold a live subscription to the cell and report messages + present pubkeys seen in the window (default `--seconds 30`, `--limit 50`). |
-| `amy geochat send GEOHASH MESSAGE [--nick NAME] [--teleport] [--pow BITS] [--pow-timeout SECS] [--seed HEX] [--relay URL[,URL…]] [--no-fetch]` | Sign with the per-geohash throwaway identity and publish to the cell's nearest relays. |
-| `amy geochat keys GEOHASH [--seed HEX]` | Print the per-geohash derived pubkey. |
+| `amy geochat send GEOHASH MESSAGE [--nick NAME] [--teleport] [--as-self] [--reply-to ID] [--pow BITS] [--pow-timeout SECS] [--seed HEX] [--relay URL[,URL…]] [--no-fetch]` | Post as the app does: your per-cell identity (`--as-self`: your account), `--pow` default 8 bits for at most `--pow-timeout` (default 2 s), the stored nickname unless `--nick`. `--seed` signs with that seed's cell key instead; with no account and no `--seed`, a random identity for this run. `identity` in the output says which (`account_cell`, `account`, `seed`, `ephemeral`). |
+| `amy geochat keys GEOHASH [--seed HEX]` | Your pubkey in that cell (or the one `--seed` derives). |
+| `amy geochat nick [NAME]` | Show or set the location-chat nickname (`""` clears it). |
 
 `--no-fetch` skips the geo-relay directory refresh.
 
+### Public chats (NIP-28, ephemeral rooms, live-activity chat)
+
+The app's other public chats, on its own code: the chat composer's template
+(`tagChannelMessage` + `channelMessageTemplate`), its channel filters
+(`filterMessagesToPublicChat`, `…EphemeralChat`, `…LiveActivities`) and its
+channel model. CHANNEL is a NIP-28 channel (its kind-40 `nevent1…`/`note1…`/hex
+id), an ephemeral room `ROOM@wss://relay`, or a live activity (`naddr1…` or
+`30311:<pubkey>:<d>`).
+
+| Command | What it does |
+|---|---|
+| `amy chat send CHANNEL TEXT [--reply-to ID] [--cw REASON] [--expiration TS] [--pow BITS [--pow-timeout SECS]] [--relay URL[,URL…]] [--timeout S]` | Post a kind 42 / 23333 / 1311 as the composer does (mentions, `q`, custom emoji, the kind's reply shape) to the channel's relays, else the app's routing for it, mined at the account's PoW difficulty when `public_chat` is on (`--pow` overrides, `0` for none; exit 124 on `--pow-timeout`). `--relay` adds where to look for the channel. |
+| `amy chat list CHANNEL [--limit N] [--relay URL[,URL…]] [--timeout S]` | The newest messages, oldest first (default `--limit 50`), paged past a relay's per-REQ cap. Works without an account. |
+
 ### Which chat system?
 
-Four group-chat surfaces coexist — pick by threat model and topology:
+Five group-chat surfaces coexist — pick by threat model and topology:
 
 | Verb | Protocol | Encryption | Where it lives | Use when |
 |---|---|---|---|---|
 | `marmot` | Marmot / MLS | E2EE (MLS) with forward secrecy | Gift-wrapped events on ordinary relays | Private groups; strongest crypto; membership managed by commits. |
 | `relaygroup` | NIP-29 | None (relay-enforced access) | One **host relay** per group, which moderates | Public/moderated communities à la Armada/relay29. |
 | `concord` | Concord (CORD) | Encrypted, serverless | Ordinary relays; secrets in `concord.json` | Encrypted communities with channels + roles, no host relay to trust. |
-| `geochat` | Bitchat geohash | None (public, throwaway identity) | Ephemeral kind:20000 on geo-nearest relays | Location-based public chat; Bitchat interop. |
+| `geochat` | Bitchat geohash | None (public, per-cell identity) | Ephemeral kind:20000 on geo-nearest relays | Location-based public chat; Bitchat interop. |
+| `chat` | NIP-28 / ephemeral rooms / NIP-53 | None (public) | The channel's relays | Public channels, relay rooms and live-stream chat. |
 
 ### AI agent keys (NIP-FA)
 
@@ -982,25 +1075,60 @@ amy schedule list
 
 ### Zaps (NIP-57)
 
-Builds the kind:9734 zap request and fetches a BOLT11 invoice from the
-recipient's Lightning service. No auto-payment by default — paste the
-invoice into a wallet — unless you pass `--with NDEBIT`, which settles each
-fetched invoice in-place through a CLINK debit pointer (kind:21002); the
-output then also reports `paid` + the preimage.
+`amy zap` runs the app's own zap path (`commons/service/zaps/ZapPlanner` over a
+`OneShotZapContext`): the same recipients (zap-split tags, including splits that
+name only a Lightning address; a live activity's hosts; an app's `lud16`; else
+the author), the same shares, the same `amount` and `lnurl` tags, and the same
+receipt relays: your NIP-65 **inbox** (or a NIP-29 room's host relays for group
+content) plus the recipients' and author's inboxes. The invoice comes from the
+recipient's LNURL service through the app's `LightningInvoiceResolver`.
+`zap_request_id` is reported only when that service accepted the request (it
+advertises `allowsNostr`); `zap_request_sent: false` means no receipt will come.
+
+No payment by default: paste the invoice into a wallet. `--with NDEBIT` settles
+each invoice through a CLINK debit pointer (kind:21002); `--with nwc[:WALLET]`
+through a wallet stored with `amy nwc add`, with NWC-06 metadata naming the
+payee. With an NWC wallet that pays offers (`pay`) and a recipient who
+publishes a BOLT12 offer, the zap goes over BOLT12 first, as in the app, and
+falls back to BOLT11 when the wallet refuses the offer before paying. The
+output then reports `paid` + `preimage` (or `bolt12_zap_id`) per recipient;
+`pay_unconfirmed: true` means the wallet did not answer in time and may still
+pay: do not zap again.
 
 | Command | What it does |
 |---|---|
-| `amy zap user USER SATS [--comment X] [--anon\|--private] [--with NDEBIT] [--timeout SECS]` | Profile zap: build the zap request and fetch a BOLT11 from USER's LN service. |
-| `amy zap event EVENT-ID SATS [--comment X] [--anon\|--private] [--with NDEBIT] [--timeout SECS]` | Same, attributed to a specific event (must be in the local store). Zap splits are honored — one invoice per recipient. |
+| `amy zap user USER SATS [--comment X] [--anon\|--private\|--nonzap] [--with NDEBIT\|nwc[:WALLET]] [--timeout SECS]` | Profile zap: sign the zap request and fetch (and with `--with`, pay) a BOLT11 from USER's LN service. `--nonzap` pays without a zap request, so no receipt is published. |
+| `amy zap event EVENT SATS [--poll-option N] [...]` | Same for an event: hex, `note1`, `nevent1` or `naddr1`, from the store or fetched. Zap splits are honored, one invoice per recipient; `unpayable` lists recipients with no Lightning address. `--poll-option N` votes in a zap poll. |
+
+### Nostr Wallet Connect (NIP-47)
+
+The Wallet screen's `NwcWalletService`: the same requests, NIP-44/NIP-04
+negotiation from the wallet's kind:13194 info, metadata dropped unless the
+wallet advertises NWC-06, and the same reading of the answers. Connection
+secrets are stored where the account key is (`nwc.json` keeps only the public
+parts).
+
+| Command | What it does |
+|---|---|
+| `amy nwc add URI [--name N]` | Store a `nostr+walletconnect://` connection, checked as the app's add-wallet screen checks it (a valid wallet pubkey, a relay and a 64-hex secret); a bad one exits 2 with `bad_args`. |
+| `amy nwc list` / `amy nwc remove WALLET` | Stored wallets (no secrets) / forget one and its secret. |
+| `amy nwc balance [--wallet W] [--timeout SECS]` | `get_balance`, in sats. |
+| `amy nwc history [--wallet W] [--offset N] [--limit N]` | `list_transactions`, a page at a time, with `has_more`. |
+| `amy nwc pay BOLT11\|LNADDRESS [--sats N] [--wallet W]` | `pay_invoice`; a lightning address is resolved to an invoice of `--sats` first. A timeout exits 124 with `payment_unconfirmed`; a wallet relay that is blocked or not dialable fails `relay_unreachable` before anything is sent (safe to retry). |
+| `amy nwc invoice SATS [--description S] [--wallet W]` | `make_invoice`. |
+
+WALLET is a stored wallet's name or id; the first stored wallet when omitted.
 
 ### BOLT12 zaps (NIP-B1)
 
-BOLT12 zaps (kinds 9736/9737, offers in kind:10058). amy has no NWC payment
-rail, so sending is a **two-step, out-of-band** flow: `bolt12 intent` signs the
-kind:9737 and prints its `payer_note`; you pay the offer elsewhere putting that
-note in the invoice request's `invreq_payer_note`; then `bolt12 zap` wraps the
-same signed intent and the settled `lnp` proof into a kind:9736 (validated
-before publishing).
+BOLT12 zaps (kinds 9736/9737, offers in kind:10058). `amy zap --with nwc` sends
+one end to end when the wallet can pay offers. Without such a wallet, sending is
+a **two-step, out-of-band** flow: `bolt12 intent` signs the kind:9737 and prints
+its `payer_note`; you pay the offer elsewhere putting that note in the invoice
+request's `invreq_payer_note`; then `bolt12 zap` wraps the same signed intent
+and the settled `lnp` proof into a kind:9736 (validated before publishing, and
+published where the app publishes one). `--anon` signs with a throwaway key,
+as the app's anonymous zap does.
 
 | Command | What it does |
 |---|---|
@@ -1008,8 +1136,21 @@ before publishing).
 | `amy bolt12 verify EVENT-ID` | Validate a kind:9736 zap in the local store — reports `valid`, `crypto_verified`, recipient, amount, payment hash. |
 | `amy bolt12 offer get USER [--timeout SECS]` | Fetch + show a user's kind:10058 BOLT12 offers. |
 | `amy bolt12 offer set LNO1 [LNO1 …]` | Publish your own kind:10058 offer list. |
-| `amy bolt12 intent [event] TARGET SATS --offer LNO1 [--comment X]` | Sign a kind:9737 intent for a user (or event); prints its `intent_id`, `payer_note`, and `intent_json`. |
-| `amy bolt12 zap --intent JSON --proof LNP1` | Wrap a signed intent + settled payer proof into a kind:9736, validate, and publish. |
+| `amy bolt12 intent [event] TARGET SATS --offer LNO1 [--comment X] [--anon]` | Sign a kind:9737 intent for a user (or an event: hex, `note1`, `nevent1`, `naddr1`); prints its `intent_id`, `payer_note`, `intent_json` and, with `--anon`, the throwaway `anon_key`. |
+| `amy bolt12 zap --intent JSON --proof LNP1 [--anon-key HEX]` | Wrap a signed intent + settled payer proof into a kind:9736, validate, and publish. |
+
+### On-chain zaps (NIP-BC)
+
+| Command | What it does |
+|---|---|
+| `amy onchain zap user\|event TARGET SATS [--fee-rate SAT/VB] [--comment X] [--explorer URL]` | The app's `OnchainZapSender`: pay the recipient's Taproot address from yours, broadcast, and publish the kind:8333 receipt where the app would. The explorer is the app's default unless `--explorer` names an Esplora (a regtest one for tests). A failure after broadcast is `paid_unrecorded`. |
+
+### Payment targets (NIP-A3)
+
+| Command | What it does |
+|---|---|
+| `amy payment-targets list [USER]` | A user's kind:10133 payment targets (yours by default). |
+| `amy payment-targets add TYPE AUTHORITY` / `remove TYPE AUTHORITY` | Edit yours with the Payment Targets screen's rules (canonical types such as `btc`→`bitcoin`, trimmed, no duplicates, other tags kept) and publish. |
 
 ### CLINK Offers
 
@@ -1017,8 +1158,8 @@ before publishing).
 |---|---|
 | `amy offer info NOFFER` | Decode a `noffer1…` pointer (pubkey, relays, price type/amount). Local, no network. |
 | `amy offer discover NIP05` | Resolve a profile's advertised offer from its NIP-05 `.well-known` (e.g. `bob@example.com`). |
-| `amy offer request NOFFER [--amount SATS] [--timeout SECS] [--follow] [--payer-data K=V,…]` | kind:21001 round-trip: publish the request to the pointer's relays and print the returned BOLT11. `--amount` is required for spontaneous offers; fixed offers default to the pointer's price. `--follow` chases an "Expired or Moved" (code 3) reply to the `latest` pointer. `--payer-data` attaches payer fields (e.g. `email=a@b.c`) for offers that require them — Lightning.Pub answers "Invalid Offer" (code 1) when they are missing. |
-| `amy offer pay NOFFER --with NDEBIT [--amount SATS] [--max-amount SATS] [--timeout SECS]` | Fetch the invoice and settle it end-to-end through a CLINK debit pointer (kind:21002). Pays only an invoice for the amount asked for (`--amount`, or a fixed offer's price), else exits 1 with `wrong_amount`. A variable-price offer, which the service prices at request time, pays an invoice of up to `--max-amount` sats; without it, or above it, it exits 1 with `needs_approval` and the service's price in `invoice_sats`. Only a reply signed by the offer's key is accepted. |
+| `amy offer request NOFFER [--amount SATS] [--timeout SECS] [--follow] [--payer-data K=V,…]` | kind:21001 round-trip through the app's `ClinkOfferFlow`: publish the request, signed with a throwaway key as the app does, to the pointer's relays and print the returned BOLT11 and its `amount_check`. `--amount` is required for spontaneous offers; fixed offers default to the pointer's price. `--follow` chases an "Expired or Moved" (code 3) reply to the `latest` pointer. `--payer-data` attaches payer fields (e.g. `email=a@b.c`) for offers that require them — Lightning.Pub answers "Invalid Offer" (code 1) when they are missing. |
+| `amy offer pay NOFFER --with NDEBIT [--amount SATS] [--max-amount SATS] [--timeout SECS]` | Fetch the invoice and settle it end-to-end through a CLINK debit pointer (kind:21002). Pays only an invoice for the amount asked for (`--amount`, or a fixed offer's price), else exits 1 with `wrong_amount`. A variable-price offer, which the service prices at request time, pays an invoice of up to `--max-amount` sats; without it, or above it, it exits 1 with `needs_approval` and the service's price in `invoice_sats`. Only a reply signed by the offer's key is accepted; a moved offer is followed once, as in the app. |
 
 ### CLINK Debits
 
@@ -1094,8 +1235,8 @@ default, or the `events-store/` file tree when `AMY_STORE=fs` (see
 
 | Command | What it does |
 |---|---|
-| `amy store stat` | Event count + disk usage (kind histogram/mtime on the fs backend). |
-| `amy store sweep-expired` | Delete events past their NIP-40 expiration. |
+| `amy store stat` | Event count, kind histogram (`by_kind`) + disk usage (mtime range on the fs backend). |
+| `amy store sweep-expired` | Delete events past their NIP-40 expiration (`swept`: how many). |
 | `amy store scrub` | fs: rebuild `idx/` from canonical events; sqlite: no-op. |
 | `amy store compact` | fs: drop dangling index entries; sqlite: `VACUUM`. |
 | `amy store reindex-fts` | Rebuild the NIP-50 search index (after a searchable-kinds change). |
@@ -1202,6 +1343,7 @@ matches that:
 │   ├── identity.json          # keypair (or reference to keychain entry)
 │   ├── state.json             # sync cursors
 │   ├── aliases.json           # local name → npub map
+│   ├── relay-list-misses.json # follows with no relay list, not asked again for 24 h
 │   ├── cashu.json             # NIP-60 NUT-13 counters
 │   ├── concord.json           # Concord community secrets
 │   ├── concord-invites.json   # declined Concord Direct Invite wrap ids
@@ -1302,9 +1444,12 @@ Inside the amy process there's no test mode — it just sees a fresh
   `--account NAME`.
 - **`current pins 'X' but ~/.amy/X doesn't exist`** — the active-account
   marker is stale. Rewrite with `amy use OTHER` or `amy use --clear`.
-- **`no_dm_relays`** — recipient hasn't published a kind:10050 inbox.
-  Pass `--allow-fallback` to fall back to their kind:10002 read marker
-  → bootstrap pool. Or wait for them to publish one.
+- **`no_dm_relays`** — nowhere to deliver a gift wrap: the recipient (or you,
+  for your own copy) has no kind:10050, no NIP-65 inbox and no relay it was
+  seen on; or, with `--strict`, no kind:10050. Nothing was sent.
+- **`nip17_off`** — the account's NIP-17 DMs are switched off (in the app or
+  with `amy settings set nip17 off`); nothing was sent. `amy settings set
+  nip17 on` turns them back on, on every device.
 - **`not_member`** — the group GID is unknown to this account. Run
   `amy marmot group list` to see what you're in, or `await group --name X`
   to wait for an invite.

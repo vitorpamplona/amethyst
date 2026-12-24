@@ -22,15 +22,18 @@ package com.vitorpamplona.amethyst.service.lang.opusmt
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -139,20 +142,46 @@ class TranslatorPoolTest {
         }
 
     @Test
-    fun `callers that need the same model wait for one open`() =
-        runBlocking(Dispatchers.Default) {
-            val pool = TranslatorPool<Fake>(2)
-            val gate = CountDownLatch(1)
-            val slowOpen = {
-                gate.await(5, TimeUnit.SECONDS)
-                open("a")()
+    fun `callers that need the same model wait for one open`() {
+        // Dedicated threads, not Dispatchers.Default: the first open blocks its thread on purpose.
+        val opener = Executors.newSingleThreadExecutor()
+        val waiters = Executors.newSingleThreadExecutor()
+        try {
+            runBlocking {
+                val pool = TranslatorPool<Fake>(2)
+                val opens = AtomicInteger()
+                val firstInOpen = CountDownLatch(1)
+                val gate = CountDownLatch(1)
+                // Only the first open blocks, so a pool that let a second caller open its own copy
+                // would finish that copy at once instead of hanging.
+                val slowOpen = {
+                    if (opens.incrementAndGet() == 1) {
+                        firstInOpen.countDown()
+                        gate.await(10, TimeUnit.SECONDS)
+                    }
+                    open("a")()
+                }
+                val first = async(opener.asCoroutineDispatcher()) { pool.use("a", slowOpen) { it.run() } }
+                assertTrue("the first open never started", firstInOpen.await(10, TimeUnit.SECONDS))
+
+                val waiterDispatcher = waiters.asCoroutineDispatcher()
+                val rest = (2..8).map { async(waiterDispatcher) { pool.use("a", slowOpen) { it.run() } } }
+                // One thread runs the waiters in launch order, each up to its first suspension: once
+                // this runs after them, every one of them is already waiting while the first open is
+                // still in progress.
+                withContext(waiterDispatcher) {}
+                gate.countDown()
+
+                withTimeout(10_000) { (rest + first).awaitAll() }
+                assertEquals(1, opens.get())
+                assertEquals(1, opened.size)
+                assertEquals(8, opened[0].runs.get())
             }
-            val calls = (1..8).map { async { pool.use("a", slowOpen) { it.run() } } }
-            gate.countDown()
-            withTimeout(5_000) { calls.awaitAll() }
-            assertEquals(1, opened.size)
-            assertEquals(8, opened[0].runs.get())
+        } finally {
+            opener.shutdownNow()
+            waiters.shutdownNow()
         }
+    }
 
     @Test
     fun `a failed open leaves nothing behind and the next call tries again`() =

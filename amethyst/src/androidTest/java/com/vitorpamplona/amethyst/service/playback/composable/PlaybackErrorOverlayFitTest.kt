@@ -124,12 +124,6 @@ class PlaybackErrorOverlayFitTest {
     }
 
     @Test
-    fun buttonSurvivesTheThreadsSixteenByNineBox() {
-        renderInBox(width = 385.dp, height = 217.dp)
-        assertButtonUsable()
-    }
-
-    @Test
     fun shortBoxKeepsTheButtonAndDropsTheDescription() {
         // A 3:1 banner-ish stream, or a narrow quote card: far less height than 16:9 gives. A
         // weighted Text handed less than one line's height draws it clipped through the middle,

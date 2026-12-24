@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.relayClient.oneshot
 
 import com.vitorpamplona.amethyst.commons.actions.ReplyActions
+import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -169,9 +170,14 @@ class OneShotLoadersTest {
             val access = FakeRelayAccess()
             access.storeAll(relayList(alice, aliceIn, aliceOut))
             val root = alice.sign(TextNoteEvent.build("root"))
-            val bobReply = ReplyActions.reply(EventHintBundle(root, aliceOut), "bob replies", bob) as TextNoteEvent
-            val carolReply = ReplyActions.reply(EventHintBundle<Event>(bobReply, aliceIn), "carol replies", carol)
-            val carolDeleted = ReplyActions.reply(EventHintBundle<Event>(bobReply, aliceIn), "carol regrets", carol)
+            // The replies are written the way the composer writes them, over a cache that saw each parent.
+            val composer = EventCache()
+            composer.justConsume(root, aliceOut, true)
+            val bobReply = ReplyActions.reply(composer.getNoteIfExists(root.id)!!, "bob replies", bob, composer) as TextNoteEvent
+            composer.justConsume(bobReply, aliceIn, true)
+            val bobNote = composer.getNoteIfExists(bobReply.id)!!
+            val carolReply = ReplyActions.reply(bobNote, "carol replies", carol, composer)
+            val carolDeleted = ReplyActions.reply(bobNote, "carol regrets", carol, composer)
             access.storeAll(bobReply, carol.sign(DeletionRequestEvent.build(listOf(carolDeleted))))
             access.publish(aliceOut, root)
             // Replies notify the root author: they sit in Alice's inbox.

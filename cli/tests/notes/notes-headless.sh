@@ -10,7 +10,9 @@
 #      finds the note.
 #   2. `notes show` renders Alice's note for Bob (fetched from the relay):
 #      author, hashtag body span, seen_on.
-#   3. `notes reply` emits a NIP-10 kind:1 (root marker + author p-tag);
+#   3. `notes reply` emits the app's reply: Alice's note is a new thread signed
+#      with the Amethyst client tag, so a NIP-22 kind:1111 (root `E` + `P`,
+#      `ReplyActions.repliesAsComment`);
 #      `notes react` a kind:7 `+`; `notes repost` a kind:6;
 #      `notes quote` a kind:1 with a `q` tag and a nostr:nevent in the text.
 #   4. `notes thread` from Alice's nested reply lays out root → reply → nested
@@ -56,7 +58,7 @@ RESULTS_FILE="$STATE_DIR/results-$RUN_TS.tsv"
 
 AMY_BIN="$REPO_ROOT/cli/build/install/amy/bin/amy"
 NO_BUILD=0
-RELAY_HOST=127.0.0.2
+RELAY_HOST="${RELAY_HOST:-127.0.0.2}"
 RELAY_PORT=7787
 ROUTING_HOST=""
 ROUTING=1
@@ -192,7 +194,7 @@ step "bob replies, reacts, reposts, quotes"
 REPLY="$(bob notes reply "$PID" "hi alice")"
 RID="$(jq -r .event_id <<<"$REPLY")"
 check reply "$REPLY" \
-  ".kind == 1 and (.tags | any(.[0] == \"e\" and .[1] == \"$PID\" and .[3] == \"root\")) and (.tags | any(.[0] == \"p\" and .[1] == \"$ALICE_HEX\"))"
+  ".kind == 1111 and (.tags | any(.[0] == \"E\" and .[1] == \"$PID\")) and (.tags | any(.[0] == \"P\" and .[1] == \"$ALICE_HEX\"))"
 check react "$(bob notes react "$PID")" '.kind == 7 and .content == "+"'
 check repost "$(bob notes repost "$PID")" ".kind == 6 and .target.event_id == \"$PID\""
 check quote "$(bob notes quote "$PID" "look at this")" \

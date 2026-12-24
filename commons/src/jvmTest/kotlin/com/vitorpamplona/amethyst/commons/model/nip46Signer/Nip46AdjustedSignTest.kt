@@ -39,7 +39,6 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -137,7 +136,7 @@ class Nip46AdjustedSignTest {
                 net.ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
 
                 val login = net.scope.async { NostrConnectLoginUseCase.awaitAndLogin(code, net.client) }
-                delay(1_000)
+                net.awaitSubscribed(appRelay, code.ephemeralKeyPair.pubKey.toHexKey())
                 state.connectViaNostrConnect(code.uri)
                 val app = withTimeout(20_000) { login.await() }
                 assertEquals(net.identity.pubKey, app.pubKeyHex)

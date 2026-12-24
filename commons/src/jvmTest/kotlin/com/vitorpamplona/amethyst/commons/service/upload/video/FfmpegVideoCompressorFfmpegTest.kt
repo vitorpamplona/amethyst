@@ -67,36 +67,31 @@ class FfmpegVideoCompressorFfmpegTest {
             tempFile = { File.createTempFile("amethyst_video_", ".mp4", tempDir) },
         )
 
+    // One HIGH encode serves both claims: HIGH keeps 1080p under the VBV bound, LOW shrinks below it.
     @Test
-    fun highKeeps1080pUnderTheVbvBoundAndStripsTheTitle() =
+    fun highKeeps1080pUnderTheVbvBoundAndLowShrinksTo480pBelowIt() =
         runBlocking {
             if (!ffmpegForTests()) return@runBlocking
-            val r = compressor().compress(Fixtures.noisy, CompressorQuality.HIGH, false) {}
-            assertIs<VideoCompressionResult.Compressed>(r)
-            val s = probe(r.file)
-            assertEquals(1920 to 1080, s.width to s.height)
-            assertTrue(s.bitRate <= 4_000_000 * (1 + 2 / 2.0), "bit_rate ${s.bitRate} within the VBV bound of a 2 s clip")
-            assertNull(s.title)
-        }
-
-    @Test
-    fun lowShrinksTo480pBelowHighsBitrate() =
-        runBlocking {
-            if (!ffmpegForTests()) return@runBlocking
-            val low = compressor().compress(Fixtures.noisy, CompressorQuality.LOW, false) {}
             val high = compressor().compress(Fixtures.noisy, CompressorQuality.HIGH, false) {}
-            assertIs<VideoCompressionResult.Compressed>(low)
             assertIs<VideoCompressionResult.Compressed>(high)
-            val s = probe(low.file)
-            assertEquals(480, minOf(s.width, s.height))
-            assertTrue(s.bitRate < probe(high.file).bitRate)
+            val h = probe(high.file)
+            assertEquals(1920 to 1080, h.width to h.height)
+            assertTrue(h.bitRate <= 4_000_000 * (1 + 2 / 2.0), "bit_rate ${h.bitRate} within the VBV bound of a 2 s clip")
+            assertNull(h.title)
+
+            val low = compressor().compress(Fixtures.noisy, CompressorQuality.LOW, false) {}
+            assertIs<VideoCompressionResult.Compressed>(low)
+            val l = probe(low.file)
+            assertEquals(480, minOf(l.width, l.height))
+            assertTrue(l.bitRate < h.bitRate)
         }
 
     @Test
     fun hevcIsUsedWhenAnEncoderWorks() =
         runBlocking {
             if (!ffmpegForTests()) return@runBlocking
-            val r = compressor().compress(Fixtures.noisy, CompressorQuality.MEDIUM, true) {}
+            // The small anamorphic source (480x720 shown) keeps the HEVC encode cheap; only the codec matters here.
+            val r = compressor().compress(Fixtures.anamorphic, CompressorQuality.MEDIUM, true) {}
             assertIs<VideoCompressionResult.Compressed>(r)
             if (UploadNotice.HevcUnavailable !in r.notices) assertEquals("hevc", probe(r.file).codec)
         }

@@ -64,11 +64,14 @@ class InstalledSlashCommandsState(
     /** The newest list: the cached event, or the copy saved on disk before the relays answer. */
     fun getList(): InstalledSlashCommandsEvent? = listNote.event as? InstalledSlashCommandsEvent ?: settings.backupInstalledSlashCommands
 
+    /** What [flow] settles to: the newest list with its private part decrypted. */
+    suspend fun installed(): Set<Address> = getList()?.let { privateLists.mergeTagList(it).installedSlashCommandsSet() }.orEmpty()
+
     val flow: StateFlow<Set<Address>> =
         listNote
             .flow()
             .metadata.stateFlow
-            .map { getList()?.let { privateLists.mergeTagList(it).installedSlashCommandsSet() }.orEmpty() }
+            .map { installed() }
             .flowOn(Dispatchers.IO)
             .stateIn(
                 scope,

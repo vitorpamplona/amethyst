@@ -25,6 +25,11 @@ import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.actions.DeletionActions
 import com.vitorpamplona.amethyst.commons.actions.EmojiPackActions
 import com.vitorpamplona.amethyst.commons.audio.VisualizerStyle
+import com.vitorpamplona.amethyst.commons.badges.actions.BadgeTemplates
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17DmSender
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.Nip17SendPort
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.privateDeletionRecipients
+import com.vitorpamplona.amethyst.commons.communities.actions.CommunityTemplates
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.InMemoryNip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.InMemoryNostrSignerPermissionStore
@@ -33,7 +38,10 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermi
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.amethyst.commons.defaults.DEFAULT_TRUST_OBSERVER
 import com.vitorpamplona.amethyst.commons.defaults.DefaultTrustObserverRelays
+import com.vitorpamplona.amethyst.commons.drafts.actions.DraftTemplates
+import com.vitorpamplona.amethyst.commons.dvms.actions.DvmTemplates
 import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
+import com.vitorpamplona.amethyst.commons.edits.actions.EditTemplates
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EventProcessor
 import com.vitorpamplona.amethyst.commons.model.IAccount
@@ -219,8 +227,10 @@ import com.vitorpamplona.amethyst.commons.model.trustedAssertions.TrustProviderL
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.TrustProviderRow
 import com.vitorpamplona.amethyst.commons.model.trustedAssertions.publicRows
 import com.vitorpamplona.amethyst.commons.moderation.TooFastReplies
+import com.vitorpamplona.amethyst.commons.moderation.actions.ReportTemplates
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
+import com.vitorpamplona.amethyst.commons.polls.actions.PollVoteTemplates
 import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.auth.InMemoryRelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionCache
@@ -244,6 +254,7 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
+import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
 import com.vitorpamplona.amethyst.commons.service.pow.PersistedPoWJob
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
@@ -254,6 +265,7 @@ import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.util.logTime
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.onlyHidesMoreThan
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
+import com.vitorpamplona.amethyst.commons.webBookmarks.actions.WebBookmarkTemplates
 import com.vitorpamplona.amethyst.commons.wot.network.RelayTrustNetworkSource
 import com.vitorpamplona.amethyst.commons.wot.network.TrustNetworkState
 import com.vitorpamplona.amethyst.commons.wot.network.TrustNetworkStore
@@ -282,7 +294,6 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordTimerNoticeEvent
 import com.vitorpamplona.quartz.experimental.bounties.BountyAddValueEvent
-import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryPrologueEvent
@@ -321,13 +332,11 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasMoreHashtagsThan
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
-import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip02FollowList.tags.ContactTag
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
@@ -366,7 +375,6 @@ import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
-import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip37Drafts.DraftEventCache
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
@@ -395,7 +403,6 @@ import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
 import com.vitorpamplona.quartz.nip58Badges.definition.tags.ThumbTag
 import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
-import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.seals.SealEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
@@ -410,7 +417,6 @@ import com.vitorpamplona.quartz.nip68Picture.pictureIMeta
 import com.vitorpamplona.quartz.nip71Video.VideoMeta
 import com.vitorpamplona.quartz.nip71Video.VideoNormalEvent
 import com.vitorpamplona.quartz.nip71Video.VideoShortEvent
-import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprovalEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.ModeratorTag
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.tags.RelayTag
@@ -422,8 +428,6 @@ import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEve
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
-import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
-import com.vitorpamplona.quartz.nip88Polls.response.PollResponseEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClientTag
 import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.withoutClientTag
 import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryRequest.DvmContentDiscoveryRequestEvent
@@ -451,6 +455,7 @@ import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -615,6 +620,14 @@ class Account(
     /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
     val marmotDevicePlatform: String = "",
     /**
+     * Whether Marmot publishes on its own: KeyPackages (kept on the relays, following the relay
+     * lists), this device's announcement and the device-group timers, leaf refreshes and tree-blob
+     * upkeep. False restores and receives only; a front end whose commands publish (amy) says so.
+     */
+    val marmotPublishesOnItsOwn: Boolean = true,
+    /** Runs before Marmot publishes each event: a front end's test hook (amy's commit barrier); null in the apps. */
+    val marmotBeforePublish: (suspend (Event) -> Unit)? = null,
+    /**
      * Blossom for device-group history bundles too long to travel inline, over the app's HTTP
      * routes; null on a front end without one. Built with the account, not with a screen.
      */
@@ -638,6 +651,14 @@ class Account(
     signerPermissionStore: NostrSignerPermissionStore = InMemoryNostrSignerPermissionStore(),
     /** Puts the relays a payment talks to under the money-operations Tor preference. */
     val moneyOpRelays: MoneyOpRelayRouting = MoneyOpRelayRouting.None,
+    /**
+     * Whether the account starts its background work as it is built: the Marmot restore, the
+     * cordn restore, the NWC backup watcher and the Concord Direct Invite sweep. True in the apps.
+     * A one-shot front end (amy) passes false: Marmot then restores on first use
+     * ([awaitMarmotRestored], or the first Marmot event the account takes in), and the rest do not
+     * run; the front end does what it needs itself.
+     */
+    val eagerBackgroundWork: Boolean = true,
     nip46ClientStore: Nip46ClientStore = InMemoryNip46ClientStore(),
 ) : IAccount,
     UserFinderAccount,
@@ -1435,7 +1456,10 @@ class Account(
                 // `publishAndConfirm` is exactly that "at least one
                 // acknowledged accept" rule; a plain `publish` would report
                 // success for bytes nobody took.
-                MarmotPublisher { event, relays -> client.publishAndConfirm(event, relays, untilFirstAccept = true) },
+                MarmotPublisher { event, relays ->
+                    marmotBeforePublish?.invoke(event)
+                    client.publishAndConfirm(event, relays, untilFirstAccept = true)
+                },
                 marmotPublishObligationStore,
                 marmotIngestDedupStore,
                 scope = scope,
@@ -1482,6 +1506,46 @@ class Account(
         }
 
     /**
+     * Completes once the Marmot state is restored (groups, chat settings, device groups and the
+     * stored messages); at once without Marmot. For a front end that must not use [marmotManager]
+     * before (amy, whose commands start right away).
+     */
+    val marmotRestored = CompletableDeferred<Unit>()
+
+    /** Starts the Marmot restore once, at login in the apps or on first use without [eagerBackgroundWork]. */
+    private val marmotRestore: Lazy<Unit> =
+        lazy {
+            val manager = marmotManager
+            if (manager == null) {
+                marmotRestored.complete(Unit)
+            } else {
+                // invokeOnCompletion, not a finally: a launch into a scope that is already
+                // cancelled never runs its body, and the waiters would hang forever.
+                scope
+                    .launch(Dispatchers.IO) { restoreMarmot(manager) }
+                    .invokeOnCompletion { marmotRestored.complete(Unit) }
+            }
+        }
+
+    /** Whether the Marmot restore has started (or finished): for tests of when it starts. */
+    internal val marmotRestoreStarted: Boolean get() = marmotRestore.isInitialized()
+
+    /** Waits until the Marmot state is restored, starting the restore if nothing has yet ([eagerBackgroundWork]). */
+    suspend fun awaitMarmotRestored() {
+        marmotRestore.value
+        marmotRestored.await()
+    }
+
+    /**
+     * Called before the account takes in a Marmot event. In the apps it returns at once (the
+     * restore started at login and events were always taken in alongside it); without
+     * [eagerBackgroundWork] the event waits for the restore, so it never meets an empty manager.
+     */
+    internal suspend fun marmotReadyForIngest() {
+        if (!eagerBackgroundWork) awaitMarmotRestored()
+    }
+
+    /**
      * Writes Marmot receive state after each burst of live events, which marmot-kmp otherwise writes
      * only every 32 opened messages; [flushMarmotReceivedState] writes it at once.
      */
@@ -1494,6 +1558,8 @@ class Account(
      * neither opens those messages again nor finds their keys on disk.
      */
     suspend fun flushMarmotReceivedState() {
+        // Nothing restored, nothing received: no ratchet has moved.
+        if (!marmotRestore.isInitialized()) return
         marmotReceiveFlusher?.flushNow()
     }
 
@@ -1505,10 +1571,12 @@ class Account(
 
     /**
      * Device groups for this account (linking its devices, the hidden device group, adding
-     * siblings to chats), or null while the switch is off. See [MarmotDevices].
+     * siblings to chats), or null while the switch is off. See [MarmotDevices]. Also null for a
+     * login without its key (an npub): it can't link, accept or refuse a device, so it is never
+     * asked to.
      */
     val marmotDevices: MarmotDevices? =
-        marmotManager?.takeIf { it.deviceGroups != null }?.let { manager ->
+        marmotManager?.takeIf { it.deviceGroups != null && signer.isWriteable() }?.let { manager ->
             MarmotDevices(
                 manager = manager,
                 signer = signer,
@@ -2090,13 +2158,7 @@ class Account(
     fun powDifficultyFor(
         kind: Int,
         overrideDifficulty: Int?,
-    ): Int? =
-        when {
-            overrideDifficulty == null -> powDifficultyFor(kind)
-            overrideDifficulty <= 0 -> null
-            PoWPolicy.neverMine(kind) -> null
-            else -> overrideDifficulty
-        }
+    ): Int? = PoWPolicy.difficultyFor(kind, overrideDifficulty) { powDifficultyFor(kind) }
 
     /**
      * Parallel workers a single nonce search should use — the mining queue's
@@ -2242,6 +2304,146 @@ class Account(
         if (finalTags === template.tags) return template
 
         return EventTemplate(template.createdAt, template.kind, finalTags, template.content)
+    }
+
+    /**
+     * Restores Marmot at start: groups, chat settings, device groups, the stored messages, and,
+     * when it publishes on its own ([marmotPublishesOnItsOwn]), its KeyPackage, timers and loops.
+     */
+    private suspend fun restoreMarmot(marmotManager: MarmotManager) {
+        marmotChatSettings.load()
+        marmotManager.restoreAll()
+
+        // Device groups (behind their switch): load trust, announce this device, run the timers.
+        marmotDevices?.let { devices ->
+            runCatchingCancellable { devices.start(announce = marmotPublishesOnItsOwn) }.onFailure { Log.w("Account", "Marmot device groups failed to start", it) }
+            if (marmotPublishesOnItsOwn) {
+                // Each time this device comes to trust a device group (at start, or once a link
+                // joins), its own pins, mutes and archives go to the siblings that hold none.
+                scope.launch(Dispatchers.IO) {
+                    devices.state
+                        .map { it.linked }
+                        .distinctUntilChanged()
+                        .filter { it }
+                        .collect { runCatchingCancellable { marmot.seedMarmotSmallState() }.onFailure { e -> Log.w("Account", "seeding the Marmot small state failed", e) } }
+                }
+                scope.launch(Dispatchers.IO) {
+                    while (isActive) {
+                        delay(MARMOT_DEVICE_GROUP_TICK_MS)
+                        // One failed tick (a store read, the trust record) must not stop the timers.
+                        runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
+                    }
+                }
+            }
+        }
+
+        // The ratchet tree blobs this device uploaded: stored again where a host lost them,
+        // and deleted with their own keys once their 30 days are over.
+        if (marmotPublishesOnItsOwn && marmotManager.ratchetTreeBlobLedger != null) {
+            scope.launch(Dispatchers.IO) {
+                while (isActive) {
+                    runCatchingCancellable { marmotManager.maintainRatchetTreeBlobs() }
+                        .onFailure { Log.w("Account", "Marmot tree blob maintenance failed", it) }
+                    delay(MARMOT_TREE_BLOB_MAINTENANCE_MS)
+                }
+            }
+        }
+
+        // Ensure the local user has a KeyPackage published to relays
+        // so other users can invite them to groups. Without this,
+        // freshly installed accounts (and accounts that never opened
+        // the Marmot Group screen) would never have an active
+        // KeyPackage on the relays, and any inviter trying to add
+        // them would fail with "No KeyPackage found".
+        //
+        // The KeyPackage bundle (private keys included) is persisted
+        // by KeyPackageRotationManager via marmotKeyPackageStore, so
+        // restoreAll() above has already restored any previously
+        // generated bundles. Only generate-and-publish if no active
+        // bundle exists in memory after restore. Launched, not awaited: it
+        // waits on relay confirmations, and the group history below must
+        // not wait on the network.
+        //
+        // Without a KeyPackage store (iOS until its stores persist) the private keys would
+        // be gone at the next launch, leaving a KeyPackage whose invites nobody can open, and
+        // each launch would publish another. Such an account advertises none.
+        if (!marmotPublishesOnItsOwn) {
+            Log.d("Account") { "Marmot publishes on command only: no KeyPackage of its own" }
+        } else if (marmotKeyPackageStore != null) {
+            scope.launch(Dispatchers.IO) { marmot.ensureMarmotKeyPackagePublished() }
+
+            // A first login publishes before the account's relay lists have loaded; once they
+            // do (and whenever they change), the KeyPackages follow them to the chosen relays.
+            scope.launch(Dispatchers.IO) { marmot.runMarmotKeyPackageRelayWatcher() }
+        } else {
+            Log.i("Account") { "No KeyPackage store: not publishing Marmot KeyPackages" }
+        }
+
+        // The device group follows the account's relay list the same way.
+        if (marmotPublishesOnItsOwn && marmotDevices != null) scope.launch(Dispatchers.IO) { marmot.runMarmotDeviceGroupRelayWatcher() }
+
+        // Refresh our leaf in groups where it predates support for a
+        // component, after the randomized delay the spec asks for.
+        if (marmotPublishesOnItsOwn) scope.launch(Dispatchers.IO) { marmot.runMarmotLeafRefreshLoop() }
+
+        // Imported device-group history is read, even when the app died before showing it:
+        // its chats' last-read times move past it before any of it is indexed.
+        marmotImportedHistoryReads.load().forEach { (groupId, upTo) -> marmot.markMarmotChatReadUpTo(groupId, upTo) }
+
+        // Sync MIP-01 metadata from restored groups to chatrooms and
+        // re-hydrate decrypted messages from persistent storage.
+        // Note: Marmot MLS application messages cannot be re-decrypted
+        // after the ratchet advances, so persisted plaintext is the
+        // only way to restore group history across restarts.
+        marmotManager.activeGroupIds().forEach { groupId ->
+            if (marmotDevices?.isDeviceGroup(groupId) == true) {
+                // Still subscribed (its kind 445s run the device group), never a chatroom.
+                marmotGroupList.notifyGroupChanged(groupId)
+                return@forEach
+            }
+            val chatroom = marmotGroupList.getOrCreateGroup(groupId)
+            marmotManager.syncMetadataTo(groupId, chatroom)
+            // Force the kind:445 EOSE manager to re-poll its filter
+            // set so the restored group's per-`h`-tag subscription
+            // is actually sent to relays. Without this, restored
+            // groups would never receive new messages until the user
+            // explicitly created/joined another group.
+            marmotGroupList.notifyGroupChanged(groupId)
+
+            val storedMessages = marmotManager.loadStoredMessages(groupId)
+            if (storedMessages.isNotEmpty()) {
+                Log.d("Account") {
+                    "Restoring ${storedMessages.size} Marmot message(s) for group $groupId"
+                }
+                storedMessages.forEach { json ->
+                    try {
+                        val innerEvent =
+                            com.vitorpamplona.quartz.nip01Core.core.Event
+                                .fromJson(json)
+                        // wasVerified=true: MIP-03 inner events are
+                        // unsigned rumors (empty sig), authenticated
+                        // via the MLS credential-identity check in
+                        // GroupEventHandler when first decrypted.
+                        // Running Nostr sig verify here (justVerify
+                        // via wasVerified=false) would silently drop
+                        // kind:7 reactions / kind:5 deletions since
+                        // they never carry a Schnorr signature.
+                        // Same indexing as live decryption, so a restored
+                        // kind:1009 edit is re-linked to its message too.
+                        val innerNote = marmot.indexMarmotGroupInnerEvent(groupId, innerEvent).note
+                        marmotGroupList.addMessage(groupId, innerNote)
+                        marmot.applyMarmotModeration(groupId, innerEvent)
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Log.w(
+                            "Account",
+                            "Failed to restore persisted Marmot message for $groupId",
+                            e,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -2404,7 +2606,7 @@ class Account(
 
         val eventHint = note.toEventHint<Event>() ?: return null
 
-        val template = LabelEvent.buildHashtagLabel(eventHint, hashtag)
+        val template = ReportTemplates.hashtagLabel(eventHint, hashtag) ?: return null
 
         val event = signer.sign(template)
         val relays = computeRelayListToBroadcast(event)
@@ -2483,9 +2685,10 @@ class Account(
         myRumors.forEach { if (deletePrivately(listOf(it), it)) signed = true }
 
         if (myNotes.isNotEmpty()) {
-            // chunks in 200 elements to avoid going over the 65KB limit for events.
-            myNotes.chunked(DeletionActions.MAX_TARGETS_PER_EVENT).forEach { chunkedList ->
-                val template = DeletionRequestEvent.build(chunkedList.mapNotNull { it.event })
+            // One kind:5 per batch (200 targets at most, to stay under the 65KB event limit, and
+            // one per NIP-29 group, whose deletion carries its h and goes only to its host).
+            DeletionActions.batches(myNotes) { it.event!! }.forEach { chunkedList ->
+                val template = DeletionActions.template(chunkedList.mapNotNull { it.event })
                 val deletionEvent = signer.sign(template)
                 // Relays before the consume: it removes the deleted notes, and with them the relays
                 // they were seen on. Then the cache, so they leave the screen without waiting on the publish.
@@ -2516,7 +2719,7 @@ class Account(
         val myRumors = notes.filter { it.author == userProfile() }.mapNotNull { it.event }
         if (myRumors.isEmpty()) return false
 
-        val recipients = (targetEvent.taggedUserIds() + targetEvent.pubKey).distinct().minus(signer.pubKey)
+        val recipients = privateDeletionRecipients(targetEvent, signer.pubKey)
         broadcastPrivately(
             NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(myRumors), recipients, signer),
         )
@@ -2539,7 +2742,7 @@ class Account(
         url: String,
         method: String,
         body: ByteArray? = null,
-    ): HTTPAuthorizationEvent = signer.sign(HTTPAuthorizationEvent.build(url, method, body))
+    ): HTTPAuthorizationEvent = Nip98Auth.sign(signer, url, method, body)
 
     suspend fun createBlossomUploadAuth(
         hash: HexKey,
@@ -2975,11 +3178,11 @@ class Account(
         val postHint = post.toEventHint<Event>() ?: return
         val communityHint = community.toEventHint<CommunityDefinitionEvent>() ?: return
 
-        val template = CommunityPostApprovalEvent.build(postHint, communityHint)
+        val template = CommunityTemplates.approval(postHint, communityHint)
 
         val signedEvent = signer.sign(template)
 
-        val relays = outboxRelays.flow.value + commEvent.relayUrls() + community.relays + (post.author?.inboxRelays() ?: emptyList())
+        val relays = CommunityTemplates.approvalRelays(outboxRelays.flow.value, commEvent, community.relays, post.author?.inboxRelays() ?: emptyList())
 
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, relays)
@@ -2994,17 +3197,7 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val now = TimeUtils.now()
-        val template =
-            WebBookmarkEvent.build(
-                url,
-                title,
-                description,
-                tags = hashtags,
-                createdAt = now,
-                firstPublishedAt = editing?.publishedAt() ?: now,
-            )
-        val signedEvent = signer.sign(template)
+        val signedEvent = signer.sign(WebBookmarkTemplates.bookmark(url, title, description, hashtags, editing))
 
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, computeRelayListToBroadcast(signedEvent))
@@ -3013,7 +3206,7 @@ class Account(
         // bookmark behind. That happens when the URL was changed, and when re-saving a bookmark
         // stored under the pre-2026 NIP-B0 rule, which also dropped `http://` (the d tag then
         // reads as https, and saving the real http URL now keeps the scheme).
-        if (editing != null && editing.dTag() != signedEvent.dTag()) {
+        if (editing != null && WebBookmarkTemplates.leavesOldBehind(editing, signedEvent.dTag())) {
             deleteWebBookmark(editing)
         }
     }
@@ -3038,15 +3231,7 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val template =
-            BadgeDefinitionEvent.build(
-                badgeId = badgeId,
-                name = name,
-                imageUrl = imageUrl,
-                imageDimensions = imageDim,
-                description = description,
-                thumbs = thumbs,
-            )
+        val template = BadgeTemplates.definition(badgeId, name, imageUrl, imageDim, description, thumbs)
         val signedEvent = signer.sign(template)
 
         cache.justConsumeMyOwnEvent(signedEvent)
@@ -3069,17 +3254,11 @@ class Account(
         awardees: List<PTag>,
     ) {
         if (!isWriteable()) return
-        if (awardees.isEmpty()) return
 
-        val aTag = ATag(definition.kind, definition.pubKey, definition.dTag(), null)
-        val template = BadgeAwardEvent.build(aTag, awardees)
+        val template = BadgeTemplates.award(definition, awardees) ?: return
         val signedEvent = signer.sign(template)
 
-        val relays =
-            outboxRelays.flow.value +
-                awardees
-                    .flatMap { cache.getOrCreateUser(it.pubKey).inboxRelays() ?: emptyList() }
-                    .toSet()
+        val relays = BadgeTemplates.awardRelays(outboxRelays.flow.value, awardees.flatMap { cache.getOrCreateUser(it.pubKey).inboxRelays() ?: emptyList() })
 
         cache.justConsumeMyOwnEvent(signedEvent)
         client.publish(signedEvent, relays)
@@ -3096,16 +3275,7 @@ class Account(
     ): CommunityDefinitionEvent? {
         if (!isWriteable()) return null
 
-        val template =
-            CommunityDefinitionEvent.build(
-                name = name,
-                description = description,
-                moderators = moderators,
-                image = image,
-                rules = rules,
-                relays = relays,
-                dTag = dTag,
-            )
+        val template = CommunityTemplates.definition(name, description, moderators, image, rules, relays, dTag)
         val signedEvent = signer.sign(template)
 
         cache.justConsumeMyOwnEvent(signedEvent)
@@ -3185,16 +3355,9 @@ class Account(
     ) {
         if (!isWriteable()) return
 
-        val aTag = ATag(definition.kind, definition.pubKey, definition.dTag(), null)
-        val eTag = ETag(award.id)
-
         val signedEvent =
             profileBadgesMutex.withLock {
-                val current = loadCurrentAcceptedBadges()
-                if (current.any { it.badgeAward.eventId == award.id }) return
-                val updated = current + AcceptedBadge(aTag, eTag)
-
-                val template = ProfileBadgesEvent.build(updated, createdAt = nextProfileBadgesCreatedAt())
+                val template = BadgeTemplates.accept(loadCurrentAcceptedBadges(), award, definition, nextProfileBadgesCreatedAt() - 1) ?: return
                 val signed = signer.sign(template)
                 cache.justConsumeMyOwnEvent(signed)
                 signed
@@ -3208,11 +3371,7 @@ class Account(
 
         val signedEvent =
             profileBadgesMutex.withLock {
-                val current = loadCurrentAcceptedBadges()
-                val updated = current.filterNot { it.badgeAward.eventId == award.id }
-                if (updated.size == current.size) return
-
-                val template = ProfileBadgesEvent.build(updated, createdAt = nextProfileBadgesCreatedAt())
+                val template = BadgeTemplates.unaccept(loadCurrentAcceptedBadges(), award.id, nextProfileBadgesCreatedAt() - 1) ?: return
                 val signed = signer.sign(template)
                 cache.justConsumeMyOwnEvent(signed)
                 signed
@@ -3231,19 +3390,7 @@ class Account(
         val poll = pollNote.toEventHint<PollEvent>()
 
         if (poll != null) {
-            // The poll decides how its answers are counted, so it decides which builder applies:
-            // a single-choice answer is the first tag only, and sending several would record
-            // whichever one the reader saw first.
-            val template =
-                when (event.pollType()) {
-                    PollType.SINGLE_CHOICE -> {
-                        responses.firstOrNull()?.let { PollResponseEvent.buildSingleChoice(poll, it) } ?: return
-                    }
-
-                    PollType.MULTI_CHOICE -> {
-                        PollResponseEvent.buildMultipleChoice(poll, responses)
-                    }
-                }
+            val template = PollVoteTemplates.vote(poll, responses) ?: return
 
             val signedEvent = signer.sign(template)
 
@@ -3478,13 +3625,13 @@ class Account(
 
         val extraRelays = cache.getAddressableNoteIfExists(DraftWrapEvent.createAddressTag(signer.pubKey, draftTag))?.relays ?: emptyList()
 
-        val rumor = RumorAssembler.assembleRumor(signer.pubKey, template)
-        val draftEvent = DraftWrapEvent.create(draftTag, rumor, signer)
-        draftsDecryptionCache.preload(draftEvent, rumor)
+        val wrapped = DraftTemplates.wrap(draftTag, template, signer)
+        val draftEvent = wrapped.wrap
+        draftsDecryptionCache.preload(draftEvent, wrapped.rumor)
 
         cache.justConsumeMyOwnEvent(draftEvent)
 
-        val relayList = (privateStorageRelayList.flow.value + localRelayList.flow.value + extraRelays).toSet()
+        val relayList = DraftTemplates.relays(privateStorageRelayList.flow.value, localRelayList.flow.value, extraRelays)
         if (relayList.isNotEmpty()) {
             client.publish(draftEvent, relayList)
         }
@@ -3733,16 +3880,9 @@ class Account(
         // An edit (kind 1010) e-tags the original and carries its new text in public.
         if (refusesPrivateNote(originalNote, "edit")) return
 
-        val idHex = originalNote.event?.id ?: return
-
-        val event =
-            TextNoteModificationEvent.create(
-                content = message,
-                eventId = idHex,
-                notify = notify,
-                summary = summary,
-                signer = signer,
-            )
+        val original = originalNote.event ?: return
+        val template = EditTemplates.edit(original, message, notify, summary) ?: return
+        val event = signer.sign(template)
 
         cache.justConsumeMyOwnEvent(event)
         val note = cache.getOrCreateNote(event.id)
@@ -3769,98 +3909,89 @@ class Account(
         markDmRoomAsRead(newEvent)
     }
 
+    /**
+     * This account as the port of the shared NIP-17 sender ([Nip17DmSender]), the one `amy dm`
+     * runs too: the Messages switch, the gift-wrap proof-of-work setting, the mining queue, the
+     * chat bubble and the delivery ticks.
+     */
+    private val nip17Port =
+        object : Nip17SendPort {
+            override val signer get() = this@Account.signer
+
+            override fun nip17Enabled(): Boolean {
+                // With NIP-17 off in Messages settings the message would be dropped on arrival (our own copy
+                // included), so it never goes out. The composer already hides itself; this covers every other
+                // way in: a room's subject dialog, an inline reply from a notification posted before the
+                // switch, the desktop chat.
+                val enabled = chatFeedToggles.isEnabled(ChatFeedType.NIP17)
+                if (!enabled) Log.w("Account") { "Not sending a NIP-17 message: NIP-17 is turned off in Messages settings" }
+                return enabled
+            }
+
+            override fun wrapPowDifficulty() = powDifficultyFor(GiftWrapEvent.KIND)
+
+            override fun showLocally(
+                rumor: ChatMessageEvent,
+                retry: suspend () -> Unit,
+            ) = showOwnNip17Locally(rumor, retry)
+
+            override fun queueWrapMining(
+                seals: NIP17Factory.SealsForWrapping,
+                difficulty: Int,
+                message: NIP17Factory.Result,
+                onSent: suspend () -> Unit,
+            ): Boolean {
+                if (!mineWrapsInBackground(seals.seals, seals.expirationDelta, difficulty, displayedNoteId = message.msg.id, onPublished = onSent)) return false
+                // The wraps publish only after mining, but the user has already replied — advance the
+                // read marker now.
+                markDmRoomAsRead(message.msg)
+                return true
+            }
+
+            override suspend fun deliver(result: NIP17Factory.Result) = broadcastPrivately(result)
+
+            // The bubble stays, marked failed, with the retry registered by showLocally.
+            override fun markFailed(rumor: ChatMessageEvent) = chatDeliveryTracker.markFailed(rumor.id)
+        }
+
+    private val nip17Sender = Nip17DmSender(nip17Port)
+
     override suspend fun sendNip17EncryptedFile(template: EventTemplate<ChatMessageEncryptedFileHeaderEvent>) {
         if (!isWriteable()) return
-        // See sendNip17PrivateMessage: a NIP-17 file sent with NIP-17 off would be dropped on arrival.
-        if (!chatFeedToggles.isEnabled(ChatFeedType.NIP17)) {
-            Log.w("Account") { "Not sending a NIP-17 file: NIP-17 is turned off in Messages settings" }
-            return
-        }
-
-        val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND)
-        if (powDifficulty != null) {
-            // Sign the inner event and every seal NOW, in the caller's
-            // interaction context — an external signer (Amber/bunker) cannot
-            // prompt from a background mining worker. Only the local-CPU
-            // ephemeral-key wrap mining goes to the queue, checkpointed so a
-            // process death mid-mine cannot lose the file announcement.
-            val senderMessage = signer.sign(template)
-            val seals = NIP17Factory().createSeals(senderMessage, senderMessage.groupMembers(), signer)
-            if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = senderMessage.id)) {
-                // The wraps publish only after mining, but the user has already
-                // replied — advance the read marker now.
-                markDmRoomAsRead(senderMessage)
-                return
-            }
-        }
-
-        broadcastPrivately(NIP17Factory().createEncryptedFileNIP17(template, signer))
+        nip17Sender.sendFile(template)
     }
 
-    override suspend fun sendNip17PrivateMessage(template: EventTemplate<ChatMessageEvent>) = sendNip17PrivateMessage(template) {}
+    override suspend fun sendNip17PrivateMessage(template: EventTemplate<ChatMessageEvent>) {
+        sendNip17PrivateMessage(template) {}
+    }
 
     /**
      * [onSent] runs once the wraps are handed to the relays — right away when
      * the message is not mined, after the nonce search when it is — so the
      * composer can keep its draft for as long as the message only exists in
-     * the mining queue.
+     * the mining queue. Returns the rumor and its wraps once handed to the relays; null when
+     * nothing went out (NIP-17 off) or the wraps are still mining.
      */
     suspend fun sendNip17PrivateMessage(
         template: EventTemplate<ChatMessageEvent>,
         onSent: suspend () -> Unit,
-    ) {
-        // With NIP-17 off in Messages settings the message would be dropped on arrival (our own copy
-        // included), so it never goes out. The composer already hides itself; this covers every other
-        // way in: a room's subject dialog, an inline reply from a notification posted before the
-        // switch, the desktop chat.
-        if (!chatFeedToggles.isEnabled(ChatFeedType.NIP17)) {
-            Log.w("Account") { "Not sending a NIP-17 message: NIP-17 is turned off in Messages settings" }
-            return
-        }
-        // The message shown is the rumor that is wrapped: recipients open it under the same id, and
-        // no signer call is spent on it (a rumor travels unsigned).
-        val rumor = showOwnNip17Locally(template) { sendNip17PrivateMessage(template) {} }
-        try {
-            val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND)
-            if (powDifficulty != null) {
-                // See sendNip17EncryptedFile: seal inline, queue only wrap mining.
-                val seals = NIP17Factory().createSeals(rumor, rumor.groupMembers(), signer)
-                if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = rumor.id, onPublished = onSent)) {
-                    // The wraps publish only after mining, but the user has already
-                    // replied — advance the read marker now.
-                    markDmRoomAsRead(rumor)
-                    return
-                }
-            }
-
-            broadcastPrivately(NIP17Factory().wrapMessageNIP17(rumor, signer))
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            // The bubble stays, marked failed, with the retry registered above.
-            chatDeliveryTracker.markFailed(rumor.id)
-            throw e
-        }
-        onSent()
-    }
+    ): NIP17Factory.Result? = nip17Sender.sendMessage(template, onSent)
 
     /**
      * Puts the user's own NIP-17 message in its room now, in its sending state, before anything is
-     * signed, and returns the rumor to wrap. The copy the self-wrap delivers later is this same
-     * rumor, so it lands on this note; with a remote signer, the seals and wraps take seconds.
-     * [retry] re-runs the whole send from the failed bubble.
+     * signed. The copy the self-wrap delivers later is this same rumor, so it lands on this note;
+     * with a remote signer, the seals and wraps take seconds. [retry] re-runs the whole send from
+     * the failed bubble.
      */
     private fun showOwnNip17Locally(
-        template: EventTemplate<ChatMessageEvent>,
+        rumor: ChatMessageEvent,
         retry: suspend () -> Unit,
-    ): ChatMessageEvent {
-        // With the tags the signer stamps (a client tag), which are in the id.
-        val rumor = RumorAssembler.assembleRumor(signer, template)
+    ) {
         // Before the note is indexed, so the bubble never renders a frame without its state.
         chatDeliveryTracker.markSending(rumor.id, retry)
         cache.justConsume(rumor, null, true)
         val note = cache.getOrCreateNote(rumor.id)
         chatFeedToggles.admit(rumor) { chatroomList.add(rumor, note) }
-        return rumor
     }
 
     /**
@@ -4616,6 +4747,27 @@ class Account(
         }
     }
 
+    /** [hideUser] for several people, in one edit of the mute list: all of them are muted, or none. */
+    suspend fun hideUsers(pubkeys: List<HexKey>) {
+        if (pubkeys.isEmpty()) return
+        pubkeys.forEach {
+            hiddenUsers.endShow(it)
+            hiddenUsers.beginHide(it)
+        }
+        try {
+            editList(muteList) { muteList.hideUsers(pubkeys) }
+        } catch (e: Throwable) {
+            pubkeys.forEach { hiddenUsers.endHide(it) }
+            throw e
+        }
+        pubkeys.forEach { pubkeyHex ->
+            scope.launch {
+                withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitMuted(pubkeyHex) }
+                hiddenUsers.endHide(pubkeyHex)
+            }
+        }
+    }
+
     /**
      * Nicknames a user by publishing the account's kind:30382 contact card about
      * them, with the petname, summary and their custom emoji mappings NIP-44
@@ -4721,7 +4873,7 @@ class Account(
         onReady: (event: DvmContentDiscoveryRequestEvent, relays: Set<NormalizedRelayUrl>) -> Unit,
     ) {
         val relays = nip65RelayList.inboxFlow.value.toSet()
-        val request = signer.sign<DvmContentDiscoveryRequestEvent>(DvmContentDiscoveryRequestEvent.build(dvmPublicKey.pubkeyHex, signer.pubKey, relays))
+        val request = signer.sign(DvmTemplates.contentDiscovery(dvmPublicKey.pubkeyHex, signer.pubKey, relays))
 
         val relayList = relaysForDvmRequest(dvmPublicKey)
 
@@ -5316,13 +5468,15 @@ class Account(
         // amethyst/plans/2026-09-19-cordn-ui.md), and a cordn coordinator that
         // is down must not delay Marmot's restore, or the reverse. Failures
         // are already contained per coordinator inside start().
-        cordnRuntime?.let { runtime ->
-            scope.launch(Dispatchers.IO) {
-                runtime.restore()
+        if (eagerBackgroundWork) {
+            cordnRuntime?.let { runtime ->
+                scope.launch(Dispatchers.IO) {
+                    runtime.restore()
+                }
             }
-        }
 
-        nwcBackup.start()
+            nwcBackup.start()
+        }
 
         // A Marmot chat muted here or on a linked device leaves nothing in the system shade. Every
         // mute counts, not only the ones a look at the conflated settings state would tell apart:
@@ -5363,148 +5517,22 @@ class Account(
             // The device group is not a chat: no room, so no list, feed or notification ever shows it.
             marmotGroupList.isHidden = { id -> marmotDevices?.isDeviceGroup(id) == true }
 
-            scope.launch(Dispatchers.IO) {
-                marmotChatSettings.load()
-                marmotManager.restoreAll()
-
-                // Device groups (behind their switch): load trust, announce this device, run the timers.
-                marmotDevices?.let { devices ->
-                    runCatchingCancellable { devices.start() }.onFailure { Log.w("Account", "Marmot device groups failed to start", it) }
-                    // Each time this device comes to trust a device group (at start, or once a link
-                    // joins), its own pins, mutes and archives go to the siblings that hold none.
-                    scope.launch(Dispatchers.IO) {
-                        devices.state
-                            .map { it.linked }
-                            .distinctUntilChanged()
-                            .filter { it }
-                            .collect { runCatchingCancellable { marmot.seedMarmotSmallState() }.onFailure { e -> Log.w("Account", "seeding the Marmot small state failed", e) } }
-                    }
-                    scope.launch(Dispatchers.IO) {
-                        while (isActive) {
-                            delay(MARMOT_DEVICE_GROUP_TICK_MS)
-                            // One failed tick (a store read, the trust record) must not stop the timers.
-                            runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
-                        }
-                    }
-                }
-
-                // The ratchet tree blobs this device uploaded: stored again where a host lost them,
-                // and deleted with their own keys once their 30 days are over.
-                if (marmotManager.ratchetTreeBlobLedger != null) {
-                    scope.launch(Dispatchers.IO) {
-                        while (isActive) {
-                            runCatchingCancellable { marmotManager.maintainRatchetTreeBlobs() }
-                                .onFailure { Log.w("Account", "Marmot tree blob maintenance failed", it) }
-                            delay(MARMOT_TREE_BLOB_MAINTENANCE_MS)
-                        }
-                    }
-                }
-
-                // Ensure the local user has a KeyPackage published to relays
-                // so other users can invite them to groups. Without this,
-                // freshly installed accounts (and accounts that never opened
-                // the Marmot Group screen) would never have an active
-                // KeyPackage on the relays, and any inviter trying to add
-                // them would fail with "No KeyPackage found".
-                //
-                // The KeyPackage bundle (private keys included) is persisted
-                // by KeyPackageRotationManager via marmotKeyPackageStore, so
-                // restoreAll() above has already restored any previously
-                // generated bundles. Only generate-and-publish if no active
-                // bundle exists in memory after restore. Launched, not awaited: it
-                // waits on relay confirmations, and the group history below must
-                // not wait on the network.
-                //
-                // Without a KeyPackage store (iOS until its stores persist) the private keys would
-                // be gone at the next launch, leaving a KeyPackage whose invites nobody can open, and
-                // each launch would publish another. Such an account advertises none.
-                if (marmotKeyPackageStore != null) {
-                    scope.launch(Dispatchers.IO) { marmot.ensureMarmotKeyPackagePublished() }
-
-                    // A first login publishes before the account's relay lists have loaded; once they
-                    // do (and whenever they change), the KeyPackages follow them to the chosen relays.
-                    scope.launch(Dispatchers.IO) { marmot.runMarmotKeyPackageRelayWatcher() }
-                } else {
-                    Log.i("Account") { "No KeyPackage store: not publishing Marmot KeyPackages" }
-                }
-
-                // The device group follows the account's relay list the same way.
-                if (marmotDevices != null) scope.launch(Dispatchers.IO) { marmot.runMarmotDeviceGroupRelayWatcher() }
-
-                // Refresh our leaf in groups where it predates support for a
-                // component, after the randomized delay the spec asks for.
-                scope.launch(Dispatchers.IO) { marmot.runMarmotLeafRefreshLoop() }
-
-                // Imported device-group history is read, even when the app died before showing it:
-                // its chats' last-read times move past it before any of it is indexed.
-                marmotImportedHistoryReads.load().forEach { (groupId, upTo) -> marmot.markMarmotChatReadUpTo(groupId, upTo) }
-
-                // Sync MIP-01 metadata from restored groups to chatrooms and
-                // re-hydrate decrypted messages from persistent storage.
-                // Note: Marmot MLS application messages cannot be re-decrypted
-                // after the ratchet advances, so persisted plaintext is the
-                // only way to restore group history across restarts.
-                marmotManager.activeGroupIds().forEach { groupId ->
-                    if (marmotDevices?.isDeviceGroup(groupId) == true) {
-                        // Still subscribed (its kind 445s run the device group), never a chatroom.
-                        marmotGroupList.notifyGroupChanged(groupId)
-                        return@forEach
-                    }
-                    val chatroom = marmotGroupList.getOrCreateGroup(groupId)
-                    marmotManager.syncMetadataTo(groupId, chatroom)
-                    // Force the kind:445 EOSE manager to re-poll its filter
-                    // set so the restored group's per-`h`-tag subscription
-                    // is actually sent to relays. Without this, restored
-                    // groups would never receive new messages until the user
-                    // explicitly created/joined another group.
-                    marmotGroupList.notifyGroupChanged(groupId)
-
-                    val storedMessages = marmotManager.loadStoredMessages(groupId)
-                    if (storedMessages.isNotEmpty()) {
-                        Log.d("Account") {
-                            "Restoring ${storedMessages.size} Marmot message(s) for group $groupId"
-                        }
-                        storedMessages.forEach { json ->
-                            try {
-                                val innerEvent =
-                                    com.vitorpamplona.quartz.nip01Core.core.Event
-                                        .fromJson(json)
-                                // wasVerified=true: MIP-03 inner events are
-                                // unsigned rumors (empty sig), authenticated
-                                // via the MLS credential-identity check in
-                                // GroupEventHandler when first decrypted.
-                                // Running Nostr sig verify here (justVerify
-                                // via wasVerified=false) would silently drop
-                                // kind:7 reactions / kind:5 deletions since
-                                // they never carry a Schnorr signature.
-                                // Same indexing as live decryption, so a restored
-                                // kind:1009 edit is re-linked to its message too.
-                                val innerNote = marmot.indexMarmotGroupInnerEvent(groupId, innerEvent).note
-                                marmotGroupList.addMessage(groupId, innerNote)
-                                marmot.applyMarmotModeration(groupId, innerEvent)
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                Log.w(
-                                    "Account",
-                                    "Failed to restore persisted Marmot message for $groupId",
-                                    e,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            if (eagerBackgroundWork) marmotRestore.value
+        } else {
+            marmotRestore.value
         }
 
         // Direct Invites (CORD-05 §6) on our DM relays arrive live through the account's gift-wrap
         // subscription. Senders that can't find our lists fall back to the stock Concord relays, which
         // are swept periodically instead (single-flight, so an overlap with the hub's own request is
         // dropped). Shown on Notifications and Messages, so swept without the hub open.
-        scope.launch {
-            delay(DIRECT_INVITE_SWEEP_START_MS)
-            while (isActive) {
-                concord.requestConcordDirectInviteSweep()
-                delay(DIRECT_INVITE_SWEEP_EVERY_MS)
+        if (eagerBackgroundWork) {
+            scope.launch {
+                delay(DIRECT_INVITE_SWEEP_START_MS)
+                while (isActive) {
+                    concord.requestConcordDirectInviteSweep()
+                    delay(DIRECT_INVITE_SWEEP_EVERY_MS)
+                }
             }
         }
 

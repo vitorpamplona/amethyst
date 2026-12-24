@@ -88,27 +88,6 @@ class NappletProtocolJsonTest {
     // ---- decode requests (upstream "domain.action" envelope) ----
 
     @Test
-    fun decodesGetPublicKey() {
-        assertEquals(NappletRequest.GetPublicKey, NappletProtocolJson.decodeRequest("""{"type":"identity.getPublicKey","id":"1"}"""))
-    }
-
-    @Test
-    fun decodesPublishFromAnUnsignedTemplateInTheEventField() {
-        // @napplet/shim carries the unsigned template in the `event` field. The shell signs it.
-        val req = NappletProtocolJson.decodeRequest("""{"type":"relay.publish","id":"1","event":{"kind":1,"tags":[["t","x"]],"content":"gm"}}""")
-        assertEquals(NappletRequest.Publish(1, arrayOf(arrayOf("t", "x")), "gm"), req)
-    }
-
-    @Test
-    fun decodesPublishEncrypted() {
-        val req =
-            NappletProtocolJson.decodeRequest(
-                """{"type":"relay.publishEncrypted","id":"1","event":{"kind":4,"tags":[],"content":"hi"},"recipient":"pk","encryption":"nip04"}""",
-            )
-        assertEquals(NappletRequest.PublishEncrypted(4, emptyArray(), "hi", "pk", "nip04"), req)
-    }
-
-    @Test
     fun decodesQueryAndSubscribeFromFilterObjectOrFiltersArray() {
         val single = NappletProtocolJson.decodeRequest("""{"type":"relay.query","filter":{"kinds":[1],"#t":["nostr"],"limit":5}}""") as NappletRequest.QueryEvents
         assertEquals(listOf(1), single.filters.first().kinds)

@@ -86,7 +86,7 @@ class Nip46NostrConnectPairingTest {
 
             val login = net.scope.async { NostrConnectLoginUseCase.awaitAndLogin(code, net.client) }
             // The code's subscription is open before the signer answers.
-            delay(1_000)
+            net.awaitSubscribed(appRelay, code.ephemeralKeyPair.pubKey.toHexKey())
             assertIs<Nip46SignerState.ConnectResult.Connected>(state.connectViaNostrConnect(code.uri))
 
             // Well inside the app's 65 s retry: only a first request that got through is this fast.

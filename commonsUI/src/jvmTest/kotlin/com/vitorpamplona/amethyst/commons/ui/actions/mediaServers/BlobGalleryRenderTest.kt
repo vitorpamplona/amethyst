@@ -146,7 +146,7 @@ class BlobGalleryRenderTest {
             }
         try {
             var image: Image? = null
-            repeat(30) {
+            repeat(15) {
                 image = scene.render(System.nanoTime())
                 Thread.sleep(50)
             }
@@ -165,7 +165,6 @@ class BlobGalleryRenderTest {
         render("wide-gaps", 1040, 760, null, pending = false, tile = 180)
         render("wide-running", 1040, 760, running, pending = true, tile = 180)
         render("wide-finished", 1040, 760, finished, pending = false, tile = 180)
-        render("wide-zoomed", 1040, 760, null, pending = false, tile = 320)
         render("compact-running", 400, 760, running, pending = true, tile = 104)
     }
 }

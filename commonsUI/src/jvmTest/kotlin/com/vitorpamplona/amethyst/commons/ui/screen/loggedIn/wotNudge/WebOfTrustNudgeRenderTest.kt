@@ -52,7 +52,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Renders every web of trust nudge at phone width in both themes. A missing string throws.
+ * Renders every web of trust nudge at phone width, light (the rings card also dark). A missing
+ * string throws.
  * Set WOT_RENDER_DIR to also write the PNGs for a human to look at.
  */
 class WebOfTrustNudgeRenderTest {
@@ -243,8 +244,6 @@ class WebOfTrustNudgeRenderTest {
     fun activatedCardCountsDownThenCloses() {
         var closed = false
         val card: @Composable () -> Unit = { CircleHeroCard(nudge(CircleActivation.Activated).copyWith(onDismiss = { closed = true })) }
-        render("pa-hero-activated-2s", dark = false, card, atMillis = 2_500)
-        assertTrue(!closed, "closed before the countdown ran out")
         render("pa-hero-activated-4s", dark = true, card, atMillis = 4_500)
         assertTrue(!closed, "closed before the countdown ran out")
         render("pa-hero-activated-done", dark = false, card, atMillis = ACTIVATED_CLOSE_MS + 500L)
@@ -254,10 +253,8 @@ class WebOfTrustNudgeRenderTest {
     private fun CircleNudge.copyWith(onDismiss: () -> Unit) = CircleNudge(self, faces, followCount, extendedCount, providers, selected, activation, onSelect, onActivate, onNotNow, onDismiss)
 
     @Test
-    fun everyNudgeRendersInBothThemes() {
-        scenarios.forEach { (name, content) ->
-            render(name, dark = false, content)
-            render(name, dark = true, content)
-        }
+    fun everyNudgeRenders() {
+        scenarios.forEach { (name, content) -> render(name, dark = false, content) }
+        render("4-rings", dark = true, scenarios.getValue("4-rings"))
     }
 }

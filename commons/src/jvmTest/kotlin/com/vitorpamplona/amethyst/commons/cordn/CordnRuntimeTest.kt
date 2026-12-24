@@ -471,12 +471,11 @@ class CordnRuntimeTest {
             // too and wrote it straight back: Remove worked until the next
             // launch and then undid itself.
             val runtime = runtime(runtimeScope())
+            // session() and forget() write the list before they return, so no settle is needed here.
             runtime.session(configFor(keyA))
             runtime.session(configFor(keyB))
-            settle()
 
             runtime.forget(keyA)
-            settle()
 
             // A second runtime over the same files is the relaunch: it reads
             // the coordinator list back off disk, which is where the removal
@@ -830,7 +829,7 @@ class CordnRuntimeTest {
         const val AWAIT_BUDGET_MS = 10_000L
         const val POLL_MS = 10L
 
-        /** Long enough that upkeep which was going to happen already has. */
-        const val SETTLE_MS = 1_000L
+        /** Long enough that upkeep which was going to happen already has (it runs in a few ms). */
+        const val SETTLE_MS = 300L
     }
 }

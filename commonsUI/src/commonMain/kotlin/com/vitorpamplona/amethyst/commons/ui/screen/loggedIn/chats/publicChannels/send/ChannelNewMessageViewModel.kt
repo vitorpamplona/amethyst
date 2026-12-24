@@ -30,7 +30,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.chats.geohashChat.prepareGeohashChatPost
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.channelMessageTemplate
+import com.vitorpamplona.amethyst.commons.chats.publicChannels.tagChannelMessage
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Channel
@@ -82,11 +84,9 @@ import com.vitorpamplona.quartz.buzz.stream.mentions
 import com.vitorpamplona.quartz.buzz.workspace.isBuzzDm
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
@@ -96,7 +96,6 @@ import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
 import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
-import com.vitorpamplona.quartz.nip13Pow.miner.PoWMiner
 import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
@@ -125,10 +124,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 @Stable
 open class ChannelNewMessageViewModel :
@@ -458,26 +454,10 @@ open class ChannelNewMessageViewModel :
     ) {
         if (relays.isEmpty()) return
         val account = accountViewModel.account
-        val signer: NostrSigner
-        val pubKeyHex: String
-        if (geohashPostAsSelf) {
-            signer = account.signer
-            pubKeyHex = account.signer.pubKey
-        } else {
-            val keyPair = withContext(Dispatchers.IO) { account.geohashIdentity.keyPair(geohash) }
-            signer = NostrSignerInternal(keyPair)
-            pubKeyHex = keyPair.pubKey.toHexKey()
-        }
-
-        // Bitchat mines 8 bits by default; cap the effort so a slow device still sends.
-        // PoWMiner.mine moves itself onto its own mining threads.
-        val started = TimeSource.Monotonic.markNow()
-        val mined =
-            runCatching {
-                PoWMiner.mine(template, pubKeyHex, 8, account.powMinerWorkers(), isActive = { started.elapsedNow() < 2.seconds })
-            }.getOrDefault(template)
-
-        val _ = runCatching { account.signWithAndSendPrivately(mined, signer, relays) }
+        // The per-cell identity (or the account when posting as self) and Bitchat's 8-bit PoW,
+        // prepared where `amy geochat send` prepares its message too.
+        val post = prepareGeohashChatPost(template, geohash, account.geohashIdentity, account.signer, geohashPostAsSelf, account.powMinerWorkers())
+        val _ = runCatching { account.signWithAndSendPrivately(post.template, post.signer, relays) }
     }
 
     suspend fun sendDraftSync() {
@@ -637,14 +617,7 @@ open class ChannelNewMessageViewModel :
 
         val messageText = message.text.toString()
         val isBuzzChannel = channel is RelayGroupChannel && BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)
-        val tagger =
-            NewMessageTagger(
-                message = messageText,
-                pTags = listOfNotNull(replyTo.value?.author),
-                eTags = listOfNotNull(replyTo.value),
-                dao = accountViewModel,
-            )
-        tagger.run()
+        val tagger = tagChannelMessage(messageText, replyTo.value, accountViewModel)
 
         // Stash the *explicit* @-mentions for a possible auto-invite — but only the send path acts on
         // them (see sendPostSync). Exclude the reply target (seeded into pTags) so replying to a

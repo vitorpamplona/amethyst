@@ -94,10 +94,10 @@ object StoreCommands {
         }
 
     /**
-     * SQLite `stat`: total count via `COUNT(*)` and on-disk bytes from the
-     * DB file plus its `-wal`/`-shm` sidecars. The per-kind histogram and
-     * mtime range are FS-store concepts (they read the `idx/kind` tree and
-     * file mtimes), so they're omitted here.
+     * SQLite `stat`: total count via `COUNT(*)`, the per-kind histogram (one streamed pass over
+     * the rows, kind only, nothing parsed), and on-disk bytes from the DB file plus its
+     * `-wal`/`-shm` sidecars. The mtime range is an FS-store concept (file mtimes), so it is
+     * omitted here.
      */
     private suspend fun sqliteStat(dataDir: DataDir): Int {
         val dbFile = dataDir.eventsDbFile
@@ -106,14 +106,17 @@ object StoreCommands {
                 mapOf(
                     "backend" to "sqlite",
                     "events" to 0,
+                    "by_kind" to emptyMap<String, Long>(),
                     "disk_bytes" to 0L,
                     "root" to dbFile.absolutePath,
                 ),
             )
             return 0
         }
+        val byKind = sortedMapOf<Int, Long>()
         val count =
             EventStore(dbName = dbFile.absolutePath, relay = null).use { store ->
+                store.rawQuery(listOf(Filter())) { byKind[it.kind] = (byKind[it.kind] ?: 0L) + 1 }
                 store.count(Filter())
             }
         val diskBytes =
@@ -125,6 +128,7 @@ object StoreCommands {
             mapOf(
                 "backend" to "sqlite",
                 "events" to count,
+                "by_kind" to byKind.mapKeys { it.key.toString() },
                 "disk_bytes" to diskBytes,
                 "root" to dbFile.absolutePath,
             ),
@@ -169,8 +173,11 @@ object StoreCommands {
                     ),
                 )
             } else {
+                // Same keys as the FS store: what the sweep removed is what the count lost.
+                val before = store.count(Filter()).toLong()
                 store.deleteExpiredEvents()
-                Output.emit(mapOf("ok" to true))
+                val after = store.count(Filter()).toLong()
+                Output.emit(mapOf("ok" to true, "swept" to (before - after).coerceAtLeast(0L)))
             }
             0
         }

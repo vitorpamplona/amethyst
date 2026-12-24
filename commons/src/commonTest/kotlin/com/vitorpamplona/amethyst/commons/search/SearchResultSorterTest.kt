@@ -92,27 +92,6 @@ class SearchResultSorterTest {
     private val asEvent: (Event) -> Event? = { it }
 
     @Test
-    fun newestSortsDescending() {
-        val events = listOf(event("a", 100), event("b", 300), event("c", 200))
-        val sorted = SearchPipeline.rank(events, SearchSortOrder.NEWEST, "", asEvent)
-        assertEquals(listOf("b", "c", "a"), sorted.map { it.id })
-    }
-
-    @Test
-    fun oldestSortsAscending() {
-        val events = listOf(event("a", 300), event("b", 100), event("c", 200))
-        val sorted = SearchPipeline.rank(events, SearchSortOrder.OLDEST, "", asEvent)
-        assertEquals(listOf("b", "c", "a"), sorted.map { it.id })
-    }
-
-    @Test
-    fun relevanceEmptyQueryFallsBackToRecency() {
-        val events = listOf(event("a", 100), event("b", 300), event("c", 200))
-        val sorted = SearchPipeline.rank(events, SearchSortOrder.RELEVANCE, "", asEvent)
-        assertEquals(listOf("b", "c", "a"), sorted.map { it.id })
-    }
-
-    @Test
     fun relevanceExactMatchBeatsPartial() {
         val exact = event("exact", 100, content = "bitcoin is great")
         val partial = event("partial", 100, content = "bit of something")

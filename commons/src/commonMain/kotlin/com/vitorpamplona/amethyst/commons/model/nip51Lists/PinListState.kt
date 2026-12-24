@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.lists.actions.ListTemplates
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -104,29 +105,12 @@ class PinListState(
         val currentList = getPinList()
         val pin = EventBookmark(note.idHex, note.relayHintUrl())
 
-        return if (currentList == null) {
-            PinListEvent.create(
-                pin = pin,
-                signer = signer,
-            )
-        } else {
-            PinListEvent.add(
-                earlierVersion = currentList,
-                pin = pin,
-                signer = signer,
-            )
-        }
+        return ListTemplates.addPin(currentList, pin, signer)
     }
 
     suspend fun removePin(note: Note): PinListEvent? {
-        val currentList = getPinList() ?: return null
         val pin = EventBookmark(note.idHex, note.relayHintUrl())
-
-        return PinListEvent.remove(
-            earlierVersion = currentList,
-            pin = pin,
-            signer = signer,
-        )
+        return ListTemplates.removePin(getPinList(), pin, signer)
     }
 
     suspend fun removeDeletedPins(deletedNotes: Set<Note>): PinListEvent? {

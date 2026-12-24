@@ -85,6 +85,11 @@ sealed class NotificationItem(
         override val event: Event,
         override val timestamp: Long,
         val amount: Long?,
+        /**
+         * For a NIP-57 receipt: true when its LNURL provider vouches for it, false when
+         * nothing could (no or unreachable provider), null when it was not checked.
+         */
+        val verified: Boolean? = null,
     ) : NotificationItem(event, timestamp) {
         override val type = "zap"
 

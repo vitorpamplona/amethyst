@@ -26,6 +26,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Density
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceGroupAttention
 import com.vitorpamplona.amethyst.commons.marmot.devices.DeviceLinkRole
@@ -47,9 +49,7 @@ import com.vitorpamplona.marmot.features.devicePairing.SasEmoji
 import com.vitorpamplona.quartz.utils.TimeUtils
 import org.jetbrains.skia.EncodedImageFormat
 import java.awt.image.BufferedImage
-import java.io.ByteArrayInputStream
 import java.io.File
-import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -95,15 +95,14 @@ class MarmotDevicesRenderTest {
                 }
             }
         return try {
-            // Strings and fonts load on the first frames.
-            var image = scene.render(0)
-            repeat(5) { i ->
-                Thread.sleep(150)
-                image = scene.render((i + 1) * 100_000_000L)
+            // Strings, fonts and pictures load blocking on the desktop, in the first composition.
+            // Two frames: the first lays out, the second runs the first animation step.
+            scene.render(0)
+            val image = scene.render(500_000_000L)
+            System.getenv("MARMOT_DEVICES_RENDER_DIR")?.let { dir ->
+                File(dir, "$name${if (dark) "-dark" else ""}.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
             }
-            val png = image.encodeToData(EncodedImageFormat.PNG)!!.bytes
-            System.getenv("MARMOT_DEVICES_RENDER_DIR")?.let { dir -> File(dir, "$name${if (dark) "-dark" else ""}.png").writeBytes(png) }
-            ImageIO.read(ByteArrayInputStream(png))
+            image.toComposeImageBitmap().toAwtImage()
         } finally {
             scene.close()
         }

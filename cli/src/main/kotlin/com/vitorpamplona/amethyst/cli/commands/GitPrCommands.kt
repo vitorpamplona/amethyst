@@ -24,17 +24,17 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposals
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
-import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
-import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 
 /**
  * `amy git pr REPO` (kind:1618) and `amy git pr-update PR` (kind:1619) —
  * branch-based NIP-34 contributions that reference a pushed tip by clone URL +
- * commit id instead of inlining a patch. The actual git branch push (to a clone
- * or GRASP server) is out of scope — amy only publishes the collaboration event.
+ * commit id instead of inlining a patch. Both forms (`--commit/--clone` here,
+ * `--source/--branch` in [GitProposeCommands]) run the app's [GitProposals]: on a
+ * repository with GRASP servers the commits are pushed there before the event goes out.
  */
 object GitPrCommands {
     suspend fun pr(
@@ -59,42 +59,32 @@ object GitPrCommands {
         val description = args.positionalOrNull(1) ?: ""
         args.rejectUnknown("relay")
 
-        Context.open(dataDir).use { ctx ->
+        return Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val repo =
-                GitSupport.fetchRepo(ctx, addr, args)
-                    ?: return Output.error("not_found", "no repository announcement found for $coord")
-            val euc =
-                repo.earliestUniqueCommit()
-                    ?: eucOverride
-                    ?: return Output.error("bad_args", "repository announcement has no earliest-unique-commit; pass --earliest-commit <id>")
-
-            val template =
-                GitPullRequestEvent.build(
-                    description = description,
-                    repository = EventHintBundle(repo),
-                    earliestUniqueCommit = euc,
-                    currentCommit = currentCommit,
-                    cloneUrls = cloneUrls,
-                    subject = subject,
-                    labels = labels,
-                    branchName = branchName,
-                    mergeBase = mergeBase,
-                )
-            val signed = ctx.signer.sign(template)
-            val targets = GitSupport.deliveryTargets(ctx, repo, args)
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "repository" to Address.assemble(addr.kind, addr.pubKeyHex, addr.dTag),
-                    "subject" to subject,
-                    "current_commit" to currentCommit,
-                ) + RawEventSupport.ackFields(ack),
+            val (target, proposals) = GitProposeCommands.targetOf(ctx, addr, args) ?: return@use Output.error("not_found", "no repository announcement found for $coord")
+            if (target.announcements.none { it.earliestUniqueCommit() != null } && eucOverride == null) {
+                return@use Output.error("bad_args", "repository announcement has no earliest-unique-commit; pass --earliest-commit <id>")
+            }
+            // The app's path ([GitProposals]): a repository with GRASP servers gets the commits pushed
+            // there from --clone first; one without gets the event naming --clone as is.
+            val result =
+                GitProposeCommands.proposing {
+                    proposals.openPullRequest(
+                        target = target,
+                        sourceClones = cloneUrls,
+                        tip = currentCommit,
+                        title = subject.orEmpty(),
+                        description = description,
+                        labels = labels,
+                        branchName = branchName,
+                        knownMergeBase = mergeBase,
+                        earliestUniqueCommitFallback = eucOverride,
+                    )
+                }
+            GitProposeCommands.emit(
+                result,
+                mapOf("repository" to Address.assemble(addr.kind, addr.pubKeyHex, addr.dTag), "subject" to subject, "current_commit" to currentCommit),
             )
-            return 0
         }
     }
 
@@ -115,45 +105,26 @@ object GitPrCommands {
         val eucOverride = args.flag("earliest-commit")
         args.rejectUnknown("relay")
 
-        Context.open(dataDir).use { ctx ->
+        return Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val parent =
                 GitSupport.fetchEvent(ctx, prId, args) as? GitPullRequestEvent
-                    ?: return Output.error("not_found", "no pull request (kind 1618) found for $prRef")
+                    ?: return@use Output.error("not_found", "no pull request (kind 1618) found for $prRef")
             val repoAddr =
                 parent.repositoryAddress()
-                    ?: return Output.error("bad_args", "pull request $prRef carries no repository address")
-            val repo =
-                GitSupport.fetchRepo(ctx, repoAddr, args)
-                    ?: return Output.error("not_found", "no repository announcement found for ${GitSupport.repoCoordinate(repoAddr)}")
-            val euc =
-                repo.earliestUniqueCommit()
-                    ?: parent.earliestUniqueCommit()
-                    ?: eucOverride
-                    ?: return Output.error("bad_args", "no earliest-unique-commit available; pass --earliest-commit <id>")
-
-            val template =
-                GitPullRequestUpdateEvent.build(
-                    parentPullRequest = EventHintBundle(parent),
-                    repository = EventHintBundle<GitRepositoryEvent>(repo),
-                    earliestUniqueCommit = euc,
-                    currentCommit = currentCommit,
-                    cloneUrls = cloneUrls,
-                    mergeBase = mergeBase,
-                )
-            val signed = ctx.signer.sign(template)
-            val targets = GitSupport.deliveryTargets(ctx, repo, args)
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(
-                mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
-                    "pull_request" to parent.id,
-                    "current_commit" to currentCommit,
-                ) + RawEventSupport.ackFields(ack),
-            )
-            return 0
+                    ?: return@use Output.error("bad_args", "pull request $prRef carries no repository address")
+            val (target, proposals) =
+                GitProposeCommands.targetOf(ctx, repoAddr, args)
+                    ?: return@use Output.error("not_found", "no repository announcement found for ${GitSupport.repoCoordinate(repoAddr)}")
+            val euc = parent.earliestUniqueCommit() ?: eucOverride
+            if (target.announcements.none { it.earliestUniqueCommit() != null } && euc == null) {
+                return@use Output.error("bad_args", "no earliest-unique-commit available; pass --earliest-commit <id>")
+            }
+            val result =
+                GitProposeCommands.proposing {
+                    proposals.updatePullRequest(EventHintBundle(parent), target, cloneUrls, currentCommit, earliestUniqueCommitFallback = euc, knownMergeBase = mergeBase)
+                }
+            GitProposeCommands.emit(result, mapOf("pull_request" to parent.id, "current_commit" to currentCommit))
         }
     }
 }

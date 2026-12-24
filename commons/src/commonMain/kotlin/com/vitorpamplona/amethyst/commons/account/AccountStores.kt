@@ -31,6 +31,7 @@ import com.vitorpamplona.marmot.groups.MlsGroupStateStore
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageBundleStore
 import com.vitorpamplona.marmot.mip05PushNotifications.MarmotPushStateStore
 import com.vitorpamplona.marmot.protocolCore.MarmotPublishObligationStore
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import okio.Path
 
 /**
@@ -53,6 +54,15 @@ class AccountStores(
     val marmotDevicePlatform: String = "",
     /** This account's post-quantum suite setting; null runs the default ([com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites.DEFAULT]). */
     val marmotPostQuantumSwitch: PostQuantumSuiteSwitch? = null,
+    /**
+     * Whether the account's Marmot publishes on its own (the apps): it keeps a KeyPackage on the
+     * relays and follows the relay lists with it, announces this device and runs the device-group
+     * timers, refreshes old leaves and keeps its tree blobs. False (amy) restores the state and
+     * receives, and publishes only when a command asks (`amy key-package publish`, ...).
+     */
+    val marmotPublishesOnItsOwn: Boolean = true,
+    /** Runs before Marmot publishes each event (amy's interop-test commit barrier); null in the apps. */
+    val marmotBeforePublish: (suspend (Event) -> Unit)? = null,
 ) {
     /** The device-group stores, only while this account's switch is on. */
     fun marmotDeviceGroupStores(): DeviceGroupBlobStores? {

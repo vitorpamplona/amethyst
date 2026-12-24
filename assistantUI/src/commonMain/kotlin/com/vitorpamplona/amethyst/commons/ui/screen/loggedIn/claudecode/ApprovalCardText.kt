@@ -20,11 +20,25 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import com.vitorpamplona.amethyst.commons.claudecode.ApprovalCard
 import com.vitorpamplona.amethyst.commons.claudecode.CardCountKey
 import com.vitorpamplona.amethyst.commons.claudecode.CardKey
 import com.vitorpamplona.amethyst.commons.claudecode.CardText
+import com.vitorpamplona.amethyst.commons.claudecode.cardTidy
+import com.vitorpamplona.amethyst.commons.claudecode.tidied
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNote
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteLocally
+import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_community_not_in
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_a_concord_channel
@@ -41,6 +55,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_an_unclear_ti
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_any_amount
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_audience_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_audience_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_badge_accept
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_badge_remove
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_before
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_delete
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_mirror
@@ -48,6 +64,9 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_reque
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_blossom_request_signed
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_bookmark_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_bookmark_public
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_calendar_create
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_calendar_ends
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_calendar_location
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cancel_scheduled
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cancel_scheduled_quoted
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_caption
@@ -55,11 +74,13 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_pay
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_pay_at
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_receive_lightning
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cashu_redeem_token
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_catch_up
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_clear_status
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_closes_in_hours
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_comment_on
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_cover_image
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_decrypt_text
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_draft
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_draft_quoted
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_delete_note
@@ -73,6 +94,9 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_edit_note_quoted
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_deep
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_effort_standard
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_emoji_pack_add
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_emoji_pack_remove
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_encrypt_text
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_content
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_publish
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_event_replaces
@@ -85,6 +109,8 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_place
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_feed_relay
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow_feed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow_pack
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_follow_pack_all
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_group_thread
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_highlight
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_invite
@@ -130,14 +156,18 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_method
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_not_pushed_to
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_resolves
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_merge_signed_as
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_may_not_arrive
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_any
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_private
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_recent
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_read_recent_with
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_search
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_search_with
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_nowhere
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_send_reply
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_messages_until
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute_thread
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_mute_word
@@ -271,6 +301,9 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_ta
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repository_unmerged
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_repost
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_room_on_relay
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_rsvp_accepted
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_rsvp_declined
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_rsvp_tentative
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sats
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_save_draft
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_schedule_post
@@ -358,34 +391,119 @@ import org.jetbrains.compose.resources.StringResource
 
 /** [card] in words, one line per [ApprovalCard.lines] entry. */
 @Composable
-fun approvalCardText(card: ApprovalCard): String = card.lines.map { cardText(it) }.joinToString("\n")
+fun approvalCardText(card: ApprovalCard): String = card.lines.map { cardText(it, null) }.joinToString("\n")
 
+/** A name or a note a card shows, and what it stands for, to link it. */
+private class CardMark(
+    val text: String,
+    val target: Any,
+)
+
+/**
+ * [card] in words, as [approvalCardText], with each person's name a link to their profile
+ * ([onPerson]) and each note a link to it ([onNote]).
+ */
 @Composable
-private fun cardText(text: CardText): String =
+fun approvalCardAnnotated(
+    card: ApprovalCard,
+    onPerson: (User) -> Unit,
+    onNote: (Note) -> Unit,
+): AnnotatedString {
+    val marks = ArrayList<CardMark>()
+    val raw = card.lines.map { cardText(it, marks) }.joinToString("\n")
+    val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
+    return buildAnnotatedString {
+        var at = 0
+        MARK.findAll(raw).forEach { found ->
+            append(raw.substring(at, found.range.first))
+            val mark = marks.getOrNull(found.groupValues[1].toInt())
+            if (mark != null) {
+                val onClick: () -> Unit =
+                    when (val target = mark.target) {
+                        is User -> {
+                            { onPerson(target) }
+                        }
+
+                        is Note -> {
+                            { onNote(target) }
+                        }
+
+                        else -> {
+                            {}
+                        }
+                    }
+                withLink(LinkAnnotation.Clickable("card-mark-${found.groupValues[1]}", linkStyle) { onClick() }) { append(mark.text) }
+            }
+            at = found.range.last + 1
+        }
+        append(raw.substring(at))
+    }
+}
+
+/** Where a mark stands in the card's words while they are put together: its index between two private-use characters. */
+private const val MARK_OPEN = '\uE000'
+private const val MARK_CLOSE = '\uE001'
+private val MARK = Regex("$MARK_OPEN(\\d+)$MARK_CLOSE")
+
+/** Data can't pass for a mark. */
+private fun unmarked(text: String) = text.filter { it != MARK_OPEN && it != MARK_CLOSE }
+
+/** [text] in words. With [marks], a name or a note is left as a mark and its words go there, to link. */
+@Composable
+private fun cardText(
+    text: CardText,
+    marks: MutableList<CardMark>?,
+): String =
     when (text) {
         is CardText.Verbatim -> {
-            text.text
+            unmarked(text.text)
         }
 
         is CardText.Text -> {
-            val args = text.args.map { cardText(it) }
+            val args = text.args.map { cardText(it, marks) }
             stringRes(text.key.resource(), *args.toTypedArray())
         }
 
         is CardText.Count -> {
-            val args = text.args.map { cardText(it) }
+            val args = text.args.map { cardText(it, marks) }
             // The plural form follows the count; a count past Int's range takes the form of the largest.
             pluralStringRes(text.key.resource(), text.count.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), formatGrouped(text.count), *args.toTypedArray())
+        }
+
+        is CardText.Person -> {
+            // Watched and asked of the relays, so the name replaces the npub once it is known.
+            // A profile's name is its owner's to write: one line, nothing invisible (cardTidy).
+            val name = unmarked(cardTidy(observeUserName(text.user).value, keepLines = false))
+            val shown = if (text.withNpub) "$name (${text.user.pubkeyNpub()})" else name
+            marked(shown, text.user, marks)
+        }
+
+        is CardText.Post -> {
+            // Read, so it words the note again once it lands; a private message is never asked of a
+            // relay by id (observeNoteLocally).
+            if (text.note.isPrivateRumor()) observeNoteLocally(text.note).value else observeNote(text.note).value
+            // The note links as a whole, its author's name in it too.
+            marked(cardText(text.resolved().tidied(), null), text.note, marks)
         }
 
         is CardText.Items -> {
             if (text.items.isEmpty()) {
                 stringRes(CardKey.NONE.resource())
             } else {
-                text.items.map { cardText(it) }.joinToString(", ")
+                text.items.map { cardText(it, marks) }.joinToString(", ")
             }
         }
     }
+
+private fun marked(
+    shown: String,
+    target: Any,
+    marks: MutableList<CardMark>?,
+): String {
+    if (marks == null) return shown
+    marks.add(CardMark(shown, target))
+    return "$MARK_OPEN${marks.size - 1}$MARK_CLOSE"
+}
 
 /** The string resource of each card sentence. Exhaustive: a new [CardKey] without one doesn't build. */
 fun CardKey.resource(): StringResource =
@@ -423,6 +541,18 @@ fun CardKey.resource(): StringResource =
         CardKey.COMMENT -> Res.string.assistant_card_comment
         CardKey.COMMENT_ON -> Res.string.assistant_card_comment_on
         CardKey.COVER_IMAGE -> Res.string.assistant_card_cover_image
+        CardKey.DECRYPT_TEXT -> Res.string.assistant_card_decrypt_text
+        CardKey.BADGE_ACCEPT -> Res.string.assistant_card_badge_accept
+        CardKey.BADGE_REMOVE -> Res.string.assistant_card_badge_remove
+        CardKey.CALENDAR_CREATE -> Res.string.assistant_card_calendar_create
+        CardKey.CALENDAR_ENDS -> Res.string.assistant_card_calendar_ends
+        CardKey.CALENDAR_LOCATION -> Res.string.assistant_card_calendar_location
+        CardKey.EMOJI_PACK_ADD -> Res.string.assistant_card_emoji_pack_add
+        CardKey.EMOJI_PACK_REMOVE -> Res.string.assistant_card_emoji_pack_remove
+        CardKey.FOLLOW_PACK_ALL -> Res.string.assistant_card_follow_pack_all
+        CardKey.RSVP_ACCEPTED -> Res.string.assistant_card_rsvp_accepted
+        CardKey.RSVP_DECLINED -> Res.string.assistant_card_rsvp_declined
+        CardKey.RSVP_TENTATIVE -> Res.string.assistant_card_rsvp_tentative
         CardKey.DELETE_DRAFT -> Res.string.assistant_card_delete_draft
         CardKey.DELETE_DRAFT_QUOTED -> Res.string.assistant_card_delete_draft_quoted
         CardKey.DELETE_NOTE -> Res.string.assistant_card_delete_note
@@ -436,6 +566,7 @@ fun CardKey.resource(): StringResource =
         CardKey.EDIT_NOTE_QUOTED -> Res.string.assistant_card_edit_note_quoted
         CardKey.EFFORT_DEEP -> Res.string.assistant_card_effort_deep
         CardKey.EFFORT_STANDARD -> Res.string.assistant_card_effort_standard
+        CardKey.ENCRYPT_TEXT -> Res.string.assistant_card_encrypt_text
         CardKey.EVENT_CONTENT -> Res.string.assistant_card_event_content
         CardKey.EVENT_PUBLISH -> Res.string.assistant_card_event_publish
         CardKey.EVENT_REPLACES -> Res.string.assistant_card_event_replaces
@@ -517,8 +648,12 @@ fun CardKey.resource(): StringResource =
         CardKey.REPOSITORY_TAG -> Res.string.assistant_card_repository_tag
         CardKey.REPOSITORY_UNMERGED -> Res.string.assistant_card_repository_unmerged
         CardKey.MESSAGES_READ_ANY -> Res.string.assistant_card_messages_read_any
+        CardKey.MESSAGES_SEARCH -> Res.string.assistant_card_messages_search
+        CardKey.MESSAGES_SEARCH_WITH -> Res.string.assistant_card_messages_search_with
+        CardKey.MESSAGES_UNTIL -> Res.string.assistant_card_messages_until
         CardKey.MESSAGES_SEND -> Res.string.assistant_card_messages_send
         CardKey.MESSAGES_SEND_NOWHERE -> Res.string.assistant_card_messages_send_nowhere
+        CardKey.MESSAGES_MAY_NOT_ARRIVE -> Res.string.assistant_card_messages_may_not_arrive
         CardKey.MESSAGES_SEND_REPLY -> Res.string.assistant_card_messages_send_reply
         CardKey.MUTE -> Res.string.assistant_card_mute
         CardKey.MUTE_THREAD -> Res.string.assistant_card_mute_thread
@@ -710,6 +845,8 @@ fun CardCountKey.resource(): PluralStringResource =
         CardCountKey.MESSAGES_READ_RECENT_WITH -> Res.plurals.assistant_card_messages_read_recent_with
         CardCountKey.OBSERVER_PUBLISH -> Res.plurals.assistant_card_observer_publish
         CardCountKey.SATS -> Res.plurals.assistant_card_sats
+        CardCountKey.CATCH_UP -> Res.plurals.assistant_card_catch_up
+        CardCountKey.FOLLOW_PACK -> Res.plurals.assistant_card_follow_pack
         CardCountKey.START_ONE_RELAY_ONLY -> Res.plurals.assistant_card_start_one_relay_only
         CardCountKey.TEST_WRITE -> Res.plurals.assistant_card_test_write
         CardCountKey.TEST_WRITE_EPHEMERAL -> Res.plurals.assistant_card_test_write_ephemeral

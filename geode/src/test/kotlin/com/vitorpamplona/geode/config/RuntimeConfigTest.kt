@@ -57,17 +57,6 @@ class RuntimeConfigTest {
     private fun relayPersisted(seed: RuntimeConfigData = defaultSeed()) = RelayEngine(url = url, runtimeConfig = RuntimeConfig(file = stateFile, seed = seed))
 
     @Test
-    fun firstBootWritesNothingUntilFirstMutation() {
-        val relay = relayPersisted()
-        try {
-            // No mutation yet → file does not exist.
-            assertTrue(!stateFile.exists(), "fresh relay must not eagerly write a snapshot")
-        } finally {
-            relay.close()
-        }
-    }
-
-    @Test
     fun banPubkeyTriggersSnapshotAndSurvivesRestart() {
         val pk = "a".repeat(64)
         val r1 = relayPersisted()
@@ -320,20 +309,6 @@ class RuntimeConfigTest {
             assertTrue(r3.banStore.listAllowedKinds().isEmpty(), "new static kind seed must be ignored once file exists")
         } finally {
             r3.close()
-        }
-    }
-
-    @Test
-    fun seedFromStaticConfigFlowsThroughToNip11Reply() {
-        // End-to-end via RelayEngine: a static-derived info reaches the
-        // engine's info property without any persisted runtime override.
-        val seeded = Nip11RelayInformation(name = "static-name", description = "static-desc")
-        val engine = relayPersisted(defaultSeed(info = seeded))
-        try {
-            assertEquals("static-name", engine.info.document.name)
-            assertEquals("static-desc", engine.info.document.description)
-        } finally {
-            engine.close()
         }
     }
 

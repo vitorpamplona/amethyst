@@ -101,12 +101,14 @@ cli/src/main/kotlin/com/vitorpamplona/amethyst/cli/
 │                              #   `--` ends flag parsing, rejectUnknown()
 ├── Output.kt                  # text/json emitter; error(code) → exit code
 ├── Aliases.kt                 # per-account aliases.json read/write
+├── RelayListMisses.kt         # per-account relay-list-misses.json (follows with no kind:10002, 24 h)
 ├── Config.kt                  # Identity, RunState, DataDir (~/.amy layout,
 │                              #   `amy.home` system-property override)
 ├── Context.kt                 # per-run wiring: signer + NostrClient +
 │                              #   MarmotManager + publish/drain helpers;
-│                              #   syncIncoming delegates to the shared
-│                              #   commons/marmot/MarmotSyncPolicy
+│                              #   syncIncoming: marmot-kmp's MarmotSyncPolicy
+│                              #   for Welcomes, the account's GroupEventHandler
+│                              #   catch-up for kind:445
 ├── StoreFactory.kt            # AMY_STORE backend pick: sqlite | fs
 ├── StoreStats.kt              # shared store-size reporting (status, store stat)
 ├── OperatorKeys.kt            # ~/.amy/operator/ GrapeRank operator keys
@@ -304,7 +306,8 @@ contract.
   `invalid_event` (event/template fails id or signature checks),
   `http_error`, `bad_response`, `not_found`, `exists`, `read_only`,
   `no_identity`, `bad_account`, `signer_error`, `decrypt_failed`.
-- **Relay routing:** `no_relays`, `no_dm_relays`, `no_inbox_relays`,
+- **Relay routing:** `no_relays`, `no_dm_relays`, `nip17_off` (`dm send`: the
+  account's synced NIP-17 switch is off), `no_inbox_relays`,
   `no_servers`, `servers_unreachable`, `relay_error`, `sync_error`,
   `no_relay_served` (`fetch`: every queried relay CLOSED the REQ, refused it for
   auth, could not be reached, or stayed silent past `--timeout`, and
@@ -330,7 +333,13 @@ contract.
   pay another way), `payment_unconfirmed` (may still pay: do not pay again) and
   `paid_unrecorded` (paid; only the wallet's records failed).
 - **CLINK / zaps:** `bad_pointer`, `offer_error`, `debit_error`,
-  `no_lightning`.
+  `no_lightning`, `needs_approval`, `wrong_amount`.
+- **NWC (`amy nwc`, `zap --with nwc`):** `no_wallet`, `bad_wallet` (a stored
+  wallet fails the add check: remove it and add it again), `wallet_error` (the
+  wallet answered with an error; payload carries its `code`), `not_supported`
+  (the wallet's info does not offer the method), `payment_unconfirmed` (no
+  answer in time: it may still pay, do not pay again). `onchain zap` reuses
+  `payment_failed` and `paid_unrecorded` (broadcast, receipt not published).
 - **Blossom / nsite:** `upload_failed`, `hash_mismatch`,
   `aggregate_mismatch`.
 - **Agent keys / scheduled tasks:** `key_rejected` (the provider refused the
@@ -521,18 +530,27 @@ events.
 │   ├── identity.json                    # nsec/npub/hex — the account
 │   ├── state.json                       # sync cursors (giftWrapSince, groupSince)
 │   ├── aliases.json                     # local name → npub map (init writes a self-entry)
+│   ├── relay-list-misses.json           # follows no relay held a kind:10002 for, skipped for 24 h
 │   ├── cashu.json                       # NIP-60 NUT-13 counters: {"keyset_counters":{"<id>":<long>}}
 │   ├── concord.json                     # Concord community secrets (ConcordStore)
+│   ├── app/                             # the apps' AppGraph for this account (`ctx.account()`, AmyGraph.kt):
+│   │   ├── datastore/                   #   settings records, roster, shared settings (DataStore)
+│   │   ├── secret.key                   #   amy's own key for the encrypted settings secrets
+│   │   ├── accounts/<hex>/              #   per-account stores (NIP-42 overrides, ...) and Marmot's, the
+│   │   │                                #   apps' encrypted ones (mls_groups/, messages, KeyPackages,
+│   │   │                                #   obligations, device group; AmyMarmotStores.kt)
+│   │   ├── relay_health.json            #   relay latencies (RelayLatencyMonitor)
+│   │   └── amy.properties               #   amy-only settings (`amy settings set relay-auth-ask`)
 │   ├── wot/                             # `amy trust`: the NIP-85 network index, the apps' format
 │   │   ├── network-v2.bin               #   the index (TrustNetworkStore)
 │   │   ├── network-ids-v2.bin           #   event ids + tombstones, read only by syncs
 │   │   ├── partial-network*-v2.bin      #   a cut-off first download, resumed by the next
 │   │   └── observers/<hex>/             #   `--observer` networks, same layout, read-only
 │   └── marmot/
-│       ├── keypackages.bundle           # MLS KeyPackage bundles (NostrSignerInternal)
-│       └── groups/
-│           ├── <gid>.mls                # MLS group state per group
-│           └── <gid>.log                # decrypted inner events (one JSON per line)
+│       ├── pq-seed.json                 # the post-quantum (ML-DSA-44) seed (AmyPqSeedStore)
+│       ├── device-groups.enabled        # `amy marmot devices enable`; the pq-suite marker sits here too
+│       └── backup-<time>/               # the old unencrypted state (groups/, keypackages.bundle, …),
+│                                        #   moved here once by MarmotStoreMigration
 └── bob/ ...                             # additional accounts sit alongside
 ```
 

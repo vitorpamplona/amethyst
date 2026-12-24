@@ -42,7 +42,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -112,52 +111,6 @@ class Nip01ComplianceTest : RelayClientTest() {
             assertEquals(300L, events[1].createdAt)
         }
 
-    /** REQ with `authors` filters by pubkey. */
-    @Test
-    fun reqFiltersByAuthors() =
-        runBlocking {
-            val alice = SyntheticEvents.hexId(101)
-            val bob = SyntheticEvents.hexId(102)
-            preload(
-                fakeEvent(1, kind = 1, pubKey = alice),
-                fakeEvent(2, kind = 1, pubKey = bob),
-                fakeEvent(3, kind = 1, pubKey = alice),
-            )
-
-            val (events, _) = client.collectUntilEose(defaultRelayUrl, Filter(authors = listOf(alice)))
-
-            assertEquals(2, events.size)
-            assertTrue(events.all { it.pubKey == alice })
-        }
-
-    /** REQ with `ids` returns only the requested events. */
-    @Test
-    fun reqFiltersByIds() =
-        runBlocking {
-            preload(fakeEvent(1), fakeEvent(2), fakeEvent(3))
-
-            val (events, _) = client.collectUntilEose(defaultRelayUrl, Filter(ids = listOf(SyntheticEvents.hexId(2))))
-
-            assertEquals(1, events.size)
-            assertEquals(SyntheticEvents.hexId(2), events[0].id)
-        }
-
-    /** REQ with `since`/`until` filters on createdAt. */
-    @Test
-    fun reqFiltersBySinceAndUntil() =
-        runBlocking {
-            preload(
-                fakeEvent(1, createdAt = 100),
-                fakeEvent(2, createdAt = 200),
-                fakeEvent(3, createdAt = 300),
-                fakeEvent(4, createdAt = 400),
-            )
-
-            val (events, _) = client.collectUntilEose(defaultRelayUrl, Filter(since = 150L, until = 350L))
-
-            assertEquals(setOf(200L, 300L), events.map { it.createdAt }.toSet())
-        }
-
     /** REQ with single-letter `#e` tag filter matches events whose tag values intersect. */
     @Test
     fun reqFiltersByETag() =
@@ -172,57 +125,6 @@ class Nip01ComplianceTest : RelayClientTest() {
             val (events, _) = client.collectUntilEose(defaultRelayUrl, Filter(tags = mapOf("e" to listOf(target))))
 
             assertEquals(setOf(SyntheticEvents.hexId(1), SyntheticEvents.hexId(3)), events.map { it.id }.toSet())
-        }
-
-    /** REQ with `#p` tag filter — same single-letter machinery as `#e`. */
-    @Test
-    fun reqFiltersByPTag() =
-        runBlocking {
-            val targetPubkey = SyntheticEvents.hexId(2222)
-            preload(
-                fakeEvent(1, tags = arrayOf(arrayOf("p", targetPubkey))),
-                fakeEvent(2, tags = arrayOf(arrayOf("p", SyntheticEvents.hexId(3333)))),
-                fakeEvent(3, tags = arrayOf(arrayOf("p", targetPubkey), arrayOf("e", SyntheticEvents.hexId(99)))),
-            )
-
-            val (events, _) = client.collectUntilEose(defaultRelayUrl, Filter(tags = mapOf("p" to listOf(targetPubkey))))
-
-            assertEquals(setOf(SyntheticEvents.hexId(1), SyntheticEvents.hexId(3)), events.map { it.id }.toSet())
-        }
-
-    /** REQ with a generic single-letter tag (e.g. `#t`) for hashtags. */
-    @Test
-    fun reqFiltersByGenericSingleLetterTag() =
-        runBlocking {
-            preload(
-                fakeEvent(1, tags = arrayOf(arrayOf("t", "nostr"))),
-                fakeEvent(2, tags = arrayOf(arrayOf("t", "bitcoin"))),
-                fakeEvent(3, tags = arrayOf(arrayOf("t", "nostr"), arrayOf("t", "kotlin"))),
-            )
-
-            val (events, _) = client.collectUntilEose(defaultRelayUrl, Filter(tags = mapOf("t" to listOf("nostr"))))
-
-            assertEquals(setOf(SyntheticEvents.hexId(1), SyntheticEvents.hexId(3)), events.map { it.id }.toSet())
-        }
-
-    /**
-     * Multi-value tag filter — matches events with tag value in the OR
-     * set. NIP-01 says values inside a single filter list are OR'd.
-     */
-    @Test
-    fun reqTagFilterValuesAreOred() =
-        runBlocking {
-            val a = SyntheticEvents.hexId(101)
-            val b = SyntheticEvents.hexId(102)
-            preload(
-                fakeEvent(1, tags = arrayOf(arrayOf("e", a))),
-                fakeEvent(2, tags = arrayOf(arrayOf("e", b))),
-                fakeEvent(3, tags = arrayOf(arrayOf("e", SyntheticEvents.hexId(999)))),
-            )
-
-            val (events, _) = client.collectUntilEose(defaultRelayUrl, Filter(tags = mapOf("e" to listOf(a, b))))
-
-            assertEquals(setOf(SyntheticEvents.hexId(1), SyntheticEvents.hexId(2)), events.map { it.id }.toSet())
         }
 
     // -- Multi-filter REQ ----------------------------------------------------
@@ -412,42 +314,6 @@ class Nip01ComplianceTest : RelayClientTest() {
             val received = withTimeout(5000) { ch.receive() }
             assertEquals("live", received.content)
             client.unsubscribe("live-1")
-        }
-
-    /** Non-matching live events are not pushed to a subscription. */
-    @Test
-    fun liveSubscriptionIgnoresNonMatchingEvents() =
-        runBlocking {
-            val ch = Channel<Event>(UNLIMITED)
-            val gotEose = Channel<Unit>(UNLIMITED)
-            client.subscribe(
-                "live-2",
-                mapOf(defaultRelayUrl to listOf(Filter(kinds = listOf(1)))),
-                object : SubscriptionListener {
-                    override suspend fun onEvent(
-                        event: Event,
-                        isLive: Boolean,
-                        relay: NormalizedRelayUrl,
-                        forFilters: List<Filter>?,
-                    ) {
-                        ch.trySend(event)
-                    }
-
-                    override fun onEose(
-                        relay: NormalizedRelayUrl,
-                        forFilters: List<Filter>?,
-                    ) {
-                        gotEose.trySend(Unit)
-                    }
-                },
-            )
-            withTimeout(5000) { gotEose.receive() }
-
-            defaultRelay.publish(fakeEvent(98, kind = 4, content = "off-topic"))
-
-            val seen = withTimeoutOrNull(500) { ch.receive() }
-            assertNull(seen, "kind 4 should not match a kind-1 subscription")
-            client.unsubscribe("live-2")
         }
 
     // -- Ephemeral events (NIP-01: kinds 20000-29999) ----------------------

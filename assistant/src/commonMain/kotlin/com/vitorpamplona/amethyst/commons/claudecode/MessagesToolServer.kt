@@ -134,6 +134,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.time.TimeSource
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordChannel as ConcordFoldedChannel
 
@@ -154,6 +155,9 @@ class MessagesToolServer(
 
     private val account get() = accountViewModel.account
 
+    /** The last DM download, so reads made one after another ask the relays once. */
+    private val dmDownloads = DmDownloads()
+
     override fun alwaysAsks(tool: String): Boolean = tool in ALWAYS_ASK
 
     override suspend fun call(
@@ -166,6 +170,7 @@ class MessagesToolServer(
                 LIST -> listConversations(arguments)
                 READ -> readConversation(arguments)
                 READ_RECENT -> readRecentDms(arguments)
+                SEARCH -> searchDms(arguments)
                 SEND -> send(arguments)
                 MARK_READ -> markRead(arguments)
                 JOIN -> join(arguments)
@@ -202,10 +207,21 @@ class MessagesToolServer(
             READ_RECENT -> {
                 val hours = recentHoursOf(arguments)
                 val peer = pubkeyOf(arguments.string("peer"))
+                val until = untilOf(arguments)?.let { phrase(CardKey.MESSAGES_UNTIL, verbatim(Instant.fromEpochSeconds(it).toString())) }
                 if (peer == null) {
-                    cardOf(counted(CardCountKey.MESSAGES_READ_RECENT, hours))
+                    cardOf(counted(CardCountKey.MESSAGES_READ_RECENT, hours), until)
                 } else {
-                    cardOf(counted(CardCountKey.MESSAGES_READ_RECENT_WITH, hours, verbatim(account.cache.getOrCreateUser(peer).toBestDisplayName())))
+                    cardOf(counted(CardCountKey.MESSAGES_READ_RECENT_WITH, hours, personCard(account.cache.getOrCreateUser(peer))), until)
+                }
+            }
+
+            SEARCH -> {
+                val query = quoted(arguments.string("query")?.trim().orEmpty())
+                val peer = pubkeyOf(arguments.string("peer"))
+                if (peer == null) {
+                    cardOf(phrase(CardKey.MESSAGES_SEARCH, query))
+                } else {
+                    cardOf(phrase(CardKey.MESSAGES_SEARCH_WITH, query, personCard(account.cache.getOrCreateUser(peer))))
                 }
             }
 
@@ -215,11 +231,11 @@ class MessagesToolServer(
                 val audience = phrase(if (isPrivate(id)) CardKey.AUDIENCE_PRIVATE else CardKey.AUDIENCE_PUBLIC)
                 val head =
                     if (replyTo != null) {
-                        phrase(CardKey.MESSAGES_SEND_REPLY, titleCard(id), protocolCard(id, replyTo), audience, nameOr(replyTo.author?.toBestDisplayName(), CardKey.A_MESSAGE))
+                        phrase(CardKey.MESSAGES_SEND_REPLY, titleCard(id), protocolCard(id, replyTo), audience, replyTo.author?.let { personCard(it) } ?: phrase(CardKey.A_MESSAGE))
                     } else {
                         phrase(CardKey.MESSAGES_SEND, titleCard(id), protocolCard(id), audience)
                     }
-                cardOf(head, verbatim(arguments.string("text").orEmpty()))
+                cardOf(head, verbatim(arguments.string("text").orEmpty()), reachCard(id))
             }
 
             JOIN -> {
@@ -285,7 +301,7 @@ class MessagesToolServer(
             membersOf(arguments)
                 ?.filter { it != account.signer.pubKey }
                 ?.takeIf { it.isNotEmpty() }
-                ?.let { list -> itemsOf(list.map { account.cache.getOrCreateUser(it).toBestDisplayName() }) }
+                ?.let { list -> peopleCard(list.map { account.cache.getOrCreateUser(it) }) }
         val relayList = relaysOf(arguments)
         val relays = itemsOf(relayList)
         val relaysOrOutbox = if (relayList.isEmpty()) phrase(CardKey.YOUR_OUTBOX_RELAYS) else relays
@@ -366,7 +382,7 @@ class MessagesToolServer(
         val who =
             membersOf(arguments)
                 ?.takeIf { it.isNotEmpty() }
-                ?.let { list -> itemsOf(list.map { account.cache.getOrCreateUser(it).toBestDisplayName() }) } ?: phrase(CardKey.NOBODY_NO_VALID_MEMBERS)
+                ?.let { list -> peopleCard(list.map { account.cache.getOrCreateUser(it) }) } ?: phrase(CardKey.NOBODY_NO_VALID_MEMBERS)
         val title = titleCard(id)
         return when (id) {
             is ConversationId.Dm -> phrase(if (adding) CardKey.MEMBERS_DM_ADD else CardKey.MEMBERS_DM_REMOVE, title, who)
@@ -541,12 +557,32 @@ class MessagesToolServer(
                         .map { cordnLine(it) }
                 }
 
+                is ConversationId.Dm -> {
+                    // A DM's messages arrive by the app's own subscriptions; this brings in the last
+                    // days of it too, so a conversation read right after launch isn't empty.
+                    val me = account.signer.pubKey
+                    // The conversation's screen hides what muted people write: so does this.
+                    val downloaded =
+                        dmDownloads
+                            .of(account, TimeUtils.now() - CONVERSATION_DAYS * DAY, id.users.firstOrNull { it != me } ?: me)
+                            .filter { (it.event as? ChatroomKeyable)?.chatroomKey(me)?.users == id.users && it.author?.let { author -> account.isHidden(author) } != true }
+                    val loaded = notesOf(id)
+                    if (loaded == null && downloaded.isEmpty()) return unknownConversation(arguments)
+                    (loaded.orEmpty() + downloaded)
+                        .distinctBy { it.idHex }
+                        .sortedBy { it.createdAt() ?: 0 }
+                        .takeLast(limit)
+                        .also { account.loadNamesOf(it) }
+                        .map { noteLine(it, true) }
+                }
+
                 else -> {
                     fetchRecent(id, limit)
                     val notes = notesOf(id) ?: return unknownConversation(arguments)
                     notes
                         .sortedBy { it.createdAt() ?: 0 }
                         .takeLast(limit)
+                        .also { account.loadNamesOf(it) }
                         .map { noteLine(it, isPrivate(id)) }
                 }
             }
@@ -558,31 +594,66 @@ class MessagesToolServer(
 
     /**
      * The private messages (NIP-17 and NIP-04 DMs) of the last hours across every conversation, or
-     * only those with `peer`, newest first, decrypted as the app shows them.
+     * only those with `peer`, newest first, decrypted as the app shows them. Unless `fetch` is
+     * false it first downloads that window from the user's relays ([Account.downloadDms]), so it doesn't
+     * depend on what the app's own subscriptions had brought in.
      */
     private suspend fun readRecentDms(arguments: JsonObject): HostToolResult {
         val hours = recentHoursOf(arguments)
         val limit = limitOf(arguments, DEFAULT_READ)
         val peerText = arguments.string("peer")?.takeIf { it.isNotBlank() }
         val peer = peerText?.let { pubkeyOf(it) ?: return HostToolResult("Give the person as an npub, nprofile or hex key.", isError = true) }
-        val since = TimeUtils.now() - hours * HOUR
+        val until = untilOf(arguments)
+        val since = (until ?: TimeUtils.now()) - hours * HOUR
+        val downloaded = if (arguments.bool("fetch") != false) dmDownloads.of(account, since, peer, until) else emptyList()
         val recent =
             withContext(Dispatchers.Default) {
-                val found = ArrayList<Note>()
+                val found = LinkedHashMap<HexKey, Note>()
                 account.chatroomList.rooms.forEach { key, room ->
                     if (peer == null || peer in key.users) {
-                        room.messages.forEach { note -> if ((note.createdAt() ?: 0) >= since) found.add(note) }
+                        room.messages.forEach { note ->
+                            val at = note.createdAt() ?: 0
+                            if (at >= since && (until == null || at <= until)) found[note.idHex] = note
+                        }
                     }
                 }
-                found
+                downloaded.forEach { if (it.idHex !in found) found[it.idHex] = it }
+                found.values
                     .filter { note -> note.author?.let { account.isHidden(it) } != true }
                     .sortedByDescending { it.createdAt() ?: 0 }
                     .take(limit)
             }
         val who = peer?.let { " with " + account.cache.getOrCreateUser(it).toBestDisplayName() } ?: ""
-        if (recent.isEmpty()) return HostToolResult("No private messages$who in the last $hours hours that the app has loaded.")
-        return HostToolResult("${plural(recent.size, "private message")}$who in the last $hours hours, newest first:\n\n" + recent.map { noteLine(it, private = true) }.joinToString("\n\n"))
+        val window = if (until == null) "in the last $hours hours" else "in the $hours hours before ${Instant.fromEpochSeconds(until)}"
+        if (recent.isEmpty()) return HostToolResult("No private messages$who $window that the app has loaded or found.")
+        val older = "\n\nFor older ones, call again with until=${recent.minOf { it.createdAt() ?: since }}."
+        account.loadNamesOf(recent)
+        return HostToolResult("${plural(recent.size, "private message")}$who $window, newest first:\n\n" + recent.map { noteLine(it, private = true) }.joinToString("\n\n") + older)
     }
+
+    /** The end of a read's window, `until` in unix seconds; null for now. */
+    private fun untilOf(arguments: JsonObject): Long? = arguments.long("until")?.takeIf { it > 0 && it < TimeUtils.now() }
+
+    /**
+     * The user's private messages (NIP-17 and NIP-04 DMs) whose text has every word of `query`,
+     * newest first: the last `days` are downloaded first ([Account.downloadDms]), then every
+     * message the app holds is searched on this device. Nothing about the search goes to a relay.
+     */
+    private suspend fun searchDms(arguments: JsonObject): HostToolResult {
+        val words = searchWordsOf(arguments.string("query"))
+        if (words.isEmpty()) return HostToolResult("Give `query`: the words to look for.", isError = true)
+        val peer = arguments.string("peer")?.takeIf { it.isNotBlank() }?.let { pubkeyOf(it) ?: return HostToolResult("Give the person as an npub, nprofile or hex key.", isError = true) }
+        val days = searchDaysOf(arguments)
+        val limit = limitOf(arguments, DEFAULT_READ)
+        val (found, searched) = TimeUtils.now().let { now -> account.searchDms(words, peer, now - days * DAY, limit, dmDownloads.of(account, now - days * DAY, peer)) }
+        val who = peer?.let { " with " + account.cache.getOrCreateUser(it).toBestDisplayName() } ?: ""
+        val asked = "\"" + words.joinToString(" ") + "\""
+        if (found.isEmpty()) return HostToolResult("No private messages$who have $asked (searched ${plural(searched, "message")}, the last $days days downloaded first).")
+        account.loadNamesOf(found)
+        return HostToolResult("${plural(found.size, "private message")}$who with $asked, newest first:\n\n" + found.map { noteLine(it, private = true) }.joinToString("\n\n"))
+    }
+
+    private fun searchDaysOf(arguments: JsonObject): Long = (arguments.long("days")?.takeIf { it > 0 } ?: DEFAULT_SEARCH_DAYS).coerceAtMost(MAX_SEARCH_DAYS)
 
     private fun recentHoursOf(arguments: JsonObject): Long = (arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_RECENT_HOURS).coerceAtMost(MAX_RECENT_HOURS)
 
@@ -754,14 +825,7 @@ class MessagesToolServer(
                         ChatMessageEvent.build(message, key.users.map { account.cache.getOrCreateUser(it).toPTag() }) { common(message, emptyList()) }
                     }
                 account.sendNip17PrivateMessage(template)
-                val unreachable =
-                    id.users.filter {
-                        it != account.signer.pubKey &&
-                            account.cache
-                                .getOrCreateUser(it)
-                                .dmInboxRelays()
-                                .isNullOrEmpty()
-                    }
+                val unreachable = unreachableIn(id.users)
                 val warning =
                     if (unreachable.isEmpty()) {
                         ""
@@ -774,6 +838,33 @@ class MessagesToolServer(
             }
         }
     }
+
+    /** Before a message's card shows: its recipients' DM relays, so the card can say who may not get it ([reachCard]). */
+    override suspend fun prepare(
+        tool: String,
+        arguments: JsonObject,
+    ) {
+        if (tool != SEND) return
+        val id = targetOf(arguments) as? ConversationId.Dm ?: return
+        loadDmRelays(id.users)
+    }
+
+    /** The recipients of a private message the app knows no DM relays for, who may not get it; null when there are none. */
+    private fun reachCard(id: ConversationId): CardText? {
+        if (id !is ConversationId.Dm) return null
+        val unreachable = unreachableIn(id.users).map { account.cache.getOrCreateUser(it) }
+        return if (unreachable.isEmpty()) null else phrase(CardKey.MESSAGES_MAY_NOT_ARRIVE, peopleCard(unreachable))
+    }
+
+    /** The people in [users], other than the user, the app knows no DM relays for. */
+    private fun unreachableIn(users: Set<HexKey>): List<HexKey> =
+        users.filter {
+            it != account.signer.pubKey &&
+                account.cache
+                    .getOrCreateUser(it)
+                    .dmInboxRelays()
+                    .isNullOrEmpty()
+        }
 
     /** Asks for the recipients' DM and relay lists the app doesn't hold yet, so the gift wraps know where to go. */
     private suspend fun loadDmRelays(users: Set<HexKey>) {
@@ -1856,7 +1947,7 @@ class MessagesToolServer(
     private fun titleCard(id: ConversationId): CardText =
         when (id) {
             is ConversationId.Dm -> {
-                val names = CardText.Items(id.users.map { if (it == account.signer.pubKey) phrase(CardKey.YOURSELF) else verbatim(account.cache.getOrCreateUser(it).toBestDisplayName()) })
+                val names = CardText.Items(id.users.map { if (it == account.signer.pubKey) phrase(CardKey.YOURSELF) else personCard(account.cache.getOrCreateUser(it)) })
                 dmSubject(id)?.let { phrase(CardKey.DM_WITH_SUBJECT, verbatim(it), names) } ?: names
             }
 
@@ -1975,6 +2066,7 @@ class MessagesToolServer(
         const val LIST = "list_conversations"
         const val READ = "read_conversation"
         const val READ_RECENT = "read_recent_messages"
+        const val SEARCH = "search_messages"
         const val SEND = "send_message"
         const val MARK_READ = "mark_conversation_read"
         const val JOIN = "join_conversation"
@@ -1990,7 +2082,7 @@ class MessagesToolServer(
         private val WRITES = setOf(SEND, JOIN, LEAVE, START, ADD_MEMBERS, REMOVE_MEMBERS, INVITE_LINK)
 
         /** Reading sends private messages to the AI, so it asks too; the rest act as the user. */
-        val ALWAYS_ASK = setOf(READ, READ_RECENT) + WRITES
+        val ALWAYS_ASK = setOf(READ, READ_RECENT, SEARCH) + WRITES
 
         /** The lists run without asking: they show no message text. */
         val READ_ONLY_TOOLS = listOf(LIST, LIST_INVITES)
@@ -2008,6 +2100,12 @@ class MessagesToolServer(
         private const val DEFAULT_RECENT_HOURS = 24L
         private const val MAX_RECENT_HOURS = 24L * 7
         private const val HOUR = 3_600L
+        private const val DAY = 24 * HOUR
+
+        /** How far back a DM conversation read downloads, and a message search by default and at most. */
+        private const val CONVERSATION_DAYS = 30L
+        private const val DEFAULT_SEARCH_DAYS = 30L
+        private const val MAX_SEARCH_DAYS = 90L
         private const val MAX_LIMIT = 50
         private const val MESSAGE_CHARS = 1_000
         private const val MAX_CHAT_RELAYS = 10
@@ -2473,9 +2571,21 @@ class MessagesToolServer(
                 HostTool(
                     READ_RECENT,
                     "Reads the user's private messages (NIP-17 and NIP-04 DMs) of the last `hours` (24 by default, 168 at most) across every conversation, or only those with `peer`, newest first, decrypted as the app shows them. " +
+                        "For older ones, give `until` (unix seconds; each answer says the value that continues it). " +
+                        "It first downloads that window from the user's DM and home relays, so it finds messages the app hadn't loaded yet (`fetch`: false reads only what the app has). " +
+                        "The messages also show in the chat as the app draws them, so don't repeat them all: summarize or point at the ones that matter. " +
                         "The user approves each read, because the messages' text goes to the AI.",
                     schema(
-                        """{"type":"object","properties":{"peer":{"type":"string","description":"Only messages with this person: npub, nprofile or hex key"},"hours":{"type":"integer","minimum":1,"maximum":168},"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (20 by default)"}}}""",
+                        """{"type":"object","properties":{"peer":{"type":"string","description":"Only messages with this person: npub, nprofile or hex key"},"hours":{"type":"integer","minimum":1,"maximum":168},"until":{"type":"integer","description":"End the window here (unix seconds) instead of now, to page back to older messages"},"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (20 by default)"},"fetch":{"type":"boolean","description":"Download the window from the relays first (default true)"}}}""",
+                    ),
+                ),
+                HostTool(
+                    SEARCH,
+                    "Searches the user's private messages (NIP-17 and NIP-04 DMs) for every word of `query`, in every conversation or only those with `peer`, newest first. " +
+                        "The last `days` (30 by default, 90 at most) are downloaded first; the search itself runs on this device, so no relay sees what is looked for. " +
+                        "The matches show in the chat as the app draws them. The user approves each search, because the matching messages' text goes to the AI.",
+                    schema(
+                        """{"type":"object","properties":{"query":{"type":"string","description":"The words to find, all of them, in any order and case"},"peer":{"type":"string","description":"Only messages with this person: npub, nprofile or hex key"},"days":{"type":"integer","minimum":1,"maximum":90},"limit":{"type":"integer","minimum":1,"maximum":50,"description":"At most this many (20 by default)"}},"required":["query"]}""",
                     ),
                 ),
                 HostTool(

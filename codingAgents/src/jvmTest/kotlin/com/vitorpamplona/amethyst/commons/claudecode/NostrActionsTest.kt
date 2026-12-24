@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.agents.HostToolResult
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -37,18 +39,28 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
-import java.lang.ref.Reference
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What an agent may do to a Nostr repository with the user's yes, against a real GRASP server and real git. */
 class NostrActionsTest : GraspRepositoryTest() {
     private val tool =
-        RepositoryToolServer(GitHubActions(gh = { null }), NostrActions({ sessionOf(signedIn) })) { _, _, card ->
+        RepositoryToolServer(
+            GitHubActions(gh = { null }),
+            NostrActions(
+                { sessionOf(signedIn) },
+                // The relays here are in-process and answer in milliseconds; the account's public
+                // fallback relays are unreachable, so the app's 5 s reads and 15 s publishes would
+                // only be waited out on them, and each of them earns a re-send that adds 5 s more.
+                refsOf = { GitRepositoryRefs(it.account, it.http, settleMs = 100L, relayIdleMs = FAST_IDLE_MS, publishTimeoutS = FAST_PUBLISH_S, publishRetries = 0) },
+                relayIdleMs = FAST_IDLE_MS,
+                publishTimeoutS = FAST_PUBLISH_S,
+                publishRetries = 0,
+            ),
+        ) { _, _, card ->
             cards.add(card)
             whileAsking()
         }
@@ -58,11 +70,17 @@ class NostrActionsTest : GraspRepositoryTest() {
         arguments: String,
     ): HostToolResult = tool.call(name, Json.parseToJsonElement(arguments).jsonObject)
 
+    // The cache holds notes weakly, so a GC between two calls dropped the announcement the first one
+    // loaded, and the second had only the account's own relays to ask, which are offline here (CI
+    // failures). Held from before it is loaded, as a screen showing the repository holds it.
+    private var announced: AddressableNote? = null
+
     private val repository get() = NAddress.create(30617, maintainer.pubKey, identifier, relay)
 
     /** The proposal's repository with two more branches: one merged already, one not. */
     private suspend fun openRepository() {
         openProposal()
+        announced = LocalCache.getOrCreateAddressableNote(Address(30617, maintainer.pubKey, identifier))
         val fix = git(work, "rev-parse", "fix")
         git(bare, "fetch", "--quiet", work.absolutePath, "main:done", "fix:wip")
         publish(
@@ -244,11 +262,6 @@ class NostrActionsTest : GraspRepositoryTest() {
         runBlocking {
             openRepository()
             assertFalse(call(RepositoryToolServer.TAG, """{"repository":"$repository","tag":"v1.0","target":"main"}""").isError)
-            // The tag loaded the announcement into the cache, and the announce below asks the relays
-            // it names. The cache holds notes weakly, so a GC in between left only the account's own
-            // relays to ask, which are offline here, and the announce was refused (a CI failure).
-            // Held, as a screen showing the repository holds it.
-            val announced = assertNotNull(LocalCache.getAddressableNoteIfExists(Address(30617, maintainer.pubKey, identifier)))
             val arguments = """{"identifier":"$identifier","description":"What it does"}"""
             val done = call(RepositoryToolServer.ANNOUNCE, arguments)
             assertFalse(done.isError, done.text)
@@ -258,6 +271,10 @@ class NostrActionsTest : GraspRepositoryTest() {
             assertEquals("App", now.name())
             assertEquals(listOf(cloneUrl), now.clones())
             assertContains(call(RepositoryToolServer.ANNOUNCE, arguments).text, "already says that")
-            Reference.reachabilityFence(announced)
         }
+
+    private companion object {
+        const val FAST_IDLE_MS = 500L
+        const val FAST_PUBLISH_S = 2L
+    }
 }

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.ios
 
 import com.vitorpamplona.amethyst.commons.account.AccountInfo
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.service.lnurl.LnurlHttpTransport
 import com.vitorpamplona.amethyst.commons.service.pow.PoWJobFailure
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
@@ -60,6 +61,9 @@ class IosAccountViewModelHost(
     override val powPublishFailures: Flow<PoWJobFailure> get() = modules.powPublishQueue.failures
 
     override val relayStats: RelayStats get() = modules.relayStats
+
+    // Relay health and latency for the relay screens, as on Android and the desktop.
+    override val relayHealth: RelayHealthStore get() = modules.relayLatencyMonitor.store
 
     override val websocketBuilder: WebsocketBuilder get() = modules.websocketBuilder
 

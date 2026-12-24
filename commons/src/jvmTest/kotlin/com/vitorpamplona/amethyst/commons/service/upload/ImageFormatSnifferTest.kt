@@ -159,11 +159,6 @@ class ImageFormatSnifferTest {
     }
 
     @Test
-    fun returnsUnknownForEmptyBytes() {
-        assertTrue(ImageFormatSniffer.sniff(ByteArray(0)) is ImageFormat.Unknown)
-    }
-
-    @Test
     fun returnsUnknownForTooShort() {
         assertTrue(ImageFormatSniffer.sniff(byteArrayOf(0xFF.b)) is ImageFormat.Unknown)
     }

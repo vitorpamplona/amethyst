@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.chats.rooms.markRoomNoteAsRead
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
@@ -40,7 +41,6 @@ import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip10Notes.tags.notify
-import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip22Comments.notify
@@ -301,8 +301,16 @@ class NotificationReplyReceiver : BroadcastReceiver() {
         val accountSettings = LocalPreferences.loadAccountConfigFromEncryptedStorage(accountNpub) ?: return
         val account = Amethyst.instance.accountsCache.loadAccount(accountSettings)
 
-        val recipients = chatroomMembers.map { PTag(it) }
-        val template = ChatMessageEvent.build(msg = replyText, to = recipients)
+        // The DM composer's message: typed `@npub`/`note1` words become `nostr:` links (the room's
+        // p-tags stay the room), with its hashtags, links, quotes and custom emoji.
+        val tagger = NewMessageTagger(replyText, dao = LocalCache)
+        tagger.run()
+        val template =
+            dmMessageTemplate(
+                message = tagger.message,
+                room = chatroomMembers.map { LocalCache.getOrCreateUser(it).toPTag() },
+                emojis = account.emoji.findEmojiTags(tagger.message),
+            )
 
         account.sendNip17PrivateMessage(template)
     }

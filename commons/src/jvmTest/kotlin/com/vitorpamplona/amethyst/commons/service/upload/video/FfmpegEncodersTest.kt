@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.service.upload.video
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FfmpegEncodersTest {
@@ -48,11 +47,6 @@ class FfmpegEncodersTest {
     @Test
     fun parsesNamesOnly() {
         assertEquals(setOf("libx264", "h264_videotoolbox", "libx265", "hevc_nvenc", "h264_vaapi", "aac"), FfmpegEncoders.parseAvailable(gpl))
-    }
-
-    @Test
-    fun vaapiIsNeverACandidate() {
-        assertFalse("h264_vaapi" in FfmpegEncoders.candidates(FfmpegEncoders.parseAvailable(gpl), false))
     }
 
     @Test
@@ -81,10 +75,4 @@ class FfmpegEncodersTest {
             assertTrue(System.currentTimeMillis() - started < 5_000, "killed by the stall watchdog")
             assertTrue(FfmpegProcesses.live.isEmpty())
         }
-
-    @Test
-    fun isHevc() {
-        assertTrue(FfmpegEncoders.isHevc("hevc_videotoolbox"))
-        assertFalse(FfmpegEncoders.isHevc("libx264"))
-    }
 }

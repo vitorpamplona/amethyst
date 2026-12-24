@@ -173,6 +173,9 @@ object OnchainZapSender {
      * @param comment Optional human-readable comment for the receipt's content.
      * @param zappedEvent The event being zapped, or null for a profile zap.
      * @param publish Publishes the signed kind:8333 receipt and returns the event.
+     * @param maxFeeSats The fee the user was shown. The UTXOs are fetched again here, which can
+     *        change the coins and so the fee; a transaction that would pay more stops at
+     *        [OnchainZapSendError.FEE_ABOVE_PREVIEW] before anything is signed. Null: no cap.
      */
     suspend fun send(
         backend: OnchainBackend,
@@ -183,6 +186,7 @@ object OnchainZapSender {
         feeRateSatPerVByte: Double,
         comment: String,
         zappedEvent: EventHintBundle<out Event>?,
+        maxFeeSats: Long? = null,
         publish: suspend (EventTemplate<OnchainZapEvent>) -> Event,
     ): OnchainZapSendResult {
         // 1. Load the sender's UTXOs.
@@ -211,6 +215,7 @@ object OnchainZapSender {
             } catch (e: Throwable) {
                 return fail(OnchainZapSendStage.BUILDING, OnchainZapSendError.BUILD_FAILED, e.message ?: "Could not build the transaction", e)
             }
+        feeCapFailure(maxFeeSats, built.feeSats)?.let { return it }
 
         // 3. Sign, verify the signer didn't tamper, and finalize.
         val rawTxHex =
@@ -275,6 +280,8 @@ object OnchainZapSender {
      * Failure semantics: if any receipt fails to publish, the transaction is
      * already on-chain; the result reports the broadcast txid, the ids of any
      * receipts that *did* publish, and the publishing-stage failure.
+     *
+     * [maxFeeSats] caps the fee at the one the user was shown, as in [send].
      */
     suspend fun sendSplit(
         backend: OnchainBackend,
@@ -284,6 +291,7 @@ object OnchainZapSender {
         feeRateSatPerVByte: Double,
         comment: String,
         zappedEvent: EventHintBundle<out Event>?,
+        maxFeeSats: Long? = null,
         publish: suspend (EventTemplate<OnchainZapEvent>) -> Event,
     ): OnchainZapSendResult {
         require(recipients.isNotEmpty()) { "recipients must be non-empty" }
@@ -313,6 +321,7 @@ object OnchainZapSender {
             } catch (e: Throwable) {
                 return fail(OnchainZapSendStage.BUILDING, OnchainZapSendError.BUILD_FAILED, e.message ?: "Could not build the transaction", e)
             }
+        feeCapFailure(maxFeeSats, built.feeSats)?.let { return it }
 
         // 3. Sign, verify, and finalize. Same fund-safety contract as [send].
         val rawTxHex =
@@ -463,13 +472,7 @@ object OnchainZapSender {
             } catch (e: Throwable) {
                 return fail(OnchainZapSendStage.BUILDING, OnchainZapSendError.BUILD_FAILED, e.message ?: "Could not build the transaction", e)
             }
-        if (maxFeeSats != null && built.feeSats > maxFeeSats) {
-            return fail(
-                OnchainZapSendStage.BUILDING,
-                OnchainZapSendError.FEE_ABOVE_PREVIEW,
-                "The fee rose from $maxFeeSats to ${built.feeSats} sats since the preview",
-            )
-        }
+        feeCapFailure(maxFeeSats, built.feeSats)?.let { return it }
 
         // 3. Sign, verify, and finalize. Same fund-safety contract as [send].
         val rawTxHex =
@@ -498,6 +501,21 @@ object OnchainZapSender {
             changeSats = built.changeSats,
         )
     }
+
+    /** The failure for a fee above the one the user was shown, or null when it is within [maxFeeSats]. */
+    private fun feeCapFailure(
+        maxFeeSats: Long?,
+        feeSats: Long,
+    ): OnchainZapSendResult.Failure? =
+        if (maxFeeSats != null && feeSats > maxFeeSats) {
+            fail(
+                OnchainZapSendStage.BUILDING,
+                OnchainZapSendError.FEE_ABOVE_PREVIEW,
+                "The fee rose from $maxFeeSats to $feeSats sats since the preview",
+            )
+        } else {
+            null
+        }
 
     /**
      * Sign with the fund-safety contract shared by every send path: the signer
