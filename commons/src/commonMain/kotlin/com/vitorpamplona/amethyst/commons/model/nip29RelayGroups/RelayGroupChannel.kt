@@ -437,6 +437,45 @@ class RelayGroupChannel(
         updateChannelInfo()
     }
 
+    private val _liveGeneration = MutableStateFlow(0L)
+
+    /**
+     * Bumps each time the open channel's live subscription has to be asked again, under a new
+     * subscription id. A Buzz relay ends a member's live channel subscriptions when they leave or are
+     * removed (`CLOSED restricted: channel access revoked`, buzz `evict_conn_channel_subscriptions`),
+     * and a closed subscription stays closed: the pool resends a REQ only when its filters change. So
+     * after a leave, nothing streamed the 39001/39002 that drop the viewer, and after a re-add nothing
+     * streamed the ones that bring them back, until the channel was reopened.
+     */
+    val liveGeneration: StateFlow<Long> = _liveGeneration
+
+    @Volatile
+    private var lastRevocationResubscribe: Long = 0
+
+    @Volatile
+    private var newestMembershipNotice: Long = 0
+
+    /**
+     * The relay ended this channel's live subscription because the viewer lost access to it. Asks
+     * again: an open channel still answers a non-member, and a private one refuses with another reason.
+     * At most once per [RESUBSCRIBE_AFTER_REVOCATION_SECS], so a relay that keeps ending it can't loop.
+     */
+    fun onLiveSubscriptionRevoked(now: Long) {
+        if (now - lastRevocationResubscribe < RESUBSCRIBE_AFTER_REVOCATION_SECS) return
+        lastRevocationResubscribe = now
+        _liveGeneration.value += 1
+    }
+
+    /**
+     * A Buzz membership notice (kind 44100 added / 44101 removed) for this channel, addressed to the
+     * viewer: the relay says to re-read the roster, and a re-added member has to subscribe again.
+     */
+    fun onMembershipNotice(createdAt: Long) {
+        if (createdAt <= newestMembershipNotice) return
+        newestMembershipNotice = createdAt
+        _liveGeneration.value += 1
+    }
+
     /** Whether [ref] — an event id hex or a `kind:pubkey:d` address value — is pinned. */
     fun isPinned(ref: String): Boolean = pins.any { it.ref == ref }
 
@@ -589,6 +628,15 @@ class RelayGroupChannel(
         }
 
     companion object {
+        /** The least time between two re-subscriptions after the relay ended the live one. */
+        const val RESUBSCRIBE_AFTER_REVOCATION_SECS = 30L
+
+        /**
+         * Whether a CLOSED [message] ends a channel subscription because the viewer lost access to the
+         * channel: Buzz's `restricted: channel access revoked` (a leave, a removal, an archive).
+         */
+        fun isAccessRevocation(message: String): Boolean = message.contains("channel access revoked", ignoreCase = true)
+
         fun placeholderIdHex(groupId: GroupId): HexKey = "relaygroup-empty-${groupId.toKey()}"
     }
 }
