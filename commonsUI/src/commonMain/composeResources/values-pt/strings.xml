@@ -12809,6 +12809,7 @@
     <string name="marmot_system_description_changed_passive">A descrição do grupo foi alterada</string>
     <string name="marmot_system_timer_set_passive">Mensagens temporárias definidas para %1$s</string>
     <string name="marmot_system_timer_off_passive">Mensagens temporárias desativadas</string>
+    <string name="marmot_sticker">Figurinha</string>
     <string name="cordn_link_shared_name">Nome no link</string>
     <string name="cordn_system_admins_changed">Os administradores do grupo mudaram</string>
     <string name="cordn_system_admins_changed_by">%1$s mudou os administradores do grupo</string>

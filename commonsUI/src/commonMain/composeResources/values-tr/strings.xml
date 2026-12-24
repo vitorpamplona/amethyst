@@ -12773,6 +12773,7 @@
     <string name="marmot_system_description_changed_passive">Grup açıklaması değişti</string>
     <string name="marmot_system_timer_set_passive">Kaybolan mesajlar %1$s olarak ayarlandı</string>
     <string name="marmot_system_timer_off_passive">Kaybolan mesajlar kapatıldı</string>
+    <string name="marmot_sticker">Çıkartma</string>
     <string name="cordn_link_shared_name">Bağlantıdaki ad</string>
     <string name="cordn_system_admins_changed">Grubun yöneticileri değişti</string>
     <string name="cordn_system_admins_changed_by">%1$s grup yöneticilerini değiştirdi</string>

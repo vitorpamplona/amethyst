@@ -13852,6 +13852,7 @@
     <string name="marmot_system_description_changed_passive">Opis grupy został zmieniony</string>
     <string name="marmot_system_timer_set_passive">Znikające wiadomości ustawione na %1$s</string>
     <string name="marmot_system_timer_off_passive">Znikające wiadomości wyłączone</string>
+    <string name="marmot_sticker">Naklejka</string>
     <string name="cordn_link_shared_name">Nazwa w linku</string>
     <string name="cordn_system_admins_changed">Administratorzy grupy się zmienili</string>
     <string name="cordn_system_admins_changed_by">%1$s zmienił(a) administratorów grupy</string>

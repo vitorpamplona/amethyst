@@ -12695,6 +12695,7 @@
     <string name="marmot_system_description_changed_passive">Mô tả nhóm đã thay đổi</string>
     <string name="marmot_system_timer_set_passive">Tin nhắn tự hủy được đặt thành %1$s</string>
     <string name="marmot_system_timer_off_passive">Đã tắt tin nhắn tự hủy</string>
+    <string name="marmot_sticker">Nhãn dán</string>
     <string name="cordn_link_shared_name">Tên trong liên kết</string>
     <string name="cordn_system_admins_changed">Quản trị viên của nhóm đã thay đổi</string>
     <string name="cordn_system_admins_changed_by">%1$s đã thay đổi quản trị viên nhóm</string>

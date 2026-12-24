@@ -12773,6 +12773,7 @@
     <string name="marmot_system_description_changed_passive">গ্রুপের বিবরণ পরিবর্তিত হয়েছে</string>
     <string name="marmot_system_timer_set_passive">অদৃশ্য বার্তা %1$s-এ সেট করা হয়েছে</string>
     <string name="marmot_system_timer_off_passive">অদৃশ্য বার্তা বন্ধ করা হয়েছে</string>
+    <string name="marmot_sticker">স্টিকার</string>
     <string name="cordn_link_shared_name">লিঙ্কে থাকা নাম</string>
     <string name="cordn_system_admins_changed">গ্রুপের অ্যাডমিন বদলেছে</string>
     <string name="cordn_system_admins_changed_by">%1$s গ্রুপের অ্যাডমিন বদলেছেন</string>

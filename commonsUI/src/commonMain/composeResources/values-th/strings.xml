@@ -12249,6 +12249,7 @@
     <string name="marmot_system_description_changed_passive">คำอธิบายกลุ่มเปลี่ยนแล้ว</string>
     <string name="marmot_system_timer_set_passive">ตั้งข้อความที่หายไปเป็น %1$s</string>
     <string name="marmot_system_timer_off_passive">ปิดข้อความที่หายไปแล้ว</string>
+    <string name="marmot_sticker">สติกเกอร์</string>
     <string name="cordn_link_shared_name">ชื่อในลิงก์</string>
     <string name="cordn_system_admins_changed">ผู้ดูแลกลุ่มเปลี่ยนแปลง</string>
     <string name="cordn_system_admins_changed_by">%1$s เปลี่ยนผู้ดูแลกลุ่ม</string>

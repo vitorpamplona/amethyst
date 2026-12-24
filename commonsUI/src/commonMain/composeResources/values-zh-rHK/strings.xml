@@ -12210,6 +12210,7 @@
     <string name="marmot_system_description_changed_passive">群組描述已更改</string>
     <string name="marmot_system_timer_set_passive">限時訊息已設為 %1$s</string>
     <string name="marmot_system_timer_off_passive">限時訊息已關閉</string>
+    <string name="marmot_sticker">貼紙</string>
     <string name="cordn_link_shared_name">連結中的名稱</string>
     <string name="cordn_system_admins_changed">群組管理員已變更</string>
     <string name="cordn_system_admins_changed_by">%1$s 變更了群組管理員</string>

@@ -84,10 +84,12 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.Re
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderEncryptedMediaV2
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderMarmotAgentItem
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderMarmotEncryptedMedia
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderMarmotSticker
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderRegularTextNote
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.hasEncryptedMediaV2
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.hasMip04Media
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.isBuzzActivityRow
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.isMarmotSticker
 import com.vitorpamplona.amethyst.commons.ui.screen.rememberHiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ReactionRowZapraiser
@@ -695,6 +697,11 @@ fun NoteRow(
 
             note.event is ChatMessageEncryptedFileHeaderEvent -> {
                 RenderEncryptedFile(note, bgColor, accountViewModel, nav)
+            }
+
+            // White Noise's sticker: no text, an image named by its pack.
+            isMarmotSticker(note.event) -> {
+                RenderMarmotSticker(note)
             }
 
             hasMip04Media(note.event) -> {

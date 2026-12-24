@@ -12249,6 +12249,7 @@
     <string name="marmot_system_description_changed_passive">Deskripsi grup diubah</string>
     <string name="marmot_system_timer_set_passive">Pesan sementara diatur ke %1$s</string>
     <string name="marmot_system_timer_off_passive">Pesan sementara dimatikan</string>
+    <string name="marmot_sticker">Stiker</string>
     <string name="cordn_link_shared_name">Nama di tautan</string>
     <string name="cordn_system_admins_changed">Admin grup berubah</string>
     <string name="cordn_system_admins_changed_by">%1$s mengubah admin grup</string>

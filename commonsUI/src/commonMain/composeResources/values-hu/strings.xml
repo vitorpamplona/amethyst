@@ -12800,6 +12800,7 @@
     <string name="marmot_system_description_changed_passive">A csoport leírása megváltozott</string>
     <string name="marmot_system_timer_set_passive">Eltűnő üzenetek beállítva: %1$s</string>
     <string name="marmot_system_timer_off_passive">Eltűnő üzenetek kikapcsolva</string>
+    <string name="marmot_sticker">Matrica</string>
     <string name="cordn_link_shared_name">Név a linkben</string>
     <string name="cordn_system_admins_changed">A csoport adminjai megváltoztak</string>
     <string name="cordn_system_admins_changed_by">%1$s megváltoztatta a csoport adminjait</string>

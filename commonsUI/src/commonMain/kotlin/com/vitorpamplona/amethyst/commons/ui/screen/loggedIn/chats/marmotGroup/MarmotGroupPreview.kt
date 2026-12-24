@@ -36,9 +36,11 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_preview_group_updated
 import com.vitorpamplona.amethyst.commons.resources.marmot_preview_media
 import com.vitorpamplona.amethyst.commons.resources.marmot_preview_no_text
 import com.vitorpamplona.amethyst.commons.resources.marmot_preview_with_sender
+import com.vitorpamplona.amethyst.commons.resources.marmot_sticker
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.observeChatEdit
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.hasEncryptedMediaV2
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.hasMip04Media
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.isMarmotSticker
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -90,6 +92,10 @@ fun marmotGroupPreviewText(
             previewEvent.kind == MarmotPolls.KIND_POLL -> {
                 MarmotPolls.parsePoll(previewEvent)?.let { stringRes(Res.string.marmot_poll_preview, it.question) }
                     ?: stringRes(Res.string.marmot_poll_label)
+            }
+
+            isMarmotSticker(previewEvent) -> {
+                stringRes(Res.string.marmot_sticker)
             }
 
             // Text first: an attachment usually carries a caption, and showing

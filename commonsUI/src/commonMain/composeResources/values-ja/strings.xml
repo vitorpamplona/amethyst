@@ -12274,6 +12274,7 @@
     <string name="marmot_system_description_changed_passive">グループの説明が変更されました</string>
     <string name="marmot_system_timer_set_passive">消えるメッセージが %1$s に設定されました</string>
     <string name="marmot_system_timer_off_passive">消えるメッセージがオフになりました</string>
+    <string name="marmot_sticker">ステッカー</string>
     <string name="cordn_link_shared_name">リンク内の名前</string>
     <string name="cordn_system_admins_changed">グループの管理者が変更されました</string>
     <string name="cordn_system_admins_changed_by">%1$sがグループの管理者を変更しました</string>

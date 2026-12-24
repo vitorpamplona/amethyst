@@ -9830,6 +9830,7 @@
     <string name="devtools_console_send_failed">Not connected, frame not sent</string>
     <string name="local_timestamp_in">in %1$s</string>
     <string name="local_timestamp_ago">%1$s ago</string>
+    <string name="marmot_sticker">Sticker</string>
     <string name="marmot_poll_label">Poll</string>
     <string name="marmot_poll_preview">Poll: %1$s</string>
     <string name="poll_unsupported">This poll uses a format this app cannot show.</string>

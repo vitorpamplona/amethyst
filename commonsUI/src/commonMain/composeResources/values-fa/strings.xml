@@ -12773,6 +12773,7 @@
     <string name="marmot_system_description_changed_passive">توضیحات گروه تغییر کرد</string>
     <string name="marmot_system_timer_set_passive">پیام‌های ناپدیدشونده روی %1$s تنظیم شد</string>
     <string name="marmot_system_timer_off_passive">پیام‌های ناپدیدشونده خاموش شد</string>
+    <string name="marmot_sticker">استیکر</string>
     <string name="cordn_link_shared_name">نام در پیوند</string>
     <string name="cordn_system_admins_changed">مدیران گروه تغییر کردند</string>
     <string name="cordn_system_admins_changed_by">%1$s مدیران گروه را تغییر داد</string>

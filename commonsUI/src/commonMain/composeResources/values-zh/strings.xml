@@ -12311,6 +12311,7 @@
     <string name="marmot_system_description_changed_passive">群组描述已更改</string>
     <string name="marmot_system_timer_set_passive">限时消息已设为 %1$s</string>
     <string name="marmot_system_timer_off_passive">限时消息已关闭</string>
+    <string name="marmot_sticker">贴纸</string>
     <string name="cordn_link_shared_name">链接中的名称</string>
     <string name="cordn_system_admins_changed">群组管理员已更改</string>
     <string name="cordn_system_admins_changed_by">%1$s 更改了群组管理员</string>

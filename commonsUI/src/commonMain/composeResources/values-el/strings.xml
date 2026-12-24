@@ -12773,6 +12773,7 @@
     <string name="marmot_system_description_changed_passive">Η περιγραφή της ομάδας άλλαξε</string>
     <string name="marmot_system_timer_set_passive">Τα εξαφανιζόμενα μηνύματα ορίστηκαν σε %1$s</string>
     <string name="marmot_system_timer_off_passive">Τα εξαφανιζόμενα μηνύματα απενεργοποιήθηκαν</string>
+    <string name="marmot_sticker">Αυτοκόλλητο</string>
     <string name="cordn_link_shared_name">Όνομα στον σύνδεσμο</string>
     <string name="cordn_system_admins_changed">Οι διαχειριστές της ομάδας άλλαξαν</string>
     <string name="cordn_system_admins_changed_by">Ο/Η %1$s άλλαξε τους διαχειριστές της ομάδας</string>

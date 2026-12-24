@@ -13852,6 +13852,7 @@
     <string name="marmot_system_description_changed_passive">Opis skupine je bil spremenjen</string>
     <string name="marmot_system_timer_set_passive">Samodejni izbris sporočil nastavljen na %1$s</string>
     <string name="marmot_system_timer_off_passive">Samodejni izbris sporočil izklopljen</string>
+    <string name="marmot_sticker">Nalepka</string>
     <string name="cordn_link_shared_name">Ime v povezavi</string>
     <string name="cordn_system_admins_changed">Skrbniki skupine so se spremenili</string>
     <string name="cordn_system_admins_changed_by">%1$s je spremenil(a) skrbnike skupine</string>

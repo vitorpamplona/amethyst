@@ -12784,6 +12784,7 @@
     <string name="marmot_system_description_changed_passive">La descrizione del gruppo è cambiata</string>
     <string name="marmot_system_timer_set_passive">Messaggi effimeri impostati su %1$s</string>
     <string name="marmot_system_timer_off_passive">Messaggi effimeri disattivati</string>
+    <string name="marmot_sticker">Sticker</string>
     <string name="cordn_link_shared_name">Nome nel link</string>
     <string name="cordn_system_admins_changed">Gli amministratori del gruppo sono cambiati</string>
     <string name="cordn_system_admins_changed_by">%1$s ha cambiato gli amministratori del gruppo</string>

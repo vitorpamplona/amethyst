@@ -13852,6 +13852,7 @@
     <string name="marmot_system_description_changed_passive">Описание группы изменено</string>
     <string name="marmot_system_timer_set_passive">Исчезающие сообщения: %1$s</string>
     <string name="marmot_system_timer_off_passive">Исчезающие сообщения отключены</string>
+    <string name="marmot_sticker">Стикер</string>
     <string name="cordn_link_shared_name">Название в ссылке</string>
     <string name="cordn_system_admins_changed">Администраторы группы изменились</string>
     <string name="cordn_system_admins_changed_by">%1$s изменил(а) администраторов группы</string>

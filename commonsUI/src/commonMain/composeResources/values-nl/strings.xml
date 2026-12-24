@@ -12800,6 +12800,7 @@
     <string name="marmot_system_description_changed_passive">De groepsbeschrijving is gewijzigd</string>
     <string name="marmot_system_timer_set_passive">Verdwijnende berichten ingesteld op %1$s</string>
     <string name="marmot_system_timer_off_passive">Verdwijnende berichten uitgeschakeld</string>
+    <string name="marmot_sticker">Sticker</string>
     <string name="cordn_link_shared_name">Naam in de link</string>
     <string name="cordn_system_admins_changed">De beheerders van de groep zijn gewijzigd</string>
     <string name="cordn_system_admins_changed_by">%1$s heeft de groepsbeheerders gewijzigd</string>

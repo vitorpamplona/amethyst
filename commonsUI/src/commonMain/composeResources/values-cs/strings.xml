@@ -13852,6 +13852,7 @@
     <string name="marmot_system_description_changed_passive">Popis skupiny byl změněn</string>
     <string name="marmot_system_timer_set_passive">Mizející zprávy nastaveny na %1$s</string>
     <string name="marmot_system_timer_off_passive">Mizející zprávy vypnuty</string>
+    <string name="marmot_sticker">Nálepka</string>
     <string name="cordn_link_shared_name">Název v odkazu</string>
     <string name="cordn_system_admins_changed">Správci skupiny se změnili</string>
     <string name="cordn_system_admins_changed_by">%1$s změnil(a) správce skupiny</string>

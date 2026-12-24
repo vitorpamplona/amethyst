@@ -12773,6 +12773,7 @@
     <string name="marmot_system_description_changed_passive">Ryhmän kuvaus muuttui</string>
     <string name="marmot_system_timer_set_passive">Katoavat viestit asetettu: %1$s</string>
     <string name="marmot_system_timer_off_passive">Katoavat viestit poistettu käytöstä</string>
+    <string name="marmot_sticker">Tarra</string>
     <string name="cordn_link_shared_name">Nimi linkissä</string>
     <string name="cordn_system_admins_changed">Ryhmän ylläpitäjät muuttuivat</string>
     <string name="cordn_system_admins_changed_by">%1$s muutti ryhmän ylläpitäjiä</string>
