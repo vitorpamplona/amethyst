@@ -203,6 +203,11 @@ fun CordnGroupChatScreen(
         // No room means no session for this coordinator, which is a real state
         // (it was forgotten, or never opened) and not an error to throw at the
         // user as a blank screen.
+        // In a list/detail pane nothing is on the back stack, so a pop closes the pane: a
+        // group just deleted from this device must not stay open there as an empty chat.
+        if (!nav.canPop()) {
+            LaunchedEffect(coordinatorPubKey, gid) { nav.popBack() }
+        }
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
             Text(stringRes(Res.string.cordn_group_unavailable), style = MaterialTheme.typography.bodyLarge)
         }
