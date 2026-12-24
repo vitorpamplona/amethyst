@@ -2653,6 +2653,17 @@ open class EventCache :
     }
 
     /**
+     * The relay that signed [note] with its NIP-11 `self` key, among the relays it was seen on: a
+     * Buzz notice ("added you to this channel") or NIP-29 state. That key has no profile, so a
+     * card names the relay instead of showing a bare npub. Null for a person's note, or before
+     * the relay's NIP-11 has loaded.
+     */
+    fun relayThatSigned(note: Note): NormalizedRelayUrl? {
+        val author = note.event?.pubKey ?: return null
+        return note.relays.firstOrNull { appHost.relaySelfPubKey(it) == author }
+    }
+
+    /**
      * NIP-29 addressables (kinds 39000-39005) are authoritative for a group's metadata,
      * roster, roles and pins ONLY when signed by the relay's own key — the NIP-11 `self`
      * pubkey. This returns false only when we can positively tell an event is NOT relay-signed
