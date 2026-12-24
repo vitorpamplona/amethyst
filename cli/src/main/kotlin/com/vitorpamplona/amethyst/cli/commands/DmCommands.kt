@@ -47,6 +47,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -370,7 +371,7 @@ object DmCommands {
         private val strict: Boolean,
         private val pow: Int?,
     ) {
-        private var delivered: Map<String, Any?>? = null
+        private var delivered: Delivery? = null
 
         fun relaysFor(wrap: GiftWrapEvent): Nip17WrapRelaySet = planner.computeGiftWrapRelays(wrap).let { if (strict) Nip17WrapRelays.strict(it) else it }
 
@@ -402,8 +403,7 @@ object DmCommands {
                 return noRelays(e.recipient)
             }
             val out = delivered ?: return Output.error("runtime", "nothing was sent")
-            Output.emit(out + extra + mapOf("pow" to difficulty))
-            return 0
+            return out.emit(extra + mapOf("pow" to difficulty))
         }
 
         /** Publishes an already wrapped [result] (a reaction, a deletion) the same way. */
@@ -412,8 +412,7 @@ object DmCommands {
             extra: Map<String, Any?> = emptyMap(),
         ): Int =
             try {
-                Output.emit(deliverAll(result) + extra)
-                0
+                deliverAll(result).emit(extra)
             } catch (e: NoDmRelays) {
                 noRelays(e.recipient)
             }
@@ -424,7 +423,7 @@ object DmCommands {
             return Output.error("no_dm_relays", "nowhere to deliver to $who: $hint; nothing was sent")
         }
 
-        private suspend fun deliverAll(result: NIP17Factory.Result): Map<String, Any?> {
+        private suspend fun deliverAll(result: NIP17Factory.Result): Delivery {
             // Resolve every wrap's relays before publishing any: a wrap sent before a later one fails
             // to resolve (the sender's own copy, say) would deliver a message the command reports as
             // not sent, and a retry would deliver it twice.
@@ -435,26 +434,59 @@ object DmCommands {
                 }
             planned.firstOrNull { it.third.relays.isEmpty() }?.let { throw NoDmRelays(it.second) }
             // Each wrap waits on its relays' OKs: published together, a room waits for its slowest relay once.
-            val recipientsOut =
+            val acks =
                 coroutineScope {
-                    planned
-                        .map { (wrap, target, resolution) ->
-                            async {
-                                val ack = ctx.publish(wrap, resolution.relays)
-                                mapOf(
-                                    "pubkey" to target,
-                                    "wrap_id" to wrap.id,
-                                    "relays_tried" to resolution.relays.map { it.url },
-                                    "relay_source" to resolution.source.name.lowercase(),
-                                ) + RawEventSupport.ackFields(ack)
-                            }
-                        }.awaitAll()
+                    planned.map { (wrap, _, resolution) -> async { ctx.publish(wrap, resolution.relays) } }.awaitAll()
                 }
-            return mapOf(
-                "event_id" to result.msg.id,
-                "kind" to result.msg.kind,
-                "recipients" to recipientsOut,
+            val recipientsOut =
+                planned.zip(acks) { (wrap, target, resolution), ack ->
+                    mapOf(
+                        "pubkey" to target,
+                        "wrap_id" to wrap.id,
+                        "relays_tried" to resolution.relays.map { it.url },
+                        "relay_source" to resolution.source.name.lowercase(),
+                    ) + RawEventSupport.ackFields(ack)
+                }
+            return Delivery(
+                mapOf(
+                    "event_id" to result.msg.id,
+                    "kind" to result.msg.kind,
+                    "recipients" to recipientsOut,
+                ),
+                acks,
             )
+        }
+    }
+
+    /** What a send delivered: its output, and every wrap's relay answers. */
+    internal class Delivery(
+        val fields: Map<String, Any?>,
+        val acks: List<Map<NormalizedRelayUrl, PublishResult>>,
+    ) {
+        /**
+         * Emits [fields] + [extra] and returns 0, unless no relay took any wrap: then it fails as
+         * every publish verb does ([RawEventSupport.publishGuard]: `rejected` when a relay said
+         * `OK false`, `timeout` when none answered), still reporting each recipient.
+         */
+        fun emit(extra: Map<String, Any?> = emptyMap()): Int {
+            guard(extra)?.let { return it }
+            Output.emit(fields + extra)
+            return 0
+        }
+
+        /** The error exit code when no relay accepted any wrap, else null. */
+        fun guard(extra: Map<String, Any?> = emptyMap()): Int? {
+            if (acks.any { ack -> ack.values.any { it.accepted } }) return null
+            // One answer per relay for the guard: a refusal over a transport failure, since one
+            // relay that said `OK false` makes the whole send a rejection, not a timeout.
+            val merged = HashMap<NormalizedRelayUrl, PublishResult>()
+            acks.forEach { ack ->
+                ack.forEach { (relay, result) ->
+                    val seen = merged[relay]
+                    if (seen == null || (seen.isTransportFailure && !result.isTransportFailure)) merged[relay] = result
+                }
+            }
+            return RawEventSupport.publishGuard(merged, fields["event_id"] as String, extra = fields - "event_id" + extra)
         }
     }
 
@@ -462,7 +494,7 @@ object DmCommands {
      * The rumor [id] among the gift wraps to us: those the store holds first, then those our
      * inbox relays send, stopping at the one that holds it. Null when none of them does.
      */
-    private suspend fun findRumor(
+    internal suspend fun findRumor(
         ctx: Context,
         id: HexKey,
         timeoutSecs: Long,
