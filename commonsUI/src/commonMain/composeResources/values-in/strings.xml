@@ -4167,4 +4167,21 @@
     <string name="git_agent_findings_dialog_title">Komentari isu</string>
     <string name="git_agent_findings_comment">Komentar</string>
     <string name="git_review_action">Tulis tinjauan</string>
+    <string name="git_changes_title">Perubahan</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="other">Tinjau semua %1$d file</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="other">%1$d file lainnya</item>
+    </plurals>
+    <string name="git_diff_open_full">Buka perubahan dalam layar penuh</string>
+    <string name="git_diff_file_list">File</string>
+    <string name="git_diff_filter_files">Filter file</string>
+    <string name="git_diff_viewed">Dilihat</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="other">%1$d dari %2$d file dilihat</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Tidak ada file yang cocok</string>
+    <string name="git_diff_expand_all">Bentangkan semua</string>
+    <string name="git_diff_collapse_all">Ciutkan semua</string>
 </resources>

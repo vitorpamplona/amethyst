@@ -85,7 +85,6 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitPullRequestPushText
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.isGitThreadRoot
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitItemLabels
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitItemTitle
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitPullRequestUpdates
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observePreviousRevision
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.rememberCanGitTriage
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.rememberGitReviewComposer
@@ -549,7 +548,7 @@ private fun RenderGitPatchEvent(
                 }
                 if (inThread) {
                     val review = rememberGitReviewHooks(note, noteEvent.commit(), accountViewModel, nav)
-                    GitDiffView(parsed, Modifier.fillMaxWidth(), review.onLineClick, review.lineAnnotations, review.hasAnnotations)
+                    GitDiffView(parsed, Modifier.fillMaxWidth(), review.onLineClick, review.lineAnnotations, review.hasAnnotations, onOpenAll = { nav.nav(Route.GitChanges(note.idHex)) })
                 } else {
                     GitDiffStatSummary(parsed)
                 }
@@ -694,9 +693,7 @@ private fun RenderGitPullRequestEvent(
     LoadGitRepositoryAnnouncements(noteEvent)
     if (isGitThreadRoot(note)) MarkGitItemRead(note, accountViewModel)
 
-    // A later pull-request update (kind 1619) revises this PR with a newer commit /
-    // merge base. Fold the most recent one in so the card reflects the current state.
-    val update = observeGitPullRequestUpdates(note).lastOrNull()
+    val tip = rememberGitPullRequestTip(note, noteEvent)
 
     GitCardContainer {
         val subject = remember(noteEvent) { noteEvent.subject()?.takeIf { it.isNotBlank() } }
@@ -716,19 +713,9 @@ private fun RenderGitPullRequestEvent(
         // Where it comes from, and where it goes when it isn't the default branch (`b`).
         val source = remember(noteEvent) { noteEvent.branchName()?.takeIf { it.isNotBlank() } }
         val target = remember(noteEvent) { noteEvent.targetBranch()?.takeIf { it.isNotBlank() } }
-        val currentCommit =
-            remember(noteEvent, update) {
-                (update?.currentCommit() ?: noteEvent.currentCommit())?.takeIf { it.isNotBlank() }
-            }
-        val mergeBase =
-            remember(noteEvent, update) {
-                (update?.mergeBase() ?: noteEvent.mergeBase())?.takeIf { it.isNotBlank() }
-            }
-        val cloneUrls =
-            remember(noteEvent, update) {
-                // The update's servers carry its new tip; the PR's own may still serve it too.
-                (update?.cloneUrls().orEmpty() + noteEvent.cloneUrls()).filter { it.isNotBlank() }.distinct()
-            }
+        val currentCommit = tip.currentCommit
+        val mergeBase = tip.mergeBase
+        val cloneUrls = tip.cloneUrls
 
         // Commit hashes stay off the card: a bare short hash is nothing a reader can act on. They
         // still drive the changes below, and the thread's timeline says when an update moved them.
@@ -743,7 +730,7 @@ private fun RenderGitPullRequestEvent(
 
         if (!makeItShort && isGitThreadRoot(note)) {
             val changes = rememberGitPullRequestChanges(cloneUrls, currentCommit, mergeBase, accountViewModel)
-            GitPullRequestChanges(changes, rememberGitReviewHooks(note, currentCommit, accountViewModel, nav))
+            GitPullRequestChanges(changes, rememberGitReviewHooks(note, currentCommit, accountViewModel, nav)) { nav.nav(Route.GitChanges(note.idHex)) }
             val repositoryNote = remember(noteEvent) { noteEvent.repositoryAddress()?.let { LocalCache.getOrCreateAddressableNote(it) } }
             val repository = remember(noteEvent) { noteEvent.repositoryAddress() }
             val diff = remember(cloneUrls, currentCommit, mergeBase) { GitAiReviewDiff(cloneUrls, currentCommit, mergeBase) }

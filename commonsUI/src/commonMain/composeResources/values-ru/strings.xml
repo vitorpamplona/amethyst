@@ -12471,4 +12471,30 @@
     <string name="git_agent_findings_dialog_title">Комментарий к задаче</string>
     <string name="git_agent_findings_comment">Комментарий</string>
     <string name="git_review_action">Написать ревью</string>
+    <string name="git_changes_title">Изменения</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Проверить %1$d файл</item>
+        <item quantity="few">Проверить все %1$d файла</item>
+        <item quantity="many">Проверить все %1$d файлов</item>
+        <item quantity="other">Проверить все %1$d файла</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Ещё %1$d файл</item>
+        <item quantity="few">Ещё %1$d файла</item>
+        <item quantity="many">Ещё %1$d файлов</item>
+        <item quantity="other">Ещё %1$d файла</item>
+    </plurals>
+    <string name="git_diff_open_full">Открыть изменения на весь экран</string>
+    <string name="git_diff_file_list">Файлы</string>
+    <string name="git_diff_filter_files">Фильтр файлов</string>
+    <string name="git_diff_viewed">Просмотрено</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Просмотрено %1$d из %2$d файла</item>
+        <item quantity="few">Просмотрено %1$d из %2$d файлов</item>
+        <item quantity="many">Просмотрено %1$d из %2$d файлов</item>
+        <item quantity="other">Просмотрено %1$d из %2$d файла</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Нет подходящих файлов</string>
+    <string name="git_diff_expand_all">Развернуть все</string>
+    <string name="git_diff_collapse_all">Свернуть все</string>
 </resources>

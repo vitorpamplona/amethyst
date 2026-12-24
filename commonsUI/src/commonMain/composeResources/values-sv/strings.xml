@@ -12650,4 +12650,24 @@
     <string name="git_agent_findings_dialog_title">Kommentera ärendet</string>
     <string name="git_agent_findings_comment">Kommentar</string>
     <string name="git_review_action">Skriv en granskning</string>
+    <string name="git_changes_title">Ändringar</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Granska %1$d fil</item>
+        <item quantity="other">Granska alla %1$d filer</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d fil till</item>
+        <item quantity="other">%1$d filer till</item>
+    </plurals>
+    <string name="git_diff_open_full">Öppna ändringarna i helskärm</string>
+    <string name="git_diff_file_list">Filer</string>
+    <string name="git_diff_filter_files">Filtrera filer</string>
+    <string name="git_diff_viewed">Visad</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d av %2$d fil visad</item>
+        <item quantity="other">%1$d av %2$d filer visade</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Inga filer matchar</string>
+    <string name="git_diff_expand_all">Expandera alla</string>
+    <string name="git_diff_collapse_all">Fäll ihop alla</string>
 </resources>

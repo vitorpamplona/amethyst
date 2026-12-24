@@ -1142,6 +1142,11 @@ sealed class Route {
         )
     }
 
+    /** Every file a pull request or patch ([id]) changes, to go through one by one. */
+    @Serializable data class GitChanges(
+        val id: String,
+    ) : Route()
+
     @Serializable data class FollowPack(
         val kind: Int,
         val pubKeyHex: HexKey,

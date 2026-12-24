@@ -4167,4 +4167,21 @@
     <string name="git_agent_findings_dialog_title">แสดงความคิดเห็นใน issue</string>
     <string name="git_agent_findings_comment">ความคิดเห็น</string>
     <string name="git_review_action">เขียนรีวิว</string>
+    <string name="git_changes_title">การเปลี่ยนแปลง</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="other">ตรวจทานไฟล์ทั้งหมด %1$d ไฟล์</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="other">อีก %1$d ไฟล์</item>
+    </plurals>
+    <string name="git_diff_open_full">เปิดการเปลี่ยนแปลงแบบเต็มหน้าจอ</string>
+    <string name="git_diff_file_list">ไฟล์</string>
+    <string name="git_diff_filter_files">กรองไฟล์</string>
+    <string name="git_diff_viewed">ดูแล้ว</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="other">ดูแล้ว %1$d จาก %2$d ไฟล์</item>
+    </plurals>
+    <string name="git_diff_no_files_match">ไม่มีไฟล์ที่ตรงกัน</string>
+    <string name="git_diff_expand_all">ขยายทั้งหมด</string>
+    <string name="git_diff_collapse_all">ยุบทั้งหมด</string>
 </resources>

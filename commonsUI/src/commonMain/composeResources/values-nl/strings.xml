@@ -11527,4 +11527,24 @@
     <string name="git_agent_findings_dialog_title">Reageren op het issue</string>
     <string name="git_agent_findings_comment">Opmerking</string>
     <string name="git_review_action">Review schrijven</string>
+    <string name="git_changes_title">Wijzigingen</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">%1$d bestand beoordelen</item>
+        <item quantity="other">Alle %1$d bestanden beoordelen</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Nog %1$d bestand</item>
+        <item quantity="other">Nog %1$d bestanden</item>
+    </plurals>
+    <string name="git_diff_open_full">Wijzigingen op volledig scherm openen</string>
+    <string name="git_diff_file_list">Bestanden</string>
+    <string name="git_diff_filter_files">Bestanden filteren</string>
+    <string name="git_diff_viewed">Bekeken</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d van %2$d bestand bekeken</item>
+        <item quantity="other">%1$d van %2$d bestanden bekeken</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Geen bestanden gevonden</string>
+    <string name="git_diff_expand_all">Alles uitklappen</string>
+    <string name="git_diff_collapse_all">Alles inklappen</string>
 </resources>

@@ -4223,4 +4223,24 @@
     <string name="git_agent_findings_dialog_title">Muammoga izoh</string>
     <string name="git_agent_findings_comment">Izoh</string>
     <string name="git_review_action">Sharh yozish</string>
+    <string name="git_changes_title">O‘zgarishlar</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">%1$d faylni ko‘rib chiqish</item>
+        <item quantity="other">Barcha %1$d faylni ko‘rib chiqish</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Yana %1$d fayl</item>
+        <item quantity="other">Yana %1$d fayl</item>
+    </plurals>
+    <string name="git_diff_open_full">O‘zgarishlarni to‘liq ekranda ochish</string>
+    <string name="git_diff_file_list">Fayllar</string>
+    <string name="git_diff_filter_files">Fayllarni saralash</string>
+    <string name="git_diff_viewed">Ko‘rildi</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%2$d fayldan %1$d tasi ko‘rildi</item>
+        <item quantity="other">%2$d fayldan %1$d tasi ko‘rildi</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Mos fayl yo‘q</string>
+    <string name="git_diff_expand_all">Hammasini yoyish</string>
+    <string name="git_diff_collapse_all">Hammasini yig‘ish</string>
 </resources>

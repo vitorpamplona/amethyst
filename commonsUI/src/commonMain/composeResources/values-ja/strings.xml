@@ -11056,4 +11056,21 @@
     <string name="git_agent_findings_dialog_title">イシューにコメント</string>
     <string name="git_agent_findings_comment">コメント</string>
     <string name="git_review_action">レビューを書く</string>
+    <string name="git_changes_title">変更</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="other">%1$d 個のファイルをすべてレビュー</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="other">ほか %1$d 個のファイル</item>
+    </plurals>
+    <string name="git_diff_open_full">変更を全画面で開く</string>
+    <string name="git_diff_file_list">ファイル</string>
+    <string name="git_diff_filter_files">ファイルを絞り込む</string>
+    <string name="git_diff_viewed">確認済み</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="other">%2$d 個中 %1$d 個のファイルを確認済み</item>
+    </plurals>
+    <string name="git_diff_no_files_match">一致するファイルはありません</string>
+    <string name="git_diff_expand_all">すべて展開</string>
+    <string name="git_diff_collapse_all">すべて折りたたむ</string>
 </resources>

@@ -12651,4 +12651,27 @@
     <string name="git_agent_findings_dialog_title">Comentar na issue</string>
     <string name="git_agent_findings_comment">Comentário</string>
     <string name="git_review_action">Escrever uma revisão</string>
+    <string name="git_changes_title">Alterações</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Revisar %1$d arquivo</item>
+        <item quantity="many">Revisar todos os %1$d arquivos</item>
+        <item quantity="other">Revisar todos os %1$d arquivos</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Mais %1$d arquivo</item>
+        <item quantity="many">Mais %1$d arquivos</item>
+        <item quantity="other">Mais %1$d arquivos</item>
+    </plurals>
+    <string name="git_diff_open_full">Abrir as alterações em tela cheia</string>
+    <string name="git_diff_file_list">Arquivos</string>
+    <string name="git_diff_filter_files">Filtrar arquivos</string>
+    <string name="git_diff_viewed">Visto</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d de %2$d arquivo visto</item>
+        <item quantity="many">%1$d de %2$d arquivos vistos</item>
+        <item quantity="other">%1$d de %2$d arquivos vistos</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Nenhum arquivo corresponde</string>
+    <string name="git_diff_expand_all">Expandir tudo</string>
+    <string name="git_diff_collapse_all">Recolher tudo</string>
 </resources>

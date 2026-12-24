@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_create_pr
 import com.vitorpamplona.amethyst.commons.resources.claude_code_pull_requests
 import com.vitorpamplona.amethyst.commons.resources.devices_title
 import com.vitorpamplona.amethyst.commons.resources.event_kind_title
+import com.vitorpamplona.amethyst.commons.resources.git_changes_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_existing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_new
@@ -213,6 +214,11 @@ fun routeTitle(
             return stringRes(Res.string.devices_title)
         }
 
+        // Spelled out, its name read "Git changes".
+        is Route.GitChanges -> {
+            return stringRes(Res.string.git_changes_title)
+        }
+
         // The screen's own title; spelled out, its name read "Nip46 connected apps".
         is Route.Nip46ConnectedApps -> {
             return stringRes(Res.string.nip46_signer_manage_apps)
@@ -348,6 +354,10 @@ fun routeIcon(
 
         is Route.QuietFollows -> {
             MaterialSymbols.HourglassBottom
+        }
+
+        is Route.GitChanges -> {
+            MaterialSymbols.Code
         }
 
         // A site's globe, a napplet's grid, read off the coordinate's kind.

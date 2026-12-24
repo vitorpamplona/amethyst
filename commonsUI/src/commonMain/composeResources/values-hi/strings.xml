@@ -11527,4 +11527,24 @@
     <string name="git_agent_findings_dialog_title">समस्या पर टिप्पणी करें</string>
     <string name="git_agent_findings_comment">टिप्पणी</string>
     <string name="git_review_action">समीक्षा लिखें</string>
+    <string name="git_changes_title">बदलाव</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">%1$d फ़ाइल की समीक्षा करें</item>
+        <item quantity="other">सभी %1$d फ़ाइलों की समीक्षा करें</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d और फ़ाइल</item>
+        <item quantity="other">%1$d और फ़ाइलें</item>
+    </plurals>
+    <string name="git_diff_open_full">बदलावों को फ़ुल स्क्रीन में खोलें</string>
+    <string name="git_diff_file_list">फ़ाइलें</string>
+    <string name="git_diff_filter_files">फ़ाइलें फ़िल्टर करें</string>
+    <string name="git_diff_viewed">देखी गई</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%2$d में से %1$d फ़ाइल देखी गई</item>
+        <item quantity="other">%2$d में से %1$d फ़ाइलें देखी गईं</item>
+    </plurals>
+    <string name="git_diff_no_files_match">कोई फ़ाइल मेल नहीं खाती</string>
+    <string name="git_diff_expand_all">सभी खोलें</string>
+    <string name="git_diff_collapse_all">सभी समेटें</string>
 </resources>

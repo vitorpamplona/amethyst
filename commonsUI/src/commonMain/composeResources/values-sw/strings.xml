@@ -4216,4 +4216,24 @@
     <string name="git_agent_findings_dialog_title">Toa maoni kwenye suala</string>
     <string name="git_agent_findings_comment">Maoni</string>
     <string name="git_review_action">Andika ukaguzi</string>
+    <string name="git_changes_title">Mabadiliko</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Kagua faili %1$d</item>
+        <item quantity="other">Kagua faili zote %1$d</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Faili %1$d zaidi</item>
+        <item quantity="other">Faili %1$d zaidi</item>
+    </plurals>
+    <string name="git_diff_open_full">Fungua mabadiliko katika skrini nzima</string>
+    <string name="git_diff_file_list">Faili</string>
+    <string name="git_diff_filter_files">Chuja faili</string>
+    <string name="git_diff_viewed">Imeonwa</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Faili %1$d kati ya %2$d imeonwa</item>
+        <item quantity="other">Faili %1$d kati ya %2$d zimeonwa</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Hakuna faili zinazolingana</string>
+    <string name="git_diff_expand_all">Panua zote</string>
+    <string name="git_diff_collapse_all">Kunja zote</string>
 </resources>

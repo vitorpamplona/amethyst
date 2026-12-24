@@ -3359,6 +3359,26 @@
     </plurals>
     <string name="git_diff_unified">Unified</string>
     <string name="git_diff_split">Split</string>
+    <string name="git_changes_title">Changes</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Review %1$d file</item>
+        <item quantity="other">Review all %1$d files</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d more file</item>
+        <item quantity="other">%1$d more files</item>
+    </plurals>
+    <string name="git_diff_open_full">Open the changes in full screen</string>
+    <string name="git_diff_file_list">Files</string>
+    <string name="git_diff_filter_files">Filter files</string>
+    <string name="git_diff_viewed">Viewed</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d of %2$d file viewed</item>
+        <item quantity="other">%1$d of %2$d files viewed</item>
+    </plurals>
+    <string name="git_diff_no_files_match">No files match</string>
+    <string name="git_diff_expand_all">Expand all</string>
+    <string name="git_diff_collapse_all">Collapse all</string>
     <string name="git_review_resolve">Resolve</string>
     <string name="git_review_resolved">Resolved</string>
     <string name="git_review_unresolve">Reopen</string>

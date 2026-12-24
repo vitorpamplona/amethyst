@@ -4800,4 +4800,36 @@
     <string name="git_agent_findings_dialog_title">التعليق على المشكلة</string>
     <string name="git_agent_findings_comment">تعليق</string>
     <string name="git_review_action">اكتب مراجعة</string>
+    <string name="git_changes_title">التغييرات</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="zero">مراجعة %1$d ملف</item>
+        <item quantity="one">مراجعة %1$d ملف</item>
+        <item quantity="two">مراجعة الملفين (%1$d)</item>
+        <item quantity="few">مراجعة الملفات الـ%1$d كلها</item>
+        <item quantity="many">مراجعة الملفات الـ%1$d كلها</item>
+        <item quantity="other">مراجعة الملفات الـ%1$d كلها</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="zero">%1$d ملف آخر</item>
+        <item quantity="one">ملف آخر (%1$d)</item>
+        <item quantity="two">ملفان آخران (%1$d)</item>
+        <item quantity="few">%1$d ملفات أخرى</item>
+        <item quantity="many">%1$d ملفًا آخر</item>
+        <item quantity="other">%1$d ملف آخر</item>
+    </plurals>
+    <string name="git_diff_open_full">فتح التغييرات في وضع ملء الشاشة</string>
+    <string name="git_diff_file_list">الملفات</string>
+    <string name="git_diff_filter_files">تصفية الملفات</string>
+    <string name="git_diff_viewed">تمت المشاهدة</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="zero">تمت مشاهدة %1$d من %2$d ملف</item>
+        <item quantity="one">تمت مشاهدة %1$d من %2$d ملف</item>
+        <item quantity="two">تمت مشاهدة %1$d من %2$d ملفين</item>
+        <item quantity="few">تمت مشاهدة %1$d من %2$d ملفات</item>
+        <item quantity="many">تمت مشاهدة %1$d من %2$d ملفًا</item>
+        <item quantity="other">تمت مشاهدة %1$d من %2$d ملف</item>
+    </plurals>
+    <string name="git_diff_no_files_match">لا توجد ملفات مطابقة</string>
+    <string name="git_diff_expand_all">توسيع الكل</string>
+    <string name="git_diff_collapse_all">طي الكل</string>
 </resources>

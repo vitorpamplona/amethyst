@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,8 +75,12 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitCard
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_diff_binary
 import com.vitorpamplona.amethyst.commons.resources.git_diff_files_changed
+import com.vitorpamplona.amethyst.commons.resources.git_diff_more_files
+import com.vitorpamplona.amethyst.commons.resources.git_diff_open_full
+import com.vitorpamplona.amethyst.commons.resources.git_diff_review_all
 import com.vitorpamplona.amethyst.commons.resources.git_diff_split
 import com.vitorpamplona.amethyst.commons.resources.git_diff_unified
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.theme.isLight
 import com.vitorpamplona.quartz.nip34Git.patch.CharSpan
@@ -91,14 +96,14 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val AddColor = Color(0xFF1F883D)
-private val DeleteColor = Color(0xFFCF222E)
-private val DiffFontSize = 12.sp
-private val DiffLineHeight = 17.sp
+internal val AddColor = Color(0xFF1F883D)
+internal val DeleteColor = Color(0xFFCF222E)
+internal val DiffFontSize = 12.sp
+internal val DiffLineHeight = 17.sp
 
 // A file with more diff lines than this is shown without syntax highlighting: highlighting runs
 // in the background as a file opens, and only opened files pay for it.
-private const val FILE_HIGHLIGHT_LIMIT = 1500
+internal const val FILE_HIGHLIGHT_LIMIT = 1500
 
 // Highlighted lines across a whole diff: a change of many small files (each opened at once) still
 // highlights its first files, and draws the rest plain rather than tokenising thousands of lines
@@ -125,20 +130,59 @@ fun GitDiffView(
     showSummary: Boolean = true,
     /** Every file starts folded to its header, not just the long ones: where the diff is one entry among many. */
     startFolded: Boolean = false,
+    /**
+     * Opens every file on a screen of its own, where a change of any size can be gone through. A
+     * change too big to draw here ([isLargeDiff]) shows its first files and this way to the rest.
+     */
+    onOpenAll: (() -> Unit)? = null,
 ) {
     if (!parsed.hasDiff) return
     // Side by side needs the width of a large window; a phone keeps the unified view.
     val wide = LocalScreenLayout.current.isLargeScreen
     var split by rememberSaveable { mutableStateOf(false) }
+    val large = remember(parsed) { isLargeDiff(parsed) }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (showSummary) GitDiffHeader(parsed, split) { split = it }
-        val highlighted = rememberDiffHighlights(parsed)
-        parsed.files.forEachIndexed { index, file ->
-            DiffFileCard(file, split && wide, highlighted[index], onLineClick, lineAnnotations, hasAnnotations, startFolded)
+        if (showSummary) GitDiffHeader(parsed, split, onOpenAll) { split = it }
+        if (large) {
+            // Every card here is composed at once, inside the thread's list: thousands of them
+            // froze the app. The rest wait on their own screen, where only what shows is built.
+            val count = parsed.files.size
+            if (onOpenAll != null) {
+                FilledTonalButton(onClick = onOpenAll) {
+                    Icon(MaterialSymbols.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text(pluralStringResource(Res.plurals.git_diff_review_all, count, count), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            parsed.files.take(INLINE_PREVIEW_FILES).forEach { file ->
+                DiffFileCard(file, split && wide, false, onLineClick, lineAnnotations, hasAnnotations, startFolded = true)
+            }
+            val more = count - INLINE_PREVIEW_FILES
+            if (more > 0) {
+                Text(
+                    text = pluralStringResource(Res.plurals.git_diff_more_files, more, more),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            val highlighted = rememberDiffHighlights(parsed)
+            parsed.files.forEachIndexed { index, file ->
+                DiffFileCard(file, split && wide, highlighted[index], onLineClick, lineAnnotations, hasAnnotations, startFolded)
+            }
         }
     }
 }
+
+// Past either, a diff is too big to compose whole inside a thread and is gone through on its own screen.
+private const val INLINE_MAX_FILES = 30
+private const val INLINE_MAX_LINES = 1500
+
+// The files a diff too big for its thread still shows there, folded.
+private const val INLINE_PREVIEW_FILES = 5
+
+/** Too many files or lines to draw whole where it sits: [GitDiffView] shows only its first files. */
+fun isLargeDiff(parsed: ParsedPatch): Boolean = parsed.files.size > INLINE_MAX_FILES || parsed.files.sumOf { file -> file.hunks.sumOf { it.lines.size } } > INLINE_MAX_LINES
 
 /**
  * The diff's files as lazy-list items, for a screen whose diff can run to hundreds of files:
@@ -166,6 +210,8 @@ fun LazyListScope.gitDiffItems(
 fun GitDiffHeader(
     parsed: ParsedPatch,
     split: Boolean,
+    /** Opens the diff on a screen of its own, when there is one. */
+    onOpenAll: (() -> Unit)? = null,
     onSplit: (Boolean) -> Unit,
 ) {
     val wide = LocalScreenLayout.current.isLargeScreen
@@ -175,6 +221,11 @@ fun GitDiffHeader(
             FilterChip(selected = !split, onClick = { onSplit(false) }, label = { Text(stringResource(Res.string.git_diff_unified)) })
             Spacer(Modifier.width(6.dp))
             FilterChip(selected = split, onClick = { onSplit(true) }, label = { Text(stringResource(Res.string.git_diff_split)) })
+        }
+        if (onOpenAll != null) {
+            IconButton(onClick = onOpenAll) {
+                Icon(MaterialSymbols.OpenInFull, contentDescription = stringResource(Res.string.git_diff_open_full), modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
@@ -231,7 +282,7 @@ fun GitDiffStatSummary(parsed: ParsedPatch) {
 }
 
 /** Files with more diff lines than this start folded. */
-private const val FOLD_LINES = 200
+internal const val FOLD_LINES = 200
 
 @Composable
 private fun DiffFileCard(
@@ -373,7 +424,7 @@ private fun DiffFileCard(
 }
 
 @Composable
-private fun HunkHeaderRow(header: String) {
+internal fun HunkHeaderRow(header: String) {
     Text(
         text = header,
         style = MaterialTheme.typography.labelSmall,
@@ -391,7 +442,7 @@ private fun HunkHeaderRow(header: String) {
 }
 
 @Composable
-private fun DiffLineRow(
+internal fun DiffLineRow(
     line: GitDiffLine,
     gutterWidth: Dp,
     /** The line's syntax colours, or null to draw it plain. */
@@ -498,7 +549,7 @@ private fun hunkRuns(
  * The rows of a side-by-side hunk: an unchanged line on both sides, and each run of removed lines
  * beside the added lines that replace it, padded with blanks where one side is longer.
  */
-private fun splitRows(lines: List<GitDiffLine>): List<Pair<Int?, Int?>> {
+internal fun splitRows(lines: List<GitDiffLine>): List<Pair<Int?, Int?>> {
     // Indices into [lines], so each cell finds its own intraline emphasis without searching.
     val rows = ArrayList<Pair<Int?, Int?>>()
     var i = 0
@@ -519,7 +570,7 @@ private fun splitRows(lines: List<GitDiffLine>): List<Pair<Int?, Int?>> {
 }
 
 /** Each distinct line of [file], coloured for [language]: one pass, on a background thread. */
-private fun highlightLines(
+internal fun highlightLines(
     file: GitDiffFile,
     language: SyntaxLanguage,
     darkMode: Boolean,
@@ -535,7 +586,7 @@ private fun highlightLines(
 
 /** One side of a side-by-side row: the old side shows old numbers, the new side new ones. */
 @Composable
-private fun SplitCell(
+internal fun SplitCell(
     file: GitDiffFile,
     line: GitDiffLine?,
     oldSide: Boolean,
@@ -583,7 +634,7 @@ private fun LineNumber(
 }
 
 @Composable
-private fun changeBadge(change: GitFileChange): Pair<MaterialSymbol, Color> =
+internal fun changeBadge(change: GitFileChange): Pair<MaterialSymbol, Color> =
     when (change) {
         GitFileChange.ADD -> MaterialSymbols.AddCircle to AddColor
         GitFileChange.DELETE -> MaterialSymbols.Cancel to DeleteColor
@@ -591,7 +642,7 @@ private fun changeBadge(change: GitFileChange): Pair<MaterialSymbol, Color> =
         GitFileChange.MODIFY -> MaterialSymbols.Edit to MaterialTheme.colorScheme.primary
     }
 
-private fun gutterWidthFor(file: GitDiffFile): Dp {
+internal fun gutterWidthFor(file: GitDiffFile): Dp {
     val maxLine =
         file.hunks.maxOfOrNull { hunk ->
             hunk.lines.maxOfOrNull { maxOf(it.oldNumber ?: 0, it.newNumber ?: 0) } ?: 0

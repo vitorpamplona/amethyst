@@ -4056,4 +4056,21 @@
     <string name="git_agent_findings_dialog_title">在議題上留言</string>
     <string name="git_agent_findings_comment">留言</string>
     <string name="git_review_action">撰寫審閱</string>
+    <string name="git_changes_title">變更</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="other">審查全部 %1$d 個檔案</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="other">還有 %1$d 個檔案</item>
+    </plurals>
+    <string name="git_diff_open_full">以全螢幕開啟變更</string>
+    <string name="git_diff_file_list">檔案</string>
+    <string name="git_diff_filter_files">篩選檔案</string>
+    <string name="git_diff_viewed">已檢視</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="other">已檢視 %1$d / %2$d 個檔案</item>
+    </plurals>
+    <string name="git_diff_no_files_match">沒有相符的檔案</string>
+    <string name="git_diff_expand_all">全部展開</string>
+    <string name="git_diff_collapse_all">全部收起</string>
 </resources>

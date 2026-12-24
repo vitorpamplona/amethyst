@@ -4177,4 +4177,24 @@
     <string name="git_agent_findings_dialog_title">Σχόλιο στο ζήτημα</string>
     <string name="git_agent_findings_comment">Σχόλιο</string>
     <string name="git_review_action">Γράψτε αξιολόγηση</string>
+    <string name="git_changes_title">Αλλαγές</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Έλεγχος %1$d αρχείου</item>
+        <item quantity="other">Έλεγχος όλων των %1$d αρχείων</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d ακόμη αρχείο</item>
+        <item quantity="other">%1$d ακόμη αρχεία</item>
+    </plurals>
+    <string name="git_diff_open_full">Άνοιγμα των αλλαγών σε πλήρη οθόνη</string>
+    <string name="git_diff_file_list">Αρχεία</string>
+    <string name="git_diff_filter_files">Φιλτράρισμα αρχείων</string>
+    <string name="git_diff_viewed">Προβλήθηκε</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Προβλήθηκε %1$d από %2$d αρχείο</item>
+        <item quantity="other">Προβλήθηκαν %1$d από %2$d αρχεία</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Κανένα αρχείο δεν ταιριάζει</string>
+    <string name="git_diff_expand_all">Ανάπτυξη όλων</string>
+    <string name="git_diff_collapse_all">Σύμπτυξη όλων</string>
 </resources>

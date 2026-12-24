@@ -11093,4 +11093,21 @@
     <string name="git_agent_findings_dialog_title">评论此议题</string>
     <string name="git_agent_findings_comment">评论</string>
     <string name="git_review_action">撰写审查</string>
+    <string name="git_changes_title">更改</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="other">审查全部 %1$d 个文件</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="other">还有 %1$d 个文件</item>
+    </plurals>
+    <string name="git_diff_open_full">全屏打开更改</string>
+    <string name="git_diff_file_list">文件</string>
+    <string name="git_diff_filter_files">筛选文件</string>
+    <string name="git_diff_viewed">已查看</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="other">已查看 %1$d / %2$d 个文件</item>
+    </plurals>
+    <string name="git_diff_no_files_match">没有匹配的文件</string>
+    <string name="git_diff_expand_all">全部展开</string>
+    <string name="git_diff_collapse_all">全部收起</string>
 </resources>

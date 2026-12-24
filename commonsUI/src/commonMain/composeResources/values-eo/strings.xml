@@ -4311,4 +4311,24 @@
     <string name="git_agent_findings_dialog_title">Komenti la problemon</string>
     <string name="git_agent_findings_comment">Komento</string>
     <string name="git_review_action">Verki revizion</string>
+    <string name="git_changes_title">Ŝanĝoj</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Revizii %1$d dosieron</item>
+        <item quantity="other">Revizii ĉiujn %1$d dosierojn</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d plia dosiero</item>
+        <item quantity="other">%1$d pliaj dosieroj</item>
+    </plurals>
+    <string name="git_diff_open_full">Malfermi la ŝanĝojn en plena ekrano</string>
+    <string name="git_diff_file_list">Dosieroj</string>
+    <string name="git_diff_filter_files">Filtri dosierojn</string>
+    <string name="git_diff_viewed">Vidita</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d el %2$d dosiero vidita</item>
+        <item quantity="other">%1$d el %2$d dosieroj viditaj</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Neniu dosiero kongruas</string>
+    <string name="git_diff_expand_all">Malfaldi ĉiujn</string>
+    <string name="git_diff_collapse_all">Faldi ĉiujn</string>
 </resources>

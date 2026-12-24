@@ -12471,4 +12471,30 @@
     <string name="git_agent_findings_dialog_title">Skomentuj problem</string>
     <string name="git_agent_findings_comment">Komentarz</string>
     <string name="git_review_action">Napisz recenzję</string>
+    <string name="git_changes_title">Zmiany</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Przejrzyj %1$d plik</item>
+        <item quantity="few">Przejrzyj wszystkie %1$d pliki</item>
+        <item quantity="many">Przejrzyj wszystkie %1$d plików</item>
+        <item quantity="other">Przejrzyj wszystkie %1$d pliku</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Jeszcze %1$d plik</item>
+        <item quantity="few">Jeszcze %1$d pliki</item>
+        <item quantity="many">Jeszcze %1$d plików</item>
+        <item quantity="other">Jeszcze %1$d pliku</item>
+    </plurals>
+    <string name="git_diff_open_full">Otwórz zmiany na pełnym ekranie</string>
+    <string name="git_diff_file_list">Pliki</string>
+    <string name="git_diff_filter_files">Filtruj pliki</string>
+    <string name="git_diff_viewed">Przejrzane</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Przejrzano %1$d z %2$d pliku</item>
+        <item quantity="few">Przejrzano %1$d z %2$d plików</item>
+        <item quantity="many">Przejrzano %1$d z %2$d plików</item>
+        <item quantity="other">Przejrzano %1$d z %2$d pliku</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Brak pasujących plików</string>
+    <string name="git_diff_expand_all">Rozwiń wszystko</string>
+    <string name="git_diff_collapse_all">Zwiń wszystko</string>
 </resources>

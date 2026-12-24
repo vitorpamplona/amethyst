@@ -4234,4 +4234,24 @@
     <string name="git_agent_findings_dialog_title">ইস্যুতে মন্তব্য করুন</string>
     <string name="git_agent_findings_comment">মন্তব্য</string>
     <string name="git_review_action">পর্যালোচনা লিখুন</string>
+    <string name="git_changes_title">পরিবর্তন</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">%1$dটি ফাইল পর্যালোচনা করুন</item>
+        <item quantity="other">সব %1$dটি ফাইল পর্যালোচনা করুন</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">আরও %1$dটি ফাইল</item>
+        <item quantity="other">আরও %1$dটি ফাইল</item>
+    </plurals>
+    <string name="git_diff_open_full">পরিবর্তনগুলো পূর্ণ স্ক্রিনে খুলুন</string>
+    <string name="git_diff_file_list">ফাইল</string>
+    <string name="git_diff_filter_files">ফাইল ফিল্টার করুন</string>
+    <string name="git_diff_viewed">দেখা হয়েছে</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%2$dটির মধ্যে %1$dটি ফাইল দেখা হয়েছে</item>
+        <item quantity="other">%2$dটির মধ্যে %1$dটি ফাইল দেখা হয়েছে</item>
+    </plurals>
+    <string name="git_diff_no_files_match">কোনো ফাইল মেলেনি</string>
+    <string name="git_diff_expand_all">সব প্রসারিত করুন</string>
+    <string name="git_diff_collapse_all">সব সংকুচিত করুন</string>
 </resources>

@@ -13680,4 +13680,30 @@
     <string name="git_agent_findings_dialog_title">Komentář k problému</string>
     <string name="git_agent_findings_comment">Komentář</string>
     <string name="git_review_action">Napsat posudek</string>
+    <string name="git_changes_title">Změny</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Zkontrolovat %1$d soubor</item>
+        <item quantity="few">Zkontrolovat všechny %1$d soubory</item>
+        <item quantity="many">Zkontrolovat všech %1$d souboru</item>
+        <item quantity="other">Zkontrolovat všech %1$d souborů</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Ještě %1$d soubor</item>
+        <item quantity="few">Ještě %1$d soubory</item>
+        <item quantity="many">Ještě %1$d souboru</item>
+        <item quantity="other">Ještě %1$d souborů</item>
+    </plurals>
+    <string name="git_diff_open_full">Otevřít změny na celou obrazovku</string>
+    <string name="git_diff_file_list">Soubory</string>
+    <string name="git_diff_filter_files">Filtrovat soubory</string>
+    <string name="git_diff_viewed">Zobrazeno</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Zobrazeno %1$d z %2$d souboru</item>
+        <item quantity="few">Zobrazeno %1$d z %2$d souborů</item>
+        <item quantity="many">Zobrazeno %1$d z %2$d souboru</item>
+        <item quantity="other">Zobrazeno %1$d z %2$d souborů</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Žádné soubory neodpovídají</string>
+    <string name="git_diff_expand_all">Rozbalit vše</string>
+    <string name="git_diff_collapse_all">Sbalit vše</string>
 </resources>

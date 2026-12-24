@@ -4311,4 +4311,24 @@
     <string name="git_agent_findings_dialog_title">نظر دربارهٔ مشکل</string>
     <string name="git_agent_findings_comment">نظر</string>
     <string name="git_review_action">نوشتن بازبینی</string>
+    <string name="git_changes_title">تغییرات</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">بررسی %1$d فایل</item>
+        <item quantity="other">بررسی همه %1$d فایل</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d فایل دیگر</item>
+        <item quantity="other">%1$d فایل دیگر</item>
+    </plurals>
+    <string name="git_diff_open_full">باز کردن تغییرات در حالت تمام صفحه</string>
+    <string name="git_diff_file_list">فایل‌ها</string>
+    <string name="git_diff_filter_files">فیلتر فایل‌ها</string>
+    <string name="git_diff_viewed">دیده شده</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d از %2$d فایل دیده شده</item>
+        <item quantity="other">%1$d از %2$d فایل دیده شده</item>
+    </plurals>
+    <string name="git_diff_no_files_match">هیچ فایلی مطابقت ندارد</string>
+    <string name="git_diff_expand_all">باز کردن همه</string>
+    <string name="git_diff_collapse_all">بستن همه</string>
 </resources>

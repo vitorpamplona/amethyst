@@ -11530,4 +11530,27 @@
     <string name="git_agent_findings_dialog_title">Commenter le ticket</string>
     <string name="git_agent_findings_comment">Commentaire</string>
     <string name="git_review_action">Rédiger une relecture</string>
+    <string name="git_changes_title">Modifications</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Examiner %1$d fichier</item>
+        <item quantity="many">Examiner les %1$d fichiers</item>
+        <item quantity="other">Examiner les %1$d fichiers</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d fichier de plus</item>
+        <item quantity="many">%1$d fichiers de plus</item>
+        <item quantity="other">%1$d fichiers de plus</item>
+    </plurals>
+    <string name="git_diff_open_full">Ouvrir les modifications en plein écran</string>
+    <string name="git_diff_file_list">Fichiers</string>
+    <string name="git_diff_filter_files">Filtrer les fichiers</string>
+    <string name="git_diff_viewed">Vu</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d sur %2$d fichier vu</item>
+        <item quantity="many">%1$d sur %2$d fichiers vus</item>
+        <item quantity="other">%1$d sur %2$d fichiers vus</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Aucun fichier ne correspond</string>
+    <string name="git_diff_expand_all">Tout déplier</string>
+    <string name="git_diff_collapse_all">Tout replier</string>
 </resources>

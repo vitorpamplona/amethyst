@@ -12689,4 +12689,24 @@
     <string name="git_agent_findings_dialog_title">Das Ticket kommentieren</string>
     <string name="git_agent_findings_comment">Kommentar</string>
     <string name="git_review_action">Review schreiben</string>
+    <string name="git_changes_title">Änderungen</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">%1$d Datei prüfen</item>
+        <item quantity="other">Alle %1$d Dateien prüfen</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d weitere Datei</item>
+        <item quantity="other">%1$d weitere Dateien</item>
+    </plurals>
+    <string name="git_diff_open_full">Änderungen im Vollbild öffnen</string>
+    <string name="git_diff_file_list">Dateien</string>
+    <string name="git_diff_filter_files">Dateien filtern</string>
+    <string name="git_diff_viewed">Angesehen</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d von %2$d Datei angesehen</item>
+        <item quantity="other">%1$d von %2$d Dateien angesehen</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Keine passenden Dateien</string>
+    <string name="git_diff_expand_all">Alle aufklappen</string>
+    <string name="git_diff_collapse_all">Alle zuklappen</string>
 </resources>

@@ -4216,4 +4216,24 @@
     <string name="git_agent_findings_dialog_title">Kommentoi ongelmaa</string>
     <string name="git_agent_findings_comment">Kommentti</string>
     <string name="git_review_action">Kirjoita arvio</string>
+    <string name="git_changes_title">Muutokset</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Tarkista %1$d tiedosto</item>
+        <item quantity="other">Tarkista kaikki %1$d tiedostoa</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d tiedosto lisää</item>
+        <item quantity="other">%1$d tiedostoa lisää</item>
+    </plurals>
+    <string name="git_diff_open_full">Avaa muutokset koko näytölle</string>
+    <string name="git_diff_file_list">Tiedostot</string>
+    <string name="git_diff_filter_files">Suodata tiedostoja</string>
+    <string name="git_diff_viewed">Katsottu</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d/%2$d tiedosto katsottu</item>
+        <item quantity="other">%1$d/%2$d tiedostoa katsottu</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Ei vastaavia tiedostoja</string>
+    <string name="git_diff_expand_all">Laajenna kaikki</string>
+    <string name="git_diff_collapse_all">Supista kaikki</string>
 </resources>

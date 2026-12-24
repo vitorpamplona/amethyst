@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -46,11 +47,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestDiffs
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonHeight
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonPadding
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitReviewHooks
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitPullRequestUpdates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_pr_changes_retry
 import com.vitorpamplona.amethyst.commons.resources.git_pr_loading_changes
@@ -60,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.GitDiffView
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
+import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
@@ -113,6 +117,34 @@ class GitPullRequestChangesState internal constructor(
     internal val wasRequested: Boolean get() = requested.value
 }
 
+/** Where a pull request's changes are now: its tip and merge base, and the servers that hold them. */
+@Immutable
+class GitPullRequestTip(
+    val cloneUrls: List<String>,
+    val currentCommit: String?,
+    val mergeBase: String?,
+)
+
+/**
+ * [pullRequest]'s current [GitPullRequestTip]: a later update (kind 1619) revises a PR with a newer
+ * commit and merge base, so the most recent one is folded in.
+ */
+@Composable
+fun rememberGitPullRequestTip(
+    note: Note,
+    pullRequest: GitPullRequestEvent,
+): GitPullRequestTip {
+    val update = observeGitPullRequestUpdates(note).lastOrNull()
+    return remember(pullRequest, update) {
+        GitPullRequestTip(
+            // The update's servers carry its new tip; the PR's own may still serve it too.
+            cloneUrls = (update?.cloneUrls().orEmpty() + pullRequest.cloneUrls()).filter { it.isNotBlank() }.distinct(),
+            currentCommit = (update?.currentCommit() ?: pullRequest.currentCommit())?.takeIf { it.isNotBlank() },
+            mergeBase = (update?.mergeBase() ?: pullRequest.mergeBase())?.takeIf { it.isNotBlank() },
+        )
+    }
+}
+
 /** The changes of a pull request at [headCommit]; null where none can be fetched. */
 @Composable
 fun rememberGitPullRequestChanges(
@@ -157,6 +189,8 @@ fun GitViewChangesButton(changes: GitPullRequestChangesState?) {
 fun GitPullRequestChanges(
     changes: GitPullRequestChangesState?,
     review: GitReviewHooks? = null,
+    /** Opens the changes on a screen of their own. */
+    onOpenAll: (() -> Unit)? = null,
 ) {
     when (val s = changes?.state ?: return) {
         ChangesState.Idle -> {}
@@ -175,7 +209,7 @@ fun GitPullRequestChanges(
         is ChangesState.Loaded -> {
             if (s.patch.hasDiff) {
                 Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    GitDiffView(s.patch, Modifier.fillMaxWidth(), review?.onLineClick, review?.lineAnnotations, review?.hasAnnotations ?: { _, _ -> false })
+                    GitDiffView(s.patch, Modifier.fillMaxWidth(), review?.onLineClick, review?.lineAnnotations, review?.hasAnnotations ?: { _, _ -> false }, onOpenAll = onOpenAll)
                 }
             } else {
                 Text(

@@ -4599,4 +4599,30 @@
     <string name="git_agent_findings_dialog_title">Коментар до завдання</string>
     <string name="git_agent_findings_comment">Коментар</string>
     <string name="git_review_action">Написати рецензію</string>
+    <string name="git_changes_title">Зміни</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Переглянути %1$d файл</item>
+        <item quantity="few">Переглянути всі %1$d файли</item>
+        <item quantity="many">Переглянути всі %1$d файлів</item>
+        <item quantity="other">Переглянути всі %1$d файлу</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Ще %1$d файл</item>
+        <item quantity="few">Ще %1$d файли</item>
+        <item quantity="many">Ще %1$d файлів</item>
+        <item quantity="other">Ще %1$d файлу</item>
+    </plurals>
+    <string name="git_diff_open_full">Відкрити зміни на весь екран</string>
+    <string name="git_diff_file_list">Файли</string>
+    <string name="git_diff_filter_files">Фільтр файлів</string>
+    <string name="git_diff_viewed">Переглянуто</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Переглянуто %1$d з %2$d файлу</item>
+        <item quantity="few">Переглянуто %1$d з %2$d файлів</item>
+        <item quantity="many">Переглянуто %1$d з %2$d файлів</item>
+        <item quantity="other">Переглянуто %1$d з %2$d файлу</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Немає відповідних файлів</string>
+    <string name="git_diff_expand_all">Розгорнути все</string>
+    <string name="git_diff_collapse_all">Згорнути все</string>
 </resources>

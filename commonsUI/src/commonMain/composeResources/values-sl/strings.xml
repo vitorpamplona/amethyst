@@ -12471,4 +12471,30 @@
     <string name="git_agent_findings_dialog_title">Komentiraj težavo</string>
     <string name="git_agent_findings_comment">Komentar</string>
     <string name="git_review_action">Napiši pregled</string>
+    <string name="git_changes_title">Spremembe</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Preglej %1$d datoteko</item>
+        <item quantity="two">Preglej obe %1$d datoteki</item>
+        <item quantity="few">Preglej vse %1$d datoteke</item>
+        <item quantity="other">Preglej vseh %1$d datotek</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Še %1$d datoteka</item>
+        <item quantity="two">Še %1$d datoteki</item>
+        <item quantity="few">Še %1$d datoteke</item>
+        <item quantity="other">Še %1$d datotek</item>
+    </plurals>
+    <string name="git_diff_open_full">Odpri spremembe v celozaslonskem načinu</string>
+    <string name="git_diff_file_list">Datoteke</string>
+    <string name="git_diff_filter_files">Filtriraj datoteke</string>
+    <string name="git_diff_viewed">Pregledano</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Pregledano %1$d od %2$d datoteke</item>
+        <item quantity="two">Pregledano %1$d od %2$d datotek</item>
+        <item quantity="few">Pregledano %1$d od %2$d datotek</item>
+        <item quantity="other">Pregledano %1$d od %2$d datotek</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Nobena datoteka se ne ujema</string>
+    <string name="git_diff_expand_all">Razširi vse</string>
+    <string name="git_diff_collapse_all">Strni vse</string>
 </resources>

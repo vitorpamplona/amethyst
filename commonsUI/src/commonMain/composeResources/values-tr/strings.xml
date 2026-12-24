@@ -4311,4 +4311,24 @@
     <string name="git_agent_findings_dialog_title">Soruna yorum yap</string>
     <string name="git_agent_findings_comment">Yorum</string>
     <string name="git_review_action">İnceleme yaz</string>
+    <string name="git_changes_title">Değişiklikler</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">%1$d dosyayı incele</item>
+        <item quantity="other">%1$d dosyanın tümünü incele</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d dosya daha</item>
+        <item quantity="other">%1$d dosya daha</item>
+    </plurals>
+    <string name="git_diff_open_full">Değişiklikleri tam ekranda aç</string>
+    <string name="git_diff_file_list">Dosyalar</string>
+    <string name="git_diff_filter_files">Dosyaları filtrele</string>
+    <string name="git_diff_viewed">Görüldü</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%2$d dosyadan %1$d tanesi görüldü</item>
+        <item quantity="other">%2$d dosyadan %1$d tanesi görüldü</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Eşleşen dosya yok</string>
+    <string name="git_diff_expand_all">Tümünü genişlet</string>
+    <string name="git_diff_collapse_all">Tümünü daralt</string>
 </resources>

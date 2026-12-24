@@ -4076,4 +4076,21 @@
     <string name="git_agent_findings_dialog_title">이슈에 댓글 달기</string>
     <string name="git_agent_findings_comment">댓글</string>
     <string name="git_review_action">리뷰 작성</string>
+    <string name="git_changes_title">변경 사항</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="other">파일 %1$d개 모두 검토</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="other">파일 %1$d개 더</item>
+    </plurals>
+    <string name="git_diff_open_full">변경 사항을 전체 화면으로 열기</string>
+    <string name="git_diff_file_list">파일</string>
+    <string name="git_diff_filter_files">파일 필터</string>
+    <string name="git_diff_viewed">확인함</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="other">파일 %2$d개 중 %1$d개 확인함</item>
+    </plurals>
+    <string name="git_diff_no_files_match">일치하는 파일 없음</string>
+    <string name="git_diff_expand_all">모두 펼치기</string>
+    <string name="git_diff_collapse_all">모두 접기</string>
 </resources>

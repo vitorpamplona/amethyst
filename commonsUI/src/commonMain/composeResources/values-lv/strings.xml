@@ -4371,4 +4371,27 @@
     <string name="git_agent_findings_dialog_title">Komentēt problēmu</string>
     <string name="git_agent_findings_comment">Komentārs</string>
     <string name="git_review_action">Rakstīt pārskatu</string>
+    <string name="git_changes_title">Izmaiņas</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="zero">Pārskatīt visus %1$d failus</item>
+        <item quantity="one">Pārskatīt %1$d failu</item>
+        <item quantity="other">Pārskatīt visus %1$d failus</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="zero">Vēl %1$d failu</item>
+        <item quantity="one">Vēl %1$d fails</item>
+        <item quantity="other">Vēl %1$d faili</item>
+    </plurals>
+    <string name="git_diff_open_full">Atvērt izmaiņas pilnekrāna režīmā</string>
+    <string name="git_diff_file_list">Faili</string>
+    <string name="git_diff_filter_files">Filtrēt failus</string>
+    <string name="git_diff_viewed">Skatīts</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="zero">Skatīti %1$d no %2$d failiem</item>
+        <item quantity="one">Skatīti %1$d no %2$d faila</item>
+        <item quantity="other">Skatīti %1$d no %2$d failiem</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Neviens fails neatbilst</string>
+    <string name="git_diff_expand_all">Izvērst visu</string>
+    <string name="git_diff_collapse_all">Sakļaut visu</string>
 </resources>

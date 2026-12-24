@@ -11527,4 +11527,24 @@
     <string name="git_agent_findings_dialog_title">Megjegyzés a hibajegyhez</string>
     <string name="git_agent_findings_comment">Megjegyzés</string>
     <string name="git_review_action">Felülvizsgálat írása</string>
+    <string name="git_changes_title">Változások</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">%1$d fájl áttekintése</item>
+        <item quantity="other">Mind a(z) %1$d fájl áttekintése</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">További %1$d fájl</item>
+        <item quantity="other">További %1$d fájl</item>
+    </plurals>
+    <string name="git_diff_open_full">A változások megnyitása teljes képernyőn</string>
+    <string name="git_diff_file_list">Fájlok</string>
+    <string name="git_diff_filter_files">Fájlok szűrése</string>
+    <string name="git_diff_viewed">Megtekintve</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%2$d fájlból %1$d megtekintve</item>
+        <item quantity="other">%2$d fájlból %1$d megtekintve</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Nincs egyező fájl</string>
+    <string name="git_diff_expand_all">Összes kibontása</string>
+    <string name="git_diff_collapse_all">Összes összecsukása</string>
 </resources>

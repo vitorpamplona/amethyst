@@ -4311,4 +4311,24 @@
     <string name="git_agent_findings_dialog_title">சிக்கலில் கருத்து தெரிவி</string>
     <string name="git_agent_findings_comment">கருத்து</string>
     <string name="git_review_action">மதிப்பாய்வு எழுது</string>
+    <string name="git_changes_title">மாற்றங்கள்</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">%1$d கோப்பை மதிப்பாய்வு செய்</item>
+        <item quantity="other">அனைத்து %1$d கோப்புகளையும் மதிப்பாய்வு செய்</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">மேலும் %1$d கோப்பு</item>
+        <item quantity="other">மேலும் %1$d கோப்புகள்</item>
+    </plurals>
+    <string name="git_diff_open_full">மாற்றங்களை முழுத்திரையில் திற</string>
+    <string name="git_diff_file_list">கோப்புகள்</string>
+    <string name="git_diff_filter_files">கோப்புகளை வடிகட்டு</string>
+    <string name="git_diff_viewed">பார்க்கப்பட்டது</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%2$d இல் %1$d கோப்பு பார்க்கப்பட்டது</item>
+        <item quantity="other">%2$d இல் %1$d கோப்புகள் பார்க்கப்பட்டன</item>
+    </plurals>
+    <string name="git_diff_no_files_match">பொருந்தும் கோப்புகள் இல்லை</string>
+    <string name="git_diff_expand_all">அனைத்தையும் விரி</string>
+    <string name="git_diff_collapse_all">அனைத்தையும் சுருக்கு</string>
 </resources>

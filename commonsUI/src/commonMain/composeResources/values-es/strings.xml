@@ -11748,4 +11748,27 @@
     <string name="git_agent_findings_dialog_title">Comentar en la incidencia</string>
     <string name="git_agent_findings_comment">Comentario</string>
     <string name="git_review_action">Escribir una revisión</string>
+    <string name="git_changes_title">Cambios</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Revisar %1$d archivo</item>
+        <item quantity="many">Revisar los %1$d archivos</item>
+        <item quantity="other">Revisar los %1$d archivos</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">%1$d archivo más</item>
+        <item quantity="many">%1$d archivos más</item>
+        <item quantity="other">%1$d archivos más</item>
+    </plurals>
+    <string name="git_diff_open_full">Abrir los cambios en pantalla completa</string>
+    <string name="git_diff_file_list">Archivos</string>
+    <string name="git_diff_filter_files">Filtrar archivos</string>
+    <string name="git_diff_viewed">Visto</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">%1$d de %2$d archivo visto</item>
+        <item quantity="many">%1$d de %2$d archivos vistos</item>
+        <item quantity="other">%1$d de %2$d archivos vistos</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Ningún archivo coincide</string>
+    <string name="git_diff_expand_all">Expandir todo</string>
+    <string name="git_diff_collapse_all">Contraer todo</string>
 </resources>

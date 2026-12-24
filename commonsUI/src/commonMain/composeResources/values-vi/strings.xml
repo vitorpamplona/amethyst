@@ -4130,4 +4130,24 @@
     <string name="git_agent_findings_dialog_title">Bình luận về issue</string>
     <string name="git_agent_findings_comment">Bình luận</string>
     <string name="git_review_action">Viết đánh giá</string>
+    <string name="git_changes_title">Thay đổi</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Xem xét %1$d tệp</item>
+        <item quantity="other">Xem xét tất cả %1$d tệp</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Thêm %1$d tệp</item>
+        <item quantity="other">Thêm %1$d tệp</item>
+    </plurals>
+    <string name="git_diff_open_full">Mở các thay đổi ở chế độ toàn màn hình</string>
+    <string name="git_diff_file_list">Tệp</string>
+    <string name="git_diff_filter_files">Lọc tệp</string>
+    <string name="git_diff_viewed">Đã xem</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Đã xem %1$d trên %2$d tệp</item>
+        <item quantity="other">Đã xem %1$d trên %2$d tệp</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Không có tệp nào khớp</string>
+    <string name="git_diff_expand_all">Mở rộng tất cả</string>
+    <string name="git_diff_collapse_all">Thu gọn tất cả</string>
 </resources>

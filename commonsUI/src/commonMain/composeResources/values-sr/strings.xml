@@ -4351,4 +4351,27 @@
     <string name="git_agent_findings_dialog_title">Komentariši problem</string>
     <string name="git_agent_findings_comment">Komentar</string>
     <string name="git_review_action">Napiši pregled</string>
+    <string name="git_changes_title">Izmene</string>
+    <plurals name="git_diff_review_all">
+        <item quantity="one">Pregledaj %1$d datoteku</item>
+        <item quantity="few">Pregledaj sve %1$d datoteke</item>
+        <item quantity="other">Pregledaj svih %1$d datoteka</item>
+    </plurals>
+    <plurals name="git_diff_more_files">
+        <item quantity="one">Još %1$d datoteka</item>
+        <item quantity="few">Još %1$d datoteke</item>
+        <item quantity="other">Još %1$d datoteka</item>
+    </plurals>
+    <string name="git_diff_open_full">Otvori izmene preko celog ekrana</string>
+    <string name="git_diff_file_list">Datoteke</string>
+    <string name="git_diff_filter_files">Filtriraj datoteke</string>
+    <string name="git_diff_viewed">Pregledano</string>
+    <plurals name="git_diff_viewed_count">
+        <item quantity="one">Pregledano %1$d od %2$d datoteke</item>
+        <item quantity="few">Pregledano %1$d od %2$d datoteke</item>
+        <item quantity="other">Pregledano %1$d od %2$d datoteka</item>
+    </plurals>
+    <string name="git_diff_no_files_match">Nijedna datoteka se ne poklapa</string>
+    <string name="git_diff_expand_all">Proširi sve</string>
+    <string name="git_diff_collapse_all">Skupi sve</string>
 </resources>
