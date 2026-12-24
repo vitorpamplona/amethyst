@@ -6,17 +6,4 @@
     <string name="kind_gift_wraps">包装礼物</string>
     <string name="marmot_group">MLS 组</string>
     <string name="software_apps">应用</string>
-    <string name="cordn_link_shared_name">链接中的名称</string>
-    <string name="cordn_system_admins_changed">群组管理员已更改</string>
-    <string name="cordn_system_admins_changed_by">%1$s 更改了群组管理员</string>
-    <string name="cordn_delete_group">从此设备删除</string>
-    <string name="cordn_delete_group_title">要从此设备删除此群组吗？</string>
-    <string name="cordn_delete_group_explainer">其消息将从此设备删除。你仍是成员，其他人仍会在群组中看到你。</string>
-    <string name="cordn_delete_group_goodbye">告别消息（可选）</string>
-    <string name="cordn_delete_group_confirm">删除</string>
-    <string name="cordn_info_picture">图片网址</string>
-    <string name="cordn_sticker">贴纸 :%1$s:</string>
-    <string name="cordn_action_forward">转发</string>
-    <string name="cordn_forward_title">转发到</string>
-    <string name="cordn_forward_none">没有其他可转发的群组</string>
 </resources>

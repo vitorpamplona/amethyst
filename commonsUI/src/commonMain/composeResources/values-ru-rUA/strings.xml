@@ -246,17 +246,4 @@
     <string name="voice_preset_none">Нет</string>
     <string name="what_s_on_your_mind">О чём вы думаете?</string>
     <string name="block_hide_user"><![CDATA[Заблокировать & скрыть пользователя]]></string>
-    <string name="cordn_link_shared_name">Название в ссылке</string>
-    <string name="cordn_system_admins_changed">Администраторы группы изменились</string>
-    <string name="cordn_system_admins_changed_by">%1$s изменил(а) администраторов группы</string>
-    <string name="cordn_delete_group">Удалить с этого устройства</string>
-    <string name="cordn_delete_group_title">Удалить эту группу с этого устройства?</string>
-    <string name="cordn_delete_group_explainer">Её сообщения удаляются с этого устройства. Вы остаётесь участником, поэтому другие по-прежнему видят вас в группе.</string>
-    <string name="cordn_delete_group_goodbye">Прощальное сообщение (необязательно)</string>
-    <string name="cordn_delete_group_confirm">Удалить</string>
-    <string name="cordn_info_picture">URL изображения</string>
-    <string name="cordn_sticker">Стикер :%1$s:</string>
-    <string name="cordn_action_forward">Переслать</string>
-    <string name="cordn_forward_title">Переслать в</string>
-    <string name="cordn_forward_none">Нет другой группы для пересылки</string>
 </resources>
