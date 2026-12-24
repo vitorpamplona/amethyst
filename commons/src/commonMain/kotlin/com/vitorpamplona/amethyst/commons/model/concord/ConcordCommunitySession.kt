@@ -98,6 +98,18 @@ class PendingAccessDelivery(
 )
 
 /**
+ * An access-plane wrap (CORD-03 §5) a session buffered, with the plane that opens it, for the session
+ * a Refounding rebuilds it into: the access planes derive from the root, so the new session's own
+ * fold never names [address].
+ */
+class HeldAccessWrap(
+    val address: HexKey,
+    val channelIdHex: HexKey,
+    val plane: GroupKey,
+    val wrap: Event,
+)
+
+/**
  * The result of feeding one wrap to a session's [ConcordCommunitySession.ingest]. It separates
  * "was it ours" from "did it change structure", so only structure-changing wraps bump the session
  * revision (and thus re-derive plane subscriptions). Landing every chat message as a revision bump
@@ -366,6 +378,18 @@ class ConcordCommunitySession(
     // Access-plane wraps waiting for the drain, oldest first and bounded ([MAX_ACCESS_WRAPS]).
     private val accessWraps = LinkedHashMap<HexKey, Event>()
 
+    // The prior session's access planes, for the wraps [carryAccessWraps] brought over: a Refounding
+    // moves every access plane, so the new fold's [accessKeys] can't open them. Read only, never
+    // subscribed or AUTHed: the old planes deliver nothing new after the rebuild.
+    @Volatile
+    private var carriedAccessKeys: Map<HexKey, Pair<HexKey, GroupKey>> = emptyMap()
+
+    /** The planes that open a buffered access wrap: the fold's own, plus the carried ones. */
+    private fun accessLookup(): Map<HexKey, Pair<HexKey, GroupKey>> {
+        val carried = carriedAccessKeys
+        return if (carried.isEmpty()) accessKeys else carried + accessKeys
+    }
+
     // Each buffered access wrap opened and parsed once (null: it did not open or parse), so a drain
     // that runs on every structural tick does not NIP-44-open the whole buffer again.
     private val accessDeliveryByWrapId = HashMap<HexKey, ChannelDelivery?>()
@@ -605,6 +629,30 @@ class ConcordCommunitySession(
     /** The buffered kind-3303 wraps seen at [siblingBaseRekeyAddress], for the account's heal drain. */
     fun pendingSiblingRekeyWraps(): List<Event> = lock.withLock { siblingRekeyWraps.values.toList() }
 
+    /** Every buffered base-rotation and sibling-heal wrap, for the session a Refounding rebuilds this one into. */
+    fun heldRekeyWraps(): List<Event> = lock.withLock { baseRekeyWraps.values + siblingRekeyWraps.values }
+
+    /**
+     * Adopts the base-rotation [wraps] the session this one replaces had buffered (CORD-06 §2, §3).
+     * The old session's next base-rekey address is this one's sibling address, so a rotation that
+     * raced the adopted one waits here for the down-only heal; the live subscription's `since` is
+     * already past it. Each wrap goes to the buffer of the address it was sent to; one at an
+     * address this session doesn't watch (the old epoch's own siblings) is dropped.
+     */
+    fun carryRekeyWraps(wraps: Collection<Event>) {
+        if (wraps.isEmpty()) return
+        val next = nextBaseRekeyAddress
+        val sibling = siblingBaseRekeyAddress
+        lock.withLock {
+            wraps.forEach { wrap ->
+                when (wrap.pubKey) {
+                    next -> if (wrap.id !in baseRekeyWraps) baseRekeyWraps[wrap.id] = wrap
+                    sibling -> if (wrap.id !in siblingRekeyWraps) siblingRekeyWraps[wrap.id] = wrap
+                }
+            }
+        }
+    }
+
     /**
      * Every stream key whose kind-1059 wraps this session reads: the Control Plane plus
      * one per folded channel. These are the identities a NIP-42 relay must see the
@@ -644,7 +692,7 @@ class ConcordCommunitySession(
     /** The buffered access-plane wraps (CORD-03 §5), with the channel each plane serves, for the account's key drain. */
     fun pendingAccessWraps(): List<Pair<HexKey, Event>> =
         lock.withLock {
-            val keys = accessKeys
+            val keys = accessLookup()
             accessWraps.values.mapNotNull { w -> keys[w.pubKey]?.let { it.first to w } }
         }
 
@@ -656,7 +704,7 @@ class ConcordCommunitySession(
     fun pendingAccessDeliveries(): List<PendingAccessDelivery> {
         val (keys, toOpen) =
             lock.withLock {
-                accessKeys to accessWraps.values.filter { it.id !in accessDeliveryByWrapId }
+                accessLookup() to accessWraps.values.filter { it.id !in accessDeliveryByWrapId }
             }
         val opened =
             toOpen.associate { wrap ->
@@ -688,7 +736,39 @@ class ConcordCommunitySession(
     }
 
     /** The access plane key at [address], or null. */
-    fun accessPlaneKey(address: HexKey): GroupKey? = accessKeys[address]?.second
+    fun accessPlaneKey(address: HexKey): GroupKey? = accessLookup()[address]?.second
+
+    /** The access wraps the drain has not settled yet, with their planes, for the session a Refounding rebuilds this one into. */
+    fun heldAccessWraps(): List<HeldAccessWrap> =
+        lock.withLock {
+            val keys = accessLookup()
+            accessWraps.values.mapNotNull { wrap -> keys[wrap.pubKey]?.let { (channelIdHex, plane) -> HeldAccessWrap(wrap.pubKey, channelIdHex, plane, wrap) } }
+        }
+
+    /**
+     * Adopts the access wraps the session this one replaces had buffered (CORD-03 §5), with the
+     * planes that open them. A Refounding re-derives every access plane from the new root, and the
+     * live subscription's `since` is past the old deliveries: dropping them leaves a member without
+     * a Private Channel key a deliverer already sent. The drain judges them against this session's
+     * fold, as it does its own.
+     */
+    fun carryAccessWraps(held: Collection<HeldAccessWrap>) {
+        if (held.isEmpty()) return
+        lock.withLock {
+            val carried = carriedAccessKeys.toMutableMap()
+            held.forEach { h ->
+                if (h.wrap.id in retiredAccessWrapIds || h.wrap.id in accessWraps) return@forEach
+                carried[h.address] = h.channelIdHex to h.plane
+                accessWraps[h.wrap.id] = h.wrap
+            }
+            carriedAccessKeys = carried
+            while (accessWraps.size > MAX_ACCESS_WRAPS) {
+                val oldest = accessWraps.keys.first()
+                accessWraps.remove(oldest)
+                accessDeliveryByWrapId.remove(oldest)
+            }
+        }
+    }
 
     /** The channel-rekey addresses this session watches (CORD-06 §2), for the auxiliary subscription. */
     fun channelRekeyAddresses(): Set<HexKey> = channelRekeyKeys.keys
