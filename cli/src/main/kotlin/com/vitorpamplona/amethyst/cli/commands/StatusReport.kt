@@ -260,6 +260,7 @@ internal object StatusReport {
 
         // Everything the store can answer about this pubkey, in one hop.
         val own = if (pubkey != null && store != null) ownEvents(store, pubkey) else OwnEvents()
+        val appGroups = appMarmotGroups(accountRoot, pubkey)
 
         return AccountReport(
             name = name,
@@ -279,8 +280,8 @@ internal object StatusReport {
                     events = own.count,
                     newestEventAt = own.newestAt,
                     contacts = contactCount(File(accountRoot, "aliases.json"), identity?.npub),
-                    marmotGroups = marmotFiles(accountRoot, ".state").size + appMarmotGroups(accountRoot, pubkey).size,
-                    marmotMessages = if (appMarmotGroups(accountRoot, pubkey).isEmpty()) marmotFiles(accountRoot, ".messages").sumOf { countLines(it) } else null,
+                    marmotGroups = marmotFiles(accountRoot, ".state").size + appGroups.size,
+                    marmotMessages = if (appGroups.isEmpty()) marmotFiles(accountRoot, ".messages").sumOf { countLines(it) } else null,
                     keyPackage = File(accountRoot, "marmot/keypackages.bundle").isFile || appMarmotKeyPackage(accountRoot, pubkey),
                     concordCommunities = ConcordStore(File(accountRoot, "concord.json")).load().size,
                     cashuWallet = own.hasWallet,
