@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -272,7 +275,10 @@ fun ChatMessageActionSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(modifier = Modifier.keyboardVerticalScroll(rememberScrollState())) {
+        // Capped below the window: a desktop window of 900 px laid the expanded sheet out taller
+        // than itself, so the last rows (pin) sat under the bottom edge with nothing to scroll.
+        val maxSheetHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.9f).toDp() }
+        Column(modifier = Modifier.heightIn(max = maxSheetHeight).keyboardVerticalScroll(rememberScrollState())) {
             if (!note.isDraft()) {
                 QuickReactionRow(note, onDismiss, accountViewModel, nav)
 
