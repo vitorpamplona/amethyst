@@ -141,8 +141,40 @@ class RelayGroupLiveRosterTest {
         // The relay ends the new one too: not again before the pause, so a refusing relay can't loop.
         channel.onLiveSubscriptionRevoked(now = 1010)
         assertEquals(1L, channel.liveGeneration.value)
+        // A relay that keeps refusing is not asked again every 30 seconds: one retry per revocation.
         channel.onLiveSubscriptionRevoked(now = 1000 + RelayGroupChannel.RESUBSCRIBE_AFTER_REVOCATION_SECS)
+        assertEquals(1L, channel.liveGeneration.value)
+        channel.onLiveSubscriptionRevoked(now = 1000 + 10 * RelayGroupChannel.RESUBSCRIBE_AFTER_REVOCATION_SECS)
+        assertEquals(1L, channel.liveGeneration.value)
+        // Once the relay answers again, a later revocation asks again.
+        channel.onLiveSubscriptionAnswered()
+        channel.onLiveSubscriptionRevoked(now = 1000 + 11 * RelayGroupChannel.RESUBSCRIBE_AFTER_REVOCATION_SECS)
         assertEquals(2L, channel.liveGeneration.value)
+    }
+
+    @Test
+    fun aMembershipNoticeReArmsTheRevocationRetry() {
+        val channel = RelayGroupChannel(GroupId(gid, relay))
+        channel.onLiveSubscriptionRevoked(now = 1000)
+        assertEquals(1L, channel.liveGeneration.value)
+        channel.onLiveSubscriptionRevoked(now = 2000)
+        assertEquals(1L, channel.liveGeneration.value)
+        channel.onMembershipNotice(createdAt = 2001)
+        assertEquals(2L, channel.liveGeneration.value)
+        channel.onLiveSubscriptionRevoked(now = 3000)
+        assertEquals(3L, channel.liveGeneration.value)
+    }
+
+    @Test
+    fun aNoticeOlderThanTheLiveSubscriptionAsksNothingAgain() {
+        val channel = RelayGroupChannel(GroupId(gid, relay))
+        channel.onLiveSubscriptionOpened(now = 5000)
+        // History read at startup: already reflected in the subscription opened at 5000.
+        channel.onMembershipNotice(createdAt = 4000)
+        channel.onMembershipNotice(createdAt = 4500)
+        assertEquals(0L, channel.liveGeneration.value)
+        channel.onMembershipNotice(createdAt = 5001)
+        assertEquals(1L, channel.liveGeneration.value)
     }
 
     @Test
