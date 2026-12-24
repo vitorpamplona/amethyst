@@ -22,9 +22,6 @@
 
 package com.vitorpamplona.amethyst.commons.frontpage
 
-import com.vitorpamplona.quartz.nipFBScheduledTasks.CronExpression
-import com.vitorpamplona.quartz.nipFBScheduledTasks.CronZone
-import com.vitorpamplona.quartz.nipFBScheduledTasks.ScheduledTask
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
@@ -33,31 +30,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What keeps The Observer from showing a stale view while the app stays open. */
 class FrontPageStaleViewTest {
-    private val utc = CronZone.fixed(0)
-
-    /** 2026-11-12T06:00:00Z. */
-    private val six = 1_794_463_200L
-
-    @Test
-    fun theSitesAreReadAgainAfterEachMorningAndBeforeItCouldBeCalledMissed() {
-        val daily = assertNotNull(CronExpression.parse("0 6 * * *"))
-        // Overnight, before six: the next re-read is twenty minutes after it.
-        assertEquals(six + SITE_REREAD_AFTER_DUE_SECONDS, nextSiteReread(daily, utc, six - 5 * 3_600))
-        // Just after six: still that one.
-        assertEquals(six + SITE_REREAD_AFTER_DUE_SECONDS, nextSiteReread(daily, utc, six + 60))
-        // Past it: once more before the missed-run warning could show.
-        val beforeMissed = six + ScheduledTask.GRACE_SECONDS - SITE_REREAD_BEFORE_MISSED_SECONDS
-        assertEquals(beforeMissed, nextSiteReread(daily, utc, six + SITE_REREAD_AFTER_DUE_SECONDS))
-        assertTrue(beforeMissed < six + ScheduledTask.GRACE_SECONDS)
-        // Then tomorrow's morning.
-        assertEquals(six + 86_400 + SITE_REREAD_AFTER_DUE_SECONDS, nextSiteReread(daily, utc, beforeMissed))
-    }
-
     @Test
     fun aDeletedCharacterCancelsTheWriteOfTheOneTypedBeforeIt() =
         runTest {

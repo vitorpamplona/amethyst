@@ -92,11 +92,18 @@ class JsoupPaperBoundaryTest {
     fun citationsBecomePermalinksAndTheOpenWebIsUnwrapped() {
         val checked = run("<a href=\"https://jumble.social/notes/${id(1)}\">Read</a> <a href=\"https://evil.example/drain\">click</a>")
         assertTrue(checked.violations.isEmpty())
-        assertTrue(checked.html.contains("https://jumble.social/notes/${toNevent(id(1))}"))
+        // Named with its author and kind, so the reader's app finds it on the author's relays; never a relay.
+        assertTrue(checked.html.contains("https://jumble.social/notes/${PaperLinkSet.neventOf(note)}"))
         assertTrue(checked.html.contains("target=\"_blank\""))
         assertFalse(checked.html.contains("evil.example/drain\""))
         assertTrue(checked.html.contains("click"))
         assertTrue(checked.changes.any { it.kind == ResolveChange.Kind.UNWRAPPED })
+    }
+
+    @Test
+    fun anOlderPapersIdOnlyCitationStillChecks() {
+        val doc = JsoupPaperBoundary.parsePage(page("<a href=\"https://jumble.social/notes/${toNevent(id(1))}\">Source</a>"))
+        assertEquals(emptyList(), JsoupPaperBoundary.check(doc, corpus).violations.map { it.kind })
     }
 
     @Test
@@ -123,7 +130,7 @@ class JsoupPaperBoundaryTest {
                 theirs,
             )
         assertEquals(emptyList(), checked.violations.map { it.detail })
-        assertTrue(checked.html.contains("https://brainstorm.world/e/${toNevent(id(1))}"))
+        assertTrue(checked.html.contains("https://brainstorm.world/e/${PaperLinkSet.neventOf(note)}"))
         assertTrue(checked.html.contains("https://brainstorm.world/e/naddr1"))
         assertTrue(checked.html.contains("https://brainstorm.world/p/${npubOf(BOB)}"))
         // Another app's host is the open web here: unwrapped, and refused by the check alone.
@@ -316,7 +323,7 @@ class JsoupPaperBoundaryTest {
         val checked = JsoupPaperBoundary.resolveAndCheck(page("<a href=\"https://jumble.social/notes/${id(9)}\">Watch</a>"), big)
         assertEquals(emptyList(), checked.violations.map { it.kind })
         // An address that won't encode is cited by its nevent instead.
-        assertTrue(checked.html.contains("https://jumble.social/notes/${toNevent(id(9))}"))
+        assertTrue(checked.html.contains("https://jumble.social/notes/${PaperLinkSet.neventOf(longD)}"))
         assertEquals(null, PaperLinkSet.addressOf(longD))
     }
 

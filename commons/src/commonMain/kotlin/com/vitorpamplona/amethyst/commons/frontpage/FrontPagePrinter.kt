@@ -55,7 +55,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +66,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -74,6 +75,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 
@@ -261,9 +263,10 @@ class FrontPagePrinter(
     private val runnerReadFor = MutableStateFlow<HexKey?>(null)
 
     /** The one runner the reader's own signed schedule names, or null. */
-    private fun scheduleRunner(): HexKey? =
-        account.observerSchedule.flow.value
-            .runner()
+    private fun scheduleRunner(): HexKey? = runnerNamedBy(account.observerSchedule.flow.value)
+
+    /** The runner [synced] names, opened or not ([AssistantPaper.runnerNamedBy]). */
+    private fun runnerNamedBy(synced: SyncedSchedule): HexKey? = AssistantPaper.runnerNamedBy(synced, account.observerSchedule)
 
     /** The runner's site, only while it is still the runner the schedule names. */
     private fun runnerEditions(): List<ObserverEdition> =
@@ -300,7 +303,7 @@ class FrontPagePrinter(
      */
     val sites: StateFlow<ObserverSites> =
         combine(localEditions, siteView, runnerSiteView, runnerReadFor, account.observerSchedule.flow) { local, site, runner, readFor, synced ->
-            val named = synced.runner()
+            val named = runnerNamedBy(synced)
             val records = SharedEditions.records((synced as? SyncedSchedule.Readable)?.task)
             observerSitesOf(local, site?.editions.orEmpty(), runner?.view?.editions.orEmpty(), records).copy(runnerRead = named == null || readFor == named)
         }.stateIn(scope, SharingStarted.Eagerly, ObserverSites())
@@ -357,34 +360,94 @@ class FrontPagePrinter(
         // dropped when it names none: a site by any other key is never read.
         scope.launch {
             account.observerSchedule.flow
-                .map { it.runner() }
+                .map { runnerNamedBy(it) }
                 .distinctUntilChanged()
                 .collect { runner -> refreshRunnerSite(runner) }
         }
-        // While the app is open, both sites are read again after each due occurrence: the paper
-        // another device or the runner printed meanwhile shows, instead of an offer to print it
-        // again (and pay twice) and, three hours on, a missed-run warning for a paper that exists.
-        scope.launch {
-            account.observerSchedule.flow
-                .map { (it as? SyncedSchedule.Readable)?.task }
-                .distinctUntilChanged()
-                .collectLatest { task -> rereadAfterOccurrences(task) }
+        // Both sites as the cache holds them, live: whatever the Observer screen's subscription,
+        // a card warming it up ([warm]) or the notifications delivered shows at once, with no
+        // read of its own. The reads above are the baseline for when nothing subscribes.
+        val io = observerIO
+        val publisher = publisher
+        if (io != null && publisher != null) {
+            scope.launch {
+                io
+                    .cachedSite(ObserverSite.address(pubKey))
+                    .filterNotNull()
+                    .filter { it.pubKey == pubKey && it.dTag() == ObserverSite.D_TAG }
+                    .collectLatest { site ->
+                        offerSite(publisher.quickView(site))
+                        viewOf(site, publisher)?.let(::offerSite)
+                    }
+            }
+            scope.launch {
+                account.observerSchedule.flow
+                    .map { runnerNamedBy(it) }
+                    .distinctUntilChanged()
+                    .collectLatest { runner ->
+                        if (runner == null) return@collectLatest
+                        io
+                            .cachedSite(ObserverSite.address(runner))
+                            .filterNotNull()
+                            .filter { ObserverSite.isRunnerSiteFor(it, runner, pubKey) }
+                            .collectLatest { site ->
+                                offerRunnerSite(runner, publisher.quickView(site))
+                                viewOf(site, publisher)?.let { offerRunnerSite(runner, it) }
+                            }
+                    }
+            }
         }
     }
 
-    /** Sleeps until each of [task]'s site re-reads ([nextSiteReread]) and reads both sites then; returns when it has none. */
-    private suspend fun rereadAfterOccurrences(task: ScheduledTask?) {
-        if (task == null || !task.enabled) return
-        val expression = task.expression() ?: return
-        val zone = FrontPageClock.cronZone(task.tz) ?: return
-        while (true) {
-            val at = now()
-            val next = nextSiteReread(expression, zone, at) ?: return
-            // In steps: a computer that sleeps overnight wakes to a wall clock past the re-read.
-            delay((next - at).coerceIn(1, SITE_REREAD_STEP_SECONDS) * 1000)
-            if (now() >= next) refreshSites()
+    /** [site]'s view with its index, or null when it can't be read now (the quick view stays). */
+    private suspend fun viewOf(
+        site: NamedSiteEvent,
+        publisher: ObserverPublisher,
+    ): ObserverSiteView? =
+        try {
+            publisher.view(site)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the Observer site's index", e)
+            null
+        }
+
+    /** [view] becomes the reader's site unless a newer one is already known: reads and the cache race. */
+    private fun offerSite(view: ObserverSiteView) = siteView.update { current -> if (supersedes(view, current)) view else current }
+
+    /** The same for the runner's site, which only counts while [runner] is still the one named. */
+    private fun offerRunnerSite(
+        runner: HexKey,
+        view: ObserverSiteView,
+    ) {
+        runnerSiteView.update { current -> if (current?.runner != runner || supersedes(view, current.view)) RunnerSiteView(runner, view) else current }
+        // A site found is a site read: the missed-run warning may speak.
+        runnerReadFor.value = runner
+    }
+
+    /**
+     * Gets [day]'s paper ready before anyone opens it: a card for it in a feed or the
+     * notifications calls this, so Open shows the page instead of waiting on Blossom. Waits a while
+     * for the site naming [day] to reach the cache, then downloads the page and keeps it here.
+     */
+    suspend fun warm(day: String?) {
+        if (day == null) return
+        warming.withLock {
+            if (store.html(pubKey, day) != null) return
+            withTimeoutOrNull(WARM_WAIT_MS) { editions.first { kept -> kept.any { it.day == day } } } ?: return
+            try {
+                html(day)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not get the paper of $day ready", e)
+            }
         }
     }
+
+    // One warm-up at a time: a feed shows the same paper on several cards.
+    private val warming = Mutex()
 
     /**
      * Reads both Observer sites again, the reader's and their runner's, unless they were read
@@ -424,8 +487,8 @@ class FrontPagePrinter(
         _watched.update { it + 1 }
         // Opening The Observer is how a hidden popup comes back.
         jobs.unhide()
-        // And how it learns what was printed since it last looked: another device, or the runner.
-        scope.launch { refreshSites(minAgeSeconds = SITE_REREAD_ON_OPEN_SECONDS) }
+        // What was printed since it last looked (another device, the runner) arrives through the
+        // screen's subscription into the cache, which the printer follows ([init]).
         var released = false
         return {
             if (!released) {
@@ -453,7 +516,7 @@ class FrontPagePrinter(
     suspend fun refreshSite() {
         val publisher = publisher ?: return
         try {
-            publisher.read()?.let { siteView.value = it }
+            publisher.read()?.let(::offerSite)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -470,7 +533,11 @@ class FrontPagePrinter(
         val publisher = publisher ?: return
         try {
             val view = publisher.readRunner(runner)
-            runnerSiteView.value = view?.let { RunnerSiteView(runner, it) } ?: runnerSiteView.value?.takeIf { it.runner == runner }
+            if (view != null) {
+                offerRunnerSite(runner, view)
+            } else {
+                runnerSiteView.update { it?.takeIf { kept -> kept.runner == runner } }
+            }
             runnerReadFor.value = runner
         } catch (e: CancellationException) {
             throw e
@@ -871,7 +938,7 @@ class FrontPagePrinter(
                 when (result) {
                     is ObserverPublishResult.Published -> {
                         pending.forEach { (kept, html) -> store.save(pubKey, kept.copy(published = true), html) }
-                        siteView.value = ObserverSiteView(result.site, result.kept, result.site.servers())
+                        offerSite(ObserverSiteView(result.site, result.kept, result.site.servers()))
                         refresh()
                         ObserverStatus.Published(now())
                     }
@@ -1091,7 +1158,7 @@ class FrontPagePrinter(
                 Log.w(TAG, "Could not read the Observer site before a scheduled print", e)
                 null
             }
-        site?.let { siteView.value = it }
+        site?.let(::offerSite)
         // NIP-FB, Runner: the runner's site counts too, and only the runner the schedule names.
         scheduleRunner()?.let { refreshRunnerSite(it) }
         return ObserverSite.alreadyPrinted(site?.editions.orEmpty(), runnerEditions(), occurrence, zone)
@@ -1182,35 +1249,23 @@ fun outputLimitFor(
         WriteCall.Purpose.PAGE -> outputTokenLimit(model, approxTokens(call.messages.sumOf { it.text.length }))
     }
 
-/** Opening The Observer reads both sites again, unless they were read less than this long ago (seconds): a rotation or a tab switch isn't news. */
-const val SITE_REREAD_ON_OPEN_SECONDS = 60L
-
-/** After an occurrence is due, the open app reads both sites again this long after (seconds): the paper of a print that went well is out by then. */
-const val SITE_REREAD_AFTER_DUE_SECONDS = 20 * 60L
-
-/** And once more this long before a missing paper is called missed ([ScheduledTask.GRACE_SECONDS]), so the warning reads what is there. */
-const val SITE_REREAD_BEFORE_MISSED_SECONDS = 10 * 60L
-
-/** The longest single sleep before a re-read: the wall clock is looked at again after it. */
-const val SITE_REREAD_STEP_SECONDS = 10 * 60L
-
 /**
- * When, strictly after [now], the open app next reads both Observer sites again for [expression]
- * on [zone]'s clock: [SITE_REREAD_AFTER_DUE_SECONDS] after an occurrence, and
- * [SITE_REREAD_BEFORE_MISSED_SECONDS] before its missed-run warning could show. Null when the
- * schedule has no occurrence around [now].
+ * Whether [next] replaces [current] as what a site holds: there is none yet, [next] is a newer
+ * site, or it is the same site read as fully or more (an index-described view never gives way to
+ * the paths-only one of the same event).
  */
-fun nextSiteReread(
-    expression: CronExpression,
-    zone: CronZone,
-    now: Long,
-): Long? {
-    val occurrences = listOfNotNull(expression.lastAtOrBefore(now, zone), expression.nextAfter(now, zone))
-    return occurrences
-        .flatMap { due -> listOf(due + SITE_REREAD_AFTER_DUE_SECONDS, due + ScheduledTask.GRACE_SECONDS - SITE_REREAD_BEFORE_MISSED_SECONDS) }
-        .filter { it > now }
-        .minOrNull()
-}
+internal fun supersedes(
+    next: ObserverSiteView,
+    current: ObserverSiteView?,
+): Boolean =
+    when {
+        current == null -> true
+        next.site.id == current.site.id -> next.indexed || !current.indexed
+        else -> next.site.createdAt > current.site.createdAt
+    }
+
+/** How long a card's [FrontPagePrinter.warm] waits for its site to reach the cache (ms). */
+const val WARM_WAIT_MS = 30_000L
 
 /**
  * What the two Observer sites hold, for the status line and the missed-run warning: the reader's

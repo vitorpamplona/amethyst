@@ -1563,10 +1563,12 @@ class Account(
 
     /**
      * Device groups for this account (linking its devices, the hidden device group, adding
-     * siblings to chats), or null while the switch is off. See [MarmotDevices].
+     * siblings to chats), or null while the switch is off. See [MarmotDevices]. Also null for a
+     * login without its key (an npub): it can't link, accept or refuse a device, so it is never
+     * asked to.
      */
     val marmotDevices: MarmotDevices? =
-        marmotManager?.takeIf { it.deviceGroups != null }?.let { manager ->
+        marmotManager?.takeIf { it.deviceGroups != null && signer.isWriteable() }?.let { manager ->
             MarmotDevices(
                 manager = manager,
                 signer = signer,

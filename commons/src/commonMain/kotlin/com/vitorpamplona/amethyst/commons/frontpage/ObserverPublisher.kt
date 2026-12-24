@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.frontpage
 
 import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -36,6 +37,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlin.concurrent.Volatile
 
 /**
  * What publishing to an Observer site needs from the outside world: the author's newest site,
@@ -89,6 +93,14 @@ interface ObserverSiteIO {
         runner: HexKey,
         reader: HexKey,
     ): SiteRead = SiteRead.None
+
+    /**
+     * The site at [address] as the client's cache holds it, live: whatever a subscription, a
+     * notification or a fetch delivered, the moment it arrives, so the screen never waits on a
+     * relay read for a site the app already has. Null while there is none; never emits where the
+     * platform keeps no cache (tests).
+     */
+    fun cachedSite(address: Address): Flow<NamedSiteEvent?> = emptyFlow()
 }
 
 /** One page to put on the site: its index entry and its HTML. */
@@ -226,6 +238,26 @@ class ObserverPublisher(
         return ObserverSiteView(site, editionsOf(site, servers), servers)
     }
 
+    /**
+     * [site] (the reader's, or a runner's [readRunner] accepted) as a view right away: its editions
+     * from the dated paths alone, which is enough to open a paper. [view] adds what the index says.
+     */
+    fun quickView(site: NamedSiteEvent): ObserverSiteView {
+        val servers = (site.servers() + cachedServers).distinct()
+        return ObserverSiteView(site, ObserverSite.editionsFromPaths(site.paths()), servers, indexed = false)
+    }
+
+    /** [site] as a view with its editions described by its `/editions.json` ([editionsOf]). */
+    suspend fun view(site: NamedSiteEvent): ObserverSiteView {
+        val servers = (site.servers() + io.servers()).distinct()
+        cachedServers = io.servers()
+        return ObserverSiteView(site, editionsOf(site, servers), servers)
+    }
+
+    // The reader's Blossom servers as last read, for [quickView], which can't suspend.
+    @Volatile
+    private var cachedServers: List<String> = emptyList()
+
     /** [edition]'s page, by hash, from [servers]; null when no server has the right bytes. */
     suspend fun page(
         edition: ObserverEdition,
@@ -283,6 +315,8 @@ class ObserverSiteView(
     val site: NamedSiteEvent,
     val editions: List<ObserverEdition>,
     val servers: List<String>,
+    /** False for [ObserverPublisher.quickView]'s: editions from the paths only, no headlines yet. */
+    val indexed: Boolean = true,
 )
 
 /**
