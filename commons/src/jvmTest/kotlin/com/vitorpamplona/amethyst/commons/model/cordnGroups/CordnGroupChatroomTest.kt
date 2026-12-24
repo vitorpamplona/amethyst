@@ -29,6 +29,8 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageReferences
 import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -501,6 +503,31 @@ class CordnGroupChatroomTest {
         room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "")), atCursor = 10)
 
         assertEquals(emptyList(), room.systemEvents.value)
+    }
+
+    @Test
+    fun `two reads of the same change racing record it once`() {
+        val before = groupOf(alice, CordnGroupMetadata(name = "Stage B"))
+        val after = groupOf(bob, CordnGroupMetadata(name = "Stage B"))
+        repeat(200) {
+            val room = room()
+            room.refreshFrom(before)
+            val start = CountDownLatch(1)
+            val threads =
+                List(4) {
+                    thread {
+                        start.await()
+                        room.refreshFrom(after, atCursor = 7)
+                    }
+                }
+            start.countDown()
+            threads.forEach { it.join() }
+
+            assertEquals(
+                listOf(CordnSystemEvent.MemberAdded(7, bob), CordnSystemEvent.MemberRemoved(7, alice)),
+                room.systemEvents.value,
+            )
+        }
     }
 
     private fun groupOf(
