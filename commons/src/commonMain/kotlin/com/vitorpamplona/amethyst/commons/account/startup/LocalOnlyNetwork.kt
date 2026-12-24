@@ -34,8 +34,36 @@ import kotlin.concurrent.Volatile
 object LocalOnlyNetwork {
     private const val TAG = "LocalOnlyNetwork"
 
+    /**
+     * The hosts of the current gate, and what [reachable] already filtered under it: the defaults
+     * are read on every subscription plan, so each is filtered once per gate, not once per read.
+     */
+    private class Gate(
+        val hosts: Set<String>,
+    ) {
+        /** Source collection (by identity) to its filtered copy; small, as only the app's defaults go here. */
+        @Volatile
+        private var memo: List<Pair<Any, Any>> = emptyList()
+
+        @Suppress("UNCHECKED_CAST")
+        fun <T : Any> filtered(
+            source: T,
+            filter: () -> T,
+        ): T {
+            memo.firstOrNull { it.first === source }?.let { return it.second as T }
+            val result = filter()
+            // A caller passing fresh collections would grow this without bound: those just filter.
+            if (memo.size < MAX_MEMO) memo = memo + (source to result)
+            return result
+        }
+    }
+
+    private const val MAX_MEMO = 32
+
     @Volatile
-    private var allowedHosts: Set<String>? = null
+    private var gate: Gate? = null
+
+    private val allowedHosts: Set<String>? get() = gate?.hosts
 
     /** Whether a local-only run is in force. */
     val isOn: Boolean get() = allowedHosts != null
@@ -46,13 +74,13 @@ object LocalOnlyNetwork {
     /** From now on, only the hosts of [relays] and loopback are reachable. */
     fun restrictTo(relays: Collection<NormalizedRelayUrl>) {
         val hosts = relays.mapNotNull { hostOf(it.url) }.toSet()
-        allowedHosts = hosts
+        gate = Gate(hosts)
         Log.i(TAG) { "Local-only: reaching only ${hosts.ifEmpty { setOf("nothing") }.joinToString()} and loopback" }
     }
 
     /** Lifts the gate (tests, and a debug run that turns the option off). */
     fun lift() {
-        allowedHosts = null
+        gate = null
     }
 
     fun allowsRelay(url: NormalizedRelayUrl): Boolean = allowsUrl(url.url)
@@ -63,10 +91,22 @@ object LocalOnlyNetwork {
      * plans a filter for a public relay, not just never dials one. [relays] itself when the gate
      * is off.
      */
-    fun reachable(relays: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = if (allowedHosts == null) relays else relays.filterTo(LinkedHashSet()) { allowsRelay(it) }
+    fun reachable(relays: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> {
+        val current = gate ?: return relays
+        return current.filtered(relays) { relays.filterTo(LinkedHashSet()) { current.allows(it.url) } }
+    }
 
     /** The [List] form of [reachable]. */
-    fun reachable(relays: List<NormalizedRelayUrl>): List<NormalizedRelayUrl> = if (allowedHosts == null) relays else relays.filter { allowsRelay(it) }
+    fun reachable(relays: List<NormalizedRelayUrl>): List<NormalizedRelayUrl> {
+        val current = gate ?: return relays
+        return current.filtered(relays) { relays.filter { current.allows(it.url) } }
+    }
+
+    /** [allowsUrl] under this gate, so a filter started under one gate never reads the next. */
+    private fun Gate.allows(url: String): Boolean {
+        val host = hostOf(url) ?: return false
+        return allowsHost(host, hosts)
+    }
 
     /** Whether a request to [url] (any scheme) may go out. */
     fun allowsUrl(url: String): Boolean {
@@ -78,6 +118,13 @@ object LocalOnlyNetwork {
     /** Whether [host] (a name or an IP literal, IPv6 with or without brackets) may be reached. */
     fun allowsHost(host: String): Boolean {
         val allowed = allowedHosts ?: return true
+        return allowsHost(host, allowed)
+    }
+
+    private fun allowsHost(
+        host: String,
+        allowed: Set<String>,
+    ): Boolean {
         val clean =
             host
                 .trim()

@@ -1196,7 +1196,8 @@ class FrontPagePrinter(
         coroutineScope {
             val kinds = listOf(AgentKeyEvent.KIND, TrustProviderListEvent.KIND)
             val authors = listOf(pubKey)
-            val relays = (account.outboxRelays.flow.first() + Constants.brainstorm).distinct()
+            // The search relay is one of the app's defaults: a local-only run never plans it.
+            val relays = (account.outboxRelays.flow.first() + Constants.brainstormIfReachable).distinct()
             relays
                 .map { relay ->
                     async {
