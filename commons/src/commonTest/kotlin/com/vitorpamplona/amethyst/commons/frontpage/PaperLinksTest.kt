@@ -41,6 +41,9 @@ class PaperLinksTest {
         assertEquals("nostr:$naddr", PaperLinks.toNostrUri("https://brainstorm.world/e/$naddr", brainstorm))
         assertEquals("nostr:${npubOf(ALICE)}", PaperLinks.toNostrUri("https://brainstorm.world/p/${npubOf(ALICE)}", brainstorm))
         assertNull(PaperLinks.toNostrUri("https://jumble.social/notes/$nevent", brainstorm))
+        // The Assistant's paper comes with Brainstorm's links: a tap opens them here too.
+        assertEquals("nostr:$nevent", PaperLinks.toNostrUri("https://brainstorm.world/e/$nevent"))
+        assertEquals("nostr:${npubOf(ALICE)}", PaperLinks.toNostrUri("https://brainstorm.world/p/${npubOf(ALICE)}"))
     }
 
     @Test

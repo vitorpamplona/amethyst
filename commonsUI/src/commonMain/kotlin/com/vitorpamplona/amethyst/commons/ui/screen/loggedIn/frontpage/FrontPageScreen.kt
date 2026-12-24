@@ -144,6 +144,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nipFBScheduledTasks.ScheduleEdit
 import com.vitorpamplona.amethyst.commons.relayClient.observer.ObserverSitesSubscription
+import com.vitorpamplona.amethyst.commons.relayClient.observer.PaperSourcesSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_a_blossom_server
@@ -509,6 +510,8 @@ fun FrontPageScreen(
     val paperDay = past?.day ?: today.day
     // Its page, once read: never the page of the edition shown before it.
     val page = shown?.takeIf { paper != null && it.edition.day == paper.day && it.edition.code == paper.code }
+    // What it cites, loading while it shows: a tapped Source opens at once.
+    PaperSourcesSubscription(page?.html, accountViewModel)
     val reading by viewModel.reading.collectAsStateWithLifecycle()
     LaunchedEffect(paper?.day, paper?.code) { viewModel.onScreen(paper) }
     // A narrow pane (a phone, a dock column) holds the frequent actions; Download goes in the menu,
