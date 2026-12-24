@@ -34,30 +34,40 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
  * difference between the two reads, placed at the [cursor] where the change surfaced, so it sorts
  * among the messages in the coordinator's order.
  *
- * Who made the change is not known here: cordn-kmp's `Delivery.EpochAdvanced` does not say who
- * committed. So the rows are worded without an actor ("Bob is now in the group").
+ * [by] is who committed the change, from cordn-kmp's `Delivery.EpochAdvanced.committer` (or this
+ * account, for a change it made through a call), so a row reads "Alice added Bob to the group" as
+ * cordn-web's does. It is null when the committer is not known (an older cordn-kmp, a commit whose
+ * sender leaf could not be read); then the row is worded without an actor ("Bob is now in the
+ * group").
  *
- * Kept in memory only, for changes seen while the app runs: cordn-kmp's room store has no place
- * for them yet.
+ * The rows cannot be rebuilt after a restart: they are the difference between two MLS states, and
+ * only the newest state is kept. So the runtime keeps them on disk beside the group's other files
+ * ([CordnSystemEventCodec]), as cordn-web keeps its system messages in its message store.
  */
 @Immutable
 sealed interface CordnSystemEvent {
     /** Where in the stream this sorts: before any message at the same cursor or later. */
     val cursor: Long
 
+    /** Who committed the change, when known. */
+    val by: HexKey?
+
     data class MemberAdded(
         override val cursor: Long,
         val member: HexKey,
+        override val by: HexKey? = null,
     ) : CordnSystemEvent
 
     data class MemberRemoved(
         override val cursor: Long,
         val member: HexKey,
+        override val by: HexKey? = null,
     ) : CordnSystemEvent
 
     data class Renamed(
         override val cursor: Long,
         val name: String,
+        override val by: HexKey? = null,
     ) : CordnSystemEvent
 
     /** What a room read off its group, enough to tell what changed between two reads. */
@@ -70,20 +80,21 @@ sealed interface CordnSystemEvent {
         /**
          * The events that take [before] to [after], at [cursor]: additions in [after]'s leaf
          * order, then removals in [before]'s, then a rename. A name cleared to nothing is no
-         * rename worth a row.
+         * rename worth a row. [by] is who committed it, when known.
          */
         fun between(
             before: Snapshot,
             after: Snapshot,
             cursor: Long,
+            by: HexKey? = null,
         ): List<CordnSystemEvent> {
             val out = mutableListOf<CordnSystemEvent>()
             val old = before.members.toSet()
             val new = after.members.toSet()
-            after.members.forEach { if (it !in old) out.add(MemberAdded(cursor, it)) }
-            before.members.forEach { if (it !in new) out.add(MemberRemoved(cursor, it)) }
+            after.members.forEach { if (it !in old) out.add(MemberAdded(cursor, it, by)) }
+            before.members.forEach { if (it !in new) out.add(MemberRemoved(cursor, it, by)) }
             val name = after.name?.trim()
-            if (!name.isNullOrEmpty() && name != before.name?.trim()) out.add(Renamed(cursor, name))
+            if (!name.isNullOrEmpty() && name != before.name?.trim()) out.add(Renamed(cursor, name, by))
             return out
         }
     }

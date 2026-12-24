@@ -58,6 +58,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -149,6 +150,28 @@ import kotlinx.coroutines.launch
 /** Deadlines offered by the sheet, in seconds; MDK caps a poll at 30 days. */
 private val DEADLINES = listOf(null, 3_600L, 24 * 3_600L, 7 * 24 * 3_600L, MarmotPolls.MAX_LIFETIME_SECONDS)
 
+/**
+ * What a binding allows in a poll, so one sheet writes both Marmot's and cordn's: their option
+ * counts are the same (NIP-88's 2-10), but each checks its text by its own rules.
+ */
+@Immutable
+class PollRules(
+    val minOptions: Int,
+    val maxOptions: Int,
+    val isValidQuestion: (String) -> Boolean,
+    val isValidOption: (String) -> Boolean,
+) {
+    companion object {
+        val Marmot =
+            PollRules(
+                minOptions = MarmotPolls.MIN_OPTIONS,
+                maxOptions = MarmotPolls.MAX_OPTIONS,
+                isValidQuestion = { MarmotPolls.isValidDisplayText(it, MarmotPolls.MAX_QUESTION_BYTES) },
+                isValidOption = { MarmotPolls.isValidDisplayText(it, MarmotPolls.MAX_OPTION_BYTES) },
+            )
+    }
+}
+
 /** One option being written. [id] keys its row, so removing another keeps this one's text and focus. */
 @Stable
 private class DraftOption(
@@ -164,11 +187,13 @@ private class DraftOption(
 
 /**
  * What the sheet holds while a poll is being written. There is always one empty row at the end
- * (up to [MarmotPolls.MAX_OPTIONS]) to type the next option into, so adding one is just typing.
+ * (up to [PollRules.maxOptions]) to type the next option into, so adding one is just typing.
  * Text is checked trimmed, the way it is sent: MDK refuses padded labels outright.
  */
 @Stable
-private class PollDraft {
+private class PollDraft(
+    val rules: PollRules,
+) {
     val question = TextFieldState()
     val questionFocus = FocusRequester()
     var multiple by mutableStateOf(false)
@@ -182,27 +207,27 @@ private class PollDraft {
 
     fun remove(option: DraftOption) {
         options.remove(option)
-        while (options.size < MarmotPolls.MIN_OPTIONS) options.add(DraftOption(nextId++))
+        while (options.size < rules.minOptions) options.add(DraftOption(nextId++))
         keepTrailingRow()
     }
 
     fun keepTrailingRow() {
-        if (!options.last().isEmpty && options.size < MarmotPolls.MAX_OPTIONS) options.add(DraftOption(nextId++))
+        if (!options.last().isEmpty && options.size < rules.maxOptions) options.add(DraftOption(nextId++))
     }
 
     /** The empty row at the end is where the next option goes, not an option to remove; one emptied mid-list is. */
-    fun canRemove(option: DraftOption) = options.size > MarmotPolls.MIN_OPTIONS && !(option === options.last() && option.isEmpty)
+    fun canRemove(option: DraftOption) = options.size > rules.minOptions && !(option === options.last() && option.isEmpty)
 
-    fun isTrailing(option: DraftOption) = option === options.last() && option.isEmpty && options.size > MarmotPolls.MIN_OPTIONS
+    fun isTrailing(option: DraftOption) = option === options.last() && option.isEmpty && options.size > rules.minOptions
 
     val questionText: String get() = question.text.toString().trim()
 
     val labels: List<String> get() = options.map { it.label }.filter { it.isNotEmpty() }
 
     val questionInvalid: Boolean
-        get() = questionText.isNotEmpty() && !MarmotPolls.isValidDisplayText(questionText, MarmotPolls.MAX_QUESTION_BYTES)
+        get() = questionText.isNotEmpty() && !rules.isValidQuestion(questionText)
 
-    fun isInvalid(option: DraftOption) = option.label.isNotEmpty() && !MarmotPolls.isValidDisplayText(option.label, MarmotPolls.MAX_OPTION_BYTES)
+    fun isInvalid(option: DraftOption) = option.label.isNotEmpty() && !rules.isValidOption(option.label)
 
     /** Two options voters cannot tell apart split the vote for nothing. */
     fun isDuplicate(option: DraftOption) = option.label.isNotEmpty() && options.count { it.label.equals(option.label, ignoreCase = true) } > 1
@@ -211,7 +236,7 @@ private class PollDraft {
         get() =
             questionText.isNotEmpty() &&
                 !questionInvalid &&
-                labels.size in MarmotPolls.MIN_OPTIONS..MarmotPolls.MAX_OPTIONS &&
+                labels.size in rules.minOptions..rules.maxOptions &&
                 options.none { isInvalid(it) || isDuplicate(it) }
 }
 
@@ -253,18 +278,50 @@ private class PollSuggestions(
 /**
  * Write an encrypted NIP-88 poll for a Marmot group: a question, 2-10 options, one answer or
  * several, and an optional deadline of at most 30 days.
- *
- * The options are drawn the way the poll card draws them, with the glyph a voter will tap
- * (round for one answer, square for several), so what is written is what members see.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateMarmotPollSheet(
     nostrGroupId: HexKey,
     accountViewModel: AccountViewModel,
     onDismiss: () -> Unit,
 ) {
-    val draft = remember { PollDraft() }
+    val account = accountViewModel.account
+    CreatePollSheet(
+        rules = PollRules.Marmot,
+        accountViewModel = accountViewModel,
+        priorityPubkeys = {
+            account.marmotGroupList
+                .getOrCreateGroup(nostrGroupId)
+                .members.value
+                .mapTo(mutableSetOf()) { it.pubkey }
+        },
+        onCreate = { question, labels, multiple, endsAt ->
+            val type = if (multiple) MarmotPolls.PollType.MULTIPLE_CHOICE else MarmotPolls.PollType.SINGLE_CHOICE
+            accountViewModel.createMarmotPoll(nostrGroupId, question, labels, type, endsAt)
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+/**
+ * Write a NIP-88 poll inside a group: a question, [PollRules.minOptions]-[PollRules.maxOptions]
+ * options, one answer or several, and an optional deadline of at most 30 days. [onCreate] sends
+ * it and says whether it went; the sheet closes on true and says it was refused on false.
+ * [priorityPubkeys] are the group's members, suggested first for an `@`.
+ *
+ * The options are drawn the way the poll card draws them, with the glyph a voter will tap
+ * (round for one answer, square for several), so what is written is what members see.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CreatePollSheet(
+    rules: PollRules,
+    accountViewModel: AccountViewModel,
+    priorityPubkeys: () -> Set<HexKey>,
+    onCreate: suspend (question: String, labels: List<String>, multiple: Boolean, endsAt: Long?) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    val draft = remember(rules) { PollDraft(rules) }
     val suggestions =
         remember {
             val account = accountViewModel.account
@@ -273,12 +330,7 @@ fun CreateMarmotPollSheet(
                     UserSuggestionState(
                         account,
                         accountViewModel.nip05ClientBuilder(),
-                        priorityPubkeys = {
-                            account.marmotGroupList
-                                .getOrCreateGroup(nostrGroupId)
-                                .members.value
-                                .mapTo(mutableSetOf()) { it.pubkey }
-                        },
+                        priorityPubkeys = priorityPubkeys,
                     ),
                 emojis = EmojiSuggestionState(account.emoji),
             )
@@ -342,10 +394,9 @@ fun CreateMarmotPollSheet(
                 onClick = {
                     sending = true
                     refused = false
-                    val type = if (draft.multiple) MarmotPolls.PollType.MULTIPLE_CHOICE else MarmotPolls.PollType.SINGLE_CHOICE
                     val endsAt = draft.deadline?.let { TimeUtils.now() + it }
                     scope.launch {
-                        if (accountViewModel.createMarmotPoll(nostrGroupId, draft.questionText, draft.labels, type, endsAt)) {
+                        if (onCreate(draft.questionText, draft.labels, draft.multiple, endsAt)) {
                             close()
                         } else {
                             refused = true
@@ -557,7 +608,7 @@ private fun OptionsSection(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                stringRes(Res.string.marmot_poll_option_count, draft.labels.size, MarmotPolls.MAX_OPTIONS),
+                stringRes(Res.string.marmot_poll_option_count, draft.labels.size, draft.rules.maxOptions),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.placeholderText,
             )
@@ -566,7 +617,7 @@ private fun OptionsSection(
         draft.options.forEachIndexed { index, option ->
             key(option.id) {
                 // New rows grow in; the two the sheet opens with are simply there.
-                val appear = remember { MutableTransitionState(index < MarmotPolls.MIN_OPTIONS) }.apply { targetState = true }
+                val appear = remember { MutableTransitionState(index < draft.rules.minOptions) }.apply { targetState = true }
                 AnimatedVisibility(visibleState = appear, enter = fadeIn() + expandVertically()) {
                     OptionRow(
                         option = option,

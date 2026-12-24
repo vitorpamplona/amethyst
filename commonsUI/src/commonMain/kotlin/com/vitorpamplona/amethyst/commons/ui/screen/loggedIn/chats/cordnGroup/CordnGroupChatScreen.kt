@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -54,10 +55,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.audio.RecordingResult
@@ -132,6 +135,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.sa
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.ChatFeedDayIndicator
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatDayShownByFeed
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.send.CreatePollSheet
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.send.PollRules
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -216,6 +221,8 @@ private fun CordnGroupChat(
     val annotations by room.annotations.collectAsStateWithLifecycle()
     val name by room.name.collectAsStateWithLifecycle()
     val members by room.members.collectAsStateWithLifecycle()
+    val icon by room.icon.collectAsStateWithLifecycle()
+    val imageUrl by room.imageUrl.collectAsStateWithLifecycle()
     val systemEvents by room.systemEvents.collectAsStateWithLifecycle()
 
     val listState = rememberLazyListState()
@@ -328,6 +335,30 @@ private fun CordnGroupChat(
     // bubble clears this itself once the flash is done.
     var highlighted by remember(room.gid) { mutableStateOf<HexKey?>(null) }
 
+    var showPollSheet by remember(room.gid) { mutableStateOf(false) }
+    var showEventDialog by remember(room.gid) { mutableStateOf(false) }
+
+    // The question is the poll's content, as cordn-web sends it; its options and type are tags.
+    if (showPollSheet) {
+        CreatePollSheet(
+            rules = CordnPollRules,
+            accountViewModel = accountViewModel,
+            priorityPubkeys = { room.members.value.toSet() },
+            onCreate = { question, labels, multiple, endsAt ->
+                val type = if (multiple) CordnPolls.Type.MULTIPLE else CordnPolls.Type.SINGLE
+                trySend { it.send(room.gid, content = question, kind = CordnMessageKinds.POLL, tags = CordnPolls.pollTags(question, labels, type, endsAt)) }
+            },
+            onDismiss = { showPollSheet = false },
+        )
+    }
+
+    if (showEventDialog) {
+        CordnCalendarEventDialog(
+            onCreate = { event -> trySend { it.send(room.gid, content = event.content, kind = event.kind, tags = event.tags) } },
+            onDismiss = { showEventDialog = false },
+        )
+    }
+
     // The same scaffold every other chat screen uses. A bare Scaffold gave this room
     // neither of the two things it provides: the bars' scroll behaviour, and the IME
     // inset — without which the composer sat *under* the soft keyboard.
@@ -336,6 +367,9 @@ private fun CordnGroupChat(
         topBar = {
             CordnChatTopBar(
                 title = cordnGroupTitle(name, room.gid, members, accountViewModel),
+                gid = room.gid,
+                icon = icon,
+                imageUrl = imageUrl,
                 members = members,
                 accountViewModel = accountViewModel,
                 // Hidden in a list/detail screen's detail pane, where there is nothing to go back to.
@@ -587,6 +621,20 @@ private fun CordnGroupChat(
                                                 }
                                             }
                                         },
+                                        // A cancellation is a kind 5 with the event's `a` and `e`, as
+                                        // cordn-web sends it; the card stays, struck through (§6).
+                                        onCancelEvent = {
+                                            scope.launch {
+                                                trySend {
+                                                    it.send(
+                                                        gid = room.gid,
+                                                        content = CordnCalendar.CANCEL_CONTENT,
+                                                        kind = CordnMessageKinds.DELETION,
+                                                        tags = CordnCalendar.cancelTags(message.envelope),
+                                                    )
+                                                }
+                                            }
+                                        },
                                     )
                                 }
 
@@ -711,6 +759,8 @@ private fun CordnGroupChat(
                     pendingVoice?.file?.let(::discardRecording)
                     pendingVoice = null
                 },
+                onCreatePoll = { showPollSheet = true },
+                onCreateEvent = { showEventDialog = true },
                 attaching = attaching,
                 // The field hands its own text over rather than the screen reading
                 // `room.draft`: the two are kept in step by a snapshot collector, which
@@ -1046,6 +1096,9 @@ private fun ComposerBanner(
 @Composable
 private fun CordnChatTopBar(
     title: String,
+    gid: String,
+    icon: String?,
+    imageUrl: String?,
     members: List<HexKey>,
     accountViewModel: AccountViewModel,
     onBack: (() -> Unit)?,
@@ -1060,12 +1113,23 @@ private fun CordnChatTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (members.isNotEmpty()) {
-                    NonClickableUserPictures(
-                        userHexList = members,
-                        size = 36.dp,
-                        accountViewModel = accountViewModel,
-                    )
+                // The group's own picture or emoji when it has one, as cordn-web's header shows
+                // it; else the faces of who is in it.
+                CordnGroupAvatar(
+                    gid = gid,
+                    icon = icon,
+                    imageUrl = imageUrl,
+                    accountViewModel = accountViewModel,
+                    modifier = Modifier.size(36.dp).clip(CircleShape),
+                    iconSize = 20.sp,
+                ) {
+                    if (members.isNotEmpty()) {
+                        NonClickableUserPictures(
+                            userHexList = members,
+                            size = 36.dp,
+                            accountViewModel = accountViewModel,
+                        )
+                    }
                 }
                 Column {
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1440,3 +1504,12 @@ private suspend fun sendVoiceNote(
 private fun discardRecording(file: Path) {
     if (!platformFileSystem.deleteQuietly(file)) Log.w("CordnGroupChatScreen") { "could not delete the recording $file" }
 }
+
+/** cordn's poll rules for the shared poll sheet: NIP-88's option counts, cordn-kmp's text checks. */
+private val CordnPollRules =
+    PollRules(
+        minOptions = CordnPolls.MIN_OPTIONS,
+        maxOptions = CordnPolls.MAX_OPTIONS,
+        isValidQuestion = CordnPolls::isValidQuestion,
+        isValidOption = CordnPolls::isValidOption,
+    )

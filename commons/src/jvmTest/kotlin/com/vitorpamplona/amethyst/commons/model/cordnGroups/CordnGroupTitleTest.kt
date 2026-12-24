@@ -56,8 +56,17 @@ class CordnGroupTitleTest {
     }
 
     @Test
-    fun aNamelessBiggerGroupHasNoPerson() {
-        assertEquals(CordnGroupTitle.Untitled, CordnGroupTitle.of(null, listOf(me, alice, bob), me))
+    fun aNamelessBiggerGroupIsTitledByItsFirstOtherMemberPlusTheRest() {
+        // cordn-web's "Alice +2" (chatGroupDisplay.ts, resolveMemberDisplayName): the first other
+        // member in member order, then how many others.
+        assertEquals(CordnGroupTitle.People(alice, 1), CordnGroupTitle.of(null, listOf(me, alice, bob), me))
+        assertEquals(CordnGroupTitle.People(bob, 1), CordnGroupTitle.of("", listOf(bob, me, alice), me))
+        assertEquals(CordnGroupTitle.People(alice, 1), CordnGroupTitle.of(":direct_chat:$bob", listOf(me, alice, bob), me))
+        assertNull(CordnGroupTitle.of(null, listOf(me, alice, bob), me).personOrNull())
+    }
+
+    @Test
+    fun aNamelessGroupWithNoOneElseIsUntitled() {
         assertEquals(CordnGroupTitle.Untitled, CordnGroupTitle.of(null, listOf(me), me))
         assertEquals(CordnGroupTitle.Untitled, CordnGroupTitle.of(":direct_chat:nothex", emptyList(), me))
     }

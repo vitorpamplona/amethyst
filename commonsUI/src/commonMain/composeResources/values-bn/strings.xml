@@ -2930,6 +2930,25 @@
     <string name="cordn_system_member_added">%1$s এখন গ্রুপে আছেন</string>
     <string name="cordn_system_member_removed">%1$s আর গ্রুপে নেই</string>
     <string name="cordn_system_renamed">গ্রুপের নাম এখন %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s গ্রুপে %2$s-কে যোগ করেছেন</string>
+    <string name="cordn_system_member_joined">%1$s গ্রুপে যোগ দিয়েছেন</string>
+    <string name="cordn_system_member_removed_by">%1$s গ্রুপ থেকে %2$s-কে সরিয়েছেন</string>
+    <string name="cordn_system_member_left">%1$s গ্রুপ ছেড়ে গেছেন</string>
+    <string name="cordn_system_renamed_by">%1$s গ্রুপের নাম বদলে %2$s রেখেছেন</string>
+    <string name="cordn_info_member_actions">সদস্যের কাজ</string>
+    <string name="cordn_info_make_admin">অ্যাডমিন বানান</string>
+    <string name="cordn_info_remove_admin">অ্যাডমিন থেকে সরান</string>
+    <string name="cordn_info_last_admin">%1$s শেষ অ্যাডমিন। আগে অন্য কাউকে অ্যাডমিন বানান।</string>
+    <string name="cordn_info_lose_admin_title">অ্যাডমিন অধিকার ছেড়ে দেবেন?</string>
+    <string name="cordn_info_step_down_body">কোনো অ্যাডমিন আবার আপনাকে অ্যাডমিন না বানালে আপনি আর সদস্য যোগ করতে, সরাতে বা এই গ্রুপের বিবরণ বদলাতে পারবেন না।</string>
+    <string name="cordn_info_first_admin_body">এখন থেকে শুধু অ্যাডমিনরাই এই গ্রুপ বদলাতে পারবেন, আর %1$s হবেন এর একমাত্র অ্যাডমিন। আপনি আর সদস্য যোগ করতে, সরাতে বা এর বিবরণ বদলাতে পারবেন না।</string>
+    <string name="cordn_info_icon">আইকন</string>
+    <string name="cordn_info_icon_placeholder">একটি ইমোজি</string>
+    <string name="cordn_calendar_new_event">নতুন ইভেন্ট</string>
+    <string name="cordn_calendar_share_event">শেয়ার করুন</string>
+    <string name="cordn_calendar_cancel_event">ইভেন্ট বাতিল করুন</string>
+    <string name="cordn_calendar_cancel_confirm">গ্রুপের সবার জন্য "%1$s" বাতিল করবেন? সদস্যরা এটি এখনও দেখবেন, বাতিল হিসেবে চিহ্নিত।</string>
+    <string name="cordn_calendar_keep_event">রেখে দিন</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

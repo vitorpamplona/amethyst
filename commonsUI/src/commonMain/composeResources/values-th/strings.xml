@@ -2722,6 +2722,25 @@
     <string name="cordn_system_member_added">ตอนนี้ %1$s อยู่ในกลุ่มแล้ว</string>
     <string name="cordn_system_member_removed">%1$s ไม่ได้อยู่ในกลุ่มแล้ว</string>
     <string name="cordn_system_renamed">ตอนนี้กลุ่มชื่อ %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s เพิ่ม %2$s เข้ากลุ่ม</string>
+    <string name="cordn_system_member_joined">%1$s เข้าร่วมกลุ่ม</string>
+    <string name="cordn_system_member_removed_by">%1$s นำ %2$s ออกจากกลุ่ม</string>
+    <string name="cordn_system_member_left">%1$s ออกจากกลุ่ม</string>
+    <string name="cordn_system_renamed_by">%1$s เปลี่ยนชื่อกลุ่มเป็น %2$s</string>
+    <string name="cordn_info_member_actions">การดำเนินการกับสมาชิก</string>
+    <string name="cordn_info_make_admin">ตั้งเป็นผู้ดูแล</string>
+    <string name="cordn_info_remove_admin">นำออกจากผู้ดูแล</string>
+    <string name="cordn_info_last_admin">%1$s เป็นผู้ดูแลคนสุดท้าย ตั้งคนอื่นเป็นผู้ดูแลก่อน</string>
+    <string name="cordn_info_lose_admin_title">สละสิทธิ์ผู้ดูแลหรือไม่</string>
+    <string name="cordn_info_step_down_body">คุณจะไม่สามารถเพิ่มหรือนำสมาชิกออก หรือเปลี่ยนรายละเอียดของกลุ่มนี้ได้อีก เว้นแต่ผู้ดูแลจะตั้งคุณเป็นผู้ดูแลอีกครั้ง</string>
+    <string name="cordn_info_first_admin_body">นับจากนี้เฉพาะผู้ดูแลเท่านั้นที่เปลี่ยนแปลงกลุ่มนี้ได้ และ %1$s จะเป็นผู้ดูแลเพียงคนเดียว คุณจะไม่สามารถเพิ่มหรือนำสมาชิกออก หรือเปลี่ยนรายละเอียดของกลุ่มได้อีก</string>
+    <string name="cordn_info_icon">ไอคอน</string>
+    <string name="cordn_info_icon_placeholder">อีโมจิหนึ่งตัว</string>
+    <string name="cordn_calendar_new_event">กิจกรรมใหม่</string>
+    <string name="cordn_calendar_share_event">แชร์</string>
+    <string name="cordn_calendar_cancel_event">ยกเลิกกิจกรรม</string>
+    <string name="cordn_calendar_cancel_confirm">ยกเลิก "%1$s" สำหรับทุกคนในกลุ่มหรือไม่ สมาชิกจะยังเห็นกิจกรรมนี้ โดยมีเครื่องหมายว่ายกเลิกแล้ว</string>
+    <string name="cordn_calendar_keep_event">เก็บไว้</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

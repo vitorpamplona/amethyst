@@ -2918,6 +2918,25 @@
     <string name="cordn_system_member_added">%1$s endi guruhda</string>
     <string name="cordn_system_member_removed">%1$s endi guruhda emas</string>
     <string name="cordn_system_renamed">Guruh endi %1$s deb ataladi</string>
+    <string name="cordn_system_member_added_by">%1$s guruhga %2$s ni qo'shdi</string>
+    <string name="cordn_system_member_joined">%1$s guruhga qo'shildi</string>
+    <string name="cordn_system_member_removed_by">%1$s guruhdan %2$s ni olib tashladi</string>
+    <string name="cordn_system_member_left">%1$s guruhni tark etdi</string>
+    <string name="cordn_system_renamed_by">%1$s guruh nomini %2$s ga o'zgartirdi</string>
+    <string name="cordn_info_member_actions">A'zo amallari</string>
+    <string name="cordn_info_make_admin">Admin qilish</string>
+    <string name="cordn_info_remove_admin">Adminlikdan olish</string>
+    <string name="cordn_info_last_admin">%1$s oxirgi admin. Avval boshqa birovni admin qiling.</string>
+    <string name="cordn_info_lose_admin_title">Admin huquqlaridan voz kechasizmi?</string>
+    <string name="cordn_info_step_down_body">Admin sizni qayta admin qilmaguncha, endi a'zolarni qo'sha yoki olib tashlay olmaysiz va bu guruh ma'lumotlarini o'zgartira olmaysiz.</string>
+    <string name="cordn_info_first_admin_body">Bundan buyon bu guruhni faqat adminlar o'zgartira oladi va %1$s uning yagona admini bo'ladi. Endi a'zolarni qo'sha yoki olib tashlay olmaysiz va uning ma'lumotlarini o'zgartira olmaysiz.</string>
+    <string name="cordn_info_icon">Belgi</string>
+    <string name="cordn_info_icon_placeholder">Bitta emoji</string>
+    <string name="cordn_calendar_new_event">Yangi tadbir</string>
+    <string name="cordn_calendar_share_event">Ulashish</string>
+    <string name="cordn_calendar_cancel_event">Tadbirni bekor qilish</string>
+    <string name="cordn_calendar_cancel_confirm">"%1$s" guruhdagi hamma uchun bekor qilinsinmi? A'zolar uni bekor qilingan deb belgilangan holda ko'rishda davom etadi.</string>
+    <string name="cordn_calendar_keep_event">Qoldirish</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

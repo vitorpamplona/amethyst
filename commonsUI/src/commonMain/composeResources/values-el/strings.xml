@@ -2873,6 +2873,25 @@
     <string name="cordn_system_member_added">%1$s είναι πλέον στην ομάδα</string>
     <string name="cordn_system_member_removed">%1$s δεν είναι πλέον στην ομάδα</string>
     <string name="cordn_system_renamed">Η ομάδα ονομάζεται πλέον %1$s</string>
+    <string name="cordn_system_member_added_by">Ο/Η %1$s πρόσθεσε τον/την %2$s στην ομάδα</string>
+    <string name="cordn_system_member_joined">Ο/Η %1$s μπήκε στην ομάδα</string>
+    <string name="cordn_system_member_removed_by">Ο/Η %1$s αφαίρεσε τον/την %2$s από την ομάδα</string>
+    <string name="cordn_system_member_left">Ο/Η %1$s αποχώρησε από την ομάδα</string>
+    <string name="cordn_system_renamed_by">Ο/Η %1$s μετονόμασε την ομάδα σε %2$s</string>
+    <string name="cordn_info_member_actions">Ενέργειες μέλους</string>
+    <string name="cordn_info_make_admin">Ορισμός ως διαχειριστή</string>
+    <string name="cordn_info_remove_admin">Αφαίρεση διαχειριστή</string>
+    <string name="cordn_info_last_admin">Ο/Η %1$s είναι ο τελευταίος διαχειριστής. Ορίστε πρώτα κάποιον άλλο ως διαχειριστή.</string>
+    <string name="cordn_info_lose_admin_title">Παραίτηση από τα δικαιώματα διαχειριστή;</string>
+    <string name="cordn_info_step_down_body">Δεν θα μπορείτε πλέον να προσθέτετε ή να αφαιρείτε μέλη ή να αλλάζετε τα στοιχεία αυτής της ομάδας, εκτός αν ένας διαχειριστής σας ορίσει ξανά.</string>
+    <string name="cordn_info_first_admin_body">Από εδώ και πέρα μόνο οι διαχειριστές μπορούν να αλλάζουν αυτή την ομάδα, και ο/η %1$s θα είναι ο μοναδικός διαχειριστής της. Δεν θα μπορείτε πλέον να προσθέτετε ή να αφαιρείτε μέλη ή να αλλάζετε τα στοιχεία της.</string>
+    <string name="cordn_info_icon">Εικονίδιο</string>
+    <string name="cordn_info_icon_placeholder">Ένα emoji</string>
+    <string name="cordn_calendar_new_event">Νέα εκδήλωση</string>
+    <string name="cordn_calendar_share_event">Κοινοποίηση</string>
+    <string name="cordn_calendar_cancel_event">Ακύρωση εκδήλωσης</string>
+    <string name="cordn_calendar_cancel_confirm">Ακύρωση του «%1$s» για όλους στην ομάδα; Τα μέλη θα συνεχίσουν να τη βλέπουν, σημειωμένη ως ακυρωμένη.</string>
+    <string name="cordn_calendar_keep_event">Διατήρηση</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

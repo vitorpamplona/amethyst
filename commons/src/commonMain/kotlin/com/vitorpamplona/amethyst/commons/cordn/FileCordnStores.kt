@@ -226,6 +226,12 @@ class FileCordnGroupStore(
     private fun summaryFile(gid: String) = groupDir(gid) / "newest"
 
     /**
+     * The room's system rows ("Alice added Bob"), which MLS state cannot rebuild: Amethyst's,
+     * not part of [CordnGroupStore], and inside [groupDir] so [deleteGroup] takes them too.
+     */
+    private fun systemEventsFile(gid: String) = groupDir(gid) / "system"
+
+    /**
      * Appending a segment rather than rewriting the conversation, so the cost
      * of receiving a message does not grow with how much has been said.
      */
@@ -372,6 +378,31 @@ class FileCordnGroupStore(
             fileSystem.atomicWrite(summaryFile(gid), cipher.encrypt(CordnMessageSummaryCodec.encode(message, ids.size)))
         }
     }
+
+    /** Replaces the room's system rows with [encoded] ([CordnSystemEventCodec]'s bytes). */
+    suspend fun saveSystemEvents(
+        gid: String,
+        encoded: ByteArray,
+    ) = withContext(Dispatchers.IO) {
+        fileSystem.atomicWrite(systemEventsFile(gid), cipher.encrypt(encoded))
+    }
+
+    /** The bytes [saveSystemEvents] wrote, or null when there are none or they cannot be read. */
+    suspend fun loadSystemEvents(gid: String): ByteArray? =
+        withContext(Dispatchers.IO) {
+            val file = systemEventsFile(gid)
+            if (!fileSystem.exists(file)) {
+                null
+            } else {
+                try {
+                    cipher.decrypt(fileSystem.readBytes(file))
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    Log.w(TAG, "could not read the system rows of $gid", e)
+                    null
+                }
+            }
+        }
 
     override suspend fun loadMessages(gid: String): List<CordnDeliveredMessage> =
         withContext(Dispatchers.IO) {

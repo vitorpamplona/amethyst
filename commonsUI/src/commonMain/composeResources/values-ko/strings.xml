@@ -2855,6 +2855,25 @@
     <string name="cordn_system_member_added">%1$s 님이 이제 그룹에 있습니다</string>
     <string name="cordn_system_member_removed">%1$s 님이 더 이상 그룹에 없습니다</string>
     <string name="cordn_system_renamed">그룹 이름이 이제 %1$s입니다</string>
+    <string name="cordn_system_member_added_by">%1$s 님이 %2$s 님을 그룹에 추가했습니다</string>
+    <string name="cordn_system_member_joined">%1$s 님이 그룹에 참여했습니다</string>
+    <string name="cordn_system_member_removed_by">%1$s 님이 %2$s 님을 그룹에서 내보냈습니다</string>
+    <string name="cordn_system_member_left">%1$s 님이 그룹을 나갔습니다</string>
+    <string name="cordn_system_renamed_by">%1$s 님이 그룹 이름을 %2$s(으)로 변경했습니다</string>
+    <string name="cordn_info_member_actions">멤버 작업</string>
+    <string name="cordn_info_make_admin">관리자로 지정</string>
+    <string name="cordn_info_remove_admin">관리자 해제</string>
+    <string name="cordn_info_last_admin">%1$s 님이 마지막 관리자입니다. 먼저 다른 사람을 관리자로 지정하세요.</string>
+    <string name="cordn_info_lose_admin_title">관리자 권한을 포기할까요?</string>
+    <string name="cordn_info_step_down_body">관리자가 다시 관리자로 지정하지 않는 한 더 이상 멤버를 추가하거나 내보내거나 이 그룹의 세부 정보를 변경할 수 없습니다.</string>
+    <string name="cordn_info_first_admin_body">이제부터 관리자만 이 그룹을 변경할 수 있으며, %1$s 님이 유일한 관리자가 됩니다. 더 이상 멤버를 추가하거나 내보내거나 세부 정보를 변경할 수 없습니다.</string>
+    <string name="cordn_info_icon">아이콘</string>
+    <string name="cordn_info_icon_placeholder">이모지 하나</string>
+    <string name="cordn_calendar_new_event">새 일정</string>
+    <string name="cordn_calendar_share_event">공유</string>
+    <string name="cordn_calendar_cancel_event">일정 취소</string>
+    <string name="cordn_calendar_cancel_confirm">그룹의 모든 사람에게 "%1$s"을(를) 취소할까요? 멤버에게는 취소됨으로 표시된 채 계속 보입니다.</string>
+    <string name="cordn_calendar_keep_event">유지</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

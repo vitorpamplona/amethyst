@@ -291,6 +291,19 @@ class CordnGroupChatroomTest {
     }
 
     @Test
+    fun `refreshFrom reads the icon and the image, and treats blank as none`() {
+        val room = room()
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B", icon = "\uD83C\uDFB8", imageUrl = "https://example.test/g.png")))
+        assertEquals("\uD83C\uDFB8", room.icon.value)
+        assertEquals("https://example.test/g.png", room.imageUrl.value)
+
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B", icon = " ", imageUrl = "")))
+        assertEquals(null, room.icon.value)
+        assertEquals(null, room.imageUrl.value)
+    }
+
+    @Test
     fun `refreshFrom reports the creator as a member by account pubkey, not by hex-of-hex`() {
         val room = room()
 
@@ -492,6 +505,30 @@ class CordnGroupChatroomTest {
         room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Renamed")))
 
         assertEquals(listOf<CordnSystemEvent>(CordnSystemEvent.Renamed(6, "Renamed")), room.systemEvents.value)
+    }
+
+    @Test
+    fun `a read names the committer and returns what it recorded`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+
+        val recorded = room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage C")), atCursor = 7, committer = bob)
+
+        assertEquals(listOf<CordnSystemEvent>(CordnSystemEvent.Renamed(7, "Stage C", by = bob)), recorded)
+        assertEquals(recorded, room.systemEvents.value)
+    }
+
+    @Test
+    fun `rows restored from disk merge with live ones in cursor order, once each`() {
+        val room = room()
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage B")))
+        room.refreshFrom(groupOf(alice, CordnGroupMetadata(name = "Stage C")), atCursor = 9, committer = bob)
+        val live = room.systemEvents.value.single()
+        val older = CordnSystemEvent.MemberAdded(3, bob, by = alice)
+
+        room.restoreSystemEvents(listOf(live, older))
+
+        assertEquals(listOf(older, live), room.systemEvents.value)
     }
 
     @Test

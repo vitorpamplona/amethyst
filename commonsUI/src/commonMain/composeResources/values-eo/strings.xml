@@ -2937,6 +2937,25 @@
     <string name="cordn_system_member_added">%1$s nun estas en la grupo</string>
     <string name="cordn_system_member_removed">%1$s ne plu estas en la grupo</string>
     <string name="cordn_system_renamed">La grupo nun nomiĝas %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s aldonis %2$s al la grupo</string>
+    <string name="cordn_system_member_joined">%1$s aliĝis al la grupo</string>
+    <string name="cordn_system_member_removed_by">%1$s forigis %2$s el la grupo</string>
+    <string name="cordn_system_member_left">%1$s forlasis la grupon</string>
+    <string name="cordn_system_renamed_by">%1$s renomis la grupon al %2$s</string>
+    <string name="cordn_info_member_actions">Agoj por membro</string>
+    <string name="cordn_info_make_admin">Fari administranto</string>
+    <string name="cordn_info_remove_admin">Forigi kiel administranton</string>
+    <string name="cordn_info_last_admin">%1$s estas la lasta administranto. Unue faru iun alian administranto.</string>
+    <string name="cordn_info_lose_admin_title">Ĉu rezigni pri administrantaj rajtoj?</string>
+    <string name="cordn_info_step_down_body">Vi ne plu povos aldoni aŭ forigi membrojn aŭ ŝanĝi la detalojn de ĉi tiu grupo, krom se administranto denove faros vin administranto.</string>
+    <string name="cordn_info_first_admin_body">De nun nur administrantoj povas ŝanĝi ĉi tiun grupon, kaj %1$s estos ĝia sola administranto. Vi ne plu povos aldoni aŭ forigi membrojn aŭ ŝanĝi ĝiajn detalojn.</string>
+    <string name="cordn_info_icon">Piktogramo</string>
+    <string name="cordn_info_icon_placeholder">Emoĝio</string>
+    <string name="cordn_calendar_new_event">Nova evento</string>
+    <string name="cordn_calendar_share_event">Kunhavigi</string>
+    <string name="cordn_calendar_cancel_event">Nuligi eventon</string>
+    <string name="cordn_calendar_cancel_confirm">Ĉu nuligi "%1$s" por ĉiuj en la grupo? Membroj ankoraŭ vidos ĝin, markitan kiel nuligitan.</string>
+    <string name="cordn_calendar_keep_event">Konservi ĝin</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

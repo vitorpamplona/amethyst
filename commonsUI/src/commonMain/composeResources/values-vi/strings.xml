@@ -2841,6 +2841,25 @@
     <string name="cordn_system_member_added">%1$s hiện đã ở trong nhóm</string>
     <string name="cordn_system_member_removed">%1$s không còn ở trong nhóm</string>
     <string name="cordn_system_renamed">Nhóm hiện có tên %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s đã thêm %2$s vào nhóm</string>
+    <string name="cordn_system_member_joined">%1$s đã tham gia nhóm</string>
+    <string name="cordn_system_member_removed_by">%1$s đã xóa %2$s khỏi nhóm</string>
+    <string name="cordn_system_member_left">%1$s đã rời nhóm</string>
+    <string name="cordn_system_renamed_by">%1$s đã đổi tên nhóm thành %2$s</string>
+    <string name="cordn_info_member_actions">Thao tác với thành viên</string>
+    <string name="cordn_info_make_admin">Đặt làm quản trị viên</string>
+    <string name="cordn_info_remove_admin">Gỡ quyền quản trị viên</string>
+    <string name="cordn_info_last_admin">%1$s là quản trị viên cuối cùng. Hãy đặt người khác làm quản trị viên trước.</string>
+    <string name="cordn_info_lose_admin_title">Từ bỏ quyền quản trị viên?</string>
+    <string name="cordn_info_step_down_body">Bạn sẽ không thể thêm, xóa thành viên hoặc thay đổi thông tin của nhóm này nữa, trừ khi một quản trị viên đặt lại bạn làm quản trị viên.</string>
+    <string name="cordn_info_first_admin_body">Từ giờ chỉ quản trị viên mới có thể thay đổi nhóm này và %1$s sẽ là quản trị viên duy nhất. Bạn sẽ không thể thêm, xóa thành viên hoặc thay đổi thông tin của nhóm nữa.</string>
+    <string name="cordn_info_icon">Biểu tượng</string>
+    <string name="cordn_info_icon_placeholder">Một emoji</string>
+    <string name="cordn_calendar_new_event">Sự kiện mới</string>
+    <string name="cordn_calendar_share_event">Chia sẻ</string>
+    <string name="cordn_calendar_cancel_event">Hủy sự kiện</string>
+    <string name="cordn_calendar_cancel_confirm">Hủy "%1$s" cho mọi người trong nhóm? Các thành viên vẫn thấy sự kiện này, được đánh dấu là đã hủy.</string>
+    <string name="cordn_calendar_keep_event">Giữ lại</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

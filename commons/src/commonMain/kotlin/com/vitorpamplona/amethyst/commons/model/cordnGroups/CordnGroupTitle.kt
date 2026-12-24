@@ -35,7 +35,8 @@ import com.vitorpamplona.quartz.utils.Hex
  *
  * The precedence is cordn-web's: an explicit name wins; else the one other member; else the target
  * of a legacy `:direct_chat:<pubkey>` name (older cordn-web DMs); else [Untitled], which the screens
- * word with the group id. A nameless group of three or more stays [Untitled].
+ * word with the group id. A nameless group of three or more is [People], "Alice +2": the first other
+ * member in member order and how many more, as cordn-web's `resolveMemberDisplayName` words it.
  */
 @Immutable
 sealed interface CordnGroupTitle {
@@ -45,6 +46,12 @@ sealed interface CordnGroupTitle {
 
     data class Person(
         val pubKey: HexKey,
+    ) : CordnGroupTitle
+
+    /** A nameless group with more than one other member: [first]'s name, then "+[more]". */
+    data class People(
+        val first: HexKey,
+        val more: Int,
     ) : CordnGroupTitle
 
     data object Untitled : CordnGroupTitle
@@ -69,7 +76,7 @@ sealed interface CordnGroupTitle {
             val myKey = me.lowercase()
             val others = members.map { it.lowercase() }.filter { it != myKey }.distinct()
             if (others.size == 1) return Person(others.single())
-            if (others.size > 1) return Untitled
+            if (others.size > 1) return People(others.first(), others.size - 1)
 
             val target = trimmed.removePrefix(DIRECT_CHAT_NAME_PREFIX).lowercase()
             if (trimmed.startsWith(DIRECT_CHAT_NAME_PREFIX) && target.length == 64 && Hex.isHex(target, 0, 64) && target != myKey) {

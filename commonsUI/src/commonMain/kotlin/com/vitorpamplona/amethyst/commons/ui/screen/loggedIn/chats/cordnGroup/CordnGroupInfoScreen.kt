@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,10 +33,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -54,11 +59,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.cordn.ui.CordnExposureCard
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -66,10 +73,12 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnRuntime
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnAdminChanges
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.copy_npub_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.cordn_admin_action_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_admin_behind
@@ -103,13 +112,22 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_info_copy_nprofile
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_edit_details
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_egalitarian
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_epoch
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_first_admin_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_gid
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_has_key_package
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_icon
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_icon_placeholder
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_last_admin
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_lose_admin_title
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_make_admin
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_member_actions
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_members
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_admin
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_member
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_save
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_step_down_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_technical
 import com.vitorpamplona.amethyst.commons.resources.cordn_member_count
 import com.vitorpamplona.amethyst.commons.resources.cordn_requests_accept
@@ -228,6 +246,8 @@ private fun CordnGroupInfo(
 ) {
     val name by room.name.collectAsStateWithLifecycle()
     val description by room.description.collectAsStateWithLifecycle()
+    val icon by room.icon.collectAsStateWithLifecycle()
+    val imageUrl by room.imageUrl.collectAsStateWithLifecycle()
     val members by room.members.collectAsStateWithLifecycle()
     val admins by room.adminPubkeys.collectAsStateWithLifecycle()
     val epoch by room.epoch.collectAsStateWithLifecycle()
@@ -258,6 +278,9 @@ private fun CordnGroupInfo(
     var busy by remember(room.gid) { mutableStateOf(false) }
     var renaming by remember(room.gid) { mutableStateOf(false) }
     var removing by remember(room.gid) { mutableStateOf<HexKey?>(null) }
+
+    // A change to the admin list waiting on the user: the member it is about and what it does.
+    var adminChange by remember(room.gid) { mutableStateOf<Pair<HexKey, CordnAdminChanges.Outcome>?>(null) }
     var memberSearch by remember(room.gid) { mutableStateOf("") }
 
     // The app's own people-finder, not a second one: the same state object the
@@ -355,11 +378,22 @@ private fun CordnGroupInfo(
                 .keyboardVerticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            Text(
-                text = cordnGroupTitle(name, room.gid, members, accountViewModel),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CordnGroupAvatar(
+                    gid = room.gid,
+                    icon = icon,
+                    imageUrl = imageUrl,
+                    accountViewModel = accountViewModel,
+                    modifier = Modifier.size(48.dp).clip(CircleShape),
+                    iconSize = 28.sp,
+                ) {}
+                Text(
+                    text = cordnGroupTitle(name, room.gid, members, accountViewModel),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             description?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     text = it,
@@ -456,18 +490,17 @@ private fun CordnGroupInfo(
                         )
                     }
 
-                    // Never against yourself: cordn has no self-removal, and the
-                    // manager refuses it, so offering the button would only be a
-                    // way to be told no.
-                    if (canAdminister && member != me) {
-                        IconButton(onClick = { removing = member }, enabled = !busy) {
-                            Icon(
-                                symbol = MaterialSymbols.PersonRemove,
-                                contentDescription = stringRes(Res.string.cordn_info_remove_member),
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
+                    if (canAdminister) {
+                        CordnMemberMenu(
+                            isAdmin = member in admins,
+                            // Never against yourself: cordn has no self-removal, and the
+                            // manager refuses it, so offering it would only be a way to be told no.
+                            canRemove = member != me,
+                            busy = busy,
+                            onMakeAdmin = { adminChange = member to CordnAdminChanges.makeAdmin(admins, member, me) },
+                            onRemoveAdmin = { adminChange = member to CordnAdminChanges.removeAdmin(admins, member, me) },
+                            onRemove = { removing = member },
+                        )
                     }
                 }
             }
@@ -516,20 +549,65 @@ private fun CordnGroupInfo(
                 EditGroupDetailsDialog(
                     name = name.orEmpty(),
                     description = description.orEmpty(),
+                    icon = icon.orEmpty(),
                     admins = admins,
                     onDismiss = { renaming = false },
-                    onSave = { newName, newDescription ->
+                    onSave = { newName, newDescription, newIcon ->
                         renaming = false
                         runAdmin {
                             // Applied to the metadata the group carries now: the extension is
-                            // replaced whole, so building a fresh one from the two edited fields
-                            // erased the icon and the image on every rename.
+                            // replaced whole, so building a fresh one from the edited fields
+                            // erased the image (and the admins) on every rename.
                             it.updateGroupMetadata(coordinatorPubKey, room.gid) { current ->
-                                current.copy(name = newName, description = newDescription)
+                                current.copy(name = newName, description = newDescription, icon = newIcon)
                             }
                         }
                     },
                 )
+            }
+
+            adminChange?.let { (target, outcome) ->
+                val targetName = observeUserNameByHex(target, accountViewModel)
+
+                fun apply(next: List<HexKey>) {
+                    adminChange = null
+                    runAdmin(targetName) {
+                        // Applied to the metadata the group carries now, as the details editor
+                        // does, so the name, icon and image ride through untouched.
+                        it.updateGroupMetadata(coordinatorPubKey, room.gid) { current -> current.copy(adminPubkeys = next) }
+                    }
+                }
+
+                when (outcome) {
+                    is CordnAdminChanges.Change -> {
+                        if (outcome.costsMe) {
+                            CordnLoseAdminDialog(
+                                steppingDown = target == me,
+                                targetName = targetName,
+                                onDismiss = { adminChange = null },
+                                onConfirm = { apply(outcome.admins) },
+                            )
+                        } else {
+                            // Gains or takes nothing from this account: no question to ask.
+                            LaunchedEffect(outcome) { apply(outcome.admins) }
+                        }
+                    }
+
+                    // Refused here rather than sent: an emptied list would make the group
+                    // egalitarian, not leave it with nobody in charge.
+                    CordnAdminChanges.LastAdmin -> {
+                        AlertDialog(
+                            onDismissRequest = { adminChange = null },
+                            text = { Text(stringRes(Res.string.cordn_info_last_admin, targetName)) },
+                            confirmButton = { TextButton(onClick = { adminChange = null }) { Text(stringRes(Res.string.close)) } },
+                        )
+                    }
+
+                    // The menu offers only what the list allows, so this is a stale tap.
+                    CordnAdminChanges.NotAllowed -> {
+                        LaunchedEffect(Unit) { adminChange = null }
+                    }
+                }
             }
 
             removing?.let { target ->
@@ -1052,8 +1130,11 @@ private fun ShareGroup(
     }
 }
 
+/** The longest icon the details editor takes: enough for a ZWJ emoji sequence, not a sentence. */
+private const val MAX_ICON_CHARS = 16
+
 /**
- * Renames a group, or rewrites its description.
+ * Renames a group, or rewrites its description and its emoji icon.
  *
  * [admins] rides through untouched. A GroupContextExtensions proposal replaces
  * the whole `cordn_group_metadata` extension, so a save that dropped the admin
@@ -1064,12 +1145,14 @@ private fun ShareGroup(
 private fun EditGroupDetailsDialog(
     name: String,
     description: String,
+    icon: String,
     admins: List<HexKey>,
     onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit,
+    onSave: (String, String, String) -> Unit,
 ) {
     var draftName by remember { mutableStateOf(name) }
     var draftDescription by remember { mutableStateOf(description) }
+    var draftIcon by remember { mutableStateOf(icon) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1086,6 +1169,16 @@ private fun EditGroupDetailsDialog(
                         value = draftName,
                         onValueChange = { draftName = it },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                    )
+                }
+                // An emoji or a short glyph standing in for a picture, as cordn-web sets it.
+                // Capped so a pasted paragraph cannot become the group's avatar.
+                LabeledField(Res.string.cordn_info_icon) {
+                    FormTextField(
+                        value = draftIcon,
+                        onValueChange = { if (it.length <= MAX_ICON_CHARS) draftIcon = it },
+                        placeholder = stringRes(Res.string.cordn_info_icon_placeholder),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     )
                 }
                 LabeledField(
@@ -1105,7 +1198,7 @@ private fun EditGroupDetailsDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(draftName.trim(), draftDescription.trim()) },
+                onClick = { onSave(draftName.trim(), draftDescription.trim(), draftIcon.trim()) },
                 enabled = draftName.isNotBlank(),
             ) {
                 Text(stringRes(Res.string.cordn_info_save))
@@ -1114,5 +1207,83 @@ private fun EditGroupDetailsDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) }
         },
+    )
+}
+
+/**
+ * A member row's actions for whoever may change the group: make or remove an admin, and remove
+ * the member. One menu rather than a row of buttons, so a row keeps its name readable.
+ */
+@Composable
+private fun CordnMemberMenu(
+    isAdmin: Boolean,
+    canRemove: Boolean,
+    busy: Boolean,
+    onMakeAdmin: () -> Unit,
+    onRemoveAdmin: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, enabled = !busy) {
+            Icon(
+                symbol = MaterialSymbols.MoreVert,
+                contentDescription = stringRes(Res.string.cordn_info_member_actions),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringRes(if (isAdmin) Res.string.cordn_info_remove_admin else Res.string.cordn_info_make_admin)) },
+                onClick = {
+                    open = false
+                    if (isAdmin) onRemoveAdmin() else onMakeAdmin()
+                },
+            )
+            if (canRemove) {
+                DropdownMenuItem(
+                    text = { Text(stringRes(Res.string.cordn_info_remove_member), color = MaterialTheme.colorScheme.error) },
+                    onClick = {
+                        open = false
+                        onRemove()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Confirms an admin change after which this account can no longer change the group: stepping
+ * down, or naming somebody else the first admin of a group where every member could.
+ */
+@Composable
+private fun CordnLoseAdminDialog(
+    steppingDown: Boolean,
+    targetName: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringRes(Res.string.cordn_info_lose_admin_title)) },
+        text = {
+            Text(
+                if (steppingDown) {
+                    stringRes(Res.string.cordn_info_step_down_body)
+                } else {
+                    stringRes(Res.string.cordn_info_first_admin_body, targetName)
+                },
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = stringRes(if (steppingDown) Res.string.cordn_info_remove_admin else Res.string.cordn_info_make_admin),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )
 }

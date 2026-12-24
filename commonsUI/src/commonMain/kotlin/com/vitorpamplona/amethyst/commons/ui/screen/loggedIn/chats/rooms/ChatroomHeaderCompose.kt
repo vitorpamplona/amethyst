@@ -152,6 +152,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.TimeAgoStyle
 import com.vitorpamplona.amethyst.commons.ui.note.elements.ToggleableTimeAgoText
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberConcordImageModel
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnGroupAvatar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.cordnGroupTitle
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.cordnRowLabel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.observeChatPreviewText
@@ -729,6 +730,8 @@ internal fun CordnGroupRoomCompose(
     val annotations by chatroom.annotations.collectAsStateWithLifecycle()
     val unread by chatroom.unreadCount.collectAsStateWithLifecycle()
     val members by chatroom.members.collectAsStateWithLifecycle()
+    val icon by chatroom.icon.collectAsStateWithLifecycle()
+    val imageUrl by chatroom.imageUrl.collectAsStateWithLifecycle()
 
     val groupName = cordnGroupTitle(name, chatroom.gid, members, accountViewModel)
 
@@ -778,8 +781,17 @@ internal fun CordnGroupRoomCompose(
         } ?: stringRes(Res.string.cordn_group_no_messages_yet)
 
     ChannelName(
-        channelIdHex = chatroom.gid,
-        channelPicture = null,
+        channelPicture = {
+            CordnGroupAvatar(
+                gid = chatroom.gid,
+                icon = icon,
+                imageUrl = imageUrl,
+                accountViewModel = accountViewModel,
+                modifier = ChatRowPictureModifier,
+            ) {
+                ChatRowTonalAvatar(MaterialSymbols.Groups)
+            }
+        },
         channelTitle = { modifier ->
             // The same width rules as a Marmot row: the name takes the row and the kind of room is
             // an icon. A coordinator name as a text pill left a pane of ordinary width "CordnRefGr…"
@@ -799,13 +811,6 @@ internal fun CordnGroupRoomCompose(
         // CordnGroupChatroom.unreadCount for why a clock cannot be trusted
         // with this. Annotations and this account's own echoes do not count.
         hasNewMessages = unread > 0,
-        loadProfilePicture = accountViewModel.settings.showProfilePictures(),
-        loadRobohash = accountViewModel.settings.isNotPerformanceMode(),
-        autoPlayGif =
-            accountViewModel.settings.autoPlayVideosFlow
-                .collectAsStateWithLifecycle()
-                .value,
-        fallbackSymbol = MaterialSymbols.Groups,
         onClick = { nav.nav(Route.CordnGroupChat(chatroom.coordinatorPubKey, chatroom.gid)) },
     )
 }

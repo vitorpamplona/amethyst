@@ -2874,6 +2874,25 @@
     <string name="cordn_system_member_added">%1$s 現在在群組中</string>
     <string name="cordn_system_member_removed">%1$s 已不在群組中</string>
     <string name="cordn_system_renamed">群組現在名為 %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s 已將 %2$s 加入群組</string>
+    <string name="cordn_system_member_joined">%1$s 已加入群組</string>
+    <string name="cordn_system_member_removed_by">%1$s 已將 %2$s 移出群組</string>
+    <string name="cordn_system_member_left">%1$s 已離開群組</string>
+    <string name="cordn_system_renamed_by">%1$s 已將群組重新命名為 %2$s</string>
+    <string name="cordn_info_member_actions">成員操作</string>
+    <string name="cordn_info_make_admin">設為管理員</string>
+    <string name="cordn_info_remove_admin">移除管理員</string>
+    <string name="cordn_info_last_admin">%1$s 是最後一位管理員。請先將其他人設為管理員。</string>
+    <string name="cordn_info_lose_admin_title">放棄管理員權限？</string>
+    <string name="cordn_info_step_down_body">除非有管理員再次將你設為管理員，否則你將無法再新增或移除成員，也無法變更此群組的詳細資料。</string>
+    <string name="cordn_info_first_admin_body">從現在起只有管理員可以變更此群組，而 %1$s 將是唯一的管理員。你將無法再新增或移除成員，也無法變更其詳細資料。</string>
+    <string name="cordn_info_icon">圖示</string>
+    <string name="cordn_info_icon_placeholder">一個表情符號</string>
+    <string name="cordn_calendar_new_event">新活動</string>
+    <string name="cordn_calendar_share_event">分享</string>
+    <string name="cordn_calendar_cancel_event">取消活動</string>
+    <string name="cordn_calendar_cancel_confirm">要為群組中所有人取消「%1$s」嗎？成員仍會看到它，並標示為已取消。</string>
+    <string name="cordn_calendar_keep_event">保留</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

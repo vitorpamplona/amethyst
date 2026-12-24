@@ -2912,6 +2912,25 @@
     <string name="cordn_system_member_added">%1$s sasa yuko kwenye kikundi</string>
     <string name="cordn_system_member_removed">%1$s hayuko tena kwenye kikundi</string>
     <string name="cordn_system_renamed">Kikundi sasa kinaitwa %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s amemwongeza %2$s kwenye kikundi</string>
+    <string name="cordn_system_member_joined">%1$s amejiunga na kikundi</string>
+    <string name="cordn_system_member_removed_by">%1$s amemwondoa %2$s kwenye kikundi</string>
+    <string name="cordn_system_member_left">%1$s ameondoka kwenye kikundi</string>
+    <string name="cordn_system_renamed_by">%1$s amebadilisha jina la kikundi kuwa %2$s</string>
+    <string name="cordn_info_member_actions">Vitendo vya mwanachama</string>
+    <string name="cordn_info_make_admin">Mfanye msimamizi</string>
+    <string name="cordn_info_remove_admin">Ondoa usimamizi</string>
+    <string name="cordn_info_last_admin">%1$s ndiye msimamizi wa mwisho. Mfanye mtu mwingine msimamizi kwanza.</string>
+    <string name="cordn_info_lose_admin_title">Uachie haki za msimamizi?</string>
+    <string name="cordn_info_step_down_body">Hutaweza tena kuongeza au kuondoa wanachama wala kubadilisha maelezo ya kikundi hiki isipokuwa msimamizi akufanye msimamizi tena.</string>
+    <string name="cordn_info_first_admin_body">Kuanzia sasa wasimamizi pekee ndio wanaweza kubadilisha kikundi hiki, na %1$s atakuwa msimamizi wake pekee. Hutaweza tena kuongeza au kuondoa wanachama wala kubadilisha maelezo yake.</string>
+    <string name="cordn_info_icon">Ikoni</string>
+    <string name="cordn_info_icon_placeholder">Emoji moja</string>
+    <string name="cordn_calendar_new_event">Tukio jipya</string>
+    <string name="cordn_calendar_share_event">Shiriki</string>
+    <string name="cordn_calendar_cancel_event">Ghairi tukio</string>
+    <string name="cordn_calendar_cancel_confirm">Ghairi "%1$s" kwa kila mtu kwenye kikundi? Wanachama bado wataliona, likiwa limewekwa alama ya kughairiwa.</string>
+    <string name="cordn_calendar_keep_event">Liache</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

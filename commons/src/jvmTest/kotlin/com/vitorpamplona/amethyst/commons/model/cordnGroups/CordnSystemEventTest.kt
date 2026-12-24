@@ -84,4 +84,38 @@ class CordnSystemEventTest {
             }
         }
     }
+
+    @Test
+    fun betweenNamesTheCommitterOnEveryEvent() {
+        val events =
+            CordnSystemEvent.between(
+                CordnSystemEvent.Snapshot("Old", listOf(alice)),
+                CordnSystemEvent.Snapshot("New", listOf(alice, bob)),
+                cursor = 4,
+                by = alice,
+            )
+        assertEquals(
+            listOf(CordnSystemEvent.MemberAdded(4, bob, by = alice), CordnSystemEvent.Renamed(4, "New", by = alice)),
+            events,
+        )
+    }
+
+    @Test
+    fun theCodecRoundTripsEveryEventWithAndWithoutAnActor() {
+        val events =
+            listOf(
+                CordnSystemEvent.MemberAdded(4, bob, by = alice),
+                CordnSystemEvent.MemberRemoved(5, alice),
+                CordnSystemEvent.Renamed(6, "Tab\tand\nnew line \u00e9 \ud83d\ude00", by = bob),
+            )
+        assertEquals(events, CordnSystemEventCodec.decode(CordnSystemEventCodec.encode(events)))
+    }
+
+    @Test
+    fun theCodecSkipsALineItCannotRead() {
+        val good = CordnSystemEvent.MemberAdded(4, bob, by = alice)
+        val bytes = (CordnSystemEventCodec.encode(listOf(good)).decodeToString() + "\nX\tnot\n9\tbad").encodeToByteArray()
+        assertEquals(listOf<CordnSystemEvent>(good), CordnSystemEventCodec.decode(bytes))
+        assertEquals(emptyList(), CordnSystemEventCodec.decode(byteArrayOf()))
+    }
 }

@@ -30,6 +30,8 @@ import com.vitorpamplona.amethyst.commons.cordn.FileCordnHandoffStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnKeyPackageStore
 import com.vitorpamplona.amethyst.commons.cordn.coordinatorRelayPool
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupList
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEvent
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEventCodec
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
@@ -1059,7 +1061,9 @@ class CordnRuntime(
             if (delivery is CordnGroupManager.Delivery.Message) {
                 refreshIfStale(it, delivery.gid, delivery.cursor)
             } else {
-                refresh(it, delivery.gid, delivery.cursorOrNull())
+                // Only an epoch advance says who committed; the rest change nothing a row names.
+                val committer = (delivery as? CordnGroupManager.Delivery.EpochAdvanced)?.committer
+                refresh(it, delivery.gid, delivery.cursorOrNull(), committer)
             }
         }
     }
@@ -1085,14 +1089,50 @@ class CordnRuntime(
         return CordnLocalState.Stores(FileCordnGroupStore(dir, cipher), FileCordnKeyPackageStore(dir, cipher))
     }
 
-    /** Makes sure [gid] has a room, and points it at the current MLS state. */
+    /**
+     * Makes sure [gid] has a room, and points it at the current MLS state. [committer] is who made
+     * the change: this account for the calls that end in a refresh (create, invite, remove,
+     * rename, accept), the epoch advance's committer for a delivery.
+     */
     private fun refresh(
         session: CordnSession,
         gid: String,
         atCursor: Long? = null,
+        committer: HexKey? = accountSigner.pubKey,
     ) {
         val room = groups.getOrCreate(session.coordinatorPubKey, gid)
-        session.manager.group(gid)?.let { room.refreshFrom(it, atCursor) }
+        session.manager.group(gid)?.let { keepSystemEvents(session.coordinatorPubKey, gid, room.refreshFrom(it, atCursor, committer)) }
+    }
+
+    /** Serialises the read-merge-write of every room's system rows file. */
+    private val systemEventsLock = Mutex()
+
+    private fun systemEventsStore(coordinatorPubKey: HexKey) = FileCordnGroupStore(CordnStorageLayout.directoryFor(filesDir, accountSigner.pubKey, coordinatorPubKey), cipher)
+
+    /**
+     * Adds [recorded] to the rows kept on disk for [gid]. Merged with what the file holds rather
+     * than written from the room, since a room the user has not opened has not read the file yet
+     * ([restoreRoomState]) and would overwrite the rows of earlier runs.
+     */
+    private fun keepSystemEvents(
+        coordinatorPubKey: HexKey,
+        gid: String,
+        recorded: List<CordnSystemEvent>,
+    ) {
+        if (recorded.isEmpty()) return
+        scope.launch {
+            try {
+                systemEventsLock.withLock {
+                    val store = systemEventsStore(coordinatorPubKey)
+                    val saved = store.loadSystemEvents(gid)?.let(CordnSystemEventCodec::decode).orEmpty()
+                    val merged = (saved + recorded).distinct().sortedBy { it.cursor }
+                    if (merged.size != saved.size) store.saveSystemEvents(gid, CordnSystemEventCodec.encode(merged))
+                }
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "could not keep the system rows of $gid", e)
+            }
+        }
     }
 
     /**
@@ -1134,6 +1174,10 @@ class CordnRuntime(
         val room = groups.get(coordinatorPubKey, gid) ?: return
         val saved = session.manager.roomState(gid)
         room.restoreState(saved.draft, saved.lastReadCursor)
+        // The system rows of earlier runs, which MLS state cannot rebuild.
+        systemEventsLock
+            .withLock { systemEventsStore(coordinatorPubKey).loadSystemEvents(gid) }
+            ?.let { room.restoreSystemEvents(CordnSystemEventCodec.decode(it)) }
         // The conversation itself. Through addAll, so the annotation fold, the
         // ordering and `newest` are all rebuilt by exactly the code that
         // handles live delivery — a room restored down a second path would be

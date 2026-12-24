@@ -2814,6 +2814,25 @@
     <string name="cordn_system_member_added">%1$s sekarang ada di grup</string>
     <string name="cordn_system_member_removed">%1$s tidak lagi ada di grup</string>
     <string name="cordn_system_renamed">Nama grup sekarang %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s menambahkan %2$s ke grup</string>
+    <string name="cordn_system_member_joined">%1$s bergabung ke grup</string>
+    <string name="cordn_system_member_removed_by">%1$s mengeluarkan %2$s dari grup</string>
+    <string name="cordn_system_member_left">%1$s keluar dari grup</string>
+    <string name="cordn_system_renamed_by">%1$s mengganti nama grup menjadi %2$s</string>
+    <string name="cordn_info_member_actions">Tindakan anggota</string>
+    <string name="cordn_info_make_admin">Jadikan admin</string>
+    <string name="cordn_info_remove_admin">Hapus dari admin</string>
+    <string name="cordn_info_last_admin">%1$s adalah admin terakhir. Jadikan orang lain admin terlebih dahulu.</string>
+    <string name="cordn_info_lose_admin_title">Lepaskan hak admin?</string>
+    <string name="cordn_info_step_down_body">Anda tidak akan bisa lagi menambah atau mengeluarkan anggota atau mengubah detail grup ini kecuali seorang admin menjadikan Anda admin lagi.</string>
+    <string name="cordn_info_first_admin_body">Mulai sekarang hanya admin yang dapat mengubah grup ini, dan %1$s akan menjadi satu-satunya admin. Anda tidak akan bisa lagi menambah atau mengeluarkan anggota atau mengubah detailnya.</string>
+    <string name="cordn_info_icon">Ikon</string>
+    <string name="cordn_info_icon_placeholder">Sebuah emoji</string>
+    <string name="cordn_calendar_new_event">Acara baru</string>
+    <string name="cordn_calendar_share_event">Bagikan</string>
+    <string name="cordn_calendar_cancel_event">Batalkan acara</string>
+    <string name="cordn_calendar_cancel_confirm">Batalkan "%1$s" untuk semua orang di grup? Anggota tetap melihatnya, ditandai sebagai dibatalkan.</string>
+    <string name="cordn_calendar_keep_event">Biarkan</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

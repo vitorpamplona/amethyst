@@ -3018,6 +3018,25 @@
     <string name="cordn_system_member_added">%1$s тепер у групі</string>
     <string name="cordn_system_member_removed">%1$s більше не в групі</string>
     <string name="cordn_system_renamed">Група тепер називається %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s додає %2$s до групи</string>
+    <string name="cordn_system_member_joined">%1$s приєднується до групи</string>
+    <string name="cordn_system_member_removed_by">%1$s вилучає %2$s з групи</string>
+    <string name="cordn_system_member_left">%1$s залишає групу</string>
+    <string name="cordn_system_renamed_by">%1$s перейменовує групу на %2$s</string>
+    <string name="cordn_info_member_actions">Дії з учасником</string>
+    <string name="cordn_info_make_admin">Зробити адміністратором</string>
+    <string name="cordn_info_remove_admin">Зняти адміністратора</string>
+    <string name="cordn_info_last_admin">%1$s — останній адміністратор. Спершу зробіть адміністратором когось іншого.</string>
+    <string name="cordn_info_lose_admin_title">Відмовитися від прав адміністратора?</string>
+    <string name="cordn_info_step_down_body">Ви більше не зможете додавати й вилучати учасників або змінювати дані цієї групи, доки адміністратор знову не призначить вас.</string>
+    <string name="cordn_info_first_admin_body">Відтепер змінювати цю групу зможуть лише адміністратори, а %1$s стане її єдиним адміністратором. Ви більше не зможете додавати й вилучати учасників або змінювати її дані.</string>
+    <string name="cordn_info_icon">Значок</string>
+    <string name="cordn_info_icon_placeholder">Емодзі</string>
+    <string name="cordn_calendar_new_event">Нова подія</string>
+    <string name="cordn_calendar_share_event">Поділитися</string>
+    <string name="cordn_calendar_cancel_event">Скасувати подію</string>
+    <string name="cordn_calendar_cancel_confirm">Скасувати «%1$s» для всіх у групі? Учасники й надалі бачитимуть її з позначкою «скасовано».</string>
+    <string name="cordn_calendar_keep_event">Залишити</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

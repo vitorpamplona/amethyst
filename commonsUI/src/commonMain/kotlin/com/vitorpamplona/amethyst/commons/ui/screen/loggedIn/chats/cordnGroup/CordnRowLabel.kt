@@ -93,7 +93,8 @@ fun cordnCallLine(announcement: CordnCallAnnouncement): String {
 /**
  * A cordn room's title, wherever one is drawn: the inbox row, the chat's top bar, its info screen
  * and an invitation card. A nameless two-member room (a DM started in cordn-web) is called by the
- * other member's name, as cordn-web calls it; see [CordnGroupTitle] for the precedence.
+ * other member's name, as cordn-web calls it, and a nameless bigger one "Alice +2"; see
+ * [CordnGroupTitle] for the precedence.
  */
 @Composable
 fun cordnGroupTitle(
@@ -105,7 +106,12 @@ fun cordnGroupTitle(
     val me = accountViewModel.account.signer.pubKey
     return when (val title = remember(name, members, me) { CordnGroupTitle.of(name, members, me) }) {
         is CordnGroupTitle.Named -> title.name
+
         is CordnGroupTitle.Person -> observeUserNameByHex(title.pubKey, accountViewModel)
+
+        // cordn-web's "Alice +2" carries no words to translate, so it is built here, as it is there.
+        is CordnGroupTitle.People -> observeUserNameByHex(title.first, accountViewModel) + " +" + title.more
+
         CordnGroupTitle.Untitled -> stringRes(Res.string.cordn_group_untitled, gid.take(8))
     }
 }

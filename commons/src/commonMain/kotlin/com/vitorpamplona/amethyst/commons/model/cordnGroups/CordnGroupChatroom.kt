@@ -150,6 +150,20 @@ class CordnGroupChatroom(
     val name: StateFlow<String?> = _name.asStateFlow()
     val description: StateFlow<String?> = _description.asStateFlow()
 
+    private val _icon = MutableStateFlow<String?>(null)
+
+    /** The group's emoji or short glyph (`spec/01.md` metadata `icon`), null when it has none. */
+    val icon: StateFlow<String?> = _icon.asStateFlow()
+
+    private val _imageUrl = MutableStateFlow<String?>(null)
+
+    /**
+     * The group's advisory image URL (metadata `image_url`), null when it has none. Shown only
+     * through the app's ordinary image loading, so it obeys the same picture setting and network
+     * rules as any profile picture.
+     */
+    val imageUrl: StateFlow<String?> = _imageUrl.asStateFlow()
+
     /** Admins, or empty for egalitarian (`spec/01.md` §5.3): then any member administers, and may name admins. */
     val adminPubkeys: StateFlow<List<HexKey>> = _adminPubkeys.asStateFlow()
 
@@ -180,11 +194,15 @@ class CordnGroupChatroom(
      * credential bytes, and a cordn credential already IS hex, so it would
      * report 128 characters of hex-of-hex. [CordnCredential.memberIdentities]
      * is the cordn-aware reader.
+     *
+     * [committer] is who made the change being read (see [CordnSystemEvent.by]). Returns the
+     * system events this read recorded, for the runtime to keep on disk.
      */
     fun refreshFrom(
         group: MlsGroup,
         atCursor: Long? = null,
-    ) {
+        committer: HexKey? = null,
+    ): List<CordnSystemEvent> {
         val metadata = CordnGroupMetadata.fromExtensions(group.extensions)
         // Leaf order, which is stable across reads, so a member list does not
         // reshuffle itself under the user on an unrelated delivery.
@@ -193,7 +211,8 @@ class CordnGroupChatroom(
         // Compared and published under the lock: the sync loop and a call of ours (invite, remove,
         // rename) refresh concurrently, and two reads of one change both diffing against the old
         // members recorded "X is now in the group" twice.
-        lock.withLock {
+        return lock.withLock {
+            var recorded = emptyList<CordnSystemEvent>()
             if (refreshed) {
                 // A change with no cursor of its own (our own invite, removal or rename, made
                 // through a call rather than read off the stream) is the newest thing in the room.
@@ -203,21 +222,37 @@ class CordnGroupChatroom(
                         before = CordnSystemEvent.Snapshot(_name.value, _members.value),
                         after = CordnSystemEvent.Snapshot(metadata?.name, members),
                         cursor = cursor,
+                        by = committer,
                     )
-                if (events.isNotEmpty()) _systemEvents.update { it + events }
+                if (events.isNotEmpty()) {
+                    _systemEvents.update { it + events }
+                    recorded = events
+                }
             }
 
             refreshed = true
             _name.value = metadata?.name
             _description.value = metadata?.description
+            _icon.value = metadata?.icon?.trim()?.ifEmpty { null }
+            _imageUrl.value = metadata?.imageUrl?.trim()?.ifEmpty { null }
             _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
             _members.value = members
             _epoch.value = group.epoch
+            recorded
         }
     }
 
     @Volatile
     private var refreshed = false
+
+    /**
+     * Puts back the system rows kept on disk from earlier runs. Merged with the rows this run
+     * already recorded, once each, in cursor order (stable, so rows of one Commit keep theirs).
+     */
+    fun restoreSystemEvents(saved: List<CordnSystemEvent>) {
+        if (saved.isEmpty()) return
+        _systemEvents.update { (saved + it).distinct().sortedBy { e -> e.cursor } }
+    }
 
     /**
      * Whether [refreshFrom] would read anything new off [group]: it never ran, or [group] moved

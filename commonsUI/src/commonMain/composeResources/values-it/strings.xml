@@ -2881,6 +2881,25 @@
     <string name="cordn_system_member_added">%1$s ora è nel gruppo</string>
     <string name="cordn_system_member_removed">%1$s non è più nel gruppo</string>
     <string name="cordn_system_renamed">Il gruppo ora si chiama %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s ha aggiunto %2$s al gruppo</string>
+    <string name="cordn_system_member_joined">%1$s è entrato nel gruppo</string>
+    <string name="cordn_system_member_removed_by">%1$s ha rimosso %2$s dal gruppo</string>
+    <string name="cordn_system_member_left">%1$s ha lasciato il gruppo</string>
+    <string name="cordn_system_renamed_by">%1$s ha rinominato il gruppo in %2$s</string>
+    <string name="cordn_info_member_actions">Azioni sul membro</string>
+    <string name="cordn_info_make_admin">Rendi amministratore</string>
+    <string name="cordn_info_remove_admin">Rimuovi da amministratore</string>
+    <string name="cordn_info_last_admin">%1$s è l'ultimo amministratore. Prima rendi amministratore qualcun altro.</string>
+    <string name="cordn_info_lose_admin_title">Rinunciare ai diritti di amministratore?</string>
+    <string name="cordn_info_step_down_body">Non potrai più aggiungere o rimuovere membri né modificare i dettagli di questo gruppo, a meno che un amministratore non ti renda di nuovo tale.</string>
+    <string name="cordn_info_first_admin_body">D'ora in poi solo gli amministratori possono modificare questo gruppo e %1$s ne sarà l'unico amministratore. Non potrai più aggiungere o rimuovere membri né modificarne i dettagli.</string>
+    <string name="cordn_info_icon">Icona</string>
+    <string name="cordn_info_icon_placeholder">Un'emoji</string>
+    <string name="cordn_calendar_new_event">Nuovo evento</string>
+    <string name="cordn_calendar_share_event">Condividi</string>
+    <string name="cordn_calendar_cancel_event">Annulla evento</string>
+    <string name="cordn_calendar_cancel_confirm">Annullare "%1$s" per tutti nel gruppo? I membri continueranno a vederlo, contrassegnato come annullato.</string>
+    <string name="cordn_calendar_keep_event">Mantienilo</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

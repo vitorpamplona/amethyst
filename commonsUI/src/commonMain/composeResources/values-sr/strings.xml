@@ -2964,6 +2964,25 @@
     <string name="cordn_system_member_added">%1$s je sada u grupi</string>
     <string name="cordn_system_member_removed">%1$s više nije u grupi</string>
     <string name="cordn_system_renamed">Grupa se sada zove %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s je dodao/la %2$s u grupu</string>
+    <string name="cordn_system_member_joined">%1$s se pridružio/la grupi</string>
+    <string name="cordn_system_member_removed_by">%1$s je uklonio/la %2$s iz grupe</string>
+    <string name="cordn_system_member_left">%1$s je napustio/la grupu</string>
+    <string name="cordn_system_renamed_by">%1$s je preimenovao/la grupu u %2$s</string>
+    <string name="cordn_info_member_actions">Radnje za člana</string>
+    <string name="cordn_info_make_admin">Postavi za administratora</string>
+    <string name="cordn_info_remove_admin">Ukloni administratora</string>
+    <string name="cordn_info_last_admin">%1$s je poslednji administrator. Prvo postavite nekog drugog za administratora.</string>
+    <string name="cordn_info_lose_admin_title">Odreći se administratorskih prava?</string>
+    <string name="cordn_info_step_down_body">Više nećete moći da dodajete ili uklanjate članove niti da menjate detalje ove grupe, osim ako vas administrator ponovo ne postavi.</string>
+    <string name="cordn_info_first_admin_body">Od sada samo administratori mogu da menjaju ovu grupu, a %1$s će biti njen jedini administrator. Više nećete moći da dodajete ili uklanjate članove niti da menjate njene detalje.</string>
+    <string name="cordn_info_icon">Ikona</string>
+    <string name="cordn_info_icon_placeholder">Emodži</string>
+    <string name="cordn_calendar_new_event">Novi događaj</string>
+    <string name="cordn_calendar_share_event">Podeli</string>
+    <string name="cordn_calendar_cancel_event">Otkaži događaj</string>
+    <string name="cordn_calendar_cancel_confirm">Otkazati „%1$s“ za sve u grupi? Članovi će ga i dalje videti, označenog kao otkazanog.</string>
+    <string name="cordn_calendar_keep_event">Zadrži</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

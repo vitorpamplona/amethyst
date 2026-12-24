@@ -2984,6 +2984,25 @@
     <string name="cordn_system_member_added">%1$s tagad ir grupā</string>
     <string name="cordn_system_member_removed">%1$s vairs nav grupā</string>
     <string name="cordn_system_renamed">Grupas nosaukums tagad ir %1$s</string>
+    <string name="cordn_system_member_added_by">%1$s pievienoja %2$s grupai</string>
+    <string name="cordn_system_member_joined">%1$s pievienojās grupai</string>
+    <string name="cordn_system_member_removed_by">%1$s noņēma %2$s no grupas</string>
+    <string name="cordn_system_member_left">%1$s pameta grupu</string>
+    <string name="cordn_system_renamed_by">%1$s pārdēvēja grupu par %2$s</string>
+    <string name="cordn_info_member_actions">Dalībnieka darbības</string>
+    <string name="cordn_info_make_admin">Padarīt par administratoru</string>
+    <string name="cordn_info_remove_admin">Noņemt administratora tiesības</string>
+    <string name="cordn_info_last_admin">%1$s ir pēdējais administrators. Vispirms padariet par administratoru kādu citu.</string>
+    <string name="cordn_info_lose_admin_title">Atteikties no administratora tiesībām?</string>
+    <string name="cordn_info_step_down_body">Jūs vairs nevarēsiet pievienot vai noņemt dalībniekus vai mainīt šīs grupas informāciju, ja vien administrators jūs atkal neiecels.</string>
+    <string name="cordn_info_first_admin_body">Turpmāk šo grupu varēs mainīt tikai administratori, un %1$s būs tās vienīgais administrators. Jūs vairs nevarēsiet pievienot vai noņemt dalībniekus vai mainīt tās informāciju.</string>
+    <string name="cordn_info_icon">Ikona</string>
+    <string name="cordn_info_icon_placeholder">Emocijzīme</string>
+    <string name="cordn_calendar_new_event">Jauns pasākums</string>
+    <string name="cordn_calendar_share_event">Kopīgot</string>
+    <string name="cordn_calendar_cancel_event">Atcelt pasākumu</string>
+    <string name="cordn_calendar_cancel_confirm">Atcelt „%1$s” visiem grupā? Dalībnieki to joprojām redzēs, atzīmētu kā atceltu.</string>
+    <string name="cordn_calendar_keep_event">Paturēt</string>
     <!-- cordn: groups delivered by an MCP coordinator rather than by relays.
          The exposure strings state what the coordinator operator learns; see
          spec/00.md §8 and quartz/plans/2026-09-17-cordn-interop.md. -->

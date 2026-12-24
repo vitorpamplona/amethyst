@@ -181,6 +181,8 @@ fun CordnMessageRow(
     onVote: (List<String>) -> Unit = {},
     /** Answers this calendar event's RSVP; null offers no answer. */
     onRsvp: ((CordnCalendar.RsvpStatus) -> Unit)? = null,
+    /** Cancels this calendar event; offered on the author's own event only. */
+    onCancelEvent: (() -> Unit)? = null,
 ) {
     val isMine = message.envelope.pubKey == me
     val isPinned = annotations.isPinned(message.envelope.id)
@@ -302,6 +304,7 @@ fun CordnMessageRow(
                 onScrollToMessage = onScrollToMessage,
                 onVote = onVote,
                 onRsvp = onRsvp,
+                onCancelEvent = onCancelEvent,
             )
         }
     }
@@ -327,6 +330,7 @@ private fun CordnBubbleContents(
     onScrollToMessage: (HexKey) -> Unit,
     onVote: (List<String>) -> Unit,
     onRsvp: ((CordnCalendar.RsvpStatus) -> Unit)?,
+    onCancelEvent: (() -> Unit)?,
 ) {
     val thread = remember(message.envelope.id) { CordnMessageReferences.thread(message.envelope.tags) }
     val parent = thread?.let { annotations.byId[it.parentId] }
@@ -368,6 +372,8 @@ private fun CordnBubbleContents(
                 accountViewModel = accountViewModel,
                 nav = nav,
                 onRsvp = onRsvp,
+                // Only its author can cancel an event: the fold ignores anyone else's (§6).
+                onCancel = onCancelEvent?.takeIf { message.envelope.pubKey == me },
             )
         }
 
