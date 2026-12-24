@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">Futa ujumbe</string>
+    <string name="buzz_report_escalate">Peleka juu</string>
+    <string name="buzz_report_refused">Relay imeikataa: %1$s</string>
+    <string name="buzz_report_reported_by">Imeripotiwa na %1$s</string>
+    <string name="buzz_report_status_dismissed">Imekataliwa</string>
+    <string name="buzz_report_status_open">Wazi</string>
+    <string name="buzz_report_status_resolved">Imetatuliwa</string>
+    <string name="buzz_reports_empty_all">Bado hakuna ripoti</string>
+    <string name="buzz_reports_empty_open">Hakuna ripoti zilizo wazi</string>
+    <string name="buzz_reports_error">Imeshindikana kupakia ripoti: %1$s</string>
+    <string name="buzz_reports_show_resolved">Onyesha zilizotatuliwa</string>
+</resources>

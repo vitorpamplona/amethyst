@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">حذف پیام</string>
+    <string name="buzz_report_escalate">ارجاع به بالاتر</string>
+    <string name="buzz_report_refused">رله آن را رد کرد: %1$s</string>
+    <string name="buzz_report_reported_by">گزارش‌شده توسط %1$s</string>
+    <string name="buzz_report_status_dismissed">ردشده</string>
+    <string name="buzz_report_status_open">باز</string>
+    <string name="buzz_report_status_resolved">رسیدگی‌شده</string>
+    <string name="buzz_reports_empty_all">هنوز گزارشی نیست</string>
+    <string name="buzz_reports_empty_open">هیچ گزارش بازی نیست</string>
+    <string name="buzz_reports_error">بارگیری گزارش‌ها ممکن نشد: %1$s</string>
+    <string name="buzz_reports_show_resolved">نمایش رسیدگی‌شده‌ها</string>
+</resources>

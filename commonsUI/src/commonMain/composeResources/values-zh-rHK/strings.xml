@@ -2872,17 +2872,6 @@
     <string name="buzz_group_takes_no_posts">這是一個群組，即一份人員名單。它不接收訊息。</string>
     <string name="relay_group_section_groups">群組</string>
     <string name="buzz_channel_flag_unlisted_desc">在非成員的頻道列表中隱藏。擁有連結的任何人仍可開啟並加入。</string>
-    <string name="buzz_reports_show_resolved">顯示已處理</string>
-    <string name="buzz_reports_empty_open">沒有待處理的舉報</string>
-    <string name="buzz_reports_empty_all">暫無舉報</string>
-    <string name="buzz_reports_error">無法載入舉報：%1$s</string>
-    <string name="buzz_report_refused">中繼拒絕了：%1$s</string>
-    <string name="buzz_report_reported_by">舉報人：%1$s</string>
-    <string name="buzz_report_delete">刪除訊息</string>
-    <string name="buzz_report_escalate">上報</string>
-    <string name="buzz_report_status_open">待處理</string>
-    <string name="buzz_report_status_resolved">已處理</string>
-    <string name="buzz_report_status_dismissed">已駁回</string>
     <string name="marmot_agent_state_running">執行中</string>
     <string name="marmot_agent_state_waiting">等待中</string>
     <string name="marmot_agent_state_done">已完成</string>

@@ -2966,17 +2966,6 @@
     <string name="buzz_group_takes_no_posts">Bu guruh, ya'ni odamlar ro'yxati. Unga xabar yuborilmaydi.</string>
     <string name="relay_group_section_groups">Guruhlar</string>
     <string name="buzz_channel_flag_unlisted_desc">A'zo bo'lmaganlarning kanallar ro'yxatida yashiriladi. Havolasi bor har kim baribir uni ochib, qo'shila oladi.</string>
-    <string name="buzz_reports_show_resolved">Hal qilinganlarni ko'rsatish</string>
-    <string name="buzz_reports_empty_open">Ochiq shikoyatlar yo'q</string>
-    <string name="buzz_reports_empty_all">Hozircha shikoyatlar yo'q</string>
-    <string name="buzz_reports_error">Shikoyatlarni yuklab bo'lmadi: %1$s</string>
-    <string name="buzz_report_refused">Relay buni rad etdi: %1$s</string>
-    <string name="buzz_report_reported_by">Shikoyat qilgan: %1$s</string>
-    <string name="buzz_report_delete">Xabarni o'chirish</string>
-    <string name="buzz_report_escalate">Yuqoriga yuborish</string>
-    <string name="buzz_report_status_open">Ochiq</string>
-    <string name="buzz_report_status_resolved">Hal qilingan</string>
-    <string name="buzz_report_status_dismissed">Rad etilgan</string>
     <string name="marmot_agent_state_running">Bajarilmoqda</string>
     <string name="marmot_agent_state_waiting">Kutilmoqda</string>
     <string name="marmot_agent_state_done">Bajarildi</string>

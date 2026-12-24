@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">Видалити повідомлення</string>
+    <string name="buzz_report_escalate">Передати вище</string>
+    <string name="buzz_report_refused">Relay відхилив це: %1$s</string>
+    <string name="buzz_report_reported_by">Поскаржився %1$s</string>
+    <string name="buzz_report_status_dismissed">Відхилена</string>
+    <string name="buzz_report_status_open">Відкрита</string>
+    <string name="buzz_report_status_resolved">Розглянута</string>
+    <string name="buzz_reports_empty_all">Скарг ще немає</string>
+    <string name="buzz_reports_empty_open">Немає відкритих скарг</string>
+    <string name="buzz_reports_error">Не вдалося завантажити скарги: %1$s</string>
+    <string name="buzz_reports_show_resolved">Показати розглянуті</string>
+</resources>

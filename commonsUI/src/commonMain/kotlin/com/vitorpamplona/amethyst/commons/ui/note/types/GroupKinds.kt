@@ -191,7 +191,7 @@ private fun rememberRelayGroup(
 ): RelayGroupChannel? = remember(baseNote, groupId) { groupId?.takeIf { it.isNotBlank() }?.let { relayGroupChannelOf(baseNote, it) } }
 
 /** The cached group [groupId] that [note] belongs to, by the gatherers it sits in or the relays that served it. */
-internal fun relayGroupChannelOf(
+fun relayGroupChannelOf(
     note: Note,
     groupId: String,
 ): RelayGroupChannel? =

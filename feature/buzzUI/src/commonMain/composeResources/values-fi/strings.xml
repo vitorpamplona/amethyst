@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">Poista viesti</string>
+    <string name="buzz_report_escalate">Siirrä eteenpäin</string>
+    <string name="buzz_report_refused">Välittäjä hylkäsi sen: %1$s</string>
+    <string name="buzz_report_reported_by">Ilmiantaja: %1$s</string>
+    <string name="buzz_report_status_dismissed">Hylätty</string>
+    <string name="buzz_report_status_open">Avoin</string>
+    <string name="buzz_report_status_resolved">Ratkaistu</string>
+    <string name="buzz_reports_empty_all">Ei vielä ilmiantoja</string>
+    <string name="buzz_reports_empty_open">Ei avoimia ilmiantoja</string>
+    <string name="buzz_reports_error">Ilmiantoja ei voitu ladata: %1$s</string>
+    <string name="buzz_reports_show_resolved">Näytä ratkaistut</string>
+</resources>

@@ -196,61 +196,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12OfferList
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12Zap
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBolt12ZapIntent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBookshelfDirectory
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzAgentRoleGrant
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzArchiveRequest
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzArchivedIdentitiesList
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzCanvas
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzChannelPins
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzChannelSummary
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzDiffCard
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzDmAddMember
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzDmCreated
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzDmHide
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzDmOpen
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzDmVisibility
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzForumComment
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzForumPost
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzForumVoteCard
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzHuddleEnded
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzHuddleGuidelines
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzHuddleJoined
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzHuddleLeft
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzHuddleLiveness
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzHuddleReaction
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzHuddleStarted
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzIdentityArchived
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzIdentityUnarchived
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzJobAccepted
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzJobCancel
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzJobError
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzJobProgress
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzJobRequest
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzJobResult
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzMemberRemoved
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzMessageBookmarked
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzMessageEdit
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzMessagePinned
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzMessageScheduled
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzModerationBan
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzModerationResolveReport
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzModerationTimeout
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzModerationUntimeout
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzPinCommand
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzPresenceSnapshot
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzPresenceUpdate
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzProductFeedback
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminAddMember
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminChangeRole
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminRemoveMember
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzRelayAdminSetGrant
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzReminder
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzScheduledSend
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzScheduledSendStatus
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzSetWorkspaceProfile
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzSystemMessageCard
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzThreadSummary
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzTyping
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzUnarchiveRequest
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCapabilityDiscovery
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCashuMintQuote
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCashuSpendingHistory
@@ -511,70 +456,15 @@ import com.vitorpamplona.quartz.buzz.apPersonas.PersonaEvent
 import com.vitorpamplona.quartz.buzz.arArtifacts.ArtifactEvent
 import com.vitorpamplona.quartz.buzz.arArtifacts.ArtifactRemovalEvent
 import com.vitorpamplona.quartz.buzz.audit.AuditEntryEvent
-import com.vitorpamplona.quartz.buzz.cwChannelWindow.ThreadSummaryEvent
 import com.vitorpamplona.quartz.buzz.cwChannelWindow.ThreadWindowBoundsEvent
 import com.vitorpamplona.quartz.buzz.cwChannelWindow.WindowBoundsEvent
-import com.vitorpamplona.quartz.buzz.dm.DmAddMemberEvent
-import com.vitorpamplona.quartz.buzz.dm.DmCreatedEvent
-import com.vitorpamplona.quartz.buzz.dm.DmHideEvent
-import com.vitorpamplona.quartz.buzz.dm.DmOpenEvent
-import com.vitorpamplona.quartz.buzz.dvDmVisibility.DmVisibilityEvent
 import com.vitorpamplona.quartz.buzz.erReminders.EventReminderEvent
-import com.vitorpamplona.quartz.buzz.forum.ForumCommentEvent
-import com.vitorpamplona.quartz.buzz.forum.ForumPostEvent
-import com.vitorpamplona.quartz.buzz.forum.ForumVoteEvent
-import com.vitorpamplona.quartz.buzz.huddles.HuddleEndedEvent
-import com.vitorpamplona.quartz.buzz.huddles.HuddleGuidelinesEvent
-import com.vitorpamplona.quartz.buzz.huddles.HuddleLivenessEvent
-import com.vitorpamplona.quartz.buzz.huddles.HuddleParticipantJoinedEvent
-import com.vitorpamplona.quartz.buzz.huddles.HuddleParticipantLeftEvent
-import com.vitorpamplona.quartz.buzz.huddles.HuddleReactionEvent
-import com.vitorpamplona.quartz.buzz.huddles.HuddleStartedEvent
-import com.vitorpamplona.quartz.buzz.iaIdentityArchival.ArchiveRequestEvent
-import com.vitorpamplona.quartz.buzz.iaIdentityArchival.ArchivedIdentitiesListEvent
-import com.vitorpamplona.quartz.buzz.iaIdentityArchival.ArchivedIdentityEvent
-import com.vitorpamplona.quartz.buzz.iaIdentityArchival.UnarchiveRequestEvent
-import com.vitorpamplona.quartz.buzz.iaIdentityArchival.UnarchivedIdentityEvent
-import com.vitorpamplona.quartz.buzz.jobs.JobAcceptedEvent
-import com.vitorpamplona.quartz.buzz.jobs.JobCancelEvent
-import com.vitorpamplona.quartz.buzz.jobs.JobErrorEvent
-import com.vitorpamplona.quartz.buzz.jobs.JobProgressEvent
-import com.vitorpamplona.quartz.buzz.jobs.JobRequestEvent
-import com.vitorpamplona.quartz.buzz.jobs.JobResultEvent
 import com.vitorpamplona.quartz.buzz.managedAgents.ManagedAgentEvent
-import com.vitorpamplona.quartz.buzz.moderation.ModerationBanEvent
-import com.vitorpamplona.quartz.buzz.moderation.ModerationResolveReportEvent
-import com.vitorpamplona.quartz.buzz.moderation.ModerationTimeoutEvent
-import com.vitorpamplona.quartz.buzz.moderation.ModerationUntimeoutEvent
-import com.vitorpamplona.quartz.buzz.moderation.ProductFeedbackEvent
 import com.vitorpamplona.quartz.buzz.mpProjects.ProjectEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
-import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
-import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.pairing.PairingEvent
 import com.vitorpamplona.quartz.buzz.plPushLease.PushLeaseEvent
-import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
-import com.vitorpamplona.quartz.buzz.pmPinnedMessages.PinMessageEvent
-import com.vitorpamplona.quartz.buzz.pmPinnedMessages.UnpinMessageEvent
-import com.vitorpamplona.quartz.buzz.presence.PresenceUpdateEvent
-import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
-import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
-import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
-import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
-import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
-import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
-import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendStatusEvent
-import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
-import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
-import com.vitorpamplona.quartz.buzz.stream.StreamMessageDiffEvent
-import com.vitorpamplona.quartz.buzz.stream.StreamMessageEditEvent
-import com.vitorpamplona.quartz.buzz.stream.StreamMessagePinnedEvent
-import com.vitorpamplona.quartz.buzz.stream.StreamMessageScheduledEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
-import com.vitorpamplona.quartz.buzz.stream.StreamReminderEvent
-import com.vitorpamplona.quartz.buzz.stream.SystemMessageEvent
-import com.vitorpamplona.quartz.buzz.stream.sidecars.ChannelSummaryEvent
-import com.vitorpamplona.quartz.buzz.stream.sidecars.PresenceSnapshotEvent
 import com.vitorpamplona.quartz.buzz.teamCatalog.TeamCatalogEvent
 import com.vitorpamplona.quartz.buzz.teams.TeamEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
@@ -591,7 +481,6 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepFailedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepStartedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
-import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
@@ -2923,223 +2812,7 @@ internal fun RenderNoteRow(
                 RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
-            // Buzz chat, huddle, job, forum, moderation and archival events.
-            is ArchiveRequestEvent -> {
-                RenderBuzzArchiveRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is UnarchiveRequestEvent -> {
-                RenderBuzzUnarchiveRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is ArchivedIdentityEvent -> {
-                RenderBuzzIdentityArchived(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is UnarchivedIdentityEvent -> {
-                RenderBuzzIdentityUnarchived(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is ArchivedIdentitiesListEvent -> {
-                RenderBuzzArchivedIdentitiesList(baseNote, accountViewModel, nav)
-            }
-
-            is SystemMessageEvent -> {
-                RenderBuzzSystemMessageCard(baseNote, accountViewModel, nav)
-            }
-
-            is CanvasEvent -> {
-                RenderBuzzCanvas(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is StreamMessageEditEvent -> {
-                RenderBuzzMessageEdit(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is StreamMessagePinnedEvent -> {
-                RenderBuzzMessagePinned(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is PinMessageEvent, is UnpinMessageEvent -> {
-                RenderBuzzPinCommand(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is StreamMessageBookmarkedEvent -> {
-                RenderBuzzMessageBookmarked(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is StreamMessageScheduledEvent -> {
-                RenderBuzzMessageScheduled(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is StreamReminderEvent -> {
-                RenderBuzzReminder(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is StreamMessageDiffEvent -> {
-                RenderBuzzDiffCard(baseNote, backgroundColor, accountViewModel, nav)
-            }
-
-            is ChannelSummaryEvent -> {
-                RenderBuzzChannelSummary(baseNote, backgroundColor, accountViewModel, nav)
-            }
-
-            is PresenceSnapshotEvent -> {
-                RenderBuzzPresenceSnapshot(baseNote, accountViewModel, nav)
-            }
-
-            is ThreadSummaryEvent -> {
-                RenderBuzzThreadSummary(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is ForumPostEvent -> {
-                RenderBuzzForumPost(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is ForumCommentEvent -> {
-                RenderBuzzForumComment(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is ForumVoteEvent -> {
-                RenderBuzzForumVoteCard(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is HuddleStartedEvent -> {
-                RenderBuzzHuddleStarted(baseNote, accountViewModel, nav)
-            }
-
-            is HuddleParticipantJoinedEvent -> {
-                RenderBuzzHuddleJoined(baseNote, accountViewModel, nav)
-            }
-
-            is HuddleParticipantLeftEvent -> {
-                RenderBuzzHuddleLeft(baseNote, accountViewModel, nav)
-            }
-
-            is HuddleEndedEvent -> {
-                RenderBuzzHuddleEnded(baseNote, accountViewModel, nav)
-            }
-
-            is HuddleLivenessEvent -> {
-                RenderBuzzHuddleLiveness(baseNote, accountViewModel, nav)
-            }
-
-            is HuddleGuidelinesEvent -> {
-                RenderBuzzHuddleGuidelines(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is HuddleReactionEvent -> {
-                RenderBuzzHuddleReaction(baseNote)
-            }
-
-            is JobRequestEvent -> {
-                RenderBuzzJobRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is JobAcceptedEvent -> {
-                RenderBuzzJobAccepted(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is JobProgressEvent -> {
-                RenderBuzzJobProgress(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is JobResultEvent -> {
-                RenderBuzzJobResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is JobCancelEvent -> {
-                RenderBuzzJobCancel(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is JobErrorEvent -> {
-                RenderBuzzJobError(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is DmOpenEvent -> {
-                RenderBuzzDmOpen(baseNote, accountViewModel, nav)
-            }
-
-            is DmCreatedEvent -> {
-                RenderBuzzDmCreated(baseNote, accountViewModel, nav)
-            }
-
-            is DmAddMemberEvent -> {
-                RenderBuzzDmAddMember(baseNote, accountViewModel, nav)
-            }
-
-            is DmHideEvent -> {
-                RenderBuzzDmHide(baseNote, accountViewModel, nav)
-            }
-
-            is DmVisibilityEvent -> {
-                RenderBuzzDmVisibility(baseNote, accountViewModel, nav)
-            }
-
-            is PresenceUpdateEvent -> {
-                RenderBuzzPresenceUpdate(baseNote, accountViewModel, nav)
-            }
-
-            is TypingIndicatorEvent -> {
-                RenderBuzzTyping(baseNote, accountViewModel, nav)
-            }
-
-            is MemberRemovedNotificationEvent -> {
-                RenderBuzzMemberRemoved(baseNote, accountViewModel, nav)
-            }
-
-            is ModerationBanEvent -> {
-                RenderBuzzModerationBan(baseNote, backgroundColor, accountViewModel, nav)
-            }
-
-            is ModerationTimeoutEvent -> {
-                RenderBuzzModerationTimeout(baseNote, backgroundColor, accountViewModel, nav)
-            }
-
-            is ModerationUntimeoutEvent -> {
-                RenderBuzzModerationUntimeout(baseNote, accountViewModel, nav)
-            }
-
-            is ModerationResolveReportEvent -> {
-                RenderBuzzModerationResolveReport(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is ProductFeedbackEvent -> {
-                RenderBuzzProductFeedback(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is RelayAdminAddMemberEvent -> {
-                RenderBuzzRelayAdminAddMember(baseNote, accountViewModel, nav)
-            }
-
-            is RelayAdminRemoveMemberEvent -> {
-                RenderBuzzRelayAdminRemoveMember(baseNote, accountViewModel, nav)
-            }
-
-            is RelayAdminSetGrantEvent -> {
-                RenderBuzzRelayAdminSetGrant(baseNote, accountViewModel, nav)
-            }
-
-            is AgentRoleGrantEvent -> {
-                RenderBuzzAgentRoleGrant(baseNote, accountViewModel, nav)
-            }
-
-            is ScheduledSendEvent -> {
-                RenderBuzzScheduledSend(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is ScheduledSendStatusEvent -> {
-                RenderBuzzScheduledSendStatus(baseNote)
-            }
-
-            is RelayAdminChangeRoleEvent -> {
-                RenderBuzzRelayAdminChangeRole(baseNote, accountViewModel, nav)
-            }
-
-            is SetWorkspaceProfileEvent -> {
-                RenderBuzzSetWorkspaceProfile(baseNote, accountViewModel)
-            }
-
+            // Buzz's thread and window bounds. Its other kinds' cards are in :feature:buzzUI.
             is ThreadWindowBoundsEvent -> {
                 RenderPrivateKindCard(baseNote, MaterialSymbols.Sync)
             }
@@ -3207,10 +2880,6 @@ internal fun RenderNoteRow(
 
             is GroupPinnedEvent -> {
                 RenderGroupPinned(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is ChannelPinsEvent -> {
-                RenderBuzzChannelPins(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             is ChannelHideMessageEvent -> {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">செய்தியை நீக்கு</string>
+    <string name="buzz_report_escalate">மேலே அனுப்பு</string>
+    <string name="buzz_report_refused">ரிலே இதை மறுத்தது: %1$s</string>
+    <string name="buzz_report_reported_by">புகாரளித்தவர் %1$s</string>
+    <string name="buzz_report_status_dismissed">நிராகரிக்கப்பட்டது</string>
+    <string name="buzz_report_status_open">திறந்தது</string>
+    <string name="buzz_report_status_resolved">தீர்க்கப்பட்டது</string>
+    <string name="buzz_reports_empty_all">இன்னும் புகார்கள் இல்லை</string>
+    <string name="buzz_reports_empty_open">திறந்த புகார்கள் இல்லை</string>
+    <string name="buzz_reports_error">புகார்களை ஏற்ற முடியவில்லை: %1$s</string>
+    <string name="buzz_reports_show_resolved">தீர்க்கப்பட்டவற்றைக் காட்டு</string>
+</resources>
