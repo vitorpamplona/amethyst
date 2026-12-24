@@ -244,7 +244,7 @@ class ShortNoteTemplatePinTest {
                     "[P, ALICE, wss://real.pin.example/]",
                     "[e, ROOT, wss://real.pin.example/, ALICE]",
                     "[k, 1]",
-                    "[p, ALICE, wss://real.pin.example/]",
+                    // Once: the reply builder writes the parent's author, the notify list leaves it out.
                     "[p, ALICE, wss://real.pin.example/]",
                     "[t, tag]",
                 ),

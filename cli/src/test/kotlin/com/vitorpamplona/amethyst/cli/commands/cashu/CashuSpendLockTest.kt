@@ -34,6 +34,7 @@ import kotlin.concurrent.thread
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -122,7 +123,7 @@ class CashuSpendLockTest {
 
     @Test
     fun aFailedSpendLetsGo() {
-        runCatching { runBlocking { CashuSpendLock.withLock(lockFile) { error("mint down") } } }
+        assertFailsWith<IllegalStateException> { runBlocking { CashuSpendLock.withLock(lockFile) { error("mint down") } } }
         assertEquals("next", runBlocking { CashuSpendLock.withLock(lockFile) { "next" } })
     }
 }
