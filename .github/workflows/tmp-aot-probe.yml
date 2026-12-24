@@ -1,0 +1,96 @@
+# Temporary: how jar times survive jpackage's .msi and .dmg. Removed before this branch is merged.
+name: tmp-aot-probe
+on:
+  push:
+    branches: ['claude/keen-einstein-n2lfxt']
+    paths: ['.github/workflows/tmp-aot-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: App image with an AOT cache
+        run: |
+          set -euxo pipefail
+          mkdir -p in cls
+          cat > Hello.java <<'J'
+          import java.io.*; import java.nio.file.*; import java.nio.file.attribute.*;
+          public class Hello { public static void main(String[] a) throws Exception {
+            var jar = Path.of(Hello.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            var out = Path.of(System.getProperty("java.io.tmpdir"), "hello-out.txt");
+            String s = "";
+            if (a.length > 0 && a[0].equals("--stamp")) try (var d = Files.newDirectoryStream(jar.getParent(), "*.jar")) {
+              for (var j : d) { s += j + " ok=" + j.toFile().setLastModified(946728000000L) + "\n"; } }
+            Files.writeString(out, s + "ran " + Files.getLastModifiedTime(jar) + "\n");
+            System.out.println("ran " + Files.getLastModifiedTime(jar)); } }
+          J
+          javac -d cls Hello.java && jar cfe in/hello.jar Hello -C cls .
+          if [[ "$RUNNER_OS" == Windows ]]; then T='2000-01-01T12:00:00Z'; else T='1970-01-01T00:00:00Z'; fi
+          jpackage --type app-image --name Hello --input in --main-jar hello.jar --app-version 1.0.0
+          if [[ "$RUNNER_OS" == Windows ]]; then A=Hello/app; L=Hello/Hello.exe; else A=Hello.app/Contents/app; L=Hello.app/Contents/MacOS/Hello; fi
+          echo "A=$A" >> $GITHUB_ENV; echo "L=$L" >> $GITHUB_ENV
+          if [[ "$RUNNER_OS" == Windows ]]; then touch -d "$T" $A/hello.jar; else TZ=UTC touch -t 197001010000 $A/hello.jar; fi
+          cp $A/Hello.cfg base.cfg; cat base.cfg
+          cat base.cfg > $A/Hello.cfg; echo 'java-options=-XX:AOTMode=record' >> $A/Hello.cfg; echo 'java-options=-XX:AOTConfiguration=$APPDIR/h.aotconf' >> $A/Hello.cfg; $L; ls -la $A
+          cat base.cfg > $A/Hello.cfg; echo 'java-options=-XX:AOTMode=create' >> $A/Hello.cfg; echo 'java-options=-XX:AOTConfiguration=$APPDIR/h.aotconf' >> $A/Hello.cfg; echo 'java-options=-XX:AOTCache=$APPDIR/h.aot' >> $A/Hello.cfg; $L; ls -la $A
+          rm $A/h.aotconf; cat base.cfg > $A/Hello.cfg; echo 'java-options=-XX:AOTCache=$APPDIR/h.aot' >> $A/Hello.cfg
+          _JAVA_OPTIONS=-XX:AOTMode=on $L
+      - name: dmg
+        if: runner.os == 'macOS'
+        run: |
+          set -uxo pipefail
+          codesign -dv Hello.app; codesign --verify --deep --strict Hello.app; echo "seal after edit: $?"
+          cat $A/.jpackage.xml
+          codesign --force --preserve-metadata=entitlements,flags,runtime,identifier -s - Hello.app; codesign --verify --deep --strict Hello.app; echo "resealed: $?"
+          mkdir res; printf '#!/bin/bash\nset -e\nfind "$JpAppImageDir" -name "*.jar" -exec env TZ=UTC touch -t 197001010000 {} +\n' > res/Hello-post-image.sh
+          jpackage --verbose --type dmg --name Hello --app-image Hello.app --resource-dir res --dest out > j.log 2>&1; echo $?; grep -iE "post-image|sign|warn" j.log
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/m out/*.dmg; stat -f '%m %N' /tmp/m/Hello.app/Contents/app/*; codesign --verify --deep --strict /tmp/m/Hello.app; echo "seal in dmg $?"; codesign -dv out/*.dmg
+          _JAVA_OPTIONS=-XX:AOTMode=on /tmp/m/$L; echo "from dmg $?"
+          cp -R /tmp/m/Hello.app /tmp/cp.app; ditto /tmp/m/Hello.app /tmp/di.app; stat -f '%m %N' /tmp/{cp,di}.app/Contents/app/hello.jar
+          osascript -e 'tell application "Finder" to duplicate (POSIX file "/tmp/m/Hello.app" as alias) to (POSIX file "/Applications/" as alias)'; stat -f '%m %N' /Applications/Hello.app/Contents/app/hello.jar
+          _JAVA_OPTIONS=-XX:AOTMode=on /Applications/Hello.app/Contents/MacOS/Hello; echo "from Applications $?"
+      - name: msi
+        if: runner.os == 'Windows'
+        run: |
+          set -uxo pipefail
+          export MSYS_NO_PATHCONV=1
+          tzutil /g; echo; date
+          mkdir res; cp "$JAVA_HOME/jmods/jdk.jpackage.jmod" . 2>/dev/null
+          cat > X.java <<'J'
+          import java.nio.file.*; import java.net.*;
+          public class X { public static void main(String[] a) throws Exception {
+            var p = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("/modules/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs");
+            var s = Files.readString(p);
+            var u = s.replace("    <InstallExecuteSequence>\n", "    <CustomAction Id=\"StampJars\" Directory=\"INSTALLDIR\" ExeCommand=\"&quot;[INSTALLDIR]Hello.exe&quot; --stamp\" Execute=\"deferred\" Impersonate=\"no\" Return=\"ignore\"/>\n    <InstallExecuteSequence>\n      <Custom Action=\"StampJars\" After=\"InstallFiles\">NOT REMOVE=\"ALL\"</Custom>\n");
+            if (s.equals(u)) throw new Error("no match, crlf=" + s.contains("\r\n"));
+            Files.writeString(Path.of("res/main.wxs"), u); } }
+          J
+          java X.java
+          jpackage --type msi --name Hello --app-image Hello --dest plain; echo $?
+          jpackage --verbose --type msi --name Hello --app-image Hello --resource-dir res --dest ca > j.log 2>&1; echo $?; tail -5 j.log
+          for tz in "UTC" "Pacific Standard Time" "India Standard Time"; do
+            tzutil /s "$tz"
+            for v in plain ca; do
+              msi=$(cygpath -w $v/*.msi)
+              msiexec /i "$msi" /quiet /norestart /l*v "$(cygpath -w $PWD)\\$v.log"; echo "install $?"
+              powershell -NoProfile -Command "Get-ChildItem 'C:\Program Files\Hello\app' | % { \$_.Name + ' ' + \$_.LastWriteTimeUtc.ToString('o') }"
+              rm -f /tmp/on; _JAVA_OPTIONS=-XX:AOTMode=on timeout 20 "/c/Program Files/Hello/Hello.exe"; echo "TZ=$tz $v AOT start: $?"
+              taskkill /f /im Hello.exe 2>/dev/null
+              msiexec /x "$msi" /quiet /norestart; echo "uninstall $?"
+            done
+          done
+          grep -i stampjars ca.log | head
+          7z a -tzip h.zip Hello/ >/dev/null; tzutil /s "Pacific Standard Time"; 7z x -oz1 h.zip >/dev/null; powershell -NoProfile -Command "Expand-Archive h.zip z2; Get-ChildItem z1\Hello\app,z2\Hello\app | % { \$_.FullName + ' ' + \$_.LastWriteTimeUtc.ToString('o') }"
