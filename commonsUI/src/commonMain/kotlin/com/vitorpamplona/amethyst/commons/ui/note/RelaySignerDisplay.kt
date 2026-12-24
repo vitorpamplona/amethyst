@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +40,8 @@ import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * The relay that signed [baseNote] with its NIP-11 `self` key (a Buzz notice such as "added you
@@ -45,10 +49,33 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
  * relay instead of showing the key's bare npub.
  */
 @Composable
-fun rememberProfilelessRelaySigner(baseNote: Note): NormalizedRelayUrl? =
-    remember(baseNote, baseNote.relays.size) {
-        if (baseNote.author?.metadataOrNull()?.bestName() != null) null else LocalCache.relayThatSigned(baseNote)
+fun rememberProfilelessRelaySigner(baseNote: Note): NormalizedRelayUrl? {
+    val relayCount = baseNote.relays.size
+    val signer = remember(baseNote, relayCount) { mutableStateOf(profilelessRelaySigner(baseNote)) }
+    // The relay's `self` key comes from its NIP-11 document, which may not have loaded when the card
+    // first composed: load the documents of the note's relays that have none yet, and look again as
+    // each one arrives, so the card names the relay instead of staying a bare npub.
+    LaunchedEffect(baseNote, relayCount) {
+        if (signer.value != null || baseNote.author?.metadataOrNull()?.bestName() != null) return@LaunchedEffect
+        val nip11 = LocalCache.appHost.nip11Cache
+        val missing = baseNote.relays.filter { nip11.peek(it) == null }
+        if (missing.isEmpty()) return@LaunchedEffect
+        coroutineScope {
+            missing.forEach { relay ->
+                launch {
+                    nip11.loadRelayInfo(
+                        relay = relay,
+                        onInfo = { signer.value = profilelessRelaySigner(baseNote) },
+                        onError = { _, _, _ -> },
+                    )
+                }
+            }
+        }
     }
+    return signer.value
+}
+
+private fun profilelessRelaySigner(baseNote: Note): NormalizedRelayUrl? = if (baseNote.author?.metadataOrNull()?.bestName() != null) null else LocalCache.relayThatSigned(baseNote)
 
 /** [relay]'s NIP-11 name, or its address while that has not loaded. */
 @Composable
