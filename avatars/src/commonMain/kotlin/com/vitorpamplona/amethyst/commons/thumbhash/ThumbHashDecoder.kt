@@ -20,9 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.thumbhash
 
+import androidx.collection.LruCache
 import com.vitorpamplona.amethyst.commons.blurhash.PlatformImage
-import com.vitorpamplona.amethyst.commons.util.KmpLock
-import com.vitorpamplona.amethyst.commons.util.withLock
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.math.PI
@@ -48,18 +47,21 @@ import kotlin.math.round
 object ThumbHashDecoder {
     // Cosine tables are small and decoded sizes repeat heavily in practice
     // (every Coil request at a given target width shares the same table).
-    // Keep an unbounded map — there are at most a few dozen distinct
-    // (size, components) pairs across the entire app lifetime, each table is
-    // a few KB, so the memory ceiling is tiny.
-    private val cosineCache = HashMap<Long, DoubleArray>()
-    private val cosineCacheLock = KmpLock()
+    // There are at most a few dozen distinct (size, components) pairs across
+    // the entire app lifetime, each table is a few KB, so the memory ceiling
+    // is tiny. LruCache is thread-safe on every target (as blurhash's
+    // CosineCache relies on), so no lock of our own; its bound sits well above
+    // the pairs a session sees.
+    private val cosineCache = LruCache<Long, DoubleArray>(COSINE_CACHE_SIZE)
+
+    private const val COSINE_CACHE_SIZE = 128
 
     /**
      * Clear the cosine table cache. Tables are tiny but callers under memory
      * pressure can release them; they will be recomputed on demand.
      */
     fun clearCache() {
-        cosineCacheLock.withLock { cosineCache.clear() }
+        cosineCache.evictAll()
     }
 
     private fun cosTable(
@@ -67,7 +69,7 @@ object ThumbHashDecoder {
         components: Int,
     ): DoubleArray {
         val key = (size.toLong() shl 32) or components.toLong()
-        val cached = cosineCacheLock.withLock { cosineCache[key] }
+        val cached = cosineCache[key]
         if (cached != null) return cached
         val table = DoubleArray(size * components)
         val piOverSize = PI / size
@@ -78,7 +80,9 @@ object ThumbHashDecoder {
                 table[rowOffset + c] = cos(phase * c)
             }
         }
-        return cosineCacheLock.withLock { cosineCache.getOrPut(key) { table } }
+        // A racing decoder may store the same table too: the contents are identical.
+        cosineCache.put(key, table)
+        return table
     }
 
     /**

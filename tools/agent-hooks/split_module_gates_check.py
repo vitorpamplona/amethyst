@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Fail if a module split out of `commons` / `commonsUI` is missing from the test and lint gates.
 
-`:commonsBase` and the feature pairs (`:feature:<x>`, `:feature:<x>UI`) hold code and tests that
-used to run as part of `:commons:jvmTest` and `:commonsUI:jvmTest`. Each new module is its own
+The leaves below the core (`:commonsBase`, `:avatars`, `:avatarsUI`) and the feature pairs
+(`:feature:<x>`, `:feature:<x>UI`) hold code and tests that used to run as part of
+`:commons:jvmTest` and `:commonsUI:jvmTest`. Each new module is its own
 Gradle project, so nothing runs its tests or its iOS purity scan until a task list names it. This
 check reads the modules from `settings.gradle.kts` and requires, for each one:
 
@@ -24,6 +25,8 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SKIPPED = {":feature:all"}
+# The modules below the core, by prefix: `:avatars` also covers `:avatarsUI`.
+LEAVES = (":commonsBase", ":avatars")
 GATES = {
     ".git-hooks/pre-push": ("jvmTest", "verifyKmpPurity", "compileCommonMainKotlinMetadata"),
     ".github/workflows/build.yml": ("jvmTest", "verifyKmpPurity", "compileCommonMainKotlinMetadata"),
@@ -34,7 +37,7 @@ def split_modules(root):
     with open(os.path.join(root, "settings.gradle.kts"), encoding="utf-8") as f:
         settings = f.read()
     included = re.findall(r'include\(\s*"(:[^"]+)"\s*\)', settings)
-    return [m for m in included if (m == ":commonsBase" or m.startswith(":feature:")) and m not in SKIPPED]
+    return [m for m in included if m.startswith(LEAVES + (":feature:",)) and m not in SKIPPED]
 
 
 def missing(root):

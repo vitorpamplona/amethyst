@@ -98,6 +98,8 @@ include(":benchmark")
 include(":baselineprofile")
 include(":geode")
 include(":commonsBase")
+include(":avatars")
+include(":avatarsUI")
 include(":commons")
 include(":commonsUI")
 // Feature modules: each sits above the core (:commons / :commonsUI) and plugs into it through

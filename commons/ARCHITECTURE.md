@@ -40,7 +40,9 @@ rename), so moving a file between them changes no import:
 | Module | Holds | May depend on |
 |--------|-------|---------------|
 | `commonsBase` | Leaves every layer uses: `util` (all expect/actuals), `notices` (`UserNotice`, sealed, so the whole package), `defaults`, `domain`, `storage`, `emojicoder` | quartz, crypto-kmp |
-| `commons` | The core: `model` (`Note`, `User`, `LocalCache`, `Account`), feeds, relay client, ViewModels, services | `commonsBase` (`api`) |
+| `avatars` | The image generators and hash codecs, headless: `sno` (rasterizer, default avatar), `blurhash` (with `PlatformImage`), `thumbhash`. No Compose, no `commonsBase` | quartz |
+| `avatarsUI` | Robohash (`robohash`, `ImageVector` parts) | quartz, crypto-kmp, Compose UI |
+| `commons` | The core: `model` (`Note`, `User`, `LocalCache`, `Account`), feeds, relay client, ViewModels, services | `commonsBase`, `avatars` (`api`) |
 | `feature:<x>` | One feature's headless code: feeds, filters, assemblers, ViewModels. Today `chess`, `git`, `workouts`, `marketplace`, `calendars`, `geocaches`, `music`, `podcasts` | `commons` |
 | `feature:<x>UI` | That feature's screens, note cards and strings, with its own `Res` (`com.vitorpamplona.amethyst.commons.<x>.resources`) | `feature:<x>`, `commonsUI` |
 | `feature:all` | Bundles every feature; the apps depend on it and call `AllFeatures.install()` at start-up | every `feature:<x>UI` |
@@ -133,7 +135,7 @@ in `commonsUI`, under the same package.
 | `marmot`       | mixed | The encrypted at-rest stores behind marmot-kmp's `MarmotManager` (`jvmAndroid`); group-chat composables (retention picker, agent stream banner) in `commonsUI` `marmot/ui`. The group pipeline itself is `com.vitorpamplona.marmot.client` in marmot-kmp, and the rules for what members send inside a group (polls, emoji, edits, reports) are its `foundation/appEvents`. The account wiring is `model/AccountMarmotActions` and `model/marmotGroups` (chatrooms, the poll tally adapter, upload caches). |
 | `cordn`        | no  | cordn's at-rest stores (`FileCordnStores`, the keystore ciphers) and the blob store over Blossom. The account wiring is `model/cordn/CordnRuntime`. Protocol decisions every cordn client shares belong in cordn-kmp, not here (`CordnLinks`, discovery, the handoff, the snapshot, the tip blob store all live there); the relay pool is quartz's `INostrClient.cvmRelayPool`, labelled for the activity screens by `coordinatorRelayPool`. |
 | `cyberspace`   | no  | `CYBERSPACE_V2` §7.7 region-bag search: the free quote off a bag's `hint`/`h` tags, the device-measured budget, and the cold sweep flow over quartz's `RegionSweep`. The protocol itself (coordinates, Cantor trees, keys, the bag) is `quartz/.../cyberspace`. |
-| `sno`          | mixed | DECK-0003 object rendering math — rasterizer, lighting, face winding, default avatar — here; the Compose viewer/thumbnail and the Coil fetcher in `commonsUI` under `sno` and `sno/ui`. |
+| `sno`          | mixed | DECK-0003 object rendering math — rasterizer, lighting, face winding, default avatar — in `:avatars`; the Compose viewer/thumbnail and the Coil fetcher in `commonsUI` under `sno` and `sno/ui`. |
 | `nip53LiveActivities` | mixed | Live-activity zapper aggregation (logic) + the stream card in `nip53LiveActivities/ui`. |
 | `devices` | mixed | **Not in this module: in `:codingAgents`** (desktop only, same package). The devices beside a coding chat, of every platform: Android emulators and phones, iOS simulators on a Mac. `Devices` holds what is the same for all (one list, each chat's pick, the activity overlay, the crash feed, leave for phones) over a `DeviceBackend` per platform (`android/AndroidBackend`, `ios/IosBackend`); one device is a `DeviceDriver` (`AndroidConnection`, `SimulatorConnection`); `AppRunner`s build and run the chat's app (`AndroidAppRunner`, `IosAppRunner`); `DeviceToolServer` is the agents' `device` tools; `DevicePanelViewModel`. The panel and live screen are `:codingAgentsUI` `devices/ui`; the coding agents themselves (`claudecode/`) are in `:codingAgents` too. The protocols are the `deviceClientCore`, `androidDeviceClient` and `iosSimulatorClient` modules. See `plans/2026-11-25-android-device-panel.md` and `plans/2026-11-26-ios-simulator-panel.md`. |
 | `search`       | no  | Event search filtering/ranking, kind registry. |
@@ -142,8 +144,8 @@ in `commonsUI`, under the same package.
 | `emojicoder`   | no  | Variation-selector emoji encode/decode. |
 | `unicodeEmoji` | mixed | Unicode emoji palette (`UnicodeEmojiCatalog`: groups, skin tones, name search) here; the data file (`composeResources/files/emoji/emoji.tsv`, built by `tools/emoji-data/generate.py`) and the picker (`EmojiPickerButton`) in `commonsUI` `unicodeEmoji/ui`. The picker's favorites and per-pack sections come from `model/nip30CustomEmojis/EmojiPackState` (`favorites`, `myPacks`). Desktop has no system emoji keyboard. |
 | `richtext`     | no  | URL/media/pattern parsing for rich text. |
-| `blurhash`     | no  | BlurHash encode/decode (pure math; platform image bridge in platform sets). |
-| `thumbhash`    | no  | ThumbHash encode/decode. |
+| `blurhash`     | no  | In `:avatars`. BlurHash encode/decode (pure math; platform image bridge in platform sets). |
+| `thumbhash`    | no  | In `:avatars`. ThumbHash encode/decode. |
 | `nipACWebRtcCalls` | mixed | NIP-AC WebRTC **call state machine** + peer-session abstraction. See `nipACWebRtcCalls/ARCHITECTURE.md`. (Mirrors `quartz/.../nipACWebRtcCalls`.) Call-screen previews in `commonsUI` `nipACWebRtcCalls/ui`. |
 | `qrcode`       | mixed | Scanned-payload classification (`classifyScannedPayload`: NIP-19, `nostr:` URIs, relays, NWC/LN) here; scanner sheets in `commonsUI` `qrcode/ui`. |
 | `scheduledposts` | mixed | Scheduled-post model + signed-event parsers (`extractFirstMediaUrl`, `extractEventId`, `extractContentPreview`); the `MediaThumbnail` composable in `commonsUI` `scheduledposts/ui`. |
@@ -185,7 +187,7 @@ type (`LazyListState`, `TextFieldValue`, `TextFieldState`) goes to `commonsUI`.
 | `nip23LongContent` | yes | Long-form (NIP-23) article UI: `nip23LongContent/ui/article` (reader) + `…/ui/editor` (authoring). The model lives in `model/nip23LongContent` (here). |
 | `icons`        | yes | `ImageVector` icon definitions + builders, Material Symbols codepoints, the icon-font glyph tables. |
 | `hashtags`     | yes | Custom hashtag `ImageVector`s. |
-| `robohash`     | yes | Procedural robohash avatar `ImageVector` assembly. |
+| `robohash`     | yes | In `:avatarsUI`. Procedural robohash avatar `ImageVector` assembly. |
 | `audio`        | mixed | Spectrum/visualizer *data* (`AudioSpectrum`, `SpectrumAnalyzer`…) here; the `VisualizerRenderer`s, `VisualizerRegistry` and the canvas composables in `commonsUI`. |
 | `service/image` | mixed | `CoilImageBridge` + the BlurHash/ThumbHash/Base64/Blossom Coil fetchers are `commonsUI` (they are Coil); the headless image helpers stay here. |
 | `napplet`      | mixed | Protocol/permission logic here; `NappletWebContract` (serves the shell/shim from `composeResources`) in `commonsUI`. |

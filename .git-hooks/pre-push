@@ -60,6 +60,8 @@ TASKS=(
     :commons:verifyKmpPurity
     :commonsUI:verifyKmpPurity
     :commonsBase:verifyKmpPurity
+    :avatars:verifyKmpPurity
+    :avatarsUI:verifyKmpPurity
     :feature:chess:verifyKmpPurity
     :feature:chessUI:verifyKmpPurity
     :feature:workouts:verifyKmpPurity
@@ -81,6 +83,8 @@ TASKS=(
     # The modules split out of :commons and :commonsUI: the leaves below the core and the feature
     # pairs (feature/<x>, feature/<x>UI). Add a new feature module's pair here.
     :commonsBase:jvmTest
+    :avatars:jvmTest
+    :avatarsUI:jvmTest
     :feature:chess:jvmTest
     :feature:chessUI:jvmTest
     :feature:workouts:jvmTest
@@ -134,6 +138,8 @@ if [ "${PREPUSH_KMP_METADATA:-}" = "1" ]; then
         :commonsUI:compileCommonMainKotlinMetadata
         :commonsUI:compileSkikoMainKotlinMetadata
         :commonsBase:compileCommonMainKotlinMetadata
+        :avatars:compileCommonMainKotlinMetadata
+        :avatarsUI:compileCommonMainKotlinMetadata
         :feature:chess:compileCommonMainKotlinMetadata
         :feature:chessUI:compileCommonMainKotlinMetadata
         :feature:workouts:compileCommonMainKotlinMetadata
