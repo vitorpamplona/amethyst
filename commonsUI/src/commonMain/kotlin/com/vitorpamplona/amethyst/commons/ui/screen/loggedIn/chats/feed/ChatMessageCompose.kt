@@ -40,6 +40,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterStart
 import androidx.compose.ui.Modifier
@@ -570,6 +571,13 @@ val LocalChatShowSelfAuthorName = compositionLocalOf { false }
 val LocalChatIsOneOnOne = compositionLocalOf { false }
 
 /**
+ * Whether the conversation is a Marmot group. A kind:9 means different things in different rooms:
+ * White Noise's sticker ([isMarmotSticker]) is a Marmot convention, so a NIP-29 or NIP-C7 kind:9
+ * that happens to carry a `sticker` tag stays a text message.
+ */
+val LocalChatIsMarmotGroup = staticCompositionLocalOf { false }
+
+/**
  * The geohash of the location room currently open, or null outside one. Every message in that room
  * repeats the room's own cell in its `g` tag, so the bubble footer suppresses this one geohash —
  * showing it on every message is redundant noise. Any other geohash still renders.
@@ -689,6 +697,7 @@ fun NoteRow(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val isMarmotGroup = LocalChatIsMarmotGroup.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         when {
             note.event is DraftWrapEvent -> {
@@ -700,7 +709,7 @@ fun NoteRow(
             }
 
             // White Noise's sticker: no text, an image named by its pack.
-            isMarmotSticker(note.event) -> {
+            isMarmotGroup && isMarmotSticker(note.event) -> {
                 RenderMarmotSticker(note)
             }
 

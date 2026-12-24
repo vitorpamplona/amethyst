@@ -84,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatIsMarmotGroup
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.LocalChatIsOneOnOne
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.RefreshingChatroomFeedView
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.send.CreateMarmotPollSheet
@@ -182,7 +183,10 @@ fun MarmotGroupChatView(
             // members means not loaded yet, so keep them.
             val memberCount by chatroom.memberCount.collectAsStateWithLifecycle()
             val groupName by chatroom.displayName.collectAsStateWithLifecycle()
-            CompositionLocalProvider(LocalChatIsOneOnOne provides (memberCount in 1..2 && groupName.isNullOrBlank())) {
+            CompositionLocalProvider(
+                LocalChatIsOneOnOne provides (memberCount in 1..2 && groupName.isNullOrBlank()),
+                LocalChatIsMarmotGroup provides true,
+            ) {
                 RefreshingChatroomFeedView(
                     feedContentState = feedViewModel.feedState,
                     accountViewModel = accountViewModel,
