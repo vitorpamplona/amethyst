@@ -51,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.channel.observe
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.created_at
 import com.vitorpamplona.amethyst.commons.resources.groups_no_descriptor
+import com.vitorpamplona.amethyst.commons.resources.nest_lobby_host_label
 import com.vitorpamplona.amethyst.commons.resources.owner
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -77,6 +78,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 
+/**
+ * What the top bar shows when tapped. A voice room gets a shorter version than a stream: its author
+ * is the host whatever the `p` tags claim (EGG-07), so only the author is labelled Host, and the
+ * creation date and the empty description notice are left out.
+ */
 @Composable
 fun LongLiveActivityChannelHeader(
     baseChannel: LiveActivitiesChannel,
@@ -87,10 +93,20 @@ fun LongLiveActivityChannelHeader(
     val channelState by observeChannel(baseChannel, accountViewModel)
     val channel = channelState?.channel as? LiveActivitiesChannel ?: return
     val activity = channel.info ?: channel.meetingSpace ?: return
+    val isRoom = channel.info == null
     val callbackUri = remember(channel) { channel.toNostrUri() }
+    val summary = channel.summary()?.takeIf { !isRoom || it.isNotBlank() }
 
-    Row(lineModifier) {
-        RenderSummary(activity, channel.summary(), callbackUri, accountViewModel, nav)
+    if (!isRoom || summary != null || activity.hasHashtags()) {
+        Row(lineModifier) {
+            RenderSummary(
+                activity = activity,
+                summary = summary ?: if (isRoom) null else stringRes(id = Res.string.groups_no_descriptor),
+                callbackUri = callbackUri,
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
+        }
     }
 
     LoadAddressableNote(channel.address) { loadingNote ->
@@ -100,7 +116,7 @@ fun LongLiveActivityChannelHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringRes(id = Res.string.owner),
+                    text = stringRes(id = if (isRoom) Res.string.nest_lobby_host_label else Res.string.owner),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(75.dp),
@@ -109,21 +125,24 @@ fun LongLiveActivityChannelHeader(
                 NoteAuthorPicture(note, Size25dp, accountViewModel = accountViewModel, nav = nav)
                 Spacer(DoubleHorzSpacer)
                 NoteUsernameDisplay(note, Modifier.weight(1f), accountViewModel = accountViewModel)
+                if (isRoom) MoreOptionsButton(note, null, accountViewModel, nav)
             }
 
-            Row(
-                lineModifier,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringRes(id = Res.string.created_at),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(75.dp),
-                )
-                Spacer(DoubleHorzSpacer)
-                NormalTimeAgo(note, Modifier.weight(1f))
-                MoreOptionsButton(note, null, accountViewModel, nav)
+            if (!isRoom) {
+                Row(
+                    lineModifier,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringRes(id = Res.string.created_at),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(75.dp),
+                    )
+                    Spacer(DoubleHorzSpacer)
+                    NormalTimeAgo(note, Modifier.weight(1f))
+                    MoreOptionsButton(note, null, accountViewModel, nav)
+                }
             }
         }
     }
@@ -139,6 +158,7 @@ fun LongLiveActivityChannelHeader(
             val newParticipantUsers =
                 channel
                     .participants()
+                    .filter { !isRoom || it.pubKey != channel.address.pubKeyHex }
                     .mapNotNull { part ->
                         LocalCache.checkGetOrCreateUser(part.pubKey)?.let { Pair(part, it) }
                     }.toImmutableList()
@@ -156,11 +176,11 @@ fun LongLiveActivityChannelHeader(
         ) {
             it.first.role?.let { it1 ->
                 Text(
-                    text =
-                        it1.capitalize(LocalLocale.current),
+                    // Kept blank, not dropped, so the names stay lined up.
+                    text = if (isRoom && it.first.isHost()) "" else it1.capitalize(LocalLocale.current),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(55.dp),
+                    modifier = Modifier.width(if (isRoom) 75.dp else 55.dp),
                 )
             }
             Spacer(DoubleHorzSpacer)
@@ -174,33 +194,33 @@ fun LongLiveActivityChannelHeader(
 @Composable
 private fun RowScope.RenderSummary(
     activity: Event,
-    description: String?,
+    summary: String?,
     callbackUri: String,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    val summary = description ?: stringRes(id = Res.string.groups_no_descriptor)
-
     Column(Modifier.weight(1f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val defaultBackground = MaterialTheme.colorScheme.background
-            val background = remember { mutableStateOf(defaultBackground) }
+        if (summary != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val defaultBackground = MaterialTheme.colorScheme.background
+                val background = remember { mutableStateOf(defaultBackground) }
 
-            TranslatableRichTextViewer(
-                content = summary,
-                canPreview = false,
-                quotesLeft = 1,
-                tags = activity.tags.toImmutableListOfLists(),
-                backgroundColor = background,
-                id = activity.id,
-                callbackUri = callbackUri,
-                accountViewModel = accountViewModel,
-                nav = nav,
-            )
+                TranslatableRichTextViewer(
+                    content = summary,
+                    canPreview = false,
+                    quotesLeft = 1,
+                    tags = activity.tags.toImmutableListOfLists(),
+                    backgroundColor = background,
+                    id = activity.id,
+                    callbackUri = callbackUri,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
+            }
         }
 
         if (activity.hasHashtags()) {
-            DisplayUncitedHashtags(activity, summary, callbackUri, accountViewModel, nav)
+            DisplayUncitedHashtags(activity, summary.orEmpty(), callbackUri, accountViewModel, nav)
         }
     }
 }
