@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.search
 
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -129,5 +132,31 @@ class SearchPostsByTextTest {
         // And the host relay gets the `#h`-scoped NIP-50 filter.
         val onHost = searchPostsByText("group:0b6f3c1e-4a2d-4c8e-9f10-2a3b4c5d6e7f private channel", host).map { it.filter }
         assertTrue(onHost.any { it.tags?.get("h") == listOf("0b6f3c1e-4a2d-4c8e-9f10-2a3b4c5d6e7f") && it.search == "private channel" })
+    }
+
+    @Test
+    fun aGroupSearchFitsInOneBuzzReqAndStaysChannelScoped() {
+        // block/buzz refuses a REQ of more than 10 filters outright (protocol.rs MAX_FILTERS_PER_REQ),
+        // before it even logs it, and a filter with no channel tag makes the whole subscription global,
+        // which never sees channel-scoped events. So on Buzz the in-channel search must be at most 10
+        // filters, every one of them `#h`-scoped.
+        val host = RelayUrlNormalizer.normalizeOrNull("ws://buzz.example.test:7890")!!
+        BuzzRelayDialect.clearForTesting()
+        BuzzRelayDialect.mark(host)
+        try {
+            val filters = searchPostsByText("group:0b6f3c1e-4a2d-4c8e-9f10-2a3b4c5d6e7f needle", host).map { it.filter }
+            assertTrue(filters.size <= 10, "${filters.size} filters")
+            assertTrue(filters.all { it.tags?.get("h") == listOf("0b6f3c1e-4a2d-4c8e-9f10-2a3b4c5d6e7f") })
+            assertTrue(filters.any { ChatEvent.KIND in it.kinds.orEmpty() && it.search == "needle" })
+        } finally {
+            BuzzRelayDialect.clearForTesting()
+        }
+    }
+
+    @Test
+    fun aGroupSearchAsksForTheRoomsMetadataOnce() {
+        // The same bare 39000 filter used to ride every kind group of the union.
+        val filters = searchPostsByText("group:abc needle", relay).map { it.filter }
+        assertEquals(1, filters.count { it.kinds == listOf(GroupMetadataEvent.KIND) })
     }
 }

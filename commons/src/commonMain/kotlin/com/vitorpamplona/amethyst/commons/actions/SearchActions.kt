@@ -110,6 +110,8 @@ object SearchActions {
         // One group when the query or the caller names the window — SearchPipeline.filters lets a
         // `kind:` win over the caller's, so splitting here would ask for a narrowing it rejects.
         val kindGroups: List<List<Int>?> = if (query.kinds.isNotEmpty() || kinds != null) listOf(kinds) else RenderableKinds.GROUPS
+        // Each group's union repeats its window-free arms (a room's metadata, its chat), so the
+        // same filter would ride the REQ once per group; a Buzz relay refuses a REQ past 10 filters.
         return kindGroups.flatMap { group ->
             SearchPipeline.filters(query, group, limit).map { filter ->
                 if (since == null && until == null) {
@@ -121,7 +123,7 @@ object SearchActions {
                     )
                 }
             }
-        }
+        }.distinctBy { it.toJson() }
     }
 
     /**

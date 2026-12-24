@@ -824,7 +824,7 @@ class SearchBarViewModel(
          * update rather than a wrong one: the next keystroke, or the next relevant bundle,
          * recomputes everything anyway.
          */
-        private val WATCHED_KINDS = RenderableKinds.ALL.toSet() + MetadataEvent.KIND + EphemeralChatEvent.KIND
+        private val WATCHED_KINDS = RenderableKinds.ALL.toSet() + RenderableKinds.GROUP_MESSAGES + MetadataEvent.KIND + EphemeralChatEvent.KIND
     }
 
     class Factory(
