@@ -58,12 +58,13 @@ object Constants {
     /**
      * The inbox an account is assumed to have until its own kind 10002 loads. A local-only run
      * ([LocalOnlyNetwork]) has none of these: its subscriptions must not plan a public relay, even
-     * one the socket gate would refuse.
+     * one the socket gate would refuse. With none of them reachable, it bootstraps from the relays
+     * the run may reach instead ([LocalOnlyNetwork.bootstrap]).
      */
-    val bootstrapInbox: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(bootstrapInboxAll)
+    val bootstrapInbox: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.bootstrap(bootstrapInboxAll)
 
     /** The outbox an account is assumed to have until its own list loads; see [bootstrapInbox]. */
-    val eventFinderRelays: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(eventFinderRelaysAll)
+    val eventFinderRelays: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.bootstrap(eventFinderRelaysAll)
 
     private val brainstormAll = setOf(brainstorm)
 

@@ -84,4 +84,28 @@ class DefaultRelaysLocalOnlyTest {
         LocalOnlyNetwork.restrictTo(listOf(lab, Constants.ditto))
         assertEquals(setOf(Constants.ditto), Constants.bootstrapInbox)
     }
+
+    /**
+     * A fresh account on a local-only run with no local relays (only reachable ones, as the lab's
+     * phone scripts start it) dialed nothing: every bootstrap default was filtered out, so it never
+     * found its own lists (`pool=0 dials=0`). The bootstrap sets fall back to what the run may reach.
+     */
+    @Test
+    fun aLocalOnlyRunBootstrapsFromTheRelaysItMayReach() {
+        val loopback = RelayUrlNormalizer.normalize("ws://127.0.0.1:7777")
+        LocalOnlyNetwork.restrictTo(listOf(lab, loopback))
+        val reachable = setOf(lab, loopback)
+        assertEquals(reachable, Constants.bootstrapInbox)
+        assertEquals(reachable, Constants.eventFinderRelays)
+        assertEquals(reachable, DefaultIndexerRelayList)
+
+        // Only the bootstrap sets: a service that is not there stays absent instead of becoming the lab relay.
+        assertTrue(Constants.brainstormIfReachable.isEmpty())
+        assertTrue(ShareSite.RELAYS.isEmpty())
+        assertTrue(DefaultSearchRelayList.isEmpty())
+
+        // A default the run can reach still wins over the fallback.
+        LocalOnlyNetwork.restrictTo(listOf(lab, Constants.primal))
+        assertEquals(setOf(Constants.primal), Constants.bootstrapInbox)
+    }
 }

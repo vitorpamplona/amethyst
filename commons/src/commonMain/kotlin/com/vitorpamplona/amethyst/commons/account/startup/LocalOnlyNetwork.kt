@@ -39,6 +39,7 @@ object LocalOnlyNetwork {
      * are read on every subscription plan, so each is filtered once per gate, not once per read.
      */
     private class Gate(
+        val relays: Set<NormalizedRelayUrl>,
         val hosts: Set<String>,
     ) {
         /** Source collection (by identity) to its filtered copy; small, as only the app's defaults go here. */
@@ -74,7 +75,7 @@ object LocalOnlyNetwork {
     /** From now on, only the hosts of [relays] and loopback are reachable. */
     fun restrictTo(relays: Collection<NormalizedRelayUrl>) {
         val hosts = relays.mapNotNull { hostOf(it.url) }.toSet()
-        gate = Gate(hosts)
+        gate = Gate(relays.toCollection(LinkedHashSet()), hosts)
         Log.i(TAG) { "Local-only: reaching only ${hosts.ifEmpty { setOf("nothing") }.joinToString()} and loopback" }
     }
 
@@ -94,6 +95,19 @@ object LocalOnlyNetwork {
     fun reachable(relays: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> {
         val current = gate ?: return relays
         return current.filtered(relays) { relays.filterTo(LinkedHashSet()) { current.allows(it.url) } }
+    }
+
+    /**
+     * The rule for a bootstrap default (the inbox and outbox an account is assumed to have until its
+     * own lists load, and the indexers that find those lists): [reachable], and when that leaves
+     * nothing, the relays the run may reach ([restrictTo]'s, that is its local and reachable relays).
+     * Without it, a fresh account on a local-only run with no local relays dials nothing and never
+     * finds its own lists. Other defaults (search, share, trust services) keep [reachable]: a service
+     * the run can't reach stays absent instead of becoming the lab relay. [relays] when the gate is off.
+     */
+    fun bootstrap(relays: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> {
+        val current = gate ?: return relays
+        return current.filtered(relays) { relays.filterTo(LinkedHashSet()) { current.allows(it.url) }.ifEmpty { current.relays } }
     }
 
     /** The [List] form of [reachable]. */
