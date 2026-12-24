@@ -139,6 +139,7 @@ import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.mute_notifications
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
+import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.resources.unmute_notifications
 import com.vitorpamplona.amethyst.commons.ui.components.FormCard
 import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
@@ -1524,7 +1525,7 @@ private fun ConcordChannelTopicDialog(
         },
         confirmButton = {
             TextButton(enabled = fits, onClick = { if (fits) onConfirm(topic.trim()) }) {
-                Text(stringRes(Res.string.concord_channel_rename_save))
+                Text(stringRes(Res.string.save))
             }
         },
         dismissButton = {

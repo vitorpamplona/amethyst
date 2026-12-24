@@ -61,4 +61,11 @@ class SubjectChangeTest {
     fun aBlankSubjectIsNoRename() {
         assertNull(subjectChangeOf(message("Product"), message("  ")))
     }
+
+    @Test
+    fun aForumPostTitleIsNoRename() {
+        // A Concord forum post's subject is its own title (CORD-03 §3), not a rename of the Channel.
+        assertNull(subjectChangeOf(message("First post"), message("Second post"), subjectsAreTitles = true))
+        assertNull(subjectChangeOf(message(null), message("First post"), subjectsAreTitles = true))
+    }
 }
