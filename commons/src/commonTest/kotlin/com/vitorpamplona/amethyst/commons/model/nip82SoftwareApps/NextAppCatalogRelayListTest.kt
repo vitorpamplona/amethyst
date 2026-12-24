@@ -20,16 +20,19 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps
 
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.RefusingSigner
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class NextAppCatalogRelayListTest {
@@ -69,5 +72,34 @@ class NextAppCatalogRelayListTest {
             assertEquals(listOf(read to AdvertisedRelayType.READ, added to AdvertisedRelayType.BOTH), next.publicRelays().pairs())
             assertEquals(listOf(hidden to AdvertisedRelayType.WRITE), next.privateRelays(me).orEmpty().pairs())
             assertTrue(next.createdAt > current.createdAt)
+        }
+
+    @Test
+    fun aPrivateRelayTheEditorNeverShowedStays() =
+        runTest {
+            val current =
+                AppCatalogRelayListEvent.create(
+                    publicRelays = listOf(AdvertisedRelayInfo(read, AdvertisedRelayType.BOTH)),
+                    privateRelays = listOf(AdvertisedRelayInfo(hidden, AdvertisedRelayType.BOTH), AdvertisedRelayInfo(gone, AdvertisedRelayType.BOTH)),
+                    signer = me,
+                    createdAt = 100,
+                )
+
+            // hidden wasn't decrypted yet when the list was drawn; gone was, and the user removed it.
+            val next = nextAppCatalogRelayList(current, listOf(read, added), me, shown = setOf(read, gone, added))
+
+            assertEquals(listOf(read, added), next.publicRelays().map { it.relayUrl })
+            assertEquals(listOf(hidden), next.privateRelays(me).orEmpty().map { it.relayUrl })
+        }
+
+    @Test
+    fun aFailedDecryptionNeverPublishesAPrivateRelay() =
+        runTest {
+            val current = AppCatalogRelayListEvent.create(privateRelays = listOf(AdvertisedRelayInfo(hidden, AdvertisedRelayType.BOTH)), signer = me, createdAt = 100)
+
+            // The first decryption fails, any other would work.
+            assertFailsWith<SignerExceptions.ManuallyUnauthorizedException> {
+                nextAppCatalogRelayList(current, listOf(hidden, added), RefusingSigner(me, decryptRefusals = 1))
+            }
         }
 }

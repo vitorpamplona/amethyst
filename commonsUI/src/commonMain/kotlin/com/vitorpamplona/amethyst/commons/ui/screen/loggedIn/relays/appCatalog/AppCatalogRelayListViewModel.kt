@@ -29,12 +29,17 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 /** Edits the account's app catalog relays (NIP-82 kind 10067), the ones the Apps screens ask. */
 @Stable
 class AppCatalogRelayListViewModel : BasicRelaySetupInfoModel() {
+    // Everything this editor has put on screen. The private relays may be decrypted only after that.
+    private var shown: Set<NormalizedRelayUrl> = emptySet()
+
     override fun getRelayList(): List<NormalizedRelayUrl> =
         account.appCatalogRelayList.flowNoDefaults.value
             .toList()
+            .also { shown = shown + it }
 
     override suspend fun saveRelayList(urlList: List<NormalizedRelayUrl>) {
-        account.saveAppCatalogRelayList(urlList)
+        shown = shown + urlList
+        account.saveAppCatalogRelayList(urlList, shown)
     }
 
     /** Replaces the list on screen with the relays asked while there is no list. */

@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.nextAppCatalogRelayList
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.catalogRelays
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -143,6 +144,8 @@ object RelayCommands {
         val aliases: Set<String>,
         val read: suspend (Context, HexKey) -> List<NormalizedRelayUrl>,
         val build: suspend (Context, List<NormalizedRelayUrl>, Long) -> Event,
+        /** [read] for an edit of it: throws instead of leaving out relays the signer couldn't decrypt, which saving would drop. */
+        val readToEdit: suspend (Context, HexKey) -> List<NormalizedRelayUrl> = read,
     ) {
         fun matches(token: String) = token == noun || token in aliases
 
@@ -238,6 +241,13 @@ object RelayCommands {
                 // Keeps the markers and the privacy of the relays that stay, as the app does.
                 build = { c, r, _ ->
                     nextAppCatalogRelayList(c.latestReplaceable(c.identity.pubKeyHex, AppCatalogRelayListEvent.KIND) as? AppCatalogRelayListEvent, r, c.signer)
+                },
+                readToEdit = { c, pk ->
+                    (c.latestReplaceable(pk, AppCatalogRelayListEvent.KIND) as? AppCatalogRelayListEvent)
+                        ?.let { it.publicRelays() + it.decrypt(c.signer).catalogRelays() }
+                        ?.map { it.relayUrl }
+                        ?.distinct()
+                        .orEmpty()
                 },
             ),
             Flat(
@@ -524,7 +534,7 @@ object RelayCommands {
             when (verb) {
                 "add" -> {
                     val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
-                    val existing = flat.read(ctx, self)
+                    val existing = flat.readToEdit(ctx, self)
                     // Report what the STORE did, not what we decided to try.
                     // These used to report the decision, so a rejected write
                     // printed `added: yes` and the caller only found out much
@@ -537,7 +547,7 @@ object RelayCommands {
 
                 "remove", "rm" -> {
                     val url = urlArg(args) ?: return Output.invalidRelayUrl(args.positional(0, "url"))
-                    val existing = flat.read(ctx, self)
+                    val existing = flat.readToEdit(ctx, self)
                     val removed =
                         existing.any { it.url == url.url } &&
                             ctx.verifyAndStore(flat.next(ctx, existing.filterNot { it.url == url.url }))
@@ -697,7 +707,7 @@ object RelayCommands {
 
             for (noun in listOf("dm", "key-package")) {
                 val flat = flatFor(noun)!!
-                val existing = flat.read(ctx, self)
+                val existing = flat.readToEdit(ctx, self)
                 changed[flat.jsonKey] =
                     if (add) {
                         existing.none { it.url == url.url } &&

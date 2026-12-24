@@ -5067,7 +5067,10 @@ class Account(
     suspend fun saveGraspRelayList(relays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(graspRelayList.saveRelayList(relays))
 
     /** Publishes the user's app catalog relays (kind 10067); from then on only these are asked for apps. */
-    suspend fun saveAppCatalogRelayList(relays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(appCatalogRelayList.saveRelayList(relays))
+    suspend fun saveAppCatalogRelayList(
+        relays: List<NormalizedRelayUrl>,
+        shown: Set<NormalizedRelayUrl>? = null,
+    ) = sendMyPublicAndPrivateOutbox(appCatalogRelayList.saveRelayList(relays, shown))
 
     suspend fun saveIndexerRelayList(trustedRelays: List<NormalizedRelayUrl>) {
         val oldRelays = indexerRelayList.flowNoDefaults.value

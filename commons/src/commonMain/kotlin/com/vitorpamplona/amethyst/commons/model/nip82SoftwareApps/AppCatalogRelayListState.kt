@@ -68,26 +68,32 @@ class AppCatalogRelayListState(
 
     private fun List<AdvertisedRelayInfo>?.all(): Set<NormalizedRelayUrl> = this?.mapTo(LinkedHashSet()) { it.relayUrl } ?: emptySet()
 
-    /** The relays to fetch software from. */
-    val flow: StateFlow<Set<NormalizedRelayUrl>> =
+    /** The user's list, or null when there is none. One flow, so a remote signer is asked once to decrypt it. */
+    private val list: StateFlow<List<AdvertisedRelayInfo>?> =
         listNote
             .flow()
             .metadata.stateFlow
-            .map { listed().readable() }
+            .map { listed() }
             .flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, listedPrecached().readable())
+            .stateIn(scope, SharingStarted.Eagerly, listedPrecached())
+
+    /** The relays to fetch software from. */
+    val flow: StateFlow<Set<NormalizedRelayUrl>> =
+        list
+            .map { it.readable() }
+            .stateIn(scope, SharingStarted.Eagerly, list.value.readable())
 
     /** Every relay of the user's own list, whatever its marker; empty when there is none. */
     val flowNoDefaults: StateFlow<Set<NormalizedRelayUrl>> =
-        listNote
-            .flow()
-            .metadata.stateFlow
-            .map { listed().all() }
-            .flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, listedPrecached().all())
+        list
+            .map { it.all() }
+            .stateIn(scope, SharingStarted.Eagerly, list.value.all())
 
     /** The next version of the list, holding [relays]; see [nextAppCatalogRelayList]. */
-    suspend fun saveRelayList(relays: List<NormalizedRelayUrl>): AppCatalogRelayListEvent = nextAppCatalogRelayList(getList(), relays, signer)
+    suspend fun saveRelayList(
+        relays: List<NormalizedRelayUrl>,
+        shown: Set<NormalizedRelayUrl>? = null,
+    ): AppCatalogRelayListEvent = nextAppCatalogRelayList(getList(), relays, signer, shown)
 
     init {
         settings.backupAppCatalogRelayList?.let { saved ->
@@ -108,23 +114,28 @@ val DEFAULT_APP_CATALOG_RELAYS: Set<NormalizedRelayUrl> = setOf(ZAPSTORE_APP_REL
 /**
  * Signs the version after [current] with [relays], in this order. A relay already listed keeps its
  * marker and stays private if it was; a new one is public, for reading and writing. Throws when
- * [signer] can't read [current]'s private relays, rather than dropping them.
+ * [signer] can't read [current]'s private relays, rather than dropping or publishing them.
+ *
+ * [shown] is what the user was looking at when they edited: a private relay that wasn't in it, since
+ * a slow signer had not decrypted it yet, stays instead of counting as removed. Null means all of it.
  */
 suspend fun nextAppCatalogRelayList(
     current: AppCatalogRelayListEvent?,
     relays: List<NormalizedRelayUrl>,
     signer: NostrSigner,
+    shown: Set<NormalizedRelayUrl>? = null,
 ): AppCatalogRelayListEvent {
     if (current == null) return AppCatalogRelayListEvent.create(relays.distinct().map(::readAndWrite), signer = signer)
 
     val public = current.publicRelays().associateBy { it.relayUrl }
-    val private = current.privateRelays(signer).orEmpty().associateBy { it.relayUrl }
+    val private = current.decrypt(signer).catalogRelays().associateBy { it.relayUrl }
     val (stayPrivate, isPublic) = relays.distinct().partition { it in private && it !in public }
+    val unseen = if (shown == null) emptyList() else private.values.filter { it.relayUrl !in shown && it.relayUrl !in relays && it.relayUrl !in public }
 
     return AppCatalogRelayListEvent.updateRelayList(
         earlierVersion = current,
         publicRelays = isPublic.map { public[it] ?: readAndWrite(it) },
-        privateRelays = stayPrivate.map { private.getValue(it) },
+        privateRelays = stayPrivate.map { private.getValue(it) } + unseen,
         signer = signer,
     )
 }
