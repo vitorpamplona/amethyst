@@ -215,6 +215,10 @@ interface CopyObserver {
 class EventCopier(
     private val clientBuilder: () -> INostrClient,
     private val nip77Hint: (NormalizedRelayUrl) -> Boolean? = { null },
+    /** How long a relay may stay silent on a page before it is given up ([RELAY_TIMEOUT_MS] in the app). */
+    private val relayTimeoutMs: Long = RELAY_TIMEOUT_MS,
+    /** Idle window of a NIP-77 attempt ([NEGENTROPY_IDLE_MS] in the app). */
+    private val negentropyIdleMs: Long = NEGENTROPY_IDLE_MS,
 ) {
     companion object {
         /** Maximum number of source relays read at the same time. */
@@ -228,6 +232,12 @@ class EventCopier(
 
         /** Poll interval while waiting for the last forwarded events to be acknowledged. */
         const val OUTBOX_DRAIN_POLL_MS = 100L
+
+        /** How long (ms) to wait for answers the client already has to be counted. Local work, so normally instant. */
+        const val SETTLE_TIMEOUT_MS = 5_000L
+
+        /** Poll interval of that wait. */
+        const val SETTLE_POLL_MS = 10L
 
         /** NIP-04 direct messages. */
         const val LEGACY_DM_KIND = 4
@@ -327,6 +337,8 @@ class EventCopier(
         val sourceOf = ConcurrentMap<HexKey, NormalizedRelayUrl>()
         val sentPairs = ConcurrentSet<String>()
         val answeredPairs = ConcurrentSet<String>()
+        // Pairs that will change no total any more: their answer is counted, or the client gave up on them.
+        val settledPairs = ConcurrentSet<String>()
         val targetHas = ConcurrentMap<NormalizedRelayUrl, ConcurrentSet<HexKey>>()
         val runningSources = ConcurrentMap<NormalizedRelayUrl, Boolean>()
         val skippedAnswered = ConcurrentSet<HexKey>()
@@ -344,6 +356,14 @@ class EventCopier(
                 CopyOutcome.REFUSED -> counters.refused.plusAssign(1)
             }
             observer.onTargetResult(id, target, outcome, sourceOf[id])
+            settledPairs.add(id + target.url)
+        }
+
+        fun markSent(
+            id: HexKey,
+            target: NormalizedRelayUrl,
+        ) {
+            if (sentPairs.add(id + target.url)) observer.onSent(id, target)
         }
 
         val listener =
@@ -366,10 +386,7 @@ class EventCopier(
                     // `success` is "written to the socket", not "OK received", and the outbox
                     // resends what is unacknowledged after a reconnect: count each pair once.
                     if (cmd is EventCmd) {
-                        if (success && routedTo[cmd.event.id]?.contains(relay.url) == true && sentPairs.add(cmd.event.id + relay.url.url)) {
-                            counters.sent.plusAssign(1)
-                            observer.onSent(cmd.event.id, relay.url)
-                        }
+                        if (success && routedTo[cmd.event.id]?.contains(relay.url) == true) markSent(cmd.event.id, relay.url)
                     } else if (cmd is ReqCmd && runningSources[relay.url] != null) {
                         observer.onSourceQuerying(relay.url)
                     }
@@ -387,8 +404,17 @@ class EventCopier(
                                 msg.message.startsWith("duplicate") -> CopyOutcome.ALREADY_THERE
                                 else -> CopyOutcome.COPIED
                             }
+                        // The OK can get here before the socket's writer reports the send.
+                        markSent(msg.eventId, relay.url)
                         answer(msg.eventId, relay.url, outcome)
                     }
+                }
+
+                override fun onEventGaveUp(
+                    relay: IRelayClient,
+                    event: Event,
+                ) {
+                    settledPairs.add(event.id + relay.url.url)
                 }
             }
 
@@ -468,7 +494,7 @@ class EventCopier(
                 } else {
                     client.fetchAllPagesFromPool(
                         filters = perRelayFilters,
-                        idleTimeoutMs = RELAY_TIMEOUT_MS,
+                        idleTimeoutMs = relayTimeoutMs,
                         maxConcurrentRelays = MAX_CONCURRENT_RELAYS,
                         onNewPage = { until, relay -> observer.onSourcePage(relay, until) },
                         onRelayStart = { relay ->
@@ -486,7 +512,12 @@ class EventCopier(
                 // `publish` is fire-and-forget through the client's outbox, and `use` closes the
                 // client as soon as this block returns: drain it first, or the last page's events
                 // are dropped with the outbox.
-                awaitOutboxDrain(client, routedTo.snapshot().keys)
+                val routed = routedTo.snapshot()
+                if (awaitOutboxDrain(client, routed.keys)) {
+                    // The client empties its outbox before it tells its listeners why, so the last
+                    // answers may still be on their way to being counted.
+                    awaitSettled(routed.flatMapTo(mutableSetOf()) { (id, targets) -> targets.map { id + it.url } }, settledPairs)
+                }
             } finally {
                 client.removeConnectionListener(listener)
             }
@@ -494,7 +525,7 @@ class EventCopier(
 
         return CopyResult(
             found = found.size(),
-            sent = counters.sent.load(),
+            sent = sentPairs.size(),
             copied = counters.copied.load(),
             alreadyThere = counters.alreadyThere.load(),
             refused = counters.refused.load(),
@@ -517,7 +548,7 @@ class EventCopier(
                         client.negentropyReconcile(
                             relay = target,
                             filter = categoryFilter(spec, category),
-                            idleTimeoutMs = NEGENTROPY_IDLE_MS,
+                            idleTimeoutMs = negentropyIdleMs,
                         ) { ids -> ids.forEach { held.add(it) } }
                     }
                 }
@@ -548,7 +579,7 @@ class EventCopier(
                         client.negentropySync(
                             relay = relay,
                             filter = filter,
-                            idleTimeoutMs = NEGENTROPY_IDLE_MS,
+                            idleTimeoutMs = negentropyIdleMs,
                             wantId = wantId,
                         ) { event -> onEvent(event, relay) }
                         false
@@ -565,7 +596,7 @@ class EventCopier(
                 client.fetchAllPages(
                     relay = relay,
                     filters = toPage,
-                    idleTimeoutMs = RELAY_TIMEOUT_MS,
+                    idleTimeoutMs = relayTimeoutMs,
                     onNewPage = { until -> observer.onSourcePage(relay, until) },
                 ) { event -> onEvent(event, relay) }
             } catch (e: CancellationException) {
@@ -579,24 +610,38 @@ class EventCopier(
 
     /**
      * Waits until no forwarded event in [ids] has a relay left in the client's outbox, or until
-     * [RELAY_TIMEOUT_MS] passes.
+     * [relayTimeoutMs] passes. Returns whether the outbox emptied.
      */
     private suspend fun awaitOutboxDrain(
         client: INostrClient,
         ids: Set<HexKey>,
-    ) {
+    ): Boolean {
         val pending = ids.toMutableSet()
-        withTimeoutOrNull(RELAY_TIMEOUT_MS) {
+        return withTimeoutOrNull(relayTimeoutMs) {
             while (pending.isNotEmpty()) {
                 pending.removeAll { client.pendingPublishRelaysFor(it).isNullOrEmpty() }
                 if (pending.isNotEmpty()) delay(OUTBOX_DRAIN_POLL_MS)
+            }
+            true
+        } ?: false
+    }
+
+    /** Waits until every one of [pairs] is in [settled], or until [SETTLE_TIMEOUT_MS] passes. */
+    private suspend fun awaitSettled(
+        pairs: Set<String>,
+        settled: ConcurrentSet<String>,
+    ) {
+        val pending = pairs.toMutableSet()
+        withTimeoutOrNull(SETTLE_TIMEOUT_MS) {
+            while (pending.isNotEmpty()) {
+                pending.removeAll { it in settled }
+                if (pending.isNotEmpty()) delay(SETTLE_POLL_MS)
             }
         }
     }
 
     @OptIn(ExperimentalAtomicApi::class)
     private class Counters {
-        val sent = AtomicInt(0)
         val copied = AtomicInt(0)
         val alreadyThere = AtomicInt(0)
         val refused = AtomicInt(0)

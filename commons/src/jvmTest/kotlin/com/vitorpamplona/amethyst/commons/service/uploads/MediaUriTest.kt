@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.service.uploads
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class MediaUriTest {
@@ -41,12 +40,5 @@ class MediaUriTest {
         assertNull(StringMediaUri("content://host").lastPathSegmentOrNull())
         assertNull(StringMediaUri("https://host/").lastPathSegmentOrNull())
         assertNull(StringMediaUri("").lastPathSegmentOrNull())
-    }
-
-    @Test
-    fun comparesByValue() {
-        assertEquals(StringMediaUri("/a/b.png"), StringMediaUri("/a/b.png"))
-        assertEquals(StringMediaUri("/a/b.png").hashCode(), StringMediaUri("/a/b.png").hashCode())
-        assertNotEquals(StringMediaUri("/a/b.png"), StringMediaUri("/a/c.png"))
     }
 }

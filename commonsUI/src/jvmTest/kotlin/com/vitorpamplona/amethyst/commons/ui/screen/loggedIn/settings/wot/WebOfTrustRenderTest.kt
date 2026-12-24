@@ -59,7 +59,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Renders the Web of Trust settings headlessly in every state and both themes. Like the other
+ * Renders the Web of Trust settings headlessly in every state (one also in dark). Like the other
  * render tests it checks structure, not pixels: every string resolves (a missing one throws) and
  * the screen follows the theme. Set WOT_RENDER_DIR to also write the PNGs for a human to look at.
  */
@@ -75,8 +75,8 @@ class WebOfTrustRenderTest {
     private val brainstorm = BrainstormOnboarding(TrustProviderHttp.Unsupported)
 
     private val network: TrustNetwork by lazy {
-        val builder = TrustNetworkBuilder(providerKey, initialCapacity = 160_000)
-        repeat(151_153) {
+        val builder = TrustNetworkBuilder(providerKey, initialCapacity = 6_000)
+        repeat(5_000) {
             // A long tail of low scores, like real GrapeRank output.
             val rank = (1 + 100 * random.nextDouble() * random.nextDouble() * random.nextDouble()).toInt()
             builder.add(Event(hex(), providerKey, 1000, 30382, arrayOf(arrayOf("d", hex()), arrayOf("rank", rank.toString())), "", "0".repeat(128)))
@@ -176,18 +176,21 @@ class WebOfTrustRenderTest {
     }
 
     @Test
-    fun everyStateRendersInBothThemes() {
+    fun everyStateRenders() {
         scenarios.forEach { (name, state) ->
             val ui = state()
             val content: @Composable () -> Unit = {
                 WebOfTrustContent(ui, actions, providerAvatar = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.secondary)) }, relayPicker = {}, userPicker = {})
             }
             val light = render(name, false, content)
-            val dark = render(name, true, content)
-
             assertTrue(light.distinctColours() > 20, "$name: the light screen drew ${light.distinctColours()} colours")
-            assertTrue(dark.distinctColours() > 20, "$name: the dark screen drew ${dark.distinctColours()} colours")
-            assertTrue(light.getRGB(2, 2) != dark.getRGB(2, 2), "$name: the screen ignored the theme")
+
+            // The theme is the screen's, not a state's: one state in dark is enough to see it follow.
+            if (name == "active") {
+                val dark = render(name, true, content)
+                assertTrue(dark.distinctColours() > 20, "$name: the dark screen drew ${dark.distinctColours()} colours")
+                assertTrue(light.getRGB(2, 2) != dark.getRGB(2, 2), "$name: the screen ignored the theme")
+            }
         }
     }
 
@@ -217,7 +220,6 @@ class WebOfTrustRenderTest {
             )
         }
         renderTall("manual-open", false, content)
-        renderTall("manual-open", true, content)
 
         // A copy arrived: the key form, filled for review.
         val house = "78ed0837eba0ba244384195ce41d2a21575476a8e99e43f02d6e9729860e29e6"
@@ -227,6 +229,5 @@ class WebOfTrustRenderTest {
             WebOfTrustContent(state(provider = null, copy = copied), actions, providerAvatar = {}, relayPicker = { RelayPickerStub() }, userPicker = { UserPickerStub() }, manualExpanded = true)
         }
         renderTall("manual-key", false, keyForm)
-        renderTall("manual-key", true, keyForm)
     }
 }

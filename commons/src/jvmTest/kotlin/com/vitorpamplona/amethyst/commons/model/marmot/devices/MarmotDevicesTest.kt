@@ -111,6 +111,12 @@ class MarmotDevicesTest {
             }
             saved[name] = bytes
         }
+
+        override suspend fun delete(name: String) {
+            saved.remove(name)
+        }
+
+        override suspend fun names() = saved.keys.toSet()
     }
 
     /** A message store that notes, per chat, what [reads] held when the chat's first message was stored. */

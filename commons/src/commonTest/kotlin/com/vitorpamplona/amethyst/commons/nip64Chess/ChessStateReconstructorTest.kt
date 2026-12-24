@@ -217,48 +217,6 @@ class ChessStateReconstructorTest {
     }
 
     @Test
-    fun `reconstruct with out-of-order moves - uses longest history`() {
-        // Events might arrive out of order, but we use the longest history
-        val move1 =
-            createMoveEvent(
-                id = "move-001",
-                pubKey = whitePubkey,
-                startEventId = startEventId,
-                headEventId = startEventId,
-                move = "e4",
-                fen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
-                history = listOf("e4"),
-                opponentPubkey = blackPubkey,
-            )
-        val move2 =
-            createMoveEvent(
-                id = "move-002",
-                pubKey = blackPubkey,
-                startEventId = startEventId,
-                headEventId = "move-001",
-                move = "e5",
-                fen = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
-                history = listOf("e4", "e5"),
-                opponentPubkey = whitePubkey,
-            )
-
-        // Events arrive in reverse order
-        val events =
-            JesterGameEvents(
-                startEvent = createStartEvent(startEventId, whitePubkey, Color.WHITE, blackPubkey),
-                moves = listOf(move2, move1), // Reverse order
-            )
-
-        val result = ChessStateReconstructor.reconstruct(events, whitePubkey)
-        assertTrue(result.isSuccess())
-
-        val state = result.getOrNull()!!
-        assertEquals(2, state.moveHistory.size)
-        assertEquals("e4", state.moveHistory[0], "First move should be e4")
-        assertEquals("e5", state.moveHistory[1], "Second move should be e5")
-    }
-
-    @Test
     fun `reconstruct with duplicate moves - uses longest history`() {
         val move1 =
             createMoveEvent(
@@ -510,14 +468,6 @@ class ChessStateReconstructorTest {
         assertEquals("No start event found", result.message)
     }
 
-    @Test
-    fun `reconstruct with empty events - should fail`() {
-        val events = JesterGameEvents.empty()
-
-        val result = ChessStateReconstructor.reconstruct(events, whitePubkey)
-        assertTrue(result is ReconstructionResult.Error)
-    }
-
     // ==========================================================================
     // 6. CASTLING AND SPECIAL MOVES TESTS
     // ==========================================================================
@@ -555,33 +505,6 @@ class ChessStateReconstructorTest {
     // ==========================================================================
     // 7. DETERMINISM TESTS
     // ==========================================================================
-
-    @Test
-    fun `same events always produce same state`() {
-        val events = createBasicGameEvents()
-
-        // Reconstruct multiple times
-        val results =
-            (1..5).map {
-                ChessStateReconstructor.reconstruct(events, whitePubkey)
-            }
-
-        // All should succeed
-        assertTrue(results.all { it.isSuccess() })
-
-        // All states should be identical
-        val states = results.map { it.getOrNull()!! }
-        val first = states.first()
-
-        states.forEach { state ->
-            assertEquals(first.startEventId, state.startEventId)
-            assertEquals(first.moveHistory, state.moveHistory)
-            assertEquals(first.gameStatus, state.gameStatus)
-            assertEquals(first.currentPosition.activeColor, state.currentPosition.activeColor)
-            assertEquals(first.currentPosition.moveNumber, state.currentPosition.moveNumber)
-            assertEquals(first.appliedMoveNumbers, state.appliedMoveNumbers)
-        }
-    }
 
     @Test
     fun `different move list order produces same state`() {

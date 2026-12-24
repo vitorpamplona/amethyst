@@ -101,7 +101,7 @@ class TrustProviderListWaitTest {
         try {
             runBlocking {
                 val lists = state(KeyPair(), scope, waitMs = 100)
-                Thread.sleep(600)
+                Thread.sleep(400)
                 // "None" would delete the house network on disk while its list is still on the way.
                 assertNull(lists.resolvedRankProvider.value, "no house list yet must stay unknown")
                 assertFalse(lists.usesHouseDefault.value)
@@ -137,8 +137,8 @@ class TrustProviderListWaitTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             runBlocking {
-                val lists = state(KeyPair(), scope, waitMs = 1_500, house = house.pubKey.toHexKeyString())
-                Thread.sleep(1_800)
+                val lists = state(KeyPair(), scope, waitMs = 300, house = house.pubKey.toHexKeyString())
+                Thread.sleep(600)
                 assertNull(lists.resolvedRankProvider.value)
                 // Offline at launch, online later: the wait for the user's own list is already over.
                 val provider = publishHouseList(house)

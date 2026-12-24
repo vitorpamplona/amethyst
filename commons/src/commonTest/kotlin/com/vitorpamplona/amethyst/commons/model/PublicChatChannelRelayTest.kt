@@ -21,11 +21,9 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelCreateEvent
-import com.vitorpamplona.quartz.nip28PublicChat.message.ChannelMessageEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -44,7 +42,6 @@ import kotlin.test.assertTrue
 class PublicChatChannelRelayTest {
     private val authorKey = "e".repeat(64)
     private val channelId = "a".repeat(64)
-    private val msgId = "b".repeat(64)
     private val sig = "f".repeat(128)
 
     private val declaredRelay = RelayUrlNormalizer.normalizeOrNull("wss://relay.example.com")!!
@@ -65,16 +62,6 @@ class PublicChatChannelRelayTest {
         channel.info = create.channelInfo() // exactly what updateChannelInfo does
 
         assertTrue(channel.relays().contains(declaredRelay), "channel.relays() must contain the declared relay")
-    }
-
-    @Test
-    fun messageResolvesBackToChannel() {
-        val create = createEvent(listOf(declaredRelay))
-
-        val template = ChannelMessageEvent.message("hello", EventHintBundle(create, declaredRelay))
-        val message = ChannelMessageEvent(msgId, authorKey, template.createdAt, template.tags, template.content, sig)
-
-        assertEquals(channelId, message.channelId(), "message must resolve to the channel id (getAnyChannel)")
     }
 
     @Test

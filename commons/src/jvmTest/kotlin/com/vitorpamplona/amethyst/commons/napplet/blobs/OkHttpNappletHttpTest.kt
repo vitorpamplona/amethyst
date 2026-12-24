@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -37,6 +38,7 @@ import kotlin.test.assertTrue
 /** The JVM [NappletHttp] against a real server: the OkHttp code the blob store and fetcher always ran. */
 class OkHttpNappletHttpTest {
     private val seenCookies = mutableListOf<String?>()
+    private val released = CountDownLatch(1)
 
     private val server =
         HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
@@ -61,7 +63,9 @@ class OkHttpNappletHttpTest {
                     }
 
                     "/slow" -> {
-                        Thread.sleep(2_000)
+                        // Held until the test ends, not for a fixed time: `server.stop` joins this
+                        // thread, so a fixed sleep would be waited out after every timeout test.
+                        released.await(10, TimeUnit.SECONDS)
                         exchange.reply(200, ByteArray(1))
                     }
 
@@ -94,7 +98,10 @@ class OkHttpNappletHttpTest {
     }
 
     @AfterTest
-    fun tearDown() = server.stop(0)
+    fun tearDown() {
+        released.countDown()
+        server.stop(0)
+    }
 
     private val http = OkHttpNappletHttp(OkHttpClient())
 

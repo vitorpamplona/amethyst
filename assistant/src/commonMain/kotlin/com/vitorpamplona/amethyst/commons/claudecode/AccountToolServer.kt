@@ -51,6 +51,8 @@ import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
+import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import com.vitorpamplona.quartz.utils.toLongValue
@@ -81,6 +83,12 @@ class AccountToolServer(
     private val account get() = accountViewModel.account
 
     override fun alwaysAsks(tool: String): Boolean = tool in ALWAYS_ASK
+
+    /** The notes a read's [result] names, for the chat to keep with the call ([NoteCards.notesOf]). */
+    fun notesIn(
+        tool: String,
+        result: String,
+    ): List<Note> = NoteCards.notesOf(tool, result, account)
 
     override suspend fun call(
         tool: String,
@@ -153,6 +161,10 @@ class AccountToolServer(
                 HostToolResult(myAccount())
             }
 
+            CATCH_UP -> {
+                catchUp(arguments)
+            }
+
             else -> {
                 HostToolResult("No tool named $tool", isError = true)
             }
@@ -167,6 +179,10 @@ class AccountToolServer(
         when (tool) {
             POST -> {
                 cardOf(phrase(CardKey.POST_PUBLICLY), verbatim(arguments.string("text").orEmpty()))
+            }
+
+            CATCH_UP -> {
+                cardOf(counted(CardCountKey.CATCH_UP, (arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_HOURS).coerceAtMost(MAX_CATCH_UP_HOURS)))
             }
 
             REPLY -> {
@@ -313,6 +329,7 @@ class AccountToolServer(
                     .take(limit)
             }
         if (found.isEmpty()) return HostToolResult("No notes found for “${filter.search}”.")
+        account.loadNamesOf(found)
         return HostToolResult(found.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
     }
 
@@ -451,6 +468,7 @@ class AccountToolServer(
                 ?.take(MAX_THREAD)
                 .orEmpty()
         if (notes.isEmpty()) return HostToolResult(explain(note))
+        account.loadNamesOf(notes)
         return HostToolResult("${plural(notes.size, "note")}, oldest first:\n\n" + notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
     }
 
@@ -470,7 +488,8 @@ class AccountToolServer(
         val window =
             withContext(Dispatchers.Default) {
                 val feed = if (notifications) NotificationFeedFilter(account).feed() else HomeNewThreadFeedFilter(account).feed()
-                feed.filter { (it.event?.createdAt ?: 0) >= since }
+                // Private messages show among the notifications when the user lets them; their text is for the DM tools, which ask first.
+                feed.filter { (it.event?.createdAt ?: 0) >= since && !it.isPrivateMessage() }
             }
         if (window.isEmpty()) {
             val more =
@@ -483,7 +502,59 @@ class AccountToolServer(
         }
         val notes = window.take(limit)
         val digest = if (notifications) "" else digestOf(window, hours) + "\n\n"
+        account.loadNamesOf(notes)
         return HostToolResult(digest + notes.joinToString("\n\n") { noteLine(it, NOTE_CHARS) })
+    }
+
+    /**
+     * What the user missed over the last `hours`: their notifications by kind (reactions, zaps,
+     * reposts) with who sent them, the replies and mentions themselves, and who wrote to them in
+     * private, by name and count only: what those messages say stays for read_recent_messages.
+     */
+    private suspend fun catchUp(arguments: JsonObject): HostToolResult {
+        val hours = (arguments.long("hours")?.takeIf { it > 0 } ?: DEFAULT_HOURS).coerceAtMost(MAX_CATCH_UP_HOURS)
+        val since = TimeUtils.now() - hours * HOUR
+        val me = account.signer.pubKey
+        val window =
+            withContext(Dispatchers.Default) {
+                // Private messages are counted by sender below, from the DM relays; their text stays out.
+                NotificationFeedFilter(account).feed().filter { (it.event?.createdAt ?: 0) >= since && !it.isPrivateMessage() }
+            }
+        val reactions = window.filter { it.event?.kind == ReactionEvent.KIND }
+        val zaps = window.filter { it.event is ZapReceiptEvent }
+        val reposts = window.filter { it.event?.kind in REPOST_KINDS }
+        val talk = window - (reactions + zaps + reposts).toSet()
+        val dms = account.downloadDms(since, null).filter { it.author?.let { author -> account.isHidden(author) } != true && it.author?.pubkeyHex != me }
+        val zappers = zaps.mapNotNull { (it.event as? ZapReceiptEvent)?.zapRequest?.pubKey }
+        account.loadNamesOf(window + dms, zappers)
+
+        fun name(pubkey: HexKey) = account.cache.getOrCreateUser(pubkey).let { "${it.toBestDisplayName()} ${it.pubkeyNpub()}" }
+
+        fun whoOf(pubkeys: List<HexKey>): String {
+            val counted =
+                pubkeys
+                    .groupingBy { it }
+                    .eachCount()
+                    .entries
+                    .sortedByDescending { it.value }
+            val named = counted.take(CATCH_UP_NAMES).joinToString { (pubkey, count) -> name(pubkey) + if (count > 1) " ×$count" else "" }
+            val rest = counted.size - CATCH_UP_NAMES
+            return if (rest > 0) "$named and ${plural(rest, "other")}" else named
+        }
+        val lines =
+            buildList {
+                if (reactions.isNotEmpty()) add("${plural(reactions.size, "reaction")} from ${whoOf(reactions.mapNotNull { it.event?.pubKey })}")
+                if (zaps.isNotEmpty()) add("${plural(zaps.size, "zap")}" + if (zappers.isEmpty()) "" else " from ${whoOf(zappers)}")
+                if (reposts.isNotEmpty()) add("${plural(reposts.size, "repost")} by ${whoOf(reposts.mapNotNull { it.event?.pubKey })}")
+                if (talk.isNotEmpty()) add("${plural(talk.size, "reply or mention", "replies and mentions")} (below)")
+                if (dms.isNotEmpty()) add("${plural(dms.size, "private message")} from ${whoOf(dms.mapNotNull { it.author?.pubkeyHex })} (read_recent_messages reads them; it asks the user first)")
+            }
+        if (lines.isEmpty()) return HostToolResult("Nothing new in the last $hours hours that the app has loaded or the DM relays hold.")
+        val shown = talk.take(CATCH_UP_NOTES)
+        return HostToolResult(
+            "The last $hours hours:\n" + lines.joinToString("\n") { "- $it" } +
+                (if (shown.isEmpty()) "" else "\n\nReplies and mentions, newest first:\n\n" + shown.joinToString("\n\n") { noteLine(it, NOTE_CHARS) }),
+        )
     }
 
     /**
@@ -607,11 +678,12 @@ class AccountToolServer(
         const val READ_FEED = "read_home_feed"
         const val READ_NOTIFICATIONS = "read_notifications"
         const val READ_ACCOUNT = "read_my_account"
+        const val CATCH_UP = "catch_up"
         private const val RELAY_SYNC_STATUS_NAME = SYNC_STATUS
         private const val TAG = "AccountToolServer"
 
         /** Every call that publishes, sends a file away or moves money. */
-        val ALWAYS_ASK = setOf(POST, REPLY, UPLOAD, ZAP, PAY, SYNC)
+        val ALWAYS_ASK = setOf(POST, REPLY, UPLOAD, ZAP, PAY, SYNC, CATCH_UP)
 
         /** The ones that only read: they run without asking. */
         val READ_ONLY_TOOLS = listOf(GET_NOTE, WALLET, SYNC_STATUS, SEARCH_NOTES, SEARCH_PEOPLE, READ_THREAD, READ_PROFILE, READ_FEED, READ_NOTIFICATIONS, READ_ACCOUNT)
@@ -626,6 +698,15 @@ class AccountToolServer(
         private const val PEOPLE_LIMIT = 15
         private const val MAX_THREAD = 60
         private const val DEFAULT_HOURS = 24L
+
+        /** How far back catch_up goes at most: a week, as far as the DM download looks. */
+        private const val MAX_CATCH_UP_HOURS = 168L
+
+        /** How many people catch_up names for each kind before "and N others". */
+        private const val CATCH_UP_NAMES = 5
+
+        /** How many replies and mentions catch_up shows. */
+        private const val CATCH_UP_NOTES = 10
         private const val HOUR = 3_600L
         private val SEARCH_KINDS = listOf(TextNoteEvent.KIND, LongFormContentEvent.KIND, CommentEvent.KIND)
         private val REPLY_KINDS = listOf(TextNoteEvent.KIND, CommentEvent.KIND)
@@ -698,6 +779,13 @@ class AccountToolServer(
                     READ_ACCOUNT,
                     "Says who the user is signed in as: npub and hex key, name, NIP-05, Lightning address, how many people they follow, their relay counts, and whether the app can sign for them.",
                     schema("""{"type":"object","properties":{}}"""),
+                ),
+                HostTool(
+                    CATCH_UP,
+                    "What the user missed over the last `hours` (24 by default, 168 at most), for \"what did I miss?\": their notifications by kind " +
+                        "(reactions, zaps, reposts) with who sent them, the replies and mentions themselves, and who wrote to them in private " +
+                        "(names and counts only, not what they wrote). The user approves it.",
+                    schema("""{"type":"object","properties":{"hours":{"type":"integer","minimum":1,"maximum":168}}}"""),
                 ),
                 HostTool(
                     READ_NOTIFICATIONS,

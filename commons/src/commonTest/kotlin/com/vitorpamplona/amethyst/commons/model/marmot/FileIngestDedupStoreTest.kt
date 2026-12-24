@@ -56,7 +56,9 @@ class FileIngestDedupStoreTest {
             val welcome = "f".repeat(64)
             val store = FileIngestDedupStore(dir, maxEntries = 100)
             store.mark(welcome)
-            val sent = 3 * MarmotIngestDedupStore.OWN_ECHO_LIMIT
+            // Just past twice the limit: the file is trimmed once on disk (at 2x), then grows again,
+            // so both the on-disk trim and the bounded read are exercised.
+            val sent = 2 * MarmotIngestDedupStore.OWN_ECHO_LIMIT + 10
             for (n in 0 until sent) store.markOwnEcho(id(n))
 
             val restarted = FileIngestDedupStore(dir, maxEntries = 100)

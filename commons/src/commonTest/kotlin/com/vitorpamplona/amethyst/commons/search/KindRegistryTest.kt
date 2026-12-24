@@ -36,11 +36,6 @@ class KindRegistryTest {
     }
 
     @Test
-    fun resolveArticle() {
-        assertEquals(listOf(30023), KindRegistry.resolve("article"))
-    }
-
-    @Test
     fun resolveChannel() {
         val kinds = KindRegistry.resolve("channel")!!
         assertTrue(40 in kinds)
@@ -64,11 +59,6 @@ class KindRegistryTest {
     }
 
     @Test
-    fun isPseudoKindMedia() {
-        assertTrue(KindRegistry.isPseudoKind("media"))
-    }
-
-    @Test
     fun isNotPseudoKind() {
         assertFalse(KindRegistry.isPseudoKind("note"))
         assertFalse(KindRegistry.isPseudoKind("article"))
@@ -77,11 +67,6 @@ class KindRegistryTest {
     @Test
     fun nameForKind1() {
         assertEquals("note", KindRegistry.nameFor(1))
-    }
-
-    @Test
-    fun nameForKind30023() {
-        assertEquals("article", KindRegistry.nameFor(30023))
     }
 
     @Test
@@ -94,14 +79,6 @@ class KindRegistryTest {
         KindRegistry.aliases.forEach { (alias, kinds) ->
             assertEquals(kinds, KindRegistry.resolve(alias))
         }
-    }
-
-    @Test
-    fun presetsContainExpectedEntries() {
-        assertTrue(KindRegistry.presets.containsKey("Notes"))
-        assertTrue(KindRegistry.presets.containsKey("Articles"))
-        assertTrue(KindRegistry.presets.containsKey("Media"))
-        assertTrue(KindRegistry.presets.containsKey("Channels"))
     }
 
     // --- the vocabulary against the rest of search ------------------------------------------

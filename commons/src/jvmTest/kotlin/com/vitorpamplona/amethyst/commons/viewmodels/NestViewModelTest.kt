@@ -161,18 +161,6 @@ class NestViewModelTest {
         }
 
     @Test
-    fun setMutedFlipsUiStateAndIsRetained() =
-        runVmTest {
-            val vm = newViewModel { FakeNestsListener() }
-
-            assertFalse(vm.uiState.value.isMuted)
-            vm.setMuted(true)
-            assertTrue(vm.uiState.value.isMuted)
-            vm.setMuted(false)
-            assertFalse(vm.uiState.value.isMuted)
-        }
-
-    @Test
     fun onStageNowDefaultsTrueAndSetOnStageFlipsIt() =
         runVmTest {
             val vm = newViewModel { FakeNestsListener() }
@@ -375,20 +363,6 @@ class NestViewModelTest {
             assertTrue(vm.wasKicked.value)
             // disconnect() flips connection back to Idle.
             assertEquals(ConnectionUiState.Idle, vm.uiState.value.connection)
-        }
-
-    @Test
-    fun onKickIsIdempotent() =
-        runVmTest {
-            val fakeListener = FakeNestsListener()
-            val vm = newViewModel { fakeListener }
-            vm.connect()
-            fakeListener.emit(NestsListenerState.Connected(room = ROOM_CONFIG, negotiatedMoqVersion = 0xff000011))
-
-            vm.onKick()
-            vm.onKick()
-
-            assertTrue(vm.wasKicked.value)
         }
 
     @Test

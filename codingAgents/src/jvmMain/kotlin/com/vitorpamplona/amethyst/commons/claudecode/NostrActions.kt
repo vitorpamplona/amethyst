@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.status.publishGitStatus
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DEFAULT_TRANSPORT_RETRIES
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -59,6 +60,12 @@ class NostrActions(
     /** The account on screen and its git transport; null while none is signed in. */
     private val session: () -> NostrMerger.Session?,
     private val refsOf: (NostrMerger.Session) -> GitRepositoryRefs = { GitRepositoryRefs(it.account, it.http) },
+    /** How long a relay may stay silent on the announcement's read. */
+    private val relayIdleMs: Long = RELAY_IDLE_MS,
+    /** How long the announcement's publish waits for the relays' OKs. */
+    private val publishTimeoutS: Long = PUBLISH_TIMEOUT_S,
+    /** How many times the publish re-sends to a relay that hung up or never connected; each adds its grace to the wait. */
+    private val publishRetries: Int = DEFAULT_TRANSPORT_RETRIES,
 ) {
     class Announcement(
         val identifier: String,
@@ -325,7 +332,7 @@ class NostrActions(
             val relays = signed.relaysNorm().toSet() + previous?.relaysNorm().orEmpty() + if (signed.isPrivate()) emptySet() else account.outboxRelays.flow.value
             val taken =
                 account.client
-                    .publishAndCollectResults(signed, relays)
+                    .publishAndCollectResults(signed, relays, timeoutInSeconds = publishTimeoutS, transportRetries = publishRetries)
                     .filterValues { it.accepted }
                     .keys
             if (taken.isEmpty()) throw ActionRefused("no relay took the announcement: ${relays.joinToString { it.url }}")
@@ -346,7 +353,7 @@ class NostrActions(
         fun known() = account.cache.getAddressableNoteIfExists(address)?.event as? GitRepositoryEvent
         val relays = account.outboxRelays.flow.value + account.graspRelayList.flow.value + known()?.relaysNorm().orEmpty()
         val filter = Filter(kinds = listOf(address.kind), authors = listOf(address.pubKeyHex), tags = mapOf("d" to listOf(address.dTag)))
-        val found = account.client.fetchAllWithHooks(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = RELAY_IDLE_MS) { _, _ -> true }
+        val found = account.client.fetchAllWithHooks(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = relayIdleMs) { _, _ -> true }
         if (!found.anyRelayServed) throw ActionRefused("none of the account's relays answered, so whether ${address.dTag} is announced already is not known. Try again later.")
         found.events.forEach { (relay, event) -> account.cache.justConsume(event, relay, wasVerified = false) }
         return known()
@@ -405,6 +412,7 @@ class NostrActions(
     companion object {
         private const val SHORT = 8
         private const val RELAY_IDLE_MS = 5_000L
+        private const val PUBLISH_TIMEOUT_S = 15L
         private val SHA = Regex("[0-9a-f]{40}|[0-9a-f]{64}")
 
         /** The repository [reference] names, and the relays it says to ask. */

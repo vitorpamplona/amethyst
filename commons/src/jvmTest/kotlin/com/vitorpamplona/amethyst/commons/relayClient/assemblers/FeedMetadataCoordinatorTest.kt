@@ -166,13 +166,13 @@ class FeedMetadataCoordinatorTest {
             val pubkeys = listOf(pubkey(1), pubkey(2), pubkey(3))
 
             // Call 1 — no relay EOSEs; must time out.
-            coordinator.loadKind3Batched(pubkeys, timeoutMs = 200)
+            coordinator.loadKind3Batched(pubkeys, timeoutMs = 50)
             awaitCoordinatorIdle() // call 1 timed out and rolled back
 
             // Call 2 — the same pubkeys must be re-subscribed since call 1
             // never got a successful EOSE. The old code would silently
             // short-circuit here.
-            coordinator.loadKind3Batched(pubkeys, timeoutMs = 200)
+            coordinator.loadKind3Batched(pubkeys, timeoutMs = 50)
             awaitCoordinatorIdle()
 
             assertEquals(
@@ -211,7 +211,7 @@ class FeedMetadataCoordinatorTest {
             indexRelays.forEach(client::fireEose)
             awaitCoordinatorIdle() // coordinator finished + promoted to queued
 
-            coordinator.loadKind3Batched(pubkeys, timeoutMs = 200)
+            coordinator.loadKind3Batched(pubkeys, timeoutMs = 50)
             awaitCoordinatorIdle()
 
             assertEquals(
@@ -240,7 +240,7 @@ class FeedMetadataCoordinatorTest {
             client.fireEose(relay1)
             awaitCoordinatorIdle()
 
-            coordinator.loadKind3Batched(pubkeys, timeoutMs = 200)
+            coordinator.loadKind3Batched(pubkeys, timeoutMs = 50)
             awaitCoordinatorIdle()
 
             assertEquals(
@@ -284,7 +284,7 @@ class FeedMetadataCoordinatorTest {
             // The 2nd call must short-circuit — every relay EOSE'd, so
             // pubkey(1) is now in queuedKind3Pubkeys.
             awaitCoordinatorIdle()
-            coordinator.loadKind3Batched(listOf(pubkey(1)), timeoutMs = 200)
+            coordinator.loadKind3Batched(listOf(pubkey(1)), timeoutMs = 50)
             awaitCoordinatorIdle()
 
             assertEquals(
@@ -308,10 +308,10 @@ class FeedMetadataCoordinatorTest {
             val pubkeys = listOf(pubkey(1), pubkey(2))
 
             // Call 1 — zero EOSE, timeout.
-            coordinator.loadMetadataBatched(pubkeys, timeoutMs = 200)
+            coordinator.loadMetadataBatched(pubkeys, timeoutMs = 50)
             awaitCoordinatorIdle()
             // Call 2 — must re-subscribe.
-            coordinator.loadMetadataBatched(pubkeys, timeoutMs = 200)
+            coordinator.loadMetadataBatched(pubkeys, timeoutMs = 50)
             awaitCoordinatorIdle()
 
             assertTrue(
@@ -337,7 +337,7 @@ class FeedMetadataCoordinatorTest {
             coordinator.clear()
             awaitCoordinatorIdle() // call 1 finished + rolled back
 
-            coordinator.loadKind3Batched(listOf(pubkey(1)), timeoutMs = 200)
+            coordinator.loadKind3Batched(listOf(pubkey(1)), timeoutMs = 50)
             awaitCoordinatorIdle()
 
             assertTrue(client.subscribeCalls.size >= 2)

@@ -27,6 +27,8 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupTimeouts
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
@@ -88,8 +90,10 @@ class RelayCheckupHolderTest {
         from: Int = 0,
     ): List<Event> = (from until from + count).map { note("note $it", now - 60 - it * 10L) }
 
+    // A hanging relay is waited out to OFFLINE in checkingRelaysAsTheyAreNamed...: this run is stopped
+    // instead, then run again with the relay up, so the test never waits out the probes' timeouts.
     @Test
-    fun aRunStreamsEachRelayAsItFinishesThenEnds() =
+    fun aRunStreamsEachRelayAsItFinishesStopsKeepingWhatFinishedAndRunsAgain() =
         runBlocking {
             val fast = relayUrl(8201)
             val hanging = relayUrl(8202)
@@ -98,7 +102,7 @@ class RelayCheckupHolderTest {
             // Different roles: a role's relays wait for each other's ids, so a sibling would hold the fast one back.
             subject.lists[RelayRole.OUTBOX] = listOf(fast)
             subject.lists[RelayRole.INDEXER] = listOf(hanging)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             assertEquals(CheckupPhase.IDLE, checkup.state.value.phase)
 
             checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
@@ -119,15 +123,22 @@ class RelayCheckupHolderTest {
             checkup.start(setOf(RelayRole.INBOX))
             assertEquals(setOf(fast, hanging), checkup.state.value.relays.keys)
 
+            // Stop ends the run promptly and keeps what finished.
+            val stoppedAt = TimeSource.Monotonic.markNow()
+            checkup.stop()
+            val stopped = checkup.await(timeoutMs = 10_000) { it.phase == CheckupPhase.DONE }
+            assertTrue(stoppedAt.elapsedNow().inWholeMilliseconds < 10_000)
+            assertEquals(RelayVerdict.GOOD, stopped.verdict(fast))
+            assertEquals(RelayVerdict.NOT_TESTED, stopped.verdict(hanging, RelayRole.INDEXER), "the relay the run did not finish has no verdict")
+            assertEquals(RelayCheckPhase.DONE, stopped.relays.getValue(hanging).phase)
+
+            // A new run can start after a stop, and ends.
+            rig.modes[hanging] = RelayMode.UP
+            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(null, done.failure)
             assertNotNull(done.finishedAt)
-            assertEquals(RelayVerdict.OFFLINE, done.verdict(hanging, RelayRole.INDEXER))
-            assertEquals(RelayVerdict.GOOD, done.verdict(fast))
-            val outbox = done.roles.single { it.role == RelayRole.OUTBOX }
-            assertEquals(1, outbox.healthy)
-            assertEquals(RoleCountAdvice.TOO_FEW, outbox.advice)
-            assertEquals(1, done.problemCount, "the offline relay; too few relays is advice, not a problem")
+            assertEquals(RelayVerdict.GOOD, done.verdict(hanging, RelayRole.INDEXER))
         }
 
     @Test
@@ -140,7 +151,7 @@ class RelayCheckupHolderTest {
             subject.lists[RelayRole.OUTBOX] = listOf(fine, dead)
             subject.lists[RelayRole.INBOX] = listOf(fine, dead)
             subject.lists[RelayRole.KEY_PACKAGE] = listOf(fine, dead)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.KEY_PACKAGE))
 
             val done = checkup.await { it.phase == CheckupPhase.DONE }
@@ -161,7 +172,7 @@ class RelayCheckupHolderTest {
             subject.lists[RelayRole.INBOX] = listOf(fine, dead)
             subject.lists[RelayRole.DM_INBOX] = listOf(lonely)
             subject.unsaveable += RelayRole.INBOX
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.DM_INBOX))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(setOf(dead, lonely), done.entries(ReportTier.NO_ANSWER).map { it.relay }.toSet())
@@ -187,37 +198,9 @@ class RelayCheckupHolderTest {
         }
 
     @Test
-    fun stopEndsTheRunAndKeepsWhatFinished() =
-        runBlocking {
-            val fast = relayUrl(8211)
-            val hanging = relayUrl(8212)
-            rig.modes[hanging] = RelayMode.HANGING
-            val subject = TestSubject(rig)
-            subject.lists[RelayRole.OUTBOX] = listOf(fast)
-            subject.lists[RelayRole.INDEXER] = listOf(hanging)
-            val checkup = RelayCheckup(subject, rig.scope)
-            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
-            checkup.await { it.isDone(fast) }
-
-            val stoppedAt = TimeSource.Monotonic.markNow()
-            checkup.stop()
-            val done = checkup.await(timeoutMs = 10_000) { it.phase == CheckupPhase.DONE }
-            assertTrue(stoppedAt.elapsedNow().inWholeMilliseconds < 10_000)
-            assertEquals(RelayVerdict.GOOD, done.verdict(fast))
-            assertEquals(RelayVerdict.NOT_TESTED, done.verdict(hanging, RelayRole.INDEXER), "the relay the run did not finish has no verdict")
-            assertEquals(RelayCheckPhase.DONE, done.relays.getValue(hanging).phase)
-
-            // A new run can start after a stop.
-            rig.modes[hanging] = RelayMode.UP
-            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
-            val again = checkup.await { it.phase == CheckupPhase.DONE }
-            assertEquals(RelayVerdict.GOOD, again.verdict(hanging, RelayRole.INDEXER))
-        }
-
-    @Test
     fun noRelaysIsAFailureAndEveryEmptyRoleIsAProblem() =
         runBlocking {
-            val checkup = RelayCheckup(TestSubject(rig), rig.scope)
+            val checkup = RelayCheckup(TestSubject(rig), rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX, RelayRole.DM_INBOX))
             val state = checkup.state.value
             assertEquals(CheckupPhase.DONE, state.phase)
@@ -233,7 +216,7 @@ class RelayCheckupHolderTest {
             val keys = NostrSignerInternal(KeyPair())
             val subject = TestSubject(rig, keys = keys, signer = RefusingSigner(keys))
             subject.lists[RelayRole.OUTBOX] = listOf(relay)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(CheckupFailure.SIGNER_CANNOT_SIGN, done.failure)
@@ -255,7 +238,7 @@ class RelayCheckupHolderTest {
             rig.modes[b] = RelayMode.DEAD
             val subject = TestSubject(rig)
             subject.lists[RelayRole.OUTBOX] = listOf(a, b)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(RelayVerdict.OFFLINE, done.verdict(a))
@@ -273,7 +256,7 @@ class RelayCheckupHolderTest {
             rig.seed(a, shared)
             rig.seed(b, shared)
             subject.lists[RelayRole.OUTBOX] = listOf(a, b)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX))
             checkup.await { it.phase == CheckupPhase.DONE }
 
@@ -321,7 +304,7 @@ class RelayCheckupHolderTest {
             rig.seed(a, notes)
             rig.seed(b, notes.take(2))
             subject.lists[RelayRole.OUTBOX] = listOf(a, b)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX))
             val before = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(RelayVerdict.MISSING_DATA, before.verdict(b))
@@ -348,7 +331,7 @@ class RelayCheckupHolderTest {
             val fine = (8292..8295).map { relayUrl(it) }
             val keys = NostrSignerInternal(KeyPair())
             val signer = CountingSigner(keys)
-            val checkup = RelayCheckup(TestSubject(rig, keys, signer), rig.scope)
+            val checkup = RelayCheckup(TestSubject(rig, keys, signer), rig.scope, RelayCheckupTimeouts.FAST)
 
             val wanted = Channel<NormalizedRelayUrl>(Channel.UNLIMITED)
             wanted.send(hanging)
@@ -367,6 +350,15 @@ class RelayCheckupHolderTest {
 
             assertEquals(hanging, results.last().relay, "the others did not wait for it")
             assertEquals(RelayVerdict.OFFLINE, results.last().perRole[RelayRole.OUTBOX]?.verdict)
+            assertEquals(
+                RelayReach.TIMEOUT,
+                results
+                    .last()
+                    .common
+                    .firstNotNullOf { it as? RelayCheck.Connects }
+                    .reach,
+                "a relay that never answers times out",
+            )
             assertEquals(fine.toSet(), results.dropLast(1).map { it.relay }.toSet())
             assertTrue(results.all { it.phase == RelayCheckPhase.DONE })
             assertEquals(1, signer.asked.get(), "one write probe, shared by every relay")
@@ -379,7 +371,7 @@ class RelayCheckupHolderTest {
             val subject = TestSubject(rig)
             rig.seed(relay, subject.notes(2))
             subject.lists[RelayRole.OUTBOX] = listOf(relay)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX))
             checkup.await { it.phase == CheckupPhase.DONE }
 
@@ -395,7 +387,7 @@ class RelayCheckupHolderTest {
     @Test
     fun recheckOfARelayInNoListAndNoReportIsIgnored() =
         runBlocking {
-            val checkup = RelayCheckup(TestSubject(rig), rig.scope)
+            val checkup = RelayCheckup(TestSubject(rig), rig.scope, RelayCheckupTimeouts.FAST)
             val before = checkup.state.value
             checkup.recheck(relayUrl(8243))
             assertEquals(before, checkup.state.value)
@@ -414,7 +406,7 @@ class RelayCheckupHolderTest {
             rig.seed(refuses, listOf(old))
             subject.latest[AdvertisedRelayListEvent.KIND] = latest
             subject.lists[RelayRole.INDEXER] = listOf(takes, refuses)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.INDEXER))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(listOf(takes, refuses), done.findability.single { it.kind == AdvertisedRelayListEvent.KIND }.stale)
@@ -446,7 +438,7 @@ class RelayCheckupHolderTest {
             subject.latest[MetadataEvent.KIND] = profile
             subject.latest[AdvertisedRelayListEvent.KIND] = relayList
             subject.lists[RelayRole.INDEXER] = listOf(takes, refuses, noProfiles)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.INDEXER))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(RelayVerdict.MISSING_DATA, done.verdict(takes, RelayRole.INDEXER))
@@ -490,7 +482,7 @@ class RelayCheckupHolderTest {
             rig.seed(relay, listOf(latest))
             subject.latest[AdvertisedRelayListEvent.KIND] = latest
             subject.lists[RelayRole.INDEXER] = listOf(relay)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.INDEXER))
             checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(0, checkup.republishLatestLists().tried)
@@ -506,7 +498,7 @@ class RelayCheckupHolderTest {
             rig.seed(full, notes)
             rig.seed(partial, notes.take(2))
             subject.lists[RelayRole.OUTBOX] = listOf(full, partial)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(RelayVerdict.MISSING_DATA, done.verdict(partial))
@@ -547,16 +539,16 @@ class RelayCheckupHolderTest {
             rig.seed(both, subject.notes(2))
             subject.lists[RelayRole.OUTBOX] = listOf(outbox, both)
             subject.lists[RelayRole.INDEXER] = listOf(both, indexer)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
             val full = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(RelayVerdict.GOOD, full.verdict(outbox))
             assertEquals(RelayVerdict.GOOD, full.verdict(both))
 
             // The outbox relay dies, but only the indexers are checked again: its verdict stays.
-            // One of them hangs, so the run is still going when its state is read.
+            // One of them is down too; the other answers, so the run is still going when its state is read.
             rig.modes[outbox] = RelayMode.DEAD
-            rig.modes[indexer] = RelayMode.HANGING
+            rig.modes[indexer] = RelayMode.DEAD
             checkup.start(setOf(RelayRole.INDEXER))
             val running = checkup.state.value
             assertEquals(CheckupPhase.RUNNING, running.phase)
@@ -596,7 +588,7 @@ class RelayCheckupHolderTest {
             val subject = TestSubject(rig)
             rig.seed(relay, subject.notes(2))
             subject.lists[RelayRole.OUTBOX] = listOf(relay)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             // Unconfined: this resumes inside the run's last update, while its job is still active.
             val again =
                 async(Dispatchers.Unconfined) {
@@ -618,7 +610,7 @@ class RelayCheckupHolderTest {
             val subject = TestSubject(rig)
             subject.lists[RelayRole.OUTBOX] = listOf(outbox)
             subject.lists[RelayRole.INDEXER] = listOf(indexer)
-            val checkup = RelayCheckup(subject, rig.scope)
+            val checkup = RelayCheckup(subject, rig.scope, RelayCheckupTimeouts.FAST)
             checkup.start(setOf(RelayRole.INDEXER))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(setOf(indexer), done.relays.keys)

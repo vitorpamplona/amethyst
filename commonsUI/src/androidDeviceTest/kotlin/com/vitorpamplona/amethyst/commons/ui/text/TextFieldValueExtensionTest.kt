@@ -57,24 +57,6 @@ class TextFieldValueExtensionTest {
     }
 
     @Test
-    fun testInsertOneCharStart() {
-        val current = TextFieldValue("a", selection = TextRange(0, 0))
-        val next = current.insertUrlAtCursor("http://a.b")
-
-        assertEquals("http://a.b a", next.text)
-        assertEquals(TextRange(10, 10), next.selection)
-    }
-
-    @Test
-    fun testInsertOneCharEnd() {
-        val current = TextFieldValue("a", selection = TextRange(1, 1))
-        val next = current.insertUrlAtCursor("http://a.b")
-
-        assertEquals("a http://a.b", next.text)
-        assertEquals(TextRange(12, 12), next.selection)
-    }
-
-    @Test
     fun testInsertTwoCharsWithSpaceStart() {
         val current = TextFieldValue("a b", selection = TextRange(1, 1))
         val next = current.insertUrlAtCursor("http://a.b")

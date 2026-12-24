@@ -88,6 +88,94 @@ class CursorHolderCoverageTest {
 
         /** Where a class declaration starts; [supertypesAfter] reads the rest. */
         private val CLASS_START = Regex("""(?m)^[ \t]*(?:(?:public|internal|private|abstract|open|sealed|data)\s+)*class\s+(\w+)""")
+
+        // Scanned once for the whole class, not once per test: the walk reads every source file of the repo.
+        private val repoRoot: File by lazy {
+            generateSequence(File(".").absoluteFile) { it.parentFile }
+                .firstOrNull { File(it, MARKER).isFile }
+                ?: fail("cannot locate the repository root from ${File(".").absolutePath}")
+        }
+
+        /**
+         * The supertypes of the class whose name ends at [from]: past its type parameters and its
+         * constructor (balanced brackets, skipped by hand: a regex for nested parentheses overflows the
+         * stack on large files), the text after `:` up to its body. Null when it extends nothing.
+         */
+        private fun supertypesAfter(
+            text: String,
+            from: Int,
+        ): String? {
+            var i = from
+
+            fun skipBlank() {
+                while (i < text.length && text[i].isWhitespace()) i++
+            }
+
+            fun skipBalanced(
+                open: Char,
+                close: Char,
+            ) {
+                if (i >= text.length || text[i] != open) return
+                var depth = 0
+                while (i < text.length) {
+                    if (text[i] == open) depth++
+                    if (text[i] == close && --depth == 0) {
+                        i++
+                        return
+                    }
+                    i++
+                }
+            }
+            skipBlank()
+            skipBalanced('<', '>')
+            skipBlank()
+            // A primary constructor, possibly with annotations or a visibility before it.
+            while (i < text.length && (text[i].isLetter() || text[i] == '@')) {
+                val word = Regex("""\G@?[\w.]+""").find(text, i) ?: break
+                if (word.value !in setOf("private", "internal", "protected", "public", "constructor") && !word.value.startsWith("@")) break
+                i = word.range.last + 1
+                skipBlank()
+            }
+            skipBlank()
+            skipBalanced('(', ')')
+            skipBlank()
+            if (i >= text.length || text[i] != ':') return null
+            val end = sequenceOf(text.indexOf('{', i), text.indexOf("\n\n", i)).filter { it >= 0 }.minOrNull() ?: text.length
+            return text.substring(i + 1, end).trim()
+        }
+
+        private val classes: Map<String, Declared> by lazy {
+            val found = mutableMapOf<String, Declared>()
+            SOURCE_DIRS.map { File(repoRoot, it) }.filter { it.isDirectory }.forEach { dir ->
+                dir.walkTopDown().onEnter { it.name != "res" && it.name != "composeResources" }.filter { it.isFile && it.extension == "kt" }.forEach { file ->
+                    val text = file.readText()
+                    val starts = CLASS_START.findAll(text).toList()
+                    starts.forEachIndexed { index, match ->
+                        val supertypes = supertypesAfter(text, match.range.last + 1) ?: return@forEachIndexed
+                        // To the next top-level class: a nested one (a manager's private helper) is part of the body.
+                        val end =
+                            starts
+                                .drop(index + 1)
+                                .firstOrNull { text[it.range.first] != ' ' && text[it.range.first] != '\t' }
+                                ?.range
+                                ?.first ?: text.length
+                        found[match.groupValues[1]] = Declared(match.groupValues[1], supertypes, text.substring(match.range.first, end))
+                    }
+                }
+            }
+            found
+        }
+
+        /** Every class that extends one of the managers, through any number of steps, but not the bases. */
+        private val managers: List<Declared> by lazy {
+            val names = mutableSetOf<String>()
+            do {
+                val added = classes.values.filter { it.name !in names && it.name !in BASES && (it.parent in BASES || it.parent in names) }
+                added.forEach { names.add(it.name) }
+            } while (added.isNotEmpty())
+            // The no-cursor managers (SingleSubNoEoseCacheEoseManager and its subclasses) by design keep none.
+            names.mapNotNull { classes[it] }.filterNot { it.name.contains("NoEoseCache") || it.supertypes.contains("NoEoseCache") }
+        }
     }
 
     private class Declared(
@@ -110,93 +198,6 @@ class CursorHolderCoverageTest {
                 ?.groupValues
                 ?.get(1)
                 ?.substringAfterLast('.')
-    }
-
-    private val repoRoot: File by lazy {
-        generateSequence(File(".").absoluteFile) { it.parentFile }
-            .firstOrNull { File(it, MARKER).isFile }
-            ?: fail("cannot locate the repository root from ${File(".").absolutePath}")
-    }
-
-    /**
-     * The supertypes of the class whose name ends at [from]: past its type parameters and its
-     * constructor (balanced brackets, skipped by hand: a regex for nested parentheses overflows the
-     * stack on large files), the text after `:` up to its body. Null when it extends nothing.
-     */
-    private fun supertypesAfter(
-        text: String,
-        from: Int,
-    ): String? {
-        var i = from
-
-        fun skipBlank() {
-            while (i < text.length && text[i].isWhitespace()) i++
-        }
-
-        fun skipBalanced(
-            open: Char,
-            close: Char,
-        ) {
-            if (i >= text.length || text[i] != open) return
-            var depth = 0
-            while (i < text.length) {
-                if (text[i] == open) depth++
-                if (text[i] == close && --depth == 0) {
-                    i++
-                    return
-                }
-                i++
-            }
-        }
-        skipBlank()
-        skipBalanced('<', '>')
-        skipBlank()
-        // A primary constructor, possibly with annotations or a visibility before it.
-        while (i < text.length && (text[i].isLetter() || text[i] == '@')) {
-            val word = Regex("""\G@?[\w.]+""").find(text, i) ?: break
-            if (word.value !in setOf("private", "internal", "protected", "public", "constructor") && !word.value.startsWith("@")) break
-            i = word.range.last + 1
-            skipBlank()
-        }
-        skipBlank()
-        skipBalanced('(', ')')
-        skipBlank()
-        if (i >= text.length || text[i] != ':') return null
-        val end = sequenceOf(text.indexOf('{', i), text.indexOf("\n\n", i)).filter { it >= 0 }.minOrNull() ?: text.length
-        return text.substring(i + 1, end).trim()
-    }
-
-    private val classes: Map<String, Declared> by lazy {
-        val found = mutableMapOf<String, Declared>()
-        SOURCE_DIRS.map { File(repoRoot, it) }.filter { it.isDirectory }.forEach { dir ->
-            dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
-                val text = file.readText()
-                val starts = CLASS_START.findAll(text).toList()
-                starts.forEachIndexed { index, match ->
-                    val supertypes = supertypesAfter(text, match.range.last + 1) ?: return@forEachIndexed
-                    // To the next top-level class: a nested one (a manager's private helper) is part of the body.
-                    val end =
-                        starts
-                            .drop(index + 1)
-                            .firstOrNull { text[it.range.first] != ' ' && text[it.range.first] != '\t' }
-                            ?.range
-                            ?.first ?: text.length
-                    found[match.groupValues[1]] = Declared(match.groupValues[1], supertypes, text.substring(match.range.first, end))
-                }
-            }
-        }
-        found
-    }
-
-    /** Every class that extends one of the managers, through any number of steps, but not the bases. */
-    private val managers: List<Declared> by lazy {
-        val names = mutableSetOf<String>()
-        do {
-            val added = classes.values.filter { it.name !in names && it.name !in BASES && (it.parent in BASES || it.parent in names) }
-            added.forEach { names.add(it.name) }
-        } while (added.isNotEmpty())
-        // The no-cursor managers (SingleSubNoEoseCacheEoseManager and its subclasses) by design keep none.
-        names.mapNotNull { classes[it] }.filterNot { it.name.contains("NoEoseCache") || it.supertypes.contains("NoEoseCache") }
     }
 
     private fun keyNamesHolders(type: String?): Boolean {

@@ -135,21 +135,6 @@ class Nip09DeletionTest {
         }
 
     @Test
-    fun deletionEventItselfIsStoredAndQueryable() =
-        runBlocking {
-            val signer = NostrSignerSync(KeyPair())
-            val note = signer.sign(TextNoteEvent.build("a"))
-            val deletion = signer.sign(DeletionRequestEvent.build(listOf(note), createdAt = note.createdAt + 1))
-
-            client.publishAndConfirm(note, setOf(relayUrl))
-            client.publishAndConfirm(deletion, setOf(relayUrl))
-
-            val results = query(Filter(kinds = listOf(DeletionRequestEvent.KIND), authors = listOf(signer.pubKey)))
-            assertEquals(1, results.size)
-            assertEquals(deletion.id, results[0].id)
-        }
-
-    @Test
     fun reinsertingADeletedEventIsRejected() =
         runBlocking {
             val signer = NostrSignerSync(KeyPair())

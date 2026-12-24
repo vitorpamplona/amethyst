@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.ui.components
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
-import com.davotoula.lightcompressor.CompressionHandle
 import com.davotoula.lightcompressor.VideoCompressor
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.service.uploads.MediaCompressor
@@ -41,7 +40,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -103,29 +101,6 @@ class MediaCompressorTest {
             // Verify
             verify(exactly = 0) { VideoCompressor.start(any(), any(), any(), any(), any(), any()) }
             coVerify(exactly = 0) { Compressor.compress(any(), any(), any(), any()) }
-        }
-
-    @Test
-    @Ignore("Waits forever for some reason")
-    fun `Video media should invoke video compressor`() =
-        runTest {
-            // setup
-            val mediaQuality = CompressorQuality.MEDIUM
-            val uri = mockk<Uri>()
-            val contentType = "video"
-
-            every { VideoCompressor.start(any(), any(), any(), any(), any(), any()) } returns mockk<CompressionHandle>(relaxed = true)
-
-            // Execution
-            MediaCompressor().compress(
-                uri,
-                contentType,
-                applicationContext = mockk(),
-                mediaQuality = mediaQuality,
-            )
-
-            // Verify
-            verify(exactly = 1) { VideoCompressor.start(any(), any(), any(), any(), any(), any()) }
         }
 
     @Test

@@ -68,13 +68,14 @@ class UploadOrchestratorClientTest {
             val fileSlot = slot<File>()
             val contentTypeSlot = slot<String>()
             val urlSlot = slot<String>()
+            val authSlot = slot<String?>()
 
             coEvery {
                 mockClient.upload(
                     file = capture(fileSlot),
                     contentType = capture(contentTypeSlot),
                     serverBaseUrl = capture(urlSlot),
-                    authHeader = any(),
+                    authHeader = captureNullable(authSlot),
                 )
             } returns
                 BlossomUploadResult(
@@ -113,46 +114,11 @@ class UploadOrchestratorClientTest {
 
                 assertEquals("https://blossom.example.com", urlSlot.captured)
                 assertEquals("image/png", contentTypeSlot.captured)
+                assertEquals("Nostr fakeAuthToken", authSlot.captured)
+                // stripExif = false: the very file goes up, no copy.
+                assertEquals(file.absolutePath, fileSlot.captured.absolutePath)
                 assertNotNull(result.metadata)
                 assertEquals("image/png", result.metadata.mimeType)
-            } finally {
-                file.delete()
-            }
-        }
-
-    @Test
-    fun uploadPassesSameFileWhenNoStripExif() =
-        runTest {
-            val mockClient = blossomMock()
-            val fileSlot = slot<File>()
-
-            coEvery {
-                mockClient.upload(
-                    file = capture(fileSlot),
-                    contentType = any(),
-                    serverBaseUrl = any(),
-                    authHeader = any(),
-                )
-            } returns BlossomUploadResult(url = "https://example.com/hash")
-
-            val orchestrator = UploadOrchestrator(mockClient)
-
-            val file = File.createTempFile("test_", ".txt")
-            file.deleteOnExit()
-            file.writeText("content")
-
-            val mockSigner = mockk<com.vitorpamplona.quartz.nip01Core.signers.NostrSigner>(relaxed = true)
-
-            try {
-                orchestrator.upload(
-                    file = file,
-                    alt = null,
-                    serverBaseUrl = "https://example.com",
-                    signer = mockSigner,
-                    stripExif = false,
-                )
-
-                assertEquals(file.absolutePath, fileSlot.captured.absolutePath)
             } finally {
                 file.delete()
             }
@@ -188,44 +154,6 @@ class UploadOrchestratorClientTest {
                 assertEquals(11L, result.metadata.size)
                 assertTrue(result.metadata.sha256.length == 64)
                 assertEquals("application/octet-stream", result.metadata.mimeType)
-            } finally {
-                file.delete()
-            }
-        }
-
-    @Test
-    fun uploadPassesAuthHeaderToClient() =
-        runTest {
-            val mockClient = blossomMock()
-            val authSlot = slot<String?>()
-
-            coEvery {
-                mockClient.upload(
-                    file = any(),
-                    contentType = any(),
-                    serverBaseUrl = any(),
-                    authHeader = captureNullable(authSlot),
-                )
-            } returns BlossomUploadResult(url = "https://example.com/hash")
-
-            val orchestrator = UploadOrchestrator(mockClient)
-
-            val file = File.createTempFile("test_", ".txt")
-            file.deleteOnExit()
-            file.writeText("data")
-
-            val mockSigner = mockk<com.vitorpamplona.quartz.nip01Core.signers.NostrSigner>(relaxed = true)
-
-            try {
-                orchestrator.upload(
-                    file = file,
-                    alt = null,
-                    serverBaseUrl = "https://example.com",
-                    signer = mockSigner,
-                    stripExif = false,
-                )
-
-                assertEquals("Nostr fakeAuthToken", authSlot.captured)
             } finally {
                 file.delete()
             }

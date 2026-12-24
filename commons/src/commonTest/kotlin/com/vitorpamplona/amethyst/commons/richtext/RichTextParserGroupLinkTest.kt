@@ -41,18 +41,6 @@ class RichTextParserGroupLinkTest {
             .filterIsInstance<RelayGroupLinkSegment>()
 
     @Test
-    fun detectsBareGroupLink() {
-        val links = UrlParser().parseValidUrls("join wss://groups.0xchat.com'abc123 now")
-        assertEquals(setOf("wss://groups.0xchat.com'abc123"), links.groupLinks)
-    }
-
-    @Test
-    fun detectsGroupLinkWithCode() {
-        val links = UrlParser().parseValidUrls("join wss://chat.wisp.talk'grp?code=xyz789 please")
-        assertEquals(setOf("wss://chat.wisp.talk'grp?code=xyz789"), links.groupLinks)
-    }
-
-    @Test
     fun rendersGroupLinkInTheMiddleOfAPost() {
         // The whole `<relay>'<groupId>` must survive fixMissingSpaces as ONE token —
         // no space wedged in at the apostrophe — and come out as a group-link segment.

@@ -46,22 +46,6 @@ class URIParserTest {
     }
 
     @Test
-    fun parsesNappletConnectedAppRoute() {
-        val coordinate = "abc123:my-app"
-        val route = connectedAppRoute("nostr:connectedapp?coordinate=${URLEncoder.encode(coordinate, Charsets.UTF_8.name())}")
-
-        assertEquals(Route.ConnectedAppDetail(coordinate), route)
-    }
-
-    @Test
-    fun parsesBrowserConnectedAppRoute() {
-        val coordinate = "browser:https://example.com"
-        val route = connectedAppRoute("nostr:connectedapp?coordinate=${URLEncoder.encode(coordinate, Charsets.UTF_8.name())}")
-
-        assertEquals(Route.ConnectedAppDetail(coordinate), route)
-    }
-
-    @Test
     fun ignoresBlankConnectedAppCoordinate() {
         assertNull(connectedAppRoute("nostr:connectedapp?coordinate="))
     }

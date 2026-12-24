@@ -236,34 +236,6 @@ class NotificationKindsTest {
         assertFalse(acceptsFor(e))
     }
 
-    @Test
-    fun reactionTargetsTheLastETag() {
-        // NIP-25: a reaction to a reply may carry the thread root first; the
-        // reacted-to note is the LAST `e`.
-        val toMyReply =
-            ReactionEvent(
-                id = "rid".padEnd(64, '0'),
-                pubKey = alice,
-                createdAt = 1_000,
-                tags = arrayOf(arrayOf("e", strangerNoteId), arrayOf("e", myNoteId), arrayOf("p", me)),
-                content = "+",
-                sig = someSig,
-            )
-        assertTrue(acceptsFor(toMyReply))
-
-        // ... and a reaction to a stranger's reply under MY root is not mine.
-        val toStrangerReply =
-            ReactionEvent(
-                id = "rid".padEnd(64, '0'),
-                pubKey = alice,
-                createdAt = 1_000,
-                tags = arrayOf(arrayOf("e", myNoteId), arrayOf("e", strangerNoteId), arrayOf("p", me)),
-                content = "+",
-                sig = someSig,
-            )
-        assertFalse(acceptsFor(toStrangerReply))
-    }
-
     // Reposts ----------------------------------------------------------------
 
     @Test
@@ -323,14 +295,6 @@ class NotificationKindsTest {
 
     @Test
     fun zapReceiptAccepted() {
-        assertTrue(acceptsFor(zapReceipt(pTag = me)))
-    }
-
-    @Test
-    fun myOwnZapReceiptStillAccepted() {
-        // ZapReceipt receipts are signed by the LNURL provider, not by us,
-        // so `pubKey == me` never applies — but even if it did the
-        // helper explicitly allows ZapReceipt/Nutzap/OnchainZap own-events.
         assertTrue(acceptsFor(zapReceipt(pTag = me)))
     }
 

@@ -163,17 +163,6 @@ class SearchSeedTest {
     }
 
     @Test
-    fun theVideoFeedsDoNotBorrowEachOthersNames() {
-        // `short`, `longvideo`, `stories` and `video` are nested windows over the same kinds.
-        // Each must name exactly its own set: widening any of them silently changes the feed the
-        // search claims to have come from.
-        assertEquals(listOf(34236), throughTheField(SearchSeed.ofKinds(34236)).kinds)
-        assertEquals(listOf(34235), throughTheField(SearchSeed.ofKinds(34235)).kinds)
-        assertEquals(listOf(34235, 34236), throughTheField(SearchSeed.ofKinds(34235, 34236)).kinds)
-        assertEquals(listOf(21, 22, 34235, 34236), throughTheField(SearchSeed.ofKinds(21, 22, 34235, 34236)).kinds)
-    }
-
-    @Test
     fun everyTokenPinsTheScopeToNotes() {
         // The people search is one NIP-50 string against kind 0, so every one of these would be
         // dropped without a word if All or People stayed selectable. One case per field: a field

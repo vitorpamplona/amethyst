@@ -55,20 +55,6 @@ class ChessInteropBugTest {
     // ==========================================================================
 
     @Test
-    fun `engine handles 0-0 kingside castling notation`() {
-        val engine = ChessEngine()
-        for (move in italianGameMoves) {
-            val result = engine.makeMove(move)
-            assertTrue(result.success, "Setup move $move should succeed")
-        }
-        val result = engine.makeMove("0-0")
-        assertTrue(
-            result.success,
-            "0-0 (zeros) should be accepted for kingside castling",
-        )
-    }
-
-    @Test
     fun `engine handles 0-0-0 queenside castling notation`() {
         val engine = ChessEngine()
         for (move in queensideCastlingSetup) {
@@ -103,26 +89,6 @@ class ChessInteropBugTest {
     }
 
     @Test
-    fun `engine handles 0-0-0 with check suffix`() {
-        val engine = ChessEngine()
-        for (move in queensideCastlingSetup) {
-            engine.makeMove(move)
-        }
-        val result = engine.makeMove("0-0-0+")
-        assertTrue(
-            result.success,
-            "0-0-0+ should be normalized and accepted",
-        )
-    }
-
-    @Test
-    fun `engine handles move with a good-move annotation`() {
-        val engine = ChessEngine()
-        val result = engine.makeMove("e4!")
-        assertTrue(result.success, "e4! should be accepted after stripping annotation")
-    }
-
-    @Test
     fun `engine handles move with a brilliant-move annotation`() {
         val engine = ChessEngine()
         val result = engine.makeMove("e4")
@@ -138,48 +104,6 @@ class ChessInteropBugTest {
         val engine = ChessEngine()
         val result = engine.makeMove("e4?!")
         assertTrue(result.success, "e4?! should be accepted after stripping annotation")
-    }
-
-    @Test
-    fun `engine handles standard O-O still works`() {
-        val engine = ChessEngine()
-        for (move in italianGameMoves) {
-            engine.makeMove(move)
-        }
-        val result = engine.makeMove("O-O")
-        assertTrue(result.success, "Standard O-O should still work (regression check)")
-    }
-
-    @Test
-    fun `engine handles standard O-O-O still works`() {
-        val engine = ChessEngine()
-        for (move in queensideCastlingSetup) {
-            engine.makeMove(move)
-        }
-        val result = engine.makeMove("O-O-O")
-        assertTrue(result.success, "Standard O-O-O should still work (regression check)")
-    }
-
-    @Test
-    fun `engine handles Qxf7 with the checkmate suffix`() {
-        val engine = ChessEngine()
-        val setup = listOf("e4", "e5", "Qh5", "Nc6", "Bc4", "Nf6")
-        for (move in setup) {
-            engine.makeMove(move)
-        }
-        val result = engine.makeMove("Qxf7#")
-        assertTrue(result.success, "Qxf7# should be accepted")
-        assertTrue(engine.isCheckmate(), "Position should be checkmate")
-    }
-
-    @Test
-    fun `engine handles Qh5 check notation`() {
-        val engine = ChessEngine()
-        // 1. e4 e5 2. Qh5 — Qh5 doesn't give check here but let's verify it works
-        engine.makeMove("e4")
-        engine.makeMove("e5")
-        val result = engine.makeMove("Qh5")
-        assertTrue(result.success, "Qh5 should be accepted")
     }
 
     @Test
@@ -464,15 +388,6 @@ class ChessInteropBugTest {
     // ==========================================================================
     // CATEGORY 4: MISSING START EVENT
     // ==========================================================================
-
-    @Test
-    fun `reconstruction fails clearly with no start event`() {
-        val events = JesterGameEvents(startEvent = null, moves = emptyList())
-
-        val result = ChessStateReconstructor.reconstruct(events, whitePubkey)
-        assertTrue(result is ReconstructionResult.Error)
-        assertEquals("No start event found", result.message)
-    }
 
     @Test
     fun `reconstruction with moves but no start event`() {

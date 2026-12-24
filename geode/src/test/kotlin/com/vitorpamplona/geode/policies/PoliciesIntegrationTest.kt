@@ -29,8 +29,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.KindAllowDenyPolicy
-import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PubkeyAllowDenyPolicy
-import com.vitorpamplona.quartz.nip01Core.relay.server.policies.RejectFutureEventsPolicy
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +44,8 @@ import kotlin.test.assertEquals
 /**
  * End-to-end through `NostrClient → InProcessRelays → Relay` with the policies
  * actually wired into the relay. Proves an EVENT command sent on the
- * wire surfaces an OK false response when the policy rejects.
+ * wire surfaces an OK false response when the policy rejects. Every policy takes the same
+ * wire path, so one is enough here; each policy's own rules are in [PoliciesTest].
  */
 class PoliciesIntegrationTest {
     private val relayUrl: NormalizedRelayUrl = RelayUrlNormalizer.normalize("ws://127.0.0.1:7770/")
@@ -83,42 +82,6 @@ class PoliciesIntegrationTest {
                 val kind4 = SyntheticEvents.fakeEvent(idSeed = 999, kind = 4, pubKey = signer.pubKey)
                 val rejected = client.publishAndConfirm(kind4, setOf(relayUrl))
                 assertEquals(false, rejected, "kind 4 must be rejected")
-            } finally {
-                client.disconnect()
-                hub.close()
-            }
-        }
-
-    @Test
-    fun pubkeyAllowListRejectsForeignAuthorOverWire() =
-        runBlocking {
-            val alice = NostrSignerSync(KeyPair())
-            val mallory = NostrSignerSync(KeyPair())
-            val (client, hub) = hubWith { PubkeyAllowDenyPolicy(allow = setOf(alice.pubKey)) }
-            try {
-                val accepted = client.publishAndConfirm(alice.sign(TextNoteEvent.build("hi")), setOf(relayUrl))
-                assertEquals(true, accepted)
-                val denied = client.publishAndConfirm(mallory.sign(TextNoteEvent.build("nope")), setOf(relayUrl))
-                assertEquals(false, denied)
-            } finally {
-                client.disconnect()
-                hub.close()
-            }
-        }
-
-    @Test
-    fun rejectFutureEventsBlocksFarFutureCreatedAtOverWire() =
-        runBlocking {
-            // Use a fixed clock so the policy decision is deterministic.
-            val frozen = 1_000_000L
-            val (client, hub) =
-                hubWith { RejectFutureEventsPolicy(maxFutureSeconds = 60, now = { frozen }) }
-            try {
-                val signer = NostrSignerSync(KeyPair())
-                val nearby = signer.sign(TextNoteEvent.build("ok", createdAt = frozen + 30))
-                assertEquals(true, client.publishAndConfirm(nearby, setOf(relayUrl)))
-                val tooFar = signer.sign(TextNoteEvent.build("nope", createdAt = frozen + 3600))
-                assertEquals(false, client.publishAndConfirm(tooFar, setOf(relayUrl)))
             } finally {
                 client.disconnect()
                 hub.close()

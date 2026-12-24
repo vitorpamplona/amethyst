@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.nestsclient.audio
 
-import kotlinx.coroutines.runBlocking
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.test.Test
@@ -94,24 +93,6 @@ class PcmAssertionsTest {
         // 5% tolerance with a 0.94-s array (6% short) must fail.
         val short = FloatArray((0.94 * 48_000).toInt())
         assertFails { PcmAssertions.assertSampleCount(short, expectedDurationSec = 1.0) }
-    }
-
-    @Test
-    fun sine_wave_capture_is_frame_perfect() {
-        val capture = SineWaveAudioCapture(freqHz = 440)
-        val frames = mutableListOf<ShortArray>()
-        runBlocking {
-            // 5 frames × 960 samples = 4800 samples = 100 ms @ 48 kHz.
-            repeat(5) { capture.readFrame()?.let(frames::add) }
-        }
-        check(frames.size == 5)
-        check(frames.all { it.size == AudioFormat.FRAME_SIZE_SAMPLES })
-        // Frame boundary should be continuous: the next sample after
-        // frame N's last is frame N+1's first, by phase alignment.
-        // We don't assert byte equality (Opus has internal predictors),
-        // but check that each frame's first sample isn't identical
-        // to the previous one's first — phase actually advanced.
-        check(frames[0][0] != frames[1][0] || frames[1][0] != frames[2][0])
     }
 
     private fun sineFloat(

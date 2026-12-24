@@ -204,19 +204,19 @@ class CommonMapBenchmark : BaseCacheBenchmark() {
     @Test
     fun benchMapRegularList() {
         val db = getEventDB().distinctBy { it.id }.toList()
-        benchmarkRule.measureRepeated { db.map { it.id } }
+        benchmarkRule.measureRepeated { val _ = db.map { it.id } }
     }
 
     @Test
     fun consumerMapConcurrentSkipList() {
         val cache = getConcurrentSkipList(getEventDB())
-        benchmarkRule.measureRepeated { cache.map { it.value.id } }
+        benchmarkRule.measureRepeated { val _ = cache.map { it.value.id } }
     }
 
     @Test
     fun consumerMapConcurrentHashMap() {
         val cache = getConcurrentHashMap(getEventDB())
-        benchmarkRule.measureRepeated { cache.map { it.value.id } }
+        benchmarkRule.measureRepeated { val _ = cache.map { it.value.id } }
     }
 
     @Test

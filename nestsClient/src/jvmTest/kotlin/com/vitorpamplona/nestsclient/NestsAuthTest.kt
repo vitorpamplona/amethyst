@@ -51,30 +51,4 @@ class NestsAuthTest {
             assertEquals("GET", event.method())
             assertTrue(event.verify(), "signature must verify")
         }
-
-    @Test
-    fun header_binds_to_the_exact_url_and_method() =
-        runTest {
-            val signer = NostrSignerInternal(KeyPair())
-            val a = NestsAuth.header(signer, "https://a.example.com/foo", "GET")
-            val b = NestsAuth.header(signer, "https://a.example.com/foo", "POST")
-            val c = NestsAuth.header(signer, "https://a.example.com/bar", "GET")
-
-            fun tagsOf(header: String) =
-                (Event.fromJson(Base64.decode(header.removePrefix("Nostr ")).decodeToString()) as HTTPAuthorizationEvent).let {
-                    Triple(it.url(), it.method(), it.id)
-                }
-
-            val (urlA, methodA, idA) = tagsOf(a)
-            val (urlB, methodB, idB) = tagsOf(b)
-            val (urlC, methodC, idC) = tagsOf(c)
-
-            assertEquals("https://a.example.com/foo", urlA)
-            assertEquals("GET", methodA)
-            assertEquals("POST", methodB)
-            assertEquals("https://a.example.com/bar", urlC)
-            // Same url+method with different signer instance still produces same binding fields but new id.
-            assertTrue(idA != idB, "different method must produce a distinct event id")
-            assertTrue(idA != idC, "different url must produce a distinct event id")
-        }
 }

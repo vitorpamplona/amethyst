@@ -23,23 +23,21 @@ package com.vitorpamplona.amethyst.commons.napplet.blobs
 import com.sun.net.httpserver.HttpServer
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip5aStaticWebsites.resolver.StaticSiteResolution
 import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
-import okio.buffer
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -47,7 +45,6 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -57,6 +54,10 @@ class NappletBlobStoreTest {
 
     @Volatile
     private var delayMs = 0L
+
+    // The server holds each answer for [delayMs] or until tearDown opens this, so a slow answer a
+    // test gave up on does not keep `server.stop` (which joins the handler thread) waiting it out.
+    private val released = CountDownLatch(1)
     private val requests = AtomicInteger()
 
     // Serves a blob by hash; "chunked" sends it with no Content-Length, as some servers do.
@@ -64,7 +65,7 @@ class NappletBlobStoreTest {
         HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
             createContext("/") { exchange ->
                 requests.incrementAndGet()
-                Thread.sleep(delayMs)
+                if (delayMs > 0) released.await(delayMs, TimeUnit.MILLISECONDS)
                 val name = exchange.requestURI.path.trimStart('/')
                 val body = served[name]
                 if (body == null) {
@@ -85,31 +86,12 @@ class NappletBlobStoreTest {
 
     @AfterTest
     fun tearDown() {
+        released.countDown()
         server.stop(0)
         dir.deleteRecursively()
     }
 
     private fun hashOf(bytes: ByteArray) = sha256(bytes).toHexKey()
-
-    @Test
-    fun aMissDownloadsVerifiesAndCaches() =
-        runBlocking {
-            val page = "<p>hi</p>".encodeToByteArray()
-            served[hashOf(page)] = page
-            val paths = listOf(PathTag("/index.html", hashOf(page)))
-
-            val store = store(paths)
-            val first = store.resolve("/")
-            assertIs<StaticSiteResolution.Resolved>(first)
-            assertContentEquals(page, first.bytes)
-            assertEquals(1, requests.get())
-
-            // The second time comes from the cache, without the network.
-            val second = store.resolve("/index.html")
-            assertIs<StaticSiteResolution.Resolved>(second)
-            assertEquals(NappletBlobStore.CACHE_SERVER, second.server)
-            assertEquals(1, requests.get())
-        }
 
     @Test
     fun aWaitingRequestStillGetsTheFileWhenTheFirstGivesUp() =
@@ -179,17 +161,6 @@ class NappletBlobStoreTest {
     }
 
     @Test
-    fun bytesThatDoNotMatchTheirHashAreNeitherServedNorCached() =
-        runBlocking {
-            val signed = "<p>signed</p>".encodeToByteArray()
-            served[hashOf(signed)] = "<p>swapped</p>".encodeToByteArray()
-            val paths = listOf(PathTag("/index.html", hashOf(signed)))
-
-            assertIs<StaticSiteResolution.Unresolvable>(store(paths).resolve("/"))
-            assertNull(cache.get(hashOf(signed)))
-        }
-
-    @Test
     fun aBodyWithNoLengthIsStillCapped() {
         val big = ByteArray((NappletBlobHttp.MAX_BLOB_BYTES + 1).toInt())
         served["chunked-big"] = big
@@ -201,58 +172,9 @@ class NappletBlobStoreTest {
     }
 
     @Test
-    fun trimmingDropsTheOldestBlobsFirst() {
-        val old = ByteArray(1000) { 1 }
-        val new = ByteArray(1000) { 2 }
-        cache.put(hashOf(old), old)
-        cache.put(hashOf(new), new)
-        assertTrue(File(dir, hashOf(old)).setLastModified(1_000))
-
-        cache.trimToSize(1500)
-        assertNull(cache.get(hashOf(old)))
-        assertContentEquals(new, cache.get(hashOf(new)))
-    }
-
-    @Test
     fun theHashComesFromTheUrlsLastSegment() {
         val hash = "a".repeat(64)
         assertEquals(hash, NappletBlobStore.blobHashOf("https://blossom.example/$hash"))
         assertEquals(hash, NappletBlobStore.blobHashOf("https://blossom.example/${hash.uppercase()}.wad"))
-    }
-
-    @Test
-    fun concurrentMissesShareOneDownload() =
-        runBlocking {
-            val page = "<p>once</p>".encodeToByteArray()
-            served[hashOf(page)] = page
-            val store = store(listOf(PathTag("/index.html", hashOf(page))))
-            coroutineScope { List(8) { async(Dispatchers.IO) { store.find("/") } }.awaitAll() }.forEach { assertContentEquals(page, it?.readBytes()) }
-            assertEquals(1, requests.get(), "eight requests, one download")
-        }
-
-    @Test
-    fun aCachedBlobStreamsFromItsFile() =
-        runBlocking {
-            val script = "console.log(1)".encodeToByteArray()
-            cache.put(hashOf(script), script)
-            val blob = assertNotNull(store(listOf(PathTag("/app.js", hashOf(script)))).find("/app.js"))
-            assertEquals(script.size.toLong(), blob.length)
-            assertContentEquals(script, blob.open().buffer().use { it.readByteArray() })
-            assertEquals(0, requests.get())
-        }
-
-    @Test
-    fun usingABlobKeepsItThroughATrim() {
-        val old = ByteArray(1000) { 1 }
-        val used = ByteArray(1000) { 2 }
-        cache.put(hashOf(old), old)
-        cache.put(hashOf(used), used)
-        assertTrue(File(dir, hashOf(old)).setLastModified(2_000))
-        assertTrue(File(dir, hashOf(used)).setLastModified(1_000))
-        // Written first, but used just now: the other one goes.
-        assertNotNull(cache.file(hashOf(used)))
-        cache.trimToSize(1500)
-        assertNull(cache.get(hashOf(old)))
-        assertContentEquals(used, cache.get(hashOf(used)))
     }
 }

@@ -55,8 +55,6 @@ import kotlin.test.assertTrue
  * device holding only what was published must read back every membership with its secrets.
  */
 class ConcordChannelListFragmentationTest {
-    private val signer = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000009".hexToByteArray()))
-
     private fun hex(
         seed: Int,
         salt: Int,
@@ -133,37 +131,45 @@ class ConcordChannelListFragmentationTest {
         return list to repo
     }
 
-    private suspend fun joinAll(
-        list: ConcordChannelListState,
-        count: Int,
-    ): List<ConcordCommunityListFragmentEvent> {
+    /** What one device published after [COUNT] joins, plus how many entries it then held. */
+    private class Joined(
+        val published: List<ConcordCommunityListFragmentEvent>,
+        val wire: List<ConcordCommunityListFragmentEvent>,
+        val entryCount: Int,
+    )
+
+    /**
+     * The [COUNT] joins are by far the expensive part (each re-signs and re-packs the List), and
+     * every test starts from the same result, so it is built once and shared. The fragments are
+     * immutable signed events: no test can disturb another through them.
+     */
+    private suspend fun joined(): Joined {
+        sharedJoined?.let { return it }
+        val (list, repo) = device()
         val published = ArrayList<ConcordCommunityListFragmentEvent>()
-        for (n in 0 until count) published += list.follow(entry(n)).map { it as ConcordCommunityListFragmentEvent }
-        return published
+        for (n in 0 until COUNT) published += list.follow(entry(n)).map { it as ConcordCommunityListFragmentEvent }
+        return Joined(published, repo.fragments, list.entries().size).also { sharedJoined = it }
     }
 
     @Test
     fun aLargeListSplitsIntoFragmentsThatEachFitAnEvent() =
         runTest {
-            val (list, repo) = device()
-            val published = joinAll(list, COUNT)
+            val joined = joined()
+            val published = joined.published
 
-            val wire = repo.fragments
+            val wire = joined.wire
             assertTrue(wire.size >= 2, "$COUNT heavy memberships must not fit one fragment; got ${wire.size}")
             for (fragment in published) {
                 val bytes = fragment.toJson().encodeToByteArray().size
                 assertTrue(bytes <= ConcordListFragments.EVENT_CEILING_BYTES, "fragment ${fragment.index()} is $bytes bytes, over the ${ConcordListFragments.EVENT_CEILING_BYTES} ceiling")
             }
-            assertEquals(COUNT, list.entries().size)
+            assertEquals(COUNT, joined.entryCount)
         }
 
     @Test
     fun anotherDeviceReadsEveryMembershipFromThePublishedFragments() =
         runTest {
-            val (first, repo) = device()
-            joinAll(first, COUNT)
-
-            val (second, _) = device(repo.fragments)
+            val (second, _) = device(joined().wire)
             val read = second.entries().associateBy { it.id }
 
             assertEquals(COUNT, read.size)
@@ -181,11 +187,8 @@ class ConcordChannelListFragmentationTest {
     @Test
     fun editsOnAnotherDeviceSurviveTheRoundTripAcrossFragments() =
         runTest {
-            val (first, repo) = device()
-            joinAll(first, COUNT)
-
             // The second device leaves a membership that lives in a later fragment and joins a new one.
-            val (second, secondRepo) = device(repo.fragments)
+            val (second, secondRepo) = device(joined().wire)
             second.unfollow(entry(COUNT - 3).id)
             second.follow(entry(900))
 
@@ -201,9 +204,7 @@ class ConcordChannelListFragmentationTest {
     @Test
     fun aDeviceMissingFragmentsJoinsIntoAHeldFragmentWithRoom() =
         runTest {
-            val (first, repo) = device()
-            joinAll(first, COUNT)
-            val wire = repo.fragments.sortedBy { it.index() }
+            val wire = joined().wire.sortedBy { it.index() }
             assertTrue(wire.size >= 3)
 
             // Holding the full fragment 0 and the partly filled last one, but not the middle ones
@@ -223,9 +224,7 @@ class ConcordChannelListFragmentationTest {
     @Test
     fun aDeviceHoldingOnlyFullFragmentsRefusesTheJoinRatherThanOverflowing() =
         runTest {
-            val (first, repo) = device()
-            joinAll(first, COUNT)
-            val fragmentZero = repo.fragments.first { it.index() == 0 }
+            val fragmentZero = joined().wire.first { it.index() == 0 }
 
             // Opening a new fragment is a repack, which needs the complete List (CORD-02 §8); an
             // oversized event would be refused by relays. Refusing here is the only safe answer,
@@ -236,6 +235,10 @@ class ConcordChannelListFragmentationTest {
         }
 
     companion object {
+        private val signer = NostrSignerInternal(KeyPair("0000000000000000000000000000000000000000000000000000000000000009".hexToByteArray()))
+
+        private var sharedJoined: Joined? = null
+
         /** Private channels per membership: ~6 KB entries, a handful per fragment. */
         private const val PRIVATE_CHANNELS = 30
 

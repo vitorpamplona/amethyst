@@ -52,7 +52,7 @@ class ImageReencoderTest {
     @Test
     fun reencodesJpegAtDesktopHigh() =
         runTest {
-            val src = makeJpeg(4032, 3024)
+            val src = makeJpeg(2400, 1800)
             val result = ImageReencoder.reencode(src, CompressionQuality.DESKTOP_HIGH)
             val reencoded = assertIs<ReencodeResult.Reencoded>(result)
             track(reencoded.file)
@@ -60,7 +60,7 @@ class ImageReencoderTest {
             val decoded = ImageIO.read(reencoded.file)
             assertTrue(decoded.width <= 1920, "width within Desktop High box, got ${decoded.width}")
             assertTrue(decoded.height <= 1920, "height within Desktop High box, got ${decoded.height}")
-            // Source was 4032×3024 → landscape → longer edge clamps to 1920.
+            // Source was 2400×1800 → landscape → longer edge clamps to 1920.
             assertEquals(1920, decoded.width, "longer edge = max-dim")
         }
 
@@ -68,7 +68,7 @@ class ImageReencoderTest {
     fun reencodesEachComposerStepToItsSize() =
         runTest {
             // The shared composer's steps reach the re-encoder as plain targets.
-            val src = makeJpeg(3000, 4000)
+            val src = makeJpeg(2100, 2800)
             for (maxDim in listOf(640, 1280, 1920, 2560)) {
                 val reencoded = assertIs<ReencodeResult.Reencoded>(ImageReencoder.reencode(src, ImageSizeTarget(maxDim, 0.8f)))
                 track(reencoded.file)
@@ -77,31 +77,6 @@ class ImageReencoderTest {
                 assertEquals(maxDim, decoded.height)
                 assertEquals(maxDim * 3 / 4, decoded.width)
             }
-        }
-
-    @Test
-    fun reencodesJpegAtMedium() =
-        runTest {
-            val src = makeJpeg(2000, 1500)
-            val result = ImageReencoder.reencode(src, CompressionQuality.MEDIUM)
-            val reencoded = assertIs<ReencodeResult.Reencoded>(result)
-            track(reencoded.file)
-
-            val decoded = ImageIO.read(reencoded.file)
-            // Medium = 640 max-dim. Longer edge clamps to 640.
-            assertEquals(640, decoded.width)
-        }
-
-    @Test
-    fun reencodesJpegAtLow() =
-        runTest {
-            val src = makeJpeg(2000, 1500)
-            val result = ImageReencoder.reencode(src, CompressionQuality.LOW)
-            val reencoded = assertIs<ReencodeResult.Reencoded>(result)
-            track(reencoded.file)
-
-            val decoded = ImageIO.read(reencoded.file)
-            assertEquals(640, decoded.width)
         }
 
     @Test
@@ -115,19 +90,8 @@ class ImageReencoderTest {
             // strict only over the same-dim subset (LOW < MEDIUM < HIGH).
             assertTrue(low.length() < medium.length(), "LOW (${low.length()}) < MEDIUM (${medium.length()})")
             assertTrue(medium.length() < high.length(), "MEDIUM (${medium.length()}) < HIGH (${high.length()})")
-        }
-
-    @Test
-    fun reencodesJpegAtHigh() =
-        runTest {
-            val src = makeJpeg(2000, 1500)
-            val result = ImageReencoder.reencode(src, CompressionQuality.HIGH)
-            val reencoded = assertIs<ReencodeResult.Reencoded>(result)
-            track(reencoded.file)
-
-            val decoded = ImageIO.read(reencoded.file)
-            // High = 640 max-dim. Longer edge clamps to 640.
-            assertEquals(640, decoded.width)
+            // LOW, MEDIUM and HIGH all clamp the longer edge to 640.
+            listOf(low, medium, high).forEach { assertEquals(640, ImageIO.read(it).width) }
         }
 
     @Test
@@ -195,21 +159,6 @@ class ImageReencoderTest {
             val result = ImageReencoder.reencode(src, CompressionQuality.MEDIUM)
             val pt = assertIs<ReencodeResult.PassThrough>(result)
             assertEquals(ImageReencoder.PassReason.Vector, pt.reason)
-        }
-
-    @Test
-    fun outputIsValidJpeg() =
-        runTest {
-            val src = makeJpeg(800, 600)
-            val result = ImageReencoder.reencode(src, CompressionQuality.MEDIUM)
-            val reencoded = assertIs<ReencodeResult.Reencoded>(result)
-            track(reencoded.file)
-
-            val bytes = reencoded.file.readBytes()
-            assertTrue(bytes.size > 0, "output is non-empty")
-            // SOI marker
-            assertEquals(0xFF.toByte(), bytes[0])
-            assertEquals(0xD8.toByte(), bytes[1])
         }
 
     @Test
@@ -301,6 +250,10 @@ class ImageReencoderTest {
                 reencoded.file.name.startsWith("amethyst_compress_"),
                 "temp file name must carry the sweep prefix",
             )
+            // The output is a JPEG (SOI marker), not just any format ImageIO can read back.
+            val bytes = reencoded.file.readBytes()
+            assertEquals(0xFF.toByte(), bytes[0])
+            assertEquals(0xD8.toByte(), bytes[1])
         }
 
     // ---------- helpers ----------

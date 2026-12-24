@@ -127,7 +127,7 @@ class MediaFailureCardRenderTest {
             try {
                 var image: Image? = null
                 // The blurhash decodes off the composition: give it a few frames.
-                repeat(20) {
+                repeat(10) {
                     image = scene.render(System.nanoTime())
                     Thread.sleep(50)
                 }

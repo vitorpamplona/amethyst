@@ -36,6 +36,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.RandomAccessFile
+import java.nio.file.Files
 
 /**
  * Test-harness file stores. **Unencrypted** — the production interfaces
@@ -183,6 +184,17 @@ class FileDeviceGroupBlobs(
         SecureFileIO.secureMkdirs(dir)
         SecureFileIO.writeBytesAtomic(file(name), bytes)
     }
+
+    override suspend fun delete(name: String) {
+        Files.deleteIfExists(file(name).toPath())
+    }
+
+    override suspend fun names(): Set<String> =
+        dir
+            .list()
+            .orEmpty()
+            .filter { it.endsWith(".bin") }
+            .mapTo(HashSet()) { it.removeSuffix(".bin") }
 }
 
 /** A pubkey or event id, in hex. */

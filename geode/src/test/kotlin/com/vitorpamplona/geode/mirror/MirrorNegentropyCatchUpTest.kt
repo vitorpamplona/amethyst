@@ -106,12 +106,12 @@ class MirrorNegentropyCatchUpTest {
                 reached = c
                 if (c >= target) break
                 if (c == last) {
-                    if (++stable >= 30) break // ~15s with no progress
+                    if (++stable >= 150) break // ~15s with no progress
                 } else {
                     stable = 0
                     last = c
                 }
-                delay(500)
+                delay(100)
             }
         }
         return reached

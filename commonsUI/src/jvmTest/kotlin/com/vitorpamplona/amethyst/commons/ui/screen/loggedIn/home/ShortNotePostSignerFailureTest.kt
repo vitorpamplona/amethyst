@@ -264,11 +264,11 @@ class ShortNotePostSignerFailureTest {
 
             // No auto-save was skipped, so the signer is not asked again: an offline bunker would
             // only time out a second time, and a signer app would prompt right after a refusal.
-            // Three times the 1 s debounce a re-save would wait for.
+            // Twice the 1 s debounce a re-save would wait for.
             val draft = accountViewModel.account.getOrCreateDraftNote(postViewModel.draftTag.current)
             val saved =
                 withContext(Dispatchers.Default) {
-                    withTimeoutOrNull(3_000) { while (draft.event !is DraftWrapEvent) delay(50) }
+                    withTimeoutOrNull(2_000) { while (draft.event !is DraftWrapEvent) delay(50) }
                 }
             assertNull(saved, "no draft may be saved")
         }

@@ -30,6 +30,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelaySync
@@ -44,9 +46,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.skia.EncodedImageFormat
-import java.io.ByteArrayInputStream
 import java.io.File
-import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -122,11 +122,11 @@ class LocalRelaySyncRenderTest {
         return try {
             // Two frames: the first lays out, the second runs the first animation step.
             scene.render(0)
-            val png = scene.render(700_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes
-            System.getenv("LOCAL_RELAY_SYNC_RENDER_DIR")?.let { dir ->
-                File(dir, "local-relay-sync-$name-$widthDp-${if (dark) "dark" else "light"}.png").writeBytes(png)
+            val frame = scene.render(700_000_000)
+            renderDir?.let { dir ->
+                File(dir, "local-relay-sync-$name-$widthDp-${if (dark) "dark" else "light"}.png").writeBytes(frame.encodeToData(EncodedImageFormat.PNG)!!.bytes)
             }
-            val image = ImageIO.read(ByteArrayInputStream(png))
+            val image = frame.toComposeImageBitmap().toAwtImage()
             val seen = mutableSetOf<Int>()
             for (x in 0 until image.width step 4) for (y in 0 until image.height step 4) seen += image.getRGB(x, y)
             seen.size
@@ -135,25 +135,32 @@ class LocalRelaySyncRenderTest {
         }
     }
 
+    private val renderDir: String? = System.getenv("LOCAL_RELAY_SYNC_RENDER_DIR")
+
+    /**
+     * Each state in the narrow light and the wide dark layout, so every state, theme and width is
+     * drawn once; with LOCAL_RELAY_SYNC_RENDER_DIR set, every combination, for a human to look at.
+     */
+    private val layouts: List<Pair<Boolean, Int>> =
+        if (renderDir != null) listOf(false to 400, false to 720, true to 400, true to 720) else listOf(false to 400, true to 720)
+
     @Test
     fun everyScreenStateRenders() {
         for ((name, state) in screens) {
-            for (dark in listOf(false, true)) {
-                for (width in listOf(400, 720)) {
-                    val colours =
-                        render(name, dark, width, 1500) {
-                            LocalRelaySyncBody(
-                                state = state,
-                                plan = plan,
-                                localRelays = persistentListOf(local),
-                                lastFinishedAt = if (name == "ready") now - 7200 else 0,
-                                onStart = {},
-                                onCancel = {},
-                                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-                            )
-                        }
-                    assertTrue(colours > 20, "$name drew $colours colours")
-                }
+            for ((dark, width) in layouts) {
+                val colours =
+                    render(name, dark, width, 1500) {
+                        LocalRelaySyncBody(
+                            state = state,
+                            plan = plan,
+                            localRelays = persistentListOf(local),
+                            lastFinishedAt = if (name == "ready") now - 7200 else 0,
+                            onStart = {},
+                            onCancel = {},
+                            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                        )
+                    }
+                assertTrue(colours > 20, "$name drew $colours colours")
             }
         }
     }

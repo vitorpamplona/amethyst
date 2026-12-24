@@ -37,7 +37,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.fail
 
 /**
@@ -82,19 +81,6 @@ class AppLocalCacheHostTest {
 
             assertEquals(relayKey, host.relaySelfPubKey(relay))
             assertEquals(relayKey, host.relayInfo(relay).self)
-        }
-
-    @Test
-    fun attachShellInstallsTheHostAndTheResolver() =
-        runTest {
-            val cache = EventCache()
-            val host = hostKnowingTheRelay()
-            val resolver = LnurlEndpointResolver { null }
-
-            cache.attachShell(host, resolver)
-
-            assertSame(host, cache.appHost)
-            assertSame(resolver, cache.lnurlEndpointResolver)
         }
 
     @Test

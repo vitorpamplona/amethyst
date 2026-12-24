@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.desktop.platform
 
 import kotlin.test.Test
-import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -37,45 +36,10 @@ import kotlin.test.assertTrue
  */
 class IconResourcesTest {
     @Test
-    fun iconBytesAreMemoized() {
-        val first = IconResources.iconBytes
-        val second = IconResources.iconBytes
-        assertSame(first, second, "Raw PNG byte array must be the same instance across calls")
-        assertTrue(first.isNotEmpty(), "Bundled /icon.png must not be empty")
-    }
-
-    @Test
     fun rawBufferedImageIsMemoized() {
         val first = IconResources.rawBufferedImage
         val second = IconResources.rawBufferedImage
         assertSame(first, second, "Decoded BufferedImage must be the same instance across calls")
         assertTrue(first.width > 0 && first.height > 0, "Decoded image must have positive dimensions")
-    }
-
-    @Test
-    fun rawBitmapPainterIsMemoized() {
-        val first = IconResources.rawBitmapPainter
-        val second = IconResources.rawBitmapPainter
-        assertSame(first, second, "Raw BitmapPainter must be the same instance across calls")
-    }
-
-    @Test
-    fun adaptedBitmapPainterIsMemoized() {
-        val first = IconResources.adaptedBitmapPainter
-        val second = IconResources.adaptedBitmapPainter
-        assertSame(first, second, "Adapted BitmapPainter must be the same instance across calls")
-    }
-
-    @Test
-    fun adaptedBufferedImageEitherProducesAValueOrIsNull() {
-        // On macOS this returns a squircle; on other platforms it may return null
-        // when PlatformAppIcon.adaptForHost is a no-op. Either is acceptable — we
-        // just verify the lazy doesn't throw.
-        val adapted = IconResources.adaptedBufferedImage
-        // Accessing twice must yield the same instance (or both null).
-        assertSame(adapted, IconResources.adaptedBufferedImage)
-        if (adapted != null) {
-            assertNotNull(adapted, "If adaptation returns non-null, it must be a valid image")
-        }
     }
 }

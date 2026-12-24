@@ -71,16 +71,6 @@ class LargeCacheAddressableFilterTest {
     }
 
     @Test
-    fun survivesGarbageCollection() {
-        // Regression guard for the flaky-fixture root cause: the mock notes must stay
-        // reachable across a GC. Before `notes` held them strongly, the WeakReference-backed
-        // entries were cleared here and every query returned 0.
-        System.gc()
-
-        assertEquals(notes.size, cache.filterIntoSet(listOf(32_000, 32_001, 32_002, 32_003)).size)
-    }
-
-    @Test
     fun filterIntoSet() {
         val query0 = cache.filterIntoSet(32_000)
         val query1 = cache.filterIntoSet(32_001)

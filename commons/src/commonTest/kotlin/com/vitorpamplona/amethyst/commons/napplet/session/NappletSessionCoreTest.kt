@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.napplet.NappletAttendance
 import com.vitorpamplona.amethyst.commons.napplet.NappletBroker
 import com.vitorpamplona.amethyst.commons.napplet.NappletCapability
 import com.vitorpamplona.amethyst.commons.napplet.NappletConsentPrompt
-import com.vitorpamplona.amethyst.commons.napplet.NappletHeldRequests
 import com.vitorpamplona.amethyst.commons.napplet.NappletIdentity
 import com.vitorpamplona.amethyst.commons.napplet.NappletIncBus
 import com.vitorpamplona.amethyst.commons.napplet.NappletLaunch
@@ -267,7 +266,7 @@ class NappletSessionCoreTest {
             assertFalse(opened.core.onShellMessage(request, isMainFrame = true, frameUrl = "https://n1.napplet.local/"))
             assertFalse(opened.core.onShellMessageFromOrigin(request, isMainFrame = true, frameOrigin = "null"))
             delay(100)
-            withContext(Dispatchers.Default) { delay(200) }
+            withContext(Dispatchers.Default) { delay(100) }
             assertTrue(opened.engine.delivered().isEmpty())
         }
 
@@ -297,7 +296,7 @@ class NappletSessionCoreTest {
             opened.core.settle()
             assertFalse(attendance.isAttended("surface"))
             opened.core.onShellMessage("""{"type":"relay.publish","id":"r1"}""", true, NappletWebContract.SHELL_URL)
-            withContext(Dispatchers.Default) { delay(200) }
+            withContext(Dispatchers.Default) { delay(100) }
             assertTrue(opened.engine.delivered().isEmpty(), "held while nobody looks")
             opened.core.setAttended(true)
             eventually { opened.engine.delivered().isNotEmpty() }
@@ -318,7 +317,7 @@ class NappletSessionCoreTest {
             plain.core.start()
             plain.core.settle()
             plain.core.pushTheme(NappletThemeColors("#000000", "#ffffff", "#ff0000"))
-            withContext(Dispatchers.Default) { delay(100) }
+            withContext(Dispatchers.Default) { delay(50) }
             assertTrue(plain.engine.delivered().isEmpty())
         }
 
@@ -352,7 +351,7 @@ class NappletSessionCoreTest {
             // After close, nothing more reaches the page.
             opened.core.onShellMessage("""{"type":"relay.query","id":"q1"}""", true, NappletWebContract.SHELL_URL)
             opened.core.pushTheme(NappletThemeColors("#000000", "#ffffff", "#ff0000"))
-            withContext(Dispatchers.Default) { delay(200) }
+            withContext(Dispatchers.Default) { delay(100) }
             assertTrue(opened.engine.delivered().isEmpty())
             // A second close is a no-op.
             opened.core.close()
@@ -369,7 +368,7 @@ class NappletSessionCoreTest {
             assertIs<NappletSessionState.Failed>(opened.core.state.value)
             assertEquals(NappletFailure.RENDERER_GONE, (opened.core.state.value as NappletSessionState.Failed).reason)
             opened.core.pushTheme(NappletThemeColors("#000000", "#ffffff", "#ff0000"))
-            withContext(Dispatchers.Default) { delay(100) }
+            withContext(Dispatchers.Default) { delay(50) }
             assertTrue(opened.engine.delivered().isEmpty())
             assertFalse(attendance.isAttended("surface"))
         }
@@ -391,6 +390,5 @@ class NappletSessionCoreTest {
         val site = open(TestLaunches.site(author), owner = "site")
         assertEquals(NappletRequestKind.NETWORK, site.core.classifyRequest("https://example.com/", isImage = false))
         assertEquals(HostProfile.WEBSITE, site.core.launch.profile)
-        assertEquals(NappletHeldRequests.MAX_AGE_MS, 120_000L)
     }
 }

@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.nip52Calendar.rsvpAddressFor
+import com.vitorpamplona.amethyst.commons.model.nip52Calendar.rsvpDTagFor
 import com.vitorpamplona.amethyst.commons.nip52Calendar.ui.CalendarRsvpButtons
 import com.vitorpamplona.amethyst.commons.ui.note.observeShown
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -78,18 +80,8 @@ fun CalendarRsvpRow(
     CalendarRsvpButtons(currentStatus, onTap)
 }
 
-/**
- * Deterministic per-target d-tag so each user's RSVP for a given event is a single addressable.
- * The format mirrors the a-tag coordinate so it's debuggable (`rsvp:31923:<pubkey>:<dtag>`).
- */
+/** The pending-action key of the user's RSVP to [targetAddress]. */
 private fun rsvpKey(targetAddress: Address) = PendingActions.Key.Answer("rsvp:${targetAddress.toValue()}")
-
-fun rsvpDTagFor(targetAddress: Address): String = "rsvp:${targetAddress.kind}:${targetAddress.pubKeyHex}:${targetAddress.dTag}"
-
-fun rsvpAddressFor(
-    myPubKey: String,
-    targetAddress: Address,
-): Address = Address(CalendarRSVPEvent.KIND, myPubKey, rsvpDTagFor(targetAddress))
 
 private fun sendRsvp(
     accountViewModel: AccountViewModel,

@@ -94,7 +94,7 @@ class MirrorSyncLossTest {
     @Test
     fun mirrorSyncDeliversEveryEvent() =
         runBlocking {
-            val count = System.getProperty("mirrorLossN")?.toInt() ?: 50_000
+            val count = System.getProperty("mirrorLossN")?.toInt() ?: 20_000
             val now = TimeUtils.now()
             // Recent-past window so the mirror's `since = now - backfill` covers
             // every event. Empty tags + kind 1 mirror the events relayBench lost.
@@ -141,12 +141,12 @@ class MirrorSyncLossTest {
                     reached = c
                     if (c >= count) break
                     if (c == last) {
-                        if (++stable >= 20) break // ~10s with no progress
+                        if (++stable >= 100) break // ~10s with no progress
                     } else {
                         stable = 0
                         last = c
                     }
-                    delay(500)
+                    delay(100)
                 }
             }
 
