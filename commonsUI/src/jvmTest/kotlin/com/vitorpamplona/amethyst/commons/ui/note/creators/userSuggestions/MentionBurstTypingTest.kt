@@ -49,7 +49,7 @@ class MentionBurstTypingTest {
     }
 
     // The room's members, as the lab's chats have them.
-    private val members = listOf(user(1, "Lab BZ1"), user(2, "Lab BZ2"), user(3, "Lab Owner"), user(4, "alice"))
+    private val members = listOf(user(1, "Lab BZ1"), user(2, "Lab BZ2"), user(3, "Lab Owner"), user(4, "alice"), user(5, "Lab Staircase"))
 
     private fun queryAt(
         text: String,
@@ -61,6 +61,31 @@ class MentionBurstTypingTest {
         assertEquals("@Lab B", queryAt("hi @Lab B", shown = emptyList()))
         assertEquals("@Lab BZ", queryAt("hi @Lab BZ", shown = emptyList()))
         assertEquals("@Lab ", queryAt("hi @Lab ", shown = emptyList()))
+    }
+
+    @Test
+    fun aBurstOfAnotherMembersNameOpensItToo() {
+        // The Staircase walk: "@Lab S" in one burst, the same bug as "@Lab B".
+        assertEquals("@Lab S", queryAt("hi @Lab S", shown = emptyList()))
+        assertEquals("@Lab Sta", queryAt("hi @Lab Sta", shown = emptyList()))
+    }
+
+    @Test
+    fun deletingBackIntoAQueryAWordClosedReopensIt() {
+        // Only the search found "Lab Stairs": no member, no follow.
+        val stairs = user(10, "Lab Stairs")
+        val shown = ShownMentionUsers()
+
+        fun at(text: String) = TextFieldState(text, TextRange(text.length)).currentMentionQuery { term -> mentionQueryMayContinue(term, shown.users) { emptyList() } }
+
+        shown.onResults(listOf(stairs))
+        assertEquals("@Lab S", at("hi @Lab S"))
+        // An unrelated word closes it, and the dropdown, reset, is handed an empty list...
+        assertNull(at("hi @Lab S ok"))
+        shown.onResults(emptyList())
+        // ...yet deleting back into the same @ token reopens it.
+        assertEquals("@Lab S", at("hi @Lab S"))
+        assertEquals("@Lab ", at("hi @Lab "))
     }
 
     @Test

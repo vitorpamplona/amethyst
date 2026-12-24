@@ -85,6 +85,23 @@ fun mentionQueryMayContinue(
     candidates: () -> Collection<User>,
 ): Boolean = anyShownNameContains(shown, term) || anyShownNameContains(candidates(), term)
 
+/**
+ * The users the mention dropdown last showed, which decide whether a query may run past its first
+ * word ([mentionQueryMayContinue]). An empty list (the dropdown closed, or a search that found no
+ * one) keeps the last ones: after an unrelated word closes the query ("@Lab S ok"), deleting back
+ * into the same @ token ("@Lab S") must find the names that held it and reopen it.
+ */
+class ShownMentionUsers {
+    @Volatile
+    var users: List<User> = emptyList()
+        private set
+
+    /** Each list the search hands the dropdown, empty ones too. */
+    fun onResults(found: List<User>) {
+        if (found.isNotEmpty()) users = found
+    }
+}
+
 val userUriPrefixes =
     listOf(
         DualCase("npub"),
@@ -153,6 +170,10 @@ class UserSuggestionState(
 ) {
     val invalidations = MutableStateFlow(0)
     val currentWord = MutableStateFlow("")
+
+    /** The users the dropdown showed, which decide whether a query may run past its first word. */
+    private val shown = ShownMentionUsers()
+
     val searchDataSourceState =
         SearchQueryState(
             searchQuery = MutableStateFlow(""),
@@ -268,12 +289,8 @@ class UserSuggestionState(
             } else {
                 emptyList()
             }
-        }.onEach { shown = it }
+        }.onEach(shown::onResults)
             .flowOn(ioDispatcher)
-
-    /** The users the dropdown shows now, which decide whether a query may run past its first word. */
-    @Volatile
-    private var shown: List<User> = emptyList()
 
     /**
      * The @-mention query at the cursor of [state] ([currentMentionQuery]). It runs past its first
@@ -283,7 +300,7 @@ class UserSuggestionState(
      * searching for every word that follows, and "@Lab B" typed faster than the dropdown appears
      * still opens it.
      */
-    fun mentionQueryIn(state: TextFieldState): String? = state.currentMentionQuery { term -> mentionQueryMayContinue(term, shown, ::likelyMentions) }
+    fun mentionQueryIn(state: TextFieldState): String? = state.currentMentionQuery { term -> mentionQueryMayContinue(term, shown.users, ::likelyMentions) }
 
     /** The conversation's members, then the account's follows, as far as the cache knows them. */
     private fun likelyMentions(): Collection<User> {
