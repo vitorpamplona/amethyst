@@ -71,7 +71,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.sen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload.contentWarningIn
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.UserSuggestionAnchor
-import com.vitorpamplona.amethyst.commons.ui.text.currentMentionQuery
 import com.vitorpamplona.amethyst.commons.ui.text.currentWord
 import com.vitorpamplona.amethyst.commons.ui.text.insertUrlAtCursor
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
@@ -775,17 +774,14 @@ open class ChannelNewMessageViewModel :
 
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            // A query may span words ("@Lab BZ"), so a display name with spaces keeps matching.
-            val mentionQuery = message.currentMentionQuery()
-            if (mentionQuery != null) {
+            // A query may span words ("@Lab Owner") while a suggested name still holds them.
+            if (userSuggestions?.processMentionIn(message) == true) {
                 userSuggestionsMainMessage = UserSuggestionAnchor.MAIN_MESSAGE
-                userSuggestions?.processCurrentWord(mentionQuery.trimEnd())
+                emojiSuggestions?.reset()
             } else {
                 userSuggestionsMainMessage = null
-                userSuggestions?.reset()
+                emojiSuggestions?.processCurrentWord(lastWord)
             }
-
-            emojiSuggestions?.processCurrentWord(lastWord)
         }
 
         draftTag.newVersion()
@@ -822,7 +818,7 @@ open class ChannelNewMessageViewModel :
     open fun autocompleteWithUser(item: User) {
         userSuggestions?.let {
             if (userSuggestionsMainMessage == UserSuggestionAnchor.MAIN_MESSAGE) {
-                val query = message.currentMentionQuery() ?: message.currentWord()
+                val query = it.mentionQueryIn(message) ?: message.currentWord()
                 it.replaceCurrentWord(message, query, item)
             } else if (userSuggestionsMainMessage == UserSuggestionAnchor.FORWARD_ZAPS) {
                 forwardZapTo.addItem(item)

@@ -227,16 +227,15 @@ private class PollSuggestions(
 ) {
     fun onEdited(state: TextFieldState) {
         if (!state.selection.collapsed) return
-        val word = state.currentWord()
-        if (word.startsWith("@")) users.processCurrentWord(word) else users.reset()
-        emojis.processCurrentWord(word)
+        // A query may span words ("@Lab Owner") while a suggested name still holds them.
+        if (users.processMentionIn(state)) emojis.reset() else emojis.processCurrentWord(state.currentWord())
     }
 
     fun pickUser(
         state: TextFieldState,
         user: User,
     ) {
-        users.replaceCurrentWord(state, state.currentWord(), user)
+        users.replaceCurrentWord(state, users.mentionQueryIn(state) ?: state.currentWord(), user)
         users.reset()
     }
 

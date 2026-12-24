@@ -193,7 +193,8 @@ fun CordnComposer(
         ShowUserSuggestionList(
             suggestions,
             onSelect = { user ->
-                suggestions.replaceCurrentWord(draftState, draftState.currentWord(), user, forceNostrUri = true)
+                val query = suggestions.mentionQueryIn(draftState) ?: draftState.currentWord()
+                suggestions.replaceCurrentWord(draftState, query, user, forceNostrUri = true)
                 suggestions.reset()
             },
             accountViewModel = accountViewModel,
@@ -208,8 +209,8 @@ fun CordnComposer(
                 if (draftState.selection.collapsed) {
                     val lastWord = draftState.currentWord()
                     when {
-                        lastWord.startsWith("@") -> {
-                            suggestions.processCurrentWord(lastWord)
+                        // A query may span words ("@Lab Owner") while a suggested name still holds them.
+                        suggestions.processMentionIn(draftState) -> {
                             emojiSuggestions.reset()
                         }
 

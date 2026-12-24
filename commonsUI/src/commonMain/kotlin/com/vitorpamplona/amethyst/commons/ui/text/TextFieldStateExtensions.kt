@@ -129,12 +129,16 @@ fun TextFieldState.currentWord(): String {
 const val MAX_MENTION_QUERY_WORDS = 3
 
 /**
- * The @-mention the author is typing: from an `@` that starts a word up to the cursor, which may
- * hold up to [MAX_MENTION_QUERY_WORDS] words so a display name with spaces keeps matching
- * ("@Lab BZ"). Null when the cursor is not in one, when the text is selected, or when the `@`
- * starts a mention already picked (`@npub1…`).
+ * The @-mention the author is typing: from an `@` that starts a word up to the cursor. Null when
+ * the cursor is not in one, when the text is selected, or when the `@` starts a mention already
+ * picked (`@npub1…`).
+ *
+ * A query may run past its first word, up to [MAX_MENTION_QUERY_WORDS] words, so a display name
+ * with spaces keeps matching ("@Lab BZ"), but only while [continuesPastFirstWord] accepts the
+ * term (the query without its `@`, e.g. "Lab B"): otherwise "@alice how are" would keep the
+ * suggestions open, and searching, for every word typed after a name.
  */
-fun TextFieldState.currentMentionQuery(): String? {
+fun TextFieldState.currentMentionQuery(continuesPastFirstWord: (term: String) -> Boolean): String? {
     val selection = this.selection
     if (!selection.collapsed) return null
     val text = this.text
@@ -151,7 +155,8 @@ fun TextFieldState.currentMentionQuery(): String? {
         if (c == '@' && (i == 0 || text[i - 1].isWhitespace())) {
             val query = text.subSequence(i, cursor).toString()
             val firstWord = query.substringBefore(' ')
-            return if (MENTION_REGEX.matches(firstWord)) null else query
+            if (MENTION_REGEX.matches(firstWord)) return null
+            return if (firstWord.length == query.length || continuesPastFirstWord(query.substring(1))) query else null
         }
         i--
     }
@@ -161,7 +166,8 @@ fun TextFieldState.currentMentionQuery(): String? {
 /**
  * Replaces the [query] that ends at the cursor ([currentMentionQuery]) with [mention], which ends
  * in a space. When a space already follows the cursor the mention's own is dropped and the cursor
- * goes past the one there, so the text never holds two.
+ * goes past the one there, so the text never holds two. The space the author may type next out of
+ * habit is swallowed once ([MentionPreservingInputTransformation.armAfterPick]).
  */
 fun TextFieldState.replaceMentionQuery(
     query: String,
@@ -178,6 +184,7 @@ fun TextFieldState.replaceMentionQuery(
         val cursor = start + toInsert.length + if (reuseSpace) 1 else 0
         selection = TextRange(cursor, cursor)
     }
+    MentionPreservingInputTransformation.armAfterPick(text, selection.end)
 }
 
 private fun currentWordStartIdx(

@@ -34,10 +34,13 @@ import kotlin.test.assertNull
 class MentionTypingTest {
     private val mention = "@npub1fek9zhdjretyf5lhj068px49ncjk96x5vvf73euzumy79rjxfausxc58k8"
 
+    // The names the dropdown shows while the author types.
+    private val shownNames = listOf("Lab BZ", "Lab Owner", "alice", "bob")
+
     private fun queryAt(
         text: String,
         cursor: Int = text.length,
-    ) = TextFieldState(text, TextRange(cursor)).currentMentionQuery()
+    ) = TextFieldState(text, TextRange(cursor)).currentMentionQuery { term -> shownNames.any { it.contains(term, ignoreCase = true) } }
 
     @Test
     fun aOneWordQuery() {
@@ -58,6 +61,19 @@ class MentionTypingTest {
     }
 
     @Test
+    fun theQueryEndsAtTheFirstWordNoShownNameHolds() {
+        assertEquals("@alice", queryAt("hi @alice"))
+        assertNull(queryAt("hi @alice "))
+        assertNull(queryAt("hi @alice how"))
+        assertNull(queryAt("hi @alice how are"))
+    }
+
+    @Test
+    fun anEmojiTypedAfterANameIsNoMentionQuery() {
+        assertNull(queryAt("@bob :smi"))
+    }
+
+    @Test
     fun theQueryStopsAfterAFewWords() {
         assertNull(queryAt("@Lab is a very nice place"))
     }
@@ -71,7 +87,7 @@ class MentionTypingTest {
     @Test
     fun pickingAUserReplacesTheWholeQuery() {
         val state = TextFieldState("hi @Lab BZ", TextRange(10))
-        state.replaceMentionQuery(state.currentMentionQuery()!!, "$mention ")
+        state.replaceMentionQuery(state.currentMentionQuery { true }!!, "$mention ")
         assertEquals("hi $mention ", state.text.toString())
         assertEquals(TextRange(state.text.length), state.selection)
     }
@@ -84,22 +100,44 @@ class MentionTypingTest {
         assertEquals(TextRange("hi $mention ".length), state.selection)
     }
 
-    private fun type(
-        text: String,
-        stage: TextFieldBuffer.() -> Unit,
-    ): String {
-        val state = TextFieldState(text, TextRange(text.length))
-        state.edit {
+    private fun TextFieldState.type(stage: TextFieldBuffer.() -> Unit): String {
+        edit {
             stage()
             with(MentionPreservingInputTransformation) { transformInput() }
         }
-        return state.text.toString()
+        return text.toString()
+    }
+
+    private fun type(
+        text: String,
+        stage: TextFieldBuffer.() -> Unit,
+    ): String = TextFieldState(text, TextRange(text.length)).type(stage)
+
+    private fun picked(): TextFieldState {
+        val state = TextFieldState("hi @Lab", TextRange(7))
+        state.replaceMentionQuery("@Lab", "$mention ")
+        return state
     }
 
     @Test
     fun aSpaceTypedRightAfterAPickedMentionIsNotDoubled() {
-        val text = "hi $mention "
-        assertEquals(text, type(text) { append(" ") })
+        assertEquals("hi $mention ", picked().type { append(" ") })
+    }
+
+    @Test
+    fun onlyTheFirstSpaceAfterAPickIsSwallowed() {
+        val state = picked()
+        assertEquals("hi $mention ", state.type { append(" ") })
+        assertEquals("hi $mention  ", state.type { append(" ") })
+    }
+
+    @Test
+    fun aSecondSpaceAfterAMentionNotJustPickedGoesIn() {
+        assertEquals("hi $mention  ", type("hi $mention ") { append(" ") })
+        val state = picked()
+        assertEquals("hi $mention x", state.type { append("x") })
+        assertEquals("hi $mention ", state.type { replace(length - 1, length, "") })
+        assertEquals("hi $mention  ", state.type { append(" ") })
     }
 
     @Test
