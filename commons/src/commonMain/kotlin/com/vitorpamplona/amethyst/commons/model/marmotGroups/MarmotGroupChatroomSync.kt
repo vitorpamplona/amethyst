@@ -41,8 +41,10 @@ fun MarmotManager.syncMetadataTo(
     // name, no admins, no relays and no avatar in the UI. The group worked; it just looked empty.
     val view = groupView(nostrGroupId)
     if (view != null) {
-        if (view.name.isNotEmpty()) chatroom.displayName.value = view.name
-        if (view.description.isNotEmpty()) chatroom.description.value = view.description
+        // Assigned every sync, empty as null: a name the group no longer has would otherwise stay,
+        // and an unnamed two-member group is a direct chat (MarmotConversationKind).
+        chatroom.displayName.value = view.name.ifEmpty { null }
+        chatroom.description.value = view.description.ifEmpty { null }
         chatroom.adminPubkeys.value = view.adminPubkeys
         chatroom.relays.value = view.relays
         chatroom.image.value = view.image
