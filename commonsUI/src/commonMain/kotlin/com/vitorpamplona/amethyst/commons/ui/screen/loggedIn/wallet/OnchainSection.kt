@@ -77,7 +77,6 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_public_dialog
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_public_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_subtitle
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_title
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw
 import com.vitorpamplona.amethyst.commons.resources.wallet_receive
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -345,7 +344,6 @@ private fun ActionRow(
     val dontShowPublicWarning by sharedPrefs.dontShowOnchainPublicWarning.collectAsStateWithLifecycle()
     var showSendDialog by remember { mutableStateOf(false) }
     var showReceiveDialog by remember { mutableStateOf(false) }
-    var showWithdrawDialog by remember { mutableStateOf(false) }
     var showPublicWarning by remember { mutableStateOf(false) }
 
     // Funding the wallet is where its public nature matters: the sender learns the address, and
@@ -363,12 +361,6 @@ private fun ActionRow(
             label = stringRes(Res.string.wallet_receive),
             symbol = MaterialSymbols.ArrowDownward,
             onClick = openReceive,
-            modifier = Modifier.weight(1f),
-        )
-        CardActionButton(
-            label = stringRes(Res.string.wallet_onchain_withdraw),
-            symbol = MaterialSymbols.Upload,
-            onClick = { showWithdrawDialog = true },
             modifier = Modifier.weight(1f),
         )
         Button(
@@ -409,13 +401,6 @@ private fun ActionRow(
         OnchainReceiveDialog(
             address = address,
             onDismiss = { showReceiveDialog = false },
-        )
-    }
-
-    if (showWithdrawDialog) {
-        OnchainWithdrawDialog(
-            accountViewModel = accountViewModel,
-            onDismiss = { showWithdrawDialog = false },
         )
     }
 

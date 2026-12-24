@@ -39,7 +39,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.nipBCOnchainZaps.OnchainBalanceStatus
 import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawCheck
 import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawPlanner
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult
@@ -74,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accessibility_scan_qr_code
 import com.vitorpamplona.amethyst.commons.resources.ic_qrcode
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_amount
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_button_amount
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_close
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_done
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_result_fee
@@ -81,26 +83,29 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_sats_amount
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_sats_suffix
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_to
 import com.vitorpamplona.amethyst.commons.resources.paste_from_clipboard
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_address_placeholder
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_available
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_below_dust
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_button
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_insufficient
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_invalid_address
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_irreversible
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_max
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_own_address
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_pending
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_silent_payment
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_silent_payment_unsupported
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_success
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_title
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_total
+import com.vitorpamplona.amethyst.commons.resources.send
+import com.vitorpamplona.amethyst.commons.resources.try_again
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_address_placeholder
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_available
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_balance_failed
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_below_dust
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_insufficient
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_invalid_address
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_irreversible
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_max
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_no_receipt
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_own_address
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_pending
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_silent_payment
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_silent_payment_unsupported
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_success
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_title
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_total
+import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -108,6 +113,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.bitcoinColor
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.FeeEstimates
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -116,35 +122,48 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Bottom sheet that withdraws from the NIP-BC wallet to another Bitcoin wallet: any standard
- * mainnet address (`bc1q…`, `bc1p…`, `1…`, `3…`), typed, pasted, or scanned from the other
+ * Modal (a bottom sheet on a phone, a centered dialog on a wide window) that sends from the
+ * NIP-BC wallet to another Bitcoin wallet: any standard mainnet address (`bc1q…`, `bc1p…`, `1…`, `3…`), typed, pasted, or scanned from the other
  * wallet's receive QR code (a BIP-21 `bitcoin:` URI's amount fills the amount field).
  *
  * A plain wallet send, not a zap: no kind:8333 receipt is published. Validation and the fee
  * preview come from [OnchainWithdrawPlanner], which runs the send path's own coin selection on
  * the wallet's cached UTXOs, so "Max" and the fee shown are what the transaction will carry.
+ *
+ * The wallet card has one Send: [OnchainZapSendDialog] turns into this sheet when its recipient
+ * field gets an address. [initialDestination] and [initialAmountSats] carry what was typed there;
+ * an amount in a `bitcoin:` link wins over [initialAmountSats]. [initialSendMax] keeps a Max the
+ * user had picked. [initialFees] are estimates the caller already fetched, so the form doesn't
+ * wait for them again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnchainWithdrawDialog(
+fun OnchainAddressSendDialog(
     accountViewModel: AccountViewModel,
     onDismiss: () -> Unit,
+    initialDestination: String = "",
+    initialAmountSats: Long? = null,
+    initialSendMax: Boolean = false,
+    initialFees: FeeEstimates? = null,
 ) {
-    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val wallet = accountViewModel.account.onchainWalletState
     val senderPubKey = accountViewModel.account.signer.pubKey
 
-    var addressInput by rememberSaveable { mutableStateOf("") }
-    var amountInput by rememberSaveable { mutableStateOf("") }
+    var addressInput by rememberSaveable { mutableStateOf(initialDestination) }
+    var amountInput by rememberSaveable {
+        val requested = OnchainWithdrawPlanner.parseDestination(initialDestination)?.amountSats ?: initialAmountSats
+        mutableStateOf(requested?.toString().orEmpty())
+    }
     // While on, the amount follows the maximum as the fee tier or the balance changes.
-    var sendMax by rememberSaveable { mutableStateOf(false) }
+    var sendMax by rememberSaveable { mutableStateOf(initialSendMax && OnchainWithdrawPlanner.parseDestination(initialDestination)?.amountSats == null) }
     var feeTier by remember { mutableStateOf(FeeTier.NORMAL) }
     var sending by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
 
-    val fees = rememberOnchainFeeEstimates()
+    val fees = rememberOnchainFeeEstimates(initialFees)
     val funds by wallet.funds.collectAsStateWithLifecycle()
+    val balanceStatus by wallet.status.collectAsStateWithLifecycle()
     // The fee preview needs the UTXO set; fetch it if the cached one is stale.
     LaunchedEffect(Unit) { wallet.refresh() }
 
@@ -171,25 +190,28 @@ fun OnchainWithdrawDialog(
     val amountSats = if (sendMax) maxSats else amountInput.toLongOrNull()
     // A silent payment needs the wallet key's ECDH share, which only a signer holding the key here gives.
     val canPaySilentPayments = remember(accountViewModel) { accountViewModel.account.zaps.canPaySilentPayments() }
-    val check =
-        remember(addressInput, amountSats, feeRate, funds, canPaySilentPayments) {
-            OnchainWithdrawPlanner.check(addressInput, amountSats, feeRate, senderPubKey, funds?.utxos, canPaySilentPayments)
+    val preview =
+        rememberPaymentPreview(AddressPreviewInput(addressInput, amountSats, feeRate, funds?.utxos, canPaySilentPayments)) {
+            OnchainWithdrawPlanner.check(it.destination, it.amountSats, it.feeRate, senderPubKey, it.utxos, it.canPaySilentPayments)
         }
+    // Shown while the next preview is worked out; only a current one may enable the button.
+    val check = preview.value ?: OnchainWithdrawCheck.NoAddress
 
-    ModalBottomSheet(
+    val isLargeScreen = LocalScreenLayout.current.isLargeScreen
+    AdaptiveModal(
         onDismissRequest = { if (!sending) onDismiss() },
-        sheetState = sheetState,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight()
+                    // A phone's sheet fills the screen; a desktop dialog fits its content.
+                    .then(if (isLargeScreen) Modifier else Modifier.fillMaxHeight())
                     .imePaddingSafe()
                     .navigationBarsPadding(),
         ) {
             OnchainSheetHeader(
-                title = stringRes(Res.string.wallet_onchain_withdraw_title),
+                title = stringRes(Res.string.wallet_onchain_send_title),
                 onClose = { if (!sending) onDismiss() },
             )
 
@@ -202,7 +224,7 @@ fun OnchainWithdrawDialog(
                                 .verticalScroll(rememberScrollState())
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
                     ) {
-                        SuccessBody(r, title = stringRes(Res.string.wallet_onchain_withdraw_success))
+                        SuccessBody(r, title = stringRes(Res.string.wallet_onchain_send_success))
                     }
                     DoneButton(label = stringRes(Res.string.onchain_send_done), onClick = onDismiss)
                 }
@@ -227,7 +249,7 @@ fun OnchainWithdrawDialog(
                         Column(
                             modifier =
                                 Modifier
-                                    .weight(1f)
+                                    .weight(1f, fill = !isLargeScreen)
                                     .verticalScroll(rememberScrollState())
                                     .padding(horizontal = 20.dp),
                         ) {
@@ -239,9 +261,17 @@ fun OnchainWithdrawDialog(
                                 destination = request?.let { OnchainWithdrawPlanner.destinationOf(it, canPaySilentPayments) },
                             )
 
+                            // The zap sheet's Send publishes a receipt; an address gets none. Say so.
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = stringRes(Res.string.wallet_onchain_send_no_receipt),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
                             SectionSpacer()
 
-                            WithdrawAmountSection(
+                            AddressAmountSection(
                                 amountText = if (sendMax) maxSats?.toString().orEmpty() else amountInput,
                                 onAmountChange = {
                                     sendMax = false
@@ -264,7 +294,12 @@ fun OnchainWithdrawDialog(
 
                             (check as? OnchainWithdrawCheck.Ready)?.let { ready ->
                                 SectionSpacer()
-                                WithdrawSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
+                                PaymentSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
+                            }
+
+                            if (check == OnchainWithdrawCheck.WaitingForBalance && balanceStatus == OnchainBalanceStatus.ERROR) {
+                                SectionSpacer()
+                                BalanceUnavailableNotice(onRetry = { wallet.refresh(force = true) })
                             }
 
                             Spacer(Modifier.height(16.dp))
@@ -287,13 +322,13 @@ fun OnchainWithdrawDialog(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = stringRes(Res.string.wallet_onchain_withdraw_irreversible),
+                                text = stringRes(Res.string.wallet_onchain_send_irreversible),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
 
-                        val ready = check as? OnchainWithdrawCheck.Ready
+                        val ready = (check as? OnchainWithdrawCheck.Ready)?.takeIf { preview.isCurrent }
                         Button(
                             onClick = {
                                 // A second tap (or a held Enter key) before the sheet recomposes must not pay twice.
@@ -329,7 +364,7 @@ fun OnchainWithdrawDialog(
                                     .height(52.dp),
                         ) {
                             Icon(
-                                symbol = MaterialSymbols.Upload,
+                                symbol = MaterialSymbols.CurrencyBitcoin,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -337,9 +372,9 @@ fun OnchainWithdrawDialog(
                             Text(
                                 text =
                                     if (ready != null) {
-                                        stringRes(Res.string.wallet_onchain_withdraw_button, formatGrouped(ready.amountSats))
+                                        stringRes(Res.string.onchain_send_button_amount, formatGrouped(ready.amountSats))
                                     } else {
-                                        stringRes(Res.string.wallet_onchain_withdraw)
+                                        stringRes(Res.string.send)
                                     },
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -374,9 +409,9 @@ internal fun DestinationSection(
 
     val error =
         when (check) {
-            OnchainWithdrawCheck.InvalidAddress -> stringRes(Res.string.wallet_onchain_withdraw_invalid_address)
-            OnchainWithdrawCheck.OwnAddress -> stringRes(Res.string.wallet_onchain_withdraw_own_address)
-            OnchainWithdrawCheck.SilentPaymentUnsupported -> stringRes(Res.string.wallet_onchain_withdraw_silent_payment_unsupported)
+            OnchainWithdrawCheck.InvalidAddress -> stringRes(Res.string.wallet_onchain_send_invalid_address)
+            OnchainWithdrawCheck.OwnAddress -> stringRes(Res.string.wallet_onchain_send_own_address)
+            OnchainWithdrawCheck.SilentPaymentUnsupported -> stringRes(Res.string.wallet_onchain_send_silent_payment_unsupported)
             else -> null
         }
 
@@ -386,7 +421,7 @@ internal fun DestinationSection(
             requestLabel = requestLabel,
             note =
                 error ?: if (destination is WithdrawDestination.SilentPayment) {
-                    stringRes(Res.string.wallet_onchain_withdraw_silent_payment)
+                    stringRes(Res.string.wallet_onchain_send_silent_payment)
                 } else {
                     null
                 },
@@ -406,7 +441,7 @@ internal fun DestinationSection(
         OutlinedTextField(
             value = addressInput,
             onValueChange = { onAddressChange(it.trim()) },
-            placeholder = { Text(stringRes(Res.string.wallet_onchain_withdraw_address_placeholder)) },
+            placeholder = { Text(stringRes(Res.string.wallet_onchain_send_address_placeholder)) },
             singleLine = true,
             isError = error != null,
             supportingText = error?.let { message -> { Text(message) } },
@@ -451,7 +486,7 @@ internal fun DestinationSection(
 }
 
 @Composable
-private fun WithdrawAmountSection(
+private fun AddressAmountSection(
     amountText: String,
     onAmountChange: (String) -> Unit,
     onMax: () -> Unit,
@@ -472,7 +507,7 @@ private fun WithdrawAmountSection(
         )
         if (maxSats != null) {
             Text(
-                text = stringRes(Res.string.wallet_onchain_withdraw_available, formatGrouped(maxSats)),
+                text = stringRes(Res.string.wallet_onchain_send_available, formatGrouped(maxSats)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -483,11 +518,11 @@ private fun WithdrawAmountSection(
     val error =
         when (check) {
             is OnchainWithdrawCheck.BelowDust -> {
-                stringRes(Res.string.wallet_onchain_withdraw_below_dust, formatGrouped(check.minSats))
+                stringRes(Res.string.wallet_onchain_send_below_dust, formatGrouped(check.minSats))
             }
 
             is OnchainWithdrawCheck.InsufficientFunds -> {
-                stringRes(Res.string.wallet_onchain_withdraw_insufficient, formatGrouped(check.maxSats))
+                stringRes(Res.string.wallet_onchain_send_insufficient, formatGrouped(check.maxSats))
             }
 
             else -> {
@@ -510,7 +545,7 @@ private fun WithdrawAmountSection(
                 enabled = !sendMax && maxSats != null && maxSats > 0,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.bitcoinColor),
             ) {
-                Text(stringRes(Res.string.wallet_onchain_withdraw_max), fontWeight = FontWeight.SemiBold)
+                Text(stringRes(Res.string.wallet_onchain_send_max), fontWeight = FontWeight.SemiBold)
             }
         },
         isError = error != null,
@@ -524,7 +559,7 @@ private fun WithdrawAmountSection(
     if (pendingSats > 0) {
         Spacer(Modifier.height(4.dp))
         Text(
-            text = stringRes(Res.string.wallet_onchain_withdraw_pending, formatGrouped(pendingSats)),
+            text = stringRes(Res.string.wallet_onchain_send_pending, formatGrouped(pendingSats)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -532,7 +567,7 @@ private fun WithdrawAmountSection(
 }
 
 @Composable
-private fun WithdrawSummary(
+internal fun PaymentSummary(
     feeSats: Long,
     totalSats: Long,
 ) {
@@ -547,7 +582,7 @@ private fun WithdrawSummary(
         ) {
             SummaryRow(stringRes(Res.string.onchain_send_result_fee), stringRes(Res.string.onchain_send_sats_amount, formatGrouped(feeSats)))
             SummaryRow(
-                stringRes(Res.string.wallet_onchain_withdraw_total),
+                stringRes(Res.string.wallet_onchain_send_total),
                 stringRes(Res.string.onchain_send_sats_amount, formatGrouped(totalSats)),
                 emphasize = true,
             )
@@ -576,13 +611,72 @@ private fun SummaryRow(
     }
 }
 
+/** Everything the address preview reads, so a change to any of it computes a new one. */
+private data class AddressPreviewInput(
+    val destination: String,
+    val amountSats: Long?,
+    val feeRate: Double?,
+    val utxos: List<Utxo>?,
+    val canPaySilentPayments: Boolean,
+)
+
+/**
+ * Says the balance didn't load, so no fee can be shown, and offers to fetch it again. Without
+ * it the send button just stays off: a failed first load is not retried for a minute.
+ */
+@Composable
+internal fun BalanceUnavailableNotice(onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringRes(Res.string.wallet_onchain_send_balance_failed),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRetry) { Text(stringRes(Res.string.try_again)) }
+    }
+}
+
+/**
+ * A payment preview worked out off the main thread: [value] is the latest one, kept on screen
+ * while the next is computed, and [isCurrent] says whether it is for the inputs shown now. Only a
+ * current preview may enable a send button, so a fast tap never pays on a stale one.
+ */
+internal class PaymentPreview<V>(
+    val value: V?,
+    val isCurrent: Boolean,
+)
+
+/**
+ * Runs [compute] for [input] on [Dispatchers.Default] whenever [input] changes. A preview builds
+ * the unsigned transaction (coin selection over every cached coin), which for a wallet that
+ * received hundreds of small zaps is too slow to redo on the main thread on every keystroke.
+ * [input] must hold everything [compute] reads.
+ */
+@Composable
+internal fun <K, V> rememberPaymentPreview(
+    input: K,
+    compute: (K) -> V,
+): PaymentPreview<V> {
+    val latest by produceState<Pair<K, V>?>(initialValue = null, input) {
+        val result = withContext(Dispatchers.Default) { compute(input) }
+        value = input to result
+    }
+    val last = latest
+    return PaymentPreview(last?.second, last != null && last.first == input)
+}
+
 /**
  * The chain backend's fee estimates, fetched once with a bounded retry: the backend is wired up
  * asynchronously at boot and the explorer can be flaky, and without a rate nothing can be sent.
+ * [initial], when given, is used as is and nothing is fetched.
  */
 @Composable
-internal fun rememberOnchainFeeEstimates(): FeeEstimates? {
-    var fees by remember { mutableStateOf<FeeEstimates?>(null) }
+internal fun rememberOnchainFeeEstimates(initial: FeeEstimates? = null): FeeEstimates? {
+    var fees by remember { mutableStateOf(initial) }
     LaunchedEffect(Unit) {
         repeat(4) { attempt ->
             if (fees != null) return@LaunchedEffect

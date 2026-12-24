@@ -344,7 +344,8 @@ class AccountZapActions(
      * Send a NIP-BC onchain zap: build a Bitcoin transaction paying the recipient's
      * derived Taproot address, sign it, broadcast it, and publish the kind:8333
      * zap receipt. Pass [zappedEvent] to attribute the zap to a specific event, or
-     * leave it null for a profile zap.
+     * leave it null for a profile zap. [maxFeeSats], the fee the user was shown, stops a send
+     * whose fee rose since the preview (see [OnchainZapSender.send]).
      */
     suspend fun sendOnchainZap(
         recipientPubKey: HexKey,
@@ -352,6 +353,7 @@ class AccountZapActions(
         feeRateSatPerVByte: Double,
         comment: String = "",
         zappedEvent: EventHintBundle<out Event>? = null,
+        maxFeeSats: Long? = null,
     ): OnchainZapSendResult {
         val backend =
             account.cache.onchainBackend
@@ -367,6 +369,7 @@ class AccountZapActions(
                     feeRateSatPerVByte = feeRateSatPerVByte,
                     comment = comment,
                     zappedEvent = zappedEvent,
+                    maxFeeSats = maxFeeSats,
                 ) { template -> account.broadcaster.signAndComputeBroadcast(template) }
         }
     }
@@ -439,6 +442,7 @@ class AccountZapActions(
         feeRateSatPerVByte: Double,
         comment: String = "",
         zappedEvent: EventHintBundle<out Event>? = null,
+        maxFeeSats: Long? = null,
     ): OnchainZapSendResult {
         val backend =
             account.cache.onchainBackend
@@ -453,6 +457,7 @@ class AccountZapActions(
                     feeRateSatPerVByte = feeRateSatPerVByte,
                     comment = comment,
                     zappedEvent = zappedEvent,
+                    maxFeeSats = maxFeeSats,
                 ) { template -> account.broadcaster.signAndComputeBroadcast(template) }
         }
     }

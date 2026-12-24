@@ -241,6 +241,67 @@ class OnchainZapSenderTest {
             )
         }
 
+    @Test
+    fun aZapWhoseCoinsChangedSinceThePreviewDoesNotPayAHigherFee() =
+        runTest {
+            val previewed = listOf(Utxo("3".repeat(64), 0, 30_000L, 6), Utxo("4".repeat(64), 1, 25_000L, 2))
+            val ready = assertIs<OnchainZapCheck.Ready>(OnchainZapPlanner.check(senderPubKey, listOf(recipientPubKey to 40_000L), 4.0, previewed))
+
+            // The previewed coins were spent elsewhere; smaller ones arrived, so more inputs and a higher fee.
+            val now = (0 until 5).map { Utxo("5".repeat(63) + it, 0, 10_000L, 1) }
+            val backend = FakeBackend(now)
+            var published = false
+            val result =
+                OnchainZapSender.send(
+                    backend = backend,
+                    signer = senderSigner,
+                    senderPubKey = senderPubKey,
+                    recipientPubKey = recipientPubKey,
+                    amountSats = ready.amountSats,
+                    feeRateSatPerVByte = 4.0,
+                    comment = "",
+                    zappedEvent = null,
+                    maxFeeSats = ready.feeSats,
+                ) { template ->
+                    published = true
+                    senderSigner.sign(template)
+                }
+
+            val failed = assertIs<OnchainZapSendResult.Failure>(result)
+            assertEquals(OnchainZapSendError.FEE_ABOVE_PREVIEW, failed.error)
+            assertNull(backend.broadcastedHex, "nothing may be broadcast")
+            assertTrue(!published, "no receipt for a payment that never went out")
+        }
+
+    @Test
+    fun aSplitZapWhoseFeeRoseStopsBeforeSigning() =
+        runTest {
+            val other = xOnly("000000000000000000000000000000000000000000000000000000000000000e")
+            val shares = listOf(OnchainZapShare(recipientPubKey, 20_000L, 1.0), OnchainZapShare(other, 20_000L, 1.0))
+            val previewed = listOf(Utxo("3".repeat(64), 0, 30_000L, 6), Utxo("4".repeat(64), 1, 25_000L, 2))
+            val ready =
+                assertIs<OnchainZapCheck.Ready>(
+                    OnchainZapPlanner.check(senderPubKey, shares.map { it.recipientPubKey to it.sats }, 4.0, previewed),
+                )
+
+            val now = (0 until 5).map { Utxo("5".repeat(63) + it, 0, 10_000L, 1) }
+            val backend = FakeBackend(now)
+            val result =
+                OnchainZapSender.sendSplit(
+                    backend = backend,
+                    signer = senderSigner,
+                    senderPubKey = senderPubKey,
+                    recipients = shares,
+                    feeRateSatPerVByte = 4.0,
+                    comment = "",
+                    zappedEvent = null,
+                    maxFeeSats = ready.feeSats,
+                ) { template -> senderSigner.sign(template) }
+
+            assertEquals(OnchainZapSendError.FEE_ABOVE_PREVIEW, assertIs<OnchainZapSendResult.Failure>(result).error)
+            assertNull(backend.broadcastedHex, "nothing may be broadcast")
+        }
+
     // BIP-352's first test vector address.
     private val silent =
         SilentPaymentAddress.parse(

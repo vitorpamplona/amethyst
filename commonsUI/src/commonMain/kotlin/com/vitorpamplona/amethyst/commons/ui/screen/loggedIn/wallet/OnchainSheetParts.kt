@@ -70,7 +70,7 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_address_type_
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_address_type_segwit
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_address_type_silent_payment
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_address_type_taproot
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_request_from
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_request_from
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -231,7 +231,7 @@ internal fun WithdrawDestinationCard(
                 Column(modifier = Modifier.weight(1f)) {
                     if (requestLabel != null) {
                         Text(
-                            text = stringRes(Res.string.wallet_onchain_withdraw_request_from, requestLabel),
+                            text = stringRes(Res.string.wallet_onchain_send_request_from, requestLabel),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
