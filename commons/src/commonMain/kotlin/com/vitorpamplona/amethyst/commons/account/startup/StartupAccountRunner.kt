@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
@@ -62,11 +63,13 @@ class StartupAccountRunner(
     /**
      * Adds the local relays to the local relay list of every account that logs in from now on
      * (only those it lacks), so the account reads and writes on them. Does nothing without any.
+     * Returns the collector, which never ends on its own: a caller that applies new options
+     * cancels it first, or every application adds another.
      */
-    fun keepLocalRelaysAdded() {
+    fun keepLocalRelaysAdded(): Job? {
         val relays = options.normalizedLocalRelays
-        if (relays.isEmpty()) return
-        scope.launch {
+        if (relays.isEmpty()) return null
+        return scope.launch {
             sessionManager.accountContent
                 .mapNotNull { (it as? AccountState.LoggedIn)?.account }
                 .distinctUntilChanged()
