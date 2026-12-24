@@ -223,7 +223,7 @@ class RelayGroupFilterBuildersTest {
     }
 
     @Test
-    fun `open chat on Buzz also streams the group's live state, joined or not`() {
+    fun `open chat on Buzz also streams the group's live state whether joined or not`() {
         // After a leave the joined tail no longer covers the group, so the open screen's own
         // subscription must carry the 39002 roster and the 30623 pin list, `#h`-scoped.
         val buzz = buildRelayGroupOpenChatFilters(g1OnA, 5L, isBuzz = true)
