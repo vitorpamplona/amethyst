@@ -910,13 +910,14 @@ listOf("packageRpm" to "main", "packageReleaseRpm" to "main-release").forEach { 
     }
 }
 
-// --- The trained AOT cache of the Linux portable builds (BUILDING.md, "Startup archives") ---
+// --- The trained AOT cache of the Linux builds (BUILDING.md, "Startup archives") ---
 //
 // An AOT cache made from a training run holds the classes a start loads, already linked, and the
 // JIT's profiles of it: measured on a packaged build, the logged-in window showed in ~1.8 s against
 // ~2.4 s with the per-user archive and ~8.2 s with neither. It is valid where it was made and
 // wherever the app is copied, as long as each jar keeps its size and modification time; jpackage's
-// installers (.deb, .rpm, .dmg, .msi) rewrite those, so they keep the per-user archive. The
+// installers (.deb, .rpm, .dmg, .msi) rewrite those, so they are built with the per-user archive;
+// release CI then puts this image's cache into the .deb (scripts/add-deb-aot-cache.sh). The
 // tarball, the AppImage and the Flatpak bundle carry the release distributable's own files, so this
 // trains that image in place. Its jars are stamped to time 0 first: OSTree (the Flatpak) stores every
 // file that way, and the AppImage step stamps its copy to match.
@@ -938,6 +939,9 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
     group = "compose desktop"
     description = "Train an AOT cache into createReleaseDistributable's image (Linux, needs a display)."
     dependsOn("createReleaseDistributable")
+    // The installers copy this image: packaged after the training, the .rpm would carry a ~200 MB
+    // cache its rewritten jar times make useless.
+    mustRunAfter("packageReleaseDeb", "packageReleaseRpm")
 
     val distDir = layout.buildDirectory.dir("compose/binaries/main-release/app/Amethyst")
     val workDir = layout.buildDirectory.dir("aot-training")
@@ -953,7 +957,7 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
     val noAotCode = listOf("-XX:+UnlockDiagnosticVMOptions", "-XX:-AOTAdapterCaching", "-XX:-AOTStubCaching")
 
     doLast {
-        check(System.getProperty("os.name").startsWith("Linux")) { "trainReleaseAotCache trains the Linux portable builds only" }
+        check(System.getProperty("os.name").startsWith("Linux")) { "trainReleaseAotCache trains the Linux builds only" }
         check(!System.getenv("DISPLAY").isNullOrBlank()) { "trainReleaseAotCache starts the app: run it under xvfb-run" }
         val app = distDir.get().asFile
         val appDir = File(app, "lib/app")

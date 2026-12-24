@@ -194,8 +194,7 @@ frame; on a machine with spare cores it should.
 ## Next
 
 1. **A trained AOT cache in the installers too** (item 11 has it in the portable builds only).
-   The `.deb` is already unpacked and repacked in release CI (`fix-deb-desktop-entry.sh`), which
-   keeps file times, so it could be trained there; the `.rpm`, `.dmg` and `.msi` need their
+   The `.deb` has it since (`scripts/add-deb-aot-cache.sh`); the `.rpm`, `.dmg` and `.msi` need their
    packaging rebuilt around a trained image. Worth ~0.5 s a start, and the first start.
 2. Compose less in the first frame of the logged-in shell. Items 8–10 took the drawer from half
    of it to about a quarter; what remains is the notification side panel and the home screen, and

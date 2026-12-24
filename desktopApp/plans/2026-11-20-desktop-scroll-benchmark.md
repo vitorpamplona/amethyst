@@ -639,8 +639,8 @@ pictures arriving within half a second on 4 cores, while a stand-in for the UI t
 
 Scrolling into new posts, compiling is the largest single user of CPU: 1.2-1.8 of the ~3.3 cores in every
 boot. `-XX:+PrintCompilation` shows a plain warm-up, ~27,000 compilations by the end of the first
-pass, and no method compiled over and over. Only a trained cache shortens it, and the `.deb`
-has none (next, 4).
+pass, and no method compiled over and over. Only a trained cache shortens it, which the `.deb`
+lacked and now gets from release CI (next, 4).
 
 ## Next
 
@@ -651,7 +651,8 @@ has none (next, 4).
    would remove that noise.
 3. **A GPU run.** Run it on a real Linux, macOS and Windows desktop (the property works on the dev
    `run` anywhere) for the absolute numbers, and native Wayland against XWayland with OpenGL.
-4. **Train the installers too.** The `.deb`, `.rpm`, `.dmg` and `.msi` carry the per-user archive
+4. **Train the installers too.** The `.deb` now is (`scripts/add-deb-aot-cache.sh`, in release CI).
+   The `.rpm`, `.dmg` and `.msi` carry the per-user archive
    (classes only, no profiles), so they keep the slow first scroll the "no AOT cache" row shows.
    Training them needs their packaging rebuilt around a trained image (startup plan, "Next").
 5. **The Wayland present path upstream.** Skiko's `SoftwareSwingPainter` copies each frame twice

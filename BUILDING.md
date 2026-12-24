@@ -884,7 +884,7 @@ Every package has the first, and each has one of the other two:
   so a step after jlink dumps it (`desktopApp/build.gradle.kts`, "The runtime's
   own class archive"), with the app's `--add-opens`/`--add-exports`: a mismatch
   costs the archived module graph and an error line at every start.
-- **The per-user archive**, in the `.deb`, `.rpm`, `.dmg`, `.msi` and the Windows
+- **The per-user archive**, in the `.rpm`, `.dmg`, `.msi` and the Windows
   `.zip`. The launcher passes `-XX:+AutoCreateSharedArchive` with a file in the
   user's cache folder (`~/.cache/amethyst-desktop/startup-<version>.jsa`,
   `~/Library/Caches/Amethyst/…`, `%LOCALAPPDATA%\Amethyst\…`): the JVM writes it
@@ -897,7 +897,8 @@ Every package has the first, and each has one of the other two:
   `--publish-scheduled` runs read it but don't write it (`_JAVA_OPTIONS` in
   `OsScheduler`), so a short headless run can't leave an archive of its few
   classes behind.
-- **The trained AOT cache**, in the tarball, the AppImage and the Flatpak bundle
+- **The trained AOT cache**, in the tarball, the AppImage, the Flatpak bundle
+  and the `.deb`
   (`lib/app/amethyst.aot`). `trainReleaseAotCache` starts the release image logged
   in read-only, lets it load the home feed, scrolls the feed down, back up and down
   again (`ScrollBenchmark`), and builds the cache from that run: the classes it
@@ -907,7 +908,11 @@ Every package has the first, and each has one of the other two:
   It is valid wherever the image is copied as long as every jar keeps its size and
   modification time, so its jars are stamped to time 0 (as OSTree stores them), and
   the AppImage step stamps its copy again. jpackage's installers rewrite those
-  times, which is why they carry the per-user archive instead. It holds no machine
+  times, which is why the others carry the per-user archive instead. For the `.deb`,
+  release CI trains the same build's image and `scripts/add-deb-aot-cache.sh` puts the
+  cache and stamped jars into the package; `scripts/check-deb-aot-cache.sh` then starts
+  the finished package with `-XX:AOTMode=on`, which fails without the cache. A `.deb`
+  straight from `packageReleaseDeb` still has the per-user archive. It holds no machine
   code: JDK 25 would also store the adapters it generated on the build machine and
   run them on any CPU unchecked, which crashed 1.22.1 with SIGILL on CPUs without
   the CI runner's instructions (#5069). The training runs and the shipped launcher
