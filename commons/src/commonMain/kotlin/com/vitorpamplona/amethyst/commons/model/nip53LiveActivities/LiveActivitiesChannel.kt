@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.model.toNostrUriOrFallback
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
@@ -112,7 +113,14 @@ class LiveActivitiesChannel(
 
     fun address() = address
 
-    override fun relays() = (info?.allRelayUrls() ?: meetingSpace?.allRelayUrls())?.toSet()?.ifEmpty { null } ?: super.relays()
+    /**
+     * A stream's announced relays replace the ones it was seen on. A room keeps both, announced
+     * first: its chat may exist only on a relay the announcement doesn't list.
+     */
+    override fun relays(): Set<NormalizedRelayUrl> {
+        info?.let { return it.allRelayUrls().toSet().ifEmpty { super.relays() } }
+        return meetingSpace?.allRelayUrls().orEmpty().toSet() + super.relays()
+    }
 
     fun relayHintUrl() = relays().firstOrNull()
 

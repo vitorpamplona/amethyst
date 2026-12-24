@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.cache
 
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,6 +43,7 @@ class EventCacheVoiceRoomTest {
         tag: String = "title",
         dTag: String = "room",
         host: String? = null,
+        relays: List<String> = emptyList(),
     ) = MeetingSpaceEvent(
         id = time.toString().padStart(64, '0'),
         pubKey = author,
@@ -52,6 +54,7 @@ class EventCacheVoiceRoomTest {
                 arrayOf(tag, title),
                 arrayOf("status", status),
                 host?.let { arrayOf("p", it, "", "Host") },
+                relays.takeIf { it.isNotEmpty() }?.let { arrayOf("relays", *it.toTypedArray()) },
             ).toTypedArray(),
         content = "",
         sig = "0".repeat(128),
@@ -124,6 +127,20 @@ class EventCacheVoiceRoomTest {
         cache.justConsume(room(200, "Room v2", "ended", host = hostB), null, true)
         assertNotSame(before, metadata.value)
         assertEquals("Room v2", channel.toBestDisplayName())
+    }
+
+    @Test
+    fun announcedRelaysComeFirstAndKeepTheRelaysTheChatWasSeenOn() {
+        val cache = EventCache()
+        val seen = NormalizedRelayUrl("wss://seen.example.com/")
+        val announced = NormalizedRelayUrl("wss://announced.example.com/")
+        val live = room(100, "Room", "live", relays = listOf(announced.url))
+        val channel = cache.getOrCreateLiveChannel(live.address())
+        channel.addRelay(seen)
+        assertEquals(listOf(seen), channel.relays().toList())
+        cache.justConsume(live, null, true)
+        assertEquals(listOf(announced, seen), channel.relays().toList())
+        assertEquals(announced, channel.relayHintUrl())
     }
 
     @Test
