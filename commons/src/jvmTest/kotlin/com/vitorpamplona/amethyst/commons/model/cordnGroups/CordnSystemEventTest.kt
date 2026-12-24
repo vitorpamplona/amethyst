@@ -25,6 +25,7 @@ import com.vitorpamplona.cordn.spec02Envelopes.CordnEnvelope
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CordnSystemEventTest {
@@ -117,5 +118,21 @@ class CordnSystemEventTest {
         val bytes = (CordnSystemEventCodec.encode(listOf(good)).decodeToString() + "\nX\tnot\n9\tbad").encodeToByteArray()
         assertEquals(listOf<CordnSystemEvent>(good), CordnSystemEventCodec.decode(bytes))
         assertEquals(emptyList(), CordnSystemEventCodec.decode(byteArrayOf()))
+    }
+
+    @Test
+    fun aMergeWritesOnlyWhatIsNewAndNeverOverAnUnknownVersion() {
+        val old = CordnSystemEvent.MemberAdded(1, bob, alice)
+        val new = CordnSystemEvent.Renamed(2, "x", bob)
+        val saved = CordnSystemEventCodec.encode(listOf(old))
+
+        assertEquals(listOf(old), CordnSystemEventCodec.decode(CordnSystemEventCodec.mergeForWrite(null, listOf(old))!!), "no file yet")
+        assertEquals(listOf(old, new), CordnSystemEventCodec.decode(CordnSystemEventCodec.mergeForWrite(saved, listOf(new))!!))
+        assertNull(CordnSystemEventCodec.mergeForWrite(saved, listOf(old)), "nothing new, nothing written")
+
+        // Written by a newer build: this one cannot read it, so it must not replace it.
+        val future = "cordn-system-events 2\nA\t1".encodeToByteArray()
+        assertNull(CordnSystemEventCodec.decodeOrNull(future))
+        assertNull(CordnSystemEventCodec.mergeForWrite(future, listOf(new)))
     }
 }

@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.cordn
 import com.vitorpamplona.amethyst.commons.cordn.CordnCoordinatorListUnreadableException
 import com.vitorpamplona.amethyst.commons.cordn.CordnMigrationStores
 import com.vitorpamplona.amethyst.commons.cordn.CordnStorageLayout
+import com.vitorpamplona.amethyst.commons.cordn.CordnSystemEventsUnreadableException
 import com.vitorpamplona.amethyst.commons.cordn.FileBackedCordnScopeFactory
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnCoordinatorStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnGroupStore
@@ -35,8 +36,10 @@ import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEventCode
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
+import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.cordn.appMultiDevice.CordnHandoffCode
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigration
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigrationSnapshot
@@ -1044,7 +1047,7 @@ class CordnRuntime(
             // (its post or confirmation failed, and the screen already said
             // so). cordn-kmp reports each lost Commit once: here, or as the
             // COMMIT_LOST a call still waiting throws, never both, so this
-            // only logs. The room re-reads the winner's state below.
+            // only logs. The winner's EpochAdvanced, delivered before this, re-read the room.
             is CordnGroupManager.Delivery.CommitLost -> {
                 Log.w(TAG) { "a change to ${delivery.gid} lost to another commit at ${delivery.cursor}" }
                 groups.getOrCreate(coordinatorPubKey, delivery.gid)
@@ -1052,18 +1055,23 @@ class CordnRuntime(
         }
 
         // The room's name and member list are read off MLS state rather than
-        // stored, so they are only correct if re-read after a change. Every
-        // delivery but an application message re-reads; an application message
-        // changes no group state, so it re-reads only when the room is behind
+        // stored, so they are only correct if re-read after a change. An epoch
+        // advance re-reads; an application message changes no group state, so
+        // it re-reads only when the room is behind
         // the group's epoch (or has never read it): reading the ratchet tree
         // per message of a catch-up was the other half of its cost.
         sessionOrNull(coordinatorPubKey)?.let {
-            if (delivery is CordnGroupManager.Delivery.Message) {
-                refreshIfStale(it, delivery.gid, delivery.cursor)
-            } else {
-                // Only an epoch advance says who committed; the rest change nothing a row names.
-                val committer = (delivery as? CordnGroupManager.Delivery.EpochAdvanced)?.committer
-                refresh(it, delivery.gid, delivery.cursorOrNull(), committer)
+            when (delivery) {
+                is CordnGroupManager.Delivery.Message -> refreshIfStale(it, delivery.gid, delivery.cursor)
+
+                // Only an epoch advance says who committed, so only it reads the change into rows.
+                is CordnGroupManager.Delivery.EpochAdvanced -> refresh(it, delivery.gid, delivery.cursor, delivery.committer)
+
+                // An echo, a lost change or an unreadable payload moves no epoch of its own. One
+                // that reached the room before the advance it rode with would word that advance's
+                // rows with no committer, so it reads only a room that was never read, which has
+                // no change to name.
+                else -> refreshIfNeverRead(it, delivery.gid)
             }
         }
     }
@@ -1107,12 +1115,20 @@ class CordnRuntime(
     /** Serialises the read-merge-write of every room's system rows file. */
     private val systemEventsLock = Mutex()
 
+    /** Rows recorded and not yet written, per coordinator and gid. See [keepSystemEvents]. */
+    private val unwrittenSystemEvents = mutableMapOf<Pair<HexKey, String>, MutableList<CordnSystemEvent>>()
+    private val unwrittenSystemEventsLock = KmpLock()
+
     private fun systemEventsStore(coordinatorPubKey: HexKey) = FileCordnGroupStore(CordnStorageLayout.directoryFor(filesDir, accountSigner.pubKey, coordinatorPubKey), cipher)
 
     /**
      * Adds [recorded] to the rows kept on disk for [gid]. Merged with what the file holds rather
      * than written from the room, since a room the user has not opened has not read the file yet
      * ([restoreRoomState]) and would overwrite the rows of earlier runs.
+     *
+     * The file is one encrypted blob, so each write re-encrypts every row: rows recorded within
+     * [SYSTEM_EVENTS_WRITE_DELAY_MS] of each other (a catch-up over many Commits) go out in one
+     * write. They are in the room already; only a process killed inside that window loses them.
      */
     private fun keepSystemEvents(
         coordinatorPubKey: HexKey,
@@ -1120,13 +1136,29 @@ class CordnRuntime(
         recorded: List<CordnSystemEvent>,
     ) {
         if (recorded.isEmpty()) return
+        val key = coordinatorPubKey to gid
+        val scheduled =
+            unwrittenSystemEventsLock.withLock {
+                val unwritten = unwrittenSystemEvents[key]
+                if (unwritten != null) {
+                    unwritten += recorded
+                    true
+                } else {
+                    unwrittenSystemEvents[key] = recorded.toMutableList()
+                    false
+                }
+            }
+        if (scheduled) return
         scope.launch {
+            delay(SYSTEM_EVENTS_WRITE_DELAY_MS)
+            val batch = unwrittenSystemEventsLock.withLock { unwrittenSystemEvents.remove(key) } ?: return@launch
             try {
                 systemEventsLock.withLock {
                     val store = systemEventsStore(coordinatorPubKey)
-                    val saved = store.loadSystemEvents(gid)?.let(CordnSystemEventCodec::decode).orEmpty()
-                    val merged = (saved + recorded).distinct().sortedBy { it.cursor }
-                    if (merged.size != saved.size) store.saveSystemEvents(gid, CordnSystemEventCodec.encode(merged))
+                    // Absent is null; a file that cannot be read now throws, and one a newer
+                    // build wrote merges to null: either way it is left as it is, and the rows
+                    // stay in the room for this run.
+                    CordnSystemEventCodec.mergeForWrite(store.loadSystemEvents(gid), batch)?.let { store.saveSystemEvents(gid, it) }
                 }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
@@ -1146,18 +1178,18 @@ class CordnRuntime(
         atCursor: Long? = null,
     ) {
         val room = groups.getOrCreate(session.coordinatorPubKey, gid)
-        session.manager.group(gid)?.let { if (room.isStale(it)) room.refreshFrom(it, atCursor) }
+        session.manager.group(gid)?.let { if (room.isStale(it)) keepSystemEvents(session.coordinatorPubKey, gid, room.refreshFrom(it, atCursor)) }
     }
 
-    /** Where in the stream [this] sits, for placing a change it surfaced. */
-    private fun CordnGroupManager.Delivery.cursorOrNull(): Long? =
-        when (this) {
-            is CordnGroupManager.Delivery.Message -> cursor
-            is CordnGroupManager.Delivery.EpochAdvanced -> cursor
-            is CordnGroupManager.Delivery.Echo -> cursor
-            is CordnGroupManager.Delivery.Undecryptable -> cursor
-            is CordnGroupManager.Delivery.CommitLost -> cursor
-        }
+    /** [refresh] for a room that has never read its group: there is no change yet to word. */
+    private fun refreshIfNeverRead(
+        session: CordnSession,
+        gid: String,
+    ) {
+        val room = groups.getOrCreate(session.coordinatorPubKey, gid)
+        if (room.hasRead) return
+        session.manager.group(gid)?.let { room.refreshFrom(it) }
+    }
 
     /**
      * Restores a room's draft and read position from disk, once.
@@ -1175,9 +1207,14 @@ class CordnRuntime(
         val saved = session.manager.roomState(gid)
         room.restoreState(saved.draft, saved.lastReadCursor)
         // The system rows of earlier runs, which MLS state cannot rebuild.
-        systemEventsLock
-            .withLock { systemEventsStore(coordinatorPubKey).loadSystemEvents(gid) }
-            ?.let { room.restoreSystemEvents(CordnSystemEventCodec.decode(it)) }
+        try {
+            systemEventsLock
+                .withLock { systemEventsStore(coordinatorPubKey).loadSystemEvents(gid) }
+                ?.let { room.restoreSystemEvents(CordnSystemEventCodec.decode(it)) }
+        } catch (e: CordnSystemEventsUnreadableException) {
+            // Left on disk for a later open; the room shows this run's rows meanwhile.
+            Log.w(TAG, "could not read the system rows of $gid", e)
+        }
         // The conversation itself. Through addAll, so the annotation fold, the
         // ordering and `newest` are all rebuilt by exactly the code that
         // handles live delivery — a room restored down a second path would be
@@ -1197,6 +1234,9 @@ class CordnRuntime(
 
     companion object {
         private const val TAG = "CordnRuntime"
+
+        /** How long recorded system rows wait to share one write. See [keepSystemEvents]. */
+        private const val SYSTEM_EVENTS_WRITE_DELAY_MS = 1_000L
     }
 }
 

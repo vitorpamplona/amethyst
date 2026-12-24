@@ -262,6 +262,9 @@ class CordnGroupChatroom(
      */
     fun isStale(group: MlsGroup): Boolean = !refreshed || group.epoch != _epoch.value
 
+    /** Whether [refreshFrom] has read a group into this room yet. Until then it records no rows. */
+    val hasRead: Boolean get() = refreshed
+
     /**
      * The newest message, for an inbox row.
      *

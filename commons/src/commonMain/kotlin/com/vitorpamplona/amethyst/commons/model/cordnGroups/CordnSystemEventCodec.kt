@@ -49,10 +49,28 @@ object CordnSystemEventCodec {
             }
         }.encodeToByteArray()
 
-    fun decode(bytes: ByteArray): List<CordnSystemEvent> {
+    /** The rows in [bytes]; none when they are in a version this build cannot read ([decodeOrNull]). */
+    fun decode(bytes: ByteArray): List<CordnSystemEvent> = decodeOrNull(bytes).orEmpty()
+
+    /** The rows in [bytes], or null when their version line is not one this build reads. */
+    fun decodeOrNull(bytes: ByteArray): List<CordnSystemEvent>? {
         val lines = bytes.decodeToString().split('\n')
-        if (lines.firstOrNull() != VERSION_LINE) return emptyList()
+        if (lines.firstOrNull() != VERSION_LINE) return null
         return lines.drop(1).mapNotNull(::decodeLine)
+    }
+
+    /**
+     * What to write so the file holds [recorded] beside the rows already [saved] (null: no file
+     * yet), or null when nothing should be written: every row is there already, or [saved] is in
+     * a version this build cannot read, which a newer build wrote and replacing would lose.
+     */
+    fun mergeForWrite(
+        saved: ByteArray?,
+        recorded: List<CordnSystemEvent>,
+    ): ByteArray? {
+        val existing = if (saved == null) emptyList() else decodeOrNull(saved) ?: return null
+        val merged = (existing + recorded).distinct().sortedBy { it.cursor }
+        return if (merged.size == existing.size) null else encode(merged)
     }
 
     private fun decodeLine(line: String): CordnSystemEvent? {

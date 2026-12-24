@@ -137,8 +137,6 @@ object CordnStorageLayout {
     private const val MAX_NAME = 200
 }
 
-private const val TAG = "CordnStores"
-
 /**
  * Writes a blob to [file] so that a crash leaves either the old bytes or the
  * new ones, never half of each.
@@ -387,7 +385,12 @@ class FileCordnGroupStore(
         fileSystem.atomicWrite(systemEventsFile(gid), cipher.encrypt(encoded))
     }
 
-    /** The bytes [saveSystemEvents] wrote, or null when there are none or they cannot be read. */
+    /**
+     * The bytes [saveSystemEvents] wrote, or null when there are none. Throws
+     * [CordnSystemEventsUnreadableException] when the file is there but cannot be read now (a
+     * keystore not unlocked yet, a disk error): every write of the rows loads them first and
+     * merges, so answering "none" would have the next write replace rows MLS state cannot rebuild.
+     */
     suspend fun loadSystemEvents(gid: String): ByteArray? =
         withContext(Dispatchers.IO) {
             val file = systemEventsFile(gid)
@@ -398,8 +401,7 @@ class FileCordnGroupStore(
                     cipher.decrypt(fileSystem.readBytes(file))
                 } catch (e: Exception) {
                     currentCoroutineContext().ensureActive()
-                    Log.w(TAG, "could not read the system rows of $gid", e)
-                    null
+                    throw CordnSystemEventsUnreadableException("could not read the system rows of $gid", e)
                 }
             }
         }
@@ -552,6 +554,15 @@ class FileCordnCoordinatorStore(
  * Nothing was lost: the file is left as it is, to be read again later.
  */
 class CordnCoordinatorListUnreadableException(
+    message: String,
+    cause: Throwable,
+) : IllegalStateException(message, cause)
+
+/**
+ * A room's stored system rows exist but cannot be read now (see [FileCordnGroupStore.loadSystemEvents]).
+ * The file is left as it is, to be read again later.
+ */
+class CordnSystemEventsUnreadableException(
     message: String,
     cause: Throwable,
 ) : IllegalStateException(message, cause)

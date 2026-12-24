@@ -539,4 +539,22 @@ class FileCordnStoresTest {
             assertEquals(CordnRoomState(), store.loadRoomState("gid"))
             assertNotNull(store.loadGroup("gid"))
         }
+
+    @Test
+    fun `system rows that cannot be decrypted fail the load, unlike absent ones`() =
+        runTest {
+            assertNull(groups().loadSystemEvents("gid"), "no file: nothing kept yet")
+            groups().saveSystemEvents("gid", byteArrayOf(1, 2, 3))
+
+            // A keystore not unlocked yet: the rows are there, just not readable now. An empty
+            // answer would be merged and saved back over them.
+            val locked =
+                object : CordnBlobCipher {
+                    override fun encrypt(bytes: ByteArray) = cipher.encrypt(bytes)
+
+                    override fun decrypt(bytes: ByteArray): ByteArray = throw IllegalStateException("locked")
+                }
+            assertFailsWith<CordnSystemEventsUnreadableException> { FileCordnGroupStore(dir(), locked).loadSystemEvents("gid") }
+            assertContentEquals(byteArrayOf(1, 2, 3), groups().loadSystemEvents("gid"))
+        }
 }
