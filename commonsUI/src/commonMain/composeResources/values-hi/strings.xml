@@ -11578,4 +11578,6 @@
     <string name="new_tor_circuits_failed">नए सर्किट नहीं मिल सके।</string>
     <string name="assistant_watching_relays">सहायक %1$s पर नज़र रख रहा है</string>
     <string name="relay_group_archived_no_posts">यह चैनल संग्रहीत है, इसलिए इसमें नए संदेश नहीं भेजे जा सकते।</string>
+    <string name="relay_group_host_unknown_title">समूह का पुनःप्रसारक अज्ञात</string>
+    <string name="relay_group_host_unknown_description">नहीं भेजा गया: यह नोट ऐसे समूह का है जिसका पुनःप्रसारक यह डिवाइस अभी नहीं जानता। समूह खोलें, फिर दोबारा कोशिश करें।</string>
 </resources>

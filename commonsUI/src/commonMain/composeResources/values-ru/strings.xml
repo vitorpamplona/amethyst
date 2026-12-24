@@ -12536,4 +12536,6 @@
     <string name="new_tor_circuits_failed">Не удалось получить новые цепочки.</string>
     <string name="assistant_watching_relays">Ассистент наблюдает за %1$s</string>
     <string name="relay_group_archived_no_posts">Этот канал в архиве, поэтому новые сообщения в нём недоступны.</string>
+    <string name="relay_group_host_unknown_title">Реле группы неизвестно</string>
+    <string name="relay_group_host_unknown_description">Не отправлено: эта заметка относится к группе, реле которой это устройство пока не знает. Откройте группу и повторите попытку.</string>
 </resources>

@@ -4299,4 +4299,6 @@
     <string name="buzz_invite_joined">Liityit työtilaan.</string>
     <string name="buzz_invite_used_up">Tämä kutsu on käytetty loppuun. Pyydä uusi.</string>
     <string name="buzz_invite_join_failed">Liittyminen epäonnistui: %1$s</string>
+    <string name="relay_group_host_unknown_title">Ryhmän rele tuntematon</string>
+    <string name="relay_group_host_unknown_description">Ei lähetetty: tämä muistiinpano kuuluu ryhmään, jonka releetä tämä laite ei vielä tunne. Avaa ryhmä ja yritä sitten uudelleen.</string>
 </resources>

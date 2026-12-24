@@ -13743,4 +13743,6 @@
     <string name="new_tor_circuits_failed">Nové okruhy se nepodařilo získat.</string>
     <string name="assistant_watching_relays">Asistent sleduje %1$s</string>
     <string name="relay_group_archived_no_posts">Tento kanál je archivovaný, takže nepřijímá nové zprávy.</string>
+    <string name="relay_group_host_unknown_title">Relé skupiny není známé</string>
+    <string name="relay_group_host_unknown_description">Neodesláno: tato poznámka patří do skupiny, jejíž relé toto zařízení zatím nezná. Otevřete skupinu a zkuste to znovu.</string>
 </resources>

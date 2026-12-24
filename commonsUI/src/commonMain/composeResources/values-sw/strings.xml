@@ -4299,4 +4299,6 @@
     <string name="buzz_invite_joined">Umejiunga na eneo la kazi.</string>
     <string name="buzz_invite_used_up">Mwaliko huu umekwisha. Omba mpya.</string>
     <string name="buzz_invite_join_failed">Imeshindwa kujiunga: %1$s</string>
+    <string name="relay_group_host_unknown_title">Relay ya kikundi haijulikani</string>
+    <string name="relay_group_host_unknown_description">Haijatumwa: dokezo hili ni la kikundi ambacho relay yake kifaa hiki bado hakijui. Fungua kikundi, kisha ujaribu tena.</string>
 </resources>

@@ -11801,4 +11801,6 @@
     <string name="new_tor_circuits_failed">No se pudieron obtener circuitos nuevos.</string>
     <string name="assistant_watching_relays">El asistente está observando %1$s</string>
     <string name="relay_group_archived_no_posts">Este canal está archivado, así que no admite mensajes nuevos.</string>
+    <string name="relay_group_host_unknown_title">Relé del grupo desconocido</string>
+    <string name="relay_group_host_unknown_description">No enviado: esta nota pertenece a un grupo cuyo relé este dispositivo aún no conoce. Abre el grupo y vuelve a intentarlo.</string>
 </resources>

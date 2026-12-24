@@ -12836,4 +12836,6 @@
     <string name="new_tor_circuits_failed">Couldn't get new circuits.</string>
     <string name="assistant_watching_relays">Assistant is watching %1$s</string>
     <string name="relay_group_archived_no_posts">This channel is archived, so it takes no new messages.</string>
+    <string name="relay_group_host_unknown_title">Group relay unknown</string>
+    <string name="relay_group_host_unknown_description">Not sent: this note belongs to a group whose relay this device does not know yet. Open the group, then try again.</string>
 </resources>

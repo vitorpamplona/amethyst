@@ -11100,4 +11100,6 @@
     <string name="new_tor_circuits_failed">新しい回路を取得できませんでした。</string>
     <string name="assistant_watching_relays">アシスタントが %1$s を監視中</string>
     <string name="relay_group_archived_no_posts">このチャンネルはアーカイブされているため、新しいメッセージを投稿できません。</string>
+    <string name="relay_group_host_unknown_title">グループのリレーが不明です</string>
+    <string name="relay_group_host_unknown_description">送信されませんでした：このノートは、この端末がまだリレーを知らないグループに属しています。グループを開いてから、もう一度お試しください。</string>
 </resources>

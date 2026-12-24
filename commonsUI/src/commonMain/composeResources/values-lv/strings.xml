@@ -4461,4 +4461,6 @@
     <string name="buzz_invite_joined">Jūs pievienojāties darbvietai.</string>
     <string name="buzz_invite_used_up">Šis ielūgums ir izlietots. Palūdziet jaunu.</string>
     <string name="buzz_invite_join_failed">Neizdevās pievienoties: %1$s</string>
+    <string name="relay_group_host_unknown_title">Grupas relay nav zināms</string>
+    <string name="relay_group_host_unknown_description">Nav nosūtīts: šī piezīme pieder grupai, kuras relay šī ierīce vēl nezina. Atveriet grupu un mēģiniet vēlreiz.</string>
 </resources>

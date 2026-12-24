@@ -12536,4 +12536,6 @@
     <string name="new_tor_circuits_failed">Nie udało się uzyskać nowych obwodów.</string>
     <string name="assistant_watching_relays">Asystent obserwuje %1$s</string>
     <string name="relay_group_archived_no_posts">Ten kanał jest zarchiwizowany, więc nie przyjmuje nowych wiadomości.</string>
+    <string name="relay_group_host_unknown_title">Nieznany transmiter grupy</string>
+    <string name="relay_group_host_unknown_description">Nie wysłano: ta notatka należy do grupy, której transmitera to urządzenie jeszcze nie zna. Otwórz grupę, a potem spróbuj ponownie.</string>
 </resources>

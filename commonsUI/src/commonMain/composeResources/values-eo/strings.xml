@@ -4393,4 +4393,6 @@
     <string name="buzz_invite_joined">Vi aliĝis al la laborspaco.</string>
     <string name="buzz_invite_used_up">Ĉi tiu invito estas elĉerpita. Petu novan.</string>
     <string name="buzz_invite_join_failed">Ne eblis aliĝi: %1$s</string>
+    <string name="relay_group_host_unknown_title">Plusendilo de la grupo nekonata</string>
+    <string name="relay_group_host_unknown_description">Ne sendita: ĉi tiu noto apartenas al grupo, kies plusendilon ĉi tiu aparato ankoraŭ ne konas. Malfermu la grupon, poste reprovu.</string>
 </resources>

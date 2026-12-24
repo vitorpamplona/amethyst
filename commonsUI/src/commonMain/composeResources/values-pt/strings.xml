@@ -12703,4 +12703,6 @@
     <string name="new_tor_circuits_failed">Não foi possível obter novos circuitos.</string>
     <string name="assistant_watching_relays">Assistente observando %1$s</string>
     <string name="relay_group_archived_no_posts">Este canal está arquivado, então não aceita novas mensagens.</string>
+    <string name="relay_group_host_unknown_title">Relay do grupo desconhecido</string>
+    <string name="relay_group_host_unknown_description">Não enviado: esta nota pertence a um grupo cujo relay este dispositivo ainda não conhece. Abra o grupo e tente novamente.</string>
 </resources>

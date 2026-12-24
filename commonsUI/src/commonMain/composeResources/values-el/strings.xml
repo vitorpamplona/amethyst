@@ -4260,4 +4260,6 @@
     <string name="buzz_invite_joined">Έγινες μέλος του χώρου εργασίας.</string>
     <string name="buzz_invite_used_up">Αυτή η πρόσκληση έχει εξαντληθεί. Ζητήστε νέα.</string>
     <string name="buzz_invite_join_failed">Η συμμετοχή απέτυχε: %1$s</string>
+    <string name="relay_group_host_unknown_title">Άγνωστος διαμοιραστής ομάδας</string>
+    <string name="relay_group_host_unknown_description">Δεν στάλθηκε: αυτή η σημείωση ανήκει σε μια ομάδα της οποίας τον διαμοιραστή δεν γνωρίζει ακόμη αυτή η συσκευή. Ανοίξτε την ομάδα και δοκιμάστε ξανά.</string>
 </resources>

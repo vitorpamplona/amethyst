@@ -12536,4 +12536,6 @@
     <string name="new_tor_circuits_failed">Novih vezij ni bilo mogoče pridobiti.</string>
     <string name="assistant_watching_relays">Pomočnik spremlja %1$s</string>
     <string name="relay_group_archived_no_posts">Ta kanal je arhiviran, zato ne sprejema novih sporočil.</string>
+    <string name="relay_group_host_unknown_title">Rele skupine ni znan</string>
+    <string name="relay_group_host_unknown_description">Ni poslano: ta zapis pripada skupini, katere releja ta naprava še ne pozna. Odprite skupino in poskusite znova.</string>
 </resources>

@@ -4242,4 +4242,6 @@
     <string name="buzz_invite_joined">Anda telah bergabung ke ruang kerja.</string>
     <string name="buzz_invite_used_up">Undangan ini sudah habis. Minta yang baru.</string>
     <string name="buzz_invite_join_failed">Tidak dapat bergabung: %1$s</string>
+    <string name="relay_group_host_unknown_title">Relai grup tidak diketahui</string>
+    <string name="relay_group_host_unknown_description">Tidak terkirim: catatan ini milik grup yang relainya belum diketahui perangkat ini. Buka grup, lalu coba lagi.</string>
 </resources>

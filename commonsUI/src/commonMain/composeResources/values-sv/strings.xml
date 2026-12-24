@@ -12699,4 +12699,6 @@
     <string name="new_tor_circuits_failed">Det gick inte att få nya kretsar.</string>
     <string name="assistant_watching_relays">Assistenten bevakar %1$s</string>
     <string name="relay_group_archived_no_posts">Den här kanalen är arkiverad och tar inte emot nya meddelanden.</string>
+    <string name="relay_group_host_unknown_title">Gruppens relä är okänt</string>
+    <string name="relay_group_host_unknown_description">Inte skickat: den här anteckningen hör till en grupp vars relä den här enheten inte känner till än. Öppna gruppen och försök sedan igen.</string>
 </resources>

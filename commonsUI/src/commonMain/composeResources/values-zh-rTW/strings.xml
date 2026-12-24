@@ -4171,4 +4171,6 @@
     <string name="buzz_invite_joined">你已加入工作區。</string>
     <string name="buzz_invite_used_up">此邀請已用完。請索取新的邀請。</string>
     <string name="buzz_invite_join_failed">無法加入：%1$s</string>
+    <string name="relay_group_host_unknown_title">群組中繼未知</string>
+    <string name="relay_group_host_unknown_description">未傳送：此筆記屬於一個本裝置尚不知道其中繼的群組。請開啟該群組後再試一次。</string>
 </resources>

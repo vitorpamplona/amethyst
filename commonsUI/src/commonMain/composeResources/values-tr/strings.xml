@@ -4393,4 +4393,6 @@
     <string name="buzz_invite_joined">Çalışma alanına katıldınız.</string>
     <string name="buzz_invite_used_up">Bu davetin kullanım hakkı doldu. Yeni bir tane isteyin.</string>
     <string name="buzz_invite_join_failed">Katılınamadı: %1$s</string>
+    <string name="relay_group_host_unknown_title">Grubun relay'i bilinmiyor</string>
+    <string name="relay_group_host_unknown_description">Gönderilmedi: bu not, bu cihazın henüz relay'ini bilmediği bir gruba ait. Grubu açın, ardından tekrar deneyin.</string>
 </resources>

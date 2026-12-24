@@ -11578,4 +11578,6 @@
     <string name="new_tor_circuits_failed">Nem sikerült új áramköröket kapni.</string>
     <string name="assistant_watching_relays">Az asszisztens figyeli: %1$s</string>
     <string name="relay_group_archived_no_posts">Ez a csatorna archiválva van, ezért nem fogad új üzeneteket.</string>
+    <string name="relay_group_host_unknown_title">A csoport átjátszója ismeretlen</string>
+    <string name="relay_group_host_unknown_description">Nincs elküldve: ez a jegyzet egy olyan csoporthoz tartozik, amelynek átjátszóját ez az eszköz még nem ismeri. Nyisd meg a csoportot, majd próbáld újra.</string>
 </resources>

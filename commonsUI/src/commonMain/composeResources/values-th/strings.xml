@@ -4242,4 +4242,6 @@
     <string name="buzz_invite_joined">คุณเข้าร่วมพื้นที่ทำงานแล้ว</string>
     <string name="buzz_invite_used_up">คำเชิญนี้ถูกใช้ครบแล้ว ขอคำเชิญใหม่</string>
     <string name="buzz_invite_join_failed">เข้าร่วมไม่สำเร็จ: %1$s</string>
+    <string name="relay_group_host_unknown_title">ไม่ทราบรีเลย์ของกลุ่ม</string>
+    <string name="relay_group_host_unknown_description">ไม่ได้ส่ง: โน้ตนี้อยู่ในกลุ่มที่อุปกรณ์นี้ยังไม่รู้จักรีเลย์ เปิดกลุ่มแล้วลองอีกครั้ง</string>
 </resources>

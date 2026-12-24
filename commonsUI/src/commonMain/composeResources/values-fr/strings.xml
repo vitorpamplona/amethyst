@@ -11584,4 +11584,6 @@
     <string name="new_tor_circuits_failed">Impossible d'obtenir de nouveaux circuits.</string>
     <string name="assistant_watching_relays">L'assistant surveille %1$s</string>
     <string name="relay_group_archived_no_posts">Ce canal est archivé : il n'accepte plus de nouveaux messages.</string>
+    <string name="relay_group_host_unknown_title">Relais du groupe inconnu</string>
+    <string name="relay_group_host_unknown_description">Non envoyé : cette note appartient à un groupe dont cet appareil ne connaît pas encore le relais. Ouvrez le groupe, puis réessayez.</string>
 </resources>

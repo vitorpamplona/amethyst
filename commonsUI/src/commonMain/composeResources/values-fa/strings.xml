@@ -4393,4 +4393,6 @@
     <string name="buzz_invite_joined">به فضای کاری پیوستید.</string>
     <string name="buzz_invite_used_up">ظرفیت این دعوت‌نامه تمام شده است. یک دعوت‌نامهٔ جدید بخواهید.</string>
     <string name="buzz_invite_join_failed">پیوستن ممکن نشد: %1$s</string>
+    <string name="relay_group_host_unknown_title">رله گروه ناشناخته است</string>
+    <string name="relay_group_host_unknown_description">ارسال نشد: این یادداشت متعلق به گروهی است که این دستگاه هنوز رله آن را نمی‌شناسد. گروه را باز کنید و دوباره تلاش کنید.</string>
 </resources>

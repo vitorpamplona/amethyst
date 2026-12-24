@@ -149,8 +149,27 @@ class EventBroadcaster(
 
     fun sendAutomatic(event: Event?) {
         if (event == null) return
+        val relays = computeRelayListToBroadcast(event)
+        refuseIfUnroutableGroupEvent(relays, event)
         account.cache.justConsumeMyOwnEvent(event)
-        account.client.publish(event, computeRelayListToBroadcast(event))
+        account.client.publish(event, relays)
+    }
+
+    /**
+     * Throws [UserNoticeException] ([NoteActionNotice.GroupHostUnknown]) when [event], or the
+     * [targets] it acts on, belongs to a NIP-29 group and [relays] is empty: no host relay is known,
+     * so publishing would reach no one while the cache shows the action as done. Callers check
+     * before they consume the event, so a refused action leaves nothing behind.
+     */
+    fun refuseIfUnroutableGroupEvent(
+        relays: Set<NormalizedRelayUrl>,
+        event: Event?,
+        targets: List<Note> = emptyList(),
+    ) {
+        if (planner.isUnroutableGroupEvent(relays, event, targets)) {
+            Log.e("EventBroadcaster") { "Refused a NIP-29 group event whose host relay is unknown" }
+            throw UserNoticeException(NoteActionNotice.GroupHostUnknown)
+        }
     }
 
     fun sendMyPublicAndPrivateOutbox(event: Event?) {
@@ -440,4 +459,9 @@ class AccountBroadcastRelaySource(
     override fun everywhereRelays() = account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value
 
     override fun invokedSlashCommands(event: Event) = account.installedSlashCommands.invokedBy(event)
+
+    override fun joinedGroupHosts(groupId: String) =
+        account.relayGroupList.liveRelayGroupIds.value
+            .filter { it.id == groupId }
+            .mapTo(HashSet()) { it.relayUrl }
 }

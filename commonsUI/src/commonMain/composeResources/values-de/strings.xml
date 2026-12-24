@@ -12738,4 +12738,6 @@
     <string name="new_tor_circuits_failed">Keine neuen Verbindungsketten erhalten.</string>
     <string name="assistant_watching_relays">Assistent beobachtet %1$s</string>
     <string name="relay_group_archived_no_posts">Dieser Kanal ist archiviert und nimmt keine neuen Nachrichten an.</string>
+    <string name="relay_group_host_unknown_title">Relay der Gruppe unbekannt</string>
+    <string name="relay_group_host_unknown_description">Nicht gesendet: Diese Notiz gehört zu einer Gruppe, deren Relay dieses Gerät noch nicht kennt. Öffne die Gruppe und versuche es dann erneut.</string>
 </resources>
