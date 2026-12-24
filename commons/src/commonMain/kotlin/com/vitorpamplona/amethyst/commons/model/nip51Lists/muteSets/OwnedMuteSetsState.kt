@@ -146,7 +146,7 @@ class OwnedMuteSetsState(
         title: String,
         description: String?,
         initialWords: List<String> = emptyList(),
-    ): MuteSetEditResult<MuteSetEvent> = MuteSetActions.create(signer, title, description, initialWords)
+    ): MuteSetEditResult<MuteSetEvent> = MuteSetActions.create(signer, title, description, initialWords.map(::atThreadRoot))
 
     /**
      * A new version of [identifier] with this title and description. A null or blank description
@@ -169,8 +169,10 @@ class OwnedMuteSetsState(
         word: String,
     ): MuteSetEditResult<MuteSetEvent> {
         val current = getMuteSetEvent(identifier) ?: return MuteSetEditResult.NotFound
-        return MuteSetActions.addWord(signer, current, word)
+        return MuteSetActions.addWord(signer, current, atThreadRoot(word))
     }
+
+    private fun atThreadRoot(word: String) = MuteSetEntries.atThreadRoot(word) { cache.getNoteIfExists(it)?.event }
 
     /**
      * A new version of [identifier] without [word], matched exactly as the set holds it, so a word

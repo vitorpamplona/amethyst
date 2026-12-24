@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.usage
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add
+import com.vitorpamplona.amethyst.commons.resources.kind_card_more
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.slash_command_label
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -56,6 +57,9 @@ import com.vitorpamplona.amethyst.commons.ui.theme.Size25dp
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
+
+/** The arguments described in a card; the event is someone else's and may hold any number. */
+private const val MAX_ARGS = 10
 
 /**
  * A slash command (NIP-CD kind 31992) wherever its note is drawn: how it is written, what it does
@@ -81,11 +85,11 @@ fun RenderSlashCommand(
         event.title()?.let {
             Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text(usage, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+        Text(usage, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
         event.description()?.takeIf { it.isNotBlank() }?.let {
             Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 6, overflow = TextOverflow.Ellipsis)
         }
-        args.forEach { arg ->
+        args.take(MAX_ARGS).forEach { arg ->
             val details = listOfNotNull(arg.label, arg.choices.joinToString(" | ").ifEmpty { null }).joinToString(": ")
             Text(
                 text = "${arg.name} \u00B7 $details",
@@ -94,6 +98,9 @@ fun RenderSlashCommand(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (args.size > MAX_ARGS) {
+            Text(stringRes(Res.string.kind_card_more, args.size - MAX_ARGS), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             UserPicture(event.pubKey, Size25dp, accountViewModel = accountViewModel, nav = nav)

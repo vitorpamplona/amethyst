@@ -907,8 +907,8 @@ open class CommentPostViewModel :
 
     /** What this composer sends, for the slash commands (NIP-CD) that may start it. */
     fun slashCommandTarget(): SlashCommandTarget {
-        val group = replyingTo?.event?.takeIf { it.isGroupScoped() }?.groupId()
-        return SlashCommandTarget(CommentEvent.KIND, if (group == null) emptyArray() else arrayOf(arrayOf("h", group)))
+        val parent = replyingTo?.toEventHint<Event>() ?: return SlashCommandTarget(CommentEvent.KIND)
+        return SlashCommandTarget(CommentEvent.KIND, CommentEvent.replyBuilder("", replyingTo = parent) { parent.event.groupId()?.let { hTag(it) } }.tags)
     }
 
     override fun onForwardZapTextChanged() {

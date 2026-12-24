@@ -370,4 +370,16 @@ class BroadcastRelayPlannerTest {
             assertTrue(host in planner.computeRelayListToBroadcast(invocation))
             assertFalse(host in planner.computeRelayListToBroadcast(reply), "the invocation it links to was sent when it was written")
         }
+
+    @Test
+    fun aGroupsInvocationStaysInTheGroupEvenWhenItsHostIsUnknown() =
+        runTest {
+            val (cache, _) = cacheWithBob()
+            val ban = bob.sign(SlashCommandEvent.build("ban", "Ban", "", scopes = listOf(ScopeTag.OnRelay(relay("bot-host")))))
+            val inGroup = me.sign(TextNoteEvent.build("/ban someone") { add(arrayOf("h", "secret-group")) })
+
+            val relays = planner(cache, listOf(ban)).computeRelayListToBroadcast(inGroup)
+
+            assertFalse(relay("bot-host") in relays || bobInbox in relays, "sent to $relays")
+        }
 }

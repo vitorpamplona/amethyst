@@ -70,4 +70,16 @@ class SubscribedMuteSetTest {
             val withoutFirst = SubscribedMuteSet.fromSubscriptions(listOf(gone) + sets.drop(1))
             assertEquals(listOf(Unavailable, Loaded, Loaded, Loaded, Loaded, Loaded, Loaded), withoutFirst.map { it.state })
         }
+
+    @Test
+    fun aSetWithoutWordsAppliesEvenPastTheWordLimit() =
+        runTest {
+            val people = bob.sign(MuteSetEvent.build("People", null, emptyList(), dTag = "people", createdAt = 1_000) { add(arrayOf("p", "a".repeat(64))) })
+            val sets = List(6) { bobSet("$it", words(1_000, "$it")) } + people
+
+            val rows = SubscribedMuteSet.fromSubscriptions(sets.map { AddressBookmark(it.address()) to it })
+
+            assertEquals(OverLimit, rows[5].state)
+            assertEquals(Loaded, rows.last().state)
+        }
 }

@@ -118,8 +118,11 @@ data class SubscribedMuteSet(
                         createdAt = event.createdAt,
                         state =
                             when {
-                                limitReached -> State.OverLimit
+                                // The limit is on words: a set of only people, hashtags or threads still applies.
+                                limitReached && words.isNotEmpty() -> State.OverLimit
+
                                 event.id in remembered -> State.Remembered
+
                                 else -> State.Loaded
                             },
                         entries = MuteSetEntries.of(event),

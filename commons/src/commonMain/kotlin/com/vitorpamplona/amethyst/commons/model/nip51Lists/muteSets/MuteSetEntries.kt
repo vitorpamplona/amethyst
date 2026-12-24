@@ -21,7 +21,9 @@
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 
 import androidx.compose.runtime.Immutable
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip10Notes.threadRootIdOrSelf
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
@@ -89,6 +91,19 @@ data class MuteSetEntries(
                 is NEvent -> EventTag(entity.hex, entity.relay.firstOrNull())
                 else -> null
             }
+        }
+
+        /**
+         * [text] naming its thread's root when it is a reply: hiding looks at the root only, so a
+         * reply's own id would hide nothing. As it is when [eventOf] doesn't know the event.
+         */
+        inline fun atThreadRoot(
+            text: String,
+            eventOf: (HexKey) -> Event?,
+        ): String {
+            val thread = parse(text) as? EventTag ?: return text
+            val root = eventOf(thread.eventId)?.threadRootIdOrSelf() ?: return text
+            return if (root == thread.eventId) text else NNote.create(root)
         }
 
         private val BECH32_PREFIXES = listOf("npub1", "nprofile1", "note1", "nevent1")

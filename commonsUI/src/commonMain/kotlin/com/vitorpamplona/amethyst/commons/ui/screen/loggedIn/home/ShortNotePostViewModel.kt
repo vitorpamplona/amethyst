@@ -114,6 +114,7 @@ import com.vitorpamplona.quartz.experimental.zapPolls.tags.PollOptionTag
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -1892,9 +1893,16 @@ open class ShortNotePostViewModel :
         return when {
             thread != null -> SlashCommandTarget(ThreadEvent.KIND, arrayOf(arrayOf("h", thread.groupId)))
             wantsPoll -> SlashCommandTarget(PollEvent.KIND)
-            !wantsPrivateNote && shouldReplyAsComment() -> SlashCommandTarget(CommentEvent.KIND)
-            else -> SlashCommandTarget(TextNoteEvent.KIND)
+            !wantsPrivateNote && shouldReplyAsComment() -> SlashCommandTarget(CommentEvent.KIND, commentReplyTags())
+            else -> SlashCommandTarget(TextNoteEvent.KIND, noteReplyTags())
         }
+    }
+
+    private fun commentReplyTags(): TagArray = originalNote?.toEventHint<Event>()?.let { CommentEvent.replyBuilder("", it).tags } ?: emptyArray()
+
+    private fun noteReplyTags(): TagArray {
+        val replyingTo = originalNote?.toEventHint<TextNoteEvent>() ?: return emptyArray()
+        return TextNoteEvent.build("") { markedETags(prepareETagsAsReplyTo(replyingTo, null)) }.tags
     }
 
     override fun onForwardZapTextChanged() {

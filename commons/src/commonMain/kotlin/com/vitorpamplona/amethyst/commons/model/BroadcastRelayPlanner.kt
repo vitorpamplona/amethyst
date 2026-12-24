@@ -442,7 +442,8 @@ class BroadcastRelayPlanner(
         }
 
         // Only for the event being published: one it links to was sent when it was written.
-        if (visited.size == 1) relayList.addAll(slashCommandRelays(event))
+        // A group's event stays on its host relay, even while that isn't known.
+        if (visited.size == 1 && !event.isGroupScoped()) relayList.addAll(slashCommandRelays(event))
 
         // A chess game is played on the relays it was found on: an opponent on jesterui, say,
         // listens only to its own relay set, so its moves have to reach those relays too.
