@@ -12245,6 +12245,7 @@
     <string name="relay_group_host_unknown_title">그룹 릴레이를 알 수 없음</string>
     <string name="relay_group_host_unknown_description">전송되지 않음: 이 노트는 이 기기가 아직 릴레이를 모르는 그룹에 속해 있습니다. 그룹을 연 다음 다시 시도하세요.</string>
     <string name="poll_withdraw_vote">투표 철회</string>
+    <string name="poll_withdraw_refused">이 투표는 철회할 수 없습니다. 투표가 마감되었거나 투표 날짜가 미래로 되어 있습니다.</string>
     <string name="marmot_system_description_changed">%1$s 님이 그룹 설명을 변경했습니다</string>
     <string name="marmot_system_description_changed_passive">그룹 설명이 변경되었습니다</string>
     <string name="marmot_system_timer_set_passive">사라지는 메시지가 %1$s(으)로 설정되었습니다</string>

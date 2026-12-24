@@ -12245,6 +12245,7 @@
     <string name="relay_group_host_unknown_title">群組中繼未知</string>
     <string name="relay_group_host_unknown_description">未傳送：此筆記屬於一個本裝置尚不知道其中繼的群組。請開啟該群組後再試一次。</string>
     <string name="poll_withdraw_vote">撤回投票</string>
+    <string name="poll_withdraw_refused">無法撤回此投票：投票已結束，或你的投票日期在未來。</string>
     <string name="marmot_system_description_changed">%1$s 變更了群組說明</string>
     <string name="marmot_system_description_changed_passive">群組說明已變更</string>
     <string name="marmot_system_timer_set_passive">限時訊息已設為 %1$s</string>

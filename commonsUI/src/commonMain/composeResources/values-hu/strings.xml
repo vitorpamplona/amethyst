@@ -12796,6 +12796,7 @@
     <string name="relay_group_host_unknown_title">A csoport átjátszója ismeretlen</string>
     <string name="relay_group_host_unknown_description">Nincs elküldve: ez a jegyzet egy olyan csoporthoz tartozik, amelynek átjátszóját ez az eszköz még nem ismeri. Nyisd meg a csoportot, majd próbáld újra.</string>
     <string name="poll_withdraw_vote">Szavazat visszavonása</string>
+    <string name="poll_withdraw_refused">Ez a szavazat nem vonható vissza: a szavazás lezárult, vagy a szavazatod jövőbeli dátumú.</string>
     <string name="marmot_system_description_changed">%1$s megváltoztatta a csoport leírását</string>
     <string name="marmot_system_description_changed_passive">A csoport leírása megváltozott</string>
     <string name="marmot_system_timer_set_passive">Eltűnő üzenetek beállítva: %1$s</string>

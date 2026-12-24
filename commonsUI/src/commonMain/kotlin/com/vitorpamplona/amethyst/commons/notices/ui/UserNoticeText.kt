@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
 import com.vitorpamplona.amethyst.commons.notices.NwcFailure
 import com.vitorpamplona.amethyst.commons.notices.PeopleListNotice
+import com.vitorpamplona.amethyst.commons.notices.PollNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
 import com.vitorpamplona.amethyst.commons.notices.RelayGroupCreateNotice
@@ -155,6 +156,8 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_value_error_title
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_not_supported
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_requires_nwc
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_no_recipients
+import com.vitorpamplona.amethyst.commons.resources.poll_withdraw_refused
+import com.vitorpamplona.amethyst.commons.resources.poll_withdraw_vote
 import com.vitorpamplona.amethyst.commons.resources.post_not_sent_signer_failed
 import com.vitorpamplona.amethyst.commons.resources.post_not_sent_signer_refused
 import com.vitorpamplona.amethyst.commons.resources.post_not_sent_signer_timed_out
@@ -349,6 +352,10 @@ fun UserNotice.text(): NoticeText =
 
         NoteActionNotice.CitesPrivateNote -> {
             text(Res.string.private_rumor_info_title, Res.string.private_note_cited_publicly)
+        }
+
+        PollNotice.WithdrawRefused -> {
+            text(Res.string.poll_withdraw_vote, Res.string.poll_withdraw_refused)
         }
 
         NoteActionNotice.CannotSendPrivately -> {

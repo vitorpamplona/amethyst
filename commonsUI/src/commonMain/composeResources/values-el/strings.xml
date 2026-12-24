@@ -12769,6 +12769,7 @@
     <string name="relay_group_host_unknown_title">Άγνωστος διαμοιραστής ομάδας</string>
     <string name="relay_group_host_unknown_description">Δεν στάλθηκε: αυτή η σημείωση ανήκει σε μια ομάδα της οποίας τον διαμοιραστή δεν γνωρίζει ακόμη αυτή η συσκευή. Ανοίξτε την ομάδα και δοκιμάστε ξανά.</string>
     <string name="poll_withdraw_vote">Ανάκληση ψήφου</string>
+    <string name="poll_withdraw_refused">Αυτή η ψήφος δεν μπορεί να ανακληθεί: η ψηφοφορία έχει κλείσει ή η ψήφος σας έχει μελλοντική ημερομηνία.</string>
     <string name="marmot_system_description_changed">%1$s άλλαξε την περιγραφή της ομάδας</string>
     <string name="marmot_system_description_changed_passive">Η περιγραφή της ομάδας άλλαξε</string>
     <string name="marmot_system_timer_set_passive">Τα εξαφανιζόμενα μηνύματα ορίστηκαν σε %1$s</string>

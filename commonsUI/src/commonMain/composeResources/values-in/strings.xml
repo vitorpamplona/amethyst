@@ -12245,6 +12245,7 @@
     <string name="relay_group_host_unknown_title">Relai grup tidak diketahui</string>
     <string name="relay_group_host_unknown_description">Tidak terkirim: catatan ini milik grup yang relainya belum diketahui perangkat ini. Buka grup, lalu coba lagi.</string>
     <string name="poll_withdraw_vote">Tarik suara</string>
+    <string name="poll_withdraw_refused">Suara ini tidak dapat ditarik: jajak pendapat sudah ditutup, atau suara Anda bertanggal di masa depan.</string>
     <string name="marmot_system_description_changed">%1$s mengubah deskripsi grup</string>
     <string name="marmot_system_description_changed_passive">Deskripsi grup diubah</string>
     <string name="marmot_system_timer_set_passive">Pesan sementara diatur ke %1$s</string>

@@ -125,6 +125,11 @@ sealed interface NoteActionNotice : UserNotice {
     data object GroupHostUnknown : NoteActionNotice
 }
 
+sealed interface PollNotice : UserNotice {
+    /** The room refused to withdraw the vote: the poll is closed or invalid, or our vote is dated after now. */
+    data object WithdrawRefused : PollNotice
+}
+
 /** A proof-of-work mined post that failed to sign or broadcast after the composer closed. */
 data class PowPublishFailed(
     val kind: Int,

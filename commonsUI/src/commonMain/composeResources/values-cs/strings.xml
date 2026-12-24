@@ -13848,6 +13848,7 @@
     <string name="relay_group_host_unknown_title">Relé skupiny není známé</string>
     <string name="relay_group_host_unknown_description">Neodesláno: tato poznámka patří do skupiny, jejíž relé toto zařízení zatím nezná. Otevřete skupinu a zkuste to znovu.</string>
     <string name="poll_withdraw_vote">Odvolat hlas</string>
+    <string name="poll_withdraw_refused">Tento hlas nelze odvolat: hlasování skončilo, nebo má váš hlas datum v budoucnosti.</string>
     <string name="marmot_system_description_changed">%1$s změnil popis skupiny</string>
     <string name="marmot_system_description_changed_passive">Popis skupiny byl změněn</string>
     <string name="marmot_system_timer_set_passive">Mizející zprávy nastaveny na %1$s</string>

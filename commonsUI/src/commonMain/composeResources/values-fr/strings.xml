@@ -12807,6 +12807,7 @@
     <string name="relay_group_host_unknown_title">Relais du groupe inconnu</string>
     <string name="relay_group_host_unknown_description">Non envoyé : cette note appartient à un groupe dont cet appareil ne connaît pas encore le relais. Ouvrez le groupe, puis réessayez.</string>
     <string name="poll_withdraw_vote">Retirer le vote</string>
+    <string name="poll_withdraw_refused">Ce vote ne peut pas être retiré : le sondage est clos, ou votre vote est daté dans le futur.</string>
     <string name="marmot_system_description_changed">%1$s a modifié la description du groupe</string>
     <string name="marmot_system_description_changed_passive">La description du groupe a été modifiée</string>
     <string name="marmot_system_timer_set_passive">Messages éphémères réglés sur %1$s</string>

@@ -12691,6 +12691,7 @@
     <string name="relay_group_host_unknown_title">Không rõ relay của nhóm</string>
     <string name="relay_group_host_unknown_description">Chưa gửi: ghi chú này thuộc một nhóm mà thiết bị này chưa biết relay. Hãy mở nhóm rồi thử lại.</string>
     <string name="poll_withdraw_vote">Rút lại phiếu bầu</string>
+    <string name="poll_withdraw_refused">Không thể rút lại phiếu bầu này: cuộc thăm dò đã đóng, hoặc phiếu của bạn có ngày trong tương lai.</string>
     <string name="marmot_system_description_changed">%1$s đã thay đổi mô tả nhóm</string>
     <string name="marmot_system_description_changed_passive">Mô tả nhóm đã thay đổi</string>
     <string name="marmot_system_timer_set_passive">Tin nhắn tự hủy được đặt thành %1$s</string>

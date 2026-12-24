@@ -12769,6 +12769,7 @@
     <string name="relay_group_host_unknown_title">Guruh relayi noma'lum</string>
     <string name="relay_group_host_unknown_description">Yuborilmadi: bu qayd ushbu qurilma hali relayini bilmaydigan guruhga tegishli. Guruhni oching, so'ng qayta urinib ko'ring.</string>
     <string name="poll_withdraw_vote">Ovozni qaytarib olish</string>
+    <string name="poll_withdraw_refused">Bu ovozni qaytarib olib bo'lmaydi: so'rovnoma yopilgan yoki ovozingiz kelajak sanasi bilan belgilangan.</string>
     <string name="marmot_system_description_changed">%1$s guruh tavsifini o'zgartirdi</string>
     <string name="marmot_system_description_changed_passive">Guruh tavsifi o'zgardi</string>
     <string name="marmot_system_timer_set_passive">Yo'qoladigan xabarlar %1$s ga o'rnatildi</string>

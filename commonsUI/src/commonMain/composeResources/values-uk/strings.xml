@@ -13817,6 +13817,7 @@
     <string name="relay_group_host_unknown_title">Реле групи невідоме</string>
     <string name="relay_group_host_unknown_description">Не надіслано: ця нотатка належить до групи, реле якої цей пристрій ще не знає. Відкрийте групу та спробуйте ще раз.</string>
     <string name="poll_withdraw_vote">Відкликати голос</string>
+    <string name="poll_withdraw_refused">Цей голос не можна відкликати: опитування закрито, або ваш голос датовано майбутнім.</string>
     <string name="marmot_system_description_changed">%1$s змінив(ла) опис групи</string>
     <string name="marmot_system_description_changed_passive">Опис групи змінено</string>
     <string name="marmot_system_timer_set_passive">Зникаючі повідомлення: %1$s</string>

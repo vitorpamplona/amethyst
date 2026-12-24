@@ -88,9 +88,11 @@ import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
+import com.vitorpamplona.amethyst.commons.notices.PollNotice
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
 import com.vitorpamplona.amethyst.commons.notices.RelayGroupNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
 import com.vitorpamplona.amethyst.commons.notices.report
@@ -1825,8 +1827,12 @@ open class BaseAccountViewModel(
     /** Whether the user may take back their vote on [poll]: only a room that supports it says so. */
     fun canWithdrawPollVote(poll: Note): Boolean = poll.roomFor(account)?.canWithdrawPollVote() == true
 
-    /** Withdraws the user's vote on [poll], inside the poll's room. */
-    fun withdrawPollVote(poll: Note) = launchSigner { poll.roomFor(account)?.withdrawPollVote(account, poll) }
+    /** Withdraws the user's vote on [poll], inside the poll's room, telling the user when the room refuses. */
+    fun withdrawPollVote(poll: Note) =
+        launchSigner {
+            val room = poll.roomFor(account) ?: return@launchSigner
+            if (!room.withdrawPollVote(account, poll)) throw UserNoticeException(PollNotice.WithdrawRefused)
+        }
 
     /** The [PendingActions.Key.Answer] subject of the user's vote on the poll [pollId]. */
     fun pollAnswerSubject(pollId: HexKey) = "poll:$pollId"

@@ -13848,6 +13848,7 @@
     <string name="relay_group_host_unknown_title">Nieznany transmiter grupy</string>
     <string name="relay_group_host_unknown_description">Nie wysłano: ta notatka należy do grupy, której transmitera to urządzenie jeszcze nie zna. Otwórz grupę, a potem spróbuj ponownie.</string>
     <string name="poll_withdraw_vote">Wycofaj głos</string>
+    <string name="poll_withdraw_refused">Nie można wycofać tego głosu: ankieta została zamknięta albo Twój głos ma datę z przyszłości.</string>
     <string name="marmot_system_description_changed">%1$s zmienił opis grupy</string>
     <string name="marmot_system_description_changed_passive">Opis grupy został zmieniony</string>
     <string name="marmot_system_timer_set_passive">Znikające wiadomości ustawione na %1$s</string>

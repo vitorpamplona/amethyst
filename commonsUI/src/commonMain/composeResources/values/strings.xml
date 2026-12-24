@@ -9838,6 +9838,7 @@
     <string name="poll_vote">Vote</string>
     <string name="poll_change_vote">Change vote</string>
     <string name="poll_withdraw_vote">Withdraw vote</string>
+    <string name="poll_withdraw_refused">This vote can't be withdrawn: the poll has closed, or your vote is dated in the future.</string>
     <string name="group_poll_create">Create poll</string>
     <string name="group_poll_question">Ask a question</string>
     <string name="group_poll_option">Option %1$d</string>

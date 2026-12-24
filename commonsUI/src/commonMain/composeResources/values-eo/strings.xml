@@ -12769,6 +12769,7 @@
     <string name="relay_group_host_unknown_title">Plusendilo de la grupo nekonata</string>
     <string name="relay_group_host_unknown_description">Ne sendita: ĉi tiu noto apartenas al grupo, kies plusendilon ĉi tiu aparato ankoraŭ ne konas. Malfermu la grupon, poste reprovu.</string>
     <string name="poll_withdraw_vote">Retiri voĉdonon</string>
+    <string name="poll_withdraw_refused">Ĉi tiu voĉdono ne povas esti retirita: la enketo estas fermita, aŭ via voĉdono estas datita en la estonteco.</string>
     <string name="marmot_system_description_changed">%1$s ŝanĝis la priskribon de la grupo</string>
     <string name="marmot_system_description_changed_passive">La priskribo de la grupo ŝanĝiĝis</string>
     <string name="marmot_system_timer_set_passive">Malaperantaj mesaĝoj agorditaj al %1$s</string>

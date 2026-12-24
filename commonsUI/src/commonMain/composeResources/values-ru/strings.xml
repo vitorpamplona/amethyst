@@ -13848,6 +13848,7 @@
     <string name="relay_group_host_unknown_title">Реле группы неизвестно</string>
     <string name="relay_group_host_unknown_description">Не отправлено: эта заметка относится к группе, реле которой это устройство пока не знает. Откройте группу и повторите попытку.</string>
     <string name="poll_withdraw_vote">Отозвать голос</string>
+    <string name="poll_withdraw_refused">Этот голос нельзя отозвать: опрос закрыт, или ваш голос датирован будущим.</string>
     <string name="marmot_system_description_changed">%1$s изменил(а) описание группы</string>
     <string name="marmot_system_description_changed_passive">Описание группы изменено</string>
     <string name="marmot_system_timer_set_passive">Исчезающие сообщения: %1$s</string>

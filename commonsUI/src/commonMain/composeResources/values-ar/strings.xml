@@ -14865,6 +14865,7 @@
     <string name="relay_group_host_unknown_title">مُرحّل المجموعة غير معروف</string>
     <string name="relay_group_host_unknown_description">لم يُرسل: هذه الملاحظة تنتمي إلى مجموعة لا يعرف هذا الجهاز مُرحّلها بعد. افتح المجموعة ثم حاول مرة أخرى.</string>
     <string name="poll_withdraw_vote">سحب التصويت</string>
+    <string name="poll_withdraw_refused">لا يمكن سحب هذا التصويت: الاستطلاع مغلق، أو تاريخ تصويتك في المستقبل.</string>
     <string name="marmot_system_description_changed">غيّر %1$s وصف المجموعة</string>
     <string name="marmot_system_description_changed_passive">تغيّر وصف المجموعة</string>
     <string name="marmot_system_timer_set_passive">تم ضبط الرسائل المؤقتة على %1$s</string>

@@ -12769,6 +12769,7 @@
     <string name="relay_group_host_unknown_title">குழுவின் ரிலே தெரியவில்லை</string>
     <string name="relay_group_host_unknown_description">அனுப்பப்படவில்லை: இந்தக் குறிப்பு, இந்தச் சாதனத்துக்கு இன்னும் ரிலே தெரியாத ஒரு குழுவைச் சேர்ந்தது. குழுவைத் திறந்து மீண்டும் முயலவும்.</string>
     <string name="poll_withdraw_vote">வாக்கைத் திரும்பப் பெறு</string>
+    <string name="poll_withdraw_refused">இந்த வாக்கைத் திரும்பப் பெற முடியாது: வாக்கெடுப்பு முடிந்துவிட்டது, அல்லது உங்கள் வாக்கின் தேதி எதிர்காலத்தில் உள்ளது.</string>
     <string name="marmot_system_description_changed">%1$s குழு விளக்கத்தை மாற்றினார்</string>
     <string name="marmot_system_description_changed_passive">குழு விளக்கம் மாற்றப்பட்டது</string>
     <string name="marmot_system_timer_set_passive">மறையும் செய்திகள் %1$s என அமைக்கப்பட்டன</string>
