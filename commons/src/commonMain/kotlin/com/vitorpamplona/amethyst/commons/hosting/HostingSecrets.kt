@@ -65,6 +65,8 @@ data class Deployment(
      */
     val movingFrom: Deployment? = null,
     val moveStage: MoveStage? = null,
+    /** The plan's monthly data transfer allowance, in GB, when the host lists one ([HostingPlan.transferGb]). */
+    val transferGb: Int? = null,
 ) {
     val addresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
 

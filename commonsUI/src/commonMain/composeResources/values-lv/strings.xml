@@ -4283,4 +4283,13 @@
     <string name="hosting_alert_update_title">Atjauninājums neizdevās</string>
     <string name="hosting_alert_update_text">%1$s jūsu serveris atgriezās pie iepriekšējās versijas. Tas joprojām darbojas.</string>
     <string name="hosting_alert_open">Atvērt savu serveri</string>
+    <string name="hosting_plan_transfer">%1$s datu pārraides mēnesī</string>
+    <string name="hosting_status_transfer">Datu pārraide šomēnes</string>
+    <string name="hosting_status_transfer_pooled">Datu pārraide šomēnes, viss konts</string>
+    <string name="hosting_status_transfer_value">%1$s no %2$s</string>
+    <string name="hosting_status_transfer_used">Izmantoti %1$s</string>
+    <string name="hosting_status_transfer_extra">Virs tā pakalpojumu sniedzējs iekasē %1$s par TB. Serveris nekad netiek palēnināts.</string>
+    <string name="hosting_alert_transfer_title">Jūsu servera datu pārraide beidzas</string>
+    <string name="hosting_alert_transfer_text">No šomēnes iekļautajiem %2$s datu pārraides izmantoti %1$s. Virs tā pakalpojumu sniedzējs iekasē papildus; serveris saglabā ātrumu. Lielāks izmērs ietver vairāk, vai pārceliet uz pakalpojumu sniedzēju, kas ietver vairāk.</string>
+    <string name="hosting_alert_transfer_pace_text">Ar šādu tempu šomēnes tiks izmantoti %1$s datu pārraides, vairāk nekā iekļautie %2$s. Atlikušo pakalpojumu sniedzējs iekasē; serveris saglabā ātrumu. Lielāks izmērs ietver vairāk, vai pārceliet uz pakalpojumu sniedzēju, kas ietver vairāk.</string>
 </resources>

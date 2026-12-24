@@ -4097,4 +4097,13 @@
     <string name="hosting_alert_update_title">การอัปเดตไม่สำเร็จ</string>
     <string name="hosting_alert_update_text">เมื่อ %1$s เซิร์ฟเวอร์ของคุณกลับไปใช้เวอร์ชันก่อนหน้า และยังทำงานอยู่</string>
     <string name="hosting_alert_open">เปิดเซิร์ฟเวอร์ของคุณ</string>
+    <string name="hosting_plan_transfer">รับส่งข้อมูล %1$s ต่อเดือน</string>
+    <string name="hosting_status_transfer">การรับส่งข้อมูลเดือนนี้</string>
+    <string name="hosting_status_transfer_pooled">การรับส่งข้อมูลเดือนนี้ ทั้งบัญชี</string>
+    <string name="hosting_status_transfer_value">%1$s จาก %2$s</string>
+    <string name="hosting_status_transfer_used">ใช้ไป %1$s</string>
+    <string name="hosting_status_transfer_extra">ส่วนที่เกินโฮสต์คิด %1$s ต่อ TB และไม่ทำให้เซิร์ฟเวอร์ช้าลง</string>
+    <string name="hosting_alert_transfer_title">ปริมาณรับส่งข้อมูลของเซิร์ฟเวอร์ใกล้หมดแล้ว</string>
+    <string name="hosting_alert_transfer_text">ใช้ไปแล้ว %1$s จากปริมาณรับส่งข้อมูล %2$s ที่รวมในเดือนนี้ ส่วนที่เกินโฮสต์จะคิดเงินเพิ่ม เซิร์ฟเวอร์ยังเร็วเท่าเดิม ขนาดที่ใหญ่ขึ้นรวมมากกว่า หรือย้ายไปโฮสต์ที่รวมมากกว่า</string>
+    <string name="hosting_alert_transfer_pace_text">ด้วยอัตรานี้ เดือนนี้จะใช้รับส่งข้อมูล %1$s เกินกว่า %2$s ที่รวมไว้ ส่วนที่เหลือโฮสต์จะคิดเงิน เซิร์ฟเวอร์ยังเร็วเท่าเดิม ขนาดที่ใหญ่ขึ้นรวมมากกว่า หรือย้ายไปโฮสต์ที่รวมมากกว่า</string>
 </resources>

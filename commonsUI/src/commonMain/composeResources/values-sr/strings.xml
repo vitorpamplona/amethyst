@@ -4263,4 +4263,13 @@
     <string name="hosting_alert_update_title">Ažuriranje nije uspelo</string>
     <string name="hosting_alert_update_text">%1$s vaš server se vratio na prethodnu verziju. I dalje radi.</string>
     <string name="hosting_alert_open">Otvorite svoj server</string>
+    <string name="hosting_plan_transfer">%1$s преноса месечно</string>
+    <string name="hosting_status_transfer">Пренос података овог месеца</string>
+    <string name="hosting_status_transfer_pooled">Пренос података овог месеца, цео налог</string>
+    <string name="hosting_status_transfer_value">%1$s од %2$s</string>
+    <string name="hosting_status_transfer_used">Искоришћено %1$s</string>
+    <string name="hosting_status_transfer_extra">Преко тога провајдер наплаћује %1$s по TB. Никад не успорава сервер.</string>
+    <string name="hosting_alert_transfer_title">Пренос података вашег сервера се троши</string>
+    <string name="hosting_alert_transfer_text">Искоришћено је %1$s од %2$s преноса података укључених овог месеца. Преко тога провајдер наплаћује додатно; сервер задржава брзину. Већа величина укључује више, или пређите код провајдера који укључује више.</string>
+    <string name="hosting_alert_transfer_pace_text">Овим темпом овог месеца биће искоришћено %1$s преноса података, више од укључених %2$s. Остатак провајдер наплаћује; сервер задржава брзину. Већа величина укључује више, или пређите код провајдера који укључује више.</string>
 </resources>

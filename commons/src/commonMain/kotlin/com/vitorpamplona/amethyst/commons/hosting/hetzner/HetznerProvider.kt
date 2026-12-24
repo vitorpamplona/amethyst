@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.hosting.hetzner
 
 import com.vitorpamplona.amethyst.commons.hosting.Coordinates
+import com.vitorpamplona.amethyst.commons.hosting.Deployment
 import com.vitorpamplona.amethyst.commons.hosting.HostingAccount
 import com.vitorpamplona.amethyst.commons.hosting.HostingException
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
@@ -32,7 +33,11 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingVolume
 import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
+import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
+import com.vitorpamplona.amethyst.commons.hosting.calendarMonthOf
+import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.hosting.waitFor
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -136,6 +141,7 @@ class HetznerProvider(
                     monthlyPriceCents = price,
                     currency = "EUR",
                     regions = prices.mapNotNull { it.str("location") }.map { locations[it] ?: HostingRegion(it, it) },
+                    transferBinary = true,
                 )
             }
     }
@@ -174,6 +180,39 @@ class HetznerProvider(
         val response = http.request("GET", "$api/servers/$machineId", headers = auth(token))
         if (response.status == 404) return null
         return machineOf(parse(response).obj("server"))
+    }
+
+    /**
+     * The server's own counters, "for the current billing period in bytes": `outgoing_traffic`
+     * against `included_traffic`. Hetzner bills only outgoing traffic, by calendar month, and its
+     * type's `price_per_tb_traffic` past what's included.
+     */
+    override suspend fun transfer(
+        token: String,
+        deployment: Deployment,
+    ): TransferUsage? {
+        val server = call(token, "GET", "/servers/${deployment.machineId}").obj("server") ?: return null
+        val used = server.long("outgoing_traffic") ?: return null
+        val location = server.obj("location").str("name")
+        val overage =
+            server
+                .obj("server_type")
+                .arr("prices")
+                .mapNotNull { it as? JsonObject }
+                .firstOrNull { it.str("location") == location }
+                .obj("price_per_tb_traffic")
+                .str("net")
+                ?.let(::cents)
+                ?.takeIf { it > 0 }
+        val (start, end) = calendarMonthOf(TimeUtils.now())
+        return TransferUsage(
+            usedBytes = used,
+            includedBytes = server.long("included_traffic")?.takeIf { it > 0 },
+            periodStart = start,
+            periodEnd = end,
+            overagePerTb = overage?.let { formatPrice(it, deployment.currency) },
+            binaryUnits = true,
+        )
     }
 
     override suspend fun destroy(

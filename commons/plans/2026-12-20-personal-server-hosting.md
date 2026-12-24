@@ -425,6 +425,29 @@ Added 2026-12-22:
   host-side signals only `docker inspect` has (a restart count, `OOMKilled`), which would grow
   the setup past Sovereign Hybrid Compute's cloud-init cap.
 
+- **Data transfer (2026-12-24).** Only the host's own count, never one geode makes: the host
+  bills what it counts (`HostingProvider.transfer`, a `TransferUsage`). The plan picker shows
+  each size's monthly allowance; the status card shows "used of included" on a device signed
+  in to the host. Per host, from its API reference:
+  - Hetzner: the server's `outgoing_traffic` against `included_traffic`, "for the current
+    billing period" (calendar months, its billing FAQ), and the type's `price_per_tb_traffic`
+    at the server's location. Its TB is 1024⁴ bytes, so `formatTransfer` shows its "20 TB".
+  - DigitalOcean: `GET /v2/billing/my/bandwidth_usage`, the account's pooled `usage_gb`
+    against `projected_quota_gb` for the `YYYY-MM` period; a token without the billing scope
+    reads as not reported. The card says it is the whole account.
+  - LunaNode: `vm/usage` (`key=bandwidth`) from the first of the month, `total` bytes against
+    the plan's `bandwidth` GB. Its API doesn't say which direction counts or when the count
+    starts over, so both directions count and the month is the calendar month.
+  - Sovereign Hybrid Compute: `GET /vm/{id}/bandwidth`, `used_bytes` against `limit_gb`. Its API
+    doesn't say when the count starts over, so it gets the 80% alert and no pace.
+
+  `TransferRules`: an alert (`ServerAlert.Kind.TRANSFER`, a condition) at 80% of the allowance,
+  or when the pace after the first three days of a known period runs past it. Its card offers a
+  bigger size; the text names a move to a host that includes more. Hosts never throttle; past
+  the allowance they bill, so the app never throttles either. The watch reads the count only
+  on a device holding the host's token; when the host can't be asked, the last look's alert
+  (or its dismissal) holds.
+
 Open:
 
 - **OAuth.** It needs an OAuth app registered for Amethyst at DigitalOcean (the maintainer's

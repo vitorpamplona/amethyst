@@ -12392,4 +12392,13 @@
     <string name="hosting_alert_update_title">Aktualizacja się nie powiodła</string>
     <string name="hosting_alert_update_text">%1$s Twój serwer wrócił do poprzedniej wersji. Nadal działa.</string>
     <string name="hosting_alert_open">Otwórz swój serwer</string>
+    <string name="hosting_plan_transfer">%1$s transferu miesięcznie</string>
+    <string name="hosting_status_transfer">Transfer danych w tym miesiącu</string>
+    <string name="hosting_status_transfer_pooled">Transfer danych w tym miesiącu, całe konto</string>
+    <string name="hosting_status_transfer_value">%1$s z %2$s</string>
+    <string name="hosting_status_transfer_used">Wykorzystano %1$s</string>
+    <string name="hosting_status_transfer_extra">Powyżej dostawca nalicza %1$s za TB. Nigdy nie spowalnia serwera.</string>
+    <string name="hosting_alert_transfer_title">Kończy się transfer danych Twojego serwera</string>
+    <string name="hosting_alert_transfer_text">Wykorzystano %1$s z %2$s transferu danych wliczonego w tym miesiącu. Powyżej dostawca dolicza opłatę; serwer zachowuje szybkość. Większy rozmiar zawiera więcej albo przenieś się do dostawcy, który zawiera więcej.</string>
+    <string name="hosting_alert_transfer_pace_text">W tym tempie w tym miesiącu zostanie wykorzystane %1$s transferu danych, więcej niż wliczone %2$s. Resztę dostawca dolicza; serwer zachowuje szybkość. Większy rozmiar zawiera więcej albo przenieś się do dostawcy, który zawiera więcej.</string>
 </resources>

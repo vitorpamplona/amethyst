@@ -134,6 +134,12 @@ data class ServerAlert(
     val kind: Kind,
     val since: Long,
     val last: Long,
+    /** For [Kind.TRANSFER], in bytes: what the host counted, what the period includes, and where the pace takes it by the period's end. */
+    val usedBytes: Long? = null,
+    val includedBytes: Long? = null,
+    val projectedBytes: Long? = null,
+    /** The host's units for those ([TransferUsage.binaryUnits]). */
+    val binaryUnits: Boolean = false,
 ) {
     @Serializable
     enum class Kind {
@@ -154,13 +160,16 @@ data class ServerAlert(
 
         /** The last image update didn't take; the server went back to the version before. */
         UPDATE_FAILED,
+
+        /** The host counted most of the month's data transfer, or the pace runs past it: past it the host bills extra. */
+        TRANSFER,
         ;
 
-        /** A bigger size is the fix: more memory, more processors. */
-        val needsBiggerSize: Boolean get() = this == MEMORY || this == CPU || this == CRASHED
+        /** A bigger size is the fix: more memory, more processors, more transfer. */
+        val needsBiggerSize: Boolean get() = this == MEMORY || this == CPU || this == CRASHED || this == TRANSFER
 
         /** Clears on its own once the server is fine again; the others stay until dismissed. */
-        val isCondition: Boolean get() = this == DISK || this == UNREACHABLE
+        val isCondition: Boolean get() = this == DISK || this == UNREACHABLE || this == TRANSFER
     }
 }
 

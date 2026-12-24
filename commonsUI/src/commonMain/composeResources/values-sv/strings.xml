@@ -12590,4 +12590,13 @@
     <string name="hosting_alert_update_title">En uppdatering gick inte igenom</string>
     <string name="hosting_alert_update_text">%1$s gick din server tillbaka till versionen den hade innan. Den körs fortfarande.</string>
     <string name="hosting_alert_open">Öppna din server</string>
+    <string name="hosting_plan_transfer">%1$s dataöverföring i månaden</string>
+    <string name="hosting_status_transfer">Dataöverföring den här månaden</string>
+    <string name="hosting_status_transfer_pooled">Dataöverföring den här månaden, hela kontot</string>
+    <string name="hosting_status_transfer_value">%1$s av %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s använt</string>
+    <string name="hosting_status_transfer_extra">Därutöver tar värden %1$s per TB. Servern blir aldrig långsammare.</string>
+    <string name="hosting_alert_transfer_title">Din servers dataöverföring håller på att ta slut</string>
+    <string name="hosting_alert_transfer_text">%1$s av de %2$s dataöverföring som ingår den här månaden är använt. Därutöver tar värden extra betalt; servern behåller farten. En större storlek har mer, eller flytta till en värd som har mer.</string>
+    <string name="hosting_alert_transfer_pace_text">I den här takten används %1$s dataöverföring den här månaden, mer än de %2$s som ingår. Resten tar värden betalt för; servern behåller farten. En större storlek har mer, eller flytta till en värd som har mer.</string>
 </resources>

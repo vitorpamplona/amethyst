@@ -57,6 +57,7 @@ import com.vitorpamplona.amethyst.commons.hosting.ServerAlert
 import com.vitorpamplona.amethyst.commons.hosting.ServerLogs
 import com.vitorpamplona.amethyst.commons.hosting.ServerTransfer
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
+import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
 import com.vitorpamplona.amethyst.commons.hosting.worthOffering
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import org.jetbrains.skia.EncodedImageFormat
@@ -222,7 +223,16 @@ class PersonalServerRenderTest {
             "moving-failed" to { Moving(Step.Moving(moved, transfer, error = "inbox: the source refused"), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
             "alerts" to {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ServerAlert.Kind.entries.forEach { ServerAlertCard(ServerAlert(it, 1_766_400_000, 1_766_410_000), onFix = {}, onDismiss = {}) }
+                    ServerAlert.Kind.entries.forEach { kind ->
+                        val alert = ServerAlert(kind, 1_766_400_000, 1_766_410_000)
+                        val shown = if (kind == ServerAlert.Kind.TRANSFER) alert.copy(usedBytes = 870_000_000_000, includedBytes = 1_000_000_000_000) else alert
+                        ServerAlertCard(shown, onFix = {}, onDismiss = {})
+                    }
+                    ServerAlertCard(
+                        ServerAlert(ServerAlert.Kind.TRANSFER, 1_766_400_000, 1_766_400_000, 420_000_000_000, 1_000_000_000_000, 1_600_000_000_000),
+                        onFix = {},
+                        onDismiss = {},
+                    )
                 }
             },
             "running-memory" to {
@@ -230,6 +240,25 @@ class PersonalServerRenderTest {
                     Step.Running(deployment, status.copy(health = HealthSample(1, 300, 1, 2.4, 1L * 1024 * 1024 * 1024, 70L * 1024 * 1024, 0, 0, 300_000_000, 400_000_000, 52_000, null, null))),
                     PersonalServerListState(PersonalServerList.entries.toSet()),
                     canUpdate = false,
+                )
+            },
+            "running-transfer" to {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val tib = 1024L * 1024 * 1024 * 1024
+                    runningScreen(
+                        Step.Running(deployment, status),
+                        PersonalServerListState(PersonalServerList.entries.toSet()),
+                        canUpdate = false,
+                        transfer = TransferUsage(17 * tib, 20 * tib, 1_764_547_200, 1_767_225_600, overagePerTb = "1.00 EUR", binaryUnits = true),
+                    )
+                }
+            },
+            "running-transfer-pooled" to {
+                runningScreen(
+                    Step.Running(deployment, status),
+                    PersonalServerListState(PersonalServerList.entries.toSet()),
+                    canUpdate = false,
+                    transfer = TransferUsage(412_500_000_000, 2_000_000_000_000, pooled = true),
                 )
             },
             "storage" to { StorageContent(10, mapOf(20 to 200L, 60 to 600L, 110 to 1100L), "USD", null, picked = 60) {} },
@@ -254,9 +283,11 @@ class PersonalServerRenderTest {
         signedInHere: Boolean = true,
         joined: PersonalServerJoin? = null,
         diskAdvice: DiskAdvice = DiskAdvice.BIGGER_SIZE,
+        transfer: TransferUsage? = null,
     ) {
         Running(
             step,
+            transfer = transfer,
             diskAdvice = diskAdvice,
             onAddStorage = {},
             onMove = {},

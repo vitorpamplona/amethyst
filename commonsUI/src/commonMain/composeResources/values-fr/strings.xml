@@ -11466,4 +11466,13 @@
     <string name="hosting_alert_update_title">Une mise à jour n'a pas abouti</string>
     <string name="hosting_alert_update_text">Le %1$s, votre serveur est revenu à sa version précédente. Il fonctionne toujours.</string>
     <string name="hosting_alert_open">Ouvrir votre serveur</string>
+    <string name="hosting_plan_transfer">%1$s de transfert par mois</string>
+    <string name="hosting_status_transfer">Transfert de données ce mois-ci</string>
+    <string name="hosting_status_transfer_pooled">Transfert de données ce mois-ci, tout le compte</string>
+    <string name="hosting_status_transfer_value">%1$s sur %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s utilisés</string>
+    <string name="hosting_status_transfer_extra">Au-delà, l'hébergeur facture %1$s par To. Il ne ralentit jamais le serveur.</string>
+    <string name="hosting_alert_transfer_title">Le transfert de données de votre serveur s'épuise</string>
+    <string name="hosting_alert_transfer_text">%1$s des %2$s de transfert de données inclus ce mois-ci sont utilisés. Au-delà, l'hébergeur facture en plus ; le serveur garde sa vitesse. Une taille plus grande en inclut davantage, ou déménagez chez un hébergeur qui en inclut plus.</string>
+    <string name="hosting_alert_transfer_pace_text">À ce rythme, %1$s de transfert de données seront utilisés ce mois-ci, au-delà des %2$s inclus. L'hébergeur facture le reste ; le serveur garde sa vitesse. Une taille plus grande en inclut davantage, ou déménagez chez un hébergeur qui en inclut plus.</string>
 </resources>

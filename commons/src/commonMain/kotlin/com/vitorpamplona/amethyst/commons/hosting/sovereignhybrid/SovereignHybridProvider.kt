@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.hosting.sovereignhybrid
 
 import com.vitorpamplona.amethyst.commons.hosting.Coordinates
+import com.vitorpamplona.amethyst.commons.hosting.Deployment
 import com.vitorpamplona.amethyst.commons.hosting.HostingAccount
 import com.vitorpamplona.amethyst.commons.hosting.HostingException
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
@@ -32,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
 import com.vitorpamplona.amethyst.commons.hosting.SetupScript
+import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.hosting.waitFor
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -49,6 +51,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import kotlin.math.roundToLong
 import kotlin.random.Random
 import kotlin.time.Instant
 
@@ -213,6 +216,24 @@ class SovereignHybridProvider(
         // Waiting on the host: an open invoice is what it waits for, else its own review.
         val url = openInvoice(token, machineId)?.let { checkout(token, it) }
         return Machine(machineId, if (url != null) Machine.Status.AWAITING_PAYMENT else Machine.Status.CREATING, ipv4, url)
+    }
+
+    /**
+     * `GET /vm/{id}/bandwidth`: the host's synced count (`used_bytes`) against the package's cap
+     * (`limit_gb`, GB of 1000). The API doesn't say when the count starts over, so no pace.
+     */
+    override suspend fun transfer(
+        token: String,
+        deployment: Deployment,
+    ): TransferUsage? {
+        val response = send(token, "GET", "/vm/${deployment.machineId}/bandwidth")
+        if (response.status == 404) return null
+        val data = parse(response).obj("data") ?: return null
+        val used = data.long("used_bytes") ?: return null
+        return TransferUsage(
+            usedBytes = used,
+            includedBytes = data.long("limit_gb")?.takeIf { it > 0 }?.let { (it * GB).roundToLong() },
+        )
     }
 
     /** The VM, or null once it's gone: unknown to the host, or canceled. */

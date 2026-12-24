@@ -11041,4 +11041,13 @@
     <string name="hosting_alert_update_title">一次更新未能完成</string>
     <string name="hosting_alert_update_text">在 %1$s，你的服务器已恢复到之前的版本。它仍在运行。</string>
     <string name="hosting_alert_open">打开你的服务器</string>
+    <string name="hosting_plan_transfer">每月 %1$s 流量</string>
+    <string name="hosting_status_transfer">本月数据流量</string>
+    <string name="hosting_status_transfer_pooled">本月数据流量（整个账户）</string>
+    <string name="hosting_status_transfer_value">%1$s / %2$s</string>
+    <string name="hosting_status_transfer_used">已用 %1$s</string>
+    <string name="hosting_status_transfer_extra">超出部分主机商每 TB 收取 %1$s，不会让服务器变慢。</string>
+    <string name="hosting_alert_transfer_title">你的服务器流量快用完了</string>
+    <string name="hosting_alert_transfer_text">本月包含的 %2$s 数据流量已用 %1$s。超出部分主机商会另外收费，服务器速度不变。更大的规格包含更多，或者迁移到包含更多的主机商。</string>
+    <string name="hosting_alert_transfer_pace_text">按这个速度，本月将使用 %1$s 数据流量，超过包含的 %2$s。超出部分由主机商收费，服务器速度不变。更大的规格包含更多，或者迁移到包含更多的主机商。</string>
 </resources>

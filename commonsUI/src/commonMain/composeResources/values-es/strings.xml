@@ -11685,4 +11685,13 @@
     <string name="hosting_alert_update_title">Una actualización no se completó</string>
     <string name="hosting_alert_update_text">El %1$s tu servidor volvió a la versión que tenía antes. Sigue funcionando.</string>
     <string name="hosting_alert_open">Abrir tu servidor</string>
+    <string name="hosting_plan_transfer">%1$s de transferencia al mes</string>
+    <string name="hosting_status_transfer">Transferencia de datos este mes</string>
+    <string name="hosting_status_transfer_pooled">Transferencia de datos este mes, toda la cuenta</string>
+    <string name="hosting_status_transfer_value">%1$s de %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s usados</string>
+    <string name="hosting_status_transfer_extra">Por encima, el proveedor cobra %1$s por TB. Nunca ralentiza el servidor.</string>
+    <string name="hosting_alert_transfer_title">La transferencia de datos de tu servidor se está acabando</string>
+    <string name="hosting_alert_transfer_text">Se usaron %1$s de los %2$s de transferencia de datos incluidos este mes. Por encima, el proveedor cobra aparte; el servidor mantiene su velocidad. Un tamaño mayor incluye más, o múdate a un proveedor que incluya más.</string>
+    <string name="hosting_alert_transfer_pace_text">A este ritmo se usarán %1$s de transferencia de datos este mes, más de los %2$s incluidos. El proveedor cobra el resto; el servidor mantiene su velocidad. Un tamaño mayor incluye más, o múdate a un proveedor que incluya más.</string>
 </resources>

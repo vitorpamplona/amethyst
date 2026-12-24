@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.hosting.lunanode
 
+import com.vitorpamplona.amethyst.commons.hosting.Deployment
 import com.vitorpamplona.amethyst.commons.hosting.HostingAccount
 import com.vitorpamplona.amethyst.commons.hosting.HostingException
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
@@ -29,6 +30,8 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
 import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
+import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
+import com.vitorpamplona.amethyst.commons.hosting.calendarMonthOf
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
 import com.vitorpamplona.amethyst.commons.hosting.waitFor
 import com.vitorpamplona.crypto.mac.MacInstance
@@ -179,6 +182,27 @@ class LunaNodeProvider(
         if (!exists(token, machineId)) return null
         val info = call(token, "vm", "info", vm(machineId)).obj("info")
         return Machine(machineId, statusOf(info.str("status_raw"), info.str("task_state")), info.str("ip")?.takeIf { it.isNotBlank() })
+    }
+
+    /**
+     * `vm/usage` with `key=bandwidth` from the first of the month: LunaNode's own count of what the
+     * VM sent and received, the summary's `total` bytes. Its API doesn't say how the allowance is
+     * counted, so both directions count against the plan's `bandwidth` GB, the stricter reading.
+     */
+    override suspend fun transfer(
+        token: String,
+        deployment: Deployment,
+    ): TransferUsage? {
+        val at = now()
+        val (start, end) = calendarMonthOf(at)
+        val summary = call(token, "vm", "usage", vm(deployment.machineId) + mapOf("key" to "bandwidth", "start" to start.toString(), "end" to at.toString())).obj("summary")
+        val used = summary.str("total")?.toLongOrNull() ?: return null
+        return TransferUsage(
+            usedBytes = used,
+            includedBytes = deployment.transferGb?.takeIf { it > 0 }?.let { (it * GB).roundToLong() },
+            periodStart = start,
+            periodEnd = end,
+        )
     }
 
     private suspend fun exists(

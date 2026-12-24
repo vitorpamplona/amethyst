@@ -4137,4 +4137,13 @@
     <string name="hosting_alert_update_title">Sasisho halikufaulu</string>
     <string name="hosting_alert_update_text">Mnamo %1$s seva yako ilirudi kwenye toleo ililokuwa nalo awali. Bado inafanya kazi.</string>
     <string name="hosting_alert_open">Fungua seva yako</string>
+    <string name="hosting_plan_transfer">Uhamishaji wa %1$s kwa mwezi</string>
+    <string name="hosting_status_transfer">Uhamishaji wa data mwezi huu</string>
+    <string name="hosting_status_transfer_pooled">Uhamishaji wa data mwezi huu, akaunti nzima</string>
+    <string name="hosting_status_transfer_value">%1$s kati ya %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s imetumika</string>
+    <string name="hosting_status_transfer_extra">Zaidi ya hapo, mwenyeji hutoza %1$s kwa kila TB. Hapunguzi kasi ya seva kamwe.</string>
+    <string name="hosting_alert_transfer_title">Uhamishaji wa data wa seva yako unakaribia kuisha</string>
+    <string name="hosting_alert_transfer_text">%1$s kati ya %2$s za uhamishaji wa data zilizojumuishwa mwezi huu zimetumika. Zaidi ya hapo mwenyeji hutoza ziada; seva inabaki na kasi yake. Ukubwa mkubwa zaidi unajumuisha zaidi, au hamia kwa mwenyeji anayejumuisha zaidi.</string>
+    <string name="hosting_alert_transfer_pace_text">Kwa kasi hii, %1$s za uhamishaji wa data zitatumika mwezi huu, zaidi ya %2$s zilizojumuishwa. Mwenyeji hutoza kilichobaki; seva inabaki na kasi yake. Ukubwa mkubwa zaidi unajumuisha zaidi, au hamia kwa mwenyeji anayejumuisha zaidi.</string>
 </resources>

@@ -102,6 +102,17 @@ class PersonalServerMaintenance(
         return Triple(deployment, provider, token)
     }
 
+    /**
+     * What the host counted of [deployment]'s data transfer this billing period, or null when this
+     * device holds no token for it or the host doesn't report it. Throws what the host said.
+     */
+    suspend fun transfer(deployment: Deployment): TransferUsage? {
+        if (!deployment.isManaged) return null
+        val provider = provider(deployment) ?: return null
+        val token = secrets.token(provider.id, owner) ?: return null
+        return provider.transfer(token, deployment)
+    }
+
     suspend fun status(): PersonalServerStatus {
         val (_, addresses) = running()
         return fetchStatus(addresses).getOrThrow()
@@ -171,7 +182,7 @@ class PersonalServerMaintenance(
         val plan = sizesFor(deployment, provider.plans(token, recipe.minMemoryMb)).firstOrNull { it.id == planId } ?: throw MaintenanceException(Problem.BAD_PLAN)
         if (plan.id == deployment.planId) return plan
         provider.resize(token, deployment.machineId, plan.id)
-        val resized = deployment.copy(planId = plan.id, monthlyPriceCents = plan.monthlyPriceCents, currency = plan.currency)
+        val resized = deployment.copy(planId = plan.id, monthlyPriceCents = plan.monthlyPriceCents, currency = plan.currency, transferGb = plan.transferGb)
         val record = DeploymentRecord(resized, TimeUtils.nowMillis())
         secrets.saveRecord(owner, record)
         sync.publish(record)

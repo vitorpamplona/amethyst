@@ -4155,4 +4155,13 @@
     <string name="hosting_alert_update_title">একটি আপডেট সম্পন্ন হয়নি</string>
     <string name="hosting_alert_update_text">%1$s-এ আপনার সার্ভার আগের সংস্করণে ফিরে গেছে। এটি এখনও চলছে।</string>
     <string name="hosting_alert_open">আপনার সার্ভার খুলুন</string>
+    <string name="hosting_plan_transfer">মাসে %1$s ট্রান্সফার</string>
+    <string name="hosting_status_transfer">এই মাসের ডেটা ট্রান্সফার</string>
+    <string name="hosting_status_transfer_pooled">এই মাসের ডেটা ট্রান্সফার, পুরো অ্যাকাউন্ট</string>
+    <string name="hosting_status_transfer_value">%2$s এর মধ্যে %1$s</string>
+    <string name="hosting_status_transfer_used">%1$s ব্যবহৃত</string>
+    <string name="hosting_status_transfer_extra">এর পরে হোস্ট প্রতি TB-তে %1$s নেয়। সার্ভার কখনো ধীর হয় না।</string>
+    <string name="hosting_alert_transfer_title">আপনার সার্ভারের ডেটা ট্রান্সফার ফুরিয়ে আসছে</string>
+    <string name="hosting_alert_transfer_text">এই মাসে অন্তর্ভুক্ত %2$s ডেটা ট্রান্সফারের মধ্যে %1$s ব্যবহৃত হয়েছে। এর পরে হোস্ট বাড়তি টাকা নেয়; সার্ভারের গতি একই থাকে। বড় সাইজে বেশি থাকে, অথবা এমন হোস্টে যান যেখানে বেশি থাকে।</string>
+    <string name="hosting_alert_transfer_pace_text">এই হারে এই মাসে %1$s ডেটা ট্রান্সফার ব্যবহৃত হবে, অন্তর্ভুক্ত %2$s এর বেশি। বাকিটার জন্য হোস্ট টাকা নেয়; সার্ভারের গতি একই থাকে। বড় সাইজে বেশি থাকে, অথবা এমন হোস্টে যান যেখানে বেশি থাকে।</string>
 </resources>

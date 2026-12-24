@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.hosting.ServerAlert
+import com.vitorpamplona.amethyst.commons.hosting.formatTransfer
 import com.vitorpamplona.amethyst.commons.hosting.personalServerWatch
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
@@ -60,6 +61,9 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_alert_disk_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_alert_memory_text
 import com.vitorpamplona.amethyst.commons.resources.hosting_alert_memory_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_alert_open
+import com.vitorpamplona.amethyst.commons.resources.hosting_alert_transfer_pace_text
+import com.vitorpamplona.amethyst.commons.resources.hosting_alert_transfer_text
+import com.vitorpamplona.amethyst.commons.resources.hosting_alert_transfer_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_alert_unreachable_text
 import com.vitorpamplona.amethyst.commons.resources.hosting_alert_unreachable_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_alert_update_text
@@ -123,15 +127,13 @@ internal fun ServerAlertCard(
     val severe = alert.kind == ServerAlert.Kind.UNREACHABLE || alert.kind == ServerAlert.Kind.CRASHED || alert.kind == ServerAlert.Kind.DISK
     val container = if (severe) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer
     val content = if (severe) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
-    val text = alert.kind.text()
-    val time = formatDateTime(alert.timeShown() * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT)
     Surface(shape = RoundedCornerShape(16.dp), color = container, contentColor = content, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(alert.kind.icon(), contentDescription = null, modifier = Modifier.size(22.dp))
                 Text(stringRes(alert.kind.title()), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             }
-            Text(if (text.second) stringRes(text.first, time) else stringRes(text.first), style = MaterialTheme.typography.bodyMedium)
+            Text(alert.text(), style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss) { Text(stringRes(Res.string.dismiss), color = content) }
                 Button(onClick = onFix, contentPadding = ButtonDefaults.SmallContentPadding) {
@@ -140,6 +142,22 @@ internal fun ServerAlertCard(
             }
         }
     }
+}
+
+/** What happened, with when, or for the transfer, how much. */
+@Composable
+private fun ServerAlert.text(): String {
+    if (kind == ServerAlert.Kind.TRANSFER) {
+        val included = includedBytes?.let { formatTransfer(it, binaryUnits) }.orEmpty()
+        val projected = projectedBytes
+        return if (projected != null) {
+            stringRes(Res.string.hosting_alert_transfer_pace_text, formatTransfer(projected, binaryUnits), included)
+        } else {
+            stringRes(Res.string.hosting_alert_transfer_text, formatTransfer(usedBytes ?: 0, binaryUnits), included)
+        }
+    }
+    val text = kind.text()
+    return if (text.second) stringRes(text.first, formatDateTime(timeShown() * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT)) else stringRes(text.first)
 }
 
 /** When the text dates it: since it started for an ongoing problem, the latest one for a crash or a failed update. */
@@ -157,6 +175,7 @@ private fun ServerAlert.Kind.title(): StringResource =
         ServerAlert.Kind.DISK -> Res.string.hosting_alert_disk_title
         ServerAlert.Kind.UNREACHABLE -> Res.string.hosting_alert_unreachable_title
         ServerAlert.Kind.UPDATE_FAILED -> Res.string.hosting_alert_update_title
+        ServerAlert.Kind.TRANSFER -> Res.string.hosting_alert_transfer_title
     }
 
 /** The text, and whether it takes the time. */
@@ -168,6 +187,7 @@ private fun ServerAlert.Kind.text(): Pair<StringResource, Boolean> =
         ServerAlert.Kind.DISK -> Res.string.hosting_alert_disk_text to false
         ServerAlert.Kind.UNREACHABLE -> Res.string.hosting_alert_unreachable_text to true
         ServerAlert.Kind.UPDATE_FAILED -> Res.string.hosting_alert_update_text to true
+        ServerAlert.Kind.TRANSFER -> Res.string.hosting_alert_transfer_text to false
     }
 
 private fun ServerAlert.Kind.icon(): MaterialSymbol =
@@ -178,4 +198,5 @@ private fun ServerAlert.Kind.icon(): MaterialSymbol =
         ServerAlert.Kind.DISK -> MaterialSymbols.Storage
         ServerAlert.Kind.UNREACHABLE -> MaterialSymbols.CloudOff
         ServerAlert.Kind.UPDATE_FAILED -> MaterialSymbols.Warning
+        ServerAlert.Kind.TRANSFER -> MaterialSymbols.SwapVert
     }

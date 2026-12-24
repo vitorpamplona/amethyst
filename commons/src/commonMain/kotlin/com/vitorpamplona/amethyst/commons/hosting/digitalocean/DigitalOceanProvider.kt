@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.hosting.digitalocean
 
+import com.vitorpamplona.amethyst.commons.hosting.Deployment
 import com.vitorpamplona.amethyst.commons.hosting.HostingAccount
 import com.vitorpamplona.amethyst.commons.hosting.HostingException
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
@@ -32,6 +33,8 @@ import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
 import com.vitorpamplona.amethyst.commons.hosting.SetupScript
+import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
+import com.vitorpamplona.amethyst.commons.hosting.calendarMonth
 import com.vitorpamplona.amethyst.commons.hosting.waitFor
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -174,6 +177,31 @@ class DigitalOceanProvider(
         val response = http.request("GET", "$api/droplets/$machineId", headers = auth(token))
         if (response.status == 404) return null
         return machineOf(parse(response).obj("droplet"))
+    }
+
+    /**
+     * `GET /v2/billing/my/bandwidth_usage`: the account's pooled droplet transfer for the
+     * `YYYY-MM` billing period, `usage_gb` against what the pool includes by its end
+     * (`projected_quota_gb`). DigitalOcean pools the allowance of every droplet on the team and
+     * bills only outbound transfer past it. A token without the billing scope reads as not reported.
+     */
+    override suspend fun transfer(
+        token: String,
+        deployment: Deployment,
+    ): TransferUsage? {
+        val response = http.request("GET", "$api/billing/my/bandwidth_usage", headers = auth(token))
+        if (response.status == 403 || response.status == 404) return null
+        val current = parse(response).obj("current") ?: return null
+        val used = current.str("usage_gb")?.toDoubleOrNull() ?: return null
+        val included = (current.str("projected_quota_gb") ?: current.str("quota_gb"))?.toDoubleOrNull()
+        val period = current.str("billing_period")?.let(::calendarMonth)
+        return TransferUsage(
+            usedBytes = (used * GB).roundToLong(),
+            includedBytes = included?.let { (it * GB).roundToLong() }?.takeIf { it > 0 },
+            periodStart = period?.first,
+            periodEnd = period?.second,
+            pooled = true,
+        )
     }
 
     override suspend fun destroy(
@@ -405,6 +433,7 @@ class DigitalOceanProvider(
         private const val SHUTDOWN_MS = 2 * 60_000L
         private const val DETACH_MS = 5 * 60_000L
         private const val VOLUME_CENTS_PER_GB = 10L
+        private const val GB = 1_000_000_000.0
         private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

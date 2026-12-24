@@ -12392,4 +12392,13 @@
     <string name="hosting_alert_update_title">Posodobitev ni uspela</string>
     <string name="hosting_alert_update_text">%1$s se je vaš strežnik vrnil na prejšnjo različico. Še vedno deluje.</string>
     <string name="hosting_alert_open">Odpri svoj strežnik</string>
+    <string name="hosting_plan_transfer">%1$s prenosa na mesec</string>
+    <string name="hosting_status_transfer">Prenos podatkov ta mesec</string>
+    <string name="hosting_status_transfer_pooled">Prenos podatkov ta mesec, cel račun</string>
+    <string name="hosting_status_transfer_value">%1$s od %2$s</string>
+    <string name="hosting_status_transfer_used">Porabljeno %1$s</string>
+    <string name="hosting_status_transfer_extra">Nad tem ponudnik zaračuna %1$s na TB. Strežnika nikoli ne upočasni.</string>
+    <string name="hosting_alert_transfer_title">Prenos podatkov vašega strežnika pohaja</string>
+    <string name="hosting_alert_transfer_text">Porabljeno je %1$s od %2$s prenosa podatkov, vključenega ta mesec. Nad tem ponudnik zaračuna doplačilo; strežnik ohrani hitrost. Večja velikost vključuje več, ali se preselite k ponudniku, ki vključuje več.</string>
+    <string name="hosting_alert_transfer_pace_text">S tem tempom bo ta mesec porabljeno %1$s prenosa podatkov, več od vključenih %2$s. Preostanek ponudnik zaračuna; strežnik ohrani hitrost. Večja velikost vključuje več, ali se preselite k ponudniku, ki vključuje več.</string>
 </resources>

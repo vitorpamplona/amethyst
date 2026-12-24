@@ -4107,4 +4107,13 @@
     <string name="hosting_alert_update_title">Un aggiornamento non è andato a buon fine</string>
     <string name="hosting_alert_update_text">Il %1$s il tuo server è tornato alla versione precedente. Funziona ancora.</string>
     <string name="hosting_alert_open">Apri il tuo server</string>
+    <string name="hosting_plan_transfer">%1$s di traffico al mese</string>
+    <string name="hosting_status_transfer">Traffico dati di questo mese</string>
+    <string name="hosting_status_transfer_pooled">Traffico dati di questo mese, tutto l'account</string>
+    <string name="hosting_status_transfer_value">%1$s di %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s usati</string>
+    <string name="hosting_status_transfer_extra">Oltre, il provider addebita %1$s per TB. Non rallenta mai il server.</string>
+    <string name="hosting_alert_transfer_title">Il traffico dati del tuo server sta finendo</string>
+    <string name="hosting_alert_transfer_text">Sono usati %1$s dei %2$s di traffico dati inclusi questo mese. Oltre, il provider addebita a parte; il server mantiene la sua velocità. Una taglia più grande ne include di più, oppure trasferisciti a un provider che ne include di più.</string>
+    <string name="hosting_alert_transfer_pace_text">A questo ritmo, questo mese verranno usati %1$s di traffico dati, oltre i %2$s inclusi. Il provider addebita il resto; il server mantiene la sua velocità. Una taglia più grande ne include di più, oppure trasferisciti a un provider che ne include di più.</string>
 </resources>

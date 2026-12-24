@@ -12629,4 +12629,13 @@
     <string name="hosting_alert_update_title">Ein Update ist fehlgeschlagen</string>
     <string name="hosting_alert_update_text">Am %1$s ist dein Server zur vorherigen Version zurückgekehrt. Er läuft weiterhin.</string>
     <string name="hosting_alert_open">Server öffnen</string>
+    <string name="hosting_plan_transfer">%1$s Datentransfer pro Monat</string>
+    <string name="hosting_status_transfer">Datentransfer diesen Monat</string>
+    <string name="hosting_status_transfer_pooled">Datentransfer diesen Monat, ganzes Konto</string>
+    <string name="hosting_status_transfer_value">%1$s von %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s genutzt</string>
+    <string name="hosting_status_transfer_extra">Darüber berechnet der Anbieter %1$s pro TB. Der Server wird nie gedrosselt.</string>
+    <string name="hosting_alert_transfer_title">Der Datentransfer deines Servers geht zur Neige</string>
+    <string name="hosting_alert_transfer_text">%1$s von %2$s Datentransfer, die diesen Monat enthalten sind, sind genutzt. Darüber berechnet der Anbieter extra; der Server behält sein Tempo. Eine größere Stufe enthält mehr, oder zieh zu einem Anbieter um, der mehr enthält.</string>
+    <string name="hosting_alert_transfer_pace_text">In diesem Tempo werden diesen Monat %1$s Datentransfer genutzt, mehr als die enthaltenen %2$s. Den Rest berechnet der Anbieter; der Server behält sein Tempo. Eine größere Stufe enthält mehr, oder zieh zu einem Anbieter um, der mehr enthält.</string>
 </resources>

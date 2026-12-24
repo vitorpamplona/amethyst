@@ -11466,4 +11466,13 @@
     <string name="hosting_alert_update_title">Egy frissítés nem sikerült</string>
     <string name="hosting_alert_update_text">A kiszolgálója visszaállt a korábbi verzióra (%1$s). Továbbra is fut.</string>
     <string name="hosting_alert_open">Kiszolgáló megnyitása</string>
+    <string name="hosting_plan_transfer">Havi %1$s adatforgalom</string>
+    <string name="hosting_status_transfer">Adatforgalom ebben a hónapban</string>
+    <string name="hosting_status_transfer_pooled">Adatforgalom ebben a hónapban, teljes fiók</string>
+    <string name="hosting_status_transfer_value">%1$s / %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s felhasználva</string>
+    <string name="hosting_status_transfer_extra">Felette a szolgáltató TB-onként %1$s díjat számol fel. A szervert sosem lassítja.</string>
+    <string name="hosting_alert_transfer_title">Fogy a szervered adatforgalma</string>
+    <string name="hosting_alert_transfer_text">Az e havi %2$s adatforgalomból %1$s elfogyott. Felette a szolgáltató külön számláz; a szerver tartja a sebességét. Egy nagyobb méret többet tartalmaz, vagy költözz olyan szolgáltatóhoz, amelyik többet ad.</string>
+    <string name="hosting_alert_transfer_pace_text">Ilyen ütemben ebben a hónapban %1$s adatforgalom fogy, több a benne foglalt %2$s-nál. A többit a szolgáltató kiszámlázza; a szerver tartja a sebességét. Egy nagyobb méret többet tartalmaz, vagy költözz olyan szolgáltatóhoz, amelyik többet ad.</string>
 </resources>

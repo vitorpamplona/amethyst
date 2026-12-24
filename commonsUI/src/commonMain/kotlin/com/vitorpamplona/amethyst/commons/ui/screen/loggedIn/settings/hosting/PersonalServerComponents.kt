@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
+import com.vitorpamplona.amethyst.commons.hosting.formatTransfer
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -79,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_change_plan
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_none
 import com.vitorpamplona.amethyst.commons.resources.hosting_plan_price
 import com.vitorpamplona.amethyst.commons.resources.hosting_plan_specs
+import com.vitorpamplona.amethyst.commons.resources.hosting_plan_transfer
 import com.vitorpamplona.amethyst.commons.resources.hosting_recommended_cheapest
 import com.vitorpamplona.amethyst.commons.resources.hosting_recommended_near
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_stage_certificate
@@ -388,7 +390,7 @@ private fun PlanCard(
                 if (selected) Icon(MaterialSymbols.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
             Text(
-                stringRes(Res.string.hosting_plan_specs, plan.cpus, formatFileSize(plan.memoryMb * MIB), formatFileSize(plan.diskGb * GIB)),
+                planSpecs(plan),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -495,7 +497,7 @@ internal fun RecommendedPlanCard(
                 TextButton(onClick = onChange) { Text(stringRes(Res.string.hosting_change_plan)) }
             }
             Text(
-                stringRes(Res.string.hosting_plan_specs, plan.cpus, formatFileSize(plan.memoryMb * MIB), formatFileSize(plan.diskGb * GIB)),
+                planSpecs(plan),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -509,4 +511,12 @@ internal fun RecommendedPlanCard(
             )
         }
     }
+}
+
+/** Processors, memory and disk, and the monthly transfer when the host lists it. */
+@Composable
+internal fun planSpecs(plan: HostingPlan): String {
+    val specs = stringRes(Res.string.hosting_plan_specs, plan.cpus, formatFileSize(plan.memoryMb * MIB), formatFileSize(plan.diskGb * GIB))
+    val transfer = plan.transferBytes?.takeIf { it > 0 } ?: return specs
+    return specs + " · " + stringRes(Res.string.hosting_plan_transfer, formatTransfer(transfer, plan.transferBinary))
 }

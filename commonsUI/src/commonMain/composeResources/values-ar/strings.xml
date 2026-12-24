@@ -4685,4 +4685,13 @@
     <string name="hosting_alert_update_title">لم يكتمل أحد التحديثات</string>
     <string name="hosting_alert_update_text">في %1$s عاد خادمك إلى الإصدار الذي كان عليه من قبل. لا يزال يعمل.</string>
     <string name="hosting_alert_open">افتح خادمك</string>
+    <string name="hosting_plan_transfer">%1$s نقل بيانات شهريًا</string>
+    <string name="hosting_status_transfer">نقل البيانات هذا الشهر</string>
+    <string name="hosting_status_transfer_pooled">نقل البيانات هذا الشهر، الحساب كله</string>
+    <string name="hosting_status_transfer_value">%1$s من %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s مستخدمة</string>
+    <string name="hosting_status_transfer_extra">بعده يحاسب المزوّد %1$s لكل تيرابايت. لا يبطئ الخادم أبدًا.</string>
+    <string name="hosting_alert_transfer_title">نقل البيانات لخادمك يوشك على النفاد</string>
+    <string name="hosting_alert_transfer_text">استُخدم %1$s من %2$s من نقل البيانات المشمول هذا الشهر. بعده يحاسب المزوّد على الزيادة، ويحتفظ الخادم بسرعته. الحجم الأكبر يشمل أكثر، أو انتقل إلى مزوّد يشمل أكثر.</string>
+    <string name="hosting_alert_transfer_pace_text">بهذه الوتيرة سيُستخدم %1$s من نقل البيانات هذا الشهر، أكثر من %2$s المشمولة. يحاسب المزوّد على الباقي، ويحتفظ الخادم بسرعته. الحجم الأكبر يشمل أكثر، أو انتقل إلى مزوّد يشمل أكثر.</string>
 </resources>

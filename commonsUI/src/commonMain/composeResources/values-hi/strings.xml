@@ -11466,4 +11466,13 @@
     <string name="hosting_alert_update_title">एक अद्यतन पूरा नहीं हुआ</string>
     <string name="hosting_alert_update_text">%1$s पर आपका प्रसारसंगणक अपने पिछले संस्करण पर लौट गया। यह अभी भी चल रहा है।</string>
     <string name="hosting_alert_open">अपना प्रसारसंगणक खोलें</string>
+    <string name="hosting_plan_transfer">हर महीने %1$s ट्रांसफ़र</string>
+    <string name="hosting_status_transfer">इस महीने का डेटा ट्रांसफ़र</string>
+    <string name="hosting_status_transfer_pooled">इस महीने का डेटा ट्रांसफ़र, पूरा खाता</string>
+    <string name="hosting_status_transfer_value">%2$s में से %1$s</string>
+    <string name="hosting_status_transfer_used">%1$s इस्तेमाल हुआ</string>
+    <string name="hosting_status_transfer_extra">इसके बाद होस्ट हर TB के %1$s लेता है। सर्वर कभी धीमा नहीं होता।</string>
+    <string name="hosting_alert_transfer_title">आपके सर्वर का डेटा ट्रांसफ़र खत्म होने वाला है</string>
+    <string name="hosting_alert_transfer_text">इस महीने शामिल %2$s डेटा ट्रांसफ़र में से %1$s इस्तेमाल हो चुका है। इसके बाद होस्ट अलग से पैसे लेता है; सर्वर की गति वही रहती है। बड़े साइज़ में ज़्यादा शामिल है, या ऐसे होस्ट पर जाएँ जिसमें ज़्यादा शामिल हो।</string>
+    <string name="hosting_alert_transfer_pace_text">इस रफ़्तार से इस महीने %1$s डेटा ट्रांसफ़र इस्तेमाल होगा, शामिल %2$s से ज़्यादा। बाकी के पैसे होस्ट लेता है; सर्वर की गति वही रहती है। बड़े साइज़ में ज़्यादा शामिल है, या ऐसे होस्ट पर जाएँ जिसमें ज़्यादा शामिल हो।</string>
 </resources>

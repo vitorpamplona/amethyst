@@ -51,7 +51,8 @@ data class WatchState(
  * notification feed and the server screen. The server keeps its own health log
  * ([ServerHealth], a week of samples), so each check reads what happened since the last one,
  * a crunch at 3 a.m. included, however long the app was closed. Any device of the owner's can
- * look: it needs the account's key, not the host's token.
+ * look: it needs the account's key, not the host's token. Only the data transfer comes from the
+ * host ([fetchTransfer]), on a device signed in to it: the host bills what it counts.
  */
 class PersonalServerWatch(
     private val owner: HexKey,
@@ -59,6 +60,8 @@ class PersonalServerWatch(
     private val sync: DeploymentSync,
     private val fetchStatus: suspend (PersonalServerAddresses) -> Result<PersonalServerStatus>,
     private val fetchHealth: suspend (PersonalServerAddresses, Long) -> Result<ServerHealth>,
+    /** What the host counted of the month's data transfer, or null when this device holds no token for it or the host doesn't say. */
+    private val fetchTransfer: suspend (Deployment) -> TransferUsage? = { null },
     /** Whether the account can sign the owner's calls: a read-only login can't look. */
     private val canCheck: () -> Boolean,
     /** Whether the device reaches other relays: a server that doesn't answer an offline phone isn't down. */
@@ -70,6 +73,11 @@ class PersonalServerWatch(
 ) {
     private val _alerts = MutableStateFlow<List<ServerAlert>>(emptyList())
     val alerts: StateFlow<List<ServerAlert>> = _alerts
+
+    private val _transfer = MutableStateFlow<TransferUsage?>(null)
+
+    /** The host's count from the last look, for the server screen. */
+    val transfer: StateFlow<TransferUsage?> = _transfer
 
     private val lock = Mutex()
     private var loaded = false
@@ -133,11 +141,34 @@ class PersonalServerWatch(
                 conditions.map { kind ->
                     val previous = state.alerts.firstOrNull { it.kind == kind }
                     ServerAlert(kind, previous?.since ?: (if (kind == ServerAlert.Kind.UNREACHABLE) state.failingSince ?: at else at), at)
-                }
+                } + listOfNotNull(transferAlert(deployment, state, at))
             state = merge(state, found, conditionAlerts, at)
             secrets.saveWatchState(owner, state)
             show(state.alerts)
         }
+
+    /**
+     * The transfer condition now, from the host's count. When the host can't be asked, what the
+     * last look found holds, so a dismissed alert doesn't come back after a failed call.
+     */
+    private suspend fun transferAlert(
+        deployment: Deployment,
+        state: WatchState,
+        at: Long,
+    ): ServerAlert? {
+        val previous = state.alerts.firstOrNull { it.kind == ServerAlert.Kind.TRANSFER }
+        val usage =
+            try {
+                fetchTransfer(deployment)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Reading the data transfer from the host failed", e)
+                return previous ?: ServerAlert(ServerAlert.Kind.TRANSFER, at, at).takeIf { ServerAlert.Kind.TRANSFER in state.dismissedUpTo }
+            }
+        _transfer.value = usage
+        return usage?.let { TransferRules.alert(it, at) }?.let { it.copy(since = previous?.since ?: it.since) }
+    }
 
     /** The owner saw [alert] and doesn't want it again: until a new incident of its kind, or for a condition, until it clears. */
     suspend fun dismiss(alert: ServerAlert) =
@@ -214,6 +245,7 @@ class PersonalServerWatch(
                 ServerAlert.Kind.DISK,
                 ServerAlert.Kind.MEMORY,
                 ServerAlert.Kind.CPU,
+                ServerAlert.Kind.TRANSFER,
                 ServerAlert.Kind.UPDATE_FAILED,
             )
 

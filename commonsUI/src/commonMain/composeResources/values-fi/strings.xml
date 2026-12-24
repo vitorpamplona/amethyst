@@ -4137,4 +4137,13 @@
     <string name="hosting_alert_update_title">Päivitys ei onnistunut</string>
     <string name="hosting_alert_update_text">%1$s palvelimesi palasi aiempaan versioonsa. Se toimii yhä.</string>
     <string name="hosting_alert_open">Avaa palvelimesi</string>
+    <string name="hosting_plan_transfer">%1$s tiedonsiirtoa kuukaudessa</string>
+    <string name="hosting_status_transfer">Tiedonsiirto tässä kuussa</string>
+    <string name="hosting_status_transfer_pooled">Tiedonsiirto tässä kuussa, koko tili</string>
+    <string name="hosting_status_transfer_value">%1$s / %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s käytetty</string>
+    <string name="hosting_status_transfer_extra">Sen yli palveluntarjoaja laskuttaa %1$s per TB. Palvelin ei koskaan hidastu.</string>
+    <string name="hosting_alert_transfer_title">Palvelimesi tiedonsiirto on loppumassa</string>
+    <string name="hosting_alert_transfer_text">Tämän kuun %2$s sisältyvästä tiedonsiirrosta on käytetty %1$s. Sen yli palveluntarjoaja laskuttaa lisää; palvelin pitää nopeutensa. Suurempi koko sisältää enemmän, tai muuta palveluntarjoajalle, jolla sisältyy enemmän.</string>
+    <string name="hosting_alert_transfer_pace_text">Tällä tahdilla tässä kuussa käytetään %1$s tiedonsiirtoa, yli sisältyvän %2$s. Palveluntarjoaja laskuttaa loput; palvelin pitää nopeutensa. Suurempi koko sisältää enemmän, tai muuta palveluntarjoajalle, jolla sisältyy enemmän.</string>
 </resources>

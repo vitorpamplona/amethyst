@@ -83,8 +83,11 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMove
 import com.vitorpamplona.amethyst.commons.hosting.ServerAlert
 import com.vitorpamplona.amethyst.commons.hosting.ServerHealthRules
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
+import com.vitorpamplona.amethyst.commons.hosting.TransferRules
+import com.vitorpamplona.amethyst.commons.hosting.TransferUsage
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
+import com.vitorpamplona.amethyst.commons.hosting.formatTransfer
 import com.vitorpamplona.amethyst.commons.hosting.hetzner.HetznerProvider
 import com.vitorpamplona.amethyst.commons.hosting.lunanode.LunaNodeProvider
 import com.vitorpamplona.amethyst.commons.hosting.personalServerHosting
@@ -196,6 +199,11 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_status_memory
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_no_trust
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_ranked
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_stored
+import com.vitorpamplona.amethyst.commons.resources.hosting_status_transfer
+import com.vitorpamplona.amethyst.commons.resources.hosting_status_transfer_extra
+import com.vitorpamplona.amethyst.commons.resources.hosting_status_transfer_pooled
+import com.vitorpamplona.amethyst.commons.resources.hosting_status_transfer_used
+import com.vitorpamplona.amethyst.commons.resources.hosting_status_transfer_value
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_account
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_account_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_account_lunanode_desc
@@ -229,6 +237,9 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
@@ -258,6 +269,9 @@ fun PersonalServerScreen(
     var sizesRequests by remember { mutableStateOf(if (openSizes) 1 else 0) }
     val watch = remember(account) { account.personalServerWatch(services) }
     val alerts by watch.alerts.collectAsState()
+    val watchedTransfer by watch.transfer.collectAsState()
+    // The host's count, read as the screen opens, so it shows without waiting for the next look.
+    var transfer by remember { mutableStateOf<TransferUsage?>(null) }
     val scope = rememberCoroutineScope()
     // Destroying takes the host a few seconds; the step only changes once it is done.
     var destroying by remember { mutableStateOf(false) }
@@ -332,6 +346,17 @@ fun PersonalServerScreen(
                 }
 
                 is Step.Running -> {
+                    LaunchedEffect(s.deployment.machineId, s.signedInHere) {
+                        transfer =
+                            try {
+                                maintenance.transfer(s.deployment)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.w("PersonalServerScreen", "Reading the data transfer failed", e)
+                                null
+                            }
+                    }
                     val provider = hosting.provider(s.deployment.providerId)
                     val providerName = provider?.name.orEmpty()
                     // What a bigger size fixes; the disk, an update and an unreachable server already show below.
@@ -361,6 +386,7 @@ fun PersonalServerScreen(
                         listed = hosting.listsHolding(s.deployment).isNotEmpty(),
                         onUndoJoin = { scope.launch { hosting.undoJoin() } },
                         onDismissJoin = { hosting.dismissJoin() },
+                        transfer = transfer ?: watchedTransfer,
                         onUpdate = { scope.launch { hosting.update() } },
                         onRefresh = { scope.launch { hosting.refreshStatus() } },
                         onDestroy = destroy,
@@ -707,6 +733,8 @@ internal fun Running(
     onForget: () -> Unit,
     lists: @Composable () -> Unit,
     maintenanceSections: @Composable () -> Unit,
+    /** The host's count of the month's data transfer, on a device signed in to it. */
+    transfer: TransferUsage? = null,
 ) {
     val addresses = step.deployment.addresses ?: return
     val uri = LocalUriHandler.current
@@ -714,7 +742,7 @@ internal fun Running(
 
     var confirmDestroyOld by remember { mutableStateOf(false) }
 
-    StatusCard(step, addresses.host, canUpdate, diskAdvice, onUpdate, onRefresh, onAddStorage, onMove)
+    StatusCard(step, addresses.host, canUpdate, diskAdvice, transfer, onUpdate, onRefresh, onAddStorage, onMove)
 
     // After a move: the old server still runs and bills until the user says what to do with it.
     step.deployment.movingFrom?.takeIf { step.deployment.moveStage == MoveStage.DONE }?.let { old ->
@@ -799,6 +827,7 @@ private fun StatusCard(
     host: String,
     canUpdate: Boolean,
     diskAdvice: DiskAdvice,
+    transfer: TransferUsage?,
     onUpdate: () -> Unit,
     onRefresh: () -> Unit,
     onAddStorage: () -> Unit,
@@ -846,6 +875,7 @@ private fun StatusCard(
                         DiskMeter(memUsed.toFloat(), memFree, memTotal, ServerHealthRules.memoryShort(h), Res.string.hosting_status_memory)
                     }
                 }
+                transfer?.let { TransferMeter(it) }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatTile(formatFileSize(status.storeBytes.values.sum() + (status.blobBytes ?: 0)), stringRes(Res.string.hosting_status_stored), Modifier.weight(1f))
@@ -867,6 +897,42 @@ private fun StatusCard(
                     Button(onClick = onUpdate, contentPadding = ButtonDefaults.SmallContentPadding) { Text(stringRes(Res.string.hosting_update)) }
                 }
             }
+        }
+    }
+}
+
+/** What the host counted of the month's data transfer, against what the plan includes when it says. */
+@Composable
+private fun TransferMeter(usage: TransferUsage) {
+    val high = TransferRules.alert(usage, TimeUtils.now()) != null
+    val share = usage.share
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row {
+            Text(
+                stringRes(if (usage.pooled) Res.string.hosting_status_transfer_pooled else Res.string.hosting_status_transfer),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.weight(1f),
+            )
+            val used = formatTransfer(usage.usedBytes, usage.binaryUnits)
+            Text(
+                usage.includedBytes?.let { stringRes(Res.string.hosting_status_transfer_value, used, formatTransfer(it, usage.binaryUnits)) }
+                    ?: stringRes(Res.string.hosting_status_transfer_used, used),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (high) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (share != null) {
+            LinearProgressIndicator(
+                progress = { share.toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(8.dp),
+                color = if (high) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+        }
+        usage.overagePerTb?.let {
+            Text(stringRes(Res.string.hosting_status_transfer_extra, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -12723,4 +12723,13 @@
     <string name="hosting_alert_update_title">An update didn't go through</string>
     <string name="hosting_alert_update_text">At %1$s your server went back to the version it had before. It still runs.</string>
     <string name="hosting_alert_open">Open your server</string>
+    <string name="hosting_plan_transfer">%1$s transfer a month</string>
+    <string name="hosting_status_transfer">Data transfer this month</string>
+    <string name="hosting_status_transfer_pooled">Data transfer this month, whole account</string>
+    <string name="hosting_status_transfer_value">%1$s of %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s used</string>
+    <string name="hosting_status_transfer_extra">Past it, the host bills %1$s per TB. It never slows the server down.</string>
+    <string name="hosting_alert_transfer_title">Your server's data transfer is running out</string>
+    <string name="hosting_alert_transfer_text">%1$s of the %2$s of data transfer included this month is used. Past it the host bills extra; the server keeps its speed. A bigger size includes more, or move to a host that includes more.</string>
+    <string name="hosting_alert_transfer_pace_text">At this pace, %1$s of data transfer will be used this month, past the %2$s included. The host bills the rest; the server keeps its speed. A bigger size includes more, or move to a host that includes more.</string>
 </resources>

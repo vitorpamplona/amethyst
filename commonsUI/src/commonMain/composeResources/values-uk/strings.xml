@@ -4502,4 +4502,13 @@
     <string name="hosting_alert_update_title">Оновлення не вдалося</string>
     <string name="hosting_alert_update_text">%1$s ваш сервер повернувся до попередньої версії. Він і далі працює.</string>
     <string name="hosting_alert_open">Відкрити сервер</string>
+    <string name="hosting_plan_transfer">%1$s трафіку на місяць</string>
+    <string name="hosting_status_transfer">Трафік цього місяця</string>
+    <string name="hosting_status_transfer_pooled">Трафік цього місяця, увесь обліковий запис</string>
+    <string name="hosting_status_transfer_value">%1$s з %2$s</string>
+    <string name="hosting_status_transfer_used">Використано %1$s</string>
+    <string name="hosting_status_transfer_extra">Понад це хостинг бере %1$s за ТБ. Сервер ніколи не сповільнюється.</string>
+    <string name="hosting_alert_transfer_title">У вашого сервера закінчується трафік</string>
+    <string name="hosting_alert_transfer_text">Використано %1$s з %2$s трафіку, включеного в цей місяць. Понад це хостинг бере доплату; швидкість сервера не змінюється. У більшому розмірі трафіку більше, або переїжджайте до хостингу, де його більше.</string>
+    <string name="hosting_alert_transfer_pace_text">З таким темпом цього місяця піде %1$s трафіку, більше за включені %2$s. Решту хостинг виставить у рахунку; швидкість сервера не змінюється. У більшому розмірі трафіку більше, або переїжджайте до хостингу, де його більше.</string>
 </resources>

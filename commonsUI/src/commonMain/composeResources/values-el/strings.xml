@@ -4098,4 +4098,13 @@
     <string name="hosting_alert_update_title">Μια ενημέρωση δεν ολοκληρώθηκε</string>
     <string name="hosting_alert_update_text">Στις %1$s ο διακομιστής σου επέστρεψε στην έκδοση που είχε πριν. Εξακολουθεί να λειτουργεί.</string>
     <string name="hosting_alert_open">Άνοιξε τον διακομιστή σου</string>
+    <string name="hosting_plan_transfer">%1$s μεταφορά τον μήνα</string>
+    <string name="hosting_status_transfer">Μεταφορά δεδομένων αυτόν τον μήνα</string>
+    <string name="hosting_status_transfer_pooled">Μεταφορά δεδομένων αυτόν τον μήνα, όλος ο λογαριασμός</string>
+    <string name="hosting_status_transfer_value">%1$s από %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s σε χρήση</string>
+    <string name="hosting_status_transfer_extra">Πέρα από αυτό ο πάροχος χρεώνει %1$s ανά TB. Ο διακομιστής δεν επιβραδύνεται ποτέ.</string>
+    <string name="hosting_alert_transfer_title">Η μεταφορά δεδομένων του διακομιστή σας τελειώνει</string>
+    <string name="hosting_alert_transfer_text">Χρησιμοποιήθηκαν %1$s από τα %2$s μεταφοράς δεδομένων που περιλαμβάνονται αυτόν τον μήνα. Πέρα από αυτό ο πάροχος χρεώνει επιπλέον· ο διακομιστής κρατά την ταχύτητά του. Ένα μεγαλύτερο μέγεθος περιλαμβάνει περισσότερα, ή μετακομίστε σε πάροχο που περιλαμβάνει περισσότερα.</string>
+    <string name="hosting_alert_transfer_pace_text">Με αυτόν τον ρυθμό θα χρησιμοποιηθούν %1$s μεταφοράς δεδομένων αυτόν τον μήνα, πάνω από τα %2$s που περιλαμβάνονται. Ο πάροχος χρεώνει τα υπόλοιπα· ο διακομιστής κρατά την ταχύτητά του. Ένα μεγαλύτερο μέγεθος περιλαμβάνει περισσότερα, ή μετακομίστε σε πάροχο που περιλαμβάνει περισσότερα.</string>
 </resources>

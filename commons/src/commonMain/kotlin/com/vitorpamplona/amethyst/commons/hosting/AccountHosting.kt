@@ -78,6 +78,7 @@ fun Account.personalServerMaintenance(services: AppServices): PersonalServerMain
 fun Account.personalServerWatch(services: AppServices): PersonalServerWatch {
     val held = watches[signer.pubKey]
     if (held != null && held.first === this) return held.second
+    val maintenance = personalServerMaintenance(services)
     val watch =
         PersonalServerWatch(
             owner = signer.pubKey,
@@ -85,6 +86,7 @@ fun Account.personalServerWatch(services: AppServices): PersonalServerWatch {
             sync = AccountDeploymentSync(this),
             fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, signer) },
             fetchHealth = { addresses, since -> ServerHealth.fetch(services.nip86Executor, addresses.inbox, signer, since) },
+            fetchTransfer = { deployment -> maintenance.transfer(deployment) },
             canCheck = { signer.isWriteable() },
             deviceOnline = { addresses ->
                 val own = setOf(addresses.inbox, addresses.dm, addresses.private)

@@ -4006,4 +4006,13 @@
     <string name="hosting_alert_update_title">업데이트가 완료되지 않았습니다</string>
     <string name="hosting_alert_update_text">%1$s에 서버가 이전 버전으로 되돌아갔습니다. 여전히 실행 중입니다.</string>
     <string name="hosting_alert_open">서버 열기</string>
+    <string name="hosting_plan_transfer">월 %1$s 전송량</string>
+    <string name="hosting_status_transfer">이번 달 데이터 전송량</string>
+    <string name="hosting_status_transfer_pooled">이번 달 데이터 전송량, 계정 전체</string>
+    <string name="hosting_status_transfer_value">%2$s 중 %1$s</string>
+    <string name="hosting_status_transfer_used">%1$s 사용</string>
+    <string name="hosting_status_transfer_extra">초과분은 호스트가 TB당 %1$s를 청구합니다. 서버 속도는 절대 느려지지 않습니다.</string>
+    <string name="hosting_alert_transfer_title">서버의 데이터 전송량이 얼마 남지 않았습니다</string>
+    <string name="hosting_alert_transfer_text">이번 달 포함된 데이터 전송량 %2$s 중 %1$s를 사용했습니다. 초과분은 호스트가 추가로 청구하며, 서버 속도는 그대로입니다. 더 큰 크기는 더 많이 포함하며, 더 많이 포함하는 호스트로 옮길 수도 있습니다.</string>
+    <string name="hosting_alert_transfer_pace_text">이 속도라면 이번 달 데이터 전송량은 %1$s로, 포함된 %2$s를 넘습니다. 나머지는 호스트가 청구하며, 서버 속도는 그대로입니다. 더 큰 크기는 더 많이 포함하며, 더 많이 포함하는 호스트로 옮길 수도 있습니다.</string>
 </resources>

@@ -4097,4 +4097,13 @@
     <string name="hosting_alert_update_title">Pembaruan tidak berhasil</string>
     <string name="hosting_alert_update_text">Pada %1$s server Anda kembali ke versi sebelumnya. Server masih berjalan.</string>
     <string name="hosting_alert_open">Buka server Anda</string>
+    <string name="hosting_plan_transfer">%1$s transfer per bulan</string>
+    <string name="hosting_status_transfer">Transfer data bulan ini</string>
+    <string name="hosting_status_transfer_pooled">Transfer data bulan ini, seluruh akun</string>
+    <string name="hosting_status_transfer_value">%1$s dari %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s terpakai</string>
+    <string name="hosting_status_transfer_extra">Lewat dari itu, penyedia menagih %1$s per TB. Server tidak pernah diperlambat.</string>
+    <string name="hosting_alert_transfer_title">Transfer data server Anda hampir habis</string>
+    <string name="hosting_alert_transfer_text">%1$s dari %2$s transfer data yang termasuk bulan ini sudah terpakai. Lewat dari itu penyedia menagih tambahan; server tetap secepat biasa. Ukuran lebih besar mencakup lebih banyak, atau pindah ke penyedia yang mencakup lebih banyak.</string>
+    <string name="hosting_alert_transfer_pace_text">Dengan laju ini, %1$s transfer data akan terpakai bulan ini, melebihi %2$s yang termasuk. Penyedia menagih sisanya; server tetap secepat biasa. Ukuran lebih besar mencakup lebih banyak, atau pindah ke penyedia yang mencakup lebih banyak.</string>
 </resources>

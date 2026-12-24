@@ -11466,4 +11466,13 @@
     <string name="hosting_alert_update_title">Een update is niet gelukt</string>
     <string name="hosting_alert_update_text">Op %1$s is je server teruggegaan naar de vorige versie. Hij draait nog.</string>
     <string name="hosting_alert_open">Je server openen</string>
+    <string name="hosting_plan_transfer">%1$s dataverkeer per maand</string>
+    <string name="hosting_status_transfer">Dataverkeer deze maand</string>
+    <string name="hosting_status_transfer_pooled">Dataverkeer deze maand, hele account</string>
+    <string name="hosting_status_transfer_value">%1$s van %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s gebruikt</string>
+    <string name="hosting_status_transfer_extra">Daarboven rekent de host %1$s per TB. De server wordt nooit trager.</string>
+    <string name="hosting_alert_transfer_title">Het dataverkeer van je server raakt op</string>
+    <string name="hosting_alert_transfer_text">%1$s van de %2$s dataverkeer die deze maand inbegrepen is, is gebruikt. Daarboven rekent de host extra; de server houdt zijn snelheid. Een groter formaat bevat meer, of verhuis naar een host die meer bevat.</string>
+    <string name="hosting_alert_transfer_pace_text">In dit tempo wordt deze maand %1$s dataverkeer gebruikt, meer dan de inbegrepen %2$s. De host rekent de rest; de server houdt zijn snelheid. Een groter formaat bevat meer, of verhuis naar een host die meer bevat.</string>
 </resources>

@@ -13602,4 +13602,13 @@
     <string name="hosting_alert_update_title">Aktualizace se nezdařila</string>
     <string name="hosting_alert_update_text">%1$s se váš server vrátil k předchozí verzi. Stále běží.</string>
     <string name="hosting_alert_open">Otevřít server</string>
+    <string name="hosting_plan_transfer">%1$s přenosu měsíčně</string>
+    <string name="hosting_status_transfer">Přenos dat tento měsíc</string>
+    <string name="hosting_status_transfer_pooled">Přenos dat tento měsíc, celý účet</string>
+    <string name="hosting_status_transfer_value">%1$s z %2$s</string>
+    <string name="hosting_status_transfer_used">Využito %1$s</string>
+    <string name="hosting_status_transfer_extra">Nad to hosting účtuje %1$s za TB. Server nikdy nezpomalí.</string>
+    <string name="hosting_alert_transfer_title">Vašemu serveru dochází přenos dat</string>
+    <string name="hosting_alert_transfer_text">Z %2$s přenosu dat zahrnutých v tomto měsíci je využito %1$s. Nad to hosting účtuje příplatek; server si drží rychlost. Větší velikost jich zahrnuje víc, nebo přejděte k hostingu, který zahrnuje víc.</string>
+    <string name="hosting_alert_transfer_pace_text">Tímto tempem se tento měsíc využije %1$s přenosu dat, víc než zahrnutých %2$s. Zbytek hosting naúčtuje; server si drží rychlost. Větší velikost jich zahrnuje víc, nebo přejděte k hostingu, který zahrnuje víc.</string>
 </resources>

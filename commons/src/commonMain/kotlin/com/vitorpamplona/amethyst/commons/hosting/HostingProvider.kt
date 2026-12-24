@@ -167,6 +167,15 @@ interface HostingProvider {
         token: String,
         volumeId: String,
     ) {}
+
+    /**
+     * The data transfer the host counted for [deployment]'s machine this billing period, or null
+     * when its API doesn't report it. Only the host's own count: the app never measures it.
+     */
+    suspend fun transfer(
+        token: String,
+        deployment: Deployment,
+    ): TransferUsage? = null
 }
 
 /** A disk the host rents apart from the machine, and the block device it appears as inside it. */
@@ -225,11 +234,17 @@ data class HostingPlan(
     val memoryMb: Int,
     val cpus: Int,
     val diskGb: Int,
+    /** The monthly data transfer included, in the host's GB ([transferBinary]), or null when it doesn't say. */
     val transferGb: Int?,
     val monthlyPriceCents: Long,
     val currency: String,
     val regions: List<HostingRegion>,
-)
+    /** True when the host's GB is 1024³ bytes ([TransferUsage.binaryUnits]). */
+    val transferBinary: Boolean = false,
+) {
+    /** [transferGb] in bytes. */
+    val transferBytes: Long? get() = transferGb?.let { it.toLong() * if (transferBinary) 1024L * 1024 * 1024 else 1_000_000_000L }
+}
 
 data class HostingRegion(
     val id: String,

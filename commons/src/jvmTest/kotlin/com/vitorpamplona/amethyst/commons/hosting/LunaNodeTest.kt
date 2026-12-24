@@ -31,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -158,6 +159,11 @@ class LunaNodeTest {
                 "vm/delete/" -> {
                     vms.remove(p["vm_id"])
                     """{"success":"yes"}"""
+                }
+
+                "vm/usage/" -> {
+                    check(p["key"] == "bandwidth")
+                    """{"usage":[],"summary":{"samples":"2","first_time":"${p["start"]}","last_time":"${p["end"]}","incoming":"3145728","outgoing":"524288","total":"3670016"},"success":"yes"}"""
                 }
 
                 "vm/snapshot/" -> {
@@ -290,5 +296,19 @@ class LunaNodeTest {
             val wrongKey = LunaNodeProvider.token(apiId, apiKey.reversed())
             val e = assertFailsWith<HostingException> { provider(FakeLunaNode(apiId, apiKey)).account(wrongKey) }
             assertEquals("bad signature", e.message)
+        }
+
+    @Test
+    fun theMonthsTransferIsLunaNodesOwnCountAgainstThePlan() =
+        runTest {
+            val host = FakeLunaNode(apiId, apiKey)
+            val deployment = Deployment(LunaNodeProvider.ID, "vm-1", "79", "toronto", "geode-personal", "1", 350, "USD", 1, "203.0.113.7", transferGb = 1000)
+            val usage = assertNotNull(provider(host).transfer(token, deployment))
+            val (start, end) = calendarMonthOf(1_766_400_000)
+            // Both directions, from the first of the month until now.
+            assertEquals(3_670_016L, usage.usedBytes)
+            assertEquals(1_000_000_000_000L, usage.includedBytes)
+            assertEquals(start to end, usage.periodStart to usage.periodEnd)
+            assertEquals(mapOf("vm_id" to "vm-1", "key" to "bandwidth", "start" to start.toString(), "end" to "1766400000"), host.calls.last().second)
         }
 }

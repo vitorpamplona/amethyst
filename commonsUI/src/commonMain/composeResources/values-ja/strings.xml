@@ -11004,4 +11004,13 @@
     <string name="hosting_alert_update_title">アップデートが完了しませんでした</string>
     <string name="hosting_alert_update_text">%1$s にサーバーは以前のバージョンに戻りました。引き続き動作しています。</string>
     <string name="hosting_alert_open">サーバーを開く</string>
+    <string name="hosting_plan_transfer">月 %1$s の転送量</string>
+    <string name="hosting_status_transfer">今月のデータ転送量</string>
+    <string name="hosting_status_transfer_pooled">今月のデータ転送量（アカウント全体）</string>
+    <string name="hosting_status_transfer_value">%2$s 中 %1$s</string>
+    <string name="hosting_status_transfer_used">%1$s 使用</string>
+    <string name="hosting_status_transfer_extra">超えた分はホストが 1 TB あたり %1$s を請求します。サーバーが遅くなることはありません。</string>
+    <string name="hosting_alert_transfer_title">サーバーのデータ転送量が残りわずかです</string>
+    <string name="hosting_alert_transfer_text">今月含まれる %2$s のデータ転送量のうち %1$s を使いました。超えた分はホストが追加で請求します。サーバーの速度は変わりません。大きいサイズにすると増えます。または、より多く含むホストへ移行できます。</string>
+    <string name="hosting_alert_transfer_pace_text">このペースだと今月のデータ転送量は %1$s になり、含まれる %2$s を超えます。超えた分はホストが請求します。サーバーの速度は変わりません。大きいサイズにすると増えます。または、より多く含むホストへ移行できます。</string>
 </resources>

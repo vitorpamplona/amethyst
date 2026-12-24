@@ -4232,4 +4232,13 @@
     <string name="hosting_alert_update_title">Bir güncelleme tamamlanamadı</string>
     <string name="hosting_alert_update_text">%1$s tarihinde sunucunuz önceki sürümüne geri döndü. Hâlâ çalışıyor.</string>
     <string name="hosting_alert_open">Sunucunuzu açın</string>
+    <string name="hosting_plan_transfer">Ayda %1$s veri aktarımı</string>
+    <string name="hosting_status_transfer">Bu ayki veri aktarımı</string>
+    <string name="hosting_status_transfer_pooled">Bu ayki veri aktarımı, tüm hesap</string>
+    <string name="hosting_status_transfer_value">%1$s / %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s kullanıldı</string>
+    <string name="hosting_status_transfer_extra">Ötesinde sağlayıcı TB başına %1$s ücret alır. Sunucuyu asla yavaşlatmaz.</string>
+    <string name="hosting_alert_transfer_title">Sunucunuzun veri aktarımı bitmek üzere</string>
+    <string name="hosting_alert_transfer_text">Bu ay dahil olan %2$s veri aktarımının %1$s kadarı kullanıldı. Ötesinde sağlayıcı ek ücret alır; sunucu hızını korur. Daha büyük bir boyut daha fazlasını içerir ya da daha fazlasını içeren bir sağlayıcıya taşının.</string>
+    <string name="hosting_alert_transfer_pace_text">Bu hızla bu ay %1$s veri aktarımı kullanılacak, dahil olan %2$s değerini aşarak. Kalanı sağlayıcı faturalar; sunucu hızını korur. Daha büyük bir boyut daha fazlasını içerir ya da daha fazlasını içeren bir sağlayıcıya taşının.</string>
 </resources>

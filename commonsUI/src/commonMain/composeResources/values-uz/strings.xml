@@ -4144,4 +4144,13 @@
     <string name="hosting_alert_update_title">Yangilanish amalga oshmadi</string>
     <string name="hosting_alert_update_text">%1$s da serveringiz avvalgi versiyasiga qaytdi. U hali ham ishlayapti.</string>
     <string name="hosting_alert_open">Serveringizni oching</string>
+    <string name="hosting_plan_transfer">Oyiga %1$s trafik</string>
+    <string name="hosting_status_transfer">Shu oydagi ma'lumot uzatish</string>
+    <string name="hosting_status_transfer_pooled">Shu oydagi ma'lumot uzatish, butun hisob</string>
+    <string name="hosting_status_transfer_value">%2$s dan %1$s</string>
+    <string name="hosting_status_transfer_used">%1$s ishlatildi</string>
+    <string name="hosting_status_transfer_extra">Undan ortig'i uchun xosting har TB uchun %1$s oladi. Serverni hech qachon sekinlashtirmaydi.</string>
+    <string name="hosting_alert_transfer_title">Serveringizning trafigi tugab bormoqda</string>
+    <string name="hosting_alert_transfer_text">Shu oyga kiritilgan %2$s ma'lumot uzatishdan %1$s ishlatildi. Undan ortig'i uchun xosting qo'shimcha haq oladi; server tezligini saqlaydi. Kattaroq o'lchamda ko'proq bor yoki ko'proq beradigan xostingga ko'ching.</string>
+    <string name="hosting_alert_transfer_pace_text">Shu sur'atda bu oy %1$s ma'lumot uzatish ishlatiladi, kiritilgan %2$s dan ko'p. Qolganini xosting hisoblaydi; server tezligini saqlaydi. Kattaroq o'lchamda ko'proq bor yoki ko'proq beradigan xostingga ko'ching.</string>
 </resources>

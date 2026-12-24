@@ -4232,4 +4232,13 @@
     <string name="hosting_alert_update_title">Ĝisdatigo ne sukcesis</string>
     <string name="hosting_alert_update_text">Je %1$s via servilo revenis al la versio, kiun ĝi havis antaŭe. Ĝi ankoraŭ funkcias.</string>
     <string name="hosting_alert_open">Malfermi vian servilon</string>
+    <string name="hosting_plan_transfer">%1$s da transigo monate</string>
+    <string name="hosting_status_transfer">Datumtransigo ĉi-monate</string>
+    <string name="hosting_status_transfer_pooled">Datumtransigo ĉi-monate, tuta konto</string>
+    <string name="hosting_status_transfer_value">%1$s el %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s uzita</string>
+    <string name="hosting_status_transfer_extra">Post tio la gastiganto fakturas %1$s po TB. Ĝi neniam malrapidigas la servilon.</string>
+    <string name="hosting_alert_transfer_title">La datumtransigo de via servilo elĉerpiĝas</string>
+    <string name="hosting_alert_transfer_text">%1$s el la %2$s da datumtransigo inkluzivitaj ĉi-monate estas uzita. Post tio la gastiganto fakturas krome; la servilo tenas sian rapidon. Pli granda grando inkluzivas pli, aŭ translokiĝu al gastiganto kiu inkluzivas pli.</string>
+    <string name="hosting_alert_transfer_pace_text">Je ĉi tiu ritmo %1$s da datumtransigo estos uzita ĉi-monate, pli ol la inkluzivitaj %2$s. La gastiganto fakturas la reston; la servilo tenas sian rapidon. Pli granda grando inkluzivas pli, aŭ translokiĝu al gastiganto kiu inkluzivas pli.</string>
 </resources>

@@ -4232,4 +4232,13 @@
     <string name="hosting_alert_update_title">یک به‌روزرسانی انجام نشد</string>
     <string name="hosting_alert_update_text">در %1$s سرور شما به نسخه‌ای که قبلاً داشت برگشت. هنوز کار می‌کند.</string>
     <string name="hosting_alert_open">باز کردن سرور شما</string>
+    <string name="hosting_plan_transfer">%1$s انتقال داده در ماه</string>
+    <string name="hosting_status_transfer">انتقال داده این ماه</string>
+    <string name="hosting_status_transfer_pooled">انتقال داده این ماه، کل حساب</string>
+    <string name="hosting_status_transfer_value">%1$s از %2$s</string>
+    <string name="hosting_status_transfer_used">%1$s مصرف شده</string>
+    <string name="hosting_status_transfer_extra">بیشتر از آن، میزبان برای هر ترابایت %1$s می‌گیرد. هرگز سرور را کند نمی‌کند.</string>
+    <string name="hosting_alert_transfer_title">انتقال داده سرور شما رو به اتمام است</string>
+    <string name="hosting_alert_transfer_text">%1$s از %2$s انتقال داده‌ای که این ماه شامل می‌شود مصرف شده است. بیشتر از آن میزبان هزینهٔ اضافه می‌گیرد؛ سرعت سرور ثابت می‌ماند. اندازهٔ بزرگ‌تر بیشتر دارد، یا به میزبانی بروید که بیشتر دارد.</string>
+    <string name="hosting_alert_transfer_pace_text">با این روند، این ماه %1$s انتقال داده مصرف می‌شود، بیشتر از %2$s شامل‌شده. میزبان بقیه را حساب می‌کند؛ سرعت سرور ثابت می‌ماند. اندازهٔ بزرگ‌تر بیشتر دارد، یا به میزبانی بروید که بیشتر دارد.</string>
 </resources>

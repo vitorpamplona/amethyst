@@ -12392,4 +12392,13 @@
     <string name="hosting_alert_update_title">Обновление не удалось</string>
     <string name="hosting_alert_update_text">%1$s ваш сервер вернулся к прежней версии. Он продолжает работать.</string>
     <string name="hosting_alert_open">Открыть сервер</string>
+    <string name="hosting_plan_transfer">%1$s трафика в месяц</string>
+    <string name="hosting_status_transfer">Трафик в этом месяце</string>
+    <string name="hosting_status_transfer_pooled">Трафик в этом месяце, весь аккаунт</string>
+    <string name="hosting_status_transfer_value">%1$s из %2$s</string>
+    <string name="hosting_status_transfer_used">Использовано %1$s</string>
+    <string name="hosting_status_transfer_extra">Сверх этого хостинг берёт %1$s за ТБ. Сервер никогда не замедляется.</string>
+    <string name="hosting_alert_transfer_title">У вашего сервера заканчивается трафик</string>
+    <string name="hosting_alert_transfer_text">Использовано %1$s из %2$s трафика, включённого в этот месяц. Сверх этого хостинг берёт доплату; скорость сервера не меняется. В большем размере трафика больше, или переезжайте к хостингу, где его больше.</string>
+    <string name="hosting_alert_transfer_pace_text">При таком темпе в этом месяце уйдёт %1$s трафика, больше включённых %2$s. Остальное хостинг выставит в счёте; скорость сервера не меняется. В большем размере трафика больше, или переезжайте к хостингу, где его больше.</string>
 </resources>

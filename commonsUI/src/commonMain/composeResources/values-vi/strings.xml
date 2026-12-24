@@ -4052,4 +4052,13 @@
     <string name="hosting_alert_update_title">Một bản cập nhật không thành công</string>
     <string name="hosting_alert_update_text">Lúc %1$s máy chủ của bạn đã quay về phiên bản trước đó. Nó vẫn đang chạy.</string>
     <string name="hosting_alert_open">Mở máy chủ của bạn</string>
+    <string name="hosting_plan_transfer">%1$s truyền tải mỗi tháng</string>
+    <string name="hosting_status_transfer">Truyền tải dữ liệu tháng này</string>
+    <string name="hosting_status_transfer_pooled">Truyền tải dữ liệu tháng này, toàn bộ tài khoản</string>
+    <string name="hosting_status_transfer_value">%1$s trên %2$s</string>
+    <string name="hosting_status_transfer_used">Đã dùng %1$s</string>
+    <string name="hosting_status_transfer_extra">Vượt mức, nhà cung cấp tính %1$s mỗi TB. Máy chủ không bao giờ bị chậm lại.</string>
+    <string name="hosting_alert_transfer_title">Lưu lượng truyền tải của máy chủ sắp hết</string>
+    <string name="hosting_alert_transfer_text">Đã dùng %1$s trong %2$s truyền tải dữ liệu có sẵn tháng này. Vượt mức, nhà cung cấp tính thêm phí; máy chủ vẫn giữ tốc độ. Gói lớn hơn có nhiều hơn, hoặc chuyển sang nhà cung cấp có nhiều hơn.</string>
+    <string name="hosting_alert_transfer_pace_text">Với tốc độ này, tháng này sẽ dùng %1$s truyền tải dữ liệu, vượt %2$s có sẵn. Phần còn lại nhà cung cấp sẽ tính phí; máy chủ vẫn giữ tốc độ. Gói lớn hơn có nhiều hơn, hoặc chuyển sang nhà cung cấp có nhiều hơn.</string>
 </resources>

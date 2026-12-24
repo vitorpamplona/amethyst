@@ -4232,4 +4232,13 @@
     <string name="hosting_alert_update_title">ஒரு புதுப்பிப்பு நிறைவடையவில்லை</string>
     <string name="hosting_alert_update_text">%1$s அன்று உங்கள் சேவையகம் முன்பு இருந்த பதிப்புக்குத் திரும்பியது. அது இன்னும் இயங்குகிறது.</string>
     <string name="hosting_alert_open">உங்கள் சேவையகத்தைத் திற</string>
+    <string name="hosting_plan_transfer">மாதம் %1$s பரிமாற்றம்</string>
+    <string name="hosting_status_transfer">இந்த மாத தரவு பரிமாற்றம்</string>
+    <string name="hosting_status_transfer_pooled">இந்த மாத தரவு பரிமாற்றம், முழு கணக்கு</string>
+    <string name="hosting_status_transfer_value">%2$s இல் %1$s</string>
+    <string name="hosting_status_transfer_used">%1$s பயன்படுத்தப்பட்டது</string>
+    <string name="hosting_status_transfer_extra">அதற்கு மேல் ஹோஸ்ட் ஒவ்வொரு TB-க்கும் %1$s வசூலிக்கும். சர்வரை ஒருபோதும் மெதுவாக்காது.</string>
+    <string name="hosting_alert_transfer_title">உங்கள் சர்வரின் தரவு பரிமாற்றம் தீர்ந்து வருகிறது</string>
+    <string name="hosting_alert_transfer_text">இந்த மாதம் சேர்க்கப்பட்ட %2$s தரவு பரிமாற்றத்தில் %1$s பயன்படுத்தப்பட்டது. அதற்கு மேல் ஹோஸ்ட் கூடுதலாக வசூலிக்கும்; சர்வர் வேகம் மாறாது. பெரிய அளவில் அதிகம் உண்டு, அல்லது அதிகம் தரும் ஹோஸ்டுக்கு மாறுங்கள்.</string>
+    <string name="hosting_alert_transfer_pace_text">இந்த வேகத்தில் இந்த மாதம் %1$s தரவு பரிமாற்றம் பயன்படும், சேர்க்கப்பட்ட %2$s ஐ விட அதிகம். மீதியை ஹோஸ்ட் வசூலிக்கும்; சர்வர் வேகம் மாறாது. பெரிய அளவில் அதிகம் உண்டு, அல்லது அதிகம் தரும் ஹோஸ்டுக்கு மாறுங்கள்.</string>
 </resources>

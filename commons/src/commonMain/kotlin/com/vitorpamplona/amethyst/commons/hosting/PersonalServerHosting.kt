@@ -412,6 +412,7 @@ class PersonalServerHosting(
                 monthlyPriceCents = plan.monthlyPriceCents,
                 currency = plan.currency,
                 createdAt = TimeUtils.now(),
+                transferGb = plan.transferGb,
                 host = machine.ipv4.takeUnless { provider.installsAfterCreate },
                 // A move puts the new server where the old one was instead, once it holds everything.
                 joinOnFirstAnswer = movingFrom == null,
