@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli
 import com.vitorpamplona.amethyst.commons.relays.checkup.Nip11Answer
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupSubject
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.eventsync.EventCopier
 import com.vitorpamplona.geode.InProcessRelays
 import com.vitorpamplona.geode.RelayEngine
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -289,3 +290,9 @@ class TestSubject(
         tags: Array<Array<String>> = emptyArray(),
     ): Event = keys.sign(eventTemplate<Event>(kind, text, at) { tags.forEach { add(it) } })
 }
+
+/**
+ * An [EventCopier] for in-process relays, which answer in milliseconds: a dead source or a relay
+ * without NIP-77 is given up after a second instead of the app's real-network 30 s and 20 s.
+ */
+internal fun fastCopier(clientBuilder: () -> INostrClient) = EventCopier(clientBuilder, relayTimeoutMs = 1_500L, negentropyIdleMs = 1_000L)

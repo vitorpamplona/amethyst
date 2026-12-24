@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
+import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
@@ -119,7 +120,11 @@ class EmojiArchiveTest {
 
     private fun bomb(build: ZipOutputStream.() -> Unit): ByteArray {
         val out = ByteArrayOutputStream()
-        ZipOutputStream(out).use { it.build() }
+        // Zeros deflate as well at the fastest level: the inflate side is what is tested.
+        ZipOutputStream(out).use {
+            it.setLevel(Deflater.BEST_SPEED)
+            it.build()
+        }
         return out.toByteArray()
     }
 

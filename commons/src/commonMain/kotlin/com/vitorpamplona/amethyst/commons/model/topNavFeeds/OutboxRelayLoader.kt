@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.combine
 
 class OutboxRelayLoader(
     val rawOutboxRelays: Boolean = false,
+    /** Where to look for an author with no relay list and no hints. amy passes its bootstrap set. */
+    val fallbackRelays: Set<NormalizedRelayUrl> = Constants.eventFinderRelays,
 ) {
     fun authorsPerRelay(
         outboxRelayNotes: Array<NoteState>,
@@ -58,7 +60,7 @@ class OutboxRelayLoader(
                         } else {
                             (outboxNote.note.event as? AdvertisedRelayListEvent)?.dialableWriteRelays()
                                 ?: cache.relayHints.hintsForKey(authorHex).ifEmpty { null }
-                                ?: Constants.eventFinderRelays
+                                ?: fallbackRelays
                         }
 
                     relays.forEach {

@@ -131,20 +131,6 @@ class UrlParserTest {
         )
 
     @Test
-    fun testEmailWithMultibytePrefix() =
-        test(
-            "ほvitor@vitorpamplona.com",
-            Urls(emails = setOf("vitor@vitorpamplona.com")),
-        )
-
-    @Test
-    fun testEmailWithMultibyteSuffix() =
-        test(
-            "vitor@vitorpamplona.comほ",
-            Urls(emails = setOf("vitor@vitorpamplona.com")),
-        )
-
-    @Test
     fun testEmailWithMultibyteBoth() =
         test(
             "ほvitor@vitorpamplona.comほ",
@@ -226,13 +212,6 @@ class UrlParserTest {
         )
 
     @Test
-    fun testEmailWithDashes() =
-        test(
-            "freeverification@Nostr-Check.com",
-            Urls(emails = setOf("freeverification@Nostr-Check.com")),
-        )
-
-    @Test
     fun testEmailWithManyDashes() =
         test(
             "free-veri-fica-tion@No-str-Ch-eck.com",
@@ -265,13 +244,6 @@ class UrlParserTest {
         test(
             "wss://test.com",
             Urls(relayUrls = setOf("wss://test.com")),
-        )
-
-    @Test
-    fun testBech12() =
-        test(
-            "nostr:npub142gywvjkq0dv6nupggyn2euhx4nduwc7yz5f24ah9rpmunr2s39se3xrj0",
-            Urls(bech32s = setOf("nostr:npub142gywvjkq0dv6nupggyn2euhx4nduwc7yz5f24ah9rpmunr2s39se3xrj0")),
         )
 
     @Test

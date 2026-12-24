@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.SecureFileIO
 import com.vitorpamplona.amethyst.commons.cashu.CashuKeysetCounterStore
 import kotlinx.serialization.Serializable
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * File-backed NUT-13 counter store for `amy`, persisted at
@@ -36,11 +37,22 @@ import java.io.File
  * trip the mint's `outputs already signed`. Access is serialized on the
  * instance — amy is single-process, but a `synchronized` block keeps two
  * concurrent mint ops within one run safe.
+ *
+ * Get it through [forFile]: the lock only serializes callers of one instance,
+ * so two instances on the same file (the cashu verbs' and the account's) could
+ * each read the same counter and both hand it out.
  */
 class FileCashuKeysetCounterStore(
     private val file: File,
 ) : CashuKeysetCounterStore {
     private val lock = Any()
+
+    companion object {
+        private val byFile = ConcurrentHashMap<String, FileCashuKeysetCounterStore>()
+
+        /** The one store of [file] in this process. */
+        fun forFile(file: File): FileCashuKeysetCounterStore = byFile.computeIfAbsent(file.absoluteFile.normalize().path) { FileCashuKeysetCounterStore(file) }
+    }
 
     @Serializable
     private data class Persisted(

@@ -21,20 +21,19 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.edit
 
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.nests.actions.NestTemplates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nest_error_publish_failed
 import com.vitorpamplona.amethyst.commons.resources.nest_error_room_fields_required
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.edit.EditNestSheet
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.endpoint
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.image
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.participants
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.summary
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag
-import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ParticipantTag
-import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ROLE
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -143,32 +142,12 @@ class EditNestViewModel : ViewModel() {
             original: MeetingSpaceEvent,
             form: FormState,
             status: StatusTag.STATUS,
-        ): com.vitorpamplona.quartz.nip01Core.signers.EventTemplate<MeetingSpaceEvent> {
-            val allParticipants = original.participants()
-            val host =
-                allParticipants.firstOrNull { it.role.equals(ROLE.HOST.code, true) }
-                    ?: ParticipantTag(original.pubKey, null, ROLE.HOST.code, null)
-            val others = allParticipants.filterNot { it.pubKey == host.pubKey }
-
-            return MeetingSpaceEvent.build(
-                room = form.roomName.trim(),
-                status = status,
-                service = form.serviceUrl.trim(),
-                host = host,
-                dTag = form.dTag,
-            ) {
-                endpoint(form.endpointUrl.trim())
-                form.summary
-                    .trim()
-                    .takeIf { it.isNotBlank() }
-                    ?.let { summary(it) }
-                form.imageUrl
-                    .trim()
-                    .takeIf { it.isNotBlank() }
-                    ?.let { image(it) }
-                if (others.isNotEmpty()) participants(others)
-            }
-        }
+        ): EventTemplate<MeetingSpaceEvent> =
+            NestTemplates.edit(
+                original,
+                NestTemplates.Room(form.roomName, form.summary, form.imageUrl, form.serviceUrl, form.endpointUrl),
+                status,
+            )
     }
 
     data class FormState(

@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupFailedExcep
 import com.vitorpamplona.amethyst.commons.claudecode.containers.SetupState
 import com.vitorpamplona.amethyst.commons.devices.DeviceToolServer
 import com.vitorpamplona.amethyst.commons.devices.Devices
+import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentPolicy
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReviews
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentRole
@@ -1423,6 +1424,7 @@ class ClaudeCodeService(
         kind: ChatKind = ChatKind.CODE,
         agent: AgentBackend = backend,
         folderKnown: Boolean = true,
+        notesOf: (tool: String, result: String) -> List<Note> = { _, _ -> emptyList() },
     ): ClaudeChat {
         // In a workstream, an agent that takes the app's tools can ask the user to publish its work.
         val publish = if (agent.capabilities.hostTools && agentWorkspaces.isInWorkstreams(cwd)) publishTool(key, cwd) else null
@@ -1481,6 +1483,7 @@ class ClaudeCodeService(
                     },
                 kind = kind,
                 forkBefore = forkBefore,
+                notesOf = notesOf,
                 workstreamOf = { agentWorkspaces.of(it) },
                 pushScopes = pushScopeStore,
                 restoreFolder = ::restoreBeforeStart,
@@ -2080,6 +2083,7 @@ class ClaudeCodeService(
             null,
             kind = ChatKind.SETTINGS,
             mcpServers = listOf(settingsTools, accountTools, screenTools) + extraTools,
+            notesOf = { tool, result -> (accountTools.target as? AccountToolServer)?.notesIn(tool, result).orEmpty() },
             agent = chosen ?: sessionId?.let { backendOf(it) }?.takeIf { it.capabilities.hostTools } ?: assistantAgent(),
             launchOptions = { options ->
                 options.copy(
@@ -2306,8 +2310,12 @@ class ClaudeCodeService(
         /** A run on older work, then one on this work. */
         private const val GATE_RUNS = 2
 
-        /** How long a publish waits on the pre-push checks. */
-        private const val GATE_LIMIT_MS = 60 * 60_000L
+        /**
+         * How long a publish waits on one run of the pre-push checks. Amethyst's (every module's
+         * tests, then lint) can pass an hour on a busy machine. Codex's wait on an app tool,
+         * `CodexModes.HOST_TOOL_TIMEOUT_SEC`, stays above [GATE_RUNS] of these.
+         */
+        private const val GATE_LIMIT_MS = 3 * 60 * 60_000L
         private const val GATE_TAIL_CHARS = 4_000
         private const val SIZE_CHECK_MS = 10 * 60_000L
         private const val AUTO_CLEANUP_EVERY_MS = 60 * 60_000L

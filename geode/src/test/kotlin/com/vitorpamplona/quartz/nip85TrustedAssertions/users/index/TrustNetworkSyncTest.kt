@@ -186,7 +186,7 @@ class TrustNetworkSyncTest {
                 assertFalse(decoded.entriesSince(later).isEmpty())
             } finally {
                 client.close()
-                server.stop(gracePeriodMillis = 200, timeoutMillis = 1_000)
+                server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
                 engine.close()
             }
         }
@@ -276,7 +276,7 @@ class TrustNetworkSyncTest {
                 assertEquals("need 1, gone 0", weekly.detail)
             } finally {
                 client.close()
-                server.stop(gracePeriodMillis = 200, timeoutMillis = 1_000)
+                server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
                 engine.close()
             }
         }

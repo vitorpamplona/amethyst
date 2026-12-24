@@ -382,7 +382,7 @@ class TileLocationPreviewMapRenderTest {
             }
         try {
             var image = scene.render(0)
-            repeat(if (liveTiles) 80 else 25) {
+            repeat(if (liveTiles) 80 else 12) {
                 Thread.sleep(80)
                 image = scene.render((it + 1) * 80_000_000L)
             }

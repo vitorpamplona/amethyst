@@ -20,7 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.http
 
-import com.vitorpamplona.amethyst.commons.service.upload.KtorBlossomClient
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
@@ -88,7 +88,7 @@ class TorSocksRoutingTest {
             "mint.tor-test.invalid" to { r -> KtorMintTransport(r::ktorClientForMoney).get(url("mint")) },
             "esplora.tor-test.invalid" to { r -> KtorEsploraTransport(r::ktorClientForMoney).get(url("esplora")) },
             "nip05.tor-test.invalid" to { r -> KtorNip05Fetcher(r::ktorClientForNip05).fetch(url("nip05")) },
-            "upload.tor-test.invalid" to { r -> KtorBlossomClient(r::ktorClientForUploads).upload(byteArrayOf(1, 2, 3), "image/png", url("upload"), null) },
+            "upload.tor-test.invalid" to { r -> BlossomClient(KtorHttpPort(r::ktorClientForUploads)).upload(byteArrayOf(1, 2, 3), "image/png", url("upload"), null) },
             "push.tor-test.invalid" to { r -> get(r::ktorClientForPushRegistration, url("push")) },
             "directory.tor-test.invalid" to { r -> get(r::ktorClientForRelayDirectory, url("directory")) },
             "video.tor-test.invalid" to { r -> KtorRangeSource(r::ktorClientForVideo).fetch(url("video"), 0, 16) { head, _ -> head.status } },

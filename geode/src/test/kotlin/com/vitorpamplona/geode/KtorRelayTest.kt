@@ -92,7 +92,7 @@ class KtorRelayTest {
     fun teardown() {
         client.disconnect()
         scope.cancel()
-        server.stop()
+        server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
         relay.close()
     }
 
@@ -214,7 +214,7 @@ class KtorRelayTest {
                     )
                 assertEquals(false, ok, "FullAuthPolicy must reject EVENT before AUTH")
             } finally {
-                authServer.stop()
+                authServer.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
                 authRelay.close()
             }
         }
@@ -286,7 +286,7 @@ class KtorRelayTest {
                     authenticator.destroy()
                 }
             } finally {
-                authServer.stop()
+                authServer.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
                 authRelay.close()
             }
         }
@@ -369,7 +369,7 @@ class KtorRelayTest {
                 assertEquals(listOf("1", "11", "42"), info.supported_nips)
             }
         } finally {
-            customServer.stop()
+            customServer.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
             customRelay.close()
         }
     }

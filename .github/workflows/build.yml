@@ -36,6 +36,9 @@ jobs:
       - name: Agent config (Claude Code and Codex read the same rules and skills)
         run: tools/agent-hooks/agent_config_check.py
 
+      - name: Event logic stays in commons so the apps and amy share it (a ratchet)
+        run: tools/agent-hooks/action_layer_check.py
+
       - name: No raw bidi or zero-width characters in sources (write them as \uXXXX)
         run: tools/agent-hooks/unicode_controls_check.py
 
@@ -713,6 +716,8 @@ jobs:
       # compiles run in their own invocation (the leaf tasks below pull in every upstream
       # module), the Kotlin daemon is stopped, and the tests and R8 find them up to date.
       # The echo prints that daemon's real flags (blank if none ran) and cannot fail the step.
+      # The AndroidTest tasks compile the instrumented tests and the benchmarks, which no other job
+      # does and nothing here runs; .git-hooks/pre-push compiles the play and benchmark ones.
       - name: Compile Android Kotlin (gradle)
         run: |
           ./gradlew \
@@ -722,6 +727,9 @@ jobs:
             :amethyst:compilePlayDebugUnitTestKotlin \
             :amethyst:compileFdroidBenchmarkKotlin \
             :amethyst:compilePlayBenchmarkKotlin \
+            :amethyst:compilePlayDebugAndroidTestKotlin \
+            :amethyst:compileFdroidDebugAndroidTestKotlin \
+            :benchmark:compileBenchmarkAndroidTestKotlin \
             -PdisableAbiSplits=true
           echo "Kotlin daemon flags: $(ps -eo args | awk '/[K]otlinCompileDaemon/' | grep -oE -- '-(Xmx|XX:)[^ ]+' | xargs)"
           pkill -f KotlinCompileDaemon || true

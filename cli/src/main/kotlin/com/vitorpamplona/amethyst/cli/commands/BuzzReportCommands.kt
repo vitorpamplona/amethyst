@@ -27,10 +27,10 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.BuzzReportsReader
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzReport
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzReportAction
+import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
 import com.vitorpamplona.quartz.buzz.moderation.ModerationResolveReportEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupDeleteEventEvent
-import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
 
 /**
  * `amy buzz report list|resolve` — a Buzz workspace's moderation queue, the same reader and the same
@@ -122,9 +122,7 @@ object BuzzReportCommands {
         limit: Int,
     ): List<BuzzReport>? =
         try {
-            BuzzReportsReader.fetch(relay, status, limit, { ctx.okhttp }) { url, method, body ->
-                ctx.signer.sign(HTTPAuthorizationEvent.build(url, method, body))
-            }
+            BuzzReportsReader.fetch(relay, status, limit, { ctx.okhttp }, Nip98Auth.signerOf(ctx.signer))
         } catch (e: IllegalStateException) {
             Output.error("refused", "the relay refused the report queue: ${e.message}")
             null

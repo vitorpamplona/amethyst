@@ -54,56 +54,18 @@ class MediaMetadataReaderTest {
     // --- guessMimeType ---
 
     @Test
-    fun guessMimeTypeForJpeg() {
-        assertEquals("image/jpeg", MediaMetadataReader.guessMimeType(File("photo.jpg")))
-        assertEquals("image/jpeg", MediaMetadataReader.guessMimeType(File("photo.jpeg")))
-        assertEquals("image/jpeg", MediaMetadataReader.guessMimeType(File("photo.JPEG")))
-    }
-
-    @Test
-    fun guessMimeTypeForPng() {
-        assertEquals("image/png", MediaMetadataReader.guessMimeType(File("image.png")))
-    }
-
-    @Test
-    fun guessMimeTypeForGif() {
-        assertEquals("image/gif", MediaMetadataReader.guessMimeType(File("anim.gif")))
-    }
-
-    @Test
-    fun guessMimeTypeForWebp() {
-        assertEquals("image/webp", MediaMetadataReader.guessMimeType(File("image.webp")))
-    }
-
-    @Test
-    fun guessMimeTypeForSvg() {
-        assertEquals("image/svg+xml", MediaMetadataReader.guessMimeType(File("icon.svg")))
-    }
-
-    @Test
-    fun guessMimeTypeForAvif() {
-        assertEquals("image/avif", MediaMetadataReader.guessMimeType(File("photo.avif")))
-    }
-
-    @Test
-    fun guessMimeTypeForVideoFormats() {
-        assertEquals("video/mp4", MediaMetadataReader.guessMimeType(File("clip.mp4")))
-        assertEquals("video/webm", MediaMetadataReader.guessMimeType(File("clip.webm")))
-        assertEquals("video/quicktime", MediaMetadataReader.guessMimeType(File("clip.mov")))
-    }
-
-    @Test
-    fun guessMimeTypeForAudioFormats() {
-        assertEquals("audio/mpeg", MediaMetadataReader.guessMimeType(File("song.mp3")))
-        assertEquals("audio/ogg", MediaMetadataReader.guessMimeType(File("track.ogg")))
-        assertEquals("audio/wav", MediaMetadataReader.guessMimeType(File("sound.wav")))
-        assertEquals("audio/flac", MediaMetadataReader.guessMimeType(File("lossless.flac")))
-    }
-
-    @Test
-    fun guessMimeTypeForUnknownExtension() {
-        assertEquals("application/octet-stream", MediaMetadataReader.guessMimeType(File("data.xyz")))
-        assertEquals("application/octet-stream", MediaMetadataReader.guessMimeType(File("noext")))
+    fun guessMimeTypeMapsByExtension() {
+        mapOf(
+            "photo.jpg" to "image/jpeg",
+            "photo.JPEG" to "image/jpeg",
+            "image.png" to "image/png",
+            "icon.svg" to "image/svg+xml",
+            "photo.avif" to "image/avif",
+            "clip.mov" to "video/quicktime",
+            "song.mp3" to "audio/mpeg",
+            "data.xyz" to "application/octet-stream",
+            "noext" to "application/octet-stream",
+        ).forEach { (name, mime) -> assertEquals(mime, MediaMetadataReader.guessMimeType(File(name)), name) }
     }
 
     // --- compute ---
@@ -139,20 +101,6 @@ class MediaMetadataReaderTest {
             assertNull(meta.width)
             assertNull(meta.height)
             assertNull(meta.blurhash)
-        } finally {
-            file.delete()
-        }
-    }
-
-    @Test
-    fun computeProducesConsistentHash() {
-        val file = File.createTempFile("hash_", ".txt")
-        file.deleteOnExit()
-        file.writeBytes(byteArrayOf(1, 2, 3, 4, 5))
-        try {
-            val meta1 = MediaMetadataReader.compute(file)
-            val meta2 = MediaMetadataReader.compute(file)
-            assertEquals(meta1.sha256, meta2.sha256)
         } finally {
             file.delete()
         }

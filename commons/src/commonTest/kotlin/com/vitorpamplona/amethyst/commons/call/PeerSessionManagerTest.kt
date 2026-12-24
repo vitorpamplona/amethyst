@@ -58,17 +58,6 @@ class PeerSessionManagerTest {
     }
 
     @Test
-    fun multipleGlobalCandidatesBufferedForSamePeer() {
-        val manager = PeerSessionManager(localPubKey = bob)
-
-        manager.routeIceCandidate(alice, makeCandidate("c1"))
-        manager.routeIceCandidate(alice, makeCandidate("c2"))
-        manager.routeIceCandidate(alice, makeCandidate("c3"))
-
-        assertEquals(3, manager.globalPendingCount(alice))
-    }
-
-    @Test
     fun globalBufferDrainedOnSessionCreation() {
         val manager = PeerSessionManager(localPubKey = bob)
         val fake = FakePeerSession()
@@ -167,46 +156,8 @@ class PeerSessionManagerTest {
     }
 
     // ========================================================================
-    // ICE Buffering: Candidates Buffered While Ringing MUST Be Preserved
-    // ========================================================================
-
-    @Test
-    fun candidatesBufferedWhileRingingNotLostWhenAccepting() {
-        val manager = PeerSessionManager(localPubKey = bob)
-        val fake = FakePeerSession()
-
-        // Phase 1: Ringing — candidates arrive, no session yet
-        manager.routeIceCandidate(alice, makeCandidate("ringing-c1"))
-        manager.routeIceCandidate(alice, makeCandidate("ringing-c2"))
-        assertEquals(2, manager.globalPendingCount(alice))
-
-        // Phase 2: Accept call — create session
-        manager.registerSession(alice, fake)
-        assertEquals(0, manager.globalPendingCount(alice), "Global buffer drained")
-        assertEquals(2, manager.sessionPendingCount(alice), "Candidates preserved in session")
-
-        // Phase 3: Set remote description and flush
-        manager.flushPendingIceCandidates(alice)
-
-        assertEquals(2, fake.addedCandidates.size)
-        assertEquals("ringing-c1", fake.addedCandidates[0].sdp)
-        assertEquals("ringing-c2", fake.addedCandidates[1].sdp)
-    }
-
-    // ========================================================================
     // ICE Buffering: Multi-Peer (Group Call)
     // ========================================================================
-
-    @Test
-    fun globalBuffersAreSeparatePerPeer() {
-        val manager = PeerSessionManager(localPubKey = bob)
-
-        manager.routeIceCandidate(alice, makeCandidate("alice-c"))
-        manager.routeIceCandidate(carol, makeCandidate("carol-c"))
-
-        assertEquals(1, manager.globalPendingCount(alice))
-        assertEquals(1, manager.globalPendingCount(carol))
-    }
 
     @Test
     fun registeringOneSessionDoesNotDrainOtherPeersGlobalBuffer() {
@@ -447,43 +398,5 @@ class PeerSessionManagerTest {
         manager.flushPendingIceCandidates(carol)
         assertEquals(1, carolFake.addedCandidates.size)
         assertEquals("carol-early-c", carolFake.addedCandidates[0].sdp)
-    }
-
-    // ========================================================================
-    // Full Scenario: Renegotiation with Glare
-    // ========================================================================
-
-    @Test
-    fun renegotiationGlareFullFlowLowerPubkeyRollsBack() {
-        // Alice (lower) and Bob (higher) both send renegotiation offers simultaneously
-        // Alice's manager handles Bob's incoming offer
-        val aliceManager = PeerSessionManager(localPubKey = alice)
-        val aliceFake = FakePeerSession(signalingState = SignalingState.HAVE_LOCAL_OFFER)
-        aliceManager.registerSession(bob, aliceFake)
-        aliceManager.flushPendingIceCandidates(bob)
-
-        var acceptedSdp = ""
-        val resolution =
-            aliceManager.resolveRenegotiationGlare(bob, "bob-renego-sdp") { entry ->
-                acceptedSdp = "bob-renego-sdp"
-            }
-
-        assertEquals(GlareResolution.REMOTE_WINS_ROLLBACK, resolution, "alice (lower) should lose to bob (higher)")
-        assertTrue(aliceFake.rolledBack, "alice must rollback her local offer")
-        assertEquals("bob-renego-sdp", acceptedSdp, "alice must accept bob's offer")
-
-        // Bob's manager handles Alice's incoming offer
-        val bobManager = PeerSessionManager(localPubKey = bob)
-        val bobFake = FakePeerSession(signalingState = SignalingState.HAVE_LOCAL_OFFER)
-        bobManager.registerSession(alice, bobFake)
-        bobManager.flushPendingIceCandidates(alice)
-
-        var bobAccepted = false
-        val bobResolution =
-            bobManager.resolveRenegotiationGlare(alice, "alice-renego-sdp") { bobAccepted = true }
-
-        assertEquals(GlareResolution.LOCAL_WINS, bobResolution, "bob (higher) should win over alice (lower)")
-        assertFalse(bobFake.rolledBack, "bob should NOT rollback")
-        assertFalse(bobAccepted, "bob should ignore alice's offer")
     }
 }

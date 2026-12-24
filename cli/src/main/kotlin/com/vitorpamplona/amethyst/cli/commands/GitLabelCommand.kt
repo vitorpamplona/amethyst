@@ -24,14 +24,16 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
-import com.vitorpamplona.quartz.nip32Labeling.tags.LabelTag
 
 /**
  * `amy git label TARGET LABEL[,LABEL]` — attach NIP-32 kind:1985 labels to a
  * patch, pull request, or issue (the `ngit pr label` / `issue label` surface).
- * Labels default to the `ugc` namespace; override with `--namespace`.
+ * Without `--namespace` each label is its own hashtag label (gitworkshop's, what the app's
+ * triage bar writes); `--namespace N` puts them all in one event in that namespace.
  */
 object GitLabelCommand {
     suspend fun label(
@@ -40,14 +42,15 @@ object GitLabelCommand {
     ): Int {
         val args = Args(rest)
         val targetRef = args.positional(0, "target-event-id")
-        val namespace = args.flag("namespace") ?: LabelTag.DEFAULT_NAMESPACE
+        // No --namespace: the app's labels (gitworkshop's), one hashtag label event each.
+        val namespace = args.flag("namespace")
         val labels =
             args
                 .positional(1, "label[,label]")
                 .split(',')
-                .map { it.trim() }
+                .map { if (namespace == null) GitTemplates.normalizeLabel(it) else it.trim() }
                 .filter { it.isNotEmpty() }
-                .map { LabelTag(it, namespace) }
+                .distinct()
         if (labels.isEmpty()) return Output.error("bad_args", "git label requires at least one label")
         val content = args.flag("content") ?: ""
         val id =
@@ -60,26 +63,27 @@ object GitLabelCommand {
             val target =
                 GitSupport.fetchEvent(ctx, id, args)
                     ?: return Output.error("not_found", "no event found for $targetRef")
-            val template =
-                LabelEvent.buildEventLabel(
-                    labeledEventId = target.id,
-                    labeledEventAuthor = target.pubKey,
-                    labels = labels,
-                    content = content,
-                )
-            val signed = ctx.signer.sign(template)
+            val templates =
+                if (namespace == null) {
+                    labels.map { GitTemplates.label(EventHintBundle(target), it) }
+                } else {
+                    listOf(GitTemplates.labelInNamespace(target, labels, namespace, content))
+                }
             val repoATag = GitSupport.repositoryOf(target)
             val repo = repoATag?.let { GitSupport.fetchRepo(ctx, Address(it.kind, it.pubKeyHex, it.dTag), args) }
             val targets = GitSupport.deliveryTargets(ctx, repo, args)
-            val ack = ctx.publish(signed, targets)
-            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+            val signed = templates.map { ctx.signer.sign(it) }
+            val acks = signed.map { ctx.publish(it, targets) }
+            signed.zip(acks).forEach { (event, ack) -> RawEventSupport.publishGuard(ack, event.id)?.let { return it } }
+            val ack = acks.first()
             Output.emit(
                 mapOf(
-                    "event_id" to signed.id,
-                    "kind" to signed.kind,
+                    "event_id" to signed.first().id,
+                    "event_ids" to signed.map { it.id },
+                    "kind" to LabelEvent.KIND,
                     "target" to target.id,
-                    "namespace" to namespace,
-                    "labels" to labels.map { it.label },
+                    "namespace" to (namespace ?: LabelEvent.HASHTAG_NAMESPACE),
+                    "labels" to labels,
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0

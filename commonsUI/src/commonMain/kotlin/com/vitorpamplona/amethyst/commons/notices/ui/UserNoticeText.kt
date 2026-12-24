@@ -593,6 +593,7 @@ fun UserNotice.text(): NoticeText =
                 when (failure) {
                     Bolt12ZapFailure.PaidNoReceipt -> Res.string.bolt12_zap_paid_no_receipt
                     Bolt12ZapFailure.InvalidReceipt -> Res.string.bolt12_zap_invalid_receipt
+                    Bolt12ZapFailure.Unconfirmed -> Res.string.wallet_connect_unreadable_response_error
                 },
             )
         }

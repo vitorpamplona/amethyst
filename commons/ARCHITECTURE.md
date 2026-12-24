@@ -114,7 +114,7 @@ in `commonsUI`, under the same package.
 | Package        | UI? | Purpose |
 |----------------|-----|---------|
 | `state`        | no² | Small feature `StateFlow` machines (`FollowState`, `UserMetadataState`, `LoadingState`). |
-| `viewmodels`   | no² | Larger list/feed-backed ViewModels (`androidx.lifecycle.ViewModel`). Shared by all GUI front ends; `cli` usually drives the layers below instead. A ViewModel lives in `commonsUI` only when it cannot compile headless: it holds Compose UI state (`ChatNewMessageState` — `TextFieldValue`; `thread/LevelFeedViewModel` — `LazyListState`), reads `Res`, or needs `AccountViewModel.toastManager`. `BaseAccountViewModel` (the account ViewModel minus its toast manager and platform bridges) is here; take it, or just `Account`, to keep a new ViewModel here. |
+| `viewmodels`   | no² | Larger list/feed-backed ViewModels (`androidx.lifecycle.ViewModel`). Shared by all GUI front ends; `cli` usually drives the layers below instead. A ViewModel lives in `commonsUI` only when it cannot compile headless: it holds Compose UI state (`ChatNewMessageViewModel` — `TextFieldState`; `thread/LevelFeedViewModel` — `LazyListState`), reads `Res`, or needs `AccountViewModel.toastManager`. `BaseAccountViewModel` (the account ViewModel minus its toast manager and platform bridges) is here; take it, or just `Account`, to keep a new ViewModel here. |
 | `notices`      | no  | `UserNotice`: everything headless code tells the user, as typed facts (`SignerNotice.ReadOnly`, `InvoiceNotice.CallbackNotFound(lnAddress)`, …), reported to a `UserNoticeSink` or worded through a `UserNoticeResolver`. A sealed hierarchy, so `commonsUI`'s `notices/ui` rendering is exhaustive. Never put a `Res` key or English text here. |
 | feature screens' logic: `badges`, `bolt12Offers`, `bookmarkgroups`, `buzz`, `calendars`, `chats`, `communities`, `dvms`, `followPacks`, `geocaches`, `geohash`, `gitRepo`, `hashtag`, `lists`, `mediaServers`, `music`, `paymentTargets`, `pinnednotes`, `podcasts`, `polls`, `profile`, `relay`, `relays`, `scheduledposts`, `settings`, `url`, `wallet` | no² | The ViewModels and concrete `FeedFilter`s behind one feature's screens, usually in a `dal/` subpackage (`hashtag/dal/HashtagFeedFilter` + `HashtagFeedViewModel`). Named after the `commonsUI` folder that holds the screens (`ui/screen/loggedIn/<feature>/`), so the two halves pair up. Never under `ui.*` here. |
 | `feeds`        | no  | The feed data-access layer at the root (`FeedFilter`, `AdditiveFeedFilter`, `AdditiveComplexFeedFilter`, `ChangesFlowFilter`, `FeedContentState`, `FeedState`, `InvalidatableContent`, `DefaultFeedOrder`, `RepostRenderability`…) plus `feeds/custom` (`FeedDefinition`, `FeedBuilderState` — the feeds users build, run by `TopFilter.CustomFeed`) and `feeds/related`. See the `account-state` skill (`references/feeds.md`). |
@@ -282,6 +282,26 @@ available on every target this module builds.
 6. **A platform capability behind `expect`/`actual`** (storage, crypto)? → the matching abstraction package + actuals in platform sets.
 7. **A generic helper**? → `util`. (Resist creating a new top-level package for
    one file.)
+
+### The app graph
+
+`graph/AppGraph` builds the service graph every front end runs, from a `graph/PlatformFactories`
+the front end implements: Android (`amethyst/…/AppModules.kt`), the desktop
+(`desktopApp/…/DesktopAppModules.kt`), iOS (`iosApp/…/IosAppModules.kt`) and amy
+(`cli/…/AmyGraph.kt`, built on a verb's first `ctx.account()`). `PlatformFactories` has no
+default members: a node that needs a new platform piece fails to compile until every front end
+provides it, or declines it with a `null` or a no-op and a comment saying why.
+
+| Node | What it is |
+|------|------------|
+| cache shell | `LocalCache.attachShell(AppLocalCacheHost, HttpLnurlEndpointResolver)`, the on-chain backend (`CachingOnchainBackend` over Esplora), `GeohashRelays.liveRelayLoader` |
+| device stores | `RelayGroupDeletionStore`, `RelayGroupAdminCacheStore` (NIP-29), over the shared settings store |
+| `client` | `buildAppRelayClient`: `LocalRelayCopyClient(BlockedRelayFilteringClient(base))`, the active account's blocked and local relays |
+| relay listeners | `RelayStats`, `CacheClientConnector`, `AuthCoordinator` (NIP-42 through each account's ledger), `RelayOfflineTracker`, `RelaySubscriptionsCoordinator`, `NotifyCoordinator`, `RelayLatencyMonitor` (lazy, `relay_health.json`) |
+| accounts | `AccountCacheState` and `AccountSessionManager` (lazy), `RemoteSignerAuthPrompts`, `AccountsTorStateConnector` (null without Tor) |
+
+What stays beside it in each front end is truly its own: the window or Activity, the Tor runtime
+and HTTP client managers, notifications, media engines, the platform's ports.
 
 ---
 

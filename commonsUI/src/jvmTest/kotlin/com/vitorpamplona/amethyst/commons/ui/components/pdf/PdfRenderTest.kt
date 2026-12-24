@@ -128,11 +128,11 @@ class PdfRenderTest {
     /** Polls the frames until [color] covers a good part of the screen; the fetch and render run off the composition. */
     private fun ImageComposeScene.waitFor(color: (Color) -> Boolean): Int {
         var count = 0
-        for (poll in 0 until 100) {
+        for (poll in 0 until 250) {
             // A real frame time, so animations such as the page turn advance between frames.
             count = render(System.nanoTime()).count(color)
             if (count > 10_000) break
-            Thread.sleep(100)
+            Thread.sleep(40)
         }
         return count
     }

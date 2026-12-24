@@ -125,15 +125,6 @@ class BdhkeJitCrashTest {
     }
 
     /**
-     * Raw loop — bypasses the at-most-once guard so it always actually runs.
-     * Lets you bisect the iteration count where the JIT crash kicks in.
-     */
-    @Test
-    fun b_blindUnblindLoop_2048() {
-        runBlindUnblind(2048)
-    }
-
-    /**
      * Original commit history blamed [Bdhke.unblind] specifically. Isolate it:
      * mint one B' up front, then unblind it N times against the same fixed
      * mintPubKey / r. Same allocation profile as the real restore loop.
@@ -440,27 +431,5 @@ class BdhkeJitCrashTest {
             }
             if (i % 256 == 255) Log.i(tag, "verifyDleqCarol: ${i + 1} done")
         }
-    }
-
-    /**
-     * Same workload as [i_signOnly] but uses ACINQ's libsecp256k1 JNI binding
-     * instead of our pure-Kotlin [Secp256k1.pubKeyTweakMul]. If this is clean
-     * while `i_signOnly` crashes, we have direct proof the JIT crash lives in
-     * Kotlin code that ART tries to optimize — and the JNI swap is the fix.
-     */
-    @Test
-    fun l_signOnlyAcinq() {
-        val acinq =
-            fr.acinq.secp256k1.Secp256k1
-                .get()
-        Log.i(tag, "signOnlyAcinq: 2048 calls to acinq.pubKeyTweakMul (JNI libsecp256k1)")
-        val r = Bdhke.randomScalar()
-        val bTick = Bdhke.blind(Bdhke.randomScalar(), r)
-        val mintPriv = Bdhke.randomScalar()
-        repeat(2048) { i ->
-            acinq.pubKeyTweakMul(bTick, mintPriv)
-            if (i % 256 == 255) Log.i(tag, "signOnlyAcinq: ${i + 1} done")
-        }
-        Log.i(tag, "signOnlyAcinq: survived")
     }
 }

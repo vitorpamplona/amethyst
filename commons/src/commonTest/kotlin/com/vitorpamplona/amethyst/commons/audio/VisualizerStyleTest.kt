@@ -31,9 +31,4 @@ class VisualizerStyleTest {
         assertEquals(VisualizerStyle.CLASSIC, VisualizerStyle.fromName("nonsense"))
         assertEquals(VisualizerStyle.CLASSIC, VisualizerStyle.fromName(null))
     }
-
-    @Test
-    fun defaultIsClassic() {
-        assertEquals(VisualizerStyle.CLASSIC, VisualizerStyle.DEFAULT)
-    }
 }

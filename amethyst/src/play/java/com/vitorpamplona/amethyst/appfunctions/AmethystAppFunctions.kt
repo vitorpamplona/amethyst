@@ -29,17 +29,24 @@ import androidx.appfunctions.AppFunctionSerializable
 import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 import com.vitorpamplona.amethyst.Amethyst
-import com.vitorpamplona.amethyst.commons.actions.DmActions
 import com.vitorpamplona.amethyst.commons.actions.FollowActions
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
-import com.vitorpamplona.amethyst.commons.actions.ZapActions
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.home.dal.HomeNewThreadFeedFilter
+import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
+import com.vitorpamplona.amethyst.commons.model.composer.NewMessageTagger
 import com.vitorpamplona.amethyst.commons.model.payments.describe
+import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
+import com.vitorpamplona.amethyst.commons.notices.describe
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
+import com.vitorpamplona.amethyst.commons.search.QueryParser
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
-import com.vitorpamplona.amethyst.commons.service.lnurl.LightningAddressResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.amethyst.commons.service.lnurl.OkHttpLnurlTransport
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapContext
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapPlanner
 import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -48,7 +55,6 @@ import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndConfirmDetailed
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -62,6 +68,7 @@ import com.vitorpamplona.quartz.nip55AndroidSigner.client.NostrSignerExternal
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nip57Zaps.validate.LnurlForm
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -69,6 +76,7 @@ import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.put
 
@@ -919,12 +927,13 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         limit: Int = 10,
     ): SearchNotesResult {
         val cappedLimit = limit.coerceIn(1, 50)
-        val filter =
-            SearchActions.searchNotesFilter(
-                query = query,
-                kinds = listOf(LongFormContentEvent.KIND),
-                limit = cappedLimit,
-            ) ?: return SearchNotesResult.empty()
+        val filters =
+            SearchActions
+                .searchNotesFilters(
+                    query = query,
+                    kinds = listOf(LongFormContentEvent.KIND),
+                    limit = cappedLimit,
+                ).ifEmpty { return SearchNotesResult.empty() }
 
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return SearchNotesResult.empty()
         val client = Amethyst.instance.client.taggedAs(SubPurpose.SEARCH, ASSISTANT)
@@ -933,7 +942,7 @@ abstract class AmethystAppFunctions : AppFunctionService() {
 
         val events =
             client.fetchAll(
-                filters = relays.associateWith { listOf(filter) },
+                filters = relays.associateWith { filters },
                 idleTimeoutMs = GEMINI_FETCH_TIMEOUT_MS,
             )
 
@@ -1155,9 +1164,10 @@ abstract class AmethystAppFunctions : AppFunctionService() {
      *
      * The message is gift-wrapped (kind:1059) per NIP-59 — only the
      * recipient (and the signed-in user, who keeps their own copy)
-     * can decrypt it. Recipients without a published kind:10050
-     * DM-inbox list fall back through NIP-65 read relays then
-     * bootstrap relays.
+     * can decrypt it. It is the DM composer's message and send: it shows
+     * in the chat, and each wrap goes where the app routes it (the
+     * recipient's kind:10050, else their NIP-65 inbox, else the relays
+     * they were seen on).
      *
      * **BEFORE INVOKING:** the agent MUST resolve [recipient] via
      * [searchProfiles] / [getProfile] first and confirm with the user
@@ -1199,55 +1209,61 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         val recipientPub = decodeUserOrThrow(recipient)
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: throw notSignedIn()
         requireInProcessSigner(account.signer)
+        // Before any relay fetch: with NIP-17 off nothing would go out.
+        if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) throw AppFunctionNotSupportedException("NIP-17 is turned off in Messages settings")
         verifyExpectedRecipient(account, recipientPub, expectedDisplayName, requireFollow)
 
         val client = Amethyst.instance.client.taggedAs(SubPurpose.RELAY_LISTS, ASSISTANT)
-        val result = DmActions.buildTextDm(account.signer, recipientPub, body)
+        // Fetch the recipient's kind:10050 / 10051 / 10002 fresh: the cache may be stale for users we
+        // rarely interact with. What arrives lands in the cache (CacheClientConnector), where the
+        // app's gift-wrap routing (Nip17WrapRelays) reads it.
+        RecipientRelayFetcher.fetchRelayLists(client, recipientPub, account.outboxRelays.flow.value)
 
-        // One wrap per recipient — for a 1:1 DM that's two (the recipient's
-        // copy + the sender's own copy on the sender's inbox).
-        val deliveries = mutableListOf<DmDelivery>()
-        for (wrap in result.wraps) {
-            val target = wrap.recipientPubKey() ?: continue
-            // Fetch the recipient's kind:10050 / 10051 / 10002 fresh — local
-            // cache may be stale for users we rarely interact with, and the
-            // cost is one short drain on already-warmed sockets.
-            val lists =
-                RecipientRelayFetcher.fetchRelayLists(client, target, account.outboxRelays.flow.value)
-            val resolution =
-                DmActions.resolveDmRelays(
-                    recipientLists = lists,
-                    bootstrap = account.outboxRelays.flow.value,
-                    allowFallback = true,
-                )
-            if (resolution.relays.isEmpty()) {
-                deliveries.add(
-                    DmDelivery(
-                        recipientNpub = NPub.create(target),
-                        recipientPubkeyHex = target,
-                        wrapId = wrap.id,
-                        publishedTo = emptyList(),
-                        rejectedBy = emptyList(),
-                        relaySource = resolution.source.name.lowercase(),
-                    ),
-                )
-                continue
-            }
-            val ack = client.publishAndConfirmDetailed(wrap, resolution.relays, PUBLISH_TIMEOUT_SECS)
-            deliveries.add(
+        // The composer's message and the composer's send: tagged, with emoji, shown in the room,
+        // mined when the account mines gift wraps, delivery-tracked.
+        val tagger = NewMessageTagger(body, dao = account.cache)
+        tagger.run()
+        val template =
+            dmMessageTemplate(
+                message = tagger.message,
+                room = listOf(account.cache.getOrCreateUser(recipientPub).toPTag()),
+                emojis = account.emoji.findEmojiTags(tagger.message),
+            )
+        // Null while the wraps mine in the background (the gift-wrap proof-of-work setting): queued,
+        // and sent once mined, so there are no OKs to report yet.
+        val result =
+            account.sendNip17PrivateMessage(template) {}
+                ?: return SendDmResult(messageEventId = RumorAssembler.assembleRumor(account.signer, template).id, deliveries = emptyList())
+
+        // Each wrap's relay OKs, as the chat's delivery ticks see them.
+        val planner = account.broadcaster.planner
+        val delivery =
+            withTimeoutOrNull(PUBLISH_TIMEOUT_SECS * 1000) {
+                account.chatDeliveryTracker.deliveryFlow(result.msg.id).first { delivery ->
+                    delivery?.recipients?.all { recipient ->
+                        recipient.isDelivered || recipient.targetRelays.isEmpty() || delivery.rejectedRelays.keys.containsAll(recipient.targetRelays)
+                    } == true
+                }
+            } ?: account.chatDeliveryTracker.currentFor(result.msg.id)
+        val deliveries =
+            result.wraps.mapNotNull { wrap ->
+                val target = wrap.recipientPubKey() ?: return@mapNotNull null
+                val planned = planner.computeGiftWrapRelays(wrap)
+                val accepted =
+                    delivery
+                        ?.recipients
+                        ?.firstOrNull { it.recipient == target }
+                        ?.acceptedRelays
+                        .orEmpty()
                 DmDelivery(
                     recipientNpub = NPub.create(target),
                     recipientPubkeyHex = target,
                     wrapId = wrap.id,
-                    publishedTo = ack.filterValues { it }.keys.map { it.url },
-                    rejectedBy = ack.filterValues { !it }.keys.map { it.url },
-                    relaySource = resolution.source.name.lowercase(),
-                ),
-            )
-        }
-        // Cache the inner kind:14 so the foreground UI sees the message
-        // immediately in the relevant DM thread.
-        account.cache.justConsumeMyOwnEvent(result.msg)
+                    publishedTo = accepted.map { it.url },
+                    rejectedBy = (planned.relays - accepted).map { it.url },
+                    relaySource = planned.source.name.lowercase(),
+                )
+            }
 
         return SendDmResult(
             messageEventId = result.msg.id,
@@ -1379,17 +1395,20 @@ abstract class AmethystAppFunctions : AppFunctionService() {
                         "Try chain=\"onchain\" instead if they have NIP-BC enabled on their account.",
                 )
 
+        // The app's own zap path (ZapPlanner): the receipt goes to our and the recipient's
+        // inboxes, the request carries `amount` and `lnurl`.
         val zapRequest =
-            ZapActions.buildUserZapRequest(
-                signer = account.signer,
-                recipientPubkey = recipientPub,
-                amountMillisats = ZapActions.satsToMillisats(sats),
-                inboxRelays = account.nip65RelayList.inboxFlow.value,
-                comment = comment,
+            ZapPlanner.profileZapRequest(
+                ctx = account.zaps.zapContext,
+                recipientPubKey = recipientPub,
+                amountMillisats = sats * 1000L,
+                lnAddress = lnAddress,
+                message = comment,
                 zapType = ZapReceiptEvent.ZapType.PUBLIC,
             )
 
-        val invoice = fetchInvoiceOrThrow(lnAddress, sats, comment, zapRequest)
+        val fetched = fetchInvoiceOrThrow(lnAddress, sats * 1000L, comment, zapRequest)
+        val invoice = fetched.bolt11
 
         // If the user has a Nostr Wallet Connect wallet configured, pay
         // the invoice automatically over NIP-47 so Gemini can answer
@@ -1407,7 +1426,8 @@ abstract class AmethystAppFunctions : AppFunctionService() {
             amountSats = sats,
             comment = comment,
             invoice = invoice,
-            zapRequestId = zapRequest.id,
+            // Only a request the LNURL service took (it advertises allowsNostr) leads to a receipt.
+            zapRequestId = fetched.sentRequest?.id ?: "",
             nwcAttempted = nwc != null,
             nwcPaid = nwc?.success == true,
             nwcPreimage = nwc?.preimage,
@@ -1575,69 +1595,52 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
         val client = Amethyst.instance.client.taggedAs(SubPurpose.PROFILE_METADATA, ASSISTANT)
-        val totalMsats = ZapActions.satsToMillisats(cappedSats)
+        val totalMsats = cappedSats * 1000L
 
-        // Lookups for the split resolver — first try the local cache,
-        // then fall back to a one-shot network drain.
-        val lookupLnAddress: suspend (HexKey) -> String? = { pk ->
-            account.cache
-                .checkGetOrCreateUser(pk)
-                ?.metadataOrNull()
-                ?.lnAddress()
-                ?: fetchProfileForZap(client, account, pk)
-        }
-        val lookupInboxRelays: suspend (HexKey) -> Set<NormalizedRelayUrl> = { pk ->
-            account.cache
-                .checkGetOrCreateUser(pk)
-                ?.inboxRelays()
-                ?.toSet()
-                .orEmpty()
-        }
+        // The zap button's recipients and requests (ZapPlanner), with a one-shot network lookup
+        // for a recipient whose profile isn't cached yet.
+        val zapContext =
+            object : ZapContext by account.zaps.zapContext {
+                override suspend fun lnAddressOf(pubKey: HexKey): String? = account.zaps.zapContext.lnAddressOf(pubKey) ?: fetchProfileForZap(client, account, pubKey)
+            }
 
-        val requests =
-            ZapActions.buildEventZapRequestsForSplits(
-                signer = account.signer,
-                zappedEvent = event,
-                totalAmountMillisats = totalMsats,
-                senderInboxRelays = account.nip65RelayList.inboxFlow.value,
-                lookupLnAddress = lookupLnAddress,
-                lookupInboxRelays = lookupInboxRelays,
-                comment = trimmedComment,
-                zapType = ZapReceiptEvent.ZapType.PUBLIC,
-            )
-        if (requests.isEmpty()) {
+        val recipients = ZapPlanner.recipients(event, zapContext)
+        val planned = ZapPlanner.planEventZap(zapContext, event, recipients, totalMsats, trimmedComment, ZapReceiptEvent.ZapType.PUBLIC)
+        if (planned.isEmpty()) {
             throw AppFunctionInvalidArgumentException(
                 "No payable recipients — neither the author nor any zap-split recipient has a usable Lightning address.",
             )
         }
 
         val invoices =
-            requests.map { req ->
-                val shareSats = req.amountMillisats / 1000
+            planned.map { share ->
+                val shareSats = share.amountMillisats / 1000
                 val invoiceResult =
                     runCatchingCancellable {
                         fetchInvoiceOrThrow(
-                            lnAddress = req.recipient.lnAddress,
-                            sats = shareSats,
+                            lnAddress = share.lnAddress,
+                            milliSats = share.amountMillisats,
                             comment = trimmedComment,
-                            zapRequest = req.request,
+                            zapRequest = share.request,
                         )
                     }
-                val invoice = invoiceResult.getOrNull()
+                val fetched = invoiceResult.getOrNull()
+                val invoice = fetched?.bolt11
                 // Try NWC for every invoice that came back. Failed splits
                 // stay as a manual invoice with nwcError set — the others
                 // still go through.
                 val nwc = invoice?.let { payViaDefaultSourceOrNull(account, it, note) }
+                val recipientPub = share.recipient.pubKey
                 ZapInvoice(
-                    recipientNpub = req.recipient.pubkey?.let { NPub.create(it) },
-                    recipientPubkeyHex = req.recipient.pubkey,
-                    recipientDisplayName = req.recipient.pubkey?.let { displayNameOf(it) },
-                    lnAddress = req.recipient.lnAddress,
-                    weight = req.recipient.weight,
+                    recipientNpub = recipientPub?.let { NPub.create(it) },
+                    recipientPubkeyHex = recipientPub,
+                    recipientDisplayName = recipientPub?.let { displayNameOf(it) },
+                    lnAddress = share.lnAddress,
+                    weight = share.recipient.weight,
                     amountSats = shareSats,
                     invoice = invoice,
                     invoiceError = invoiceResult.exceptionOrNull()?.message,
-                    zapRequestId = req.request.id,
+                    zapRequestId = fetched?.sentRequest?.id ?: "",
                     nwcAttempted = nwc != null,
                     nwcPaid = nwc?.success == true,
                     nwcPreimage = nwc?.preimage,
@@ -1728,32 +1731,20 @@ abstract class AmethystAppFunctions : AppFunctionService() {
      */
     private suspend fun fetchInvoiceOrThrow(
         lnAddress: String,
-        sats: Long,
+        milliSats: Long,
         comment: String,
-        zapRequest: ZapRequestEvent,
-    ): String {
-        // Compute the LNURL-pay endpoint so we can ask the privacy-aware
-        // HttpClient builder for the right OkHttpClient for that host.
-        val endpointUrl =
-            LnurlForm.toUrl(lnAddress)
-                ?: throw AppFunctionInvalidArgumentException("Couldn't resolve LN address '$lnAddress' to an LNURL-pay URL.")
-        val client = Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForMoney(endpointUrl)
-        val resolver = LightningAddressResolver(httpClient = client)
-        val result =
-            resolver.fetchInvoice(
-                lnAddress = lnAddress,
-                milliSats = ZapActions.satsToMillisats(sats),
-                message = comment,
-                zapRequest = zapRequest,
-            )
-        return when (result) {
-            is LightningAddressResolver.Result.Success -> {
-                result.invoice
-            }
-
-            is LightningAddressResolver.Result.Error -> {
-                throw AppFunctionInvalidArgumentException("Lightning service rejected the zap: ${result.message}")
-            }
+        zapRequest: ZapRequestEvent?,
+    ): ZapPlanner.ZapInvoice {
+        if (LnurlForm.toUrl(lnAddress) == null) {
+            throw AppFunctionInvalidArgumentException("Couldn't resolve LN address '$lnAddress' to an LNURL-pay URL.")
+        }
+        // The privacy-aware client for that host (Tor / money routing), per URL.
+        val transport = OkHttpLnurlTransport { url -> Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForMoney(url) }
+        val planned = ZapPlanner.PlannedZap(ZapPlanner.Recipient(null, lnAddress), lnAddress, milliSats, zapRequest)
+        return try {
+            ZapPlanner.fetchInvoice(LightningInvoiceResolver(transport), planned, comment)
+        } catch (e: LightningInvoiceResolver.LightningAddressError) {
+            throw AppFunctionInvalidArgumentException("Lightning service rejected the zap: ${(e.notice as? InvoiceNotice)?.describe() ?: e.notice}")
         }
     }
 
@@ -1963,7 +1954,9 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         limit: Int = 20,
     ): SearchNotesResult {
         val cappedLimit = limit.coerceIn(1, 50)
-        val filter = SearchActions.searchNotesFilter(query, limit = cappedLimit) ?: return SearchNotesResult.empty()
+        // The search screen's query: chips parsed into filter fields, every kind the app renders.
+        val parsed = QueryParser.parse(query)
+        val filters = SearchActions.searchNotesFilters(parsed, limit = cappedLimit).ifEmpty { return SearchNotesResult.empty() }
 
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: return SearchNotesResult.empty()
         val client = Amethyst.instance.client.taggedAs(SubPurpose.SEARCH, ASSISTANT)
@@ -1973,18 +1966,17 @@ abstract class AmethystAppFunctions : AppFunctionService() {
 
         val events =
             client.fetchAll(
-                filters = relays.associateWith { listOf(filter) },
+                filters = relays.associateWith { filters },
                 idleTimeoutMs = GEMINI_FETCH_TIMEOUT_MS,
             )
 
         val hits =
-            events
-                .mapNotNull { it as? TextNoteEvent }
-                // Sorted newest-first by fetchAll already, but the cast may
-                // have dropped non-kind:1 events from a relay that ignored
-                // our kinds filter.
+            SearchActions
+                // Sorted newest-first by fetchAll already; keep drops what the relays could not
+                // be asked to leave out (negations, kind:reply / kind:media, stray kinds).
+                .keep(events, parsed)
                 .take(cappedLimit)
-                .map { it.toNoteHit() }
+                .map { it.toFeedNoteHit() }
 
         return SearchNotesResult(matches = hits)
     }
@@ -2141,6 +2133,19 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * What the user missed over the last `hours` (24 by default, 168 at most), for "what did I miss?":
+     * their notifications by kind (reactions, zaps, reposts) with who sent them, the replies and mentions
+     * themselves, and who wrote to them in private (names and counts only, not what they wrote).
+     *
+     * @param hours The hours. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun catchUp(hours: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("catch_up") {
+            hours?.let { put("hours", it) }
+        }
+
+    /**
      * Reads the user's notifications (replies, mentions, reactions, zaps, reposts) as the app shows them,
      * newest first, over the last `hours` (24 by default).
      *
@@ -2284,25 +2289,38 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
-     * Mutes a person: hides their notes and messages everywhere in the app.
+     * Mutes a person: hides their notes and messages everywhere in the app. Give `users` to mute several
+     * at once.
      *
-     * @param user The person's npub1…, nprofile1… or hex key.
+     * @param user The person's npub1…, nprofile1… or hex key. Optional.
+     * @param users Several people at once, instead of user: npubs, nprofiles or hex keys. One approval
+     *   covers them all. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun mutePerson(user: String): AssistantToolResult =
+    suspend fun mutePerson(
+        user: String? = null,
+        users: List<String>? = null,
+    ): AssistantToolResult =
         AssistantToolBridge.call("mute_person") {
-            put("user", user)
+            user?.let { put("user", it) }
+            putStrings("users", users)
         }
 
     /**
-     * Unmutes a person.
+     * Unmutes a person. Give `users` to unmute several at once.
      *
-     * @param user The person's npub1…, nprofile1… or hex key.
+     * @param user The person's npub1…, nprofile1… or hex key. Optional.
+     * @param users Several people at once, instead of user: npubs, nprofiles or hex keys. One approval
+     *   covers them all. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun unmutePerson(user: String): AssistantToolResult =
+    suspend fun unmutePerson(
+        user: String? = null,
+        users: List<String>? = null,
+    ): AssistantToolResult =
         AssistantToolBridge.call("unmute_person") {
-            put("user", user)
+            user?.let { put("user", it) }
+            putStrings("users", users)
         }
 
     /**
@@ -2458,6 +2476,121 @@ abstract class AmethystAppFunctions : AppFunctionService() {
             put("user", user)
             put("list", list)
             private?.let { put("private", it) }
+        }
+
+    /**
+     * Publishes a calendar event (NIP-52) as the user: an all-day event when start is a day (YYYY-MM-DD),
+     * else a timed one (YYYY-MM-DDTHH:MM, in time_zone, else the user's own zone, unless it ends in Z or
+     * ±HH:MM). Give time_zone for an event elsewhere, as people write its local time.
+     *
+     * @param title The title.
+     * @param start The start.
+     * @param end The end. Optional.
+     * @param location The location. Optional.
+     * @param summary What it is about. Optional.
+     * @param timeZone The IANA zone the times are in, such as Europe/Lisbon. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun createCalendarEvent(
+        title: String,
+        start: String,
+        end: String? = null,
+        location: String? = null,
+        summary: String? = null,
+        timeZone: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("create_calendar_event") {
+            put("title", title)
+            put("start", start)
+            end?.let { put("end", it) }
+            location?.let { put("location", it) }
+            summary?.let { put("summary", it) }
+            timeZone?.let { put("time_zone", it) }
+        }
+
+    /**
+     * Answers a calendar event's invitation publicly: accepted (going), declined (not going) or tentative
+     * (maybe). A new answer replaces the user's earlier one.
+     *
+     * @param event The calendar event: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     * @param status The status. One of: accepted, declined, tentative.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun rsvpToCalendarEvent(
+        event: String,
+        status: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("rsvp_to_calendar_event") {
+            put("event", event)
+            put("status", status)
+        }
+
+    /**
+     * Follows everyone in a follow pack or people list whom the user doesn't follow yet, in one change to
+     * their follow list.
+     *
+     * @param pack The follow pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun followEveryoneInPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("follow_everyone_in_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Adds an emoji pack to the user's emoji list, so its emoji show in their reactions and composer.
+     *
+     * @param pack The emoji pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun addEmojiPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("add_emoji_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Removes an emoji pack from the user's emoji list.
+     *
+     * @param pack The emoji pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeEmojiPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("remove_emoji_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Lists the badges awarded to the user, newest first, with each award's id, the badge's name, who gave
+     * it and whether it is on their profile.
+     *
+     * @param limit The limit. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readBadges(limit: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("read_badges") {
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Shows a badge awarded to the user on their profile (accepts it).
+     *
+     * @param award The award's note1… id, from read_badges.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun showBadgeOnProfile(award: String): AssistantToolResult =
+        AssistantToolBridge.call("show_badge_on_profile") {
+            put("award", award)
+        }
+
+    /**
+     * Takes a badge off the user's profile.
+     *
+     * @param award The award's note1… id, from read_badges.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeBadgeFromProfile(award: String): AssistantToolResult =
+        AssistantToolBridge.call("remove_badge_from_profile") {
+            put("award", award)
         }
 
     /**
@@ -3258,6 +3391,31 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * Searches the user's private messages (NIP-17 and NIP-04 DMs) for every word of `query`, in every
+     * conversation or only those with `peer`, newest first. The last `days` (30 by default, 90 at most)
+     * are downloaded first; the search itself runs on this device, so no relay sees what is looked for.
+     * The matches show in the chat as the app draws them.
+     *
+     * @param query The words to find, all of them, in any order and case.
+     * @param peer Only messages with this person: npub, nprofile or hex key. Optional.
+     * @param days The days. Optional.
+     * @param limit At most this many (20 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun searchMessages(
+        query: String,
+        peer: String? = null,
+        days: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("search_messages") {
+            put("query", query)
+            peer?.let { put("peer", it) }
+            days?.let { put("days", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
      * Sends a text message as the user, into an existing conversation, or to people (`to`) as a NIP-17 DM
      * (a group DM when several).
      *
@@ -3688,6 +3846,48 @@ abstract class AmethystAppFunctions : AppFunctionService() {
     suspend fun signEvent(event: String): AssistantToolResult =
         AssistantToolBridge.call("sign_event") {
             putJson("event", event)
+        }
+
+    /**
+     * Encrypts a text with the user's key for one person, NIP-44 by default (NIP-04 only for the old DMs
+     * and lists that still use it), and returns the ciphertext without sending anything: for an encrypted
+     * content or tag of an event to sign, or a payload someone asked for. Give the user's own key in `to`
+     * for something only the user can read (private list items). Prefer the dedicated tools (send_message,
+     * add_to_people_list with private...) when one fits: they encrypt for you.
+     *
+     * @param text The plain text to encrypt.
+     * @param to Who can read it with the user: npub1…, nprofile1… or hex key.
+     * @param scheme Default nip44. One of: nip44, nip04. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun encryptText(
+        text: String,
+        to: String,
+        scheme: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("encrypt_text") {
+            put("text", text)
+            put("to", to)
+            scheme?.let { put("scheme", it) }
+        }
+
+    /**
+     * Decrypts a NIP-44 or NIP-04 ciphertext (told apart by its shape) with the user's key and returns the
+     * text. `from` is the other side of it: the sender of something encrypted to the user, the recipient
+     * of something the user encrypted, or the user's own key for their private list items. For reading
+     * conversations use read_conversation and read_private, which decrypt for you.
+     *
+     * @param ciphertext The encrypted text, as in an event's content.
+     * @param from The other person's npub1…, nprofile1… or hex key.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun decryptText(
+        ciphertext: String,
+        from: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("decrypt_text") {
+            put("ciphertext", ciphertext)
+            put("from", from)
         }
 
     /**
@@ -4447,7 +4647,7 @@ class DmDelivery(
     val publishedTo: List<String>,
     /** Relays that rejected this wrap or didn't answer in time. */
     val rejectedBy: List<String>,
-    /** Bucket the relays were resolved from: kind_10050 / nip65_read / bootstrap / none. */
+    /** Where the relays came from: kind_10050 / notification / nip65_inbox / hints / none. */
     val relaySource: String,
 )
 

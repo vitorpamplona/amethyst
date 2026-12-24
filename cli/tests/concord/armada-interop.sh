@@ -1616,15 +1616,16 @@ scenario_k() {
   check $? k4-armada-no-inbox-note "Armada's note names N (no inbox found) and the row carries no miss" "send rc=$rc; without_inbox=$(printf '%s' "$out" | jq -c .without_inbox 2>/dev/null), notice $(printf '%s' "$out" | jq -c --arg i "$id" '.misses[$i]' 2>/dev/null)"
   out=$(amy_until N "[.messages[]? | select(.author==\"${HEX[Y]}\" and .content==\"k4 armada to an inboxless account\")] | length > 0" 15 dm list --peer "${HEX[Y]}" --since 0)
   check $? k5-amy-reads-without-inbox "amy N reads it off its NIP-65 relays, where Armada sent it" "amy N: $(printf '%s' "$out" | jq -c '[.messages[]?|.content]' 2>/dev/null | head -c 300) ($(err_of))"
-  # k5b: N has no inbox of its own for the sender's copy, so amy refuses N's answer outright, and
-  # sends nothing (it used to deliver Y's wrap before refusing over N's own copy).
-  out=$(amy_as N dm send "${HEX[Y]}" "k5b refused for want of an inbox"); rc=$?
+  # k5b: N has no inbox of its own for the sender's copy, so amy --strict refuses N's answer
+  # outright, and sends nothing (it used to deliver Y's wrap before refusing over N's own copy).
+  # Without --strict amy routes as the app does: N's copy goes to N's NIP-65 inbox (k6).
+  out=$(amy_as N dm send "${HEX[Y]}" "k5b refused for want of an inbox" --strict); rc=$?
   local refused_err; refused_err=$(err_of)
   out=$(amy_as N dm send "${HEX[Y]}" "k6 the inboxless account answers" --allow-fallback); local frc=$?
   out=$(arm Y dm-read "{\"peer\":\"${HEX[N]}\",\"wait\":{\"text\":\"k6 the inboxless account answers\"},\"ms\":30000}"); local seen=$?
   [[ $rc -ne 0 && "$refused_err" == *no_dm_relays*"${HEX[N]}"* && $seen -eq 0 \
      && "$(printf '%s' "$out" | jq -r '[.messages[]? | select(.content=="k5b refused for want of an inbox")] | length' 2>/dev/null)" == 0 ]]
-  check $? k5b-amy-refuses-before-sending "amy N's send without --allow-fallback is refused (no_dm_relays for N's own copy) and Armada never gets it, while the next one arrives" "rc=$rc '$refused_err'; Armada saw the fallback send: $seen, messages $(printf '%s' "$out" | jq -c '[.messages[]?|.content]' 2>/dev/null | head -c 300)"
+  check $? k5b-amy-refuses-before-sending "amy N's send with --strict is refused (no_dm_relays for N's own copy) and Armada never gets it, while the next one arrives" "rc=$rc '$refused_err'; Armada saw the fallback send: $seen, messages $(printf '%s' "$out" | jq -c '[.messages[]?|.content]' 2>/dev/null | head -c 300)"
   out=$(arm Y dm-read "{\"peer\":\"${HEX[N]}\",\"wait\":{\"text\":\"k6 the inboxless account answers\",\"without\":false},\"ms\":30000}"); local k6=$?
   [[ $k6 -eq 0 ]] || out=$(arm Y dm-read "{\"peer\":\"${HEX[N]}\"}")
   [[ $frc -eq 0 && $k6 -eq 0 ]]

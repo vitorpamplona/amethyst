@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastTemplates
 import com.vitorpamplona.amethyst.commons.podcasts.V4VSplitEditorState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.podcast_audio_upload_failed_title
@@ -45,7 +46,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring.
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
-import com.vitorpamplona.quartz.podcasts.PodcastAudio
 import com.vitorpamplona.quartz.podcasts.PodcastValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -204,7 +204,7 @@ class NewPodcastEpisodeViewModel : ViewModel() {
                 videoUrl = videoUrl.value.trim().ifBlank { null },
                 transcriptUrl = transcriptUrl.value.trim().ifBlank { null },
                 chaptersUrl = chaptersUrl.value.trim().ifBlank { null },
-                topics = PodcastComposerMedia.parseCsv(topics.value),
+                topics = PodcastTemplates.parseCsv(topics.value),
                 value = splitEditor.toPodcastValue(),
                 coverOrchestrator = coverMedia.value,
                 audioOrchestrator = audioMedia.value,
@@ -314,21 +314,24 @@ class NewPodcastEpisodeViewModel : ViewModel() {
         // type). The summary lives in the `description` tag; `content` stays empty so the episode
         // renderer doesn't show the same text twice (it renders the tag and the markdown body apart).
         val template =
-            Podcasting20EpisodeEvent.build(
-                dTag = dTag ?: PodcastComposerMedia.generateDTag("episode"),
-                title = snapshot.title,
-                audios = listOf(PodcastAudio(audioUrl, null)),
-                pubdate = preservedPubDate ?: PodcastComposerMedia.rfc2822Now(),
-                description = snapshot.description,
-                image = coverUrl?.ifBlank { null },
-                durationInSeconds = snapshot.durationSeconds,
-                video = snapshot.videoUrl?.let { PodcastAudio(it, null) },
-                episodeNumber = snapshot.episodeNumber,
-                season = snapshot.season,
-                transcriptUrl = snapshot.transcriptUrl,
-                chaptersUrl = snapshot.chaptersUrl,
-                value = snapshot.value,
-                topics = snapshot.topics,
+            PodcastTemplates.episode(
+                PodcastTemplates.EpisodeDraft(
+                    title = snapshot.title,
+                    audioUrls = listOf(audioUrl),
+                    description = snapshot.description,
+                    image = coverUrl,
+                    durationInSeconds = snapshot.durationSeconds,
+                    videoUrl = snapshot.videoUrl,
+                    episodeNumber = snapshot.episodeNumber,
+                    season = snapshot.season,
+                    transcriptUrl = snapshot.transcriptUrl,
+                    chaptersUrl = snapshot.chaptersUrl,
+                    value = snapshot.value,
+                    topics = snapshot.topics,
+                    dTag = dTag,
+                    pubdate = preservedPubDate,
+                ),
+                existing = loadedEvent,
             )
         account.signAndComputeBroadcast(template)
     }

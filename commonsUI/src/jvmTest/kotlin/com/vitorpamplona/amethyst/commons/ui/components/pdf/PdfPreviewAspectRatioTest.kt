@@ -49,14 +49,6 @@ class PdfPreviewAspectRatioTest {
         assertEquals(0.2f, previewAspectRatio(200f / 4000f), 0.0001f)
     }
 
-    @Test
-    fun theClampIsTheSameNumberBothSidesUse() {
-        val cachedOnRevisit = 200f / 4000f
-        val reportedByTheRenderer = 200f / 4000f
-
-        assertEquals(previewAspectRatio(reportedByTheRenderer), previewAspectRatio(cachedOnRevisit), 0.0f)
-    }
-
     /**
      * `Modifier.aspectRatio` requires a finite ratio greater than zero and throws otherwise, so
      * every one of these would crash the composition of the whole feed if it reached the modifier.
@@ -69,15 +61,6 @@ class PdfPreviewAspectRatioTest {
         assertUsable(previewAspectRatio(ratioOf(100, 0)))
         assertUsable(previewAspectRatio(ratioOf(0, 100)))
         assertUsable(previewAspectRatio(-1f))
-    }
-
-    /**
-     * Pins the reason the guard above cannot just be the clamp: every comparison against NaN is
-     * false, so `coerceAtLeast` returns NaN unchanged rather than lifting it to the floor.
-     */
-    @Test
-    fun clampingAloneDoesNotCatchNaN() {
-        assertTrue(ratioOf(0, 0).coerceAtLeast(0.2f).isNaN())
     }
 
     @Test

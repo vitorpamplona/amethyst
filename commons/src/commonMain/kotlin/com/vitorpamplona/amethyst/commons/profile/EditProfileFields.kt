@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Platform-agnostic state holder for profile editing form fields.
- * Uses [MutableStateFlow] matching the codebase convention (e.g. ChatNewMessageState).
+ * Uses [MutableStateFlow], so it stays headless and testable without Compose.
  *
  * This class owns ONLY the editable field values and dirty tracking.
  * Signing, broadcasting, and image upload are handled by the platform-specific

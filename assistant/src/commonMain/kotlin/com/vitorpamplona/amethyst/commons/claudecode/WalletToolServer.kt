@@ -119,7 +119,7 @@ class WalletToolServer(
                 val sats = satsCard(arguments.long("sats"))
                 val note = account.cachedNote(arguments.string("note"))
                 val pubkey = note?.author?.pubkeyHex ?: pubkeyOf(arguments.string("user"))
-                val who = nameOr(pubkey?.let { account.cache.getOrCreateUser(it).toBestDisplayName() }, CardKey.THE_NOTES_AUTHOR)
+                val who = pubkey?.let { personCard(account.cache.getOrCreateUser(it)) } ?: phrase(CardKey.THE_NOTES_AUTHOR)
                 val mint = pubkey?.let { account.cashuWalletState.peekNutzapTarget(it)?.mintUrl }
                 val content = note?.event?.content
                 cardOf(

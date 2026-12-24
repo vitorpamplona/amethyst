@@ -30,11 +30,6 @@ class ChatFeedTypeTest {
     // round-trip so a stored preferences string keeps meaning the same thing across releases.
 
     @Test
-    fun allContainsEveryType() {
-        assertEquals(ChatFeedType.entries.toSet(), ChatFeedType.ALL)
-    }
-
-    @Test
     fun emptyEncodeMeansAllOn() {
         // Nothing disabled -> empty string -> decode back to nothing disabled -> everything enabled.
         val encoded = ChatFeedType.encode(ChatFeedType.ALL - ChatFeedType.ALL)

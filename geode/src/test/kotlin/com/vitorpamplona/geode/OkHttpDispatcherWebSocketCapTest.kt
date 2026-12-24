@@ -69,7 +69,7 @@ class OkHttpDispatcherWebSocketCapTest {
 
     @AfterTest
     fun teardown() {
-        server.stop()
+        server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
         relay.close()
     }
 
@@ -117,14 +117,12 @@ class OkHttpDispatcherWebSocketCapTest {
                 )
         }
 
-        val settled = latch.await(20, TimeUnit.SECONDS)
+        // Loopback upgrades take milliseconds: 2 s is ample for the CAP that can open to open,
+        // and the rest never will however long we wait.
+        val settled = latch.await(2, TimeUnit.SECONDS)
         // snapshot BEFORE cancelling: cancel() drives onFailure on every queued dial
         val openedCount = opened.get()
         val failedCount = failed.get()
-        println(
-            "\nmaxRequests=$CAP, dialed $SOCKETS websockets -> " +
-                "opened=$openedCount failed=$failedCount allSettled=$settled",
-        )
 
         sockets.forEach { it.cancel() }
         client.dispatcher.executorService.shutdown()

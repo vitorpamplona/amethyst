@@ -174,6 +174,26 @@ object GitSupport {
         return RawEventSupport.queryTargets(ctx, args) + advertised
     }
 
+    /**
+     * The [GitAuthority] over the announcements filed under [repository]'s identifier, drained from
+     * the repository's relays: whose coordinates an issue, status or patch is also filed under,
+     * the same judge the app reads from its cache. [lead] is the announcement already fetched.
+     */
+    suspend fun authorityFor(
+        ctx: Context,
+        repository: Address,
+        lead: GitRepositoryEvent?,
+        args: Args,
+    ): GitAuthority {
+        val filter = Filter(kinds = listOf(GitRepositoryEvent.KIND), tags = mapOf("d" to listOf(repository.dTag)))
+        ctx.drain(readTargets(ctx, lead, args).associateWith { listOf(filter) })
+        val announcements =
+            (ctx.store.query<GitRepositoryEvent>(filter) + listOfNotNull(lead))
+                .groupBy { it.pubKey }
+                .mapValues { (_, events) -> events.maxBy { it.createdAt } }
+        return GitAuthority.of(mapOf(repository.dTag to announcements))
+    }
+
     /** A repository as its maintainers see it: every announcement under the identifier, who counts, where it lives and its signed states. */
     class LoadedRepository(
         val lead: GitRepositoryEvent?,

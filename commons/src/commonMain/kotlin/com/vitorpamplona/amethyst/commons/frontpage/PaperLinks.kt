@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.frontpage
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
@@ -57,8 +58,12 @@ class PaperLinkSet(
     /** The writer's citation of [eventId]: what the digest tells it to write. */
     fun writerCitation(eventId: HexKey) = citeBase + eventId.lowercase()
 
-    /** The page's citation of [event]: its naddr when it is addressable and its address encodes, else its nevent. */
-    fun citation(event: Event): String = citeBase + (addressOf(event) ?: toNevent(event.id))
+    /**
+     * The page's citation of [event]: its naddr when it is addressable and its address encodes, else
+     * its nevent with the author and kind. Never a relay: the reader's app finds the post on its
+     * author's own relays (their outbox), so a paper can't send it to one of its choosing.
+     */
+    fun citation(event: Event): String = citeBase + (addressOf(event) ?: neventOf(event))
 
     /** The page's byline link to [pubkey]: their npub. */
     fun profile(pubkey: HexKey): String = profileBase + npubOf(pubkey)
@@ -106,6 +111,15 @@ class PaperLinkSet(
         /** Amethyst's: jumble.social, which any browser opens and Amethyst routes in the app. */
         val JUMBLE = PaperLinkSet("https://jumble.social/notes/", "https://jumble.social/users/")
 
+        /** Brainstorm's: the Assistant's paper is printed by Brainstorm's runner, with its links. */
+        val BRAINSTORM = PaperLinkSet("https://brainstorm.world/e/", "https://brainstorm.world/p/")
+
+        /** Every app's link set a paper Amethyst shows may carry: its own, and the Assistant's. */
+        val KNOWN = listOf(JUMBLE, BRAINSTORM)
+
+        /** [event]'s nevent: id, author and kind, and no relay. */
+        fun neventOf(event: Event): String = NEvent.create(event.id, event.pubKey, event.kind, emptyList<NormalizedRelayUrl>())
+
         /** An addressable event's naddr: kinds 30000-39999 with a `d` tag that encodes (at most 255 bytes); else null. */
         fun addressOf(event: Event): String? {
             if (event.kind !in 30_000..39_999) return null
@@ -130,9 +144,16 @@ fun linksLine(links: PaperLinkSet): String = "Links: citations ${links.citeBase}
  * is not ours to route and keeps going to the browser.
  */
 object PaperLinks {
-    /** `nostr:<bech32>` for one of the paper's own link forms in [links], DECODED, not just matched; else null. */
+    /**
+     * `nostr:<bech32>` for a link in one of the [PaperLinkSet.KNOWN] sets, DECODED, not just
+     * matched; else null. Amethyst prints with Jumble's links and the Assistant's paper comes with
+     * Brainstorm's: a tap on either opens here.
+     */
+    fun toNostrUri(url: String): String? = PaperLinkSet.KNOWN.firstNotNullOfOrNull { it.toNostrUri(url) }
+
+    /** `nostr:<bech32>` for one of [links]' own link forms, DECODED, not just matched; else null. */
     fun toNostrUri(
         url: String,
-        links: PaperLinkSet = PaperLinkSet.JUMBLE,
+        links: PaperLinkSet,
     ): String? = links.toNostrUri(url)
 }

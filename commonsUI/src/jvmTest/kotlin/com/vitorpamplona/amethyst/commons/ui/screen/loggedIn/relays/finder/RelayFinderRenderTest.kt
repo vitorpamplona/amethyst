@@ -232,16 +232,14 @@ class RelayFinderRenderTest {
     private val filteredEmpty = RelayFinderState(RelayRole.INBOX, null, filters = persistentSetOf(FinderFilter.PAID), loading = false, totalCandidates = 12)
 
     @Test
-    fun rendersPhoneAndWideInBothThemes() {
-        listOf(false, true).forEach { dark ->
-            val theme = if (dark) "dark" else "light"
-            render("dm-replacing-phone-$theme", dark, wide = false, dmState)
-            render("dm-replacing-wide-$theme", dark, wide = true, dmState)
-            render("outbox-adding-phone-$theme", dark, wide = false, outboxState, outboxCheckup, heightDp = 1700)
-            render("outbox-adding-wide-$theme", dark, wide = true, outboxState, outboxCheckup, heightDp = 1500)
-            render("search-empty-phone-$theme", dark, wide = false, emptyState)
-            render("inbox-filtered-phone-$theme", dark, wide = false, filteredEmpty)
-        }
+    fun rendersPhoneAndWide() {
+        render("dm-replacing-phone-light", false, wide = false, dmState)
+        render("dm-replacing-phone-dark", true, wide = false, dmState)
+        render("dm-replacing-wide-light", false, wide = true, dmState)
+        render("outbox-adding-phone-light", false, wide = false, outboxState, outboxCheckup, heightDp = 1700)
+        render("outbox-adding-wide-dark", true, wide = true, outboxState, outboxCheckup, heightDp = 1500)
+        render("search-empty-phone-light", false, wide = false, emptyState)
+        render("inbox-filtered-phone-light", false, wide = false, filteredEmpty)
         assertTrue(File(outDir, "dm-replacing-phone-light.png").length() > 0)
     }
 

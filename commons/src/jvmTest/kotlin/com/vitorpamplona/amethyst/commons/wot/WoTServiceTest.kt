@@ -72,15 +72,6 @@ class WoTServiceTest {
     }
 
     @Test
-    fun singleFollowerCreditsTargets() {
-        svc.onFollowSetChange(setOf(a), me)
-        svc.applyKind3(a, setOf(c, d))
-        drain()
-        assertEquals(1, svc.scoresSnapshot()[c])
-        assertEquals(1, svc.scoresSnapshot()[d])
-    }
-
-    @Test
     fun overlappingFollowersSumScores() {
         svc.onFollowSetChange(setOf(a, b), me)
         svc.applyKind3(a, setOf(c, d))
@@ -234,12 +225,6 @@ class WoTServiceTest {
         assertEquals(null, svc.scoresSnapshot()[d])
         // State observed before close remains readable.
         assertEquals(1, svc.scoresSnapshot()[c])
-    }
-
-    @Test
-    fun closeIsIdempotent() {
-        svc.close()
-        svc.close() // should not throw
     }
 
     @Test

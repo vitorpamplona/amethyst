@@ -73,7 +73,8 @@ object FollowActions {
         relayHint: NormalizedRelayUrl? = null,
     ): ContactListEvent =
         if (currentContactList != null) {
-            ContactListEvent.followUser(currentContactList, pubkeyToFollow, signer)
+            // With the hint, as a batch follow writes it: readers learn where the followed user posts.
+            ContactListEvent.followUsers(currentContactList, listOf(ContactTag(pubkeyToFollow, relayHint, null)), signer)
         } else {
             ContactListEvent.createFromScratch(
                 followUsers = listOf(ContactTag(pubkeyToFollow, relayHint, null)),
@@ -101,6 +102,23 @@ object FollowActions {
                 relayUse = emptyMap(),
                 signer = signer,
             )
+        }
+    }
+
+    /**
+     * Follows [contacts] again exactly as they were written (relay hint and petname), for an
+     * undo of an unfollow. Null when there is nothing to add.
+     */
+    suspend fun buildFollowContacts(
+        signer: NostrSigner,
+        contacts: List<ContactTag>,
+        currentContactList: ContactListEvent?,
+    ): ContactListEvent? {
+        if (contacts.isEmpty()) return null
+        return if (currentContactList != null) {
+            ContactListEvent.followUsers(currentContactList, contacts, signer)
+        } else {
+            ContactListEvent.createFromScratch(followUsers = contacts, relayUse = emptyMap(), signer = signer)
         }
     }
 

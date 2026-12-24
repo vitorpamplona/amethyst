@@ -21,11 +21,15 @@
 package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
+import com.vitorpamplona.amethyst.commons.search.QueryParser
+import com.vitorpamplona.amethyst.commons.search.RenderableKinds
+import com.vitorpamplona.amethyst.commons.search.SearchPipeline
+import com.vitorpamplona.amethyst.commons.search.SearchQuery
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
 
 /**
@@ -43,18 +47,14 @@ import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
  *  * **Dedup.** Profile search dedups by `pubKey` (multiple kind:0 events
  *    per author); note search dedups by event id. Both pick the freshest
  *    revision via `sortedByDescending { createdAt }.distinctBy { … }`.
- *  * **Pseudo-kind filtering.** When you let callers ask for `reply` /
- *    `media` / exclusion terms, apply
- *    [com.vitorpamplona.amethyst.commons.search.SearchResultFilter] after
- *    the drain. This filter is NOT exposed in the filter API itself.
+ *  * **Pseudo-kind filtering.** Negated terms and the `kind:reply` /
+ *    `kind:media` pseudo-kinds can't be asked of a relay: run [keep] over
+ *    what the drain returned.
  *  * **Debounce.** Interactive callers should debounce input. The
  *    Amethyst UI uses 300 ms before issuing a new subscription; one-shot
  *    callers (amy, App Functions) skip this.
  */
 object SearchActions {
-    /** Default kinds for "search notes" — kind:1 short text notes. */
-    val DEFAULT_NOTE_KINDS: List<Int> = listOf(TextNoteEvent.KIND)
-
     /**
      * Build a NIP-50 filter for searching kind:0 profile metadata.
      *
@@ -76,26 +76,65 @@ object SearchActions {
     }
 
     /**
-     * Build a NIP-50 filter for searching event content. Defaults to
-     * kind:1 short text notes; pass [kinds] to widen (e.g. include
-     * kind:30023 long-form or kind:9802 highlights).
+     * The NIP-50 REQs a note search sends: the app's search, the one the search screen runs
+     * (`searchPostsByText`), amy's `search note` and the AppFunctions adapter all build theirs
+     * here. [query] is parsed by [QueryParser] first: `from:`, `to:`, `since:`, `#tag`,
+     * `kind:` and the other chips become NIP-01 filter fields and only the leftover text travels
+     * as `search`. A query naming its own `kind:` asks that window; otherwise [kinds] does, and
+     * with no [kinds] every kind Amethyst can render ([RenderableKinds]), asked in groups of
+     * at most [RenderableKinds.MAX_KINDS_PER_FILTER] (most relays refuse longer kind lists).
+     *
+     * [since] and [until] narrow every filter further. Empty for a blank query or one that
+     * can express nothing (an unresolved `from:name` alone).
+     *
+     * Apply [keep] to what comes back: negations and the `kind:reply` / `kind:media`
+     * pseudo-kinds can only be applied client-side.
      */
-    fun searchNotesFilter(
+    fun searchNotesFilters(
         query: String,
-        kinds: List<Int> = DEFAULT_NOTE_KINDS,
-        limit: Int = 50,
+        kinds: List<Int>? = null,
+        limit: Int = 100,
         since: Long? = null,
         until: Long? = null,
-    ): Filter? {
-        val q = query.trim()
-        if (q.isEmpty()) return null
-        return Filter(
-            kinds = kinds,
-            search = q,
-            limit = limit,
-            since = since,
-            until = until,
-        )
+    ): List<Filter> = searchNotesFilters(QueryParser.parse(query), kinds, limit, since, until)
+
+    /** [searchNotesFilters] for an already parsed [query]. */
+    fun searchNotesFilters(
+        query: SearchQuery,
+        kinds: List<Int>? = null,
+        limit: Int = 100,
+        since: Long? = null,
+        until: Long? = null,
+    ): List<Filter> {
+        if (query.isEmpty) return emptyList()
+        // One group when the query or the caller names the window — SearchPipeline.filters lets a
+        // `kind:` win over the caller's, so splitting here would ask for a narrowing it rejects.
+        val kindGroups: List<List<Int>?> = if (query.kinds.isNotEmpty() || kinds != null) listOf(kinds) else RenderableKinds.GROUPS
+        return kindGroups.flatMap { group ->
+            SearchPipeline.filters(query, group, limit).map { filter ->
+                if (since == null && until == null) {
+                    filter
+                } else {
+                    filter.copy(
+                        since = listOfNotNull(filter.since, since).maxOrNull(),
+                        until = listOfNotNull(filter.until, until).minOrNull(),
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * What of [events] the search shows: the parts of [query] no relay can be asked
+     * (negated terms, `kind:reply`, `kind:media`), and only the kinds it asked for.
+     */
+    fun keep(
+        events: List<Event>,
+        query: SearchQuery,
+        kinds: List<Int>? = null,
+    ): List<Event> {
+        val window = query.kinds.takeIf { it.isNotEmpty() }?.toSet() ?: kinds?.toSet() ?: RenderableKinds.ALL.toSet()
+        return SearchPipeline.keep(events.filter { it.kind in window }, query) { it }
     }
 
     /**

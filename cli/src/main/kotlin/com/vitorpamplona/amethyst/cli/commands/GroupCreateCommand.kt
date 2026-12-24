@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
 import com.vitorpamplona.marmot.appComponents.MessageRetentionV1
@@ -54,20 +55,45 @@ object GroupCreateCommand {
                         "--disappearing-secs must be a positive whole number of seconds",
                     )
             }
-        // The group's MLS ciphersuite (`0x0001` by default, `0x0020` for the post-quantum suite),
-        // fixed for its lifetime; it must be one AMY_MARMOT_CIPHERSUITES turns on.
+        // The group's MLS ciphersuite, fixed for its lifetime; it must be one AMY_MARMOT_CIPHERSUITES
+        // turns on. Without --ciphersuite it is the app's choice (MarmotCiphersuites.foundingForNewChat).
         val suiteArg = args.flag("ciphersuite", "")!!
-        val ciphersuite =
+        val requested =
             if (suiteArg.isEmpty()) {
-                MlsCiphersuite.DEFAULT
+                null
             } else {
                 Context.parseCiphersuites(suiteArg)?.singleOrNull()?.let { MlsCiphersuite.fromId(it) }
                     ?: return Output.error("bad_args", "--ciphersuite must be one ciphersuite id, such as 0x0020")
             }
         args.rejectUnknown()
-        if (legacy && ciphersuite != MlsCiphersuite.DEFAULT) return Output.error("bad_args", "a --legacy group runs only 0x0001")
+        if (legacy && requested != null && requested != MlsCiphersuite.DEFAULT) return Output.error("bad_args", "a --legacy group runs only 0x0001")
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
+            // As the app founds a chat: on the strongest suite this account's linked devices all run
+            // when they join it, else (alone, or with disappearing messages) on 0x0001.
+            val ciphersuite =
+                when {
+                    requested != null -> {
+                        requested
+                    }
+
+                    legacy -> {
+                        MlsCiphersuite.DEFAULT
+                    }
+
+                    else -> {
+                        MarmotCiphersuites.foundingForNewChat(
+                            supported = ctx.marmot.supportedCiphersuites,
+                            deviceGroupsOn = ctx.marmotDevices != null,
+                            devicesLinked =
+                                ctx.marmotDevices
+                                    ?.state
+                                    ?.value
+                                    ?.linked == true,
+                            retention = disappearingSecs != null,
+                        )
+                    }
+                }
             if (ciphersuite.id !in ctx.marmot.supportedCiphersuites) {
                 return Output.error("bad_args", "ciphersuite ${ciphersuite.code} is not turned on: set ${Context.CIPHERSUITES_ENV}")
             }

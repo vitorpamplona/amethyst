@@ -49,6 +49,10 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.addGitLabel
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.removeGitLabel
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.renameGitItem
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -66,9 +70,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
-import com.vitorpamplona.quartz.nip32Labeling.tags.LabelTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -109,7 +110,7 @@ fun GitTriageLabels(
         labels.forEach { label ->
             InputChip(
                 selected = false,
-                onClick = { if (label in mine) accountViewModel.launchSigner { removeLabel(item, label, accountViewModel) } },
+                onClick = { if (label in mine) accountViewModel.launchSigner { accountViewModel.account.removeGitLabel(item, label) } },
                 label = { Text(label) },
                 trailingIcon = if (label in mine) ({ Icon(MaterialSymbols.Close, contentDescription = null, modifier = Modifier.size(14.dp)) }) else null,
             )
@@ -194,7 +195,7 @@ fun GitItemMoreMenu(
             onSave = { text ->
                 adding = false
                 val label = normalizeLabel(text)
-                if (label.isNotEmpty() && label !in labels) accountViewModel.launchSigner { addLabel(item, label, accountViewModel) }
+                if (label.isNotEmpty() && label !in labels) accountViewModel.launchSigner { accountViewModel.account.addGitLabel(item, label) }
             },
         )
     }
@@ -208,7 +209,7 @@ fun GitItemMoreMenu(
             onSave = { text ->
                 renaming = false
                 val title = text.trim()
-                if (title.isNotEmpty() && title != GitItemTitles.titleOf(item)) accountViewModel.launchSigner { rename(item, title, accountViewModel) }
+                if (title.isNotEmpty() && title != GitItemTitles.titleOf(item)) accountViewModel.launchSigner { accountViewModel.account.renameGitItem(item, title) }
             },
         )
     }
@@ -239,55 +240,7 @@ fun WatchGitDeletions(notes: List<Note>) {
 }
 
 /** gitworkshop's label form: lowercase, with anything but letters, digits and dashes made a dash. */
-fun normalizeLabel(text: String): String =
-    text
-        .trim()
-        .removePrefix("#")
-        .lowercase()
-        .replace(Regex("[^a-z0-9-]+"), "-")
-        .trim('-')
-
-private suspend fun addLabel(
-    item: Note,
-    label: String,
-    accountViewModel: AccountViewModel,
-) {
-    val hint = item.toEventHint<Event>() ?: return
-    accountViewModel.account.signAndComputeBroadcast(LabelEvent.buildHashtagLabel(hint, label))
-}
-
-/**
- * Takes back [label]: deletes this user's label events that added it. One that also carried other
- * labels is deleted whole, so those are published again, one per event, as gitworkshop does.
- */
-private suspend fun removeLabel(
-    item: Note,
-    label: String,
-    accountViewModel: AccountViewModel,
-) {
-    val me = accountViewModel.account.signer.pubKey
-    val hint = item.toEventHint<Event>() ?: return
-    val mine = item.labels[label].orEmpty().filter { it.author?.pubkeyHex == me }
-    if (mine.isEmpty()) return
-    val others =
-        mine
-            .flatMap { note -> (note.event as? LabelEvent)?.labelsByNamespace(LabelEvent.HASHTAG_NAMESPACE).orEmpty().map { it.label } }
-            .filter { it != label }
-            .distinct()
-    accountViewModel.account.delete(mine)
-    others.forEach { accountViewModel.account.signAndComputeBroadcast(LabelEvent.buildHashtagLabel(hint, it)) }
-}
-
-private suspend fun rename(
-    item: Note,
-    title: String,
-    accountViewModel: AccountViewModel,
-) {
-    val event = item.event ?: return
-    accountViewModel.account.signAndComputeBroadcast(
-        LabelEvent.buildEventLabel(event.id, item.relayHintUrl()?.url, event.pubKey, listOf(LabelTag(title, LabelEvent.SUBJECT_NAMESPACE))),
-    )
-}
+fun normalizeLabel(text: String): String = GitTemplates.normalizeLabel(text)
 
 @Composable
 private fun TextDialog(

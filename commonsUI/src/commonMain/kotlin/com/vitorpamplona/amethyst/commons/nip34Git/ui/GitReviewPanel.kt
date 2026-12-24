@@ -63,10 +63,11 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitInlineComment
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.publishGitReview
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReview
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReviewComment
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReviews
-import com.vitorpamplona.amethyst.commons.nip34Git.agents.publishGitReview
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentFixes
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentSendFixesButton
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
@@ -216,7 +217,8 @@ fun GitReviewPanel(
             onSubmit = { verdict, summary, comments ->
                 composer.close()
                 accountViewModel.launchSigner {
-                    accountViewModel.account.publishGitReview(item, verdict, summary, comments, initial?.commit ?: currentCommit)
+                    val inline = comments.map { GitInlineComment(it.path, it.startLine, it.endLine, it.removedSide, it.body) }
+                    accountViewModel.account.publishGitReview(item, verdict, summary, inline, initial?.commit ?: currentCommit)
                     if (initial != null) GitAgentReviews.discard(item.idHex)
                 }
             },

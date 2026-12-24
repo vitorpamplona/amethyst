@@ -180,12 +180,12 @@ class AnimatedGifImageRenderTest {
             ImageComposeScene(160, 120, Density(1f)) {
                 AnimatedGifImage(url = file.path, local = true, fetcher = files, autoPlay = false, modifier = Modifier.size(160.dp, 120.dp), contentScale = ContentScale.Fit)
             }
-        // The frames last 50 ms: a second of rendering would show the other one if a player ran.
+        // The frames last 50 ms: 400 ms of rendering would show the other one if a player ran.
         var sawFirst = false
         var sawSecond = false
         val deadline = System.currentTimeMillis() + 10_000
         var firstSeenAt = 0L
-        while (System.currentTimeMillis() < deadline && (!sawFirst || System.currentTimeMillis() < firstSeenAt + 1_000)) {
+        while (System.currentTimeMillis() < deadline && (!sawFirst || System.currentTimeMillis() < firstSeenAt + 400)) {
             val pixels = Bitmap.makeFromImage(scene.render(System.nanoTime())).readPixels()!!
             if (pixels.contentEquals(first) && !sawFirst) {
                 sawFirst = true

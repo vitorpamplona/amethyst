@@ -98,28 +98,43 @@ class HomeConversationsFeedFilter(
         }
     }
 
-    // TorrentCommentEvent is spec-deprecated (replaced by NIP-22) but old torrent threads still use it.
-    @Suppress("DEPRECATION")
     fun acceptableEvent(
         event: Event?,
         relays: List<NormalizedRelayUrl>,
         filterParams: FilterByListParams,
         disabledKinds: Set<Int>,
-    ): Boolean =
-        event != null &&
-            event.kind !in disabledKinds &&
-            isConversationKind(event) &&
-            filterParams.match(event, relays)
+    ): Boolean = acceptsEvent(event, relays, filterParams, disabledKinds)
 
     fun acceptableEvent(
         note: Note,
         filterParams: FilterByListParams,
         disabledKinds: Set<Int>,
-    ): Boolean = acceptableEvent(note.event, note.relays, filterParams, disabledKinds) && !note.isNewThread()
+    ): Boolean = accepts(note, filterParams, disabledKinds)
 
     override fun sort(items: Set<Note>): List<Note> = items.sortedByDefaultFeedOrder()
 
     companion object {
+        fun acceptsEvent(
+            event: Event?,
+            relays: List<NormalizedRelayUrl>,
+            filterParams: FilterByListParams,
+            disabledKinds: Set<Int>,
+        ): Boolean =
+            event != null &&
+                event.kind !in disabledKinds &&
+                isConversationKind(event) &&
+                filterParams.match(event, relays)
+
+        /**
+         * Whether [note] is a reply Home's conversations tab shows under [filterParams]: the
+         * feed's own check, for a caller with its own cache (`amy notes feed`) too.
+         */
+        fun accepts(
+            note: Note,
+            filterParams: FilterByListParams,
+            disabledKinds: Set<Int>,
+        ): Boolean = acceptsEvent(note.event, note.relays, filterParams, disabledKinds) && !note.isNewThread()
+
         /** The event types Home shows as conversations. Does not change once an event is cached. */
         @Suppress("DEPRECATION")
         fun isConversationKind(event: Event): Boolean =

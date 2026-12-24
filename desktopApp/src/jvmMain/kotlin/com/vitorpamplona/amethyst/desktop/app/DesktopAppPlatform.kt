@@ -76,6 +76,7 @@ import com.vitorpamplona.quartz.nip5aStaticWebsites.tags.PathTag
 import com.vitorpamplona.quartz.nip5dNapplets.NappletManifest
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import java.io.File
@@ -230,6 +231,21 @@ class DesktopAppPlatform(
         val holder = viewModel(key = "front-page-paper") { HeldPaperSession(host) }
         val session = remember(holder, instanceId, html, title) { holder.open(instanceId, html, title) }
         HeldNappletPane(session, instanceId, onStatus, modifier, wheelNeedsFocus = !takesWheel)
+    }
+
+    @Composable
+    override fun WarmPaperSurface() {
+        val host = nappletHost ?: return
+        // Chromium takes seconds to boot; the paper on it opens in a fraction of one. Only an installed one
+        // is started: the first download waits for an open. A start that fails is the paper's to report.
+        LaunchedEffect(host) {
+            try {
+                host.engine.warmUp()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.d("DesktopAppPlatform") { "Chromium did not warm up: ${e.message}" }
+            }
+        }
     }
 
     @Composable

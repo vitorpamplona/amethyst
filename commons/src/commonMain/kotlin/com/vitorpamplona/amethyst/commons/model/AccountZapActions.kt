@@ -26,29 +26,25 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
 import com.vitorpamplona.amethyst.commons.model.payments.PaymentOrder
-import com.vitorpamplona.amethyst.commons.model.payments.nwcErrorCode
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendError
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendStage
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSender
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapShare
+import com.vitorpamplona.amethyst.commons.service.zaps.Bolt12ZapSender
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapContext
+import com.vitorpamplona.amethyst.commons.service.zaps.ZapPlanner
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.IErrorResponseLike
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorCode
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcMethod
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayMethod
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PaySuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Request
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
-import com.vitorpamplona.quartz.nipB1Bolt12Zaps.builder.Bolt12ZapBuilder
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.verify.Bolt12ZapValidation
 import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentAddress
 import com.vitorpamplona.quartz.utils.BigDecimal
@@ -65,13 +61,16 @@ private const val ONCHAIN_BACKEND_NOT_CONFIGURED = "Bitcoin chain backend is not
 /**
  * Zap and payment orchestration for an [Account]: NIP-57 zap requests, NIP-47
  * NWC wallet requests (with spoof tracking), NIP-B1 BOLT12 zaps, and NIP-BC
- * onchain zaps/sends. Event building lives in the commons ZapActions/
+ * onchain zaps/sends. Event building lives in the commons ZapPlanner/
  * Bolt12ZapActions; this class wires wallet selection, signing, and relay
  * routing to the account.
  */
 class AccountZapActions(
     private val account: Account,
 ) {
+    /** The [ZapContext] [ZapPlanner] builds this account's zap requests over; amy builds them over its own. */
+    val zapContext: ZapContext by lazy { AccountZapContext(account) }
+
     suspend fun createZapRequestFor(
         event: Event,
         pollOption: Int?,
@@ -83,15 +82,11 @@ class AccountZapActions(
         lnurl: String? = null,
     ) = ZapRequestEvent.create(
         zappedEvent = event,
-        // Where the provider should publish the receipt. Zapping group content pins that to the room's
-        // host relay: the receipt belongs where the message it pays for lives, so the room can show it
-        // and the recipient's group query can find it — and, for a private or closed group, so a
-        // kind-9735 naming the room never lands on a relay outside it. Everything else keeps the
-        // ordinary NIP-65 inbox routing.
-        relays =
-            account.cache.relayGroupHostsFor(event).ifEmpty {
-                account.nip65RelayList.inboxFlow.value
-            } + (additionalRelays ?: emptySet()),
+        // Where the provider should publish the receipt (ZapPlanner.eventReceiptRelays). Zapping group
+        // content pins that to the room's host relay: the receipt belongs where the message it pays for
+        // lives, so the room can show it and the recipient's group query can find it. Everything else
+        // keeps the ordinary NIP-65 inbox routing. The recipient's and the author's inboxes join either.
+        relays = ZapPlanner.eventReceiptRelays(event, toUser?.pubkeyHex, zapContext, additionalRelays ?: emptySet()),
         signer = account.signer,
         pollOption = pollOption,
         message = message,
@@ -239,71 +234,51 @@ class AccountZapActions(
         onTimeout: () -> Unit,
         onProcessed: () -> Unit,
     ) {
-        // NONZAP means "pay, but publish no receipt" — settle the offer without binding
-        // a zap intent or emitting a 9736, matching the privacy of a bolt11 NONZAP.
-        if (zapType == ZapReceiptEvent.ZapType.NONZAP) {
-            sendNwcRequestToWallet(wallet, PayMethod.create("bitcoin:?lno=$offer", amountMillisats), onTimeout) { response ->
-                account.scope.launch {
-                    try {
-                        if (response is IErrorResponseLike) onNotPaid(response.nwcErrorCode(), response.errorMessage())
-                    } finally {
-                        onProcessed()
-                    }
-                }
-            }
-            return
-        }
+        // The intent (a throwaway key for an anonymous zap) and the bound `pay` request, as amy
+        // builds them: Bolt12ZapSender. A NONZAP pays the offer and publishes nothing.
+        val prepared = Bolt12ZapSender.prepare(account.signer, recipientPubKey, zappedEvent, offer, amountMillisats, message, zapType)
 
-        val anonymous = zapType == ZapReceiptEvent.ZapType.ANONYMOUS
-        // The 9737 intent and the 9736 zap MUST be signed by the same key. An anonymous
-        // zap uses a fresh ephemeral key so it carries no `P` tag and isn't traceable.
-        val zapSigner = if (anonymous) NostrSignerInternal(KeyPair()) else account.signer
-
-        val intent =
-            if (zappedEvent == null) {
-                Bolt12ZapBuilder.buildProfileIntent(zapSigner, recipientPubKey, amountMillisats, offer, message)
-            } else {
-                Bolt12ZapBuilder.buildIntent(zapSigner, recipientPubKey, amountMillisats, offer, EventHintBundle(zappedEvent), message)
-            }
-
-        val payerNote = Bolt12ZapBuilder.payerNote(intent)
-
-        sendNwcRequestToWallet(wallet, PayMethod.create("bitcoin:?lno=$offer", amountMillisats, payerNote), onTimeout) { response ->
+        sendNwcRequestToWallet(wallet, prepared.request, onTimeout) { response ->
             account.scope.launch {
                 // try/finally so a failure while assembling/publishing the receipt (e.g. a
                 // remote signer error) still steps progress and surfaces an error, instead
                 // of vanishing as an uncaught coroutine exception. The payment already
                 // settled at this point, so such a failure means "paid, no receipt".
                 try {
-                    when (response) {
-                        is PaySuccessResponse -> {
-                            val proof = response.result?.payer_proof
-                            if (proof.isNullOrBlank()) {
-                                onError(Bolt12ZapFailure.PaidNoReceipt)
-                            } else {
-                                val zap = Bolt12ZapBuilder.buildZap(zapSigner, intent, proof, anonymous)
-                                if (account.cache.bolt12ZapValidator.validate(zap, verifyEventSignature = false) is Bolt12ZapValidation.Valid) {
-                                    account.cache.justConsumeMyOwnEvent(zap)
-                                    account.client.publish(zap, account.broadcaster.computeRelayListToBroadcast(zap))
-                                } else {
-                                    onError(Bolt12ZapFailure.InvalidReceipt)
-                                }
-                            }
+                    val outcome =
+                        Bolt12ZapSender.complete(prepared, response) { zap ->
+                            account.cache.bolt12ZapValidator.validate(zap, verifyEventSignature = false) is Bolt12ZapValidation.Valid
+                        }
+                    when (outcome) {
+                        is Bolt12ZapSender.Outcome.Zapped -> {
+                            account.cache.justConsumeMyOwnEvent(outcome.zap)
+                            account.client.publish(outcome.zap, account.broadcaster.computeRelayListToBroadcast(outcome.zap))
                         }
 
-                        is IErrorResponseLike -> {
-                            onNotPaid(response.nwcErrorCode(), response.errorMessage())
-                        }
+                        Bolt12ZapSender.Outcome.PaidNonZap -> {}
 
-                        else -> {
+                        Bolt12ZapSender.Outcome.PaidNoReceipt -> {
                             onError(Bolt12ZapFailure.PaidNoReceipt)
+                        }
+
+                        Bolt12ZapSender.Outcome.InvalidReceipt -> {
+                            onError(Bolt12ZapFailure.InvalidReceipt)
+                        }
+
+                        Bolt12ZapSender.Outcome.Unconfirmed -> {
+                            onError(Bolt12ZapFailure.Unconfirmed)
+                        }
+
+                        is Bolt12ZapSender.Outcome.NotPaid -> {
+                            onNotPaid(outcome.code, outcome.detail)
                         }
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.w("Account", "BOLT12 zap receipt assembly failed after payment", e)
-                    onError(Bolt12ZapFailure.PaidNoReceipt)
+                    // A NONZAP has no receipt to fail: its payment either went or was refused above.
+                    if (prepared.intent != null) onError(Bolt12ZapFailure.PaidNoReceipt)
                 } finally {
                     onProcessed()
                 }
@@ -321,7 +296,7 @@ class AccountZapActions(
         val zapRequest =
             ZapRequestEvent.create(
                 userHex = user.pubkeyHex,
-                relays = account.nip65RelayList.inboxFlow.value + (user.inboxRelays() ?: emptyList()),
+                relays = ZapPlanner.profileReceiptRelays(user.pubkeyHex, zapContext),
                 signer = account.signer,
                 message = message,
                 zapType = zapType,
@@ -344,7 +319,8 @@ class AccountZapActions(
      * Send a NIP-BC onchain zap: build a Bitcoin transaction paying the recipient's
      * derived Taproot address, sign it, broadcast it, and publish the kind:8333
      * zap receipt. Pass [zappedEvent] to attribute the zap to a specific event, or
-     * leave it null for a profile zap.
+     * leave it null for a profile zap. [maxFeeSats], the fee the user was shown, stops a send
+     * whose fee rose since the preview (see [OnchainZapSender.send]).
      */
     suspend fun sendOnchainZap(
         recipientPubKey: HexKey,
@@ -352,6 +328,7 @@ class AccountZapActions(
         feeRateSatPerVByte: Double,
         comment: String = "",
         zappedEvent: EventHintBundle<out Event>? = null,
+        maxFeeSats: Long? = null,
     ): OnchainZapSendResult {
         val backend =
             account.cache.onchainBackend
@@ -367,6 +344,7 @@ class AccountZapActions(
                     feeRateSatPerVByte = feeRateSatPerVByte,
                     comment = comment,
                     zappedEvent = zappedEvent,
+                    maxFeeSats = maxFeeSats,
                 ) { template -> account.broadcaster.signAndComputeBroadcast(template) }
         }
     }
@@ -439,6 +417,7 @@ class AccountZapActions(
         feeRateSatPerVByte: Double,
         comment: String = "",
         zappedEvent: EventHintBundle<out Event>? = null,
+        maxFeeSats: Long? = null,
     ): OnchainZapSendResult {
         val backend =
             account.cache.onchainBackend
@@ -453,6 +432,7 @@ class AccountZapActions(
                     feeRateSatPerVByte = feeRateSatPerVByte,
                     comment = comment,
                     zappedEvent = zappedEvent,
+                    maxFeeSats = maxFeeSats,
                 ) { template -> account.broadcaster.signAndComputeBroadcast(template) }
         }
     }

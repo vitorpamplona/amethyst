@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.service.uploads.hls
 
+import com.vitorpamplona.amethyst.commons.video.publish.HlsKind1SiblingBuilder
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import org.junit.Assert.assertEquals
@@ -61,14 +62,9 @@ class HlsKind1SiblingBuilderTest {
     private fun Array<Array<String>>.findTag(name: String): Array<String>? = firstOrNull { it.isNotEmpty() && it[0] == name }
 
     @Test
-    fun kindIs1() {
-        val template = build()
-        assertEquals(TextNoteEvent.KIND, template.kind)
-    }
-
-    @Test
     fun contentJoinsTitleDescriptionMasterUrlOnDoubleNewline() {
         val template = build(title = "T", description = "D")
+        assertEquals(TextNoteEvent.KIND, template.kind)
         assertEquals("T\n\nD\n\n$masterUrl", template.content)
     }
 
@@ -132,12 +128,6 @@ class HlsKind1SiblingBuilderTest {
     fun noATagIsEmitted() {
         val template = build()
         assertNull(template.tags.findTag("a"))
-    }
-
-    @Test
-    fun createdAtUsesProvidedValue() {
-        val template = build(createdAt = 12_345L)
-        assertEquals(12_345L, template.createdAt)
     }
 
     @Test

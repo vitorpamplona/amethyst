@@ -48,19 +48,11 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Client
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05Id
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.Nip05RemoteSigner
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.resolveUserHexOrNull
-import com.vitorpamplona.quartz.nip06KeyDerivation.Nip06
 import com.vitorpamplona.quartz.nip19Bech32.Bech32Transcription
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
-import com.vitorpamplona.quartz.nip19Bech32.decodePrivateKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
-import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
-import com.vitorpamplona.quartz.nip19Bech32.entities.NEmbed
-import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.entities.NProfile
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
-import com.vitorpamplona.quartz.nip19Bech32.entities.NRelay
-import com.vitorpamplona.quartz.nip19Bech32.entities.NSec
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip46RemoteSigner.BunkerClientMetadata
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
@@ -171,86 +163,53 @@ class AccountSessionManager(
             return@withContext startUI(localPreferences.setDefaultAccount(remoteSignerLogin(key, transientAccount)))
         }
 
-        val parsed = Nip19Parser.uriToRoute(key)?.entity
-        val pubKeyParsed =
-            when (parsed) {
-                is NSec -> null
-                is NPub -> parsed.hex.hexToByteArray()
-                is NProfile -> parsed.hex.hexToByteArray()
-                is NNote -> null
-                is NEvent -> null
-                is NEmbed -> null
-                is NRelay -> null
-                is NAddress -> null
-                else -> runCatching { if (loginWithExternalSigner) Hex.decode(key) else null }.getOrNull()
-            }
-
-        if (loginWithExternalSigner && pubKeyParsed == null) {
-            throw Exception("Invalid key while trying to login with external signer")
-        }
-
         val accountSettings =
-            when {
-                loginWithExternalSigner -> {
-                    val keyPair = KeyPair(pubKey = pubKeyParsed)
-                    AccountSettings(
-                        keyPair = keyPair,
-                        transientAccount = transientAccount,
-                        cashuCounters = cashuCountersFor(keyPair.pubKey),
-                        externalSignerPackageName = packageName.ifBlank { "com.greenart7c3.nostrsigner" },
-                    )
-                }
+            if (loginWithExternalSigner) {
+                // An external signer app holds the key: what was typed names its public key.
+                val pubKeyParsed =
+                    when (val parsed = Nip19Parser.uriToRoute(key)?.entity) {
+                        is NPub -> parsed.hex.hexToByteArray()
+                        is NProfile -> parsed.hex.hexToByteArray()
+                        null -> runCatching { Hex.decode(key) }.getOrNull()
+                        else -> null
+                    } ?: throw Exception("Invalid key while trying to login with external signer")
+                val keyPair = KeyPair(pubKey = pubKeyParsed)
+                AccountSettings(
+                    keyPair = keyPair,
+                    transientAccount = transientAccount,
+                    cashuCounters = cashuCountersFor(keyPair.pubKey),
+                    externalSignerPackageName = packageName.ifBlank { "com.greenart7c3.nostrsigner" },
+                )
+            } else {
+                // The login screen asks for a key: bare hex is a private key here.
+                when (val parsed = LoginKeyParser.parse(key, bareHexIsPrivateKey = true)) {
+                    is ParsedLogin.PrivateKey -> {
+                        val keyPair = KeyPair(privKey = parsed.privKey)
+                        AccountSettings(
+                            keyPair = keyPair,
+                            transientAccount = transientAccount,
+                            rememberKey = rememberKey,
+                            cashuCounters = cashuCountersFor(keyPair.pubKey),
+                        )
+                    }
 
-                key.startsWith("nsec") -> {
-                    val privHex =
-                        decodePrivateKeyAsHexOrNull(key)
-                            ?: throw InvalidKeyException("Invalid nsec key")
-                    val keyPair =
-                        try {
-                            KeyPair(privKey = privHex.hexToByteArray())
-                        } catch (e: Exception) {
-                            throw InvalidKeyException("Not a key: ${e::class.simpleName}")
-                        }
-                    AccountSettings(
-                        keyPair = keyPair,
-                        transientAccount = transientAccount,
-                        rememberKey = rememberKey,
-                        cashuCounters = cashuCountersFor(keyPair.pubKey),
-                    )
-                }
+                    is ParsedLogin.PublicKey -> {
+                        val keyPair = KeyPair(pubKey = parsed.pubKeyHex.hexToByteArray())
+                        AccountSettings(
+                            keyPair = keyPair,
+                            transientAccount = transientAccount,
+                            cashuCounters = cashuCountersFor(keyPair.pubKey),
+                        )
+                    }
 
-                key.contains(" ") && Nip06().isValidMnemonic(key) -> {
-                    val keyPair = KeyPair(privKey = Nip06().privateKeyFromMnemonic(key))
-                    AccountSettings(
-                        keyPair = keyPair,
-                        transientAccount = transientAccount,
-                        rememberKey = rememberKey,
-                        cashuCounters = cashuCountersFor(keyPair.pubKey),
-                    )
-                }
+                    is ParsedLogin.Invalid -> {
+                        throw InvalidKeyException(parsed.reason)
+                    }
 
-                pubKeyParsed != null -> {
-                    val keyPair = KeyPair(pubKey = pubKeyParsed)
-                    AccountSettings(
-                        keyPair = keyPair,
-                        transientAccount = transientAccount,
-                        cashuCounters = cashuCountersFor(keyPair.pubKey),
-                    )
-                }
-
-                else -> {
-                    val keyPair =
-                        try {
-                            KeyPair(Hex.decode(key))
-                        } catch (e: Exception) {
-                            throw InvalidKeyException("Not a key: ${e::class.simpleName}")
-                        }
-                    AccountSettings(
-                        keyPair = keyPair,
-                        transientAccount = transientAccount,
-                        rememberKey = rememberKey,
-                        cashuCounters = cashuCountersFor(keyPair.pubKey),
-                    )
+                    // login() routes these before they get here (and bunker:// is handled above).
+                    is ParsedLogin.Bunker, is ParsedLogin.Nip05, ParsedLogin.NeedsPassword -> {
+                        throw InvalidKeyException("Not a key")
+                    }
                 }
             }
 

@@ -24,6 +24,8 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.cli.clinkTransport
+import com.vitorpamplona.amethyst.commons.clink.ClinkDebitFlow
 import com.vitorpamplona.quartz.experimental.clink.client.DebitClient
 import com.vitorpamplona.quartz.experimental.clink.debits.DebitEvent
 import com.vitorpamplona.quartz.experimental.clink.debits.DebitFrequency
@@ -206,8 +208,8 @@ object DebitCommands {
     }
 
     /**
-     * Core 21002 round-trip against an already-decoded [debit] on an open [ctx]: build the
-     * request, publish, await the reply, decrypt. Reused by `debit pay/budget` and by
+     * Core 21002 round-trip against an already-decoded [debit] on an open [ctx], through the
+     * app's [ClinkDebitFlow]: build the request, publish, await the reply, decrypt. Reused by `debit pay/budget` and by
      * `offer pay` (fetch invoice → settle via debit).
      */
     internal suspend fun settle(
@@ -215,15 +217,12 @@ object DebitCommands {
         debit: NDebit,
         timeoutMs: Long,
         buildRequest: suspend (DebitClient) -> DebitEvent,
-    ): Settle {
-        val client = DebitClient(debit, ctx.signer)
-        val requestEvent = buildRequest(client)
-        val reply =
-            ctx.requestResponse(requestEvent, debit.relays.toSet(), client.responseFilter(requestEvent.id), timeoutMs)
-                ?: return Settle.Timeout
-        val response = (reply as? DebitEvent)?.let { client.parseResponse(it) } ?: return Settle.BadReply
-        return Settle.Replied(requestEvent.id, response)
-    }
+    ): Settle =
+        when (val reply = ClinkDebitFlow.send(ctx.clinkTransport(), ctx.signer, debit, timeoutMs, buildRequest)) {
+            is ClinkDebitFlow.Reply.Replied -> Settle.Replied(reply.requestId, reply.response)
+            ClinkDebitFlow.Reply.NoReply, ClinkDebitFlow.Reply.NoRelay -> Settle.Timeout
+            ClinkDebitFlow.Reply.Unreadable -> Settle.BadReply
+        }
 
     /** Parses a `--frequency` value into a one-time (null) or recurring cadence. Null = invalid. */
     internal fun parseFrequency(raw: String?): Frequency? =

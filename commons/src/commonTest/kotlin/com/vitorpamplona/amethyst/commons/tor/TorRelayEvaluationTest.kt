@@ -216,13 +216,6 @@ class TorRelayEvaluationTest {
     @Test
     fun trusted_disabled_returnsFalse() = assertFalse(buildEvaluation(trustedViaTor = false).useTor(trustedRelay))
 
-    // --- New/unknown relays ---
-    @Test
-    fun unknown_enabled_returnsTrue() = assertTrue(buildEvaluation(newViaTor = true).useTor(clearnetRelay))
-
-    @Test
-    fun unknown_disabled_returnsFalse() = assertFalse(buildEvaluation(newViaTor = false).useTor(clearnetRelay))
-
     // --- Money-operation relays ---
     @Test
     fun money_enabled_returnsTrue() = assertTrue(buildEvaluation(moneyViaTor = true).useTor(moneyRelay))

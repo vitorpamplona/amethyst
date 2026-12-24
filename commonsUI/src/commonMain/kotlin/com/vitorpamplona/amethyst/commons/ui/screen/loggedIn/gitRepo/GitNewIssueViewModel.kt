@@ -30,7 +30,8 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.GitTemplates
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.publishGitIssue
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
 import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
@@ -41,14 +42,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.Attach
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.IMetaAttachments
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadDrawing
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
-import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
-import com.vitorpamplona.quartz.nip34Git.issue.notify
-import com.vitorpamplona.quartz.nip34Git.issue.repository
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
-import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip94FileMetadata.alt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -135,7 +130,7 @@ class GitNewIssueViewModel : ViewModel() {
         repoNote: AddressableNote,
         uploader: MediaUploader,
     ): Boolean {
-        val repositoryHint = repoNote.toEventHint<GitRepositoryEvent>() ?: return true
+        if (repoNote.toEventHint<GitRepositoryEvent>() == null) return true
         val uploaded =
             media.uploadAll(
                 defaultServer = account.settings.defaultFileServer,
@@ -153,29 +148,10 @@ class GitNewIssueViewModel : ViewModel() {
 
         val usedIMetas = iMetaAttachments.filterIsIn(findURLs(body).toSet())
 
-        // File it under every confirmed co-maintainer's coordinate too (one `a` each, and a `p` so
-        // each is notified), as gitworkshop does: whichever announcement a client opens finds it.
-        val coMaintainers =
-            LocalCache.gitAuthority
-                .coordinatesToTag(repoNote.address)
-                .filter { it != repoNote.address }
-
-        val template =
-            GitIssueEvent.build(subject.trim(), body, repositoryHint, emptyList(), parseLabels(labels)) {
-                coMaintainers.forEach { repository(ATag(it)) }
-                notify(coMaintainers.map { PTag(it.pubKeyHex) })
-                if (usedIMetas.isNotEmpty()) imetas(usedIMetas)
-            }
-        account.signAndComputeBroadcast(template)
+        account.publishGitIssue(repoNote, subject, body, parseLabels(labels), usedIMetas)
         return true
     }
 }
 
-/** Splits a free-text label field on commas/whitespace, stripping any leading `#`. */
-internal fun parseLabels(raw: String): List<String> =
-    raw
-        // Commas and lines separate labels; a space belongs to one ("good first issue").
-        .split(',', '\n', '\t')
-        .map { it.trim().removePrefix("#") }
-        .filter { it.isNotEmpty() }
-        .distinct()
+/** Splits a free-text label field on commas and lines, stripping any leading `#` ([GitTemplates.parseLabels]). */
+internal fun parseLabels(raw: String): List<String> = GitTemplates.parseLabels(raw)

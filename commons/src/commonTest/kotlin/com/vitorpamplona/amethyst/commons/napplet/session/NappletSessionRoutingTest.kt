@@ -163,7 +163,7 @@ class NappletSessionRoutingTest {
             val wire = Wire()
             val routing = routing(wire, readsWait = true)
             routing.handle("""{"type":"relay.query","id":"q1","filters":[{"kinds":[1]}]}""", "q1")
-            pause(200)
+            pause(100)
             assertTrue(wire.replyTo("q1") == null, "answered while nobody looked")
             routing.setAttended(true)
             eventually { wire.replyTo("q1") != null }
@@ -176,10 +176,10 @@ class NappletSessionRoutingTest {
             val gate = CompletableDeferred<Unit>()
             val routing = routing(wire, brokerOf = { broker(Prompt(gate)) })
             routing.handle("""{"type":"resource.bytes","id":"r1","url":"https://example.com/a.png"}""", "r1")
-            pause(100)
+            pause(50)
             routing.handle("""{"type":"resource.cancel","id":"r1"}""", "r1")
             gate.complete(Unit)
-            pause(300)
+            pause(150)
             assertTrue(wire.replyTo("r1") == null, "a cancelled request answered: ${wire.replies}")
         }
 
@@ -199,7 +199,7 @@ class NappletSessionRoutingTest {
             routing.close()
             val before = wire.pushes.size
             key.value = account
-            pause(100)
+            pause(50)
             assertEquals(before, wire.pushes.size)
         }
 }

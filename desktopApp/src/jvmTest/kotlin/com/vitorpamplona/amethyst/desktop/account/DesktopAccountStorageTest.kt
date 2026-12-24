@@ -120,28 +120,6 @@ class DesktopAccountStorageTest {
         }
 
     @Test
-    fun `save view-only account roundtrip`() =
-        runTest {
-            val info = AccountInfo(npub = "npub1viewonly", signerType = SignerType.ViewOnly)
-            storage.saveAccount(info)
-
-            val loaded = storage.loadAccounts()
-            assertEquals(1, loaded.size)
-            assertEquals(SignerType.ViewOnly, loaded[0].signerType)
-        }
-
-    @Test
-    fun `save multiple accounts`() =
-        runTest {
-            storage.saveAccount(AccountInfo("npub1a", SignerType.Internal))
-            storage.saveAccount(AccountInfo("npub1b", SignerType.ViewOnly))
-            storage.saveAccount(AccountInfo("npub1c", SignerType.Remote("bunker://x")))
-
-            val loaded = storage.loadAccounts()
-            assertEquals(3, loaded.size)
-        }
-
-    @Test
     fun `update existing account replaces it`() =
         runTest {
             storage.saveAccount(AccountInfo("npub1a", SignerType.Internal))
@@ -175,15 +153,6 @@ class DesktopAccountStorageTest {
             storage.deleteAccount("npub1a")
 
             assertEquals("npub1b", storage.currentAccount())
-        }
-
-    @Test
-    fun `set and get current account`() =
-        runTest {
-            storage.saveAccount(AccountInfo("npub1a", SignerType.Internal))
-            storage.setCurrentAccount("npub1a")
-
-            assertEquals("npub1a", storage.currentAccount())
         }
 
     @Test

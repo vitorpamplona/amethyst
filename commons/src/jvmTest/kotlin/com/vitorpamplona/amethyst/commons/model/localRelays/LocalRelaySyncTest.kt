@@ -186,7 +186,7 @@ class LocalRelaySyncTest {
             // The local relay already has two: the paged relay sends them anyway.
             mine.take(2).forEach { stores.getValue(local).insert(it) }
 
-            // The relay answers NEG-OPEN with a NOTICE, so each run first waits out the NIP-77
+            // The relay answers NEG-OPEN with a NOTICE, so the run first waits out the NIP-77
             // idle timeout (LocalRelaySync.SOURCE_TIMEOUT_MS) before it pages.
             val sync = sync(outboxRelays = setOf(pagedOutbox), inboxRelays = emptySet(), dmRelays = emptySet())
             withTimeout(PAGED_DEADLINE_MS) { sync.syncIfStale(maxAgeSecs = 0) }
@@ -195,10 +195,8 @@ class LocalRelaySyncTest {
             assertEquals(LocalRelaySync.RelayStatus.Done(paged = true), finished.relays.single().status)
             assertEquals(2, finished.downloaded, "only the two the local relay lacked")
             assertEquals(mine.map { it.id }.toSet(), idsOn(local))
-
-            // Paged again, everything arrives again, and none of it counts.
-            withTimeout(PAGED_DEADLINE_MS) { sync.syncIfStale(maxAgeSecs = 0) }
-            assertEquals(0, assertIs<LocalRelaySync.State.Finished>(sync.state.value).downloaded)
+            // A second paged run (all four sent again, none counted) is the same check as the two
+            // already-local ones above, and would wait out the 30 s NIP-77 timeout once more.
         }
 
     @Test

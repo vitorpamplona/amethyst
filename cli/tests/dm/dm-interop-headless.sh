@@ -130,7 +130,7 @@ trap 'exit 129' HUP
 
 banner "Amethyst NIP-17 DM headless interop ($RUN_TS)"
 preflight_dm
-[[ -n "$INBOX_SKIP" ]] && warn "dm-01/02/05/06 will be skipped: $INBOX_SKIP"
+[[ -n "$INBOX_SKIP" ]] && warn "dm-01/02/04/05/06/07 will be skipped: $INBOX_SKIP"
 start_local_relay
 ensure_identity_for A
 ensure_identity_for D
@@ -139,6 +139,7 @@ configure_relays_dm
 run_inbox_test test_01_dm_text_round_trip "dm-01 text round-trip"
 run_inbox_test test_02_dm_list_surfaces_history "dm-02 dm list text history"
 test_03_dm_send_rejects_no_inbox
-test_04_dm_send_allow_fallback
+run_inbox_test test_04_dm_send_nip65_fallback "dm-04 nip65 fallback"
 run_inbox_test test_05_dm_file_reference_round_trip "dm-05 file reference round-trip"
 run_inbox_test test_06_dm_list_since_filter "dm-06 since filter"
+run_inbox_test test_07_dm_delete "dm-07 delete"

@@ -3,9 +3,9 @@
 Status: proposal, with prototypes. Nothing in production changes yet.
 Prototypes: `commonsUI/src/jvmTest/kotlin/com/vitorpamplona/amethyst/commons/ui/prototypes/mediacomposer/`.
 Run `main` in `PrototypeGallery.kt` from the IDE to click through them (tabs: Post, Reply,
-Chat, Profile, Failure; the add buttons open the Studio), or render them all with
-`./gradlew :commonsUI:jvmTest --tests "*MediaComposerPrototypesRenderTest*"` (PNGs land in
-`commonsUI/build/media-composer-prototypes/`).
+Chat, Profile, Failure; the add buttons open the Studio). The prototypes' render and behaviour
+tests were retired once the design shipped: `AttachedMediaStateTest` and `MediaStudioRenderTest`
+cover the production pieces.
 
 ## Status
 
@@ -496,7 +496,8 @@ They run with a fake uploader (`PrototypeComposer.post()` simulates progress, an
 compression (downscale and upscale) instead of real files. Crop, trim, zoom, hold-to-compare,
 remove, retry and server switching all work interactively in the gallery window.
 
-`PrototypeComposerBehaviourTest` checks the claims this doc makes about behaviour:
+The prototype was built to these claims about behaviour (the production `AttachedMediaState` is
+what `AttachedMediaStateTest` checks now):
 
 - Picking puts nothing in the text until Add; Add inserts the markers at the cursor in pick
   order; Cancel leaves the text and the draft list as they were.
@@ -506,4 +507,4 @@ remove, retry and server switching all work interactively in the gallery window.
 - Backspace after a chip, or after an inline block, removes the whole `[[media:n]]` marker
   (tested by sending a real key event to the field).
 
-The screenshots in `screenshots/` are the render test's output, scaled down.
+The screenshots in `screenshots/` are the retired render test's output, scaled down.

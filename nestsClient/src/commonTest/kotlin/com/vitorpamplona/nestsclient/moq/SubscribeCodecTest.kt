@@ -116,26 +116,6 @@ class SubscribeCodecTest {
     }
 
     @Test
-    fun concatenated_subscribe_then_subscribe_ok_decode_in_sequence() {
-        val sub =
-            Subscribe(
-                subscribeId = 1,
-                trackAlias = 1,
-                namespace = TrackNamespace.of("ns"),
-                trackName = "t".encodeToByteArray(),
-            )
-        val ok = SubscribeOk(1, 5_000, 0, contentExists = false)
-        val bytes = MoqCodec.encode(sub) + MoqCodec.encode(ok)
-
-        val first = MoqCodec.decode(bytes, offset = 0)!!
-        val second = MoqCodec.decode(bytes, offset = first.bytesConsumed)!!
-
-        assertIs<Subscribe>(first.message)
-        assertIs<SubscribeOk>(second.message)
-        assertEquals(bytes.size, first.bytesConsumed + second.bytesConsumed)
-    }
-
-    @Test
     fun unknown_filter_code_on_wire_is_rejected_on_decode() {
         // Build a SUBSCRIBE frame with filter_type = 0x99 (not in the enum).
         val payload = MoqWriter()

@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 import me.friwi.jcefmaven.CefAppBuilder
 import me.friwi.jcefmaven.EnumProgress
 import me.friwi.jcefmaven.MavenCefAppHandlerAdapter
+import me.friwi.jcefmaven.impl.step.check.CefInstallationChecker
 import org.cef.CefApp
 import org.cef.CefSettings
 import org.cef.OS
@@ -140,6 +141,24 @@ class DesktopCefEngine(
     val webPageScripts: List<String> get() = pageScripts
     private val mutableState = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = mutableState.asStateFlow()
+
+    /**
+     * Starts Chromium ahead of a page that may need it, but only when its bundle is already here: a
+     * warm-up must never download a few hundred MB the user didn't ask for. The first open does that.
+     */
+    suspend fun warmUp() {
+        if (mutableState.value is State.Ready) return
+        val installed =
+            withContext(Dispatchers.IO) {
+                try {
+                    CefInstallationChecker.checkInstallation(installDir)
+                } catch (e: Exception) {
+                    Log.d(TAG) { "Could not check Chromium's bundle: ${e.message}" }
+                    false
+                }
+            }
+        if (installed) app()
+    }
 
     /** Starts Chromium if it isn't running (downloading it the first time) and returns it. */
     suspend fun app(): CefApp =

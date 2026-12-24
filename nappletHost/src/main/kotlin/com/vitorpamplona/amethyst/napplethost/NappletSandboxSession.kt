@@ -30,6 +30,7 @@ import android.os.Messenger
 import android.webkit.WebView
 import androidx.core.net.toUri
 import androidx.webkit.JavaScriptReplyProxy
+import com.vitorpamplona.amethyst.commons.napplet.HostProfile
 import com.vitorpamplona.amethyst.commons.napplet.NappletDownloadProgress
 import com.vitorpamplona.amethyst.commons.napplet.NappletWebResources
 import com.vitorpamplona.amethyst.commons.napplet.session.NappletLinkOpener
@@ -138,6 +139,8 @@ class NappletSandboxSession(
         WebViewNappletEngine(
             themedContext = themedContext,
             webViewProfile = config.webViewProfile,
+            // Not over Tor: the pictures would stay on disk, a trace of what was read through it.
+            httpCache = config.profile == HostProfile.PAPER && !config.useTor,
             client = client,
             chrome = chrome,
             onBridgeMessage = ::onShellMessage,

@@ -45,6 +45,19 @@ object MarmotCiphersuites {
     fun isPostQuantum(suites: Collection<Int>): Boolean = suites.any { MlsCiphersuite.fromId(it)?.isPostQuantum == true }
 
     /**
+     * [founding] for a new chat as the app and `amy marmot group create` start one: with this
+     * account's linked devices in it when device groups are on ([deviceGroupsOn]), [devicesLinked]
+     * and the chat has no disappearing messages ([retention]: a retention chat starts alone and its
+     * devices join through a later gap fill), else alone.
+     */
+    fun foundingForNewChat(
+        supported: Collection<Int>,
+        deviceGroupsOn: Boolean,
+        devicesLinked: Boolean,
+        retention: Boolean,
+    ): MlsCiphersuite = founding(supported, alone = !(deviceGroupsOn && devicesLinked && !retention))
+
+    /**
      * The suite a new chat starts on, fixed for its lifetime. MDK founds on the strongest suite every
      * founding member runs. The app founds a chat before anyone is invited, so a chat founded
      * [alone] (no linked device in it) starts on `0x0001`: a later invitee whose app runs only

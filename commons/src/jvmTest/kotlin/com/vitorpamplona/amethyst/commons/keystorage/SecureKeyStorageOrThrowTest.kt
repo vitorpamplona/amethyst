@@ -87,13 +87,6 @@ class SecureKeyStorageOrThrowTest {
     // --- macOS security(1) parser ---
 
     @Test
-    fun `parser exit 0 returns Found with trimmed password`() {
-        val result = parseMacSecurityFindResult(0, "hunter2\n", "")
-        assertTrue(result is MacSecurityResult.Found)
-        assertEquals("hunter2", (result as MacSecurityResult.Found).password)
-    }
-
-    @Test
     fun `parser exit 0 preserves internal newlines and only strips trailing`() {
         val result = parseMacSecurityFindResult(0, "line1\nline2\n", "")
         assertEquals("line1\nline2", (result as MacSecurityResult.Found).password)

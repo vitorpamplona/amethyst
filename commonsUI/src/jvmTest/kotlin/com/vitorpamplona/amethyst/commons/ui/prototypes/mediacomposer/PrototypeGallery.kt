@@ -47,7 +47,6 @@ import kotlinx.coroutines.CoroutineScope
  * PROTOTYPE ONLY. Run `main` from the IDE (it lives in commonsUI's jvmTest source set, so the
  * gutter run icon works without any Gradle task) to click through the prototypes in a window.
  * Every tab picks media the same way: the add button opens MediaStudio with that screen's config.
- * MediaComposerPrototypesRenderTest renders the same screens to PNGs.
  */
 
 fun main() =

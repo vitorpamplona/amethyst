@@ -29,10 +29,10 @@ import kotlin.math.sin
 class PitchShifterTest {
     private val sampleRate = 44100
 
-    /** One second of a clean mono sine at [freq] Hz, amplitude 0.8. */
+    /** Half a second (enough for the estimator, half the cost) of a clean mono sine at [freq] Hz, amplitude 0.8. */
     private fun sine(
         freq: Double,
-        seconds: Double = 1.0,
+        seconds: Double = 0.5,
     ): FloatArray {
         val n = (sampleRate * seconds).toInt()
         return FloatArray(n) { i -> (0.8 * sin(2.0 * PI * freq * i / sampleRate)).toFloat() }

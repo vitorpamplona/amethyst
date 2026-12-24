@@ -37,6 +37,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.utils.Hex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -245,5 +247,63 @@ class RelayToolServerLiveTest {
 
         val note = tools.card(RelayToolServer.SIGN, args("""{"event":{"kind":1,"content":"hi"}}"""))!!
         assertEquals(listOf(CardKey.EVENT_SIGN_ONLY, CardKey.EVENT_CONTENT), note.lines.filterIsInstance<CardText.Text>().map { it.key })
+    }
+
+    /** The ciphertext after the tool's first line. */
+    private fun payloadOf(text: String) = text.substringAfter('\n')
+
+    @Test
+    fun encryptsForAPeerWhoCanReadIt() =
+        runBlocking {
+            for (scheme in listOf("nip44", "nip04")) {
+                val sealed = call(RelayToolServer.ENCRYPT, """{"text":"meet at noon","to":"${author.pubKey}","scheme":"$scheme"}""")
+                assertFalse(sealed.isError, sealed.text)
+                val ciphertext = payloadOf(sealed.text)
+                assertEquals("meet at noon", author.decrypt(ciphertext, signer.pubKey), scheme)
+            }
+        }
+
+    @Test
+    fun decryptsWhatAPeerSentEitherScheme() =
+        runBlocking {
+            val npub = Hex.decode(author.pubKey).toNpub()
+            val nip44 = author.nip44Encrypt("from nip-44", signer.pubKey)
+            val opened = call(RelayToolServer.DECRYPT, """{"ciphertext":"$nip44","from":"$npub"}""")
+            assertFalse(opened.isError, opened.text)
+            assertContains(opened.text, "(NIP-44)")
+            assertEquals("from nip-44", payloadOf(opened.text))
+
+            val nip04 = author.nip04Encrypt("from nip-04", signer.pubKey)
+            val old = call(RelayToolServer.DECRYPT, """{"ciphertext":"$nip04","from":"${author.pubKey}"}""")
+            assertContains(old.text, "(NIP-04)")
+            assertEquals("from nip-04", payloadOf(old.text))
+        }
+
+    @Test
+    fun selfEncryptionRoundTrips() =
+        runBlocking {
+            val sealed = payloadOf(call(RelayToolServer.ENCRYPT, """{"text":"private item","to":"${signer.pubKey}"}""").text)
+            assertEquals("private item", payloadOf(call(RelayToolServer.DECRYPT, """{"ciphertext":"$sealed","from":"${signer.pubKey}"}""").text))
+        }
+
+    @Test
+    fun badEncryptionArgumentsSayWhatsMissing() =
+        runBlocking {
+            assertTrue(call(RelayToolServer.ENCRYPT, """{"text":"x","to":"nobody"}""").isError)
+            assertTrue(call(RelayToolServer.ENCRYPT, """{"text":"x","to":"${author.pubKey}","scheme":"rot13"}""").isError)
+            assertTrue(call(RelayToolServer.ENCRYPT, """{"to":"${author.pubKey}"}""").isError)
+            assertTrue(call(RelayToolServer.DECRYPT, """{"ciphertext":"","from":"${author.pubKey}"}""").isError)
+            val wrongPeer = author.nip44Encrypt("secret", signer.pubKey)
+            assertTrue(call(RelayToolServer.DECRYPT, """{"ciphertext":"$wrongPeer","from":"${NostrSignerInternal(KeyPair()).pubKey}"}""").isError)
+        }
+
+    @Test
+    fun encryptionAlwaysAsksWithItsOwnCard() {
+        assertTrue(tools.alwaysAsks(RelayToolServer.ENCRYPT))
+        assertTrue(tools.alwaysAsks(RelayToolServer.DECRYPT))
+        val sealing = tools.card(RelayToolServer.ENCRYPT, args("""{"text":"hi","to":"${signer.pubKey}"}"""))!!
+        assertEquals(listOf(CardKey.ENCRYPT_TEXT, CardKey.EVENT_CONTENT), sealing.lines.filterIsInstance<CardText.Text>().map { it.key })
+        val opening = tools.card(RelayToolServer.DECRYPT, args("""{"ciphertext":"abc","from":"${author.pubKey}"}"""))!!
+        assertEquals(listOf(CardKey.DECRYPT_TEXT), opening.lines.filterIsInstance<CardText.Text>().map { it.key })
     }
 }

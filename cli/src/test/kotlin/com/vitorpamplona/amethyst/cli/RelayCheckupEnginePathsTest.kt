@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupEngine
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupTimeouts
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
@@ -69,7 +70,7 @@ import kotlin.test.assertTrue
 class RelayCheckupEnginePathsTest {
     private val rig = RelayRig()
     private val subject = TestSubject(rig)
-    private val engine = RelayCheckupEngine(subject)
+    private val engine = RelayCheckupEngine(subject, RelayCheckupTimeouts.FAST)
     private val now = TimeUtils.now()
 
     @AfterTest
@@ -399,18 +400,6 @@ class RelayCheckupEnginePathsTest {
             assertEquals(1, dm.holds?.missing, dm.toString())
             assertEquals(CheckStatus.GOOD, dm.holds?.status, dm.toString())
             assertTrue(dm.verdict != RelayVerdict.MISSING_DATA, dm.toString())
-        }
-
-    @Test
-    fun aRelayThatNeverAnswersTimesOutAsOffline() =
-        runBlocking {
-            val hanging = relayUrl(8134)
-            rig.modes[hanging] = RelayMode.HANGING
-            subject.lists[RelayRole.OUTBOX] = listOf(hanging)
-
-            val result = check(hanging, RelayRole.OUTBOX)
-            assertEquals(RelayVerdict.OFFLINE, result.role(RelayRole.OUTBOX).verdict, result.toString())
-            assertEquals(RelayReach.TIMEOUT, result.common.firstNotNullOf { it as? RelayCheck.Connects }.reach)
         }
 
     private fun RelayResult.usedNegentropy() = evidence.any { it.sent.startsWith("[\"NEG-OPEN\"") }

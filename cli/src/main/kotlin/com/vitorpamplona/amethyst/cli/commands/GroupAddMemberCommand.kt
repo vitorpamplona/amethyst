@@ -23,12 +23,17 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
-import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotWelcomeRelays
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyUnconfirmedException
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
+import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 
 /**
  * `group add <group_id> <npub> [<npub> ...]` — fetch each invitee's
@@ -77,13 +82,15 @@ object GroupAddMemberCommand {
                 // Cache-first via Context.cachedRelayListsOf — every
                 // relay list seen previously is in the local store
                 // already.
+                //
+                // A miss is drained from the seed relays into the store, so the Welcome routing
+                // below reads the same lists from the cache the app's routing reads.
                 val recipient =
                     ctx.cachedRelayListsOf(pub)
-                        ?: RecipientRelayFetcher.fetchRelayLists(
-                            client = ctx.client,
-                            pubKey = pub,
-                            seedRelays = seed,
-                        )
+                        ?: run {
+                            ctx.drain(seed.associateWith { listOf(recipientListsFilter(pub)) })
+                            ctx.cachedRelayListsOf(pub)
+                        } ?: RecipientRelayFetcher.Lists(emptyList(), emptyList(), null)
 
                 // KeyPackage discovery: the invitee's kind:10002 write set is
                 // the rule now; their kind:10051 is a legacy hint and our
@@ -184,57 +191,33 @@ object GroupAddMemberCommand {
                         continue
                     }
 
-                // Order matters: commit first (so invitee doesn't join at a future
-                // epoch), then welcome.
+                // The commit is already out: the manager published it (publish-before-apply,
+                // MarmotPublisher in Context) and returned Welcomes only once a relay took it,
+                // as in the app (AccountMarmotActions.addMarmotGroupMembers), which publishes
+                // nothing more either. A FOUNDING add has no commit at all: the creator was the
+                // group's only member, so the Add merged locally and the invitee learns epoch 1
+                // from the Welcome.
                 //
-                // A FOUNDING add returns no commit at all: the creator was the
-                // group's only member, so the Add is merged locally under the
-                // empty publication obligation and the invitee learns epoch 1
-                // from the Welcome's own GroupInfo. There is nothing to send
-                // first, and nothing whose acknowledgement to wait for.
-                val commitAck =
-                    if (commitEvent != null) {
-                        ctx.publish(commitEvent.signedEvent, groupRelays)
-                    } else {
-                        emptyMap()
+                // Each Welcome goes where the app sends it (MarmotWelcomeRelays): the NIP-17 gift
+                // wrap route (kind:10050, else NIP-65 read, else where they were seen), our outbox,
+                // and their DM inbox. No public default set for someone who advertised nothing.
+                val notes = OneShotNoteCache(NoteSupport.access(ctx))
+                notes.addUsers(listOf(pub))
+                val planner = NoteSupport.planner(ctx, notes)
+                val ownOutbox = ctx.outboxRelays()
+                val welcomeTargetsByWrap =
+                    welcomeDeliveries.associateWith { delivery ->
+                        ctx.dialable(
+                            MarmotWelcomeRelays.choose(
+                                delivery = delivery,
+                                wrapRoute = planner::computeRelayListToBroadcast,
+                                cache = notes.cache,
+                                ownOutbox = ownOutbox,
+                            ),
+                        )
                     }
-                val welcomeTargets: Set<NormalizedRelayUrl> =
-                    if (welcomeDeliveries.isNotEmpty()) {
-                        // Welcome gift wrap (kind:1059 wrapping kind:444) must
-                        // land on a relay the invitee actually polls for their
-                        // NIP-59 inbox. Priority:
-                        //   1. kind:10050 (their explicit DM inbox)
-                        //   2. kind:10002 read markers (NIP-65 fallback,
-                        //      matches User.dmInboxRelays())
-                        //   3. Amethyst's DefaultDMRelayList (best-effort if
-                        //      the invitee has published nothing — freshly-
-                        //      bootstrapped Amethyst accounts listen on these)
-                        // Our own outbox is added as belt-and-braces so we
-                        // can re-ingest the welcome ourselves too.
-                        //
-                        // The default set is a bootstrap for someone who has
-                        // advertised NOTHING, not a fallback for someone whose
-                        // advertised inbox we declined to use. When they named
-                        // a local-network relay we refuse to reach, sending
-                        // their invite to a public default set instead is a
-                        // different action than they asked for — so we keep it
-                        // on the group's own relays and say so.
-                        buildSet {
-                            addAll(recipient.dmInboxOrFallback())
-                            if (isEmpty() && !recipient.dmInboxWithheld) {
-                                addAll(Context.fallbackRelays(DefaultDMRelayList.toSet()))
-                            }
-                            addAll(ctx.outboxRelays())
-                        }
-                    } else {
-                        emptySet()
-                    }
-                val welcomeAcks =
-                    if (welcomeTargets.isNotEmpty()) {
-                        welcomeDeliveries.map { ctx.publish(it.giftWrapEvent, welcomeTargets) }
-                    } else {
-                        emptyList()
-                    }
+                val welcomeTargets: Set<NormalizedRelayUrl> = welcomeTargetsByWrap.values.flatten().toSet()
+                val welcomeAcks = welcomeTargetsByWrap.map { (delivery, targets) -> ctx.publish(delivery.giftWrapEvent, targets) }
 
                 report.add(
                     mapOf(
@@ -250,7 +233,8 @@ object GroupAddMemberCommand {
                         "welcome_event_ids" to welcomeDeliveries.map { it.giftWrapEvent.id },
                         // 442 for a post-quantum Welcome (the KeyPackage carried a 0x8014 wrap key), else 444.
                         "welcome_kinds" to welcomeDeliveries.map { it.welcomeKind },
-                        "commit_accepted_by" to commitAck.filterValues { it.accepted }.keys.map { it.url },
+                        // A relay in the group's scope took it, or the manager returned no Welcome.
+                        "commit_published" to (commitEvent != null && welcomeDeliveries.isNotEmpty()),
                         "welcome_accepted_by" to welcomeAcks.flatMap { ack -> ack.filterValues { it.accepted }.keys.map { it.url } }.distinct(),
                         "welcome_targets" to welcomeTargets.map { it.url },
                         "welcome_inbox_withheld" to recipient.dmInboxWithheld,
@@ -276,4 +260,11 @@ object GroupAddMemberCommand {
             return 0
         }
     }
+
+    /** The invitee's relay lists: DM inbox, KeyPackage relays and NIP-65. */
+    private fun recipientListsFilter(pubKey: String) =
+        Filter(
+            kinds = listOf(DmRelayListEvent.KIND, KeyPackageRelayListEvent.KIND, AdvertisedRelayListEvent.KIND),
+            authors = listOf(pubKey),
+        )
 }

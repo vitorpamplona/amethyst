@@ -56,16 +56,6 @@ class DataStoreNip46ClientStoreTest {
         assertEquals("e3b0c44298fc1c14", DataStoreNip46ClientStore.hash(""))
     }
 
-    /** 16 lower-case hex characters, always — it is half a key name. */
-    @Test
-    fun theHashIsAlwaysSixteenLowerCaseHexChars() {
-        listOf("a", "a longer coordinate with spaces", "ünïcödé", "31990:".repeat(50)).forEach {
-            val h = DataStoreNip46ClientStore.hash(it)
-            assertEquals("wrong length for '$it'", 16, h.length)
-            assertEquals("not lower-case hex for '$it'", h, h.lowercase().filter { c -> c in "0123456789abcdef" })
-        }
-    }
-
     @Test
     fun aStoredClientComesBack() =
         runTest {

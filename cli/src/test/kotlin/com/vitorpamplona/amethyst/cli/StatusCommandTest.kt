@@ -141,6 +141,25 @@ class StatusCommandTest {
         }
 
     /**
+     * The app's Marmot history is encrypted and can run to tens of thousands of messages:
+     * `status` counts its groups but never decrypts the messages to count them.
+     */
+    @Test
+    fun leavesTheEncryptedMarmotHistoryUncounted() =
+        withSharedAmyHome { home ->
+            initAccount("alice")
+            val pubkey = accountNamed(statusJson(), "alice")["pubkey"].asText()
+            val group = File(home, ".amy/alice/app/accounts/$pubkey/mls_groups/g1")
+            assertTrue(group.mkdirs())
+            File(group, "state").writeText("opaque")
+            File(group, "messages").writeBytes(ByteArray(64) { it.toByte() })
+
+            val saved = accountNamed(statusJson(), "alice")["saved"]
+            assertEquals(1, saved["marmot_groups"].asInt())
+            assertTrue(saved["marmot_messages"].isNull, "the encrypted history is not counted: $saved")
+        }
+
+    /**
      * The selection state is the thing only `status` can report. Every other
      * verb resolves an account first and dies; a user with several accounts
      * and no pin needs to be told that, not left to read a list.

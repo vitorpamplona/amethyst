@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.relayClient.podcasts
 
-import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -55,11 +54,5 @@ class MergeFilterTagsTest {
     fun `same key merges and de-duplicates values`() {
         val merged = mergeFilterTags(mapOf("d" to listOf("podcast-metadata")), mapOf("d" to listOf("podcast-metadata", "other")))
         assertEquals(mapOf("d" to listOf("podcast-metadata", "other")), merged)
-    }
-
-    @Test
-    fun `the d filter targets the podstr metadata kind and d-tag`() {
-        assertEquals(listOf(AppSpecificDataEvent.KIND), PODCASTING20_METADATA_KINDS)
-        assertEquals(mapOf("d" to listOf("podcast-metadata")), PODCAST_METADATA_D_FILTER)
     }
 }

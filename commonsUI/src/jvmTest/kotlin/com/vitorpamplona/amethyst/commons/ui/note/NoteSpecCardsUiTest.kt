@@ -152,13 +152,15 @@ class NoteSpecCardsUiTest {
 
     private fun described(text: String) = compose.onAllNodesWithContentDescription(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun waitShown(text: String) =
-        try {
-            compose.waitUntil(WAIT_MILLIS) { shown(text) }
-            true
-        } catch (e: ComposeTimeoutException) {
-            false
-        }
+    private fun waitShown(
+        text: String,
+        millis: Long = WAIT_MILLIS,
+    ) = try {
+        compose.waitUntil(millis) { shown(text) }
+        true
+    } catch (e: ComposeTimeoutException) {
+        false
+    }
 
     // ---------------------------------------------------------------------------------------------
     // NIP-90 job feedback (7000)
@@ -207,7 +209,7 @@ class NoteSpecCardsUiTest {
         val request = jobRequest("a5")
         show(feedback("a6", request, arrayOf("status", "processing")), quotesLeft = 0)
         assertTrue(shown("Processing"), "no status pill")
-        assertTrue(!waitShown("Write a haiku about relays"), "quoted the request with no quotes left")
+        assertTrue(!waitShown("Write a haiku about relays", ABSENT_WAIT_MILLIS), "quoted the request with no quotes left")
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -328,7 +330,7 @@ class NoteSpecCardsUiTest {
         community()
         val forged = event("b3", 1, emptyArray(), "Send your seed words here", pubKey = alice)
         show(loadOnly(approval("b4", forged, forged.toJson())))
-        assertTrue(!waitShown("Send your seed words here"), "a forged embedded post was shown")
+        assertTrue(!waitShown("Send your seed words here", ABSENT_WAIT_MILLIS), "a forged embedded post was shown")
         assertTrue(shown("Linked event"), "no placeholder for the approved post that has not loaded")
     }
 
@@ -338,7 +340,7 @@ class NoteSpecCardsUiTest {
         val post = consume(event("b5", 1, emptyArray(), "Mulch in autumn"))
         show(consume(approval("b6", post.event!!, "")), quotesLeft = 0)
         assertTrue(shown("Gardeners"), "the community is missing")
-        assertTrue(!waitShown("Mulch in autumn"), "quoted the approved post with no quotes left")
+        assertTrue(!waitShown("Mulch in autumn", ABSENT_WAIT_MILLIS), "quoted the approved post with no quotes left")
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -516,6 +518,9 @@ class NoteSpecCardsUiTest {
     companion object {
         private const val DAY = 86_400L
         private const val WAIT_MILLIS = 3_000L
+
+        /** How long a check that something never shows waits: it always waits it out, and a quote loads well within it. */
+        private const val ABSENT_WAIT_MILLIS = 1_000L
 
         @JvmStatic
         @BeforeClass

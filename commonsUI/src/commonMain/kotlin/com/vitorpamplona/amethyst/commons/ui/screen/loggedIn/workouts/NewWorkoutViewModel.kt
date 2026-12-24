@@ -30,11 +30,11 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.util.phonePrefersMiles
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.commons.workouts.actions.WorkoutTemplates
 import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutRecordEvent
 import com.vitorpamplona.quartz.experimental.fitness.workout.avgHeartRate
 import com.vitorpamplona.quartz.experimental.fitness.workout.calories
 import com.vitorpamplona.quartz.experimental.fitness.workout.distance
-import com.vitorpamplona.quartz.experimental.fitness.workout.elevationGain
 import com.vitorpamplona.quartz.experimental.fitness.workout.maxHeartRate
 import com.vitorpamplona.quartz.experimental.fitness.workout.source
 import com.vitorpamplona.quartz.experimental.fitness.workout.steps
@@ -166,20 +166,22 @@ class NewWorkoutViewModel : ViewModel() {
         val distanceValue = distance.toDoubleOrNull()
         val kcal = calories.toIntOrNull()
 
-        return WorkoutRecordEvent.build(
-            exercise = exercise,
-            durationSeconds = durationSecs,
-            notes = notes,
-            title = title.ifBlank { null },
-        ) {
-            source(source)
-            distanceValue?.let { distance(it, distanceUnit) }
-            kcal?.let { calories(it) }
-            if (avgHeartRate > 0) avgHeartRate(avgHeartRate)
-            if (maxHeartRate > 0) maxHeartRate(maxHeartRate)
-            if (steps > 0) steps(steps)
-            if (elevationGainMeters > 0) elevationGain(elevationGainMeters)
-            if (workoutStartTime > 0) workoutStartTime(workoutStartTime)
-        }
+        return WorkoutTemplates.record(
+            WorkoutTemplates.Workout(
+                exercise = exercise,
+                durationSeconds = durationSecs,
+                notes = notes,
+                title = title,
+                source = source,
+                distance = distanceValue,
+                distanceUnit = distanceUnit,
+                calories = kcal,
+                avgHeartRate = avgHeartRate,
+                maxHeartRate = maxHeartRate,
+                steps = steps,
+                elevationGainMeters = elevationGainMeters,
+                startTime = workoutStartTime,
+            ),
+        )
     }
 }

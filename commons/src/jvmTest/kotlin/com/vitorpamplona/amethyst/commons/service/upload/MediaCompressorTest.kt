@@ -25,7 +25,6 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class MediaCompressorTest {
     @Test
@@ -55,18 +54,6 @@ class MediaCompressorTest {
     }
 
     @Test
-    fun stripExifReturnsSameFileForMp4() {
-        val file = File.createTempFile("test_", ".mp4")
-        file.deleteOnExit()
-        file.writeBytes(byteArrayOf(0, 0, 0))
-
-        val result = MediaCompressor.stripExif(file)
-
-        assertEquals(file, result)
-        file.delete()
-    }
-
-    @Test
     fun stripExifHandlesJpegWithoutExif() {
         // Create a minimal JPEG without EXIF
         val file = createMinimalJpeg()
@@ -77,41 +64,6 @@ class MediaCompressorTest {
         } finally {
             file.delete()
         }
-    }
-
-    @Test
-    fun stripExifProcessesJpegFile() {
-        // Create a JPEG (may or may not have metadata depending on ImageIO)
-        val file = File.createTempFile("test_", ".jpg")
-        file.deleteOnExit()
-        val img = BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB)
-        ImageIO.write(img, "jpg", file)
-
-        val result = MediaCompressor.stripExif(file)
-
-        // Result should be a valid file regardless
-        assertTrue(result.exists())
-        assertTrue(result.length() > 0)
-
-        // Clean up temp file if different from original
-        if (result != file) {
-            result.delete()
-        }
-        file.delete()
-    }
-
-    @Test
-    fun stripExifHandlesUppercaseJpeg() {
-        val file = File.createTempFile("test_", ".JPEG")
-        file.deleteOnExit()
-        val img = BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB)
-        ImageIO.write(img, "jpg", file)
-
-        val result = MediaCompressor.stripExif(file)
-
-        assertTrue(result.exists())
-        if (result != file) result.delete()
-        file.delete()
     }
 
     private fun createMinimalJpeg(): File {

@@ -264,7 +264,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_run_app
 import com.vitorpamplona.amethyst.commons.resources.claude_code_run_failed
 import com.vitorpamplona.amethyst.commons.resources.claude_code_session_missing
 import com.vitorpamplona.amethyst.commons.resources.claude_code_session_panel
-import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_data
+import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_catch_up
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_notifications
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_privacy
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_text
@@ -324,6 +324,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableImageDialog
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantNoteCards
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.AssistantReply
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.datasources.ThreadFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.EditFieldBorder
@@ -717,15 +719,19 @@ fun ClaudeCodeChatScreen(
                                     )
                                     return@let
                                 }
-                                PermissionCard(
-                                    request = request,
-                                    card = state.permissionCards[request.requestId],
-                                    note = state.permissionNotes[request.requestId],
-                                    cwd = state.cwd,
-                                    onAllow = { viewModel.approve(request, always = false) },
-                                    onAllowAlways = { viewModel.approve(request, always = true) },
-                                    onDeny = { viewModel.deny(request) },
-                                )
+                                // The card sits below the transcript, outside its locals: it gets its own.
+                                val cardBody: @Composable (ApprovalCard) -> Unit = remember(accountViewModel, nav) { { card -> ApprovalCardBody(card, accountViewModel, nav, MaterialTheme.typography.bodyLarge) } }
+                                CompositionLocalProvider(LocalApprovalCardBody provides cardBody) {
+                                    PermissionCard(
+                                        request = request,
+                                        card = state.permissionCards[request.requestId],
+                                        note = state.permissionNotes[request.requestId],
+                                        cwd = state.cwd,
+                                        onAllow = { viewModel.approve(request, always = false) },
+                                        onAllowAlways = { viewModel.approve(request, always = true) },
+                                        onDeny = { viewModel.deny(request) },
+                                    )
+                                }
                             }
 
                             // The agent's plan stays in view while there is work left in it.
@@ -1036,7 +1042,8 @@ private fun Messages(
     val dividerIndex = if (newRows.divider) leading + newRows.before else null
     Box(modifier.fillMaxWidth()) {
         SelectionContainer(Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalOpenImage provides onOpenImage) {
+            val noteCards: @Composable (String, List<Note>) -> Unit = remember(accountViewModel, nav) { { tool, notes -> AssistantNoteCards(tool, notes, accountViewModel, nav) } }
+            CompositionLocalProvider(LocalOpenImage provides onOpenImage, LocalNoteCards provides noteCards) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -1079,7 +1086,12 @@ private fun Messages(
                                     }
 
                                     is ChatItem.AssistantText -> {
-                                        ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                        // The assistant names people and notes as nostr: references: shown as names, linked.
+                                        if (state.kind == ChatKind.SETTINGS) {
+                                            AssistantReply(item.text, accountViewModel, nav)
+                                        } else {
+                                            ChatMarkdown(item.text, onLink, Modifier.fillMaxWidth(), style = markdownStyle, textStyle = textStyle, codeBlocks = true)
+                                        }
                                     }
 
                                     is ChatItem.ToolCall -> {
@@ -1458,7 +1470,7 @@ private fun SettingsAssistantIntro(onStarter: (String) -> Unit) {
         )
         Spacer(Modifier.size(4.dp))
         listOf(
-            stringRes(Res.string.claude_code_settings_starter_data),
+            stringRes(Res.string.claude_code_settings_starter_catch_up),
             stringRes(Res.string.claude_code_settings_starter_text),
             stringRes(Res.string.claude_code_settings_starter_notifications),
             stringRes(Res.string.claude_code_settings_starter_privacy),
@@ -1861,7 +1873,12 @@ private fun PermissionCard(
             when {
                 described != null -> {
                     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(described, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+                        val body = LocalApprovalCardBody.current
+                        if (card != null && body != null) {
+                            Box(Modifier.padding(12.dp)) { body(card) }
+                        } else {
+                            Text(described, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(12.dp))
+                        }
                     }
                 }
 

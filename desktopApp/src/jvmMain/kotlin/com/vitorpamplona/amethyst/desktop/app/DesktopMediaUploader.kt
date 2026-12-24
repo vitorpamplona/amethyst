@@ -24,12 +24,10 @@ import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
-import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerType
-import com.vitorpamplona.amethyst.commons.model.mediaServers.blossomUploadOrder
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.desktop_upload_server_not_supported
+import com.vitorpamplona.amethyst.commons.service.http.HttpBody
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
+import com.vitorpamplona.amethyst.commons.service.http.OkHttpPort
 import com.vitorpamplona.amethyst.commons.service.image.BlurhashWrapper
 import com.vitorpamplona.amethyst.commons.service.image.ThumbhashWrapper
 import com.vitorpamplona.amethyst.commons.service.upload.AmethystTempDir
@@ -43,45 +41,45 @@ import com.vitorpamplona.amethyst.commons.service.upload.ImageSizeTarget
 import com.vitorpamplona.amethyst.commons.service.upload.MediaCompressor
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadata
 import com.vitorpamplona.amethyst.commons.service.upload.MediaMetadataReader
-import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomUploadMirror
+import com.vitorpamplona.amethyst.commons.service.upload.file
+import com.vitorpamplona.amethyst.commons.service.upload.previewHashes
 import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegVideoCompressor
 import com.vitorpamplona.amethyst.commons.service.upload.video.VideoCompressionResult
 import com.vitorpamplona.amethyst.commons.service.upload.video.VideoCompressor
+import com.vitorpamplona.amethyst.commons.service.upload.withPreparedMediaFile
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCompressionPreview
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCrop
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageDownloader
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageFileStats
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaCompressorResult
-import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploadResult
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.service.uploads.PictureHeaders
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
+import com.vitorpamplona.amethyst.commons.service.uploads.ServerUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.StringMediaUri
+import com.vitorpamplona.amethyst.commons.service.uploads.UploadBlob
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadError
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.VideoCompressionSupport
 import com.vitorpamplona.amethyst.commons.service.uploads.VideoTrim
 import com.vitorpamplona.amethyst.commons.service.uploads.gif.GifEditor
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.Nip96Uploader
-import com.vitorpamplona.amethyst.commons.service.uploads.nip96.ServerInfoRetriever
+import com.vitorpamplona.amethyst.commons.service.uploads.nip96.HttpPortNip96
+import com.vitorpamplona.amethyst.commons.service.uploads.uploadAccount
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
-import com.vitorpamplona.amethyst.commons.ui.loadStringRes
+import com.vitorpamplona.amethyst.commons.ui.uploads.uploadFailureText
 import com.vitorpamplona.amethyst.commons.util.deleteOrWarn
 import com.vitorpamplona.crypto.SymmetricCipher
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
-import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.image.BufferedImage
 import java.io.File
@@ -90,15 +88,14 @@ import java.lang.ref.SoftReference
 import java.net.URI
 import java.nio.file.Files
 import javax.imageio.ImageIO
-import com.vitorpamplona.amethyst.commons.service.upload.UploadOrchestrator as BlossomUploadPipeline
 import org.jetbrains.skia.Image as SkiaImage
 
 /**
  * The shared app's upload port on desktop. A video (or a GIF to convert) is first handed to the
  * [videoCompressor], which transcodes it with the composer's quality level or remuxes the original
  * without metadata; every server type then starts from the bytes the JVM pipeline prepares
- * (re-encoded, or stripped of metadata). Blossom and Buzz workspaces go through its BUD-02 upload
- * (a Blossom upload falls back through the picker's other servers, as on Android), and NIP-96 through the shared [Nip96Uploader].
+ * (re-encoded, or stripped of metadata), and the shared [ServerUploader] takes it to the server, as
+ * on Android and iOS.
  */
 class DesktopMediaUploader(
     private val clientFor: (serverBaseUrl: String) -> BlossomClient,
@@ -141,55 +138,16 @@ class DesktopMediaUploader(
         thumbHash = thumbhash?.let { ThumbhashWrapper(it) },
     )
 
-    private fun isBlossom(server: ServerName) = server.type == ServerType.Blossom || server.type == ServerType.BuzzWorkspace
-
-    // Each server it tries goes out on its own client, so a fallback keeps its own route.
-    private fun pipeline(server: ServerName) = BlossomUploadPipeline(client = clientFor(server.baseUrl), readMetadata = ::readUploadMetadata, clientFor = clientFor)
-
     private suspend fun readUploadMetadata(file: File) = readDesktopUploadMetadata(file, videoCompressor::displaySize)
 
-    // After the selected server, the rest of the Blossom servers the picker offered, as Android tries
-    // them (blossomUploadOrder). A Buzz workspace keeps its single target.
-    private fun fallbacks(
-        server: ServerName,
-        account: Account,
-    ): List<String> = blossomUploadOrder(server, account.blossomServers.hostNameFlow.value).drop(1).map { it.baseUrl }
-
-    private suspend fun notSupported(progress: UploadOrchestrator) = progress.error(UploadError.FAILED_TO_UPLOAD_MEDIA, loadStringRes(Res.string.desktop_upload_server_not_supported))
-
-    /**
-     * "Mirror uploads to all servers" (BUD-04), as on Android and iOS: once the upload is finished,
-     * the user's other Blossom servers pull the blob, on the account's scope so it never delays or
-     * fails the post. [primary] is the server that took it.
-     */
-    private fun mirror(
-        url: String,
-        hash: String,
-        size: Long,
-        contentType: String,
-        primary: String,
-        server: ServerName,
-        account: Account,
-        forcedSigner: NostrSigner?,
-    ) {
-        if (!BlossomUploadMirror.wanted(account, server.type == ServerType.BuzzWorkspace, forcedSigner)) return
-        account.scope.launch(Dispatchers.IO) {
-            try {
-                BlossomUploadMirror.mirror(url, hash, size, contentType, primary, account, clientFor)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.w(TAG, "Background mirror failed", e)
-            }
-        }
-    }
-
-    private fun failed(
-        progress: UploadOrchestrator,
-        e: Exception,
-    ): UploadingState.UploadingFinalState {
-        if (e is CancellationException) throw e
-        return progress.error(UploadError.FAILED_TO_UPLOAD_MEDIA, e.message ?: e::class.simpleName.orEmpty())
-    }
+    /** The shared upload orchestration, as on Android and iOS; each server gets its own client, so a fallback keeps its own route. */
+    private val servers =
+        ServerUploader(
+            blossomFor = clientFor,
+            nip96 = HttpPortNip96(OkHttpPort(httpClients::okHttpClientForUploads)),
+            describeImage = { bytes, mime -> withContext(Dispatchers.IO) { MediaMetadataReader.compute(bytes, mime ?: OCTET_STREAM, ::decodeImageWithSkia).previewHashes() } },
+            failureText = ::uploadFailureText,
+        )
 
     override suspend fun upload(
         progress: UploadOrchestrator,
@@ -205,41 +163,7 @@ class DesktopMediaUploader(
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
-    ): UploadingState.UploadingFinalState {
-        if (server.type == ServerType.NIP96) return nip96(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, server, account, forcedSigner, null)
-        if (!isBlossom(server)) return notSupported(progress)
-        return try {
-            withVideoPrepared(progress, uri, mimeType, compressionQuality, useH265, stripMetadata, convertGifToMp4, BLOSSOM_COMPRESSING_CEILING, onStrippingFailed = onStrippingFailed) { file, prepared ->
-                progress.updateState(BLOSSOM_COMPRESSING_CEILING, UploadingState.Uploading)
-                val result =
-                    pipeline(server).upload(
-                        file = file,
-                        alt = alt,
-                        serverBaseUrl = server.baseUrl,
-                        fallbackServerBaseUrls = fallbacks(server, account),
-                        signer = forcedSigner ?: account.signer,
-                        stripExif = stripMetadata && !prepared,
-                        quality = if (prepared) null else compressionQuality.toTarget(),
-                        onProgress = progress.uploadProgress(BLOSSOM_COMPRESSING_CEILING, BLOSSOM_SENT_CEILING),
-                    )
-                val url = result.blossom.url ?: return@withVideoPrepared progress.error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
-                progress
-                    .finish(
-                        UploadOrchestrator.OrchestratorResult.ServerResult(
-                            fileHeader = result.metadata.header(),
-                            url = url,
-                            magnet = null,
-                            uploadedHash = result.blossom.sha256 ?: result.metadata.sha256,
-                            mimeTypeBeforeEncryption = null,
-                            hashBeforeEncryption = null,
-                            notices = result.notices,
-                        ),
-                    ).also { mirror(url, result.blossom.sha256 ?: result.metadata.sha256, result.blossom.size ?: result.metadata.size, result.metadata.mimeType, result.server ?: server.baseUrl, server, account, forcedSigner) }
-            }
-        } catch (e: Exception) {
-            failed(progress, e)
-        }
-    }
+    ): UploadingState.UploadingFinalState = send(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, null, server, account, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner)
 
     override suspend fun uploadEncrypted(
         progress: UploadOrchestrator,
@@ -256,154 +180,45 @@ class DesktopMediaUploader(
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
         forcedSigner: NostrSigner?,
-    ): UploadingState.UploadingFinalState {
-        // Any cipher: AES-GCM for NIP-17 DMs, ChaCha20-Poly1305 for Marmot's MIP-04 media.
-        val cipher = encrypt
-        if (server.type == ServerType.NIP96) return nip96(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, server, account, forcedSigner, cipher)
-        if (!isBlossom(server)) return notSupported(progress)
-        return try {
-            // The plaintext is compressed first, then encrypted, like any other upload.
-            withVideoPrepared(progress, uri, mimeType, compressionQuality, useH265, stripMetadata, convertGifToMp4, BLOSSOM_COMPRESSING_CEILING, onStrippingFailed = onStrippingFailed) { file, prepared ->
-                progress.updateState(BLOSSOM_COMPRESSING_CEILING, UploadingState.Uploading)
-                val result =
-                    pipeline(server).uploadEncrypted(
-                        file = file,
-                        cipher = cipher,
-                        serverBaseUrl = server.baseUrl,
-                        fallbackServerBaseUrls = fallbacks(server, account),
-                        signer = forcedSigner ?: account.signer,
-                        stripExif = stripMetadata && !prepared,
-                        quality = if (prepared) null else compressionQuality.toTarget(),
-                        onProgress = progress.uploadProgress(BLOSSOM_COMPRESSING_CEILING, BLOSSOM_SENT_CEILING),
-                    )
-                val url = result.blossom.url ?: return@withVideoPrepared progress.error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
-                progress
-                    .finish(
-                        UploadOrchestrator.OrchestratorResult.ServerResult(
-                            // What the server holds is the ciphertext; the original's type and hash ride along.
-                            fileHeader = result.metadata.header(hash = result.encryptedHash, size = result.encryptedSize),
-                            url = url,
-                            magnet = null,
-                            uploadedHash = result.encryptedHash,
-                            mimeTypeBeforeEncryption = result.metadata.mimeType,
-                            hashBeforeEncryption = result.metadata.sha256,
-                            notices = result.notices,
-                        ),
-                    ).also { mirror(url, result.encryptedHash, result.encryptedSize.toLong(), ENCRYPTED_CONTENT_TYPE, result.server ?: server.baseUrl, server, account, forcedSigner) }
-            }
-        } catch (e: Exception) {
-            failed(progress, e)
-        }
-    }
+    ): UploadingState.UploadingFinalState = send(progress, uri, mimeType, alt, contentWarningReason, compressionQuality, encrypt, server, account, useH265, stripMetadata, onStrippingFailed, convertGifToMp4, forcedSigner)
 
-    /** The bytes to send, encrypted when [cipher] is set, with the plaintext's metadata. */
-    private class Payload(
-        val bytes: ByteArray,
-        val contentType: String,
-        val metadata: MediaMetadata,
-        val encrypted: Boolean,
-    )
-
-    /** The file to send, read and encrypted when [cipher] is set. A file the video compressor already [prepared] skips the image pipeline's re-encode and strip. */
-    private suspend fun preparePayload(
-        file: File,
-        prepared: Boolean,
-        compressionQuality: CompressorQuality,
-        stripMetadata: Boolean,
-        cipher: SymmetricCipher?,
-    ): Payload =
-        BlossomUploadPipeline.withPreparedFile(file, stripMetadata && !prepared, if (prepared) null else compressionQuality.toTarget(), ::readUploadMetadata) { ready, metadata ->
-            val plain = withContext(Dispatchers.IO) { ready.readBytes() }
-            if (cipher == null) {
-                Payload(plain, metadata.mimeType, metadata, encrypted = false)
-            } else {
-                Payload(cipher.encrypt(plain), ENCRYPTED_CONTENT_TYPE, metadata, encrypted = true)
-            }
-        }
-
-    private suspend fun nip96(
+    /**
+     * Gets the file ready here (the video compressor, then the image pipeline's re-encode or strip,
+     * then encryption with [cipher]: AES-GCM for NIP-17 DMs, ChaCha20-Poly1305 for Marmot's MIP-04
+     * media) and hands it to the shared [ServerUploader] while the prepared temp files still exist.
+     */
+    private suspend fun send(
         progress: UploadOrchestrator,
         uri: MediaUri,
         mimeType: String?,
         alt: String?,
         contentWarningReason: String?,
         compressionQuality: CompressorQuality,
+        cipher: SymmetricCipher?,
+        server: ServerName,
+        account: Account,
         useH265: Boolean,
         stripMetadata: Boolean,
         onStrippingFailed: suspend () -> Boolean,
         convertGifToMp4: Boolean,
-        server: ServerName,
-        account: Account,
         forcedSigner: NostrSigner?,
-        cipher: SymmetricCipher?,
     ): UploadingState.UploadingFinalState =
         try {
             withVideoPrepared(progress, uri, mimeType, compressionQuality, useH265, stripMetadata, convertGifToMp4, BLOSSOM_COMPRESSING_CEILING, onStrippingFailed = onStrippingFailed) { file, prepared ->
-                val payload = preparePayload(file, prepared, compressionQuality, stripMetadata, cipher)
-                progress.updateState(BLOSSOM_COMPRESSING_CEILING, UploadingState.Uploading)
-                val httpAuth: suspend (String, String, ByteArray?) -> HTTPAuthorizationEvent? =
-                    if (forcedSigner != null) {
-                        { url, method, body -> forcedSigner.sign(HTTPAuthorizationEvent.build(url, method, body)) }
-                    } else {
-                        account::createHTTPAuthorization
-                    }
-                val result =
-                    Nip96Uploader().upload(
-                        openStream = { payload.bytes.inputStream() },
-                        length = payload.bytes.size.toLong(),
-                        contentType = payload.contentType,
-                        alt = alt,
-                        sensitiveContent = contentWarningReason,
-                        server = ServerInfoRetriever().loadInfo(server.baseUrl, httpClients::okHttpClientForUploads),
-                        okHttpClient = httpClients::okHttpClientForUploads,
-                        onProgress = { percent -> progress.updateState(0.4 + (0.2 * percent), UploadingState.ServerProcessing) },
-                        httpAuth = httpAuth,
-                        onUploadProgress = progress.uploadProgress(0.2, 0.4),
-                    )
-                verifyNip96(progress, result, payload)
+                withPreparedMediaFile(file, stripMetadata && !prepared, if (prepared) null else compressionQuality.toTarget(), ::readUploadMetadata) { ready, metadata ->
+                    val blob =
+                        if (cipher == null) {
+                            UploadBlob(HttpBody.file(ready, metadata.mimeType), metadata.sha256, file.name, metadata.previewHashes())
+                        } else {
+                            UploadBlob.encrypted(withContext(Dispatchers.IO) { ready.readBytes() }, metadata.mimeType, cipher, metadata.previewHashes())
+                        }
+                    servers.upload(progress, blob, server, account.uploadAccount(), alt, contentWarningReason, forcedSigner)
+                }
             }
-        } catch (_: SignerExceptions.ReadOnlyException) {
-            progress.error(UploadError.LOGIN_WITH_PRIVATE_KEY)
         } catch (e: Exception) {
-            failed(progress, e)
+            if (e is CancellationException) throw e
+            progress.error(UploadError.FAILED_TO_UPLOAD_MEDIA, e.message ?: e::class.simpleName.orEmpty())
         }
-
-    /**
-     * A NIP-96 server may re-encode what it receives, so, like Android, the header describes the
-     * file the server serves: it is downloaded once and hashed.
-     */
-    private suspend fun verifyNip96(
-        progress: UploadOrchestrator,
-        result: MediaUploadResult,
-        payload: Payload,
-    ): UploadingState.UploadingFinalState {
-        val url = result.url?.ifBlank { null } ?: return progress.error(UploadError.SERVER_DID_NOT_PROVIDE_URL)
-        progress.updateState(0.6, UploadingState.Downloading)
-        val verification =
-            ImageDownloader().waitAndVerifyStream(url, httpClients::okHttpClientForUploads)
-                ?: return progress.error(UploadError.COULD_NOT_DOWNLOAD_FROM_SERVER)
-        progress.updateState(0.8, UploadingState.Hashing)
-        val local = payload.metadata.header(hash = verification.hash, size = verification.size.toInt())
-        val header =
-            FileHeader(
-                mimeType = result.type ?: payload.contentType,
-                hash = verification.hash,
-                size = verification.size.toInt(),
-                dim = result.dimension ?: local.dim,
-                blurHash = result.blurHash ?: local.blurHash,
-                thumbHash = result.thumbHash ?: local.thumbHash,
-            )
-        return progress.finish(
-            UploadOrchestrator.OrchestratorResult.ServerResult(
-                fileHeader = header,
-                url = url,
-                magnet = result.magnet,
-                uploadedHash = result.sha256,
-                mimeTypeBeforeEncryption = if (payload.encrypted) payload.metadata.mimeType else null,
-                hashBeforeEncryption = if (payload.encrypted) payload.metadata.sha256 else null,
-            ),
-        )
-    }
 
     /**
      * What the video compressor does with [source], or null when it has nothing to do (not a
@@ -760,9 +575,6 @@ class DesktopMediaUploader(
         // so the bar never jumps backwards.
         const val COMPRESSING_FLOOR = 0.02
         const val BLOSSOM_COMPRESSING_CEILING = 0.2
-
-        // Where the bar stands once a Blossom upload has sent its last byte; the server's reply finishes it.
-        const val BLOSSOM_SENT_CEILING = 0.95
     }
 }
 

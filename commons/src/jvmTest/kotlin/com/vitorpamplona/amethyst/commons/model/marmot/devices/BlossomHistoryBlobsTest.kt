@@ -67,7 +67,9 @@ class BlossomHistoryBlobsTest {
             answer?.let { socket.getOutputStream().apply { write(it) }.flush() }
         }
 
-    private fun response(body: ByteArray) = "HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\n\r\n".encodeToByteArray() + body
+    // Connection: close, so OkHttp does not pool the line: a second fetch reusing it would wait out
+    // the 30 s read timeout on a server thread that already answered, and fail rather than read.
+    private fun response(body: ByteArray) = "HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".encodeToByteArray() + body
 
     @Test
     fun aCancelledFetchStopsWithoutWaitingForTheServer() =

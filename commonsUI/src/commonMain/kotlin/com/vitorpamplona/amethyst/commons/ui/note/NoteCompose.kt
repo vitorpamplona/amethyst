@@ -2083,7 +2083,7 @@ internal fun RenderNoteRow(
                 // The paper the runner this account's schedule names prints for it opens the Observer screen.
                 val isMyPaper = remember(noteEvent) { AssistantPaper.isPaper(noteEvent, accountViewModel.account.observerSchedule) }
                 if (isMyPaper) {
-                    ObserverPaperCard(noteEvent, nav)
+                    ObserverPaperCard(noteEvent, accountViewModel, nav)
                 } else {
                     StaticWebsiteManifestCard(noteEvent, nav)
                 }

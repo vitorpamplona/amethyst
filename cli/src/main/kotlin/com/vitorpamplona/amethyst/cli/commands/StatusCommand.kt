@@ -31,7 +31,8 @@ import com.vitorpamplona.amethyst.cli.StoreFactory
  * which one commands run as, the name/NIP-05 on its profile, and how (or
  * whether) it can sign. **What's saved**: the local footprint that account
  * has accumulated — follows and relay lists, its own events in the shared
- * store, address-book aliases, Marmot groups and their messages, a Marmot
+ * store, address-book aliases, Marmot groups (and, for the old plaintext files,
+ * their messages; the app's encrypted history is never decrypted here), a Marmot
  * KeyPackage, Concord communities, a Cashu wallet, and how far the DM
  * catch-up cursor has run. Anything an account does *not* have is left out
  * rather than printed as a zero, so a fresh account reads as one short

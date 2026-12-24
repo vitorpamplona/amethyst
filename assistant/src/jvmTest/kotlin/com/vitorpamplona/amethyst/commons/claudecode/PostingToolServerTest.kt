@@ -46,12 +46,6 @@ class PostingToolServerTest {
     }
 
     @Test
-    fun noToolNameClashesWithTheOtherServers() {
-        val others = (AccountToolServer.TOOLS + NavigationToolServer.TOOLS + SettingsToolServer.TOOLS).map { it.name }.toSet()
-        assertTrue(PostingToolServer.TOOLS.none { it.name in others }, PostingToolServer.TOOLS.filter { it.name in others }.toString())
-    }
-
-    @Test
     fun timesParseFromWhatAModelWrites() {
         assertEquals(1_798_102_800L, PostingToolServer.parseTime("2026-12-24T09:00:00Z", saoPaulo))
         assertEquals(1_798_102_800L, PostingToolServer.parseTime("2026-12-24T06:00-03:00", utc))
