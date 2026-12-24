@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.drawing.RenderedDrawing
+import com.vitorpamplona.amethyst.commons.edits.actions.EditTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
@@ -135,13 +136,8 @@ open class EditPostViewModel : ViewModel() {
     }
 
     suspend fun innerSendPost() {
-        val notify =
-            if (editedFromNote?.author?.pubkeyHex == account.userProfile().pubkeyHex) {
-                null
-            } else {
-                // notifies if it is not the logged in user
-                editedFromNote?.author?.pubkeyHex
-            }
+        // Someone else's edit is a proposal: it notifies the author.
+        val notify = editedFromNote?.event?.let { EditTemplates.notifyFor(it, account.userProfile().pubkeyHex) }
 
         account.sendEdit(
             message = AttachedMediaState.stripMarkers(message.text.toString()),

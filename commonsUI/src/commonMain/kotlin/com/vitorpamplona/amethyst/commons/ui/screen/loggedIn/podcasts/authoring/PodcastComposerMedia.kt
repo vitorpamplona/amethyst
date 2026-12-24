@@ -22,7 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
-import com.vitorpamplona.amethyst.commons.podcasts.rfc2822Date
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastTemplates
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.MultiOrchestrator
@@ -30,9 +30,6 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.uploads.errorResource
-import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 /**
  * Shared upload + media-probe mechanics for the Podcasting-2.0 composers (episode, show, trailer).
@@ -89,12 +86,11 @@ object PodcastComposerMedia {
             .joinToString(".\n")
 
     /** Current time as an RFC2822 date string (`Tue, 24 Jun 2025 12:00:00 GMT`) — the spec's `pubdate`. */
-    fun rfc2822Now(): String = rfc2822Date(TimeUtils.now())
+    fun rfc2822Now(): String = PodcastTemplates.rfc2822Now()
 
     /** A fresh, stable `d` tag for a new addressable episode/trailer. */
-    @OptIn(ExperimentalUuidApi::class)
-    fun generateDTag(prefix: String): String = "$prefix-${TimeUtils.now()}-${Uuid.random().toString().take(8)}"
+    fun generateDTag(prefix: String): String = PodcastTemplates.newDTag(prefix)
 
     /** Splits a comma-separated text field into a clean list (trimmed, no blanks). */
-    fun parseCsv(text: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    fun parseCsv(text: String): List<String> = PodcastTemplates.parseCsv(text)
 }

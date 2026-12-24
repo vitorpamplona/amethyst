@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
+import com.vitorpamplona.amethyst.commons.model.relayGroupDeleteEventsTemplate
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.PinMessageEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.UnpinMessageEvent
@@ -411,6 +412,27 @@ object RelayGroupModerationCommands {
             relay in result.stalled -> PinListRead.Failed("timeout", "${relay.url} did not answer the pin-list read; refusing to overwrite pins")
             else -> PinListRead.Failed("fetch_failed", "could not read the pin list from ${relay.url} (${result.doneReasons[relay] ?: "no answer"}); refusing to overwrite pins")
         }
+    }
+
+    /**
+     * `relaygroup delete-event RELAY GROUP_ID EVENT[,EVENT…]`: the app's moderator removal
+     * (kind 9005, [relayGroupDeleteEventsTemplate]) of messages from the group; the host checks the
+     * sender may (a moderator, or the author).
+     */
+    suspend fun deleteEvents(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val usage = "relaygroup delete-event RELAY GROUP_ID EVENT_ID[,EVENT_ID…]"
+        val refs = Args(rest).positionalOrNull(2) ?: return Output.error("bad_args", usage)
+        val ids =
+            refs
+                .split(',')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .map { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
+        if (ids.isEmpty()) return Output.error("bad_args", usage)
+        return publishScoped(dataDir, rest, usage) { _, groupId, _ -> relayGroupDeleteEventsTemplate(groupId, ids) }
     }
 
     /** `relaygroup invite RELAY GROUP_ID --code CODE` → 9009. */

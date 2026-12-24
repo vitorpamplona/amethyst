@@ -33,7 +33,9 @@ class UserStatusAction {
             newStatus: String,
             signer: NostrSigner,
             type: String = UserStatusEvent.GENERAL,
-        ): UserStatusEvent = UserStatusEvent.create(newStatus, type, signer = signer)
+            expiration: Long? = null,
+            url: String? = null,
+        ): UserStatusEvent = UserStatusEvent.create(newStatus, type, expiration = expiration, url = url, signer = signer)
 
         /** A `music` status for [track] that expires at [expiration], when the track ends. */
         suspend fun createMusic(
@@ -78,8 +80,14 @@ class UserStatusAction {
             signer: NostrSigner,
         ): UserStatusEvent {
             val oldEvent = oldStatus.event as? UserStatusEvent ?: throw IllegalStateException("Tried to update a non-status event")
-            return UserStatusEvent.clear(oldEvent, signer)
+            return clear(oldEvent, signer)
         }
+
+        /** The blank version of [oldEvent]: NIP-38 clears a status by replacing it with no text. */
+        suspend fun clear(
+            oldEvent: UserStatusEvent,
+            signer: NostrSigner,
+        ): UserStatusEvent = UserStatusEvent.clear(oldEvent, signer)
 
         /** The request to delete just the [cleared] version, the second half of [delete]. */
         suspend fun deletionOf(

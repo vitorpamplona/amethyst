@@ -4801,7 +4801,6 @@
     <string name="desktop_notification_repost">%1$s je poslal/a naprej</string>
     <string name="desktop_notification_reaction">%1$s se je odzval/a</string>
     <string name="desktop_notification_follow">%1$s ti je začel/a slediti</string>
-    <string name="desktop_upload_server_not_supported">Nalaganje z namizja poteka na strežnike Blossom. Izberi enega v nastavitvah medijskega strežnika.</string>
     <string name="desktop_menu_help">Pomoč</string>
     <string name="desktop_menu_website">Spletna stran Amethyst</string>
     <string name="desktop_menu_window">Okno</string>

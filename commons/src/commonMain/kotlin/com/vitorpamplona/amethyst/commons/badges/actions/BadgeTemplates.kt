@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.badges.actions
+
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
+import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
+import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip58Badges.accepted.tags.AcceptedBadge
+import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
+import com.vitorpamplona.quartz.nip58Badges.definition.BadgeDefinitionEvent
+import com.vitorpamplona.quartz.nip58Badges.definition.tags.ThumbTag
+import com.vitorpamplona.quartz.nip58Badges.profile.ProfileBadgesEvent
+import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
+import com.vitorpamplona.quartz.utils.TimeUtils
+
+/**
+ * NIP-58 badges: the issuer's definition and award, and the awardee's profile badges list, as
+ * `Account` (the app's badge screens) and `amy badge` build them, with where each one goes.
+ * Pure: the callers sign and send.
+ */
+object BadgeTemplates {
+    fun definition(
+        badgeId: String,
+        name: String?,
+        imageUrl: String?,
+        imageDimensions: DimensionTag?,
+        description: String?,
+        thumbs: List<ThumbTag> = emptyList(),
+    ): EventTemplate<BadgeDefinitionEvent> =
+        BadgeDefinitionEvent.build(
+            badgeId = badgeId.trim(),
+            name = name?.trim()?.ifBlank { null },
+            imageUrl = imageUrl?.trim()?.ifBlank { null },
+            imageDimensions = imageDimensions,
+            description = description?.trim()?.ifBlank { null },
+            thumbs = thumbs,
+        )
+
+    /** The award of [definition] to [awardees]; null when there is nobody to award. */
+    fun award(
+        definition: BadgeDefinitionEvent,
+        awardees: List<PTag>,
+    ): EventTemplate<BadgeAwardEvent>? {
+        if (awardees.isEmpty()) return null
+        return BadgeAwardEvent.build(ATag(definition.kind, definition.pubKey, definition.dTag(), null), awardees.distinctBy { it.pubKey })
+    }
+
+    /** An award goes to the issuer's outbox and every awardee's inbox, so each one sees it. */
+    fun awardRelays(
+        outbox: Set<NormalizedRelayUrl>,
+        awardeeInboxes: Collection<NormalizedRelayUrl>,
+    ): Set<NormalizedRelayUrl> = outbox + awardeeInboxes
+
+    /**
+     * The profile badges list (30008) with [award] of [definition] added to [current], dated after
+     * the list it replaces ([latestCreatedAt]). Null when it is already there.
+     */
+    fun accept(
+        current: List<AcceptedBadge>,
+        award: BadgeAwardEvent,
+        definition: BadgeDefinitionEvent,
+        latestCreatedAt: Long,
+        now: Long = TimeUtils.now(),
+    ): EventTemplate<ProfileBadgesEvent>? {
+        if (current.any { it.badgeAward.eventId == award.id }) return null
+        val accepted = AcceptedBadge(ATag(definition.kind, definition.pubKey, definition.dTag(), null), ETag(award.id))
+        return ProfileBadgesEvent.build(current + accepted, createdAt = maxOf(now, latestCreatedAt + 1))
+    }
+
+    /** The profile badges list without [awardId]; null when it was not there. */
+    fun unaccept(
+        current: List<AcceptedBadge>,
+        awardId: HexKey,
+        latestCreatedAt: Long,
+        now: Long = TimeUtils.now(),
+    ): EventTemplate<ProfileBadgesEvent>? {
+        val updated = current.filterNot { it.badgeAward.eventId == awardId }
+        if (updated.size == current.size) return null
+        return ProfileBadgesEvent.build(updated, createdAt = maxOf(now, latestCreatedAt + 1))
+    }
+}

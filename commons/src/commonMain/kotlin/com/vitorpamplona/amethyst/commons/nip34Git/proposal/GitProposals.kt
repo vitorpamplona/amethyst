@@ -33,6 +33,8 @@ import com.vitorpamplona.amethyst.commons.nip34Git.state.GitSignedState
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
@@ -83,7 +85,15 @@ sealed interface GitProposalResult {
         val event: Event,
         /** The GRASP servers that hold its commits; empty when it names a host that already does. */
         val servers: List<String>,
-    ) : GitProposalResult
+        /** Each relay's answer to [event]; empty when the host does not wait for them. */
+        val acks: Map<NormalizedRelayUrl, PublishResult> = emptyMap(),
+    ) : GitProposalResult {
+        /** Relays answered and none took it: the commits are on the servers but nobody can see the event. */
+        val reachedNoRelay: Boolean get() = acks.isNotEmpty() && acks.values.none { it.accepted }
+
+        /** Why no relay took it, one `relay: reason` per relay. */
+        fun refusals(): String = acks.entries.filter { !it.value.accepted }.joinToString("; ") { "${it.key.url}: ${it.value.message}" }
+    }
 
     class Failed(
         val reason: String,
@@ -149,12 +159,14 @@ class GitProposals(
         newObjects: List<GitObject> = emptyList(),
         knownMergeBase: String? = null,
         branchTip: String = tip,
+        earliestUniqueCommitFallback: String? = null,
     ): GitProposalResult {
-        val setup = Setup(target, sourceClones, targetBranch ?: target.defaultBranch)
+        val setup = Setup(target, sourceClones, targetBranch ?: target.defaultBranch, earliestUniqueCommitFallback)
         val head = setup.head
         // [branchTip] is the newest commit a server can serve: the tip itself, or for an edit made
         // here, the parent the new commit sits on (the new commit travels in [newObjects]).
-        val serverBase = head?.let { setup.mergeBaseOrNull(it, branchTip) }
+        // A known base with no GRASP server to push to needs nothing from the servers.
+        val serverBase = if (knownMergeBase != null && setup.graspClones.isEmpty()) null else head?.let { setup.mergeBaseOrNull(it, branchTip) }
         val base = knownMergeBase ?: serverBase
         // With no merge base the branch goes whole, so a server that lacks its history still takes it.
         val branchObjects = if (branchTip == head) null else GitBranchObjects(branchTip, serverBase, setup.sourceObjects)
@@ -167,7 +179,7 @@ class GitProposals(
                 earliestUniqueCommit = setup.earliestUniqueCommit,
                 currentCommit = tip,
                 cloneUrls = clones,
-                subject = title,
+                subject = title.ifBlank { null },
                 labels = labels,
                 branchName = branchName,
                 mergeBase = base,
@@ -207,9 +219,12 @@ class GitProposals(
         target: GitProposalTarget,
         sourceClones: List<String>,
         tip: String,
+        earliestUniqueCommitFallback: String? = null,
+        knownMergeBase: String? = null,
     ): GitProposalResult {
-        val setup = Setup(target, sourceClones, prHint.event.targetBranch() ?: target.defaultBranch)
-        val base = setup.head?.let { setup.mergeBaseOrNull(it, tip) }
+        val setup = Setup(target, sourceClones, prHint.event.targetBranch() ?: target.defaultBranch, earliestUniqueCommitFallback)
+        val serverBase = if (knownMergeBase != null && setup.graspClones.isEmpty()) null else setup.head?.let { setup.mergeBaseOrNull(it, tip) }
+        val base = knownMergeBase ?: serverBase
         val coMaintainers = setup.coMaintainers
         return publishWithCommits(
             target = target,
@@ -217,7 +232,7 @@ class GitProposals(
             fallbackClones = sourceClones,
             tip = tip,
             newObjects = emptyList(),
-            branchObjects = GitBranchObjects(tip, base, setup.sourceObjects),
+            branchObjects = GitBranchObjects(tip, serverBase, setup.sourceObjects),
         ) { clones ->
             GitPullRequestUpdateEvent.build(prHint, setup.repositoryHint, setup.earliestUniqueCommit, tip, clones, base, notify = coMaintainers.map { PTag(it.pubKeyHex) }) {
                 coMaintainers.forEach { repository(ATag(it)) }
@@ -258,7 +273,7 @@ class GitProposals(
                 earliestUniqueCommit = setup.earliestUniqueCommit,
                 currentCommit = tip,
                 cloneUrls = clones,
-                subject = title,
+                subject = title.ifBlank { null },
                 labels = labels,
                 branchName = branchName,
                 mergeBase = mergeBase,
@@ -360,6 +375,7 @@ class GitProposals(
         target: GitProposalTarget,
         sourceClones: List<String>,
         branch: String?,
+        earliestUniqueCommitFallback: String? = null,
     ) {
         val graspClones = target.targets.grasp.map { it.cloneUrl }
         val targetClones = graspClones + target.targets.others
@@ -371,6 +387,7 @@ class GitProposals(
         val earliestUniqueCommit =
             authority.earliestUniqueCommit(target.repository)
                 ?: target.announcements.firstNotNullOfOrNull { it.earliestUniqueCommit() }
+                ?: earliestUniqueCommitFallback
                 ?: ""
 
         /** The other maintainers' coordinates of the repository, which its events also name. */
@@ -470,8 +487,8 @@ class GitProposals(
             previous = signed
         }
         // Signed all before any goes out: a signer that refuses midway leaves nothing half sent.
-        events.forEach { publish(target, it) }
-        return GitProposalResult.Published(events.first(), emptyList())
+        val acks = events.map { publish(target, it) }
+        return GitProposalResult.Published(events.first(), emptyList(), acks.first())
     }
 
     /**
@@ -507,7 +524,7 @@ class GitProposals(
                     earliestUniqueCommit = setup.earliestUniqueCommit,
                     currentCommit = tip,
                     cloneUrls = clones,
-                    subject = title,
+                    subject = title.ifBlank { null },
                     branchName = GitPatchSend.branchNameTag(branchName),
                     mergeBase = mergeBase,
                     rootPatch = patchRoot,
@@ -551,7 +568,8 @@ class GitProposals(
     ): GitProposalResult {
         if (graspClones.isEmpty()) {
             if (newObjects.isNotEmpty()) return GitProposalResult.Failed("the repository has no GRASP server to hold a commit made here")
-            return GitProposalResult.Published(publish(target, host.signer.sign(template(fallbackClones))), emptyList())
+            val event = host.signer.sign(template(fallbackClones))
+            return GitProposalResult.Published(event, emptyList(), publish(target, event))
         }
         // Each round signs for the servers still in, and pushes the ref under that event's id; a
         // server that refuses drops out and the event is signed again without it, so the event
@@ -564,19 +582,19 @@ class GitProposals(
             val accepted = servers.filter { results[it] == null }
             val failures = results.filterValues { it != null }
             if (accepted.isEmpty()) return GitProposalResult.Failed(failures.entries.joinToString("; ") { "${it.key}: ${it.value}" })
-            if (accepted.size == servers.size) return GitProposalResult.Published(publish(target, event), accepted)
+            if (accepted.size == servers.size) return GitProposalResult.Published(event, accepted, publish(target, event))
             servers = accepted
         }
     }
 
+    /** Each relay's answer to [event], as the host reports them. */
     private suspend fun publish(
         target: GitProposalTarget,
         event: Event,
-    ): Event {
+    ): Map<NormalizedRelayUrl, PublishResult> {
         cache.justConsumeMyOwnEvent(event)
         // A private repository's events stay on its own relays (GRASP-08).
-        host.publish(event, target.relays, private = target.announcements.any { it.isPrivate() })
-        return event
+        return host.publish(event, target.relays, private = target.announcements.any { it.isPrivate() })
     }
 }
 
@@ -586,12 +604,15 @@ interface GitProposalHost {
 
     fun author(): GitPerson
 
-    /** Publishes [event] to [repositoryRelays] and, unless [private], wherever the user's events go. */
+    /**
+     * Publishes [event] to [repositoryRelays] and, unless [private], wherever the user's events go,
+     * and returns each relay's answer (empty when it does not wait for them).
+     */
     suspend fun publish(
         event: Event,
         repositoryRelays: Set<NormalizedRelayUrl>,
         private: Boolean,
-    )
+    ): Map<NormalizedRelayUrl, PublishResult>
 }
 
 /** The app's [GitProposalHost]: the account's signer, profile and outbox. */
@@ -617,8 +638,8 @@ class AccountGitProposalHost(
         event: Event,
         repositoryRelays: Set<NormalizedRelayUrl>,
         private: Boolean,
-    ) {
+    ): Map<NormalizedRelayUrl, PublishResult> {
         val wider = if (private) emptySet() else account.computeRelayListToBroadcast(event) + account.outboxRelays.flow.value
-        account.client.publish(event, repositoryRelays + wider)
+        return account.client.publishAndCollectResults(event, repositoryRelays + wider)
     }
 }

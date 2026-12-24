@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.actions.ClassifiedTemplates
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
 import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploadOptions
@@ -75,12 +76,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.geohash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
-import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
-import com.vitorpamplona.quartz.nip01Core.tags.references.references
-import com.vitorpamplona.quartz.nip10Notes.content.findHashtags
-import com.vitorpamplona.quartz.nip10Notes.content.findNostrUris
 import com.vitorpamplona.quartz.nip10Notes.content.findURLs
-import com.vitorpamplona.quartz.nip18Reposts.quotes.quotes
 import com.vitorpamplona.quartz.nip30CustomEmoji.emojis
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
 import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarningReason
@@ -93,9 +89,7 @@ import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip92IMeta.imetas
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.ProductImageMeta
-import com.vitorpamplona.quartz.nip99Classifieds.image
 import com.vitorpamplona.quartz.nip99Classifieds.tags.ConditionTag
-import com.vitorpamplona.quartz.nip99Classifieds.tags.PriceTag
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
@@ -357,7 +351,7 @@ open class NewProductViewModel :
         val emojis = account.emoji.findEmojiTags(tagger.message)
         val urls = findURLs(tagger.message)
         iMetaDescription.awaitLinkedImages()
-        val usedAttachments = iMetaDescription.filterIsIn(urls.toSet()) + productImages.map { it.toIMeta() }
+        val usedAttachments = iMetaDescription.filterIsIn(urls.toSet())
 
         val geoHash = if (wantsToAddGeoHash) (pickedGeoHash ?: (location?.value as? LocationResult.Success)?.geoHash?.toString()) else null
 
@@ -366,31 +360,25 @@ open class NewProductViewModel :
         val contentWarningReason = if (wantsToMarkAsSensitive) contentWarningDescription else null
         val localExpirationDate = if (wantsExpirationDate) expirationDate else null
 
-        val quotes = findNostrUris(tagger.message)
-
         val template =
-            ClassifiedsEvent.build(
-                title.text.toString(),
-                PriceTag(price.text.toString(), "SATS", null),
-                tagger.message,
-                locationText.text.toString().ifBlank { null },
-                condition,
-            ) {
-                productImages.forEach { image(it.url) }
-
-                hashtags(listOfNotNull(category.text.toString().ifBlank { null }) + findHashtags(tagger.message))
-                quotes(quotes)
-
-                geoHash?.let { geohash(it) }
-                localZapRaiserAmount?.let { zapraiser(it) }
-                zapReceiver?.let { zapSplits(it) }
-                contentWarningReason?.let { contentWarning(it) }
-                localExpirationDate?.let { expiration(it) }
-
-                emojis(emojis)
-                imetas(usedAttachments)
-                references(urls)
-            }
+            ClassifiedTemplates.listing(
+                ClassifiedTemplates.Listing(
+                    title = title.text.toString(),
+                    priceSats = price.text.toString(),
+                    description = tagger.message,
+                    location = locationText.text.toString(),
+                    condition = condition,
+                    category = category.text.toString(),
+                    pictures = productImages,
+                    geohash = geoHash,
+                    zapRaiserAmount = localZapRaiserAmount,
+                    zapSplits = zapReceiver,
+                    contentWarning = contentWarningReason,
+                    expiration = localExpirationDate,
+                    emojis = emojis,
+                    imetas = usedAttachments,
+                ),
+            )
 
         return template
     }

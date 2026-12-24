@@ -4762,7 +4762,6 @@
     <string name="desktop_notification_repost">%1$s udostępniony</string>
     <string name="desktop_notification_reaction">%1$s zareagował</string>
     <string name="desktop_notification_follow">%1$s zaczął cię obserwować</string>
-    <string name="desktop_upload_server_not_supported">Pliki przesyłane z komputera trafiają na serwery Blossom. Wybierz jeden z nich w ustawieniach serwera multimediów.</string>
     <string name="desktop_menu_help">Pomoc</string>
     <string name="desktop_menu_website">Strona internetowa Ametyst</string>
     <string name="desktop_menu_window">Okno</string>

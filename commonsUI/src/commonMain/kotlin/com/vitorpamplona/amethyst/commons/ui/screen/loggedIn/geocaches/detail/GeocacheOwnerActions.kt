@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheTemplates
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -69,7 +70,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nipCCGeocaching.firstToFind.FirstToFindResolver
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
-import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingRevision
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.launch
 
@@ -166,9 +166,7 @@ fun GeocacheOwnerActions(
                 confirmArchive = false
                 scope.launch {
                     runCatchingCancellable {
-                        accountViewModel.account.signAndComputeBroadcast(
-                            GeocacheListingRevision.archived(listing),
-                        )
+                        GeocacheTemplates.archive(listing)?.let { accountViewModel.account.signAndComputeBroadcast(it) }
                     }
                 }
             },
@@ -190,9 +188,7 @@ fun GeocacheOwnerActions(
                     confirmLockIn = false
                     scope.launch {
                         runCatchingCancellable {
-                            accountViewModel.account.signAndComputeBroadcast(
-                                GeocacheListingRevision.withFirstToFindWinner(listing, provisionalWinner),
-                            )
+                            GeocacheTemplates.lockFirstToFind(listing, logs.finds)?.let { accountViewModel.account.signAndComputeBroadcast(it) }
                         }
                     }
                 },

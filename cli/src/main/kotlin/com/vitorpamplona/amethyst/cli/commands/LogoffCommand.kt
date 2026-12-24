@@ -29,6 +29,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.store.fs.FsEventStore
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -60,6 +62,9 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * Reads the public key straight from `identity.json` (never unlocking the
  * private key), so it needs no passphrase and pops no keychain prompt.
+ *
+ * With Marmot device groups on, a linked device first signs out through the account's other
+ * devices (as the apps do); `--offline` skips it.
  *
  * A NIP-46 bunker account first tells its remote signer (`logout`, bounded,
  * best effort) so the signer can drop the session; this is the one step that
@@ -139,7 +144,10 @@ object LogoffCommand {
             return 2
         }
 
-        // 0. A bunker account tells its signer, while the transport key still exists.
+        // 0. A linked device signs out through its siblings, as the apps' AccountSessionManager.logOff
+        //    does, so they drop it from the account's devices and chats; then a bunker account
+        //    tells its signer, while the transport key still exists.
+        val deviceGroupSignedOut = if (!offline && dataDir.deviceGroupSwitchFile.exists()) signOutOfDeviceGroup(dataDir) else null
         val signerNotified = if (notifySigner) tellSigner(dataDir) else null
 
         // 1. Purge the account's events from the shared store.
@@ -172,10 +180,43 @@ object LogoffCommand {
                 "removed_dir" to dataDir.root.absolutePath,
                 "dir_fully_removed" to dirFullyRemoved,
                 "cleared_pin" to clearedPin,
-            ) + (if (signerNotified != null) mapOf("signer_notified" to signerNotified) else emptyMap()),
+            ) + (if (signerNotified != null) mapOf("signer_notified" to signerNotified) else emptyMap()) +
+                (if (deviceGroupSignedOut != null) mapOf("device_group_signed_out" to deviceGroupSignedOut) else emptyMap()),
         )
         return 0
     }
+
+    /**
+     * Marmot device groups (`device-group.md` "Signing out"): with this device linked, asks the
+     * account's other devices to remove it, bounded like the apps' sign-out. Null when it is not
+     * linked; false when no relay confirmed it or the key could not be unlocked. The account's
+     * files go next whatever the relays say.
+     */
+    private suspend fun signOutOfDeviceGroup(dataDir: DataDir): Boolean? {
+        val ctx =
+            try {
+                Context.open(dataDir)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                System.err.println("warning: could not unlock the key; this device was not signed out of the device group: ${e.message}")
+                return false
+            }
+        return ctx.use {
+            it.prepare()
+            val devices = it.marmotDevices ?: return@use null
+            if (!devices.state.value.linked) return@use null
+            try {
+                withTimeout(DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS) { devices.signOutThroughSiblings() }
+                    .also { ok -> if (!ok) System.err.println("warning: no relay confirmed the device-group sign-out") }
+            } catch (e: TimeoutCancellationException) {
+                System.err.println("warning: the device-group sign-out timed out")
+                false
+            }
+        }
+    }
+
+    private const val DEVICE_GROUP_SIGN_OUT_TIMEOUT_MS = 15_000L
 
     /**
      * NIP-46 `logout` to the account's remote signer. Whether the signer acknowledged it; false when

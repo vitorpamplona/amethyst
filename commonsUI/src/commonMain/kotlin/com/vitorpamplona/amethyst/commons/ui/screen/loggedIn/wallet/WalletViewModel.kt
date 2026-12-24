@@ -59,6 +59,8 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_transactions_load_mor
 import com.vitorpamplona.amethyst.commons.resources.wallet_transactions_not_supported
 import com.vitorpamplona.amethyst.commons.service.ClinkDebitPayer
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
+import com.vitorpamplona.amethyst.commons.service.nwc.NwcResult
+import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.sats
@@ -70,21 +72,8 @@ import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceMethod
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceSuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetInfoMethod
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetInfoSuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.IErrorResponseLike
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.ListTransactionsMethod
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.ListTransactionsSuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.MakeInvoiceMethod
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.MakeInvoiceSuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcTransaction
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceMethod
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceSuccessResponse
-import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.Dispatchers
@@ -300,11 +289,11 @@ class WalletViewModel : ViewModel() {
     // Both used to be swallowed silently — now we surface them so the user
     // can distinguish "wallet never answered" from "wallet answered with
     // something we can't read".
-    private suspend fun unreadableResponseError(response: Response?): String =
-        if (response == null) {
-            text(Res.string.wallet_connect_decrypt_failed)
+    private suspend fun unreadableResponseError(result: NwcResult<*>): String =
+        if (result is NwcResult.Unrecognized) {
+            text(Res.string.wallet_connect_unrecognized_reply, result.resultType)
         } else {
-            text(Res.string.wallet_connect_unrecognized_reply, response.resultType)
+            text(Res.string.wallet_connect_decrypt_failed)
         }
 
     private fun launchTimeout(
@@ -656,7 +645,7 @@ class WalletViewModel : ViewModel() {
     }
 
     // Some wallet services (e.g. Blitz) report "N/A" as their name.
-    private fun sanitizeWalletAlias(alias: String?): String? = alias?.trim()?.takeIf { it.isNotEmpty() && !it.equals("n/a", ignoreCase = true) }
+    private fun sanitizeWalletAlias(alias: String?): String? = NwcWalletService.sanitizeAlias(alias)
 
     fun selectWallet(walletId: String) {
         _selectedWalletId.value = walletId
@@ -687,24 +676,24 @@ class WalletViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             updateWalletInfo(walletId) { it.copy(isLoading = true, error = null) }
             try {
-                acc.zaps.sendNwcRequestToWallet(walletUri, GetBalanceMethod.create()) { response ->
+                acc.zaps.sendNwcRequestToWallet(walletUri, NwcWalletService.balanceRequest()) { response ->
                     viewModelScope.launch {
-                        when (response) {
-                            is GetBalanceSuccessResponse -> {
-                                val sats = (response.result?.balance ?: 0L) / 1000L
+                        when (val result = NwcWalletService.parseBalance(response)) {
+                            is NwcResult.Ok -> {
+                                val sats = result.value
                                 acc.lastWalletBalances.reported(walletId, sats)
                                 updateWalletInfo(walletId) { it.copy(balanceSats = sats, isLoading = false) }
                             }
 
-                            is NwcErrorResponse -> {
+                            is NwcResult.WalletError -> {
                                 updateWalletInfo(walletId) {
-                                    it.copy(error = response.error?.message ?: text(Res.string.wallet_balance_request_failed), isLoading = false)
+                                    it.copy(error = result.message ?: text(Res.string.wallet_balance_request_failed), isLoading = false)
                                 }
                             }
 
                             else -> {
                                 updateWalletInfo(walletId) {
-                                    it.copy(error = unreadableResponseError(response), isLoading = false)
+                                    it.copy(error = unreadableResponseError(result), isLoading = false)
                                 }
                             }
                         }
@@ -722,15 +711,10 @@ class WalletViewModel : ViewModel() {
         val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                acc.zaps.sendNwcRequestToWallet(walletUri, GetInfoMethod.create()) { response ->
+                acc.zaps.sendNwcRequestToWallet(walletUri, NwcWalletService.infoRequest()) { response ->
                     viewModelScope.launch {
-                        when (response) {
-                            is GetInfoSuccessResponse -> {
-                                updateWalletInfo(walletId) { it.copy(alias = sanitizeWalletAlias(response.result?.alias)) }
-                            }
-
-                            else -> {}
-                        }
+                        val result = NwcWalletService.parseAlias(response)
+                        if (result is NwcResult.Ok) updateWalletInfo(walletId) { it.copy(alias = result.value) }
                     }
                 }
             } catch (_: Exception) {
@@ -758,7 +742,7 @@ class WalletViewModel : ViewModel() {
     // --- Methods below operate on the selected wallet ---
 
     suspend fun fetchBalance() {
-        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = payingWalletId() ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         // The screen opens on the last balance while the wallet is asked again.
@@ -770,24 +754,24 @@ class WalletViewModel : ViewModel() {
             val timeoutJob = launchTimeout({ requestId }) { _isLoading.value = false }
             try {
                 requestId =
-                    acc.zaps.sendNwcRequestToWallet(walletUri, GetBalanceMethod.create()) { response ->
+                    acc.zaps.sendNwcRequestToWallet(walletUri, NwcWalletService.balanceRequest()) { response ->
                         viewModelScope.launch {
                             timeoutJob.cancel()
-                            when (response) {
-                                is GetBalanceSuccessResponse -> {
-                                    val sats = (response.result?.balance ?: 0L) / 1000L
+                            when (val result = NwcWalletService.parseBalance(response)) {
+                                is NwcResult.Ok -> {
+                                    val sats = result.value
                                     acc.lastWalletBalances.reported(walletId, sats)
                                     _balanceSats.value = sats
                                     updateWalletInfo(walletId) { it.copy(balanceSats = sats) }
                                     _error.value = null
                                 }
 
-                                is NwcErrorResponse -> {
-                                    _error.value = response.error?.message ?: text(Res.string.wallet_balance_request_failed)
+                                is NwcResult.WalletError -> {
+                                    _error.value = result.message ?: text(Res.string.wallet_balance_request_failed)
                                 }
 
                                 else -> {
-                                    _error.value = unreadableResponseError(response)
+                                    _error.value = unreadableResponseError(result)
                                 }
                             }
                             _isLoading.value = false
@@ -803,20 +787,17 @@ class WalletViewModel : ViewModel() {
     }
 
     suspend fun fetchInfo() {
-        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = payingWalletId() ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                acc.zaps.sendNwcRequestToWallet(walletUri, GetInfoMethod.create()) { response ->
+                acc.zaps.sendNwcRequestToWallet(walletUri, NwcWalletService.infoRequest()) { response ->
                     viewModelScope.launch {
-                        when (response) {
-                            is GetInfoSuccessResponse -> {
-                                _walletAlias.value = sanitizeWalletAlias(response.result?.alias)
-                                updateWalletInfo(walletId) { it.copy(alias = sanitizeWalletAlias(response.result?.alias)) }
-                            }
-
-                            else -> {}
+                        val result = NwcWalletService.parseAlias(response)
+                        if (result is NwcResult.Ok) {
+                            _walletAlias.value = result.value
+                            updateWalletInfo(walletId) { it.copy(alias = result.value) }
                         }
                     }
                 }
@@ -827,7 +808,7 @@ class WalletViewModel : ViewModel() {
     }
 
     fun fetchTransactions() {
-        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = payingWalletId() ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
 
@@ -839,7 +820,7 @@ class WalletViewModel : ViewModel() {
             // `extensions` tag without 05 (and without the method in its content) is skipped;
             // legacy wallets are still asked. See NwcInfoEvent.mayUseExtensionMethod.
             val info = withTimeoutOrNull(NwcSignerState.NIP44_NEGOTIATION_WAIT_MS) { acc.nwcInfoCache.currentOrFetch(walletUri) }
-            if (info?.mayUseExtensionMethod(NwcMethod.LIST_TRANSACTIONS) == false) {
+            if (!NwcWalletService.mayListTransactions(info)) {
                 allTransactions.value = emptyList()
                 _hasMoreTransactions.value = false
                 _error.value = text(Res.string.wallet_transactions_not_supported)
@@ -850,36 +831,22 @@ class WalletViewModel : ViewModel() {
             val timeoutJob = launchTimeout({ requestId }) { _isLoading.value = false }
             try {
                 requestId =
-                    acc.zaps.sendNwcRequestToWallet(
-                        walletUri,
-                        ListTransactionsMethod.create(
-                            limit = pageSize,
-                            offset = 0,
-                            unpaid = false,
-                        ),
-                    ) { response ->
+                    acc.zaps.sendNwcRequestToWallet(walletUri, NwcWalletService.transactionsRequest(offset = 0, limit = pageSize)) { response ->
                         viewModelScope.launch {
                             timeoutJob.cancel()
-                            when (response) {
-                                is ListTransactionsSuccessResponse -> {
-                                    val txs = response.result?.transactions ?: emptyList()
-                                    allTransactions.value = txs
-                                    val totalCount = response.result?.total_count
-                                    _hasMoreTransactions.value =
-                                        if (totalCount != null) {
-                                            txs.size < totalCount
-                                        } else {
-                                            txs.size >= pageSize
-                                        }
+                            when (val result = NwcWalletService.parseTransactions(response, offset = 0, limit = pageSize)) {
+                                is NwcResult.Ok -> {
+                                    allTransactions.value = result.value.transactions
+                                    _hasMoreTransactions.value = result.value.hasMore
                                     _error.value = null
                                 }
 
-                                is NwcErrorResponse -> {
-                                    _error.value = response.error?.message ?: text(Res.string.wallet_transactions_load_failed)
+                                is NwcResult.WalletError -> {
+                                    _error.value = result.message ?: text(Res.string.wallet_transactions_load_failed)
                                 }
 
                                 else -> {
-                                    _error.value = unreadableResponseError(response)
+                                    _error.value = unreadableResponseError(result)
                                 }
                             }
                             _isLoading.value = false
@@ -896,7 +863,7 @@ class WalletViewModel : ViewModel() {
 
     suspend fun loadMoreTransactions() {
         if (_isLoadingMore.value || !_hasMoreTransactions.value) return
-        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = payingWalletId() ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         val currentOffset = allTransactions.value.size
@@ -907,36 +874,22 @@ class WalletViewModel : ViewModel() {
             val timeoutJob = launchTimeout({ requestId }) { _isLoadingMore.value = false }
             try {
                 requestId =
-                    acc.zaps.sendNwcRequestToWallet(
-                        walletUri,
-                        ListTransactionsMethod.create(
-                            limit = pageSize,
-                            offset = currentOffset,
-                            unpaid = false,
-                        ),
-                    ) { response ->
+                    acc.zaps.sendNwcRequestToWallet(walletUri, NwcWalletService.transactionsRequest(offset = currentOffset, limit = pageSize)) { response ->
                         viewModelScope.launch {
                             timeoutJob.cancel()
-                            when (response) {
-                                is ListTransactionsSuccessResponse -> {
-                                    val newTxs = response.result?.transactions ?: emptyList()
-                                    allTransactions.value += newTxs
-                                    val totalCount = response.result?.total_count
-                                    _hasMoreTransactions.value =
-                                        if (totalCount != null) {
-                                            allTransactions.value.size < totalCount
-                                        } else {
-                                            newTxs.size >= pageSize
-                                        }
+                            when (val result = NwcWalletService.parseTransactions(response, offset = currentOffset, limit = pageSize)) {
+                                is NwcResult.Ok -> {
+                                    allTransactions.value += result.value.transactions
+                                    _hasMoreTransactions.value = result.value.hasMore
                                     _error.value = null
                                 }
 
-                                is NwcErrorResponse -> {
-                                    _error.value = response.error?.message ?: text(Res.string.wallet_transactions_load_more_failed)
+                                is NwcResult.WalletError -> {
+                                    _error.value = result.message ?: text(Res.string.wallet_transactions_load_more_failed)
                                 }
 
                                 else -> {
-                                    _error.value = unreadableResponseError(response)
+                                    _error.value = unreadableResponseError(result)
                                 }
                             }
                             _isLoadingMore.value = false
@@ -952,7 +905,7 @@ class WalletViewModel : ViewModel() {
     }
 
     /** The wallet a send pays from: the selected one, else the default, else the first. */
-    private fun payingWalletId(): String? = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id
+    private fun payingWalletId(): String? = NwcWalletService.pickWallet(_wallets.value, _selectedWalletId.value, payingNwcWalletId.value)?.id
 
     fun sendPayment(bolt11: String) {
         val acc = account ?: return
@@ -991,20 +944,20 @@ class WalletViewModel : ViewModel() {
         try {
             acc.zaps.sendNwcRequestToWallet(walletUri, PayInvoiceMethod.create(bolt11)) { response ->
                 viewModelScope.launch {
-                    when (response) {
-                        is PayInvoiceSuccessResponse -> {
-                            _sendState.value = SendState.Success(response.result?.preimage)
+                    when (val result = NwcWalletService.parsePayment(response)) {
+                        is NwcResult.Ok -> {
+                            _sendState.value = SendState.Success(result.value)
                             spent(acc, walletId, bolt11)
                             fetchBalance()
                         }
 
-                        is IErrorResponseLike -> {
+                        is NwcResult.WalletError -> {
                             // Both PayInvoiceErrorResponse (method-specific, kept for
                             // back-compat) and NwcErrorResponse (generic) reduce to the
                             // same user-visible "payment failed" message.
                             _sendState.value =
                                 SendState.Error(
-                                    response.errorMessage() ?: text(Res.string.send_payment_failed),
+                                    result.message ?: result.code ?: text(Res.string.send_payment_failed),
                                 )
                         }
 
@@ -1059,23 +1012,17 @@ class WalletViewModel : ViewModel() {
         amountSats: Long,
         description: String? = null,
     ) {
-        val walletId = _selectedWalletId.value ?: payingNwcWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
+        val walletId = payingWalletId() ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {
             _receiveState.value = ReceiveState.Creating
             try {
-                acc.zaps.sendNwcRequestToWallet(
-                    walletUri,
-                    MakeInvoiceMethod.create(
-                        amount = amountSats * 1000L,
-                        description = description,
-                    ),
-                ) { response ->
+                acc.zaps.sendNwcRequestToWallet(walletUri, NwcWalletService.invoiceRequest(amountSats, description)) { response ->
                     viewModelScope.launch {
-                        when (response) {
-                            is MakeInvoiceSuccessResponse -> {
-                                val invoice = response.result?.invoice
+                        when (val result = NwcWalletService.parseInvoice(response)) {
+                            is NwcResult.Ok -> {
+                                val invoice = result.value
                                 if (invoice != null) {
                                     _receiveState.value = ReceiveState.Created(invoice, amountSats)
                                 } else {
@@ -1083,10 +1030,10 @@ class WalletViewModel : ViewModel() {
                                 }
                             }
 
-                            is NwcErrorResponse -> {
+                            is NwcResult.WalletError -> {
                                 _receiveState.value =
                                     ReceiveState.Error(
-                                        response.error?.message ?: text(Res.string.wallet_invoice_creation_failed),
+                                        result.message ?: text(Res.string.wallet_invoice_creation_failed),
                                     )
                             }
 

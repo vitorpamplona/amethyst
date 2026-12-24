@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.lists.actions.ListTemplates
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
@@ -222,12 +223,7 @@ class BookmarkListState(
             publicBookmarkEventIdSet.value.contains(note.idHex)
         }
 
-    private fun bookmarkIdTag(note: Note): BookmarkIdTag =
-        if (note is AddressableNote) {
-            AddressBookmark(note.address, note.relayHintUrl())
-        } else {
-            EventBookmark(note.idHex, note.relayHintUrl())
-        }
+    private fun bookmarkIdTag(note: Note): BookmarkIdTag = ListTemplates.bookmarkIdTag((note as? AddressableNote)?.address, note.idHex, note.relayHintUrl())
 
     // Private edits build on the plaintext already decrypted for the screen, and keep the new
     // version's: the signer encrypts and signs, and is not asked to decrypt twice more.

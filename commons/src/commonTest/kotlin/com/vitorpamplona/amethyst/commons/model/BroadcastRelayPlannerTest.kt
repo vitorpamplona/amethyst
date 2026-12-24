@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.amethyst.commons.actions.DeletionActions
+import com.vitorpamplona.amethyst.commons.actions.ReplyActions
 import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -32,6 +34,9 @@ import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
+import com.vitorpamplona.quartz.nip29RelayGroups.groupId
+import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
@@ -143,6 +148,59 @@ class BroadcastRelayPlannerTest {
             note.addRelay(seenOn)
 
             assertEquals(myOutbox + myBroadcast + seenOn, planner(cache).computeDeletionRelays(listOf(note)))
+        }
+
+    @Test
+    fun aDeletedReplyAlsoReachesTheInboxesItNotified() =
+        runTest {
+            val (cache, bobNote) = cacheWithBob()
+            val reply = ReplyActions.reply(bobNote, "hi bob", me, cache)
+            cache.justConsumeMyOwnEvent(reply)
+            val replyNote = cache.getNoteIfExists(reply.id)!!
+
+            val relays = planner(cache).computeDeletionRelays(listOf(replyNote))
+            assertTrue(relays.containsAll(myOutbox + myBroadcast), "our outbox: $relays")
+            assertTrue(bobInbox in relays, "the reply sits in Bob's inbox: so must its deletion: $relays")
+        }
+
+    @Test
+    fun aDeletedListDoesNotReachEveryoneItNames() =
+        runTest {
+            val cache = EventCache()
+            val crowd = (1..(BroadcastRelayPlanner.MAX_ADDRESSED_PEOPLE + 1)).map { it.toString().padStart(64, '0') }
+            val list = me.sign(TextNoteEvent.build("a list") { crowd.forEach { add(arrayOf("p", it)) } })
+            cache.justConsume(list, null, true)
+            val note = cache.getNoteIfExists(list.id)!!
+            note.addRelay(seenOn)
+
+            assertEquals(myOutbox + myBroadcast + seenOn, planner(cache).computeDeletionRelays(listOf(note)))
+        }
+
+    @Test
+    fun deletingGroupContentGoesToTheHostAloneWithTheGroupsHTag() =
+        runTest {
+            val cache = EventCache()
+            val host = relay("group-host")
+            val inGroup = me.sign(TextNoteEvent.build("members only") { hTag("pals") })
+            cache.getOrCreateRelayGroupChannel(GroupId("pals", host))
+            cache.justConsume(inGroup, host, true)
+            val public = me.sign(TextNoteEvent.build("for everyone"))
+            cache.justConsume(public, null, true)
+            val notes = listOf(public, inGroup).map { cache.getNoteIfExists(it.id)!! }
+
+            // The app's Account.delete and amy's delete both batch and route this way.
+            val batches = DeletionActions.batches(notes) { it.event!! }
+            assertEquals(2, batches.size, "a group's content gets its own kind:5")
+            val (publicBatch, groupBatch) = batches
+            val groupDeletion = me.sign(DeletionActions.template(groupBatch.map { it.event!! }))
+            assertEquals("pals", groupDeletion.groupId(), "the group relay only takes events naming the group")
+            assertEquals(null, me.sign(DeletionActions.template(publicBatch.map { it.event!! })).groupId())
+
+            val planner = planner(cache)
+            assertEquals(setOf(host), planner.computeDeletionRelays(groupBatch))
+            assertEquals(myOutbox + myBroadcast, planner.computeDeletionRelays(publicBatch))
+            // amy's DeletionActions.delete splits the same way.
+            assertEquals(listOf(null, "pals"), DeletionActions.delete(listOf(inGroup, public), me).map { it.groupId() })
         }
 
     @Test

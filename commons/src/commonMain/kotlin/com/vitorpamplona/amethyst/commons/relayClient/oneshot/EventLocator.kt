@@ -94,8 +94,9 @@ object EventLocator {
     /**
      * Store-first lookup of [ref], skipping the store when [refresh] is set. Returns the
      * newest match — an `naddr` names a replaceable slot — or null when nobody has it or a
-     * deletion in the store covers it. [LocatedEvent.seenOn] is where it came from: the
-     * reference's hints on a store hit (the best guess there is), else the relays that served it.
+     * deletion in the store covers it. [LocatedEvent.seenOn] is where it came from: on a store
+     * hit the reference's hints, or without any its author's write relays ([storedHints]), else
+     * the relays that served it.
      */
     suspend fun locate(
         access: OneShotRelayAccess,
@@ -105,7 +106,7 @@ object EventLocator {
     ): LocatedEvent? {
         if (!refresh) {
             access.query(ref.filter).maxByOrNull { it.createdAt }?.let {
-                return LocatedEvent(it, ref.hints, "cache")
+                return LocatedEvent(it, ref.hints.ifEmpty { storedHints(access, it) }, "cache")
             }
         }
 
@@ -117,6 +118,23 @@ object EventLocator {
         val seenOn = matches.filter { it.second.id == newest.id }.mapTo(mutableSetOf()) { it.first }
         return LocatedEvent(newest, seenOn, "relays")
     }
+
+    /**
+     * Where a stored [event] most likely lives, for the relay slot of a tag pointing at it: its
+     * author's NIP-65 write relays as the store holds them. The store does not keep which relay
+     * served an event, and the app writes the relay it saw the note on, usually that outbox.
+     * Only relays others can dial: callers fetch from and publish to [LocatedEvent.seenOn],
+     * and a reader can't use a hint at someone's localhost or LAN (the app's `relayHints`
+     * drop them the same way).
+     */
+    suspend fun storedHints(
+        access: OneShotRelayAccess,
+        event: Event,
+    ): Set<NormalizedRelayUrl> =
+        access
+            .relayListOf(event.pubKey)
+            ?.dialableWriteRelays()
+            ?.toSet() ?: emptySet()
 
     /** [author]'s NIP-65 write relays, fetching their kind:10002 from the bootstrap set on a store miss. */
     suspend fun authorOutboxRelays(

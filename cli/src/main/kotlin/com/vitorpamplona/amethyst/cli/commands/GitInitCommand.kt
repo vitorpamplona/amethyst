@@ -24,6 +24,7 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.nip34Git.create.NewGitRepository
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
@@ -90,17 +91,21 @@ object GitInitCommand {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val announce =
-                GitRepositoryEvent.build(
-                    name = name,
-                    description = args.flag("description"),
-                    webUrls = GitSupport.csv(args, "web"),
-                    cloneUrls = cloneUrls,
-                    relays = GitSupport.csv(args, "relay"),
-                    maintainers = GitSupport.csv(args, "maintainer"),
-                    hashtags = GitSupport.csv(args, "hashtag"),
-                    earliestUniqueCommit = earliestCommit,
-                    personalFork = args.bool("personal-fork"),
-                    dTag = identifier,
+                NewGitRepository.build(
+                    NewGitRepository.Draft(
+                        name = name,
+                        identifier = identifier,
+                        description = args.flag("description").orEmpty(),
+                        graspServers = GitSupport.csv(args, "grasp"),
+                        cloneUrls = cloneUrls,
+                        webUrls = GitSupport.csv(args, "web"),
+                        relays = GitSupport.csv(args, "relay"),
+                        earliestUniqueCommit = earliestCommit.orEmpty(),
+                        hashtags = GitSupport.csv(args, "hashtag"),
+                        maintainers = GitSupport.csv(args, "maintainer").map { ctx.requireUserHex(it) },
+                        personalFork = args.bool("personal-fork"),
+                    ),
+                    ctx.identity.pubKeyHex,
                 )
             val signedAnnounce = ctx.signer.sign(announce)
             val targets = RawEventSupport.publishTargets(ctx, args)

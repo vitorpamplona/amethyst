@@ -5559,7 +5559,6 @@
     <string name="desktop_notification_repost">%1$s a republié</string>
     <string name="desktop_notification_reaction">%1$s a réagi</string>
     <string name="desktop_notification_follow">%1$s vous suit</string>
-    <string name="desktop_upload_server_not_supported">Les téléversements du bureau vont vers des serveurs Blossom. Choisissez-en un dans vos paramètres de serveur média.</string>
     <string name="desktop_menu_help">Aide</string>
     <string name="desktop_menu_website">Site web d'Amethyst</string>
     <string name="desktop_menu_window">Fenêtre</string>

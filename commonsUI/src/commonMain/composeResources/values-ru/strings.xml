@@ -5772,7 +5772,6 @@
     <string name="desktop_notification_repost">%1$s сделал(а) репост</string>
     <string name="desktop_notification_reaction">%1$s отреагировал(а)</string>
     <string name="desktop_notification_follow">%1$s подписался(-ась) на вас</string>
-    <string name="desktop_upload_server_not_supported">На компьютере загрузка идёт на серверы Blossom. Выберите сервер в настройках медиасерверов.</string>
     <string name="desktop_menu_help">Справка</string>
     <string name="desktop_menu_website">Сайт Amethyst</string>
     <string name="desktop_menu_window">Окно</string>

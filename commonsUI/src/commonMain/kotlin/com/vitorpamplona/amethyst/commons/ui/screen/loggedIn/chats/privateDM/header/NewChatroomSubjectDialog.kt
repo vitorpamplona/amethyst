@@ -22,12 +22,11 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.he
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmMessageTemplate
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.nip17Dm.ui.ChatroomSubjectDialog
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
-import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
-import com.vitorpamplona.quartz.nip17Dm.messages.changeSubject
 
 @Composable
 fun NewChatroomSubjectDialog(
@@ -46,12 +45,11 @@ fun NewChatroomSubjectDialog(
         onPost = { subject, message ->
             accountViewModel.launchSigner {
                 val template =
-                    ChatMessageEvent.build(
-                        message,
-                        room.users.map { LocalCache.getOrCreateUser(it).toPTag() },
-                    ) {
-                        subject.ifBlank { null }?.let { changeSubject(it) }
-                    }
+                    dmMessageTemplate(
+                        message = message,
+                        room = room.users.map { LocalCache.getOrCreateUser(it).toPTag() },
+                        subject = subject,
+                    )
 
                 accountViewModel.account.sendNip17PrivateMessage(template)
             }

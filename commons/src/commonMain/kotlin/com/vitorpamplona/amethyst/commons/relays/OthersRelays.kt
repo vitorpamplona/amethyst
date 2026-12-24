@@ -46,5 +46,17 @@ fun AdvertisedRelayListEvent.dialableReadRelays(): List<NormalizedRelayUrl>? = a
 /** DM inbox relays of someone else that we may dial. */
 fun DmRelayListEvent.dialableRelays(): List<NormalizedRelayUrl> = allRelays().filter { it.isDialableFromOthers() }
 
+/*
+ * A local relay in someone else's list that is also in one of OUR lists is ours too: we dial it
+ * anyway, so reaching it for them aims nothing new at our machine or LAN. This is what lets two
+ * accounts on one localhost or LAN relay (a test rig, a home relay) reach each other.
+ */
+
+/** [dialableRelays], plus the local relays of the list that are also in [mine]. */
+fun DmRelayListEvent.dialableRelays(mine: Set<NormalizedRelayUrl>): List<NormalizedRelayUrl> = allRelays().filter { it.isDialableFromOthers() || it in mine }
+
+/** [dialableReadRelays], plus the local relays of the list that are also in [mine]. */
+fun AdvertisedRelayListEvent.dialableReadRelays(mine: Set<NormalizedRelayUrl>): List<NormalizedRelayUrl>? = allReadRelaysNorm()?.filter { it.isDialableFromOthers() || it in mine }?.ifEmpty { null }
+
 /** KeyPackage relays of someone else that we may dial. */
 fun KeyPackageRelayListEvent.dialableRelays(): List<NormalizedRelayUrl> = allRelays().filter { it.isDialableFromOthers() }

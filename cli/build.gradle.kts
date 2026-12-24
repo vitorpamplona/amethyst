@@ -62,6 +62,9 @@ dependencies {
     implementation(libs.marmot)
     implementation(libs.cordn)
     implementation(project(":commons"))
+    // The app graph's stores (AmyPlatformFactories): already on the runtime classpath through
+    // :commons (Apache-2.0), named here because amy now builds them.
+    implementation(libs.androidx.datastore.preferences)
     // quic-kmp's QuicLog, which the app routes into Quartz's Log (QuicLogBridge).
     implementation(libs.quic)
     // `amy serve` embeds geode (the standalone Ktor relay built on quartz's

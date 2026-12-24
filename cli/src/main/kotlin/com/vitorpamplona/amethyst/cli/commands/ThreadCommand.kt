@@ -24,16 +24,20 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventRef
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ProfileLoader
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.ThreadLoader
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.loadHiddenUsers
 
 /**
  * `amy notes thread EVENT [--limit N] [--refresh] [--timeout SECS]` — the conversation
  * EVENT belongs to, loaded and laid out by commons' [ThreadLoader], which runs the app's
  * thread screen code (its relay filters, `ThreadAssembler`, `ThreadFeedFilter` and
- * `ThreadLevelCalculator`) over the store and the relays.
+ * `ThreadLevelCalculator`) over the store and the relays. Notes the account's mute and block
+ * lists hide keep their slot as `hidden: true`, without author or text, as the app draws them.
  */
 object ThreadCommand {
     suspend fun run(
@@ -56,12 +60,23 @@ object ThreadCommand {
                 EventLocator.locate(access, ref, refresh, timeoutMs)
                     ?: return Output.error("not_found", "event not found: $refInput")
 
+            val loader = ThreadLoader(access, timeoutMs)
             val thread =
-                ThreadLoader(access, timeoutMs).load(focus, viewer = ctx.identity.pubKeyHex)
+                loader.load(focus, viewer = ctx.identity.pubKeyHex)
                     ?: return Output.error("not_found", "event not found (deleted): $refInput")
 
+            // The thread screen draws what the mute and block lists hide as a hidden card: here
+            // the slot stays (depth, parents) without its author or text. The focus always shows.
+            val hidden =
+                if (ctx.anonymous) {
+                    null
+                } else {
+                    loadHiddenUsers(access, loader.notes, ctx.identity.pubKeyHex, ctx.signer.takeIf { it.isWriteable() }, timeoutMs)
+                }
+            val isHidden = { note: Note -> note != thread.focus && hidden != null && HiddenUsersState.hides(hidden, note) }
+
             val shown = thread.ordered.filter { it.event != null }.take(limit)
-            val renderCtx = ProfileLoader.renderContext(access, shown.mapNotNull { it.event?.pubKey }, fetchMissing = true, timeoutMs = timeoutMs)
+            val renderCtx = ProfileLoader.renderContext(access, shown.filterNot(isHidden).mapNotNull { it.event?.pubKey }, fetchMissing = true, timeoutMs = timeoutMs)
             val root = thread.root
 
             Output.emit(
@@ -73,13 +88,20 @@ object ThreadCommand {
                     "queried_relays" to thread.queriedRelays.map { it.url }.sorted(),
                     "count" to shown.size,
                     "missing" to thread.ordered.count { it.event == null },
+                    "hidden" to shown.count(isHidden),
                     "notes" to
                         shown.map { note ->
-                            mapOf(
-                                "depth" to thread.depth(note),
-                                "parent_ids" to note.replyTo?.map { it.idHex }.orEmpty(),
-                                "is_focus" to (note == thread.focus),
-                            ) + NoteSupport.render(note.event!!, renderCtx, includeBody = false)
+                            val slot =
+                                mapOf(
+                                    "depth" to thread.depth(note),
+                                    "parent_ids" to note.replyTo?.map { it.idHex }.orEmpty(),
+                                    "is_focus" to (note == thread.focus),
+                                )
+                            if (isHidden(note)) {
+                                slot + mapOf("event_id" to note.idHex, "hidden" to true)
+                            } else {
+                                slot + NoteSupport.render(note.event!!, renderCtx, includeBody = false)
+                            }
                         },
                 ),
             )

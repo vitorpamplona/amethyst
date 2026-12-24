@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.relays.health
 
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -42,7 +43,7 @@ class FileRelayHealthPersistenceTest {
 
     @Test
     fun aMissingFileLoadsEmpty() {
-        assertEquals(RelayHealthSnapshot(), FileRelayHealthPersistence(file).load())
+        assertEquals(RelayHealthSnapshot(), FileRelayHealthPersistence(file.toOkioPath()).load())
     }
 
     @Test
@@ -54,9 +55,9 @@ class FileRelayHealthPersistenceTest {
                 lastSeenAny = 20,
                 latencySamples = mapOf(relay to mapOf(LatencyMetric.EOSE to intArrayOf(120, 340, 90))),
             )
-        FileRelayHealthPersistence(file).save(saved)
+        FileRelayHealthPersistence(file.toOkioPath()).save(saved)
 
-        val loaded = FileRelayHealthPersistence(file).load()
+        val loaded = FileRelayHealthPersistence(file.toOkioPath()).load()
         assertEquals(saved.records, loaded.records)
         assertEquals(5, loaded.firstScanAt)
         assertEquals(20, loaded.lastSeenAny)
@@ -66,14 +67,14 @@ class FileRelayHealthPersistenceTest {
     @Test
     fun loadedRelaysAreTheSharedInstancesNotNewCopies() {
         val canonical = RelayUrlNormalizer.normalize("wss://health-identity.example.com/")
-        FileRelayHealthPersistence(file).save(
+        FileRelayHealthPersistence(file.toOkioPath()).save(
             RelayHealthSnapshot(
                 records = mapOf(canonical to RelayHealthRecord(lastConnectAt = 1)),
                 latencySamples = mapOf(canonical to mapOf(LatencyMetric.EOSE to intArrayOf(10))),
             ),
         )
 
-        val loaded = FileRelayHealthPersistence(file).load()
+        val loaded = FileRelayHealthPersistence(file.toOkioPath()).load()
 
         assertSame(canonical, loaded.records.keys.single())
         assertSame(canonical, loaded.latencySamples.keys.single())
@@ -83,12 +84,12 @@ class FileRelayHealthPersistenceTest {
     fun aStoredKeyTheNormalizerRejectsIsDropped() {
         file.writeText("""{"records":{"not a relay":{"lastConnectAt":1}}}""")
 
-        assertEquals(emptyMap(), FileRelayHealthPersistence(file).load().records)
+        assertEquals(emptyMap(), FileRelayHealthPersistence(file.toOkioPath()).load().records)
     }
 
     @Test
     fun aCorruptFileLoadsEmpty() {
         file.writeText("{ not json")
-        assertEquals(RelayHealthSnapshot(), FileRelayHealthPersistence(file).load())
+        assertEquals(RelayHealthSnapshot(), FileRelayHealthPersistence(file.toOkioPath()).load())
     }
 }

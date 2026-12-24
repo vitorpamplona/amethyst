@@ -20,16 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip52Calendar
 
+import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 
 /**
  * Deterministic per-target d-tag so each user's RSVP for a given event is a single addressable.
  * The format mirrors the a-tag coordinate so it's debuggable (`rsvp:31923:<pubkey>:<dtag>`).
  */
-fun rsvpDTagFor(targetAddress: Address): String = "rsvp:${targetAddress.kind}:${targetAddress.pubKeyHex}:${targetAddress.dTag}"
+fun rsvpDTagFor(targetAddress: Address): String = CalendarTemplates.rsvpDTag(targetAddress)
 
 fun rsvpAddressFor(
     myPubKey: String,
     targetAddress: Address,
-): Address = Address(CalendarRSVPEvent.KIND, myPubKey, rsvpDTagFor(targetAddress))
+): Address = CalendarTemplates.rsvpAddress(myPubKey, targetAddress)

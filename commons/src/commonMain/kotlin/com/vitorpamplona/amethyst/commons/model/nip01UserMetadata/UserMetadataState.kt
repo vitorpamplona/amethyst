@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip01UserMetadata
 
+import com.vitorpamplona.amethyst.commons.actions.ProfileActions
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -74,43 +75,12 @@ class UserMetadataState(
         pictureMeta: PictureMeta? = null,
         bannerMeta: PictureMeta? = null,
     ): MetadataEvent {
-        val latest = getUserMetadataEvent()
-
+        // The read-modify-write is ProfileActions', which `amy profile edit` calls too.
         val template =
-            if (latest != null) {
-                MetadataEvent.updateFromPast(
-                    latest = latest,
-                    name = name,
-                    displayName = displayName,
-                    picture = picture,
-                    banner = banner,
-                    website = website,
-                    pronouns = pronouns,
-                    about = about,
-                    nip05 = nip05,
-                    lnAddress = lnAddress,
-                    lnURL = lnURL,
-                    clinkOffer = clinkOffer,
-                    pictureMeta = pictureMeta,
-                    bannerMeta = bannerMeta,
-                )
-            } else {
-                MetadataEvent.createNew(
-                    name = name,
-                    displayName = displayName,
-                    picture = picture,
-                    banner = banner,
-                    website = website,
-                    pronouns = pronouns,
-                    about = about,
-                    nip05 = nip05,
-                    lnAddress = lnAddress,
-                    lnURL = lnURL,
-                    clinkOffer = clinkOffer,
-                    pictureMeta = pictureMeta,
-                    bannerMeta = bannerMeta,
-                )
-            }
+            ProfileActions.metadata(
+                getUserMetadataEvent(),
+                ProfileActions.Fields(name, displayName, picture, banner, website, pronouns, about, nip05, lnAddress, lnURL, clinkOffer, pictureMeta, bannerMeta),
+            )
 
         return signer.sign(template)
     }
@@ -120,23 +90,7 @@ class UserMetadataState(
         mastodon: String? = null,
         github: String? = null,
     ): ExternalIdentitiesEvent {
-        val latest = getExternalIdentitiesEvent()
-
-        val template =
-            if (latest != null) {
-                ExternalIdentitiesEvent.updateFromPast(
-                    latest = latest,
-                    twitter = twitter,
-                    mastodon = mastodon,
-                    github = github,
-                )
-            } else {
-                ExternalIdentitiesEvent.createNew(
-                    twitter = twitter,
-                    mastodon = mastodon,
-                    github = github,
-                )
-            }
+        val template = ProfileActions.identities(getExternalIdentitiesEvent(), twitter, mastodon, github)
 
         return signer.sign(template)
     }

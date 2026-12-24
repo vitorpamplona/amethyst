@@ -52,7 +52,6 @@ import com.vitorpamplona.amethyst.connectedApps.consent.SignerConsentCoordinator
 import com.vitorpamplona.amethyst.napplet.NappletConsentCoordinator
 import com.vitorpamplona.amethyst.napplet.NsiteNetworkRegistry
 import com.vitorpamplona.amethyst.napplet.currentNappletThemeColors
-import com.vitorpamplona.amethyst.service.uploads.blossom.BlossomUploader
 import okhttp3.OkHttpClient
 
 /**
@@ -169,7 +168,7 @@ class AndroidNappletGateways(
 
     /**
      * Uploads [bytes] to the user's first Blossom server (kind:10063) with a signed authorization
-     * event, via the app's existing [BlossomUploader]. Returns null when there's no server or the
+     * event, via the shared Blossom client. Returns null when there's no server or the
      * upload fails. Consent is enforced by the broker before this runs.
      */
     companion object {
