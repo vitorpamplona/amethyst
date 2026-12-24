@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.nip72ModCommunities.ui.CommunitiesUiFe
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.MarketplaceUiFeature
 import com.vitorpamplona.amethyst.commons.nipCCGeocaching.ui.GeocachesUiFeature
 import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssUiFeature
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.MusicUiFeature
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.NestsUiFeature
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.PodcastsUiFeature
@@ -52,5 +53,6 @@ object AllFeatures {
             CommunitiesUiFeature,
             NestsUiFeature,
             BuzzUiFeature,
+            DrssUiFeature,
         )
 }

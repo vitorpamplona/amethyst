@@ -85,7 +85,7 @@ jobs:
             :commons:compileCommonMainKotlinMetadata \
             :commonsUI:compileCommonMainKotlinMetadata \
             :commonsUI:compileSkikoMainKotlinMetadata \
-            :commonsBase:verifyKmpPurity :avatars:verifyKmpPurity :avatarsUI:verifyKmpPurity :feature:chess:verifyKmpPurity :feature:chessUI:verifyKmpPurity :feature:workouts:verifyKmpPurity :feature:workoutsUI:verifyKmpPurity :feature:geocaches:verifyKmpPurity :feature:geocachesUI:verifyKmpPurity :feature:calendars:verifyKmpPurity :feature:calendarsUI:verifyKmpPurity :feature:marketplace:verifyKmpPurity :feature:marketplaceUI:verifyKmpPurity :feature:git:verifyKmpPurity :feature:gitUI:verifyKmpPurity :feature:music:verifyKmpPurity :feature:musicUI:verifyKmpPurity :feature:podcasts:verifyKmpPurity :feature:podcastsUI:verifyKmpPurity :feature:communities:verifyKmpPurity :feature:communitiesUI:verifyKmpPurity :feature:nests:verifyKmpPurity :feature:nestsUI:verifyKmpPurity :feature:buzz:verifyKmpPurity :feature:buzzUI:verifyKmpPurity \
+            :commonsBase:verifyKmpPurity :avatars:verifyKmpPurity :avatarsUI:verifyKmpPurity :feature:chess:verifyKmpPurity :feature:chessUI:verifyKmpPurity :feature:workouts:verifyKmpPurity :feature:workoutsUI:verifyKmpPurity :feature:geocaches:verifyKmpPurity :feature:geocachesUI:verifyKmpPurity :feature:calendars:verifyKmpPurity :feature:calendarsUI:verifyKmpPurity :feature:marketplace:verifyKmpPurity :feature:marketplaceUI:verifyKmpPurity :feature:git:verifyKmpPurity :feature:gitUI:verifyKmpPurity :feature:music:verifyKmpPurity :feature:musicUI:verifyKmpPurity :feature:podcasts:verifyKmpPurity :feature:podcastsUI:verifyKmpPurity :feature:communities:verifyKmpPurity :feature:communitiesUI:verifyKmpPurity :feature:nests:verifyKmpPurity :feature:nestsUI:verifyKmpPurity :feature:buzz:verifyKmpPurity :feature:buzzUI:verifyKmpPurity :feature:drss:verifyKmpPurity :feature:drssUI:verifyKmpPurity \
             :commonsBase:compileCommonMainKotlinMetadata \
             :avatars:compileCommonMainKotlinMetadata \
             :avatarsUI:compileCommonMainKotlinMetadata \
@@ -111,6 +111,8 @@ jobs:
             :feature:nestsUI:compileCommonMainKotlinMetadata \
             :feature:buzz:compileCommonMainKotlinMetadata \
             :feature:buzzUI:compileCommonMainKotlinMetadata \
+            :feature:drss:compileCommonMainKotlinMetadata \
+            :feature:drssUI:compileCommonMainKotlinMetadata \
             :feature:geocachesUI:compileSkikoMainKotlinMetadata
 
   # No job waits for `lint` (they used to `needs: lint`): that put its ~3.5 minutes in front of
@@ -127,7 +129,7 @@ jobs:
             # :commons and :codingAgents have tests that take an OS-specific path (ffmpeg lookup,
             # file permissions, the keystore, processes and git hooks), so the other legs run those
             # beside the desktop shim's.
-            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :avatars:jvmTest :avatarsUI:jvmTest :feature:chess:jvmTest :feature:chessUI:jvmTest :feature:workouts:jvmTest :feature:workoutsUI:jvmTest :feature:geocaches:jvmTest :feature:geocachesUI:jvmTest :feature:calendars:jvmTest :feature:calendarsUI:jvmTest :feature:marketplace:jvmTest :feature:marketplaceUI:jvmTest :feature:git:jvmTest :feature:gitUI:jvmTest :feature:music:jvmTest :feature:musicUI:jvmTest :feature:podcasts:jvmTest :feature:podcastsUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test :feature:communities:jvmTest :feature:communitiesUI:jvmTest :feature:nests:jvmTest :feature:nestsUI:jvmTest :feature:buzz:jvmTest :feature:buzzUI:jvmTest'
+            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :avatars:jvmTest :avatarsUI:jvmTest :feature:chess:jvmTest :feature:chessUI:jvmTest :feature:workouts:jvmTest :feature:workoutsUI:jvmTest :feature:geocaches:jvmTest :feature:geocachesUI:jvmTest :feature:calendars:jvmTest :feature:calendarsUI:jvmTest :feature:marketplace:jvmTest :feature:marketplaceUI:jvmTest :feature:git:jvmTest :feature:gitUI:jvmTest :feature:music:jvmTest :feature:musicUI:jvmTest :feature:podcasts:jvmTest :feature:podcastsUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test :feature:communities:jvmTest :feature:communitiesUI:jvmTest :feature:nests:jvmTest :feature:nestsUI:jvmTest :feature:buzz:jvmTest :feature:buzzUI:jvmTest :feature:drss:jvmTest :feature:drssUI:jvmTest'
             desktop-artifact-name: Desktop Linux DEB
             desktop-artifact-path: desktopApp/build/compose/binaries/main/deb/*.deb
           - os: macos-latest

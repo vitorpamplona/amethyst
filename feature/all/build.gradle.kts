@@ -48,6 +48,7 @@ kotlin {
                 api(project(":feature:communitiesUI"))
                 api(project(":feature:nestsUI"))
                 api(project(":feature:buzzUI"))
+                api(project(":feature:drssUI"))
             }
         }
     }

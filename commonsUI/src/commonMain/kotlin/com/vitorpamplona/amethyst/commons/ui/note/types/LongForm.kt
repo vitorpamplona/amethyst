@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.resources.long_form_published
 import com.vitorpamplona.amethyst.commons.resources.long_form_reading_minutes
 import com.vitorpamplona.amethyst.commons.resources.preview_card_image_for
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.NoteUsernameDisplay
@@ -151,9 +152,10 @@ fun LongFormHeader(
             Spacer(Modifier.padding(top = 12.dp))
             AuthorMetaRow(note, publishedAt, readingMinutes, accountViewModel)
 
-            // How much of this episode the user has heard, when it is one.
-            (note as? AddressableNote)?.let {
-                DrssHeardBadge(it, noteEvent, accountViewModel, Modifier.padding(top = 8.dp))
+            // What feature modules add under the byline (AmethystUiFeature.LongFormExtras): drss's
+            // heard badge on an episode.
+            (note as? AddressableNote)?.let { article ->
+                AmethystUiFeatures.all.forEach { it.LongFormExtras(article, noteEvent, inThread = false, accountViewModel) }
             }
 
             if (topics.isNotEmpty()) {

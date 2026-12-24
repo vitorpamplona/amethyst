@@ -54,6 +54,7 @@ CATALOGS = {
     "feature:communitiesUI": "feature/communitiesUI/src/commonMain/composeResources/values/strings.xml",
     "feature:nestsUI": "feature/nestsUI/src/commonMain/composeResources/values/strings.xml",
     "feature:buzzUI": "feature/buzzUI/src/commonMain/composeResources/values/strings.xml",
+    "feature:drssUI": "feature/drssUI/src/commonMain/composeResources/values/strings.xml",
 }
 
 # Same as the find-missing-translations skill's scan: raw text, no XML parser.

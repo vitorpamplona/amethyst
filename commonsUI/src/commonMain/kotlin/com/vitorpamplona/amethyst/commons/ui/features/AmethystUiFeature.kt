@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.features.AmethystFeature
 import com.vitorpamplona.amethyst.commons.features.AmethystFeatures
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
@@ -37,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.EditState
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountFeedContentStates
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import kotlin.concurrent.Volatile
 
 /**
@@ -130,6 +132,19 @@ interface AmethystUiFeature {
     @Composable
     fun ReplyComposerSubscription(
         replyingTo: Note,
+        accountViewModel: AccountViewModel,
+    ) {}
+
+    /**
+     * Drawn under a long-form article's byline: on its feed card ([inThread] false) and in the
+     * thread view's header ([inThread] true). drss shows a podcast episode's heard badge on the card
+     * and its player in the thread. Nothing by default.
+     */
+    @Composable
+    fun LongFormExtras(
+        note: AddressableNote,
+        event: LongFormContentEvent,
+        inThread: Boolean,
         accountViewModel: AccountViewModel,
     ) {}
 }

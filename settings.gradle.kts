@@ -126,6 +126,8 @@ include(":feature:nests")
 include(":feature:nestsUI")
 include(":feature:buzz")
 include(":feature:buzzUI")
+include(":feature:drss")
+include(":feature:drssUI")
 include(":feature:all")
 // The desktop's coding-agent and device screens: headless, then Compose. Out of :commons and
 // :commonsUI so the rest of the shared code (and amy) doesn't compile them.

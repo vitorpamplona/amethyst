@@ -49,7 +49,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.RelayGr
 import com.vitorpamplona.amethyst.commons.relayClient.discover.DiscoveryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.DvmHeartbeatSources
 import com.vitorpamplona.amethyst.commons.relayClient.dlists.DListItemsFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.drss.DrssShowEpisodesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.dvms.DvmReplyFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.emojipacks.BrowseEmojiSetsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderFilterAssembler
@@ -208,7 +207,6 @@ class RelaySubscriptionsCoordinator(
     val liveStreams = LiveStreamsFilterAssembler(client)
     val longs = LongsFilterAssembler(client)
     val articles = ArticlesFilterAssembler(client)
-    val drssShowEpisodes = DrssShowEpisodesFilterAssembler(cache, client)
     val softwareApps = SoftwareAppsFilterAssembler(client)
     val softwareReleases = SoftwareReleasesFilterAssembler(cache, client) // the open app page's releases
     val mavenVersions = MavenVersionsFilterAssembler(cache, client) // other versions of an on-screen NIP-FC release
@@ -262,7 +260,6 @@ class RelaySubscriptionsCoordinator(
             liveStreams,
             longs,
             articles,
-            drssShowEpisodes,
             softwareApps,
             softwareReleases,
             mavenVersions,

@@ -147,7 +147,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.DisplayCommentSc
 import com.vitorpamplona.amethyst.commons.ui.note.observeEdits
 import com.vitorpamplona.amethyst.commons.ui.note.types.BadgeDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.types.DisplayStarterPack
-import com.vitorpamplona.amethyst.commons.ui.note.types.DrssEpisodeAudio
 import com.vitorpamplona.amethyst.commons.ui.note.types.EditState
 import com.vitorpamplona.amethyst.commons.ui.note.types.LongFormPublishedAndReadingTime
 import com.vitorpamplona.amethyst.commons.ui.note.types.LongFormTopicChips
@@ -1207,10 +1206,11 @@ private fun RenderLongFormHeaderForThread(
         Spacer(modifier = StdVertSpacer)
         LongFormPublishedAndReadingTime(publishedAt, readingMinutes)
 
-        // A podcast episode plays here from where the user left it, and keeps their place.
+        // What feature modules add under the byline (AmethystUiFeature.LongFormExtras): drss plays
+        // a podcast episode here from where the user left it, and keeps their place.
         if (note is AddressableNote) {
             Spacer(modifier = StdVertSpacer)
-            DrssEpisodeAudio(note, noteEvent, accountViewModel)
+            AmethystUiFeatures.all.forEach { it.LongFormExtras(note, noteEvent, inThread = true, accountViewModel) }
         }
 
         if (topics.isNotEmpty()) {

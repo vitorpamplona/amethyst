@@ -1,6 +1,6 @@
 {
   "commons": {
-    "lines": 285328,
+    "lines": 285228,
     "members": [
       "account",
       "actions",
@@ -66,7 +66,7 @@
     "packages": 60
   },
   "commonsUI": {
-    "lines": 398991,
+    "lines": 387186,
     "members": [
       "account",
       "appupdate",
@@ -144,7 +144,6 @@
       "ui.screen.loggedIn.devtools",
       "ui.screen.loggedIn.discover",
       "ui.screen.loggedIn.drafts",
-      "ui.screen.loggedIn.drss",
       "ui.screen.loggedIn.dvms",
       "ui.screen.loggedIn.emojipacks",
       "ui.screen.loggedIn.favorites",
@@ -202,6 +201,6 @@
       "walletScrutiny",
       "wiki"
     ],
-    "packages": 133
+    "packages": 132
   }
 }

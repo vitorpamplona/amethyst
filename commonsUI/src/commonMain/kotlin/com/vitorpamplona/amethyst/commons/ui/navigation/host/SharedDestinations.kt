@@ -116,14 +116,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.RelayConso
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.DiscoverScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip23LongForm.LongFormPostScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drafts.DraftListScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssCollectToScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssFollowIntoScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssHistoryScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssListenScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssListsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssRecordProvenanceScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssSaveToScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssShowEditScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.DvmContentDiscoveryScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.dvms.favorites.FavoriteAlgoFeedsListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.BrowseEmojiSetsScreen
@@ -285,14 +277,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.Polls> { PollsScreen(accountViewModel, nav) }
     composableFromEnd<Route.AccountBackup> { AccountBackupScreen(accountViewModel, nav) }
     composableFromEnd<Route.CordnBackup> { CordnBackupScreen(accountViewModel, nav) }
-    composableFromEnd<Route.DrssLists> { DrssListsScreen(accountViewModel, nav) }
-    composableFromEnd<Route.DrssListen> { DrssListenScreen(accountViewModel, nav) }
-    composableFromEnd<Route.DrssHistory> { DrssHistoryScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.DrssFollowInto> { DrssFollowIntoScreen(it.pubKeyHex, accountViewModel, nav) }
-    composableFromEndArgs<Route.DrssSaveTo> { DrssSaveToScreen(it.articleAddress, accountViewModel, nav) }
-    composableFromEndArgs<Route.DrssCollectTo> { DrssCollectToScreen(it.eventId, accountViewModel, nav) }
-    composableFromEndArgs<Route.DrssRecordProvenance> { DrssRecordProvenanceScreen(it.articleAddress, accountViewModel, nav) }
-    composerArgs<Route.DrssShowEdit>(ComposerSize.FORM, NavFamily.END) { DrssShowEditScreen(it.showAddress, accountViewModel, nav) }
     composableFromEnd<Route.Badges> { BadgesScreen(accountViewModel, nav) }
     composableFromEnd<Route.ProfileBadges> { ProfileBadgesScreen(accountViewModel, nav) }
     composableFromEnd<Route.ProfileAppRecommendations> { ProfileAppRecommendationsScreen(accountViewModel, nav) }
