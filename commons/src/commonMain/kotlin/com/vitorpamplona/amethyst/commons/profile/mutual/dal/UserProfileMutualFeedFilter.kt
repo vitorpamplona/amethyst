@@ -90,6 +90,8 @@ class UserProfileMutualFeedFilter(
 
     fun acceptableEvent(it: Note): Boolean =
         it.author == account.userProfile() &&
+            // An unsigned rumor was sent privately (a Marmot group's poll, a DM): never a profile note.
+            !it.isPrivateRumor() &&
             (
                 it.event is TextNoteEvent ||
                     it.event is ClassifiedsEvent ||
