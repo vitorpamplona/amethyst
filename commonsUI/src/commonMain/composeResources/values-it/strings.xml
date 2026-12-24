@@ -4099,12 +4099,9 @@
     <string name="git_agent_role_review">Revisionala</string>
     <string name="git_agent_role_triage">Fanne il triage</string>
     <string name="git_agent_role_work_desc">Modifica il codice su un branch tutto suo. Il risultato lo pubblichi tu.</string>
-    <string name="git_agent_role_review_desc">Legge e testa la modifica, poi prepara una bozza di revisione che firmerai tu.</string>
-    <string name="git_agent_role_triage_desc">Legge la issue e il codice, poi scrive un piano. Non modifica nulla.</string>
     <string name="git_agent_unlink">Non riguarda questo elemento</string>
     <string name="git_agent_unlink_desc">Avvia un flusso di lavoro non collegato a esso.</string>
     <string name="git_agent_review_ready">%1$s ha preparato una revisione</string>
-    <string name="git_agent_review_ready_mark">La revisione di un agente ti aspetta</string>
     <string name="git_agent_mark">Un agente se ne sta occupando</string>
     <string name="git_agent_review_stale">Scritta per una versione precedente</string>
     <string name="git_agent_review_use">Usa come mia revisione</string>
@@ -4115,7 +4112,6 @@
     <string name="git_agent_menu_new">Nuova sessione agente su questo repository</string>
     <string name="git_agent_menu_settings">Automazione degli agenti</string>
     <string name="git_agent_policy_title">Agenti in %1$s</string>
-    <string name="git_agent_policy_desc">Gli agenti su questo computer agiscono da soli sui nuovi elementi. Non pubblicano nulla: una revisione aspetta che tu la firmi e il lavoro aspetta che tu lo pubblichi.</string>
     <string name="git_agent_policy_review">Revisiona le nuove pull request</string>
     <string name="git_agent_policy_triage">Fai il triage delle nuove issue</string>
     <string name="git_agent_policy_label">Lavora sulle issue a cui un maintainer assegna un'etichetta</string>
@@ -4127,13 +4123,10 @@
     <string name="git_agent_policy_off">Disattiva</string>
     <string name="git_dashboard_agents">Agenti</string>
     <string name="git_dashboard_agents_empty">Nessun agente sta lavorando su questi repository.</string>
-    <string name="git_dashboard_agents_reviews">Revisioni da firmare</string>
     <string name="git_dashboard_agents_queue">In attesa di un agente</string>
     <string name="git_agent_dequeue">Rimuovi</string>
     <string name="git_agent_prompt_work_issue">Correggi la issue "%1$s" in %2$s sul branch di questo flusso di lavoro. Quando è pronta, chiedimi di pubblicarla come pull request.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Porta avanti la pull request "%1$s" verso %2$s. Il clone è sulla sua ultima versione: gestisci i commenti di revisione ancora aperti.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Revisiona la pull request "%1$s" verso %2$s. Leggila rispetto al branch predefinito, compilala ed esegui i suoi test se puoi, poi consegnami la tua revisione con lo strumento di revisione. Non modificare nulla e non fare commit né push.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Fai il triage della issue "%1$s" in %2$s: trova il codice a cui si riferisce, di' cosa non va e quanto sarebbe grande la correzione, e scrivi un piano. Per ora non modificare nulla.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d commento in linea</item>
         <item quantity="many">%1$d commenti in linea</item>
@@ -4144,4 +4137,25 @@
         <item quantity="many">%1$d elementi attendono un agente</item>
         <item quantity="other">%1$d elementi attendono un agente</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Legge, compila e testa la modifica, poi prepara una revisione da firmare tu. Può fare commit di correzioni per problemi piccoli.</string>
+    <string name="git_agent_role_triage_desc">Legge la issue e il codice. La corregge se la correzione è piccola, altrimenti scrive i risultati da pubblicare tu.</string>
+    <string name="git_agent_prompt_review">Revisiona la pull request "%1$s" verso %2$s. Leggila rispetto al branch predefinito, compilala ed esegui i suoi test se puoi. Se un problema è piccolo e la correzione è chiaramente giusta, correggilo e fai il commit su questo branch; lascia come commento tutto ciò che è più grande. Poi consegnami la tua revisione con lo strumento di revisione. Non fare push e non pubblicare nulla.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Fai il triage della issue "%1$s" in %2$s: trova il codice a cui si riferisce e cosa non va. Se la correzione è piccola e chiaramente giusta, falla e fai il commit su questo branch. Altrimenti non cambiare nulla, e di' quanto è grande la correzione e come la faresti. Poi consegnami i tuoi risultati con lo strumento di triage. Non fare push e non pubblicare nulla.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Bozze per te</string>
+    <string name="git_agent_review_ready_mark">Una bozza di un agente ti attende</string>
+    <string name="git_agent_policy_desc">Gli agenti su questo computer agiscono da soli sui nuovi elementi. Non pubblicano nulla: una revisione attende la tua firma, i risultati attendono che tu li pubblichi, e il lavoro che tu lo pubblichi.</string>
+    <string name="git_agent_review_kind_agent">Un agente su questo computer fa il checkout della modifica, la compila ed esegue i suoi test.</string>
+    <string name="git_agent_review_kind_ai">La tua chiave IA legge solo il diff. Non viene compilato né eseguito nulla.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d correzione committata</item>
+        <item quantity="many">%1$d correzioni committate</item>
+        <item quantity="other">%1$d correzioni committate</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Aggiungi le correzioni alla pull request</string>
+    <string name="git_agent_fixes_follow_up">Apri una pull request di follow-up</string>
+    <string name="git_agent_fix_open_pr">Apri una pull request con la correzione</string>
+    <string name="git_agent_findings_ready">%1$s ha fatto il triage di questa issue</string>
+    <string name="git_agent_findings_post">Pubblica come commento</string>
+    <string name="git_agent_findings_dialog_title">Commenta la issue</string>
+    <string name="git_agent_findings_comment">Commento</string>
 </resources>

@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestRevisions
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
 import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
@@ -66,6 +67,8 @@ object GitWorkItems {
         role: GitAgentRole,
         repository: Address? = null,
         automated: Boolean = false,
+        /** The user's pubkey: whether they may update a pull request ([GitWorkItem.canUpdate]). */
+        me: HexKey? = null,
         authority: GitAuthority = LocalCache.gitAuthority,
     ): GitWorkStart? {
         val event = note.event ?: return null
@@ -91,6 +94,7 @@ object GitWorkItems {
                 role = role,
                 commit = tip,
                 automated = automated,
+                canUpdate = me != null && event.kind != GitIssueEvent.KIND && (event.pubKey == me || me in maintainersOf(address, authority)),
             )
         return GitWorkStart(
             item = item,
@@ -102,6 +106,12 @@ object GitWorkItems {
             targetBranch = pullRequest?.targetBranch(),
         )
     }
+
+    /** Who may publish a new version of a pull request besides its author: the confirmed maintainers, else the announcement's owner. */
+    private fun maintainersOf(
+        address: Address,
+        authority: GitAuthority,
+    ): List<HexKey> = authority.membership(address)?.confirmedMaintainers ?: listOf(address.pubKeyHex)
 
     /** The clone URL to give an agent: an https one, else the first. */
     fun cloneUrlOf(clones: List<String>): String? = clones.firstOrNull { it.startsWith("https://") } ?: clones.firstOrNull()

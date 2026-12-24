@@ -238,12 +238,20 @@ Option 2 keeps agent use private by default. Option 1 makes it a public signal.
   lands a draft the same way. It is diff-only, so the first open question is answered for phones
   only.
 
-## Open questions
+## Decisions (2026-12-24)
 
-- Should a review session run with no clone at all (diff only, cheap) or in a clone (it can run
-  the build gate, but costs time and disk)? Default to the diff, with a "Build and test it" button
-  that upgrades to a clone?
-- Should an agent-assisted review say so in the published 7321? A NIP-32 label would be honest
-  but is a NIP interpretation, so it's for the maintainers.
-- Should issue triage post its findings, as a comment drafted for the user, or keep them in the
-  chat?
+- **Agent-assisted reviews are not labelled.** A published 7321 says nothing about the agent, until
+  a NIP asks for it.
+- **No cross-device status for now** (F waits).
+- **Both kinds of review stay**, and the app says which is which: an agent here checks the change
+  out, builds it and runs its tests; the AI key reads only the diff. The line shows under each
+  review button and on the draft it makes.
+- **Triage fixes or posts.** A small, plainly right fix is made and committed on the session's
+  branch; otherwise nothing changes, and the findings (what is wrong, how big a fix, a plan) go to
+  the issue as a draft comment (`submit_triage`) the user edits and posts. A fix goes out as a pull
+  request from the session's Propose screen.
+- **A review fixes small problems too.** Its fixes are listed on the draft review. The user sends
+  them from the session: as a new version of the pull request when they may publish one (its author
+  or a maintainer: `GitWorkItem.canUpdate` ties the branch to the pull request), or else as a
+  follow-up pull request. Automated reviews and triages run in the workstream's hands-off mode for
+  this, like automated work: the branch is the session's own, and nothing leaves it unasked.

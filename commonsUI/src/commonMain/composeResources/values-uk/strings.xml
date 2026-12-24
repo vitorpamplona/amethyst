@@ -4502,12 +4502,9 @@
     <string name="git_agent_role_review">Рецензувати</string>
     <string name="git_agent_role_triage">Оцінити</string>
     <string name="git_agent_role_work_desc">Змінює код у власній гілці. Результат публікуєте ви.</string>
-    <string name="git_agent_role_review_desc">Читає та тестує зміну, потім готує чернетку рецензії, яку ви підпишете.</string>
-    <string name="git_agent_role_triage_desc">Читає завдання та код, потім пише план. Нічого не змінює.</string>
     <string name="git_agent_unlink">Не стосується цього елемента</string>
     <string name="git_agent_unlink_desc">Почати робочий потік, не пов'язаний із ним.</string>
     <string name="git_agent_review_ready">%1$s підготував чернетку рецензії</string>
-    <string name="git_agent_review_ready_mark">На вас чекає рецензія агента</string>
     <string name="git_agent_mark">Над цим працює агент</string>
     <string name="git_agent_review_stale">Написано для попередньої версії</string>
     <string name="git_agent_review_use">Використати як мою рецензію</string>
@@ -4518,7 +4515,6 @@
     <string name="git_agent_menu_new">Новий сеанс агента в цьому репозиторії</string>
     <string name="git_agent_menu_settings">Автоматизація агентів</string>
     <string name="git_agent_policy_title">Агенти в %1$s</string>
-    <string name="git_agent_policy_desc">Агенти на цьому комп'ютері самі беруться за нові елементи. Вони нічого не публікують: рецензія чекає, поки ви її підпишете, а робота — поки ви її опублікуєте.</string>
     <string name="git_agent_policy_review">Рецензувати нові pull request</string>
     <string name="git_agent_policy_triage">Оцінювати нові завдання</string>
     <string name="git_agent_policy_label">Працювати над завданнями, які позначив мейнтейнер</string>
@@ -4530,13 +4526,10 @@
     <string name="git_agent_policy_off">Вимкнути</string>
     <string name="git_dashboard_agents">Агенти</string>
     <string name="git_dashboard_agents_empty">Жоден агент не працює над цими репозиторіями.</string>
-    <string name="git_dashboard_agents_reviews">Рецензії для підпису</string>
     <string name="git_dashboard_agents_queue">Чекають на агента</string>
     <string name="git_agent_dequeue">Прибрати</string>
     <string name="git_agent_prompt_work_issue">Виправ завдання "%1$s" у %2$s у гілці цього робочого потоку. Коли буде готово, попроси мене опублікувати це як pull request.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Продовж pull request "%1$s" до %2$s. Клон на його останній версії: опрацюй відкриті коментарі рецензій.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Зроби рецензію pull request "%1$s" до %2$s. Прочитай його відносно гілки за замовчуванням, збери його та запусти його тести, якщо можеш, потім передай мені свою рецензію через інструмент рецензування. Нічого не змінюй, не коміть і не пуш.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Оціни завдання "%1$s" у %2$s: знайди код, якого воно стосується, скажи, що не так і наскільки великим буде виправлення, і напиши план. Поки нічого не змінюй.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d вбудований коментар</item>
         <item quantity="few">%1$d вбудовані коментарі</item>
@@ -4549,4 +4542,26 @@
         <item quantity="many">%1$d елементів чекають на агента</item>
         <item quantity="other">%1$d елемента чекають на агента</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Читає, збирає й тестує зміну, а потім готує чернетку рецензії, яку ви підпишете. Може робити коміти з виправленнями дрібних проблем.</string>
+    <string name="git_agent_role_triage_desc">Читає завдання і код. Виправляє його, якщо виправлення невелике, а інакше записує висновки, які ви опублікуєте.</string>
+    <string name="git_agent_prompt_review">Відрецензуй pull request "%1$s" до %2$s. Прочитай його відносно типової гілки, збери його і запусти його тести, якщо можеш. Якщо проблема дрібна і виправлення очевидно правильне, виправ її і зроби коміт у цій гілці; усе більше залиш коментарем. Потім передай мені свою рецензію через інструмент рецензування. Нічого не пуш і не публікуй.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Оціни завдання "%1$s" у %2$s: знайди код, якого воно стосується, і що з ним не так. Якщо виправлення невелике й очевидно правильне, внеси його і зроби коміт у цій гілці. Інакше нічого не змінюй і скажи, наскільки велике виправлення і як би ти його зробив. Потім передай мені свої висновки через інструмент оцінки. Нічого не пуш і не публікуй.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Чернетки для вас</string>
+    <string name="git_agent_review_ready_mark">Чернетка агента чекає на вас</string>
+    <string name="git_agent_policy_desc">Агенти на цьому комп'ютері самі беруться за нові елементи. Вони нічого не публікують: рецензія чекає, поки ви її підпишете, висновки — поки ви їх опублікуєте, а робота — поки ви її опублікуєте.</string>
+    <string name="git_agent_review_kind_agent">Агент на цьому комп'ютері отримує зміну, збирає її та запускає її тести.</string>
+    <string name="git_agent_review_kind_ai">Ваш ключ ШІ читає лише diff. Нічого не збирається й не запускається.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">Закомічено %1$d виправлення</item>
+        <item quantity="few">Закомічено %1$d виправлення</item>
+        <item quantity="many">Закомічено %1$d виправлень</item>
+        <item quantity="other">Закомічено %1$d виправлення</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Додати виправлення до pull request</string>
+    <string name="git_agent_fixes_follow_up">Відкрити подальший pull request</string>
+    <string name="git_agent_fix_open_pr">Відкрити pull request з виправленням</string>
+    <string name="git_agent_findings_ready">%1$s оцінив це завдання</string>
+    <string name="git_agent_findings_post">Опублікувати як коментар</string>
+    <string name="git_agent_findings_dialog_title">Коментар до завдання</string>
+    <string name="git_agent_findings_comment">Коментар</string>
 </resources>

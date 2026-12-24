@@ -603,7 +603,8 @@ class AgentWorkspaces(
                 repo = it,
                 base = "origin/$base",
                 issueId = item?.id?.takeIf { item.isIssue },
-                proposalId = item?.id?.takeIf { !item.isIssue && item.role == GitAgentRole.WORK },
+                // A review's fixes go to the pull request as a new version only when the user may publish one.
+                proposalId = item?.id?.takeIf { !item.isIssue && (item.role == GitAgentRole.WORK || item.canUpdate) },
             )
         }
         return WorkspaceRepo(url, name, base, repoBranch)

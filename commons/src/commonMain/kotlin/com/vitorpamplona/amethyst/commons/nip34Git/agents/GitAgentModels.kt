@@ -30,8 +30,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * What an agent does for a git item. [WORK] changes code for an issue or the user's own pull
- * request; [REVIEW] reads someone's pull request and drafts a review the user publishes; [TRIAGE]
- * reads an issue and drafts a plan, changing nothing.
+ * request; [REVIEW] reads a pull request and drafts a review the user publishes, committing fixes
+ * for small problems; [TRIAGE] reads an issue and fixes it when the fix is small, or else drafts
+ * findings the user posts. Each publishes nothing: the user sends what it made.
  */
 @Serializable
 enum class GitAgentRole { WORK, REVIEW, TRIAGE }
@@ -55,6 +56,11 @@ data class GitWorkItem(
     val commit: String? = null,
     /** Started by a repository's policy rather than by the user's click. */
     val automated: Boolean = false,
+    /**
+     * The user may publish a new version of this pull request (its author or a maintainer), so the
+     * session's commits go to it as an update; otherwise they go out as a follow-up pull request.
+     */
+    val canUpdate: Boolean = false,
 ) {
     val isIssue: Boolean get() = kind == GitIssueEvent.KIND
 
@@ -103,6 +109,10 @@ data class GitAgentReviewComment(
  * A review an agent drafted for a pull request or patch: a verdict, a summary and inline comments,
  * read at [commit]. Nothing of it is published until the user picks it as their own review; a new
  * version of the item makes it stale ([isStaleAt]).
+ *
+ * A triage of an issue is kept the same way, as [isFindings]: no verdict, the findings in
+ * [summary], for the user to post as a comment. Either may list [fixes] the session committed on
+ * its branch, which the user sends from the session.
  */
 @Immutable
 @Serializable
@@ -118,11 +128,26 @@ data class GitAgentReview(
     /** The chat it came from, when an agent session drafted it. */
     val sessionKey: String? = null,
     val createdAt: Long,
+    /** The fixes the session committed on its branch, one line each. */
+    val fixes: List<String> = emptyList(),
+    /** The fixes go to the item as a new version of it ([GitWorkItem.canUpdate]), not as a pull request of their own. */
+    val fixesUpdateItem: Boolean = false,
 ) {
     fun verdictOrNull(): GitReviewEvent.Verdict? = GitReviewEvent.Verdict.parse(verdict)
 
+    /** A triage's findings on an issue, not a review. */
+    val isFindings: Boolean get() = verdict == FINDINGS
+
+    /** It came from an agent session on this computer, which can build and run the code, not from the AI key's read of a diff. */
+    val fromSession: Boolean get() = sessionKey != null
+
     /** The item moved on since the review read it. */
     fun isStaleAt(currentCommit: String?): Boolean = commit != null && currentCommit != null && !commit.equals(currentCommit, ignoreCase = true)
+
+    companion object {
+        /** The [verdict] of a triage's findings. */
+        const val FINDINGS = ""
+    }
 }
 
 /** Whose items a repository's policy acts on by itself. */
@@ -141,7 +166,7 @@ enum class GitAgentTrust {
 /**
  * What agents do by themselves in one repository, on this computer. Off by default; each part acts
  * only on items made after [enabledAt], from authors [trust] allows. What they produce are drafts:
- * a review to accept, a plan to read, a branch to publish. Publishing stays the user's click.
+ * a review to accept, findings to post, a branch to publish. Publishing stays the user's click.
  */
 @Immutable
 @Serializable
@@ -150,7 +175,7 @@ data class GitAgentPolicy(
     val repository: String,
     /** Review every new pull request. */
     val reviewPullRequests: Boolean = false,
-    /** Read every new issue and draft a plan, changing nothing. */
+    /** Triage every new issue: fix it when the fix is small, else draft findings to post. */
     val triageIssues: Boolean = false,
     /** Work on an issue once it has this label; null for never. */
     val workOnLabel: String? = null,

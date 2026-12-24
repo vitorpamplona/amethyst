@@ -12377,12 +12377,9 @@
     <string name="git_agent_role_review">Провести ревью</string>
     <string name="git_agent_role_triage">Разобрать</string>
     <string name="git_agent_role_work_desc">Меняет код в собственной ветке. Результат публикуете вы.</string>
-    <string name="git_agent_role_review_desc">Читает и тестирует изменение, затем готовит черновик ревью, который вы подпишете.</string>
-    <string name="git_agent_role_triage_desc">Читает задачу и код, затем пишет план. Ничего не меняет.</string>
     <string name="git_agent_unlink">Не связано с этим элементом</string>
     <string name="git_agent_unlink_desc">Начать направление работы, не связанное с ним.</string>
     <string name="git_agent_review_ready">%1$s: черновик ревью готов</string>
-    <string name="git_agent_review_ready_mark">Ревью агента ждёт вас</string>
     <string name="git_agent_mark">Этим занимается агент</string>
     <string name="git_agent_review_stale">Написано для более ранней версии</string>
     <string name="git_agent_review_use">Использовать как моё ревью</string>
@@ -12393,7 +12390,6 @@
     <string name="git_agent_menu_new">Новая сессия агента в этом репозитории</string>
     <string name="git_agent_menu_settings">Автоматизация агентов</string>
     <string name="git_agent_policy_title">Агенты в %1$s</string>
-    <string name="git_agent_policy_desc">Агенты на этом компьютере сами берутся за новые элементы. Они ничего не публикуют: ревью ждёт вашей подписи, а работа ждёт, пока вы её опубликуете.</string>
     <string name="git_agent_policy_review">Проводить ревью новых pull request</string>
     <string name="git_agent_policy_triage">Разбирать новые задачи</string>
     <string name="git_agent_policy_label">Работать над задачами, которым сопровождающий поставил метку</string>
@@ -12405,13 +12401,10 @@
     <string name="git_agent_policy_off">Выключить</string>
     <string name="git_dashboard_agents">Агенты</string>
     <string name="git_dashboard_agents_empty">Ни один агент не работает над этими репозиториями.</string>
-    <string name="git_dashboard_agents_reviews">Ревью на подпись</string>
     <string name="git_dashboard_agents_queue">Ждут агента</string>
     <string name="git_agent_dequeue">Убрать</string>
     <string name="git_agent_prompt_work_issue">Исправь задачу «%1$s» в %2$s в ветке этого направления работы. Когда всё будет готово, попроси меня опубликовать это как pull request.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Продолжи pull request «%1$s» в %2$s. Клон на его последней версии: учти его открытые комментарии ревью.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Проведи ревью pull request «%1$s» в %2$s. Сравни его с веткой по умолчанию, собери его и запусти его тесты, если сможешь, а затем передай мне своё ревью через инструмент ревью. Ничего не меняй, не коммить и не пушь.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Разбери задачу «%1$s» в %2$s: найди код, к которому она относится, скажи, что не так и насколько большое нужно исправление, и напиши план. Пока ничего не меняй.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d построчный комментарий</item>
         <item quantity="few">%1$d построчных комментария</item>
@@ -12424,4 +12417,26 @@
         <item quantity="many">%1$d элементов ждут агента</item>
         <item quantity="other">%1$d элемента ждут агента</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Читает, собирает и тестирует изменение, затем готовит черновик ревью, который вы подпишете. Может закоммитить исправления мелких проблем.</string>
+    <string name="git_agent_role_triage_desc">Читает задачу и код. Исправляет, если исправление небольшое, а иначе описывает выводы, которые вы опубликуете.</string>
+    <string name="git_agent_prompt_review">Проведи ревью pull request «%1$s» в %2$s. Сравни его с веткой по умолчанию, собери и запусти его тесты, если сможешь. Если проблема мелкая и исправление очевидно верное, исправь её и закоммить в эту ветку; всё, что серьёзнее, оставь комментарием. Затем передай мне своё ревью через инструмент ревью. Ничего не пушь и не публикуй.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Разбери задачу «%1$s» в %2$s: найди код, к которому она относится, и что в нём не так. Если исправление небольшое и очевидно верное, сделай его и закоммить в эту ветку. Иначе ничего не меняй и скажи, насколько большое нужно исправление и как бы ты его сделал. Затем передай мне свои выводы через инструмент разбора. Ничего не пушь и не публикуй.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Черновики для вас</string>
+    <string name="git_agent_review_ready_mark">Черновик агента ждёт вас</string>
+    <string name="git_agent_policy_desc">Агенты на этом компьютере сами берутся за новые элементы. Они ничего не публикуют: ревью ждёт вашей подписи, выводы — вашей публикации, а работа — того, что вы её опубликуете.</string>
+    <string name="git_agent_review_kind_agent">Агент на этом компьютере извлекает изменение, собирает его и запускает его тесты.</string>
+    <string name="git_agent_review_kind_ai">Ваш ключ ИИ читает только diff. Ничего не собирается и не запускается.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d исправление закоммичено</item>
+        <item quantity="few">%1$d исправления закоммичено</item>
+        <item quantity="many">%1$d исправлений закоммичено</item>
+        <item quantity="other">%1$d исправления закоммичено</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Добавить исправления в pull request</string>
+    <string name="git_agent_fixes_follow_up">Открыть следующий pull request</string>
+    <string name="git_agent_fix_open_pr">Открыть pull request с исправлением</string>
+    <string name="git_agent_findings_ready">%1$s: задача разобрана</string>
+    <string name="git_agent_findings_post">Опубликовать как комментарий</string>
+    <string name="git_agent_findings_dialog_title">Комментарий к задаче</string>
+    <string name="git_agent_findings_comment">Комментарий</string>
 </resources>

@@ -4224,12 +4224,9 @@
     <string name="git_agent_role_review">Revizii ĝin</string>
     <string name="git_agent_role_triage">Taksi ĝin</string>
     <string name="git_agent_role_work_desc">Ŝanĝas kodon en propra branĉo. Vi publikigas la rezulton.</string>
-    <string name="git_agent_role_review_desc">Legas kaj testas la ŝanĝon, poste skizas revizion por ke vi subskribu ĝin.</string>
-    <string name="git_agent_role_triage_desc">Legas la problemon kaj la kodon, poste verkas planon. Ŝanĝas nenion.</string>
     <string name="git_agent_unlink">Ne pri ĉi tiu ero</string>
     <string name="git_agent_unlink_desc">Komenci laborfluon, kiu ne estas ligita al ĝi.</string>
     <string name="git_agent_review_ready">%1$s skizis revizion</string>
-    <string name="git_agent_review_ready_mark">Revizio de agento atendas vin</string>
     <string name="git_agent_mark">Agento okupiĝas pri ĉi tio</string>
     <string name="git_agent_review_stale">Verkita por pli frua versio</string>
     <string name="git_agent_review_use">Uzi kiel mian revizion</string>
@@ -4240,7 +4237,6 @@
     <string name="git_agent_menu_new">Nova agenta seanco en ĉi tiu deponejo</string>
     <string name="git_agent_menu_settings">Aŭtomatigo de agentoj</string>
     <string name="git_agent_policy_title">Agentoj en %1$s</string>
-    <string name="git_agent_policy_desc">Agentoj en ĉi tiu komputilo mem traktas novajn erojn. Ili publikigas nenion: revizio atendas, ke vi subskribu ĝin, kaj laboro atendas, ke vi publikigu ĝin.</string>
     <string name="git_agent_policy_review">Revizii novajn tirpetojn</string>
     <string name="git_agent_policy_triage">Taksi novajn problemojn</string>
     <string name="git_agent_policy_label">Prilabori problemojn, kiujn prizorganto etikedas</string>
@@ -4252,13 +4248,10 @@
     <string name="git_agent_policy_off">Malŝalti</string>
     <string name="git_dashboard_agents">Agentoj</string>
     <string name="git_dashboard_agents_empty">Neniu agento laboras pri ĉi tiuj deponejoj.</string>
-    <string name="git_dashboard_agents_reviews">Revizioj por subskribi</string>
     <string name="git_dashboard_agents_queue">Atendante agenton</string>
     <string name="git_agent_dequeue">Forigi</string>
     <string name="git_agent_prompt_work_issue">Riparu la problemon “%1$s” en %2$s en la branĉo de ĉi tiu laborfluo. Kiam ĝi estos preta, petu min publikigi ĝin kiel tirpeton.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Daŭrigu la tirpeton “%1$s” al %2$s. La klono estas ĉe ĝia plej nova versio: traktu ĝiajn malfermitajn reviziajn komentojn.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Reviziu la tirpeton “%1$s” al %2$s. Legu ĝin kompare kun la defaŭlta branĉo, konstruu ĝin kaj rulu ĝiajn testojn se vi povas, poste transdonu al mi vian revizion per la revizia ilo. Nenion ŝanĝu, enmetu aŭ puŝu.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Taksu la problemon “%1$s” en %2$s: trovu la kodon, pri kiu ĝi temas, diru, kio estas malĝusta kaj kiom granda riparo ĝi estas, kaj verku planon. Ankoraŭ ŝanĝu nenion.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d enlinia komento</item>
         <item quantity="other">%1$d enliniaj komentoj</item>
@@ -4267,4 +4260,24 @@
         <item quantity="one">%1$d ero atendas agenton</item>
         <item quantity="other">%1$d eroj atendas agenton</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Legas, konstruas kaj testas la ŝanĝon, poste skizas revizion, por ke vi subskribu ĝin. Ĝi povas enmeti riparojn por malgrandaj problemoj.</string>
+    <string name="git_agent_role_triage_desc">Legas la problemon kaj la kodon. Riparas ĝin, kiam la riparo estas malgranda, alie verkas trovaĵojn, por ke vi afiŝu ilin.</string>
+    <string name="git_agent_prompt_review">Reviziu la tirpeton “%1$s” al %2$s. Legu ĝin kompare kun la defaŭlta branĉo, konstruu ĝin kaj rulu ĝiajn testojn, se vi povas. Se problemo estas malgranda kaj la riparo klare ĝustas, riparu ĝin kaj enmetu ĝin en ĉi tiu branĉo; lasu ĉion pli grandan kiel komenton. Poste donu al mi vian revizion per la revizia ilo. Nenion puŝu aŭ publikigu.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Taksu la problemon “%1$s” en %2$s: trovu la kodon, pri kiu ĝi temas, kaj kio estas malĝusta. Se la riparo estas malgranda kaj klare ĝusta, faru ĝin kaj enmetu ĝin en ĉi tiu branĉo. Alie ŝanĝu nenion, kaj diru, kiom granda la riparo estus kaj kiel vi farus ĝin. Poste donu al mi viajn trovaĵojn per la taksa ilo. Nenion puŝu aŭ publikigu.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Malnetoj por vi</string>
+    <string name="git_agent_review_ready_mark">Malneto de agento atendas vin</string>
+    <string name="git_agent_policy_desc">Agentoj en ĉi tiu komputilo mem traktas novajn erojn. Ili publikigas nenion: revizio atendas, ke vi subskribu ĝin, trovaĵoj, ke vi afiŝu ilin, kaj laboro, ke vi publikigu ĝin.</string>
+    <string name="git_agent_review_kind_agent">Agento en ĉi tiu komputilo elprenas la ŝanĝon, konstruas ĝin kaj rulas ĝiajn testojn.</string>
+    <string name="git_agent_review_kind_ai">Via AI-ŝlosilo legas nur la diferencon. Nenio estas konstruata aŭ rulata.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d riparo enmetita</item>
+        <item quantity="other">%1$d riparoj enmetitaj</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Aldoni la riparojn al la tirpeto</string>
+    <string name="git_agent_fixes_follow_up">Malfermi sekvan tirpeton</string>
+    <string name="git_agent_fix_open_pr">Malfermi tirpeton kun la riparo</string>
+    <string name="git_agent_findings_ready">%1$s taksis ĉi tiun problemon</string>
+    <string name="git_agent_findings_post">Afiŝi kiel komenton</string>
+    <string name="git_agent_findings_dialog_title">Komenti la problemon</string>
+    <string name="git_agent_findings_comment">Komento</string>
 </resources>

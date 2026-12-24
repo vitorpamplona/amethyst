@@ -221,7 +221,7 @@ class GitAgents(
                     isSeriesReply = (event as? GitPatchEvent)?.let { !it.isSeriesRoot() } == true,
                 )
             val role = GitAgentPolicies.decide(policy, candidate, handled) ?: return@forEach
-            val start = GitWorkItems.start(note, role, address, automated = true, authority = authority) ?: return@forEach
+            val start = GitWorkItems.start(note, role, address, automated = true, me = account.signer.pubKey, authority = authority) ?: return@forEach
             if (start.cloneUrl == null) return@forEach
             pending.update { it + Pending(GitAgentQueued(start.item, System.currentTimeMillis() / 1000), start) }
             added = true
@@ -242,7 +242,8 @@ class GitAgents(
                     val running = visible.count { it.item.automated && it.state == GitAgentState.WORKING } + started.size
                     if (running >= concurrency) return@withLock
                     val next = pending.value.firstOrNull() ?: return@withLock
-                    val agent = service.preferredAgent()?.takeIf { it.capabilities.hostTools || next.start.item.role != GitAgentRole.REVIEW } ?: return@withLock
+                    // A review or triage hands its draft back through the app's tool: an agent without host tools can't.
+                    val agent = service.preferredAgent()?.takeIf { it.capabilities.hostTools || next.start.item.role == GitAgentRole.WORK } ?: return@withLock
                     if (overBudget(agent)) return@withLock
                     pending.update { list -> list.filter { it !== next } }
                     started.add(startedKey(next.start.item.id, next.start.item.role))
@@ -268,7 +269,7 @@ class GitAgents(
             urls = listOf(url),
             name = workstreamName(item),
             agent = agent,
-            permissionMode = automatedMode(item.role, agent.capabilities.modes),
+            permissionMode = automatedMode(agent.capabilities.modes),
             firstMessage = FirstMessage(GitItemBriefs.automatedMessage(item, start.content)),
             item = item,
             start = start.tip?.takeIf { !item.isIssue }?.let { ItemStart(it, start.fetchUrls) },
@@ -362,26 +363,10 @@ class GitAgents(
 
         /**
          * The mode an automated session runs in: nobody may be watching, so nothing may wait on an
-         * answer. A review or triage only reads (denied what isn't allowed); work goes in the
-         * workstream's hands-off mode.
+         * answer. Every role goes in the workstream's hands-off mode, as its branch is its own and
+         * nothing leaves it: a review or triage commits its small fixes there, and the user sends them.
          */
-        fun automatedMode(
-            role: GitAgentRole,
-            modes: List<PermissionMode>,
-        ): PermissionMode =
-            when (role) {
-                GitAgentRole.REVIEW, GitAgentRole.TRIAGE -> {
-                    when {
-                        PermissionMode.DONT_ASK in modes -> PermissionMode.DONT_ASK
-                        PermissionMode.PLAN in modes -> PermissionMode.PLAN
-                        else -> PermissionMode.DEFAULT
-                    }
-                }
-
-                GitAgentRole.WORK -> {
-                    workstreamModeOf(modes)
-                }
-            }
+        fun automatedMode(modes: List<PermissionMode>): PermissionMode = workstreamModeOf(modes)
 
         /** How long after launch the service's sessions are first read: out of the way of the first screen. */
         private const val START_DELAY_MS = 3_000L

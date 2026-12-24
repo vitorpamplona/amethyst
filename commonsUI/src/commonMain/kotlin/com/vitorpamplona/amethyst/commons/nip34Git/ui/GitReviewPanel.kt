@@ -65,11 +65,15 @@ import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReview
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReviewComment
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentReviews
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.publishGitReview
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentFixes
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentSendFixesButton
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_again
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_comments
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_discard
+import com.vitorpamplona.amethyst.commons.resources.git_agent_review_kind_agent
+import com.vitorpamplona.amethyst.commons.resources.git_agent_review_kind_ai
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_ready
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_stale
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_use
@@ -85,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_changes
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_concept_ack
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_concept_nack
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_nack
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -126,6 +131,8 @@ fun GitReviewPanel(
     currentCommit: String? = null,
     /** Asks for a new agent review of the current version; null where none can run. */
     onReviewAgain: (() -> Unit)? = null,
+    /** Opens the agent session that drafted a review, to send its fixes; null where none opens. */
+    nav: INav? = null,
 ) {
     val replies by observeNoteReplies(item)
     val reviews =
@@ -143,7 +150,7 @@ fun GitReviewPanel(
                 .sortedByDescending { it.createdAt }
         }
     val drafts by GitAgentReviews.reviews.collectAsStateWithLifecycle()
-    val draft = drafts[item.idHex]
+    val draft = drafts[item.idHex]?.takeIf { !it.isFindings }
     var open by rememberSaveable { mutableStateOf(false) }
     var fromDraft by rememberSaveable { mutableStateOf(false) }
 
@@ -170,6 +177,7 @@ fun GitReviewPanel(
                 },
                 onDiscard = { GitAgentReviews.discard(item.idHex) },
                 onReviewAgain = onReviewAgain,
+                nav = nav,
             )
         }
         if (accountViewModel.account.isWriteable()) {
@@ -204,6 +212,7 @@ private fun GitAgentReviewDraftCard(
     onUse: () -> Unit,
     onDiscard: () -> Unit,
     onReviewAgain: (() -> Unit)?,
+    nav: INav?,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -212,9 +221,16 @@ private fun GitAgentReviewDraftCard(
                 Text(stringRes(Res.string.git_agent_review_ready, draft.by), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
                 draft.verdictOrNull()?.let { Text(verdictLabel(it), style = MaterialTheme.typography.labelMedium, color = verdictColor(it)) }
             }
+            // How far it could look: an agent here built and ran the change; the AI key read the diff alone.
+            Text(
+                stringRes(if (draft.fromSession) Res.string.git_agent_review_kind_agent else Res.string.git_agent_review_kind_ai),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.grayText,
+            )
             if (draft.summary.isNotBlank()) {
                 Text(draft.summary, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
             }
+            GitAgentFixes(draft)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (draft.comments.isNotEmpty()) {
                     Text(pluralStringRes(Res.plurals.git_agent_review_comments, draft.comments.size, draft.comments.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText)
@@ -224,6 +240,7 @@ private fun GitAgentReviewDraftCard(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onUse) { Text(stringRes(Res.string.git_agent_review_use)) }
                 if (stale && onReviewAgain != null) OutlinedButton(onClick = onReviewAgain) { Text(stringRes(Res.string.git_agent_review_again)) }
+                GitAgentSendFixesButton(draft, nav)
                 TextButton(onClick = onDiscard) { Text(stringRes(Res.string.git_agent_review_discard)) }
             }
         }

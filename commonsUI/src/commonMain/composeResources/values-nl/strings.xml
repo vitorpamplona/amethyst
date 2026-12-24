@@ -11443,12 +11443,9 @@
     <string name="git_agent_role_review">Reviewen</string>
     <string name="git_agent_role_triage">Triëren</string>
     <string name="git_agent_role_work_desc">Wijzigt code op een eigen branch. Jij publiceert het resultaat.</string>
-    <string name="git_agent_role_review_desc">Leest en test de wijziging en stelt dan een review op die jij ondertekent.</string>
-    <string name="git_agent_role_triage_desc">Leest het issue en de code en schrijft dan een plan. Wijzigt niets.</string>
     <string name="git_agent_unlink">Gaat niet over dit item</string>
     <string name="git_agent_unlink_desc">Start een werkstroom die er niet aan gekoppeld is.</string>
     <string name="git_agent_review_ready">%1$s heeft een review opgesteld</string>
-    <string name="git_agent_review_ready_mark">De review van een agent wacht op je</string>
     <string name="git_agent_mark">Een agent werkt hieraan</string>
     <string name="git_agent_review_stale">Geschreven voor een eerdere versie</string>
     <string name="git_agent_review_use">Als mijn review gebruiken</string>
@@ -11459,7 +11456,6 @@
     <string name="git_agent_menu_new">Nieuwe agentsessie op deze repository</string>
     <string name="git_agent_menu_settings">Agentautomatisering</string>
     <string name="git_agent_policy_title">Agents in %1$s</string>
-    <string name="git_agent_policy_desc">Agents op deze computer pakken nieuwe items zelf op. Ze publiceren niets: een review wacht tot je hem ondertekent en werk wacht tot je het publiceert.</string>
     <string name="git_agent_policy_review">Nieuwe pull requests reviewen</string>
     <string name="git_agent_policy_triage">Nieuwe issues triëren</string>
     <string name="git_agent_policy_label">Werken aan issues die een maintainer labelt</string>
@@ -11471,13 +11467,10 @@
     <string name="git_agent_policy_off">Uitschakelen</string>
     <string name="git_dashboard_agents">Agents</string>
     <string name="git_dashboard_agents_empty">Er werkt geen agent aan deze repositories.</string>
-    <string name="git_dashboard_agents_reviews">Reviews om te ondertekenen</string>
     <string name="git_dashboard_agents_queue">Wacht op een agent</string>
     <string name="git_agent_dequeue">Verwijderen</string>
     <string name="git_agent_prompt_work_issue">Los het issue "%1$s" in %2$s op, op de branch van deze werkstroom. Vraag me als het klaar is om het als pull request te publiceren.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Ga verder met de pull request "%1$s" naar %2$s. De kloon staat op de nieuwste versie: verwerk de openstaande review-opmerkingen.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Review de pull request "%1$s" naar %2$s. Lees hem ten opzichte van de standaardbranch, bouw hem en voer de tests uit als dat lukt, en geef me dan je review via de reviewtool. Wijzig, commit of push niets.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Triëer het issue "%1$s" in %2$s: zoek de code waar het over gaat, zeg wat er mis is en hoe groot de fix is, en schrijf een plan. Wijzig nog niets.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d inline-opmerking</item>
         <item quantity="other">%1$d inline-opmerkingen</item>
@@ -11486,4 +11479,24 @@
         <item quantity="one">%1$d item wacht op een agent</item>
         <item quantity="other">%1$d items wachten op een agent</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Leest, bouwt en test de wijziging, en stelt dan een review op die jij ondertekent. Kan fixes voor kleine problemen committen.</string>
+    <string name="git_agent_role_triage_desc">Leest het issue en de code. Lost het op als de fix klein is, en schrijft anders bevindingen die jij plaatst.</string>
+    <string name="git_agent_prompt_review">Review de pull request "%1$s" naar %2$s. Lees hem tegen de standaardbranch, bouw hem en draai de tests als dat lukt. Is een probleem klein en de fix duidelijk juist, los het dan op en commit het op deze branch; laat alles wat groter is achter als opmerking. Geef me daarna je review met de reviewtool. Push of publiceer niets.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Triëer het issue "%1$s" in %2$s: zoek de code waar het over gaat en wat er mis is. Is de fix klein en duidelijk juist, voer hem dan uit en commit hem op deze branch. Verander anders niets, en zeg hoe groot de fix is en hoe je hem zou maken. Geef me daarna je bevindingen met de triagetool. Push of publiceer niets.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Concepten voor jou</string>
+    <string name="git_agent_review_ready_mark">Een concept van een agent wacht op jou</string>
+    <string name="git_agent_policy_desc">Agents op deze computer pakken nieuwe items zelf op. Ze publiceren niets: een review wacht tot jij hem ondertekent, bevindingen tot jij ze plaatst, en werk tot jij het publiceert.</string>
+    <string name="git_agent_review_kind_agent">Een agent op deze computer checkt de wijziging uit, bouwt hem en draait de tests.</string>
+    <string name="git_agent_review_kind_ai">Je AI-sleutel leest alleen de diff. Er wordt niets gebouwd of uitgevoerd.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d fix gecommit</item>
+        <item quantity="other">%1$d fixes gecommit</item>
+    </plurals>
+    <string name="git_agent_fixes_update">De fixes aan de pull request toevoegen</string>
+    <string name="git_agent_fixes_follow_up">Een vervolg-pull request openen</string>
+    <string name="git_agent_fix_open_pr">Een pull request met de fix openen</string>
+    <string name="git_agent_findings_ready">%1$s heeft dit issue getrieerd</string>
+    <string name="git_agent_findings_post">Als opmerking plaatsen</string>
+    <string name="git_agent_findings_dialog_title">Reageren op het issue</string>
+    <string name="git_agent_findings_comment">Opmerking</string>
 </resources>

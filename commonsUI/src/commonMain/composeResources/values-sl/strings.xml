@@ -12377,12 +12377,9 @@
     <string name="git_agent_role_review">Preglej</string>
     <string name="git_agent_role_triage">Oceni</string>
     <string name="git_agent_role_work_desc">Spreminja kodo na svoji veji. Rezultat objaviš ti.</string>
-    <string name="git_agent_role_review_desc">Prebere in preizkusi spremembo, nato pripravi osnutek pregleda, ki ga podpišeš.</string>
-    <string name="git_agent_role_triage_desc">Prebere težavo in kodo, nato napiše načrt. Ničesar ne spremeni.</string>
     <string name="git_agent_unlink">Ne gre za ta element</string>
     <string name="git_agent_unlink_desc">Začni delovni tok, ki ni povezan z njim.</string>
     <string name="git_agent_review_ready">%1$s: osnutek pregleda je pripravljen</string>
-    <string name="git_agent_review_ready_mark">Pregled agenta te čaka</string>
     <string name="git_agent_mark">Agent dela na tem</string>
     <string name="git_agent_review_stale">Napisano za starejšo različico</string>
     <string name="git_agent_review_use">Uporabi kot moj pregled</string>
@@ -12393,7 +12390,6 @@
     <string name="git_agent_menu_new">Nova seja agenta v tem repozitoriju</string>
     <string name="git_agent_menu_settings">Avtomatizacija agentov</string>
     <string name="git_agent_policy_title">Agenti v %1$s</string>
-    <string name="git_agent_policy_desc">Agenti na tem računalniku sami ukrepajo ob novih elementih. Ničesar ne objavijo: pregled čaka, da ga podpišeš, delo pa, da ga objaviš.</string>
     <string name="git_agent_policy_review">Pregleduj nove zahtevke za združitev</string>
     <string name="git_agent_policy_triage">Ocenjuj nove težave</string>
     <string name="git_agent_policy_label">Delaj na težavah, ki jih vzdrževalec označi</string>
@@ -12405,13 +12401,10 @@
     <string name="git_agent_policy_off">Izklopi</string>
     <string name="git_dashboard_agents">Agenti</string>
     <string name="git_dashboard_agents_empty">Noben agent ne dela na teh repozitorijih.</string>
-    <string name="git_dashboard_agents_reviews">Pregledi za podpis</string>
     <string name="git_dashboard_agents_queue">Čaka na agenta</string>
     <string name="git_agent_dequeue">Odstrani</string>
     <string name="git_agent_prompt_work_issue">Odpravi težavo »%1$s« v %2$s na veji tega delovnega toka. Ko bo pripravljeno, me prosi, naj to objavim kot zahtevek za združitev.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Nadaljuj zahtevek za združitev »%1$s« v %2$s. Klon je na njegovi najnovejši različici: obravnavaj njegove odprte komentarje pregleda.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Preglej zahtevek za združitev »%1$s« v %2$s. Primerjaj ga s privzeto vejo, ga zgradi in zaženi njegove teste, če lahko, nato mi predaj svoj pregled z orodjem za pregled. Ničesar ne spreminjaj, ne commitaj in ne potiskaj.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Oceni težavo »%1$s« v %2$s: poišči kodo, na katero se nanaša, povej, kaj je narobe in kako velik popravek bo potreben, ter napiši načrt. Zaenkrat ničesar ne spreminjaj.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d vrstični komentar</item>
         <item quantity="two">%1$d vrstična komentarja</item>
@@ -12424,4 +12417,26 @@
         <item quantity="few">%1$d elementi čakajo na agenta</item>
         <item quantity="other">%1$d elementov čaka na agenta</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Prebere, zgradi in preizkusi spremembo, nato pripravi osnutek pregleda, ki ga podpišeš. Popravke manjših težav lahko uveljavi s commitom.</string>
+    <string name="git_agent_role_triage_desc">Prebere težavo in kodo. Odpravi jo, če je popravek majhen, sicer zapiše ugotovitve, ki jih objaviš.</string>
+    <string name="git_agent_prompt_review">Preglej zahtevek za združitev »%1$s« v %2$s. Primerjaj ga s privzeto vejo, ga zgradi in zaženi njegove teste, če lahko. Če je težava majhna in je popravek očitno pravilen, jo popravi in naredi commit na tej veji; vse večje pusti kot komentar. Nato mi predaj svoj pregled z orodjem za pregled. Ničesar ne potiskaj in ne objavljaj.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Oceni težavo »%1$s« v %2$s: najdi kodo, na katero se nanaša, in kaj je narobe. Če je popravek majhen in očitno pravilen, ga naredi in naredi commit na tej veji. Sicer ničesar ne spreminjaj in povej, kako velik popravek je potreben in kako bi ga naredil. Nato mi predaj svoje ugotovitve z orodjem za oceno. Ničesar ne potiskaj in ne objavljaj.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Osnutki zate</string>
+    <string name="git_agent_review_ready_mark">Osnutek agenta čaka nate</string>
+    <string name="git_agent_policy_desc">Agenti na tem računalniku sami obravnavajo nove elemente. Ničesar ne objavijo: pregled čaka, da ga podpišeš, ugotovitve, da jih objaviš, delo pa, da ga objaviš.</string>
+    <string name="git_agent_review_kind_agent">Agent na tem računalniku prevzame spremembo, jo zgradi in zažene njene teste.</string>
+    <string name="git_agent_review_kind_ai">Tvoj ključ AI prebere samo diff. Nič se ne zgradi ali zažene.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d popravek uveljavljen</item>
+        <item quantity="two">%1$d popravka uveljavljena</item>
+        <item quantity="few">%1$d popravki uveljavljeni</item>
+        <item quantity="other">%1$d popravkov uveljavljenih</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Dodaj popravke v zahtevek za združitev</string>
+    <string name="git_agent_fixes_follow_up">Odpri nadaljevalni zahtevek za združitev</string>
+    <string name="git_agent_fix_open_pr">Odpri zahtevek za združitev s popravkom</string>
+    <string name="git_agent_findings_ready">%1$s je ocenil to težavo</string>
+    <string name="git_agent_findings_post">Objavi kot komentar</string>
+    <string name="git_agent_findings_dialog_title">Komentiraj težavo</string>
+    <string name="git_agent_findings_comment">Komentar</string>
 </resources>

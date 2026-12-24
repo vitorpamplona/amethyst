@@ -12377,12 +12377,9 @@
     <string name="git_agent_role_review">Zrecenzuj</string>
     <string name="git_agent_role_triage">Przeprowadź triaż</string>
     <string name="git_agent_role_work_desc">Zmienia kod na własnej gałęzi. Wynik publikujesz Ty.</string>
-    <string name="git_agent_role_review_desc">Czyta i testuje zmianę, a potem przygotowuje szkic recenzji do Twojego podpisu.</string>
-    <string name="git_agent_role_triage_desc">Czyta problem i kod, a potem pisze plan. Niczego nie zmienia.</string>
     <string name="git_agent_unlink">Nie dotyczy tego elementu</string>
     <string name="git_agent_unlink_desc">Rozpocznij strumień pracy, który nie jest z nim powiązany.</string>
     <string name="git_agent_review_ready">%1$s: szkic recenzji jest gotowy</string>
-    <string name="git_agent_review_ready_mark">Recenzja agenta czeka na Ciebie</string>
     <string name="git_agent_mark">Agent nad tym pracuje</string>
     <string name="git_agent_review_stale">Napisana dla wcześniejszej wersji</string>
     <string name="git_agent_review_use">Użyj jako mojej recenzji</string>
@@ -12393,7 +12390,6 @@
     <string name="git_agent_menu_new">Nowa sesja agenta w tym repozytorium</string>
     <string name="git_agent_menu_settings">Automatyzacja agentów</string>
     <string name="git_agent_policy_title">Agenci w %1$s</string>
-    <string name="git_agent_policy_desc">Agenci na tym komputerze sami zajmują się nowymi elementami. Niczego nie publikują: recenzja czeka, aż ją podpiszesz, a praca czeka, aż ją opublikujesz.</string>
     <string name="git_agent_policy_review">Recenzuj nowe pull requesty</string>
     <string name="git_agent_policy_triage">Przeprowadzaj triaż nowych problemów</string>
     <string name="git_agent_policy_label">Pracuj nad problemami, którym opiekun nada etykietę</string>
@@ -12405,13 +12401,10 @@
     <string name="git_agent_policy_off">Wyłącz</string>
     <string name="git_dashboard_agents">Agenci</string>
     <string name="git_dashboard_agents_empty">Żaden agent nie pracuje nad tymi repozytoriami.</string>
-    <string name="git_dashboard_agents_reviews">Recenzje do podpisania</string>
     <string name="git_dashboard_agents_queue">Czeka na agenta</string>
     <string name="git_agent_dequeue">Usuń</string>
     <string name="git_agent_prompt_work_issue">Napraw problem „%1$s” w %2$s na gałęzi tego strumienia pracy. Gdy będzie gotowe, poproś mnie, żebym opublikował to jako pull request.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Kontynuuj pull request „%1$s” do %2$s. Klon jest na jego najnowszej wersji: odnieś się do jego otwartych komentarzy z recenzji.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Zrecenzuj pull request „%1$s” do %2$s. Przeczytaj go względem gałęzi domyślnej, zbuduj go i uruchom jego testy, jeśli możesz, a potem przekaż mi swoją recenzję narzędziem do recenzji. Niczego nie zmieniaj, nie commituj ani nie pushuj.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Przeprowadź triaż problemu „%1$s” w %2$s: znajdź kod, którego dotyczy, powiedz, co jest nie tak i jak dużej poprawki wymaga, i napisz plan. Na razie niczego nie zmieniaj.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d komentarz w kodzie</item>
         <item quantity="few">%1$d komentarze w kodzie</item>
@@ -12424,4 +12417,26 @@
         <item quantity="many">%1$d elementów czeka na agenta</item>
         <item quantity="other">%1$d elementu czeka na agenta</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Czyta, buduje i testuje zmianę, a potem przygotowuje szkic recenzji do Twojego podpisu. Poprawki drobnych problemów może sam zatwierdzić.</string>
+    <string name="git_agent_role_triage_desc">Czyta problem i kod. Naprawia go, gdy poprawka jest mała, a w przeciwnym razie spisuje ustalenia, które publikujesz Ty.</string>
+    <string name="git_agent_prompt_review">Zrecenzuj pull request „%1$s” do %2$s. Przeczytaj go względem domyślnej gałęzi, a jeśli możesz, zbuduj go i uruchom jego testy. Jeśli problem jest mały, a poprawka oczywiście słuszna, popraw go i zatwierdź na tej gałęzi; wszystko większe zostaw jako komentarz. Potem przekaż mi swoją recenzję narzędziem do recenzji. Niczego nie wypychaj ani nie publikuj.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Przeprowadź triaż problemu „%1$s” w %2$s: znajdź kod, którego dotyczy, i to, co jest nie tak. Jeśli poprawka jest mała i oczywiście słuszna, wprowadź ją i zatwierdź na tej gałęzi. W przeciwnym razie niczego nie zmieniaj i powiedz, jak duża to poprawka i jak byś ją zrobił. Potem przekaż mi swoje ustalenia narzędziem do triażu. Niczego nie wypychaj ani nie publikuj.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Szkice dla Ciebie</string>
+    <string name="git_agent_review_ready_mark">Szkic agenta czeka na Ciebie</string>
+    <string name="git_agent_policy_desc">Agenci na tym komputerze sami zajmują się nowymi elementami. Niczego nie publikują: recenzja czeka na Twój podpis, ustalenia i praca czekają, aż je opublikujesz.</string>
+    <string name="git_agent_review_kind_agent">Agent na tym komputerze pobiera zmianę, buduje ją i uruchamia jej testy.</string>
+    <string name="git_agent_review_kind_ai">Twój klucz AI czyta tylko różnice (diff). Nic nie jest budowane ani uruchamiane.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d poprawka zatwierdzona</item>
+        <item quantity="few">%1$d poprawki zatwierdzone</item>
+        <item quantity="many">%1$d poprawek zatwierdzonych</item>
+        <item quantity="other">%1$d poprawki zatwierdzonej</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Dodaj poprawki do pull requesta</string>
+    <string name="git_agent_fixes_follow_up">Otwórz kolejny pull request na jego bazie</string>
+    <string name="git_agent_fix_open_pr">Otwórz pull request z poprawką</string>
+    <string name="git_agent_findings_ready">%1$s przeprowadził triaż tego problemu</string>
+    <string name="git_agent_findings_post">Opublikuj jako komentarz</string>
+    <string name="git_agent_findings_dialog_title">Skomentuj problem</string>
+    <string name="git_agent_findings_comment">Komentarz</string>
 </resources>

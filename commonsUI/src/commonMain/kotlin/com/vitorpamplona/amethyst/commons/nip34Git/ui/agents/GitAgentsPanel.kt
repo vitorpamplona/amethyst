@@ -50,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAgentState
 import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_agent_dequeue
+import com.vitorpamplona.amethyst.commons.resources.git_agent_findings_ready
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_ready
 import com.vitorpamplona.amethyst.commons.resources.git_dashboard_agents
 import com.vitorpamplona.amethyst.commons.resources.git_dashboard_agents_empty
@@ -99,7 +100,7 @@ fun GitAgentsPanel(
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stringRes(Res.string.git_agent_review_ready, draft.by), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1)
+                        Text(stringRes(if (draft.isFindings) Res.string.git_agent_findings_ready else Res.string.git_agent_review_ready, draft.by), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1)
                     }
                 }
             }

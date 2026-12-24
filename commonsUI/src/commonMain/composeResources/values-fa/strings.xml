@@ -4224,12 +4224,9 @@
     <string name="git_agent_role_review">بازبینی آن</string>
     <string name="git_agent_role_triage">ارزیابی آن</string>
     <string name="git_agent_role_work_desc">کد را روی شاخهٔ مخصوص خودش تغییر می‌دهد. نتیجه را شما منتشر می‌کنید.</string>
-    <string name="git_agent_role_review_desc">تغییر را می‌خواند و آزمایش می‌کند، سپس پیش‌نویس یک بازبینی را برای امضای شما آماده می‌کند.</string>
-    <string name="git_agent_role_triage_desc">مشکل و کد را می‌خواند، سپس یک برنامه می‌نویسد. چیزی را تغییر نمی‌دهد.</string>
     <string name="git_agent_unlink">دربارهٔ این مورد نیست</string>
     <string name="git_agent_unlink_desc">یک جریان کاری شروع کنید که به آن پیوند ندارد.</string>
     <string name="git_agent_review_ready">%1$s پیش‌نویس یک بازبینی را نوشت</string>
-    <string name="git_agent_review_ready_mark">بازبینی یک عامل منتظر شماست</string>
     <string name="git_agent_mark">یک عامل روی این کار می‌کند</string>
     <string name="git_agent_review_stale">برای نسخهٔ قبلی نوشته شده</string>
     <string name="git_agent_review_use">استفاده به‌عنوان بازبینی من</string>
@@ -4240,7 +4237,6 @@
     <string name="git_agent_menu_new">جلسهٔ عامل جدید روی این مخزن</string>
     <string name="git_agent_menu_settings">خودکارسازی عامل‌ها</string>
     <string name="git_agent_policy_title">عامل‌ها در %1$s</string>
-    <string name="git_agent_policy_desc">عامل‌های این رایانه خودشان به موارد جدید رسیدگی می‌کنند. آن‌ها چیزی منتشر نمی‌کنند: بازبینی منتظر می‌ماند تا شما امضایش کنید، و کار منتظر می‌ماند تا شما منتشرش کنید.</string>
     <string name="git_agent_policy_review">بازبینی درخواست‌های ادغام جدید</string>
     <string name="git_agent_policy_triage">ارزیابی مشکلات جدید</string>
     <string name="git_agent_policy_label">کار روی مشکلاتی که یک نگهدارنده برچسب می‌زند</string>
@@ -4252,13 +4248,10 @@
     <string name="git_agent_policy_off">خاموش کردن</string>
     <string name="git_dashboard_agents">عامل‌ها</string>
     <string name="git_dashboard_agents_empty">هیچ عاملی روی این مخزن‌ها کار نمی‌کند.</string>
-    <string name="git_dashboard_agents_reviews">بازبینی‌های منتظر امضا</string>
     <string name="git_dashboard_agents_queue">در انتظار یک عامل</string>
     <string name="git_agent_dequeue">حذف</string>
     <string name="git_agent_prompt_work_issue">مشکل «%1$s» در %2$s را روی شاخهٔ این جریان کاری رفع کنید. وقتی آماده شد، از من بخواهید آن را به‌عنوان یک درخواست ادغام منتشر کنم.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">درخواست ادغام «%1$s» به %2$s را ادامه دهید. کلون روی آخرین نسخهٔ آن است: به نظرهای بازبینی باز آن رسیدگی کنید.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">درخواست ادغام «%1$s» به %2$s را بازبینی کنید. آن را در مقایسه با شاخهٔ پیش‌فرض بخوانید، اگر می‌توانید آن را بسازید و آزمون‌هایش را اجرا کنید، سپس بازبینی‌تان را با ابزار بازبینی به من تحویل دهید. چیزی را تغییر ندهید و commit یا push نکنید.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">مشکل «%1$s» در %2$s را ارزیابی کنید: کدی را که به آن مربوط است پیدا کنید، بگویید چه چیزی اشتباه است و رفع آن چقدر بزرگ است، و یک برنامه بنویسید. فعلاً چیزی را تغییر ندهید.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d نظر درون‌خطی</item>
         <item quantity="other">%1$d نظر درون‌خطی</item>
@@ -4267,4 +4260,24 @@
         <item quantity="one">%1$d مورد منتظر یک عامل است</item>
         <item quantity="other">%1$d مورد منتظر یک عامل است</item>
     </plurals>
+    <string name="git_agent_role_review_desc">تغییر را می‌خواند، می‌سازد و آزمایش می‌کند، سپس پیش‌نویس یک بازبینی را می‌نویسد تا شما امضا کنید. می‌تواند برای ایرادهای کوچک اصلاحیه کامیت کند.</string>
+    <string name="git_agent_role_triage_desc">مشکل و کد را می‌خواند. اگر اصلاح کوچک باشد آن را رفع می‌کند، وگرنه یافته‌هایی می‌نویسد تا شما ارسال کنید.</string>
+    <string name="git_agent_prompt_review">درخواست ادغام «%1$s» به %2$s را بازبینی کنید. آن را در مقایسه با شاخهٔ پیش‌فرض بخوانید، و اگر می‌توانید آن را بسازید و آزمون‌هایش را اجرا کنید. اگر ایرادی کوچک است و اصلاحش آشکارا درست است، آن را اصلاح کنید و روی این شاخه کامیت کنید؛ هر چیز بزرگ‌تر را به‌صورت نظر بگذارید. سپس بازبینی‌تان را با ابزار بازبینی به من تحویل دهید. هیچ چیزی را پوش یا منتشر نکنید.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">مشکل «%1$s» در %2$s را ارزیابی کنید: کدی را که به آن مربوط است و ایرادش را پیدا کنید. اگر اصلاح کوچک و آشکارا درست است، آن را انجام دهید و روی این شاخه کامیت کنید. در غیر این صورت چیزی را تغییر ندهید، و بگویید اصلاح چقدر بزرگ است و چطور آن را انجام می‌دادید. سپس یافته‌هایتان را با ابزار ارزیابی به من تحویل دهید. هیچ چیزی را پوش یا منتشر نکنید.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">پیش‌نویس‌ها برای شما</string>
+    <string name="git_agent_review_ready_mark">پیش‌نویس یک عامل منتظر شماست</string>
+    <string name="git_agent_policy_desc">عامل‌های روی این رایانه خودشان به موارد جدید رسیدگی می‌کنند. آن‌ها چیزی منتشر نمی‌کنند: بازبینی منتظر امضای شما، یافته‌ها منتظر ارسال شما و کار منتظر انتشار شما می‌ماند.</string>
+    <string name="git_agent_review_kind_agent">یک عامل روی این رایانه تغییر را دریافت می‌کند، آن را می‌سازد و آزمون‌هایش را اجرا می‌کند.</string>
+    <string name="git_agent_review_kind_ai">کلید هوش مصنوعی شما فقط تفاوت‌ها را می‌خواند. چیزی ساخته یا اجرا نمی‌شود.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d اصلاح کامیت شد</item>
+        <item quantity="other">%1$d اصلاح کامیت شد</item>
+    </plurals>
+    <string name="git_agent_fixes_update">افزودن اصلاحیه‌ها به درخواست ادغام</string>
+    <string name="git_agent_fixes_follow_up">باز کردن یک درخواست ادغام پیگیری</string>
+    <string name="git_agent_fix_open_pr">باز کردن درخواست ادغام با این اصلاح</string>
+    <string name="git_agent_findings_ready">%1$s این مشکل را ارزیابی کرد</string>
+    <string name="git_agent_findings_post">ارسال به‌عنوان نظر</string>
+    <string name="git_agent_findings_dialog_title">نظر دربارهٔ مشکل</string>
+    <string name="git_agent_findings_comment">نظر</string>
 </resources>

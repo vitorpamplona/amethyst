@@ -64,6 +64,8 @@ import com.vitorpamplona.amethyst.commons.resources.git_agent_open_chat
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_ai
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_ai_failed
+import com.vitorpamplona.amethyst.commons.resources.git_agent_review_kind_agent
+import com.vitorpamplona.amethyst.commons.resources.git_agent_review_kind_ai
 import com.vitorpamplona.amethyst.commons.resources.git_agent_reviewing_ai
 import com.vitorpamplona.amethyst.commons.resources.git_agent_start_work
 import com.vitorpamplona.amethyst.commons.resources.git_agent_triage
@@ -75,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Where an issue or pull request meets the agents: the sessions working on it, with their state
@@ -129,7 +132,14 @@ fun GitAgentStrip(
                 GitAiKeyReviewButton(item, repository, diff, accountViewModel)
             }
         }
+        // What an agent's review can do that the AI key's can't, said where the review is chosen.
+        if (agents && !isIssue) GitReviewKindCaption(Res.string.git_agent_review_kind_agent)
     }
+}
+
+@Composable
+private fun GitReviewKindCaption(text: StringResource) {
+    Text(stringRes(text), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText)
 }
 
 private val noSessions = MutableStateFlow<List<GitAgentSession>>(emptyList())
@@ -200,6 +210,7 @@ private fun GitAiKeyReviewButton(
                 Text(stringRes(Res.string.git_agent_review_ai))
             }
         }
+        GitReviewKindCaption(Res.string.git_agent_review_kind_ai)
         if (run is GitAiKeyReviews.Run.Failed) {
             Text(stringRes(Res.string.git_agent_review_ai_failed, run.reason), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }

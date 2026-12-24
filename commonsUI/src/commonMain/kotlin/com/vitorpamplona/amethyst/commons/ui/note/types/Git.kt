@@ -73,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitStatusPill
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTriageBar
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitVersionedSummary
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.MarkGitItemRead
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentFindingsPanel
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentStrip
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.rememberGitReviewAgain
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
@@ -620,7 +621,7 @@ private fun RenderGitPatchEvent(
             val diff = remember(noteEvent) { GitAiReviewDiff(headCommit = noteEvent.commit(), patch = noteEvent.content) }
             repository?.let { GitAgentStrip(note, it, accountViewModel, nav, diff) }
             GitTriageBar(note, accountViewModel)
-            GitReviewPanel(note, accountViewModel, noteEvent.commit(), rememberGitReviewAgain(note, repository, diff, accountViewModel, nav))
+            GitReviewPanel(note, accountViewModel, noteEvent.commit(), rememberGitReviewAgain(note, repository, diff, accountViewModel, nav), nav)
             GitStatusActionsWithMerge(note, accountViewModel)
         }
     }
@@ -695,6 +696,7 @@ private fun RenderGitIssueEvent(
             GitTriageBar(note, accountViewModel)
             GitStatusActionsWithMerge(note, accountViewModel)
             noteEvent.repositoryAddress()?.let { GitAgentStrip(note, it, accountViewModel, nav) }
+            GitAgentFindingsPanel(note, accountViewModel, nav)
         }
     }
 }
@@ -803,7 +805,7 @@ private fun RenderGitPullRequestEvent(
             val diff = remember(cloneUrls, currentCommit, mergeBase) { GitAiReviewDiff(cloneUrls, currentCommit, mergeBase) }
             repository?.let { GitAgentStrip(note, it, accountViewModel, nav, diff) }
             GitTriageBar(note, accountViewModel)
-            GitReviewPanel(note, accountViewModel, currentCommit, rememberGitReviewAgain(note, repository, diff, accountViewModel, nav))
+            GitReviewPanel(note, accountViewModel, currentCommit, rememberGitReviewAgain(note, repository, diff, accountViewModel, nav), nav)
             GitStatusActionsWithMerge(note, accountViewModel)
         }
     }

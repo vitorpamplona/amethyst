@@ -4136,12 +4136,9 @@
     <string name="git_agent_role_review">Ko'rib chiqish</string>
     <string name="git_agent_role_triage">Baholash</string>
     <string name="git_agent_role_work_desc">Kodni o'zining alohida tarmog'ida o'zgartiradi. Natijani siz e'lon qilasiz.</string>
-    <string name="git_agent_role_review_desc">O'zgarishni o'qiydi va sinaydi, so'ng siz imzolashingiz uchun sharh qoralamasini tayyorlaydi.</string>
-    <string name="git_agent_role_triage_desc">Muammo va kodni o'qiydi, so'ng reja yozadi. Hech narsani o'zgartirmaydi.</string>
     <string name="git_agent_unlink">Bu element haqida emas</string>
     <string name="git_agent_unlink_desc">Unga bog'lanmagan ish oqimini boshlash.</string>
     <string name="git_agent_review_ready">%1$s sharh qoralamasini tayyorladi</string>
-    <string name="git_agent_review_ready_mark">Agent sharhi sizni kutmoqda</string>
     <string name="git_agent_mark">Bu ustida agent ishlamoqda</string>
     <string name="git_agent_review_stale">Oldingi versiya uchun yozilgan</string>
     <string name="git_agent_review_use">Mening sharhim sifatida ishlatish</string>
@@ -4152,7 +4149,6 @@
     <string name="git_agent_menu_new">Bu repozitoriyda yangi agent seansi</string>
     <string name="git_agent_menu_settings">Agent avtomatlashtiruvi</string>
     <string name="git_agent_policy_title">%1$s dagi agentlar</string>
-    <string name="git_agent_policy_desc">Bu kompyuterdagi agentlar yangi elementlar ustida o'zlari harakat qiladi. Ular hech narsani e'lon qilmaydi: sharh siz imzolashingizni, ish esa siz e'lon qilishingizni kutadi.</string>
     <string name="git_agent_policy_review">Yangi pull requestlarni ko'rib chiqish</string>
     <string name="git_agent_policy_triage">Yangi muammolarni baholash</string>
     <string name="git_agent_policy_label">Qo'llab-quvvatlovchi yorliq qo'ygan muammolar ustida ishlash</string>
@@ -4164,13 +4160,10 @@
     <string name="git_agent_policy_off">O'chirish</string>
     <string name="git_dashboard_agents">Agentlar</string>
     <string name="git_dashboard_agents_empty">Bu repozitoriylar ustida hech qanday agent ishlamayapti.</string>
-    <string name="git_dashboard_agents_reviews">Imzolanadigan sharhlar</string>
     <string name="git_dashboard_agents_queue">Agentni kutmoqda</string>
     <string name="git_agent_dequeue">Olib tashlash</string>
     <string name="git_agent_prompt_work_issue">%2$s dagi "%1$s" muammosini shu ish oqimining tarmog'ida tuzat. Tayyor bo'lgach, uni pull request sifatida e'lon qilishimni so'ra.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">%2$s ga yo'naltirilgan "%1$s" pull requestini davom ettir. Klon uning eng so'nggi versiyasida: ochiq sharh izohlarini hal qil.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">%2$s ga yo'naltirilgan "%1$s" pull requestini ko'rib chiq. Uni standart tarmoqqa nisbatan o'qi, iloji bo'lsa yig'ib, testlarini ishga tushir, so'ng sharhingni ko'rib chiqish vositasi orqali menga topshir. Hech narsani o'zgartirma, commit yoki push qilma.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">%2$s dagi "%1$s" muammosini baholab chiq: u qaysi kodga tegishli ekanini top, nima noto'g'ri ekanini va tuzatish qanchalik katta ekanini ayt, hamda reja yoz. Hozircha hech narsani o'zgartirma.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d ta qator ichidagi izoh</item>
         <item quantity="other">%1$d ta qator ichidagi izoh</item>
@@ -4179,4 +4172,24 @@
         <item quantity="one">%1$d ta element agentni kutmoqda</item>
         <item quantity="other">%1$d ta element agentni kutmoqda</item>
     </plurals>
+    <string name="git_agent_role_review_desc">O'zgarishni o'qiydi, yig'adi va sinab ko'radi, so'ng siz imzolashingiz uchun sharh qoralamasini tayyorlaydi. Kichik muammolar uchun tuzatishlarni commit qila oladi.</string>
+    <string name="git_agent_role_triage_desc">Muammo va kodni o'qiydi. Tuzatish kichik bo'lsa, uni tuzatadi, aks holda siz e'lon qilishingiz uchun topilmalarni yozadi.</string>
+    <string name="git_agent_prompt_review">%2$s ga yo'naltirilgan "%1$s" pull requestini ko'rib chiq. Uni standart tarmoqqa nisbatan o'qi, iloji bo'lsa yig' va testlarini ishga tushir. Agar muammo kichik va tuzatish aniq to'g'ri bo'lsa, uni tuzat va shu tarmoqda commit qil; kattaroq narsalarni izoh sifatida qoldir. So'ng sharhingni ko'rib chiqish vositasi orqali menga topshir. Hech narsani push qilma va e'lon qilma.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">%2$s dagi "%1$s" muammosini baholab chiq: u qaysi kodga tegishli va nima noto'g'ri ekanini top. Agar tuzatish kichik va aniq to'g'ri bo'lsa, uni bajar va shu tarmoqda commit qil. Aks holda hech narsani o'zgartirma, tuzatish qanchalik katta ekanini va uni qanday qilishingni ayt. So'ng topilmalaringni baholash vositasi orqali menga topshir. Hech narsani push qilma va e'lon qilma.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Siz uchun qoralamalar</string>
+    <string name="git_agent_review_ready_mark">Agent qoralamasi sizni kutmoqda</string>
+    <string name="git_agent_policy_desc">Bu kompyuterdagi agentlar yangi elementlar ustida o'zlari harakat qiladi. Ular hech narsani e'lon qilmaydi: sharh siz imzolashingizni, topilmalar siz e'lon qilishingizni, ish esa siz e'lon qilishingizni kutadi.</string>
+    <string name="git_agent_review_kind_agent">Bu kompyuterdagi agent o'zgarishni yuklab oladi, uni yig'adi va testlarini ishga tushiradi.</string>
+    <string name="git_agent_review_kind_ai">AI kalitingiz faqat diffni o'qiydi. Hech narsa yig'ilmaydi va ishga tushirilmaydi.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d ta tuzatish commit qilindi</item>
+        <item quantity="other">%1$d ta tuzatish commit qilindi</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Tuzatishlarni pull requestga qo'shish</string>
+    <string name="git_agent_fixes_follow_up">Davomiy pull request ochish</string>
+    <string name="git_agent_fix_open_pr">Tuzatish bilan pull request ochish</string>
+    <string name="git_agent_findings_ready">%1$s bu muammoni baholadi</string>
+    <string name="git_agent_findings_post">Izoh sifatida e'lon qilish</string>
+    <string name="git_agent_findings_dialog_title">Muammoga izoh</string>
+    <string name="git_agent_findings_comment">Izoh</string>
 </resources>

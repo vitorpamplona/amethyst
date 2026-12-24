@@ -219,9 +219,7 @@ internal fun NewWorkstreamPage(
         pickedMode?.takeIf { it in modes } ?: when {
             inFolder -> defaultModeOf(modes)
 
-            // A triage only reads and plans; a review also builds and tests, the user approving the rest.
-            draft.item?.role == GitAgentRole.TRIAGE && PermissionMode.PLAN in modes -> PermissionMode.PLAN
-
+            // A review or triage reads, builds and commits small fixes on its own branch: the user approves the rest.
             draft.item?.role?.let { it != GitAgentRole.WORK } == true -> defaultModeOf(modes)
 
             inContainer && agent != null -> containerModeOf(agent)
@@ -383,7 +381,7 @@ internal fun NewWorkstreamPage(
                                 ) { close ->
                                     RoundedMenuSection {
                                         gitItemRoles(item).forEach { role ->
-                                            MenuRow(gitRoleLabel(role, item), gitRoleDescription(role), descriptionMaxLines = 2, selected = item.role == role) {
+                                            MenuRow(gitRoleLabel(role, item), gitRoleDescription(role), descriptionMaxLines = 3, selected = item.role == role) {
                                                 draft.switchRole(role)
                                                 close()
                                             }

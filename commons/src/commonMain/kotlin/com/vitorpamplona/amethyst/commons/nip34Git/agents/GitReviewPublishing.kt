@@ -72,3 +72,21 @@ suspend fun Account.publishGitReview(
     val quoted = (earlier + published.map { EventHintBundle<Event>(it) }).distinctBy { it.event.id }
     return signAndComputeBroadcast(GitReviewEvent.build(verdict, summary, reviewed, quoted))
 }
+
+/**
+ * Signs and broadcasts [body] as the user's comment on [item] (a NIP-22 reply, filed under its
+ * repositories): what the issue's screen publishes when the user posts an agent's findings.
+ */
+suspend fun Account.publishGitComment(
+    item: Note,
+    body: String,
+    authority: GitAuthority = LocalCache.gitAuthority,
+): CommentEvent? {
+    val commented = item.toEventHint<Event>() ?: return null
+    val coordinates = authority.coordinatesToTag(commented.event)
+    return signAndComputeBroadcast(
+        CommentEvent.replyBuilder(body, commented) {
+            coordinates.forEach { add(QAddressableTag.assemble(it, null)) }
+        },
+    )
+}

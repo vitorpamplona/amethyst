@@ -73,6 +73,44 @@ class ReviewToolServerTest {
         }
 
     @Test
+    fun aReviewCarriesItsFixesAndWhereTheyGo() =
+        runBlocking {
+            val saved = mutableListOf<GitAgentReview>()
+            val result =
+                server(item = pullRequest.copy(canUpdate = true), saved = saved).call(
+                    ReviewToolServer.SUBMIT,
+                    args("""{"verdict":"ACK","summary":"Fine after two fixes.","fixes":[" Fix the typo in Log.kt ","","Guard the null tag"]}"""),
+                )
+            assertFalse(result.isError, result.text)
+            val review = saved.single()
+            assertEquals(listOf("Fix the typo in Log.kt", "Guard the null tag"), review.fixes)
+            assertTrue(review.fixesUpdateItem)
+            assertTrue("new version of the pull request" in result.text, result.text)
+        }
+
+    @Test
+    fun aTriageKeepsItsFindingsOnTheIssue() =
+        runBlocking {
+            val issue = GitWorkItem("is1", 1621, "30617:abc:repo", "README greets no one", GitAgentRole.TRIAGE)
+            val saved = mutableListOf<GitAgentReview>()
+            val result = server(item = issue, saved = saved).call(ReviewToolServer.SUBMIT_TRIAGE, args("""{"findings":" The greeting is hardcoded. ","fixes":["Greet the reader by name"]}"""))
+            assertFalse(result.isError, result.text)
+            val findings = saved.single()
+            assertTrue(findings.isFindings)
+            assertEquals("is1", findings.itemId)
+            assertEquals("The greeting is hardcoded.", findings.summary)
+            assertEquals(listOf("Greet the reader by name"), findings.fixes)
+            assertFalse(findings.fixesUpdateItem)
+            assertTrue("as a pull request" in result.text, result.text)
+
+            // A review session has no issue to triage, and a triage has no pull request to review.
+            assertTrue(server(saved = saved).call(ReviewToolServer.SUBMIT_TRIAGE, args("""{"findings":"x"}""")).isError)
+            assertTrue(server(item = issue, saved = saved).call(ReviewToolServer.SUBMIT, args("""{"verdict":"ACK","summary":"x"}""")).isError)
+            assertTrue(server(item = issue, saved = saved).call(ReviewToolServer.SUBMIT_TRIAGE, args("""{"findings":"  "}""")).isError)
+            assertEquals(1, saved.size)
+        }
+
+    @Test
     fun refusesWhatAnAgentMayNotHandBack() =
         runBlocking {
             val saved = mutableListOf<GitAgentReview>()
@@ -85,11 +123,9 @@ class ReviewToolServerTest {
         }
 
     @Test
-    fun automatedReviewsNeverWaitOnAnAnswer() {
-        assertEquals(PermissionMode.DONT_ASK, GitAgents.automatedMode(GitAgentRole.REVIEW, PermissionMode.entries))
-        assertEquals(PermissionMode.PLAN, GitAgents.automatedMode(GitAgentRole.TRIAGE, listOf(PermissionMode.DEFAULT, PermissionMode.PLAN)))
-        assertEquals(PermissionMode.DEFAULT, GitAgents.automatedMode(GitAgentRole.TRIAGE, listOf(PermissionMode.DEFAULT)))
-        assertEquals(workstreamModeOf(PermissionMode.entries), GitAgents.automatedMode(GitAgentRole.WORK, PermissionMode.entries))
+    fun automatedSessionsNeverWaitOnAnAnswer() {
+        assertEquals(PermissionMode.AUTO, GitAgents.automatedMode(PermissionMode.entries))
+        assertEquals(PermissionMode.ACCEPT_EDITS, GitAgents.automatedMode(listOf(PermissionMode.DEFAULT, PermissionMode.ACCEPT_EDITS, PermissionMode.PLAN)))
     }
 
     @Test

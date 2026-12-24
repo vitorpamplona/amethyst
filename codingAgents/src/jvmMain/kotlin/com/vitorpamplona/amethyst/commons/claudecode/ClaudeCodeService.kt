@@ -1433,10 +1433,10 @@ class ClaudeCodeService(
         val merge = if (kind == ChatKind.CODE && agent.capabilities.hostTools) mergeTool(key) else null
         // So are closing, releasing, deleting a branch and the like: the same way, each with the user's yes.
         val repository = if (merge != null) repositoryTool(key) else null
-        // A review session hands its review back as a draft for the user to sign, never publishing it.
+        // A review or triage session hands its draft back for the user to sign or post, never publishing it.
         val itemOf = { workspaceOf(cwd.path)?.item ?: pendingItems[cwd.absoluteFile.normalize().path] ?: pendingItems[cwd.absolutePath] }
         val review =
-            if (kind == ChatKind.CODE && agent.capabilities.hostTools && itemOf()?.role == GitAgentRole.REVIEW) {
+            if (kind == ChatKind.CODE && agent.capabilities.hostTools && itemOf()?.role.let { it == GitAgentRole.REVIEW || it == GitAgentRole.TRIAGE }) {
                 ReviewToolServer(item = itemOf, commit = { null }, agentName = agent.shortName, sessionKey = { key }, onReview = GitAgentReviews::put)
             } else {
                 null

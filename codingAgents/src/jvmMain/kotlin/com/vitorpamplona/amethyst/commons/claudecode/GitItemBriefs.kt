@@ -46,17 +46,20 @@ object GitItemBriefs {
                 }
 
                 GitAgentRole.REVIEW -> {
-                    append("Your job is to review it, not to change it: the clone is on the pull request's tip")
+                    append("Your job is to review it: the clone is on the pull request's tip")
                     item.commit?.let { append(" (").append(it.take(12)).append(')') }
-                    append(". Read the change against the default branch, build it and run its tests if you can. Do not edit, commit or push. ")
+                    append(". Read the change against the default branch, build it and run its tests if you can. ")
+                    append(ReviewToolServer.SMALL_FIXES).append(' ')
                     append(GitAgentReviewPrompt.GUIDANCE).append(' ').append(ReviewToolServer.BRIEF)
                 }
 
                 GitAgentRole.TRIAGE -> {
                     append(
-                        "Your job is to triage it, not to fix it: read the issue and the code it is about, then answer with what is " +
-                            "wrong, where, how big a fix it is and a plan for it. Do not edit, commit or push.",
+                        "Your job is to triage it: read the issue and the code it is about, and find what is wrong and where. If " +
+                            "the fix is small and plainly right, make it on this workstream's branch and commit it. Otherwise change " +
+                            "nothing, and say how big a fix it is and how you would make it. ",
                     )
+                    append(ReviewToolServer.TRIAGE_BRIEF)
                 }
             }
         }

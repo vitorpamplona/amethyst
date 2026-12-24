@@ -4224,12 +4224,9 @@
     <string name="git_agent_role_review">மதிப்பாய்வு செய்</string>
     <string name="git_agent_role_triage">பகுப்பாய்வு செய்</string>
     <string name="git_agent_role_work_desc">தனக்கென ஒரு கிளையில் குறியீட்டை மாற்றுகிறது. முடிவை நீங்கள் வெளியிடுவீர்கள்.</string>
-    <string name="git_agent_role_review_desc">மாற்றத்தைப் படித்துச் சோதிக்கிறது, பின்னர் நீங்கள் கையொப்பமிட ஒரு மதிப்பாய்வு வரைவைத் தயாரிக்கிறது.</string>
-    <string name="git_agent_role_triage_desc">சிக்கலையும் குறியீட்டையும் படிக்கிறது, பின்னர் ஒரு திட்டத்தை எழுதுகிறது. எதையும் மாற்றாது.</string>
     <string name="git_agent_unlink">இந்த உருப்படியைப் பற்றியது அல்ல</string>
     <string name="git_agent_unlink_desc">இதனுடன் இணைக்கப்படாத ஒரு பணி ஓட்டத்தைத் தொடங்கவும்.</string>
     <string name="git_agent_review_ready">%1$s ஒரு மதிப்பாய்வு வரைவைத் தயாரித்தது</string>
-    <string name="git_agent_review_ready_mark">ஒரு முகவரின் மதிப்பாய்வு உங்களுக்காகக் காத்திருக்கிறது</string>
     <string name="git_agent_mark">ஒரு முகவர் இதில் பணியாற்றுகிறது</string>
     <string name="git_agent_review_stale">முந்தைய பதிப்புக்காக எழுதப்பட்டது</string>
     <string name="git_agent_review_use">என் மதிப்பாய்வாகப் பயன்படுத்து</string>
@@ -4240,7 +4237,6 @@
     <string name="git_agent_menu_new">இந்தக் களஞ்சியத்தில் புதிய முகவர் அமர்வு</string>
     <string name="git_agent_menu_settings">முகவர் தன்னியக்கம்</string>
     <string name="git_agent_policy_title">%1$s இல் முகவர்கள்</string>
-    <string name="git_agent_policy_desc">இந்தக் கணினியில் உள்ள முகவர்கள் புதிய உருப்படிகளைத் தாங்களாகவே கையாளுகின்றன. அவை எதையும் வெளியிடாது: ஒரு மதிப்பாய்வு நீங்கள் கையொப்பமிடக் காத்திருக்கும், பணி நீங்கள் வெளியிடக் காத்திருக்கும்.</string>
     <string name="git_agent_policy_review">புதிய pull request-களை மதிப்பாய்வு செய்</string>
     <string name="git_agent_policy_triage">புதிய சிக்கல்களைப் பகுப்பாய்வு செய்</string>
     <string name="git_agent_policy_label">பராமரிப்பாளர் லேபிளிடும் சிக்கல்களில் பணியாற்று</string>
@@ -4252,13 +4248,10 @@
     <string name="git_agent_policy_off">அணை</string>
     <string name="git_dashboard_agents">முகவர்கள்</string>
     <string name="git_dashboard_agents_empty">இந்தக் களஞ்சியங்களில் எந்த முகவரும் பணியாற்றவில்லை.</string>
-    <string name="git_dashboard_agents_reviews">கையொப்பமிட வேண்டிய மதிப்பாய்வுகள்</string>
     <string name="git_dashboard_agents_queue">முகவருக்காகக் காத்திருக்கிறது</string>
     <string name="git_agent_dequeue">அகற்று</string>
     <string name="git_agent_prompt_work_issue">%2$s இல் உள்ள "%1$s" சிக்கலை இந்தப் பணி ஓட்டத்தின் கிளையில் சரிசெய். தயாரானதும், அதை pull request ஆக வெளியிடும்படி என்னிடம் கேள்.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">%2$s க்கான "%1$s" pull request-ஐத் தொடர். குளோன் அதன் சமீபத்திய பதிப்பில் உள்ளது: அதன் திறந்த மதிப்பாய்வுக் கருத்துகளைக் கையாள்.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">%2$s க்கான "%1$s" pull request-ஐ மதிப்பாய்வு செய். இயல்புநிலைக் கிளையுடன் ஒப்பிட்டுப் படி, முடிந்தால் அதை build செய்து அதன் சோதனைகளை இயக்கு, பின்னர் மதிப்பாய்வுக் கருவி மூலம் உன் மதிப்பாய்வை என்னிடம் கொடு. எதையும் மாற்றவோ, commit செய்யவோ, push செய்யவோ வேண்டாம்.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">%2$s இல் உள்ள "%1$s" சிக்கலைப் பகுப்பாய்வு செய்: அது தொடர்பான குறியீட்டைக் கண்டுபிடி, என்ன தவறு என்றும் திருத்தம் எவ்வளவு பெரியது என்றும் சொல், ஒரு திட்டத்தை எழுது. இப்போதைக்கு எதையும் மாற்ற வேண்டாம்.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d வரிக் கருத்து</item>
         <item quantity="other">%1$d வரிக் கருத்துகள்</item>
@@ -4267,4 +4260,24 @@
         <item quantity="one">%1$d உருப்படி முகவருக்காகக் காத்திருக்கிறது</item>
         <item quantity="other">%1$d உருப்படிகள் முகவருக்காகக் காத்திருக்கின்றன</item>
     </plurals>
+    <string name="git_agent_role_review_desc">மாற்றத்தைப் படித்து, பில்ட் செய்து, சோதித்து, பின்னர் நீங்கள் கையொப்பமிட ஒரு மதிப்பாய்வு வரைவைத் தயாரிக்கும். சிறிய பிரச்சினைகளுக்கான திருத்தங்களை அது commit செய்யலாம்.</string>
+    <string name="git_agent_role_triage_desc">சிக்கலையும் குறியீட்டையும் படிக்கும். திருத்தம் சிறியதாக இருந்தால் சரிசெய்யும், இல்லையெனில் நீங்கள் வெளியிடுவதற்கான கண்டறிதல்களை எழுதும்.</string>
+    <string name="git_agent_prompt_review">%2$s க்கான "%1$s" pull request-ஐ மதிப்பாய்வு செய். இயல்புநிலைக் கிளையுடன் ஒப்பிட்டுப் படி, முடிந்தால் அதை பில்ட் செய்து அதன் சோதனைகளை இயக்கு. ஒரு பிரச்சினை சிறியதாகவும் திருத்தம் தெளிவாகச் சரியானதாகவும் இருந்தால், அதைச் சரிசெய்து இந்தக் கிளையில் commit செய்; பெரியவற்றைக் கருத்தாக விடு. பின்னர் மதிப்பாய்வுக் கருவி மூலம் உன் மதிப்பாய்வை என்னிடம் ஒப்படை. எதையும் push செய்யவோ வெளியிடவோ வேண்டாம்.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">%2$s இல் உள்ள "%1$s" சிக்கலைப் பகுப்பாய்வு செய்: அது எந்தக் குறியீட்டைப் பற்றியது, என்ன தவறு என்பதைக் கண்டுபிடி. திருத்தம் சிறியதாகவும் தெளிவாகச் சரியானதாகவும் இருந்தால், அதைச் செய்து இந்தக் கிளையில் commit செய். இல்லையெனில் எதையும் மாற்றாதே, திருத்தம் எவ்வளவு பெரியது, நீ அதை எப்படிச் செய்வாய் என்று சொல். பின்னர் பகுப்பாய்வுக் கருவி மூலம் உன் கண்டறிதல்களை என்னிடம் ஒப்படை. எதையும் push செய்யவோ வெளியிடவோ வேண்டாம்.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">உங்களுக்கான வரைவுகள்</string>
+    <string name="git_agent_review_ready_mark">ஒரு முகவரின் வரைவு உங்களுக்காகக் காத்திருக்கிறது</string>
+    <string name="git_agent_policy_desc">இந்தக் கணினியில் உள்ள முகவர்கள் புதிய உருப்படிகளில் தாமாகவே செயல்படுகின்றன. அவை எதையும் வெளியிடுவதில்லை: மதிப்பாய்வு நீங்கள் கையொப்பமிடவும், கண்டறிதல்கள் நீங்கள் வெளியிடவும், பணி நீங்கள் வெளியிடவும் காத்திருக்கின்றன.</string>
+    <string name="git_agent_review_kind_agent">இந்தக் கணினியில் உள்ள ஒரு முகவர் மாற்றத்தை checkout செய்து, பில்ட் செய்து, அதன் சோதனைகளை இயக்கும்.</string>
+    <string name="git_agent_review_kind_ai">உங்கள் AI விசை diff-ஐ மட்டுமே படிக்கும். எதுவும் பில்ட் செய்யப்படவோ இயக்கப்படவோ இல்லை.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d திருத்தம் commit செய்யப்பட்டது</item>
+        <item quantity="other">%1$d திருத்தங்கள் commit செய்யப்பட்டன</item>
+    </plurals>
+    <string name="git_agent_fixes_update">திருத்தங்களை pull request-இல் சேர்</string>
+    <string name="git_agent_fixes_follow_up">தொடர்ச்சியான pull request-ஐத் திற</string>
+    <string name="git_agent_fix_open_pr">திருத்தத்துடன் ஒரு pull request-ஐத் திற</string>
+    <string name="git_agent_findings_ready">%1$s இந்தச் சிக்கலைப் பகுப்பாய்வு செய்தது</string>
+    <string name="git_agent_findings_post">கருத்தாக வெளியிடு</string>
+    <string name="git_agent_findings_dialog_title">சிக்கலில் கருத்து தெரிவி</string>
+    <string name="git_agent_findings_comment">கருத்து</string>
 </resources>

@@ -13587,12 +13587,9 @@
     <string name="git_agent_role_review">Zkontrolovat ho</string>
     <string name="git_agent_role_triage">Posoudit ho</string>
     <string name="git_agent_role_work_desc">Mění kód ve vlastní větvi. Výsledek zveřejníte vy.</string>
-    <string name="git_agent_role_review_desc">Přečte a otestuje změnu a pak připraví návrh revize, který podepíšete.</string>
-    <string name="git_agent_role_triage_desc">Přečte problém a kód a pak napíše plán. Nic nemění.</string>
     <string name="git_agent_unlink">Netýká se této položky</string>
     <string name="git_agent_unlink_desc">Spustit pracovní proud, který s ní není propojený.</string>
     <string name="git_agent_review_ready">%1$s připravil návrh revize</string>
-    <string name="git_agent_review_ready_mark">Čeká na vás revize od agenta</string>
     <string name="git_agent_mark">Pracuje na tom agent</string>
     <string name="git_agent_review_stale">Napsáno pro starší verzi</string>
     <string name="git_agent_review_use">Použít jako moji revizi</string>
@@ -13603,7 +13600,6 @@
     <string name="git_agent_menu_new">Nová relace agenta v tomto repozitáři</string>
     <string name="git_agent_menu_settings">Automatizace agentů</string>
     <string name="git_agent_policy_title">Agenti v %1$s</string>
-    <string name="git_agent_policy_desc">Agenti na tomto počítači se nových položek ujímají sami. Nic nezveřejňují: revize čeká, až ji podepíšete, a práce čeká, až ji zveřejníte.</string>
     <string name="git_agent_policy_review">Kontrolovat nové pull requesty</string>
     <string name="git_agent_policy_triage">Posuzovat nové problémy</string>
     <string name="git_agent_policy_label">Pracovat na problémech, kterým správce přidá štítek</string>
@@ -13615,13 +13611,10 @@
     <string name="git_agent_policy_off">Vypnout</string>
     <string name="git_dashboard_agents">Agenti</string>
     <string name="git_dashboard_agents_empty">Na těchto repozitářích nepracuje žádný agent.</string>
-    <string name="git_dashboard_agents_reviews">Revize k podpisu</string>
     <string name="git_dashboard_agents_queue">Čeká na agenta</string>
     <string name="git_agent_dequeue">Odebrat</string>
     <string name="git_agent_prompt_work_issue">Opravte problém „%1$s“ v %2$s ve větvi tohoto pracovního proudu. Až bude hotový, požádejte mě, abych ho zveřejnil jako pull request.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Pokračujte v pull requestu „%1$s“ do %2$s. Klon je na jeho nejnovější verzi: vyřešte jeho otevřené komentáře z revize.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Zkontrolujte pull request „%1$s“ do %2$s. Porovnejte ho s výchozí větví, sestavte ho a spusťte jeho testy, pokud můžete, a pak mi předejte svou revizi nástrojem pro revize. Nic neměňte, necommitujte ani nepushujte.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Posuďte problém „%1$s“ v %2$s: najděte kód, kterého se týká, řekněte, co je špatně a jak velká oprava to bude, a napište plán. Zatím nic neměňte.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d komentář k řádku</item>
         <item quantity="few">%1$d komentáře k řádkům</item>
@@ -13634,4 +13627,26 @@
         <item quantity="many">%1$d položky čeká na agenta</item>
         <item quantity="other">%1$d položek čeká na agenta</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Přečte, sestaví a otestuje změnu a pak připraví návrh revize, který podepíšete. Drobné problémy může opravit vlastními commity.</string>
+    <string name="git_agent_role_triage_desc">Přečte problém a kód. Když je oprava malá, provede ji, jinak sepíše zjištění, která zveřejníte.</string>
+    <string name="git_agent_prompt_review">Zkontrolujte pull request „%1$s“ do %2$s. Porovnejte ho s výchozí větví, sestavte ho a spusťte jeho testy, pokud můžete. Pokud je problém malý a oprava zjevně správná, opravte ho a commitněte do této větve; cokoli většího nechte jako komentář. Pak mi předejte svou revizi pomocí nástroje pro revizi. Nic nepushujte ani nezveřejňujte.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Posuďte problém „%1$s“ v %2$s: najděte kód, kterého se týká, a co je špatně. Pokud je oprava malá a zjevně správná, proveďte ji a commitněte do této větve. Jinak nic neměňte a řekněte, jak velká oprava by to byla a jak byste ji provedli. Pak mi předejte svá zjištění pomocí nástroje pro posouzení. Nic nepushujte ani nezveřejňujte.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Návrhy pro vás</string>
+    <string name="git_agent_review_ready_mark">Čeká na vás návrh od agenta</string>
+    <string name="git_agent_policy_desc">Agenti na tomto počítači se novými položkami zabývají sami. Nic nezveřejňují: revize čeká, až ji podepíšete, zjištění, až je zveřejníte, a práce, až ji zveřejníte.</string>
+    <string name="git_agent_review_kind_agent">Agent na tomto počítači si změnu stáhne, sestaví ji a spustí její testy.</string>
+    <string name="git_agent_review_kind_ai">Váš AI klíč čte jen diff. Nic se nesestavuje ani nespouští.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d commitnutá oprava</item>
+        <item quantity="few">%1$d commitnuté opravy</item>
+        <item quantity="many">%1$d commitnuté opravy</item>
+        <item quantity="other">%1$d commitnutých oprav</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Přidat opravy do pull requestu</string>
+    <string name="git_agent_fixes_follow_up">Otevřít navazující pull request</string>
+    <string name="git_agent_fix_open_pr">Otevřít pull request s opravou</string>
+    <string name="git_agent_findings_ready">%1$s posoudil tento problém</string>
+    <string name="git_agent_findings_post">Zveřejnit jako komentář</string>
+    <string name="git_agent_findings_dialog_title">Komentář k problému</string>
+    <string name="git_agent_findings_comment">Komentář</string>
 </resources>

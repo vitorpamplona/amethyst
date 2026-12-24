@@ -4279,12 +4279,9 @@
     <string name="git_agent_role_review">Pārskatīt to</string>
     <string name="git_agent_role_triage">Izvērtēt to</string>
     <string name="git_agent_role_work_desc">Maina kodu savā zarā. Rezultātu publicējat jūs.</string>
-    <string name="git_agent_role_review_desc">Izlasa un pārbauda izmaiņas, pēc tam sagatavo pārskata melnrakstu, ko parakstāt jūs.</string>
-    <string name="git_agent_role_triage_desc">Izlasa problēmu un kodu, pēc tam uzraksta plānu. Neko nemaina.</string>
     <string name="git_agent_unlink">Nav par šo vienumu</string>
     <string name="git_agent_unlink_desc">Sākt darba plūsmu, kas nav ar to saistīta.</string>
     <string name="git_agent_review_ready">%1$s sagatavoja pārskata melnrakstu</string>
-    <string name="git_agent_review_ready_mark">Jūs gaida aģenta pārskats</string>
     <string name="git_agent_mark">Pie šī strādā aģents</string>
     <string name="git_agent_review_stale">Rakstīts agrākai versijai</string>
     <string name="git_agent_review_use">Izmantot kā manu pārskatu</string>
@@ -4295,7 +4292,6 @@
     <string name="git_agent_menu_new">Jauna aģenta sesija šajā repozitorijā</string>
     <string name="git_agent_menu_settings">Aģentu automatizācija</string>
     <string name="git_agent_policy_title">Aģenti repozitorijā %1$s</string>
-    <string name="git_agent_policy_desc">Šī datora aģenti paši rīkojas ar jauniem vienumiem. Tie neko nepublicē: pārskats gaida, kad jūs to parakstīsiet, un darbs gaida, kad jūs to publicēsiet.</string>
     <string name="git_agent_policy_review">Pārskatīt jaunus sapludināšanas pieprasījumus</string>
     <string name="git_agent_policy_triage">Izvērtēt jaunas problēmas</string>
     <string name="git_agent_policy_label">Strādāt pie problēmām, kurām uzturētājs pievieno etiķeti</string>
@@ -4307,13 +4303,10 @@
     <string name="git_agent_policy_off">Izslēgt</string>
     <string name="git_dashboard_agents">Aģenti</string>
     <string name="git_dashboard_agents_empty">Neviens aģents nestrādā pie šiem repozitorijiem.</string>
-    <string name="git_dashboard_agents_reviews">Parakstāmie pārskati</string>
     <string name="git_dashboard_agents_queue">Gaida aģentu</string>
     <string name="git_agent_dequeue">Noņemt</string>
     <string name="git_agent_prompt_work_issue">Izlabo problēmu "%1$s" repozitorijā %2$s šīs darba plūsmas zarā. Kad tas ir gatavs, palūdz man to publicēt kā sapludināšanas pieprasījumu.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Turpini sapludināšanas pieprasījumu "%1$s" uz %2$s. Klons ir tā jaunākajā versijā: atrisini tā atvērtos pārskata komentārus.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Pārskati sapludināšanas pieprasījumu "%1$s" uz %2$s. Izlasi to salīdzinājumā ar noklusējuma zaru, ja vari, uzbūvē to un palaid tā testus, tad nodod man savu pārskatu ar pārskata rīku. Neko nemaini, neveic commit un push.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Izvērtē problēmu "%1$s" repozitorijā %2$s: atrodi kodu, uz kuru tā attiecas, pasaki, kas ir nepareizi un cik liels būs labojums, un uzraksti plānu. Pagaidām neko nemaini.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="zero">%1$d rindiņu komentāri</item>
         <item quantity="one">%1$d rindiņas komentārs</item>
@@ -4324,4 +4317,25 @@
         <item quantity="one">%1$d vienums gaida aģentu</item>
         <item quantity="other">%1$d vienumi gaida aģentu</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Izlasa, izbūvē un testē izmaiņas, tad sagatavo pārskata melnrakstu, ko parakstāt jūs. Mazām problēmām tas var iesniegt labojumus.</string>
+    <string name="git_agent_role_triage_desc">Izlasa problēmu un kodu. Ja labojums ir mazs, izlabo to, citādi uzraksta secinājumus, ko publicējat jūs.</string>
+    <string name="git_agent_prompt_review">Pārskati sapludināšanas pieprasījumu "%1$s" uz %2$s. Izlasi to salīdzinājumā ar noklusējuma zaru, un, ja vari, izbūvē to un palaid tā testus. Ja problēma ir maza un labojums ir acīmredzami pareizs, izlabo to un iesniedz šajā zarā; visu lielāko atstāj kā komentāru. Tad nodod man savu pārskatu ar pārskatīšanas rīku. Neko nenosūti uz serveri un nepublicē.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Izvērtē problēmu "%1$s" repozitorijā %2$s: atrodi kodu, uz kuru tā attiecas, un to, kas ir nepareizi. Ja labojums ir mazs un acīmredzami pareizs, izdari to un iesniedz šajā zarā. Citādi neko nemaini un pasaki, cik liels ir labojums un kā tu to veiktu. Tad nodod man savus secinājumus ar izvērtēšanas rīku. Neko nenosūti uz serveri un nepublicē.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Melnraksti jums</string>
+    <string name="git_agent_review_ready_mark">Jūs gaida aģenta melnraksts</string>
+    <string name="git_agent_policy_desc">Aģenti šajā datorā paši rīkojas ar jauniem vienumiem. Tie neko nepublicē: pārskats gaida jūsu parakstu, secinājumi un darbs gaida, lai jūs tos publicētu.</string>
+    <string name="git_agent_review_kind_agent">Aģents šajā datorā izgūst izmaiņas, izbūvē tās un palaiž to testus.</string>
+    <string name="git_agent_review_kind_ai">Jūsu MI atslēga lasa tikai atšķirības (diff). Nekas netiek izbūvēts vai palaists.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="zero">%1$d labojumi iesniegti</item>
+        <item quantity="one">%1$d labojums iesniegts</item>
+        <item quantity="other">%1$d labojumi iesniegti</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Pievienot labojumus sapludināšanas pieprasījumam</string>
+    <string name="git_agent_fixes_follow_up">Atvērt turpinājuma sapludināšanas pieprasījumu</string>
+    <string name="git_agent_fix_open_pr">Atvērt sapludināšanas pieprasījumu ar labojumu</string>
+    <string name="git_agent_findings_ready">%1$s izvērtēja šo problēmu</string>
+    <string name="git_agent_findings_post">Publicēt kā komentāru</string>
+    <string name="git_agent_findings_dialog_title">Komentēt problēmu</string>
+    <string name="git_agent_findings_comment">Komentārs</string>
 </resources>

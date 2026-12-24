@@ -94,7 +94,7 @@ fun ClaudeCodeStartScreen(
                 ?: GitAgentRole.WORK
         }
     val work: GitWorkStart? =
-        remember(itemState, repoEvent, updates, role) { itemNote?.let { GitWorkItems.start(it, role, address) } }
+        remember(itemState, repoEvent, updates, role, me) { itemNote?.let { GitWorkItems.start(it, role, address, me = me) } }
 
     // Relays answer in seconds; past that, the page opens with what has come, the user filling the rest.
     var waited by remember(route) { mutableStateOf(false) }

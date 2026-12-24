@@ -12567,12 +12567,9 @@
     <string name="git_agent_role_review">Granska den</string>
     <string name="git_agent_role_triage">Triagera det</string>
     <string name="git_agent_role_work_desc">Ändrar kod på en egen gren. Du publicerar resultatet.</string>
-    <string name="git_agent_role_review_desc">Läser och testar ändringen och skriver sedan ett utkast till en granskning som du signerar.</string>
-    <string name="git_agent_role_triage_desc">Läser ärendet och koden och skriver sedan en plan. Ändrar ingenting.</string>
     <string name="git_agent_unlink">Gäller inte det här objektet</string>
     <string name="git_agent_unlink_desc">Starta ett arbetsspår som inte är kopplat till det.</string>
     <string name="git_agent_review_ready">%1$s skrev ett utkast till en granskning</string>
-    <string name="git_agent_review_ready_mark">En agents granskning väntar på dig</string>
     <string name="git_agent_mark">En agent arbetar med det här</string>
     <string name="git_agent_review_stale">Skriven för en tidigare version</string>
     <string name="git_agent_review_use">Använd som min granskning</string>
@@ -12583,7 +12580,6 @@
     <string name="git_agent_menu_new">Ny agentsession i det här repositoryt</string>
     <string name="git_agent_menu_settings">Agentautomatisering</string>
     <string name="git_agent_policy_title">Agenter i %1$s</string>
-    <string name="git_agent_policy_desc">Agenter på den här datorn agerar på nya objekt på egen hand. De publicerar ingenting: en granskning väntar på att du signerar den, och arbete väntar på att du publicerar det.</string>
     <string name="git_agent_policy_review">Granska nya pull requests</string>
     <string name="git_agent_policy_triage">Triagera nya ärenden</string>
     <string name="git_agent_policy_label">Arbeta med ärenden som en underhållare sätter etikett på</string>
@@ -12595,13 +12591,10 @@
     <string name="git_agent_policy_off">Stäng av</string>
     <string name="git_dashboard_agents">Agenter</string>
     <string name="git_dashboard_agents_empty">Ingen agent arbetar med de här repositoryn.</string>
-    <string name="git_dashboard_agents_reviews">Granskningar att signera</string>
     <string name="git_dashboard_agents_queue">Väntar på en agent</string>
     <string name="git_agent_dequeue">Ta bort</string>
     <string name="git_agent_prompt_work_issue">Åtgärda ärendet ”%1$s” i %2$s på det här arbetsspårets gren. När det är klart, be mig publicera det som en pull request.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Fortsätt pull requesten ”%1$s” till %2$s. Klonen är på dess senaste version: åtgärda dess öppna granskningskommentarer.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Granska pull requesten ”%1$s” till %2$s. Läs den mot standardgrenen, bygg den och kör dess tester om du kan, och ge mig sedan din granskning med granskningsverktyget. Ändra, committa eller pusha ingenting.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Triagera ärendet ”%1$s” i %2$s: hitta koden det gäller, säg vad som är fel och hur stor en åtgärd det är, och skriv en plan. Ändra ingenting än.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d radkommentar</item>
         <item quantity="other">%1$d radkommentarer</item>
@@ -12610,4 +12603,24 @@
         <item quantity="one">%1$d objekt väntar på en agent</item>
         <item quantity="other">%1$d objekt väntar på en agent</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Läser, bygger och testar ändringen och skriver sedan ett utkast till en granskning som du signerar. Den kan committa rättningar av små problem.</string>
+    <string name="git_agent_role_triage_desc">Läser ärendet och koden. Åtgärdar det när rättningen är liten, annars skriver den ner sina fynd som du kan publicera.</string>
+    <string name="git_agent_prompt_review">Granska pull requesten ”%1$s” till %2$s. Läs den mot standardgrenen, bygg den och kör dess tester om du kan. Om ett problem är litet och rättningen uppenbart rätt, rätta det och committa på den här grenen; lämna allt större som en kommentar. Ge mig sedan din granskning med granskningsverktyget. Pusha eller publicera ingenting.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Triagera ärendet ”%1$s” i %2$s: hitta koden det handlar om och vad som är fel. Om rättningen är liten och uppenbart rätt, gör den och committa på den här grenen. Annars ändra ingenting, och säg hur stor rättningen är och hur du skulle göra den. Ge mig sedan dina fynd med triageringsverktyget. Pusha eller publicera ingenting.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Utkast till dig</string>
+    <string name="git_agent_review_ready_mark">Ett utkast från en agent väntar på dig</string>
+    <string name="git_agent_policy_desc">Agenter på den här datorn agerar själva på nya objekt. De publicerar ingenting: en granskning väntar på att du signerar den, fynd på att du publicerar dem och arbete på att du publicerar det.</string>
+    <string name="git_agent_review_kind_agent">En agent på den här datorn checkar ut ändringen, bygger den och kör dess tester.</string>
+    <string name="git_agent_review_kind_ai">Din AI-nyckel läser bara diffen. Ingenting byggs eller körs.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d rättning committad</item>
+        <item quantity="other">%1$d rättningar committade</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Lägg till rättningarna i pull requesten</string>
+    <string name="git_agent_fixes_follow_up">Öppna en uppföljande pull request</string>
+    <string name="git_agent_fix_open_pr">Öppna en pull request med rättningen</string>
+    <string name="git_agent_findings_ready">%1$s triagerade det här ärendet</string>
+    <string name="git_agent_findings_post">Publicera som kommentar</string>
+    <string name="git_agent_findings_dialog_title">Kommentera ärendet</string>
+    <string name="git_agent_findings_comment">Kommentar</string>
 </resources>

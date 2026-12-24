@@ -11443,12 +11443,9 @@
     <string name="git_agent_role_review">इसकी समीक्षा करें</string>
     <string name="git_agent_role_triage">इसका आकलन करें</string>
     <string name="git_agent_role_work_desc">अपनी निजी शाखा पर क्रमलेख परिवर्तित करता है। परिणाम आप प्रकाशित करते हैं।</string>
-    <string name="git_agent_role_review_desc">परिवर्तन को पढ़ता तथा परखता है, फिर आपके हस्ताक्षर के लिए समीक्षा का प्रारूप बनाता है।</string>
-    <string name="git_agent_role_triage_desc">समस्या तथा क्रमलेख पढ़ता है, फिर एक योजना लिखता है। कुछ भी परिवर्तित नहीं करता।</string>
     <string name="git_agent_unlink">इस विषय के बारे में नहीं</string>
     <string name="git_agent_unlink_desc">ऐसा कार्यप्रवाह आरम्भ करें जो इससे जुड़ा न हो।</string>
     <string name="git_agent_review_ready">%1$s ने समीक्षा का प्रारूप बनाया</string>
-    <string name="git_agent_review_ready_mark">एक घटक की समीक्षा आपकी प्रतीक्षा में</string>
     <string name="git_agent_mark">एक घटक इस पर कार्यरत</string>
     <string name="git_agent_review_stale">पूर्व संस्करण के लिए लिखित</string>
     <string name="git_agent_review_use">मेरी समीक्षा के रूप में उपयोग करें</string>
@@ -11459,7 +11456,6 @@
     <string name="git_agent_menu_new">इस क्रमलेखकोश पर नया घटक सत्र</string>
     <string name="git_agent_menu_settings">घटक स्वचालन</string>
     <string name="git_agent_policy_title">%1$s में घटक</string>
-    <string name="git_agent_policy_desc">इस संगणक के घटक नए विषयों पर स्वयं कार्य करते हैं। वे कुछ भी प्रकाशित नहीं करते: समीक्षा आपके हस्ताक्षर की प्रतीक्षा करती है, तथा कार्य आपके प्रकाशन की।</string>
     <string name="git_agent_policy_review">नए कर्षण अनुरोधों की समीक्षा करें</string>
     <string name="git_agent_policy_triage">नई समस्याओं का आकलन करें</string>
     <string name="git_agent_policy_label">अनुरक्षक द्वारा नामसूचित समस्याओं पर कार्य करें</string>
@@ -11471,13 +11467,10 @@
     <string name="git_agent_policy_off">बन्द करें</string>
     <string name="git_dashboard_agents">घटक</string>
     <string name="git_dashboard_agents_empty">इन क्रमलेखकोशों पर कोई घटक कार्य नहीं कर रहा।</string>
-    <string name="git_dashboard_agents_reviews">हस्ताक्षर हेतु समीक्षाएँ</string>
     <string name="git_dashboard_agents_queue">घटक की प्रतीक्षा में</string>
     <string name="git_agent_dequeue">हटाएँ</string>
     <string name="git_agent_prompt_work_issue">इस कार्यप्रवाह की शाखा पर %2$s में समस्या "%1$s" सुधारो। जब यह सज्ज हो, तो मुझसे इसे कर्षण अनुरोध के रूप में प्रकाशित करने को कहो।\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">%2$s के लिए कर्षण अनुरोध "%1$s" को आगे बढ़ाओ। अनुकृति इसके नवीनतम संस्करण पर है: इसकी खुली समीक्षा टिप्पणियों का समाधान करो।\n\n%3$s</string>
-    <string name="git_agent_prompt_review">%2$s के लिए कर्षण अनुरोध "%1$s" की समीक्षा करो। इसे मूलविकल्प शाखा के विरुद्ध पढ़ो, यदि सम्भव हो तो इसे निर्मित करो तथा इसके परीक्षण चलाओ, फिर समीक्षा उपकरण से अपनी समीक्षा मुझे सौंपो। कुछ भी परिवर्तित, स्थायी अभिलेखित अथवा प्रेषित मत करो।\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">%2$s में समस्या "%1$s" का आकलन करो: वह क्रमलेख ढूँढो जिससे यह सम्बन्धित है, बताओ कि क्या गलत है तथा सुधार कितना बड़ा है, तथा एक योजना लिखो। अभी कुछ भी परिवर्तित मत करो।\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d पंक्तिगत टिप्पणी</item>
         <item quantity="other">%1$d पंक्तिगत टिप्पणियाँ</item>
@@ -11486,4 +11479,24 @@
         <item quantity="one">%1$d विषय घटक की प्रतीक्षा में</item>
         <item quantity="other">%1$d विषय घटक की प्रतीक्षा में</item>
     </plurals>
+    <string name="git_agent_role_review_desc">परिवर्तन को पढ़ता है, निर्मित करता है और परखता है, फिर आपके हस्ताक्षर हेतु समीक्षा का प्रारूप बनाता है। छोटी समस्याओं के सुधारों का यह स्थायी अभिलेखन कर सकता है।</string>
+    <string name="git_agent_role_triage_desc">समस्या और क्रमलेख पढ़ता है। सुधार छोटा हो तो उसे सुधार देता है, अन्यथा आपके प्रकाशन हेतु निष्कर्ष लिखता है।</string>
+    <string name="git_agent_prompt_review">%2$s के लिए कर्षण अनुरोध "%1$s" की समीक्षा करो। इसे पूर्वनिर्धारित शाखा से मिलाकर पढ़ो, और हो सके तो इसे निर्मित करो और इसके परीक्षण चलाओ। यदि कोई समस्या छोटी हो और सुधार स्पष्टतः सही हो, तो उसे सुधारो और इसी शाखा पर उसका स्थायी अभिलेखन करो; इससे बड़ी कोई भी बात टिप्पणी के रूप में छोड़ दो। फिर समीक्षा उपकरण से अपनी समीक्षा मुझे सौंपो। कुछ भी प्रेषित या प्रकाशित न करो।\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">%2$s में समस्या "%1$s" का आकलन करो: वह क्रमलेख ढूँढो जिससे यह संबंधित है, और पता करो कि क्या गलत है। यदि सुधार छोटा और स्पष्टतः सही हो, तो उसे करो और इसी शाखा पर उसका स्थायी अभिलेखन करो। अन्यथा कुछ न बदलो, और बताओ कि सुधार कितना बड़ा है और तुम उसे कैसे करोगे। फिर आकलन उपकरण से अपने निष्कर्ष मुझे सौंपो। कुछ भी प्रेषित या प्रकाशित न करो।\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">आपके लिए प्रारूप</string>
+    <string name="git_agent_review_ready_mark">एक घटक का प्रारूप आपकी प्रतीक्षा में</string>
+    <string name="git_agent_policy_desc">इस संगणक पर घटक नए विषयों पर स्वयं कार्य करते हैं। वे कुछ भी प्रकाशित नहीं करते: समीक्षा आपके हस्ताक्षर की प्रतीक्षा करती है, निष्कर्ष आपके प्रकाशन की, और कार्य आपके प्रकाशन की।</string>
+    <string name="git_agent_review_kind_agent">इस संगणक पर एक घटक परिवर्तन को प्राप्त करता है, उसे निर्मित करता है और उसके परीक्षण चलाता है।</string>
+    <string name="git_agent_review_kind_ai">आपकी कृत्रिमबुद्धि कुंचिका केवल अंतर (diff) पढ़ती है। कुछ भी निर्मित या चलाया नहीं जाता।</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d सुधार का स्थायी अभिलेखन हुआ</item>
+        <item quantity="other">%1$d सुधारों का स्थायी अभिलेखन हुआ</item>
+    </plurals>
+    <string name="git_agent_fixes_update">सुधारों को कर्षण अनुरोध में जोड़ें</string>
+    <string name="git_agent_fixes_follow_up">एक अनुवर्ती कर्षण अनुरोध खोलें</string>
+    <string name="git_agent_fix_open_pr">सुधार के साथ एक कर्षण अनुरोध खोलें</string>
+    <string name="git_agent_findings_ready">%1$s ने इस समस्या का आकलन किया</string>
+    <string name="git_agent_findings_post">टिप्पणी के रूप में प्रकाशित करें</string>
+    <string name="git_agent_findings_dialog_title">समस्या पर टिप्पणी करें</string>
+    <string name="git_agent_findings_comment">टिप्पणी</string>
 </resources>

@@ -12606,12 +12606,9 @@
     <string name="git_agent_role_review">Es prüfen</string>
     <string name="git_agent_role_triage">Es triagieren</string>
     <string name="git_agent_role_work_desc">Ändert Code auf einem eigenen Branch. Du veröffentlichst das Ergebnis.</string>
-    <string name="git_agent_role_review_desc">Liest und testet die Änderung und entwirft dann ein Review, das du signierst.</string>
-    <string name="git_agent_role_triage_desc">Liest das Ticket und den Code und schreibt dann einen Plan. Ändert nichts.</string>
     <string name="git_agent_unlink">Nicht zu diesem Eintrag</string>
     <string name="git_agent_unlink_desc">Einen Workstream starten, der nicht damit verknüpft ist.</string>
     <string name="git_agent_review_ready">%1$s hat ein Review entworfen</string>
-    <string name="git_agent_review_ready_mark">Ein Review eines Agenten wartet auf dich</string>
     <string name="git_agent_mark">Ein Agent arbeitet daran</string>
     <string name="git_agent_review_stale">Für eine frühere Version geschrieben</string>
     <string name="git_agent_review_use">Als mein Review verwenden</string>
@@ -12622,7 +12619,6 @@
     <string name="git_agent_menu_new">Neue Agentensitzung in diesem Repository</string>
     <string name="git_agent_menu_settings">Agenten-Automatisierung</string>
     <string name="git_agent_policy_title">Agenten in %1$s</string>
-    <string name="git_agent_policy_desc">Agenten auf diesem Computer bearbeiten neue Einträge von selbst. Sie veröffentlichen nichts: Ein Review wartet darauf, dass du es signierst, und Arbeit wartet darauf, dass du sie veröffentlichst.</string>
     <string name="git_agent_policy_review">Neue Pull-Requests prüfen</string>
     <string name="git_agent_policy_triage">Neue Tickets triagieren</string>
     <string name="git_agent_policy_label">An Tickets arbeiten, die ein Maintainer mit einer Bezeichnung versieht</string>
@@ -12634,13 +12630,10 @@
     <string name="git_agent_policy_off">Ausschalten</string>
     <string name="git_dashboard_agents">Agenten</string>
     <string name="git_dashboard_agents_empty">Kein Agent arbeitet an diesen Repositories.</string>
-    <string name="git_dashboard_agents_reviews">Zu signierende Reviews</string>
     <string name="git_dashboard_agents_queue">Warten auf einen Agenten</string>
     <string name="git_agent_dequeue">Entfernen</string>
     <string name="git_agent_prompt_work_issue">Behebe das Ticket „%1$s“ in %2$s auf dem Branch dieses Workstreams. Wenn es fertig ist, bitte mich, es als Pull-Request zu veröffentlichen.\n\n%3$s</string>
     <string name="git_agent_prompt_work_pr">Setze den Pull-Request „%1$s“ an %2$s fort. Der Klon ist auf seinem neuesten Stand: Arbeite seine offenen Review-Kommentare ab.\n\n%3$s</string>
-    <string name="git_agent_prompt_review">Prüfe den Pull-Request „%1$s“ an %2$s. Lies ihn gegen den Default-Branch, baue ihn und führe seine Tests aus, wenn du kannst, und gib mir dann dein Review mit dem Review-Tool. Ändere, committe oder pushe nichts.\n\n%3$s</string>
-    <string name="git_agent_prompt_triage">Triagiere das Ticket „%1$s“ in %2$s: Finde den Code, um den es geht, sag, was falsch ist und wie groß ein Fix wäre, und schreib einen Plan. Ändere noch nichts.\n\n%3$s</string>
     <plurals name="git_agent_review_comments">
         <item quantity="one">%1$d Zeilenkommentar</item>
         <item quantity="other">%1$d Zeilenkommentare</item>
@@ -12649,4 +12642,24 @@
         <item quantity="one">%1$d Eintrag wartet auf einen Agenten</item>
         <item quantity="other">%1$d Einträge warten auf einen Agenten</item>
     </plurals>
+    <string name="git_agent_role_review_desc">Liest, baut und testet die Änderung und entwirft dann ein Review, das du signierst. Kleine Probleme kann er mit eigenen Commits beheben.</string>
+    <string name="git_agent_role_triage_desc">Liest das Ticket und den Code. Behebt es, wenn die Korrektur klein ist, und schreibt sonst Befunde, die du postest.</string>
+    <string name="git_agent_prompt_review">Prüfe den Pull-Request „%1$s“ an %2$s. Lies ihn gegen den Standard-Branch, baue ihn und führe seine Tests aus, wenn du kannst. Ist ein Problem klein und die Korrektur eindeutig richtig, behebe es und committe es auf diesem Branch; alles Größere hinterlässt du als Kommentar. Gib mir dann dein Review mit dem Review-Werkzeug. Pushe oder veröffentliche nichts.\n\n%3$s</string>
+    <string name="git_agent_prompt_triage">Triagiere das Ticket „%1$s“ in %2$s: Finde den Code, um den es geht, und was falsch ist. Ist die Korrektur klein und eindeutig richtig, nimm sie vor und committe sie auf diesem Branch. Sonst ändere nichts und sag, wie groß die Korrektur wäre und wie du sie umsetzen würdest. Gib mir dann deine Befunde mit dem Triage-Werkzeug. Pushe oder veröffentliche nichts.\n\n%3$s</string>
+    <string name="git_dashboard_agents_reviews">Entwürfe für dich</string>
+    <string name="git_agent_review_ready_mark">Der Entwurf eines Agenten wartet auf dich</string>
+    <string name="git_agent_policy_desc">Agenten auf diesem Computer bearbeiten neue Einträge selbstständig. Sie veröffentlichen nichts: Ein Review wartet darauf, dass du es signierst, Befunde darauf, dass du sie postest, und Arbeit darauf, dass du sie veröffentlichst.</string>
+    <string name="git_agent_review_kind_agent">Ein Agent auf diesem Computer checkt die Änderung aus, baut sie und führt ihre Tests aus.</string>
+    <string name="git_agent_review_kind_ai">Dein KI-Schlüssel liest nur den Diff. Nichts wird gebaut oder ausgeführt.</string>
+    <plurals name="git_agent_fixes">
+        <item quantity="one">%1$d Korrektur committet</item>
+        <item quantity="other">%1$d Korrekturen committet</item>
+    </plurals>
+    <string name="git_agent_fixes_update">Die Korrekturen zum Pull-Request hinzufügen</string>
+    <string name="git_agent_fixes_follow_up">Einen Folge-Pull-Request öffnen</string>
+    <string name="git_agent_fix_open_pr">Einen Pull-Request mit der Korrektur öffnen</string>
+    <string name="git_agent_findings_ready">%1$s hat dieses Ticket triagiert</string>
+    <string name="git_agent_findings_post">Als Kommentar posten</string>
+    <string name="git_agent_findings_dialog_title">Das Ticket kommentieren</string>
+    <string name="git_agent_findings_comment">Kommentar</string>
 </resources>

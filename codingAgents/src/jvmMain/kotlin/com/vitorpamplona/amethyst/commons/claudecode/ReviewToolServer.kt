@@ -35,12 +35,14 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 /**
- * How a review session hands its review back: [SUBMIT] keeps it as a draft on the item
- * ([onReview]), which the pull request's screen offers the user to take as their own review. It
- * publishes nothing, so it asks nothing: the user reads, edits and signs it there.
+ * How a review or triage session hands its work back. [SUBMIT] keeps a review as a draft on the
+ * pull request ([onReview]), which its screen offers the user to take as their own review;
+ * [SUBMIT_TRIAGE] keeps a triage's findings on the issue, which its screen offers to post as the
+ * user's comment. Either can list the small fixes the session committed, which the user sends from
+ * the session. It publishes nothing, so it asks nothing: the user reads, edits and signs it there.
  */
 class ReviewToolServer(
-    /** The item the session reviews: its workstream's. Null when the session has none. */
+    /** The item the session is for: its workstream's. Null when the session has none. */
     private val item: () -> GitWorkItem?,
     /** The pull request's tip the clone is on now, when it can tell. */
     private val commit: () -> String?,
@@ -51,13 +53,17 @@ class ReviewToolServer(
 ) : HostToolServer {
     override val name = NAME
 
+    private val fixesSchema =
+        """"fixes":{"type":"array","items":{"type":"string"},"description":"The small fixes you committed on this branch, one line each. Leave it out when you committed none"}"""
+
     override val tools =
         listOf(
             HostTool(
                 SUBMIT,
-                "Hands your review of this workstream's pull request to the user: a verdict, a summary and inline comments. " +
-                    "It publishes nothing; the app shows it on the pull request as a draft the user can take as their own review, " +
-                    "edit or discard. Call it once you finished reviewing; call it again to replace the draft.",
+                "Hands your review of this workstream's pull request to the user: a verdict, a summary, inline comments and the " +
+                    "small fixes you committed. It publishes nothing; the app shows it on the pull request as a draft the user can " +
+                    "take as their own review, edit or discard, and offers to send your fixes. Call it once you finished reviewing; " +
+                    "call it again to replace the draft.",
                 Json
                     .parseToJsonElement(
                         """{"type":"object","properties":{""" +
@@ -68,8 +74,22 @@ class ReviewToolServer(
                             """"line":{"type":"integer","description":"The first line: the new file's number, or the old file's for removed lines"},""" +
                             """"end_line":{"type":"integer"},""" +
                             """"removed":{"type":"boolean","description":"The lines are ones the change removed"},""" +
-                            """"body":{"type":"string"}},"required":["path","line","body"]}}},""" +
+                            """"body":{"type":"string"}},"required":["path","line","body"]}},""" +
+                            fixesSchema + "}," +
                             """"required":["verdict","summary"]}""",
+                    ).jsonObject,
+            ),
+            HostTool(
+                SUBMIT_TRIAGE,
+                "Hands your triage of this workstream's issue to the user: your findings, and the fixes you committed when the fix " +
+                    "was small. It publishes nothing; the app shows the findings on the issue for the user to post as their comment, " +
+                    "and offers to send your fixes as a pull request. Call it once you finished; call it again to replace it.",
+                Json
+                    .parseToJsonElement(
+                        """{"type":"object","properties":{""" +
+                            """"findings":{"type":"string","description":"Written for the issue's readers, in Markdown: what is wrong and where; if you fixed it, what you changed; if not, how big a fix it is and a plan"},""" +
+                            fixesSchema + "}," +
+                            """"required":["findings"]}""",
                     ).jsonObject,
             ),
         )
@@ -77,8 +97,14 @@ class ReviewToolServer(
     override suspend fun call(
         tool: String,
         arguments: JsonObject,
-    ): HostToolResult {
-        if (tool != SUBMIT) return HostToolResult("No tool named $tool", isError = true)
+    ): HostToolResult =
+        when (tool) {
+            SUBMIT -> review(arguments)
+            SUBMIT_TRIAGE -> triage(arguments)
+            else -> HostToolResult("No tool named $tool", isError = true)
+        }
+
+    private fun review(arguments: JsonObject): HostToolResult {
         val reviewed = item()?.takeIf { it.role == GitAgentRole.REVIEW } ?: return HostToolResult("This session reviews no pull request.", isError = true)
         val verdict =
             GitAgentReviewPrompt.parseVerdict((arguments["verdict"] as? JsonPrimitive)?.contentOrNull)?.takeIf { it in GitAgentReviewPrompt.AGENT_VERDICTS }
@@ -86,6 +112,7 @@ class ReviewToolServer(
         val summary = (arguments["summary"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
         if (summary.isEmpty()) return HostToolResult("Give a summary: what you found and what you checked.", isError = true)
         val comments = GitAgentReviewPrompt.parseComments(arguments["comments"] as? JsonArray)
+        val fixes = fixesOf(arguments)
         onReview(
             GitAgentReview(
                 itemId = reviewed.id,
@@ -96,20 +123,75 @@ class ReviewToolServer(
                 by = agentName,
                 sessionKey = sessionKey(),
                 createdAt = now(),
+                fixes = fixes,
+                fixesUpdateItem = reviewed.canUpdate,
             ),
         )
         return HostToolResult(
-            "Saved as a draft review (${verdict.code}, ${comments.size} inline comments). The user takes it from the pull request's screen; " +
-                "nothing is published until they do. Tell them in a sentence what you found.",
+            "Saved as a draft review (${verdict.code}, ${comments.size} inline comments, ${fixes.size} fixes). The user takes it from the " +
+                "pull request's screen; nothing is published until they do." + sendingFixes(fixes, reviewed) +
+                " Tell them in a sentence what you found.",
         )
     }
+
+    private fun triage(arguments: JsonObject): HostToolResult {
+        val issue = item()?.takeIf { it.role == GitAgentRole.TRIAGE } ?: return HostToolResult("This session triages no issue.", isError = true)
+        val findings = (arguments["findings"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+        if (findings.isEmpty()) return HostToolResult("Give your findings: what is wrong, and what you fixed or how big a fix it is.", isError = true)
+        val fixes = fixesOf(arguments)
+        onReview(
+            GitAgentReview(
+                itemId = issue.id,
+                commit = null,
+                verdict = GitAgentReview.FINDINGS,
+                summary = findings,
+                by = agentName,
+                sessionKey = sessionKey(),
+                createdAt = now(),
+                fixes = fixes,
+            ),
+        )
+        return HostToolResult(
+            "Saved your findings (${fixes.size} fixes) on the issue for the user to post as their comment; nothing is published " +
+                "until they do." + sendingFixes(fixes, issue) + " Tell them in a sentence what you found.",
+        )
+    }
+
+    private fun fixesOf(arguments: JsonObject): List<String> =
+        (arguments["fixes"] as? JsonArray)
+            .orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.ifEmpty { null } }
+
+    private fun sendingFixes(
+        fixes: List<String>,
+        item: GitWorkItem,
+    ): String =
+        when {
+            fixes.isEmpty() -> ""
+            item.canUpdate -> " They send your fixes as a new version of the pull request, from this session."
+            item.isIssue -> " They send your fixes as a pull request, from this session."
+            else -> " They send your fixes as a follow-up pull request, from this session."
+        }
 
     companion object {
         const val NAME = "amethyst-review"
         const val SUBMIT = "submit_review"
+        const val SUBMIT_TRIAGE = "submit_triage"
+
+        /** How small a fix the session makes itself; anything bigger is a comment or a plan. */
+        const val SMALL_FIXES =
+            "A problem is yours to fix only when the fix is small and plainly right: a typo, a missed check, a wrong condition, " +
+                "a test broken for an obvious reason. Commit each fix on this branch with a clear message. Anything bigger, or " +
+                "any fix that changes what the author meant, stays a comment."
 
         const val BRIEF =
-            "When you finish reviewing, hand the review to the user with the amethyst-review server's $SUBMIT tool: the app shows " +
-                "it on the pull request as a draft for them to sign as theirs. Never publish a review, comment or status yourself."
+            "When you finish reviewing, hand the review to the user with the amethyst-review server's $SUBMIT tool, listing any " +
+                "fixes you committed: the app shows it on the pull request as a draft for them to sign as theirs, and offers to " +
+                "send the fixes. Never push, and never publish a review, comment, status or pull request yourself."
+
+        const val TRIAGE_BRIEF =
+            "When you finish, hand your findings to the user with the amethyst-review server's $SUBMIT_TRIAGE tool, listing any " +
+                "fixes you committed: the app shows them on the issue for the user to post as their comment, and offers to send " +
+                "the fixes as a pull request. Never push, and never publish a comment, status or pull request yourself."
     }
 }
