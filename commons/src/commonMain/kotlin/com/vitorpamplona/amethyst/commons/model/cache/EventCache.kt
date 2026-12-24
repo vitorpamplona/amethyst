@@ -3059,7 +3059,34 @@ open class EventCache :
         event: MemberRemovedNotificationEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
-    ): Boolean = consumeBuzzRegularEvent(event, relay, wasVerified)
+    ): Boolean =
+        consumeBuzzRegularEvent(event, relay, wasVerified).also { new ->
+            if (new) notifyMembershipChange(event.channel(), event.createdAt, relay)
+        }
+
+    /** A Buzz kind-44100: someone added me to a channel. See [notifyMembershipChange]. */
+    private fun consume(
+        event: MemberAddedNotificationEvent,
+        relay: NormalizedRelayUrl?,
+        wasVerified: Boolean,
+    ): Boolean =
+        consumeBuzzRegularEvent(event, relay, wasVerified).also { new ->
+            if (new) notifyMembershipChange(event.channel(), event.createdAt, relay)
+        }
+
+    /**
+     * A membership notice reaches only the member it names, and tells them to re-read the channel's
+     * roster (buzz `side_effects.rs`). The open channel subscribes again ([RelayGroupChannel.liveGeneration]):
+     * after a leave or a removal the relay ended its live subscription, so a re-add streams nothing to it.
+     */
+    private fun notifyMembershipChange(
+        channelId: String?,
+        createdAt: Long,
+        relay: NormalizedRelayUrl?,
+    ) {
+        if (channelId == null || relay == null) return
+        getRelayGroupChannelIfExists(GroupId(channelId, relay))?.onMembershipNotice(createdAt)
+    }
 
     /**
      * Attach a group-scoped content event (a kind-9 chat, kind-1068 poll, …
@@ -4513,6 +4540,10 @@ open class EventCache :
                     consume(event, relay, wasVerified)
                 }
 
+                is MemberAddedNotificationEvent -> {
+                    consume(event, relay, wasVerified)
+                }
+
                 is RelayMembershipListEvent -> {
                     consume(event, relay, wasVerified)
                 }
@@ -4565,7 +4596,6 @@ open class EventCache :
                 is DmOpenEvent,
                 is DmAddMemberEvent,
                 is DmHideEvent,
-                is MemberAddedNotificationEvent,
                 is AgentTurnMetricEvent,
                 is ModerationBanEvent,
                 is ModerationTimeoutEvent,

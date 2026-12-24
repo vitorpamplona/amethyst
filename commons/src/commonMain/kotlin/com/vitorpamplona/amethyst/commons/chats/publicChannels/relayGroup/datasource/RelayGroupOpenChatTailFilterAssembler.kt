@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.datas
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.model.privateChats.DmHistoryTuning
 import com.vitorpamplona.amethyst.commons.relayClient.AccountScopedQuery
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupOpenChatFilters
@@ -39,6 +40,12 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.StateFlow
+
+/** The open tail's subscription key: the group, and which of its [RelayGroupChannel.liveGeneration]s. */
+data class RelayGroupOpenChatTailSubId(
+    val groupId: GroupId,
+    val generation: Long,
+)
 
 /** One open NIP-29 group whose recent chat the screen wants live. */
 class RelayGroupOpenChatTailQueryState(
@@ -72,7 +79,7 @@ class RelayGroupOpenChatTailFilterAssembler(
 class RelayGroupOpenChatTailSubAssembler(
     client: INostrClient,
     allKeys: () -> Set<RelayGroupOpenChatTailQueryState>,
-) : PerUniqueIdEoseManager<RelayGroupOpenChatTailQueryState, GroupId>(client, allKeys) {
+) : PerUniqueIdEoseManager<RelayGroupOpenChatTailQueryState, RelayGroupOpenChatTailSubId>(client, allKeys) {
     private val windowLoad = WindowLoadTracker("relayGroup.chat.live")
     val loadingMore: StateFlow<Boolean> = windowLoad.loading
 
@@ -86,7 +93,11 @@ class RelayGroupOpenChatTailSubAssembler(
         return buildRelayGroupOpenChatFilters(key.groupId, DmHistoryTuning.recentBoundary(), BuzzRelayDialect.isBuzz(key.groupId.relayUrl))
     }
 
-    override fun id(key: RelayGroupOpenChatTailQueryState) = key.groupId
+    /**
+     * The group and its [RelayGroupChannel.liveGeneration]: a new generation is a new subscription id,
+     * so a subscription the relay ended is asked again instead of staying closed.
+     */
+    override fun id(key: RelayGroupOpenChatTailQueryState) = RelayGroupOpenChatTailSubId(key.groupId, LocalCache.getOrCreateRelayGroupChannel(key.groupId).liveGeneration.value)
 
     /** The group's channel holds what this loads, so its cursors set the windows. */
     override fun cursorHoldersOf(key: RelayGroupOpenChatTailQueryState): List<RelayCursorHolder> = listOf(LocalCache.getOrCreateRelayGroupChannel(key.groupId))
@@ -94,7 +105,13 @@ class RelayGroupOpenChatTailSubAssembler(
     override fun newSub(key: RelayGroupOpenChatTailQueryState): Subscription {
         windowLoad.startLoading(key.account.scope)
         return requestNewSubscription(
-            windowLoad.trackingListener { relay: NormalizedRelayUrl, filters -> newEose(key, relay, TimeUtils.now(), filters) },
+            windowLoad.trackingListener(
+                onClosed = { _, message ->
+                    if (RelayGroupChannel.isAccessRevocation(message)) {
+                        LocalCache.getOrCreateRelayGroupChannel(key.groupId).onLiveSubscriptionRevoked(TimeUtils.now())
+                    }
+                },
+            ) { relay: NormalizedRelayUrl, filters -> newEose(key, relay, TimeUtils.now(), filters) },
         )
     }
 }

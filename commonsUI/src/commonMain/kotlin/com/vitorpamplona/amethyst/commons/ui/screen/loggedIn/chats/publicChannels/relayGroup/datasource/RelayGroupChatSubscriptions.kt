@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.dataso
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.datasource.RelayGroupOpenChatTailQueryState
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzDmChannels
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzDmRegistry
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupJoinedChatTailFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.KeyDataSourceSubscription
@@ -142,6 +143,11 @@ fun RelayGroupOpenChatTailSubscription(
     val account = accountViewModel.account
     val state = remember(account, groupId) { RelayGroupOpenChatTailQueryState(account, groupId) }
     LifecycleAwareKeyDataSourceSubscription(state, dataSource)
+
+    // The relay ended the live subscription (a leave, a removal) or told me my membership changed:
+    // the next build keys it by the new generation, so it goes out again under a new id.
+    val generation by remember(groupId) { LocalCache.getOrCreateRelayGroupChannel(groupId).liveGeneration }.collectAsStateWithLifecycle()
+    LaunchedEffect(generation) { if (generation > 0) dataSource.invalidateFilters() }
 }
 
 /**
