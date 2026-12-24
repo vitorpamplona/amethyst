@@ -4142,4 +4142,13 @@
     <string name="new_tor_circuits_failed">새 회로를 가져오지 못했습니다.</string>
     <string name="assistant_watching_relays">어시스턴트가 %1$s 관찰 중</string>
     <string name="relay_group_archived_no_posts">이 채널은 보관되어 새 메시지를 받지 않습니다.</string>
+    <string name="buzz_invite_body_native">여기에서 워크스페이스 약관을 확인한 뒤 Amethyst 키로 참여하세요. 비밀번호는 필요 없습니다.</string>
+    <string name="buzz_invite_join">워크스페이스 참여</string>
+    <string name="buzz_invite_terms">약관</string>
+    <string name="buzz_invite_privacy">개인정보</string>
+    <string name="buzz_invite_accept_terms">워크스페이스 약관과 개인정보 처리방침에 동의합니다</string>
+    <string name="buzz_invite_confirm_age">워크스페이스의 연령 요건을 충족함을 확인합니다</string>
+    <string name="buzz_invite_joined">워크스페이스에 참여했습니다.</string>
+    <string name="buzz_invite_used_up">이 초대는 모두 사용되었습니다. 새 초대를 요청하세요.</string>
+    <string name="buzz_invite_join_failed">참여하지 못했습니다: %1$s</string>
 </resources>

@@ -2542,6 +2542,15 @@
     <string name="buzz_invite_expired">To povabilo je poteklo. Zaprosite za novo.</string>
     <string name="buzz_invite_after_browser">Dokončajte sprejemanje pogojev v brskalniku in se nato vrnite — vaš delovni prostor vas bo čakal.</string>
     <string name="buzz_invite_open_workspace">Odpri moje delovne prostore</string>
+    <string name="buzz_invite_body_native">Tukaj preglejte pogoje delovnega prostora, nato se pridružite s svojim ključem Amethyst — brez gesla.</string>
+    <string name="buzz_invite_join">Pridruži se delovnemu prostoru</string>
+    <string name="buzz_invite_terms">Pogoji</string>
+    <string name="buzz_invite_privacy">Zasebnost</string>
+    <string name="buzz_invite_accept_terms">Sprejemam pogoje in pravilnik o zasebnosti delovnega prostora</string>
+    <string name="buzz_invite_confirm_age">Potrjujem, da izpolnjujem starostno zahtevo delovnega prostora</string>
+    <string name="buzz_invite_joined">Pridružili ste se delovnemu prostoru.</string>
+    <string name="buzz_invite_used_up">To povabilo je izčrpano. Prosite za novo.</string>
+    <string name="buzz_invite_join_failed">Pridružitev ni uspela: %1$s</string>
     <string name="buzz_import_loading">Iskanje vaših kanalov…</string>
     <string name="buzz_import_add_all">Dodaj vse</string>
     <string name="buzz_import_added">Dodano</string>

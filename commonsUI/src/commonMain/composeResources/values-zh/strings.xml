@@ -4773,6 +4773,15 @@
     <string name="buzz_invite_expired">此邀请已过期。请索取新的邀请。</string>
     <string name="buzz_invite_after_browser">在浏览器中接受条款后再回来——您的工作区会等着您。</string>
     <string name="buzz_invite_open_workspace">打开我的工作区</string>
+    <string name="buzz_invite_body_native">在此查看工作区的条款，然后用你的 Amethyst 密钥加入，无需密码。</string>
+    <string name="buzz_invite_join">加入工作区</string>
+    <string name="buzz_invite_terms">条款</string>
+    <string name="buzz_invite_privacy">隐私</string>
+    <string name="buzz_invite_accept_terms">我接受工作区的条款和隐私政策</string>
+    <string name="buzz_invite_confirm_age">我确认符合工作区的年龄要求</string>
+    <string name="buzz_invite_joined">你已加入工作区。</string>
+    <string name="buzz_invite_used_up">此邀请已用完。请索取新的邀请。</string>
+    <string name="buzz_invite_join_failed">无法加入：%1$s</string>
     <string name="buzz_import_loading">正在查找您的频道…</string>
     <string name="buzz_import_add_all">全部添加</string>
     <string name="buzz_import_added">已添加</string>

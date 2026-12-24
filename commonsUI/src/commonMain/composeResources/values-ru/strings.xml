@@ -4473,6 +4473,15 @@
     <string name="buzz_invite_expired">Срок действия приглашения истёк. Попросите новое.</string>
     <string name="buzz_invite_after_browser">Примите условия в браузере и вернитесь — ваше рабочее пространство будет ждать.</string>
     <string name="buzz_invite_open_workspace">Открыть мои рабочие пространства</string>
+    <string name="buzz_invite_body_native">Ознакомьтесь здесь с условиями рабочего пространства и присоединитесь с помощью ключа Amethyst — без пароля.</string>
+    <string name="buzz_invite_join">Присоединиться к рабочему пространству</string>
+    <string name="buzz_invite_terms">Условия</string>
+    <string name="buzz_invite_privacy">Конфиденциальность</string>
+    <string name="buzz_invite_accept_terms">Я принимаю условия и политику конфиденциальности рабочего пространства</string>
+    <string name="buzz_invite_confirm_age">Подтверждаю, что соответствую возрастному требованию рабочего пространства</string>
+    <string name="buzz_invite_joined">Вы присоединились к рабочему пространству.</string>
+    <string name="buzz_invite_used_up">Это приглашение исчерпано. Попросите новое.</string>
+    <string name="buzz_invite_join_failed">Не удалось присоединиться: %1$s</string>
     <string name="buzz_import_loading">Ищем ваши каналы…</string>
     <string name="buzz_import_add_all">Добавить все</string>
     <string name="buzz_import_added">Добавлено</string>

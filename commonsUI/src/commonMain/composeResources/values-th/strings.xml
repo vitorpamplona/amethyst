@@ -4232,4 +4232,13 @@
     <string name="new_tor_circuits_failed">ไม่สามารถรับวงจรใหม่ได้</string>
     <string name="assistant_watching_relays">ผู้ช่วยกำลังเฝ้าดู %1$s</string>
     <string name="relay_group_archived_no_posts">ช่องนี้ถูกเก็บถาวรแล้ว จึงไม่รับข้อความใหม่</string>
+    <string name="buzz_invite_body_native">ตรวจสอบข้อกำหนดของพื้นที่ทำงานที่นี่ แล้วเข้าร่วมด้วยกุญแจ Amethyst ของคุณ โดยไม่ต้องใช้รหัสผ่าน</string>
+    <string name="buzz_invite_join">เข้าร่วมพื้นที่ทำงาน</string>
+    <string name="buzz_invite_terms">ข้อกำหนด</string>
+    <string name="buzz_invite_privacy">ความเป็นส่วนตัว</string>
+    <string name="buzz_invite_accept_terms">ฉันยอมรับข้อกำหนดและนโยบายความเป็นส่วนตัวของพื้นที่ทำงาน</string>
+    <string name="buzz_invite_confirm_age">ฉันยืนยันว่าฉันมีอายุตามที่พื้นที่ทำงานกำหนด</string>
+    <string name="buzz_invite_joined">คุณเข้าร่วมพื้นที่ทำงานแล้ว</string>
+    <string name="buzz_invite_used_up">คำเชิญนี้ถูกใช้ครบแล้ว ขอคำเชิญใหม่</string>
+    <string name="buzz_invite_join_failed">เข้าร่วมไม่สำเร็จ: %1$s</string>
 </resources>

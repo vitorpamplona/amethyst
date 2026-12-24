@@ -4223,6 +4223,15 @@
     <string name="buzz_invite_expired">この招待は期限切れです。新しい招待を依頼してください。</string>
     <string name="buzz_invite_after_browser">ブラウザで規約への同意を完了してから戻ってきてください — ワークスペースが用意されています。</string>
     <string name="buzz_invite_open_workspace">ワークスペースを開く</string>
+    <string name="buzz_invite_body_native">ここでワークスペースの規約を確認し、Amethyst の鍵で参加します。パスワードは不要です。</string>
+    <string name="buzz_invite_join">ワークスペースに参加</string>
+    <string name="buzz_invite_terms">規約</string>
+    <string name="buzz_invite_privacy">プライバシー</string>
+    <string name="buzz_invite_accept_terms">ワークスペースの規約とプライバシーポリシーに同意します</string>
+    <string name="buzz_invite_confirm_age">ワークスペースの年齢要件を満たしていることを確認します</string>
+    <string name="buzz_invite_joined">ワークスペースに参加しました。</string>
+    <string name="buzz_invite_used_up">この招待は使い切られています。新しい招待を依頼してください。</string>
+    <string name="buzz_invite_join_failed">参加できませんでした: %1$s</string>
     <string name="buzz_import_loading">チャンネルを探しています…</string>
     <string name="buzz_import_add_all">すべて追加</string>
     <string name="buzz_import_added">追加済み</string>

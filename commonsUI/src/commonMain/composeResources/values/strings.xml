@@ -3135,6 +3135,15 @@
     <string name="buzz_invite_expired">This invite has expired. Ask for a new one.</string>
     <string name="buzz_invite_after_browser">Finish accepting the terms in the browser, then come back — your workspace will be waiting.</string>
     <string name="buzz_invite_open_workspace">Open my workspaces</string>
+    <string name="buzz_invite_body_native">Review the workspace's terms here, then join with your Amethyst key — no password.</string>
+    <string name="buzz_invite_join">Join workspace</string>
+    <string name="buzz_invite_terms">Terms</string>
+    <string name="buzz_invite_privacy">Privacy</string>
+    <string name="buzz_invite_accept_terms">I accept the workspace's terms and privacy policy</string>
+    <string name="buzz_invite_confirm_age">I confirm I meet the workspace's age requirement</string>
+    <string name="buzz_invite_joined">You've joined the workspace.</string>
+    <string name="buzz_invite_used_up">This invite has been used up. Ask for a new one.</string>
+    <string name="buzz_invite_join_failed">Couldn't join: %1$s</string>
     <string name="buzz_import_loading">Finding your channels…</string>
     <string name="buzz_import_add_all">Add all</string>
     <string name="buzz_import_added">Added</string>

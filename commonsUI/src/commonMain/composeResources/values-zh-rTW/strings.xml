@@ -4161,4 +4161,13 @@
     <string name="new_tor_circuits_failed">無法取得新電路。</string>
     <string name="assistant_watching_relays">助理正在監看 %1$s</string>
     <string name="relay_group_archived_no_posts">此頻道已封存，無法傳送新訊息。</string>
+    <string name="buzz_invite_body_native">在此查看工作區的條款，然後用你的 Amethyst 金鑰加入，無需密碼。</string>
+    <string name="buzz_invite_join">加入工作區</string>
+    <string name="buzz_invite_terms">條款</string>
+    <string name="buzz_invite_privacy">隱私</string>
+    <string name="buzz_invite_accept_terms">我接受工作區的條款和隱私權政策</string>
+    <string name="buzz_invite_confirm_age">我確認符合工作區的年齡要求</string>
+    <string name="buzz_invite_joined">你已加入工作區。</string>
+    <string name="buzz_invite_used_up">此邀請已用完。請索取新的邀請。</string>
+    <string name="buzz_invite_join_failed">無法加入：%1$s</string>
 </resources>

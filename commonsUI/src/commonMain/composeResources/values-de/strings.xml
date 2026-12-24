@@ -2481,6 +2481,15 @@
     <string name="buzz_invite_expired">Diese Einladung ist abgelaufen. Bitte um eine neue.</string>
     <string name="buzz_invite_after_browser">Schließe die Zustimmung zu den Bedingungen im Browser ab und komm dann zurück — dein Workspace wartet auf dich.</string>
     <string name="buzz_invite_open_workspace">Meine Workspaces öffnen</string>
+    <string name="buzz_invite_body_native">Prüfe hier die Bedingungen des Workspace und tritt dann mit deinem Amethyst-Schlüssel bei — ohne Passwort.</string>
+    <string name="buzz_invite_join">Workspace beitreten</string>
+    <string name="buzz_invite_terms">Bedingungen</string>
+    <string name="buzz_invite_privacy">Datenschutz</string>
+    <string name="buzz_invite_accept_terms">Ich akzeptiere die Bedingungen und die Datenschutzrichtlinie des Workspace</string>
+    <string name="buzz_invite_confirm_age">Ich bestätige, dass ich die Altersvoraussetzung des Workspace erfülle</string>
+    <string name="buzz_invite_joined">Du bist dem Workspace beigetreten.</string>
+    <string name="buzz_invite_used_up">Diese Einladung ist aufgebraucht. Bitte um eine neue.</string>
+    <string name="buzz_invite_join_failed">Beitritt fehlgeschlagen: %1$s</string>
     <string name="buzz_import_loading">Deine Kanäle werden gesucht…</string>
     <string name="buzz_import_add_all">Alle hinzufügen</string>
     <string name="buzz_import_added">Hinzugefügt</string>

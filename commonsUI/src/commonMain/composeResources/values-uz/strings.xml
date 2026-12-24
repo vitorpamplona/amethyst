@@ -4296,4 +4296,13 @@
     <string name="new_tor_circuits_failed">Yangi zanjirlarni olib bo'lmadi.</string>
     <string name="assistant_watching_relays">Yordamchi %1$s ni kuzatmoqda</string>
     <string name="relay_group_archived_no_posts">Bu kanal arxivlangan, shuning uchun yangi xabarlarni qabul qilmaydi.</string>
+    <string name="buzz_invite_body_native">Ish maydoni shartlarini shu yerda ko'rib chiqing, so'ng Amethyst kalitingiz bilan qo'shiling — parolsiz.</string>
+    <string name="buzz_invite_join">Ish maydoniga qo'shilish</string>
+    <string name="buzz_invite_terms">Shartlar</string>
+    <string name="buzz_invite_privacy">Maxfiylik</string>
+    <string name="buzz_invite_accept_terms">Ish maydoni shartlari va maxfiylik siyosatini qabul qilaman</string>
+    <string name="buzz_invite_confirm_age">Ish maydonining yosh talabiga javob berishimni tasdiqlayman</string>
+    <string name="buzz_invite_joined">Siz ish maydoniga qo'shildingiz.</string>
+    <string name="buzz_invite_used_up">Bu taklif tugagan. Yangisini so'rang.</string>
+    <string name="buzz_invite_join_failed">Qo'shilib bo'lmadi: %1$s</string>
 </resources>

@@ -4402,6 +4402,15 @@
     <string name="buzz_invite_expired">Cette invitation a expiré. Demandez-en une nouvelle.</string>
     <string name="buzz_invite_after_browser">Terminez l'acceptation des conditions dans le navigateur, puis revenez — votre espace de travail vous attendra.</string>
     <string name="buzz_invite_open_workspace">Ouvrir mes espaces de travail</string>
+    <string name="buzz_invite_body_native">Consultez ici les conditions de l'espace de travail, puis rejoignez-le avec votre clé Amethyst, sans mot de passe.</string>
+    <string name="buzz_invite_join">Rejoindre l'espace de travail</string>
+    <string name="buzz_invite_terms">Conditions</string>
+    <string name="buzz_invite_privacy">Confidentialité</string>
+    <string name="buzz_invite_accept_terms">J'accepte les conditions et la politique de confidentialité de l'espace de travail</string>
+    <string name="buzz_invite_confirm_age">Je confirme remplir la condition d'âge de l'espace de travail</string>
+    <string name="buzz_invite_joined">Vous avez rejoint l'espace de travail.</string>
+    <string name="buzz_invite_used_up">Cette invitation est épuisée. Demandez-en une nouvelle.</string>
+    <string name="buzz_invite_join_failed">Impossible de rejoindre : %1$s</string>
     <string name="buzz_import_loading">Recherche de vos canaux…</string>
     <string name="buzz_import_add_all">Tout ajouter</string>
     <string name="buzz_import_added">Ajouté</string>

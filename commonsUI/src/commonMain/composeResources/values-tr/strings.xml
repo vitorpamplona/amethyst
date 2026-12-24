@@ -4383,4 +4383,13 @@
     <string name="new_tor_circuits_failed">Yeni devreler alınamadı.</string>
     <string name="assistant_watching_relays">Asistan izliyor: %1$s</string>
     <string name="relay_group_archived_no_posts">Bu kanal arşivlendi, bu yüzden yeni mesaj kabul etmiyor.</string>
+    <string name="buzz_invite_body_native">Çalışma alanının koşullarını burada inceleyin, ardından Amethyst anahtarınızla katılın — parola yok.</string>
+    <string name="buzz_invite_join">Çalışma alanına katıl</string>
+    <string name="buzz_invite_terms">Koşullar</string>
+    <string name="buzz_invite_privacy">Gizlilik</string>
+    <string name="buzz_invite_accept_terms">Çalışma alanının koşullarını ve gizlilik politikasını kabul ediyorum</string>
+    <string name="buzz_invite_confirm_age">Çalışma alanının yaş şartını karşıladığımı onaylıyorum</string>
+    <string name="buzz_invite_joined">Çalışma alanına katıldınız.</string>
+    <string name="buzz_invite_used_up">Bu davetin kullanım hakkı doldu. Yeni bir tane isteyin.</string>
+    <string name="buzz_invite_join_failed">Katılınamadı: %1$s</string>
 </resources>

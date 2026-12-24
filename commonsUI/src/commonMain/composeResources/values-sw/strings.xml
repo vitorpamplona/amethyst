@@ -4289,4 +4289,13 @@
     <string name="new_tor_circuits_failed">Imeshindwa kupata mizunguko mipya.</string>
     <string name="assistant_watching_relays">Msaidizi anafuatilia %1$s</string>
     <string name="relay_group_archived_no_posts">Chaneli hii imehifadhiwa kwenye kumbukumbu, kwa hivyo haipokei ujumbe mpya.</string>
+    <string name="buzz_invite_body_native">Kagua masharti ya eneo la kazi hapa, kisha jiunge kwa ufunguo wako wa Amethyst — bila nenosiri.</string>
+    <string name="buzz_invite_join">Jiunge na eneo la kazi</string>
+    <string name="buzz_invite_terms">Masharti</string>
+    <string name="buzz_invite_privacy">Faragha</string>
+    <string name="buzz_invite_accept_terms">Ninakubali masharti na sera ya faragha ya eneo la kazi</string>
+    <string name="buzz_invite_confirm_age">Ninathibitisha kuwa ninatimiza sharti la umri la eneo la kazi</string>
+    <string name="buzz_invite_joined">Umejiunga na eneo la kazi.</string>
+    <string name="buzz_invite_used_up">Mwaliko huu umekwisha. Omba mpya.</string>
+    <string name="buzz_invite_join_failed">Imeshindwa kujiunga: %1$s</string>
 </resources>

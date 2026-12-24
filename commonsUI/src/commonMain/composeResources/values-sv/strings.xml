@@ -2481,6 +2481,15 @@
     <string name="buzz_invite_expired">Den här inbjudan har gått ut. Be om en ny.</string>
     <string name="buzz_invite_after_browser">Slutför godkännandet av villkoren i webbläsaren och kom sedan tillbaka — din arbetsyta väntar.</string>
     <string name="buzz_invite_open_workspace">Öppna mina arbetsytor</string>
+    <string name="buzz_invite_body_native">Läs arbetsytans villkor här och gå sedan med med din Amethyst-nyckel — inget lösenord.</string>
+    <string name="buzz_invite_join">Gå med i arbetsytan</string>
+    <string name="buzz_invite_terms">Villkor</string>
+    <string name="buzz_invite_privacy">Integritet</string>
+    <string name="buzz_invite_accept_terms">Jag godkänner arbetsytans villkor och integritetspolicy</string>
+    <string name="buzz_invite_confirm_age">Jag bekräftar att jag uppfyller arbetsytans ålderskrav</string>
+    <string name="buzz_invite_joined">Du har gått med i arbetsytan.</string>
+    <string name="buzz_invite_used_up">Den här inbjudan är förbrukad. Be om en ny.</string>
+    <string name="buzz_invite_join_failed">Kunde inte gå med: %1$s</string>
     <string name="buzz_import_loading">Hittar dina kanaler…</string>
     <string name="buzz_import_add_all">Lägg till alla</string>
     <string name="buzz_import_added">Tillagd</string>

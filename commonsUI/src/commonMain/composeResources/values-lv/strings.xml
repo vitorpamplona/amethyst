@@ -4451,4 +4451,13 @@
     <string name="new_tor_circuits_failed">Neizdevās iegūt jaunas ķēdes.</string>
     <string name="assistant_watching_relays">Asistents vēro %1$s</string>
     <string name="relay_group_archived_no_posts">Šis kanāls ir arhivēts, tāpēc tajā nevar sūtīt jaunas ziņas.</string>
+    <string name="buzz_invite_body_native">Šeit pārskatiet darbvietas noteikumus un pievienojieties ar savu Amethyst atslēgu — bez paroles.</string>
+    <string name="buzz_invite_join">Pievienoties darbvietai</string>
+    <string name="buzz_invite_terms">Noteikumi</string>
+    <string name="buzz_invite_privacy">Privātums</string>
+    <string name="buzz_invite_accept_terms">Es piekrītu darbvietas noteikumiem un privātuma politikai</string>
+    <string name="buzz_invite_confirm_age">Es apstiprinu, ka atbilstu darbvietas vecuma prasībai</string>
+    <string name="buzz_invite_joined">Jūs pievienojāties darbvietai.</string>
+    <string name="buzz_invite_used_up">Šis ielūgums ir izlietots. Palūdziet jaunu.</string>
+    <string name="buzz_invite_join_failed">Neizdevās pievienoties: %1$s</string>
 </resources>

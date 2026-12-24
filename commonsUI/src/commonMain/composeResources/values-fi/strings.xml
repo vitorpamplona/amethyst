@@ -4289,4 +4289,13 @@
     <string name="new_tor_circuits_failed">Uusien piirien hankinta epäonnistui.</string>
     <string name="assistant_watching_relays">Avustaja seuraa: %1$s</string>
     <string name="relay_group_archived_no_posts">Tämä kanava on arkistoitu, joten siihen ei voi lähettää uusia viestejä.</string>
+    <string name="buzz_invite_body_native">Lue työtilan ehdot tästä ja liity Amethyst-avaimellasi — ilman salasanaa.</string>
+    <string name="buzz_invite_join">Liity työtilaan</string>
+    <string name="buzz_invite_terms">Ehdot</string>
+    <string name="buzz_invite_privacy">Tietosuoja</string>
+    <string name="buzz_invite_accept_terms">Hyväksyn työtilan ehdot ja tietosuojakäytännön</string>
+    <string name="buzz_invite_confirm_age">Vahvistan täyttäväni työtilan ikävaatimuksen</string>
+    <string name="buzz_invite_joined">Liityit työtilaan.</string>
+    <string name="buzz_invite_used_up">Tämä kutsu on käytetty loppuun. Pyydä uusi.</string>
+    <string name="buzz_invite_join_failed">Liittyminen epäonnistui: %1$s</string>
 </resources>

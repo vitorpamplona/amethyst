@@ -2484,6 +2484,15 @@
     <string name="buzz_invite_expired">यह आमन्त्रण पुराना हो चुका है। एक नए के लिए पूछें।</string>
     <string name="buzz_invite_after_browser">वीक्षक में नियमों को स्वीकार करना सम्पन्न करें। तत्पश्चात यहाँ लौट आएँ। आपकी कार्यशाला प्रतीक्षा कर रही होगी।</string>
     <string name="buzz_invite_open_workspace">मेरे कार्यशालाओं को खोलें</string>
+    <string name="buzz_invite_body_native">यहाँ वर्कस्पेस की शर्तें देखें, फिर अपनी Amethyst कुंजी से जुड़ें — कोई पासवर्ड नहीं।</string>
+    <string name="buzz_invite_join">वर्कस्पेस से जुड़ें</string>
+    <string name="buzz_invite_terms">शर्तें</string>
+    <string name="buzz_invite_privacy">गोपनीयता</string>
+    <string name="buzz_invite_accept_terms">मैं वर्कस्पेस की शर्तें और गोपनीयता नीति स्वीकार करता हूँ</string>
+    <string name="buzz_invite_confirm_age">मैं पुष्टि करता हूँ कि मैं वर्कस्पेस की आयु शर्त पूरी करता हूँ</string>
+    <string name="buzz_invite_joined">आप वर्कस्पेस से जुड़ गए हैं।</string>
+    <string name="buzz_invite_used_up">यह आमंत्रण पूरा इस्तेमाल हो चुका है। नया आमंत्रण माँगें।</string>
+    <string name="buzz_invite_join_failed">जुड़ नहीं सके: %1$s</string>
     <string name="buzz_import_loading">आपके प्रणालियों का खोज…</string>
     <string name="buzz_import_add_all">सब को जोडें</string>
     <string name="buzz_import_added">जोडा गया</string>

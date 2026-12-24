@@ -4383,4 +4383,13 @@
     <string name="new_tor_circuits_failed">دریافت مدارهای جدید ممکن نشد.</string>
     <string name="assistant_watching_relays">دستیار در حال پایش %1$s است</string>
     <string name="relay_group_archived_no_posts">این کانال بایگانی شده است، بنابراین پیام جدیدی نمی‌پذیرد.</string>
+    <string name="buzz_invite_body_native">شرایط فضای کاری را اینجا ببینید، سپس با کلید Amethyst خود بپیوندید — بدون گذرواژه.</string>
+    <string name="buzz_invite_join">پیوستن به فضای کاری</string>
+    <string name="buzz_invite_terms">شرایط</string>
+    <string name="buzz_invite_privacy">حریم خصوصی</string>
+    <string name="buzz_invite_accept_terms">شرایط و سیاست حریم خصوصی فضای کاری را می‌پذیرم</string>
+    <string name="buzz_invite_confirm_age">تأیید می‌کنم که شرط سنی فضای کاری را دارم</string>
+    <string name="buzz_invite_joined">به فضای کاری پیوستید.</string>
+    <string name="buzz_invite_used_up">ظرفیت این دعوت‌نامه تمام شده است. یک دعوت‌نامهٔ جدید بخواهید.</string>
+    <string name="buzz_invite_join_failed">پیوستن ممکن نشد: %1$s</string>
 </resources>

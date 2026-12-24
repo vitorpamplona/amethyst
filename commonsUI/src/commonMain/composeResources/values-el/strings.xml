@@ -4250,4 +4250,13 @@
     <string name="new_tor_circuits_failed">Δεν ήταν δυνατή η λήψη νέων κυκλωμάτων.</string>
     <string name="assistant_watching_relays">Ο βοηθός παρακολουθεί το %1$s</string>
     <string name="relay_group_archived_no_posts">Αυτό το κανάλι είναι αρχειοθετημένο και δεν δέχεται νέα μηνύματα.</string>
+    <string name="buzz_invite_body_native">Δείτε εδώ τους όρους του χώρου εργασίας και συνδεθείτε με το κλειδί σας Amethyst — χωρίς κωδικό.</string>
+    <string name="buzz_invite_join">Συμμετοχή στον χώρο εργασίας</string>
+    <string name="buzz_invite_terms">Όροι</string>
+    <string name="buzz_invite_privacy">Απόρρητο</string>
+    <string name="buzz_invite_accept_terms">Αποδέχομαι τους όρους και την πολιτική απορρήτου του χώρου εργασίας</string>
+    <string name="buzz_invite_confirm_age">Επιβεβαιώνω ότι πληρώ την ηλικιακή προϋπόθεση του χώρου εργασίας</string>
+    <string name="buzz_invite_joined">Έγινες μέλος του χώρου εργασίας.</string>
+    <string name="buzz_invite_used_up">Αυτή η πρόσκληση έχει εξαντληθεί. Ζητήστε νέα.</string>
+    <string name="buzz_invite_join_failed">Η συμμετοχή απέτυχε: %1$s</string>
 </resources>

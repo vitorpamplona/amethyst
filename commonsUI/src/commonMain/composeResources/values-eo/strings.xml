@@ -4383,4 +4383,13 @@
     <string name="new_tor_circuits_failed">Ne eblis akiri novajn cirkvitojn.</string>
     <string name="assistant_watching_relays">La asistanto observas %1$s</string>
     <string name="relay_group_archived_no_posts">Ĉi tiu kanalo estas arĥivita, do ĝi ne akceptas novajn mesaĝojn.</string>
+    <string name="buzz_invite_body_native">Legu ĉi tie la kondiĉojn de la laborspaco, poste aliĝu per via Amethyst-ŝlosilo — sen pasvorto.</string>
+    <string name="buzz_invite_join">Aliĝi al laborspaco</string>
+    <string name="buzz_invite_terms">Kondiĉoj</string>
+    <string name="buzz_invite_privacy">Privateco</string>
+    <string name="buzz_invite_accept_terms">Mi akceptas la kondiĉojn kaj privatecan politikon de la laborspaco</string>
+    <string name="buzz_invite_confirm_age">Mi konfirmas, ke mi plenumas la aĝan postulon de la laborspaco</string>
+    <string name="buzz_invite_joined">Vi aliĝis al la laborspaco.</string>
+    <string name="buzz_invite_used_up">Ĉi tiu invito estas elĉerpita. Petu novan.</string>
+    <string name="buzz_invite_join_failed">Ne eblis aliĝi: %1$s</string>
 </resources>

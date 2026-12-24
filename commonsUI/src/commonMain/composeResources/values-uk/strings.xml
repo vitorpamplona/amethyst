@@ -4685,4 +4685,13 @@
     <string name="new_tor_circuits_failed">Не вдалося отримати нові ланцюжки.</string>
     <string name="assistant_watching_relays">Асистент стежить за %1$s</string>
     <string name="relay_group_archived_no_posts">Цей канал в архіві, тому нові повідомлення в ньому недоступні.</string>
+    <string name="buzz_invite_body_native">Перегляньте тут умови робочого простору, а потім приєднайтеся своїм ключем Amethyst — без пароля.</string>
+    <string name="buzz_invite_join">Приєднатися до робочого простору</string>
+    <string name="buzz_invite_terms">Умови</string>
+    <string name="buzz_invite_privacy">Конфіденційність</string>
+    <string name="buzz_invite_accept_terms">Я приймаю умови та політику конфіденційності робочого простору</string>
+    <string name="buzz_invite_confirm_age">Підтверджую, що відповідаю віковій вимозі робочого простору</string>
+    <string name="buzz_invite_joined">Ви приєдналися до робочого простору.</string>
+    <string name="buzz_invite_used_up">Це запрошення вичерпано. Попросіть нове.</string>
+    <string name="buzz_invite_join_failed">Не вдалося приєднатися: %1$s</string>
 </resources>

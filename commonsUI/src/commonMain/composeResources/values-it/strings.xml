@@ -4265,4 +4265,13 @@
     <string name="new_tor_circuits_failed">Impossibile ottenere nuovi circuiti.</string>
     <string name="assistant_watching_relays">L'assistente sta osservando %1$s</string>
     <string name="relay_group_archived_no_posts">Questo canale è archiviato, quindi non accetta nuovi messaggi.</string>
+    <string name="buzz_invite_body_native">Leggi qui i termini dello spazio di lavoro, poi unisciti con la tua chiave Amethyst, senza password.</string>
+    <string name="buzz_invite_join">Unisciti allo spazio di lavoro</string>
+    <string name="buzz_invite_terms">Termini</string>
+    <string name="buzz_invite_privacy">Privacy</string>
+    <string name="buzz_invite_accept_terms">Accetto i termini e l'informativa sulla privacy dello spazio di lavoro</string>
+    <string name="buzz_invite_confirm_age">Confermo di soddisfare il requisito di età dello spazio di lavoro</string>
+    <string name="buzz_invite_joined">Ti sei unito allo spazio di lavoro.</string>
+    <string name="buzz_invite_used_up">Questo invito è esaurito. Chiedine uno nuovo.</string>
+    <string name="buzz_invite_join_failed">Impossibile unirsi: %1$s</string>
 </resources>

@@ -4232,4 +4232,13 @@
     <string name="new_tor_circuits_failed">Tidak dapat memperoleh sirkuit baru.</string>
     <string name="assistant_watching_relays">Asisten sedang memantau %1$s</string>
     <string name="relay_group_archived_no_posts">Saluran ini diarsipkan, jadi tidak menerima pesan baru.</string>
+    <string name="buzz_invite_body_native">Tinjau ketentuan ruang kerja di sini, lalu bergabung dengan kunci Amethyst Anda — tanpa kata sandi.</string>
+    <string name="buzz_invite_join">Gabung ke ruang kerja</string>
+    <string name="buzz_invite_terms">Ketentuan</string>
+    <string name="buzz_invite_privacy">Privasi</string>
+    <string name="buzz_invite_accept_terms">Saya menerima ketentuan dan kebijakan privasi ruang kerja</string>
+    <string name="buzz_invite_confirm_age">Saya mengonfirmasi bahwa saya memenuhi syarat usia ruang kerja</string>
+    <string name="buzz_invite_joined">Anda telah bergabung ke ruang kerja.</string>
+    <string name="buzz_invite_used_up">Undangan ini sudah habis. Minta yang baru.</string>
+    <string name="buzz_invite_join_failed">Tidak dapat bergabung: %1$s</string>
 </resources>

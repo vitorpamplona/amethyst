@@ -2539,6 +2539,15 @@
     <string name="buzz_invite_expired">Platnost této pozvánky vypršela. Požádejte o novou.</string>
     <string name="buzz_invite_after_browser">Dokončete přijetí podmínek v prohlížeči a pak se vraťte — váš pracovní prostor tu na vás bude čekat.</string>
     <string name="buzz_invite_open_workspace">Otevřít mé pracovní prostory</string>
+    <string name="buzz_invite_body_native">Zde si projděte podmínky pracovního prostoru a připojte se svým klíčem Amethyst — bez hesla.</string>
+    <string name="buzz_invite_join">Připojit se k pracovnímu prostoru</string>
+    <string name="buzz_invite_terms">Podmínky</string>
+    <string name="buzz_invite_privacy">Soukromí</string>
+    <string name="buzz_invite_accept_terms">Přijímám podmínky a zásady ochrany soukromí pracovního prostoru</string>
+    <string name="buzz_invite_confirm_age">Potvrzuji, že splňuji věkový požadavek pracovního prostoru</string>
+    <string name="buzz_invite_joined">Připojili jste se k pracovnímu prostoru.</string>
+    <string name="buzz_invite_used_up">Tato pozvánka je již vyčerpaná. Požádejte o novou.</string>
+    <string name="buzz_invite_join_failed">Připojení se nezdařilo: %1$s</string>
     <string name="buzz_import_loading">Hledání vašich kanálů…</string>
     <string name="buzz_import_add_all">Přidat vše</string>
     <string name="buzz_import_added">Přidáno</string>
