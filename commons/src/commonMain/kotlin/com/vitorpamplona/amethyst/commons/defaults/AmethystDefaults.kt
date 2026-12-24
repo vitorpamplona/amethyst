@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.defaults
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip28PublicChat.list.tags.ChannelTag
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
@@ -33,7 +35,9 @@ import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
  * with.
  *
  * Pure data — no platform deps, no runtime config, no i18n. Change here,
- * both clients follow.
+ * both clients follow. The relay lists are public relays, so a local-only run
+ * ([LocalOnlyNetwork]) reads each of them without the ones it can't reach: it
+ * must not plan a filter for them, let alone dial one.
  */
 
 val DefaultChannels =
@@ -44,22 +48,32 @@ val DefaultChannels =
         ChannelTag("42224859763652914db53052103f0b744df79dfc4efef7e950fc0802fc3df3c5", Constants.nos),
     )
 
-val DefaultNIP65RelaySet = setOf(Constants.ditto, Constants.primal, Constants.bitcoiner)
+private val defaultNIP65RelaySetAll = setOf(Constants.ditto, Constants.primal, Constants.bitcoiner)
 
-val DefaultNIP65List =
+val DefaultNIP65RelaySet: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(defaultNIP65RelaySetAll)
+
+private val defaultNIP65ListAll =
     listOf(
         AdvertisedRelayInfo(Constants.ditto, AdvertisedRelayType.BOTH),
         AdvertisedRelayInfo(Constants.primal, AdvertisedRelayType.BOTH),
         AdvertisedRelayInfo(Constants.bitcoiner, AdvertisedRelayType.BOTH),
     )
 
-val DefaultGlobalRelays = listOf(Constants.wine, Constants.news)
+val DefaultNIP65List: List<AdvertisedRelayInfo> get() = if (LocalOnlyNetwork.isOn) defaultNIP65ListAll.filter { LocalOnlyNetwork.allowsRelay(it.relayUrl) } else defaultNIP65ListAll
+
+private val defaultGlobalRelaysAll = listOf(Constants.wine, Constants.news)
+
+val DefaultGlobalRelays: List<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(defaultGlobalRelaysAll)
 
 /** [Constants.nostrcom] serves gift wraps only after a login; it deletes events after 30 days. */
-val DefaultDMRelayList = listOf(Constants.nostrcom, Constants.primal, Constants.ditto, Constants.bitcoiner)
+private val defaultDMRelayListAll = listOf(Constants.nostrcom, Constants.primal, Constants.ditto, Constants.bitcoiner)
 
-val DefaultSearchRelayList =
+val DefaultDMRelayList: List<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(defaultDMRelayListAll)
+
+private val defaultSearchRelayListAll =
     setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.ditto, Constants.brainstorm)
+
+val DefaultSearchRelayList: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(defaultSearchRelayListAll)
 
 /**
  * Relays that hold most people's relay lists (kind 10002), for anyone who asks. Left out because the
@@ -67,8 +81,10 @@ val DefaultSearchRelayList =
  * user.kindpag.es (often never answers a read) and search.brainstorm.world (answers only through a
  * logged-in reader's web of trust; it stays a search default).
  */
-val DefaultIndexerRelayList =
+private val defaultIndexerRelayListAll =
     setOf(Constants.coracle, Constants.yabu, Constants.nostr1)
+
+val DefaultIndexerRelayList: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(defaultIndexerRelayListAll)
 
 /**
  * The account whose kind 10040 stands in for the user's own while they have none: NosFabrica's
@@ -81,5 +97,7 @@ val DefaultIndexerRelayList =
  */
 const val DEFAULT_TRUST_OBSERVER = "be7bf5de068c1d842ed34a7c270507ec940f5ea51671cfd062a95e9d09420d0a"
 
-/** Where [DEFAULT_TRUST_OBSERVER]'s kind 10040 is read from, besides its outbox and the index relays. */
-val DefaultTrustObserverRelays = setOf(RelayUrlNormalizer.normalize("wss://scores.brainstorm.world"))
+private val defaultTrustObserverRelaysAll = setOf(RelayUrlNormalizer.normalize("wss://scores.brainstorm.world"))
+
+/** Where [DEFAULT_TRUST_OBSERVER]'s kind 10040 is read from, besides its outbox and the index relays (none in a local-only run). */
+val DefaultTrustObserverRelays: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(defaultTrustObserverRelaysAll)
