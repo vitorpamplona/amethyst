@@ -31,6 +31,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.ReqCmd
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -212,6 +214,57 @@ class RelayLatencyTrackerTest {
         tracker.recordIncoming(relay, EoseMessage("s9"), nowMs = 200)
         val snap = tracker.snapshot()[relay]
         assertNotNull(snap)
+    }
+
+    @Test
+    fun subIdEvictedByTheCapRecordsNoFirstResult() {
+        val tracker = RelayLatencyTracker(maxPendingPerRelay = 4)
+        repeat(10) { i ->
+            tracker.recordSent(relay, req("s$i"), success = true, nowMs = i.toLong())
+        }
+        // s0 fell off the pending cap: an EVENT for it is as stale as its EOSE.
+        tracker.recordIncoming(relay, EventMessage("s0", fakeEvent("e")), nowMs = 100)
+        assertNull(tracker.snapshot()[relay]?.samples?.get(LatencyMetric.FIRST_RESULT))
+    }
+
+    @Test
+    fun liveEventsAfterEoseRecordNothing() {
+        val tracker = RelayLatencyTracker()
+        tracker.recordSent(relay, req("s1"), success = true, nowMs = 1_000)
+        tracker.recordIncoming(relay, EoseMessage("s1"), nowMs = 1_200)
+        tracker.recordIncoming(relay, EventMessage("s1", fakeEvent("e")), nowMs = 5_000)
+        val snap = tracker.snapshot()[relay]!!
+        assertNull(snap.samples[LatencyMetric.FIRST_RESULT])
+        assertEquals(1, snap.samples[LatencyMetric.EOSE]!!.count)
+    }
+
+    @Test
+    fun resentReqRecordsANewFirstResult() {
+        val tracker = RelayLatencyTracker()
+        tracker.recordSent(relay, req("s1"), success = true, nowMs = 1_000)
+        tracker.recordIncoming(relay, EventMessage("s1", fakeEvent("e")), nowMs = 1_100)
+        tracker.recordSent(relay, req("s1"), success = true, nowMs = 2_000)
+        tracker.recordIncoming(relay, EventMessage("s1", fakeEvent("f")), nowMs = 2_300)
+        assertEquals(2, tracker.snapshot()[relay]!!.samples[LatencyMetric.FIRST_RESULT]!!.count)
+    }
+
+    @Test
+    fun concurrentEventsForOneReqRecordOneFirstResult() {
+        repeat(50) {
+            val tracker = RelayLatencyTracker()
+            tracker.recordSent(relay, req("s1"), success = true, nowMs = 1_000)
+            val start = CountDownLatch(1)
+            val threads =
+                List(8) { i ->
+                    thread {
+                        start.await()
+                        repeat(100) { j -> tracker.recordIncoming(relay, EventMessage("s1", fakeEvent("$i-$j")), nowMs = 1_100) }
+                    }
+                }
+            start.countDown()
+            threads.forEach { it.join() }
+            assertEquals(1, tracker.snapshot()[relay]!!.samples[LatencyMetric.FIRST_RESULT]!!.count)
+        }
     }
 
     @Test
