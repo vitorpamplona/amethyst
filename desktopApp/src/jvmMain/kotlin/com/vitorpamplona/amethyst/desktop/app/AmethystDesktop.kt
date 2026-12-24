@@ -268,7 +268,8 @@ fun main(args: Array<String>) {
 
     installDesktopCrashReporter(filesDir, version)
     // A test run's account and relays (AMETHYST_LOGIN, AMETHYST_LOGIN_FILE, AMETHYST_SIGNUP,
-    // AMETHYST_LOCAL_RELAYS, AMETHYST_SIGNUP_RELAYS, AMETHYST_LOCAL_ONLY): what run-headless.sh sets.
+    // AMETHYST_LOCAL_RELAYS, AMETHYST_REACHABLE_RELAYS, AMETHYST_SIGNUP_RELAYS, AMETHYST_LOCAL_ONLY):
+    // what run-headless.sh sets.
     val startupOptions =
         StartupAccountOptions.read(
             setting = ::startupSetting,

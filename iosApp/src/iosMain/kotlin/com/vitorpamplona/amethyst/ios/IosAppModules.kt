@@ -232,7 +232,7 @@ class IosAppModules(
     val startupOptions: StartupAccountOptions = IosDebugStartup.read()
 
     init {
-        if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.normalizedLocalRelays)
+        if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.localOnlyRelays)
     }
 
     /** Application Support: kept across launches and in backups, hidden from the Files app. */

@@ -47,9 +47,10 @@ import java.util.Properties
  *   --es amethyst.localRelays ws://127.0.0.1:7777 --ez amethyst.localOnly true --es amethyst.signup "Lab"
  * ```
  *
- * The local relays and the local-only flag are kept in [CONFIG_FILE], so every later process start
+ * The local relays, the reachable relays (`amethyst.reachableRelays`: reached on a local-only run,
+ * never added to an account) and the local-only flag are kept in [CONFIG_FILE], so every later process start
  * (a launcher tap, a push wake-up) applies them in [AppModules] before anything connects; pass
- * `--es amethyst.localRelays ""` / `--ez amethyst.localOnly false` to clear them. A login or sign-up
+ * `--es amethyst.localRelays ""` / `--es amethyst.reachableRelays ""` / `--ez amethyst.localOnly false` to clear them. A login or sign-up
  * runs once, for the intent that carries it, and its account is saved like any login. An nsec never
  * goes in an extra (the `am` command line shows in `ps`): write it to a file in the app's own folder
  * (`run-as <package> sh -c 'cat > files/startup.nsec'`) and pass `--es amethyst.loginFile startup.nsec`;
@@ -61,7 +62,7 @@ class DebugStartup(
 ) {
     private val configFile = File(filesDir, CONFIG_FILE)
 
-    /** What the last launch with extras left: its local relays and local-only flag. */
+    /** What the last launch with extras left: its local and reachable relays and local-only flag. */
     fun saved(): StartupAccountOptions {
         if (!configFile.exists()) return StartupAccountOptions()
         val props = Properties()
@@ -73,6 +74,7 @@ class DebugStartup(
         }
         return StartupAccountOptions(
             localRelays = StartupAccountOptions.splitList(props.getProperty(StartupAccountOptions.LOCAL_RELAYS_KEY)),
+            reachableRelays = StartupAccountOptions.splitList(props.getProperty(StartupAccountOptions.REACHABLE_RELAYS_KEY)),
             localOnly = StartupAccountOptions.parseFlag(props.getProperty(StartupAccountOptions.LOCAL_ONLY_KEY)),
         )
     }
@@ -80,13 +82,13 @@ class DebugStartup(
     /** At process start: the saved local-only gate, before any relay or HTTP client exists. */
     fun applySaved(): StartupAccountOptions {
         val saved = saved()
-        if (saved.localOnly) LocalOnlyNetwork.restrictTo(saved.normalizedLocalRelays)
+        if (saved.localOnly) LocalOnlyNetwork.restrictTo(saved.localOnlyRelays)
         if (!saved.isEmpty) Log.i(TAG) { "Debug startup from $CONFIG_FILE: $saved" }
         return saved
     }
 
     /**
-     * Applies [intent]'s extras, if it carries any: keeps the local relays and local-only flag for
+     * Applies [intent]'s extras, if it carries any: keeps the local and reachable relays and local-only flag for
      * later starts, turns the gate and Tor to match now, then logs in or signs up, on [scope].
      * Returns whether the intent carried options.
      */
@@ -125,13 +127,14 @@ class DebugStartup(
         val options =
             fromIntent.copy(
                 localRelays = if (StartupAccountOptions.LOCAL_RELAYS_KEY in values) fromIntent.localRelays else saved.localRelays,
+                reachableRelays = if (StartupAccountOptions.REACHABLE_RELAYS_KEY in values) fromIntent.reachableRelays else saved.reachableRelays,
                 localOnly = if (StartupAccountOptions.LOCAL_ONLY_KEY in values) fromIntent.localOnly else saved.localOnly,
             )
         save(options)
         Log.i(TAG) { "Debug startup from the launch intent: $options" }
 
         if (options.localOnly) {
-            LocalOnlyNetwork.restrictTo(options.normalizedLocalRelays)
+            LocalOnlyNetwork.restrictTo(options.localOnlyRelays)
             // Saved off too: Arti dials the Tor network by itself.
             torPrefs.value.torType.value = TorType.OFF
         } else {
@@ -159,6 +162,7 @@ class DebugStartup(
     private fun save(options: StartupAccountOptions) {
         val props = Properties()
         props.setProperty(StartupAccountOptions.LOCAL_RELAYS_KEY, options.localRelays.joinToString(","))
+        props.setProperty(StartupAccountOptions.REACHABLE_RELAYS_KEY, options.reachableRelays.joinToString(","))
         props.setProperty(StartupAccountOptions.LOCAL_ONLY_KEY, options.localOnly.toString())
         try {
             configFile.outputStream().use { props.store(it, "Debug startup options (DebugStartup.kt)") }
@@ -210,6 +214,7 @@ class DebugStartup(
                 StartupAccountOptions.LOGIN_FILE_KEY,
                 StartupAccountOptions.SIGNUP_KEY,
                 StartupAccountOptions.LOCAL_RELAYS_KEY,
+                StartupAccountOptions.REACHABLE_RELAYS_KEY,
                 StartupAccountOptions.SIGNUP_RELAYS_KEY,
                 StartupAccountOptions.LOCAL_ONLY_KEY,
             )

@@ -105,7 +105,8 @@ which count as its outbox, inbox and Global, so a run reads and writes on a rela
 (`amy serve`). That alone does not keep a fresh account off public relays: until the app reads the
 account's relay list, its outbox is the default set, and it publishes a Marmot key package there at
 login. Add `start --local-only` for a run that must stay on this machine: the app's proxy points at a
-closed port, so only `127.0.0.1` and the hosts named in `AMETHYST_LOCAL_RELAYS` answer, and
+closed port, so only `127.0.0.1` and the hosts named in `AMETHYST_LOCAL_RELAYS` (and
+`AMETHYST_REACHABLE_RELAYS`, below) answer, and
 `AMETHYST_LOCAL_ONLY=1` (which the option sets) makes the app keep to them itself: it dials no other
 relay, refuses HTTP to any other host, and keeps its built-in Tor off (Arti's sockets skip the JVM
 proxy, so before this a local-only run's Tor reached public relays). With
@@ -113,6 +114,10 @@ proxy, so before this a local-only run's Tor reached public relays). With
 name only `AMETHYST_LOCAL_RELAYS` instead of Amethyst's defaults, and it publishes only there
 (`AMETHYST_SIGNUP_RELAYS`, which the script sets; `--local-only --signup` refuses to start without
 `AMETHYST_LOCAL_RELAYS`). `cli/tests/chess/chess-ui.sh` sets this up for chess, and
+`AMETHYST_REACHABLE_RELAYS=ws://…[,…]` names more relays a local-only run may reach (the gate and
+the proxy let them through) without adding them to any account's local relays, so the app does not
+copy every event it publishes or receives to them: an account's outbox relay or a NIP-29 group
+relay in an interop lab. It changes nothing without `--local-only`.
 `cli/tests/git/git-grasp-e2e.sh --keep` leaves a local GRASP server and its repositories running for
 the app (log in with `--login-file cli/tests/git/state-git-grasp/m.nsec`).
 
@@ -146,6 +151,7 @@ The same options start a debug Android or iOS build on a test run's relays, thro
 | Option | Env (desktop, iOS) | Name (Android extra, iOS argument) |
 |---|---|---|
 | Local relays, comma-separated | `AMETHYST_LOCAL_RELAYS` | `amethyst.localRelays` |
+| More relays local-only may reach, not added to the account | `AMETHYST_REACHABLE_RELAYS` | `amethyst.reachableRelays` |
 | Reach nothing else, Tor off | `AMETHYST_LOCAL_ONLY=1` | `amethyst.localOnly` |
 | Sign up a new account | `AMETHYST_SIGNUP` | `amethyst.signup` |
 | Log in with the key in a file | `AMETHYST_LOGIN_FILE` | `amethyst.loginFile` |
@@ -154,8 +160,8 @@ The same options start a debug Android or iOS build on a test run's relays, thro
 
 With local-only, a sign-up's relay lists (NIP-65, DM, key package, search, indexer, favorites) name
 only the local relays, and it publishes only there. Unlike the desktop's transient login, the
-account is saved like any login, so the next launch opens it. The local relays and the local-only
-flag are kept too (Android: `files/debug-startup.properties`; iOS: the user defaults), so a later
+account is saved like any login, so the next launch opens it. The local and reachable relays and
+the local-only flag are kept too (Android: `files/debug-startup.properties`; iOS: the user defaults), so a later
 launch without options, a launcher tap included, stays on them; pass an empty relay list and
 `localOnly` false to clear them. Release builds ignore all of it.
 

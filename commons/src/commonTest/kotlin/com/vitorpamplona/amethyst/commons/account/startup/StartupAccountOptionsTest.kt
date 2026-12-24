@@ -100,6 +100,39 @@ class StartupAccountOptionsTest {
     }
 
     @Test
+    fun readsReachableRelaysByEnvOrKey() {
+        val byEnv = read(mapOf("AMETHYST_REACHABLE_RELAYS" to " ws://outbox.interop-lab.test:7777 ,, ws://groups.interop-lab.test:7777"))
+        assertEquals(listOf("ws://outbox.interop-lab.test:7777", "ws://groups.interop-lab.test:7777"), byEnv.reachableRelays)
+        assertEquals(listOf("ws://outbox.interop-lab.test:7777", "ws://groups.interop-lab.test:7777"), read(mapOf("amethyst.reachableRelays" to "ws://outbox.interop-lab.test:7777,ws://groups.interop-lab.test:7777")).reachableRelays)
+        assertFalse(byEnv.isEmpty)
+        assertTrue(byEnv.toString().contains("reachableRelays=[ws://outbox.interop-lab.test:7777, ws://groups.interop-lab.test:7777]"))
+        // Reachable relays are never local relays: nothing adds them to an account.
+        assertTrue(byEnv.localRelays.isEmpty())
+        assertTrue(byEnv.normalizedLocalRelays.isEmpty())
+    }
+
+    @Test
+    fun localOnlyRelaysAreLocalPlusReachableWithoutDuplicates() {
+        val options =
+            read(
+                mapOf(
+                    "AMETHYST_LOCAL_RELAYS" to "ws://127.0.0.1:7777",
+                    "AMETHYST_REACHABLE_RELAYS" to "ws://groups.interop-lab.test:7777, ws://127.0.0.1:7777/, not a relay",
+                    "AMETHYST_LOCAL_ONLY" to "1",
+                ),
+            )
+        assertEquals(listOf("ws://127.0.0.1:7777/"), options.normalizedLocalRelays.map { it.url })
+        assertEquals(listOf("ws://groups.interop-lab.test:7777/", "ws://127.0.0.1:7777/"), options.normalizedReachableRelays.map { it.url })
+        assertEquals(listOf("ws://127.0.0.1:7777/", "ws://groups.interop-lab.test:7777/"), options.localOnlyRelays.map { it.url })
+        // A local-only sign-up still names only the local relays.
+        assertEquals(setOf("ws://127.0.0.1:7777/"), read(mapOf("AMETHYST_SIGNUP" to "Lab", "AMETHYST_LOCAL_RELAYS" to "ws://127.0.0.1:7777", "AMETHYST_REACHABLE_RELAYS" to "ws://groups.interop-lab.test:7777", "AMETHYST_LOCAL_ONLY" to "1")).effectiveSignUpRelays?.map { it.url }?.toSet())
+
+        LocalOnlyNetwork.restrictTo(options.localOnlyRelays)
+        assertTrue(LocalOnlyNetwork.allowsUrl("ws://groups.interop-lab.test:7777"))
+        assertFalse(LocalOnlyNetwork.allowsUrl("wss://relay.damus.io"))
+    }
+
+    @Test
     fun hostOfHandlesPortsPathsAndIpv6() {
         assertEquals("relay.example.com", LocalOnlyNetwork.hostOf("wss://Relay.Example.com:443/path?x=1"))
         assertEquals("::1", LocalOnlyNetwork.hostOf("ws://[::1]:7777/"))
