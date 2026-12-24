@@ -529,7 +529,6 @@
     <string name="nests_servers_remove">Noņemt serveri</string>
     <string name="nests_servers_empty">Nest serveru vēl nav. Pievienojiet vienu zemāk vai izvēlieties ieteikto serveri.</string>
     <string name="podcast_view_episodes">Skatīt epizodes</string>
-    <string name="podcast_no_episodes">Epizodes vēl nav atrastas</string>
     <string name="add_to_music_playlist">Pievienot atskaņošanas sarakstam</string>
     <string name="private_bookmarks">Privātās grāmatzīmes</string>
     <string name="public_bookmarks">Publiskās grāmatzīmes</string>
@@ -2493,11 +2492,6 @@
     <string name="pin_conversation">Piespraust augšā</string>
     <string name="pin_to_profile">Piespraust profilam</string>
     <string name="play">Atskaņot</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="zero">%1$d epizodes</item>
-        <item quantity="one">%1$d epizode</item>
-        <item quantity="other">%1$d epizodes</item>
-    </plurals>
     <string name="poll_author_no_vote">Aptaujas autori nevar balsot savās aptaujās.</string>
     <string name="poll_is_closed_explainer">Aptauja ir slēgta jaunām balsīm</string>
     <string name="poll_multiple_choice">Vairāki varianti</string>

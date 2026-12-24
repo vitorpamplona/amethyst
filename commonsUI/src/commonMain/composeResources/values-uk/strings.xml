@@ -526,7 +526,6 @@
     <string name="nests_servers_remove">Видалити сервер</string>
     <string name="nests_servers_empty">Nest-серверів ще немає. Додайте один нижче або виберіть рекомендований сервер.</string>
     <string name="podcast_view_episodes">Переглянути епізоди</string>
-    <string name="podcast_no_episodes">Епізодів поки не знайдено</string>
     <string name="add_to_music_playlist">Додати до плейлиста</string>
     <string name="private_bookmarks">Особисті закладки</string>
     <string name="public_bookmarks">Публічні закладки</string>
@@ -2509,12 +2508,6 @@
     <string name="pin_conversation">Закріпити вгорі</string>
     <string name="pin_to_profile">Закріпити у профілі</string>
     <string name="play">Відтворити</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d епізод</item>
-        <item quantity="few">%1$d епізоди</item>
-        <item quantity="many">%1$d епізодів</item>
-        <item quantity="other">%1$d епізоду</item>
-    </plurals>
     <string name="poll_author_no_vote">Автор опитування не може голосувати</string>
     <string name="poll_is_closed_explainer">Опитування закрито для нових голосів</string>
     <string name="poll_multiple_choice">Кілька відповідей</string>

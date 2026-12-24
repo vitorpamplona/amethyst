@@ -68,8 +68,6 @@ import com.vitorpamplona.amethyst.commons.notifications.OpenPollsState
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationCandidates
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.pictures.dal.PictureFeedFilter
-import com.vitorpamplona.amethyst.commons.podcasts.dal.PodcastEpisodesFeedFilter
-import com.vitorpamplona.amethyst.commons.podcasts.dal.PodcastsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.ClosedPollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.OpenPollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.PollsFeedFilter
@@ -208,8 +206,6 @@ class AccountFeedContentStates(
     val nestsFeed = FeedContentState(NestsFeedFilter(account), scope, LocalCache, lazy = true)
     val longsFeed = FeedContentState(LongsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val articlesFeed = FeedContentState(ArticlesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val podcastEpisodesFeed = FeedContentState(PodcastEpisodesFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val podcastsFeed = FeedContentState(PodcastsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val softwareAppsFeed = FeedContentState(SoftwareAppsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
 
     /**
@@ -242,8 +238,6 @@ class AccountFeedContentStates(
                 keptCurrent(followPacksFeed, account.liveFollowPacksFollowLists),
                 keptCurrent(shortsFeed, account.liveShortsFollowLists, *acceptableInputs),
                 keptCurrent(longsFeed, account.liveLongsFollowLists, *acceptableInputs),
-                keptCurrent(podcastEpisodesFeed, account.livePodcastEpisodesFollowLists, *acceptableInputs),
-                keptCurrent(podcastsFeed, account.livePodcastsFollowLists, *acceptableInputs),
                 keptCurrent(softwareAppsFeed, account.liveSoftwareAppsFollowLists, *acceptableInputs),
             )
 
@@ -251,7 +245,7 @@ class AccountFeedContentStates(
     // see updateFeedsWith.
     private val hideReported =
         features.flatMap { it.hideReported } +
-            listOf(videoFeed, shortsFeed, longsFeed, podcastEpisodesFeed, podcastsFeed, softwareAppsFeed)
+            listOf(videoFeed, shortsFeed, longsFeed, softwareAppsFeed)
 
     // A relay picked as a group's list (Home on one relay…) takes in the notes seen on it, and a
     // cached note seen there again is no new event: the cache tells this observer, which hands the
@@ -738,8 +732,6 @@ class AccountFeedContentStates(
             nestsFeed,
             longsFeed,
             articlesFeed,
-            podcastEpisodesFeed,
-            podcastsFeed,
             softwareAppsFeed,
             notifications,
             notificationsFollowing,
@@ -816,8 +808,6 @@ class AccountFeedContentStates(
         nestsFeed.updateFeedWith(newNotes)
         longsFeed.updateFeedWith(newNotes)
         articlesFeed.updateFeedWith(newNotes)
-        podcastEpisodesFeed.updateFeedWith(newNotes)
-        podcastsFeed.updateFeedWith(newNotes)
         softwareAppsFeed.updateFeedWith(newNotes)
 
         notifications.updateFeedWith(newNotes)
@@ -875,8 +865,6 @@ class AccountFeedContentStates(
         nestsFeed.deleteFromFeed(newNotes)
         longsFeed.deleteFromFeed(newNotes)
         articlesFeed.deleteFromFeed(newNotes)
-        podcastEpisodesFeed.deleteFromFeed(newNotes)
-        podcastsFeed.deleteFromFeed(newNotes)
         softwareAppsFeed.deleteFromFeed(newNotes)
 
         notifications.deleteFromFeed(newNotes)
@@ -930,8 +918,6 @@ class AccountFeedContentStates(
         nestsFeed.trimToSize(maxItems)
         longsFeed.trimToSize(maxItems)
         articlesFeed.trimToSize(maxItems)
-        podcastEpisodesFeed.trimToSize(maxItems)
-        podcastsFeed.trimToSize(maxItems)
         softwareAppsFeed.trimToSize(maxItems)
 
         notifications.trimToSize(maxItems)

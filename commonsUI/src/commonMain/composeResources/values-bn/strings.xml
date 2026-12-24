@@ -520,7 +520,6 @@
     <string name="nests_servers_remove">সার্ভার সরান</string>
     <string name="nests_servers_empty">এখনো কোনো নেস্ট সার্ভার নেই। নিচে একটি যোগ করুন বা প্রস্তাবিত সার্ভার বেছে নিন।</string>
     <string name="podcast_view_episodes">এপিসোড দেখুন</string>
-    <string name="podcast_no_episodes">এখনো কোনো এপিসোড পাওয়া যায়নি</string>
     <string name="add_to_music_playlist">প্লেলিস্টে যোগ করুন</string>
     <string name="private_bookmarks">ব্যক্তিগত বুকমার্ক</string>
     <string name="public_bookmarks">সর্বজনীন বুকমার্ক</string>
@@ -2446,10 +2445,6 @@
     <string name="pin_conversation">শীর্ষে পিন করুন</string>
     <string name="pin_to_profile">প্রোফাইলে পিন করুন</string>
     <string name="play">চালান</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d টি এপিসোড</item>
-        <item quantity="other">%1$d টি এপিসোড</item>
-    </plurals>
     <string name="poll_author_no_vote">পোল-রচয়িতারা নিজেদের পোলে ভোট দিতে পারবেন না।</string>
     <string name="poll_is_closed_explainer">পোল নতুন ভোটের জন্য বন্ধ</string>
     <string name="poll_multiple_choice">একাধিক পছন্দ</string>

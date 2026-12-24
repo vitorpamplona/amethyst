@@ -516,7 +516,6 @@
     <string name="nests_servers_remove">Poista palvelin</string>
     <string name="nests_servers_empty">Ei nest-palvelimia vielä. Lisää yksi alla tai valitse suositeltu palvelin.</string>
     <string name="podcast_view_episodes">Näytä jaksot</string>
-    <string name="podcast_no_episodes">Jaksoja ei löytynyt vielä</string>
     <string name="add_to_music_playlist">Lisää soittolistalle</string>
     <string name="private_bookmarks">Yksityiset kirjanmerkit</string>
     <string name="public_bookmarks">Julkiset kirjanmerkit</string>
@@ -2432,10 +2431,6 @@
     <string name="pin_conversation">Kiinnitä ylös</string>
     <string name="pin_to_profile">Kiinnitä profiiliin</string>
     <string name="play">Toista</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d jakso</item>
-        <item quantity="other">%1$d jaksoa</item>
-    </plurals>
     <string name="poll_author_no_vote">Äänestyksen luojat eivät voi äänestää omissa äänestyksissään.</string>
     <string name="poll_is_closed_explainer">Äänestys on suljettu uusilta ääniltä</string>
     <string name="poll_multiple_choice">Useita valintoja</string>

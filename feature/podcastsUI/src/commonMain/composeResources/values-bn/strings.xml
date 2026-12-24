@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="podcast_episode_count">
+        <item quantity="one">%1$d টি এপিসোড</item>
+        <item quantity="other">%1$d টি এপিসোড</item>
+    </plurals>
+    <string name="podcast_no_episodes">এখনো কোনো এপিসোড পাওয়া যায়নি</string>
+</resources>

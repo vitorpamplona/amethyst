@@ -71,10 +71,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaym
 import com.vitorpamplona.amethyst.commons.relayClient.nips.NipsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nsites.NsitesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.pictures.PicturesFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.podcasts.MyPodcastFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.podcasts.OnePodcastFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.podcasts.PodcastEpisodesFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.podcasts.PodcastsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.polls.PollsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.polls.results.PollResponsesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.profile.UserProfileFilterAssembler
@@ -221,11 +217,7 @@ class RelaySubscriptionsCoordinator(
     val nestRoomLiveness = NestRoomLivenessAssembler(client)
     val longs = LongsFilterAssembler(client)
     val articles = ArticlesFilterAssembler(client)
-    val podcastEpisodes = PodcastEpisodesFilterAssembler(client)
-    val podcasts = PodcastsFilterAssembler(client)
-    val onePodcast = OnePodcastFilterAssembler(cache, client)
     val drssShowEpisodes = DrssShowEpisodesFilterAssembler(cache, client)
-    val myPodcast = MyPodcastFilterAssembler(cache, client)
     val softwareApps = SoftwareAppsFilterAssembler(client)
     val softwareReleases = SoftwareReleasesFilterAssembler(cache, client) // the open app page's releases
     val mavenVersions = MavenVersionsFilterAssembler(cache, client) // other versions of an on-screen NIP-FC release
@@ -283,11 +275,7 @@ class RelaySubscriptionsCoordinator(
             nestRoomLiveness,
             longs,
             articles,
-            podcastEpisodes,
-            podcasts,
-            onePodcast,
             drssShowEpisodes,
-            myPodcast,
             softwareApps,
             softwareReleases,
             mavenVersions,

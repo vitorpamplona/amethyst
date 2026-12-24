@@ -523,7 +523,6 @@
     <string name="nests_servers_remove">Αφαίρεση διακομιστή</string>
     <string name="nests_servers_empty">Δεν υπάρχουν ακόμη διακομιστές nest. Προσθέστε έναν παρακάτω ή επιλέξτε έναν προτεινόμενο διακομιστή.</string>
     <string name="podcast_view_episodes">Προβολή επεισοδίων</string>
-    <string name="podcast_no_episodes">Δεν βρέθηκαν ακόμη επεισόδια</string>
     <string name="add_to_music_playlist">Προσθήκη σε λίστα αναπαραγωγής</string>
     <string name="private_bookmarks">Ιδιωτικοί Σελιδοδείκτες</string>
     <string name="public_bookmarks">Δημόσιοι Σελιδοδείκτες</string>
@@ -2397,10 +2396,6 @@
     <string name="pin_conversation">Καρφίτσωμα στην κορυφή</string>
     <string name="pin_to_profile">Καρφίτσωμα στο προφίλ</string>
     <string name="play">Αναπαραγωγή</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d επεισόδιο</item>
-        <item quantity="other">%1$d επεισόδια</item>
-    </plurals>
     <string name="poll_author_no_vote">Οι συντάκτες των δημοσκοπήσεων δεν μπορούν να ψηφίσουν στις δικές τους δημοσκοπήσεις.</string>
     <string name="poll_is_closed_explainer">Η δημοσκόπηση έχει λήξει</string>
     <string name="poll_multiple_choice">Πολλαπλές επιλογές</string>

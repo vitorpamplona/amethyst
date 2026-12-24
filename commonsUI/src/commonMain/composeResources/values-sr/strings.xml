@@ -519,7 +519,6 @@
     <string name="nests_servers_remove">Ukloni server</string>
     <string name="nests_servers_empty">Još nema nest servera. Dodajte jedan ispod ili izaberite preporučeni server.</string>
     <string name="podcast_view_episodes">Pogledaj epizode</string>
-    <string name="podcast_no_episodes">Još uvek nisu pronađene epizode</string>
     <string name="add_to_music_playlist">Dodaj u plejlistu</string>
     <string name="private_bookmarks">Privatne oznake</string>
     <string name="public_bookmarks">Javne oznake</string>
@@ -2475,11 +2474,6 @@
     <string name="pin_conversation">Zakači na vrh</string>
     <string name="pin_to_profile">Zakači na profil</string>
     <string name="play">Reprodukuj</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d epizoda</item>
-        <item quantity="few">%1$d epizode</item>
-        <item quantity="other">%1$d epizoda</item>
-    </plurals>
     <string name="poll_author_no_vote">Autori ankete ne mogu glasati u sopstvenim anketama.</string>
     <string name="poll_is_closed_explainer">Anketa je zatvorena za nove glasove</string>
     <string name="poll_multiple_choice">Višestruki izbor</string>

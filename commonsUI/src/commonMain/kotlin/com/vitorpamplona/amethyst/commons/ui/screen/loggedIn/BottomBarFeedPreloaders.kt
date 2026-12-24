@@ -45,8 +45,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.livestreams.datasou
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.longs.datasource.LongsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.datasource.NestsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.pictures.datasource.PicturesFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.datasource.PodcastEpisodesFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.datasource.PodcastsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.datasource.PollsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.publicChats.datasource.PublicChatsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.shorts.datasource.ShortsFilterAssemblerSubscription
@@ -176,13 +174,8 @@ private fun PreloadFor(
         // A feature module's items: handled above.
         NavBarItem.MUSIC_TRACKS, NavBarItem.MUSIC_PLAYLISTS -> {}
 
-        NavBarItem.PODCAST_EPISODES -> {
-            PodcastEpisodesFilterAssemblerSubscription(accountViewModel)
-        }
-
-        NavBarItem.PODCASTS -> {
-            PodcastsFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's items: handled above.
+        NavBarItem.PODCAST_EPISODES, NavBarItem.PODCASTS -> {}
 
         NavBarItem.PUBLIC_CHATS -> {
             PublicChatsFilterAssemblerSubscription(accountViewModel)
@@ -339,14 +332,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.SHORTS -> {
             listOf(shortsFeed)
-        }
-
-        NavBarItem.PODCAST_EPISODES -> {
-            listOf(podcastEpisodesFeed)
-        }
-
-        NavBarItem.PODCASTS -> {
-            listOf(podcastsFeed)
         }
 
         NavBarItem.PUBLIC_CHATS -> {

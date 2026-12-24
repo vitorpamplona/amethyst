@@ -36,8 +36,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.napplets.makeNappletsFilte
 import com.vitorpamplona.amethyst.commons.relayClient.nests.makeNestsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.nsites.makeNsitesFilter
 import com.vitorpamplona.amethyst.commons.relayClient.pictures.makePicturesFilter
-import com.vitorpamplona.amethyst.commons.relayClient.podcasts.makePodcastEpisodesFilter
-import com.vitorpamplona.amethyst.commons.relayClient.podcasts.makePodcastsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.polls.makePollsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.shorts.makeShortsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.softwareapps.makeSoftwareAppsFilter
@@ -82,8 +80,6 @@ class SingleRelayFeedFilterTest {
             "makeNsitesFilter" to ::makeNsitesFilter,
             "makePictureAndVideoFilter" to ::makePictureAndVideoFilter,
             "makePicturesFilter" to ::makePicturesFilter,
-            "makePodcastEpisodesFilter" to ::makePodcastEpisodesFilter,
-            "makePodcastsFilter" to ::makePodcastsFilter,
             "makePollsFilter" to ::makePollsFilter,
             "makePublicChatsFilter" to ::makePublicChatsFilter,
             "makeShortsFilter" to ::makeShortsFilter,

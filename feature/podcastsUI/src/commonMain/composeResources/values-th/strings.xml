@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="podcast_episode_count">
+        <item quantity="other">%1$d ตอน</item>
+    </plurals>
+    <string name="podcast_no_episodes">ยังไม่พบตอน</string>
+</resources>

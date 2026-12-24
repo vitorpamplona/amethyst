@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="podcast_episode_count">
+        <item quantity="other">%1$d episode</item>
+    </plurals>
+    <string name="podcast_no_episodes">Belum ada episode yang ditemukan</string>
+</resources>

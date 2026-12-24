@@ -526,7 +526,6 @@
     <string name="nests_servers_remove">حذف سرور</string>
     <string name="nests_servers_empty">هنوز سرور nest ندارید. یکی را در زیر اضافه کنید یا یک سرور پیشنهادی انتخاب کنید.</string>
     <string name="podcast_view_episodes">مشاهده قسمت‌ها</string>
-    <string name="podcast_no_episodes">هنوز قسمتی یافت نشده است</string>
     <string name="add_to_music_playlist">افزودن به پلی‌لیست</string>
     <string name="private_bookmarks">علامت گاشته های خصوصی</string>
     <string name="public_bookmarks">علامت گذاشته های عمومی</string>
@@ -2454,10 +2453,6 @@
     <string name="pin_conversation">سنجاق به بالا</string>
     <string name="pin_to_profile">سنجاق کردن به پروفایل</string>
     <string name="play">پخش</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d قسمت</item>
-        <item quantity="other">%1$d قسمت</item>
-    </plurals>
     <string name="poll_author_no_vote">سازندگان نظرسنجی نمی توانند در نظر سنجی خود رای دهند.</string>
     <string name="poll_is_closed_explainer">این نظرسنجی برای رای جدید بسته شده است</string>
     <string name="poll_multiple_choice">چندانتخابی</string>

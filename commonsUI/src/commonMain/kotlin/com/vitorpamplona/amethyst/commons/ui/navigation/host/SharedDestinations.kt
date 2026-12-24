@@ -54,7 +54,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.list
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.membershipManagement.ArticleBookmarkListManagementScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.membershipManagement.PostBookmarkListManagementScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.old.OldBookmarkListScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.podcasts.BookmarkedPodcastsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.repositories.BookmarkedRepositoriesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.browser.BrowserScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.AgentAttestationScreen
@@ -194,13 +193,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.publi
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nsites.NsitesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.pictures.PicturesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.pinnednotes.PinnedNotesScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.PodcastEpisodesScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.PodcastScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.PodcastsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring.EditPodcastShowScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring.NewPodcastEpisodeScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring.NewPodcastTrailerScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring.PodcastAuthoringScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.PollPostScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.PollsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.results.PollResultsScreen
@@ -360,13 +352,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.NestLobby> { NestLobbyScreen(it.addressValue, accountViewModel, nav) }
     composableFromEnd<Route.Longs> { LongsScreen(accountViewModel, nav) }
     composableFromEnd<Route.Articles> { ArticlesScreen(accountViewModel, nav) }
-    composableFromEnd<Route.PodcastEpisodes> { PodcastEpisodesScreen(accountViewModel, nav) }
-    composableFromEnd<Route.Podcasts> { PodcastsScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.Podcast> { PodcastScreen(it.pubkey, accountViewModel, nav) }
-    composableFromEnd<Route.PodcastAuthoring> { PodcastAuthoringScreen(accountViewModel, nav) }
-    composer<Route.EditPodcastShow>(ComposerSize.FORM, NavFamily.END) { EditPodcastShowScreen(accountViewModel, nav) }
-    composerArgs<Route.NewPodcastEpisode>(ComposerSize.FORM, NavFamily.END) { NewPodcastEpisodeScreen(editDTag = it.dTag, accountViewModel = accountViewModel, nav = nav) }
-    composer<Route.NewPodcastTrailer>(ComposerSize.FORM, NavFamily.END) { NewPodcastTrailerScreen(accountViewModel, nav) }
     composableFromEnd<Route.Wallet> { WalletScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletSend> { WalletSendScreen(it.walletId, accountViewModel, nav) }
     composableFromEndArgs<Route.WalletReceive> { WalletReceiveScreen(it.walletId, accountViewModel, nav) }
@@ -432,7 +417,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.OldBookmarks> { OldBookmarkListScreen(accountViewModel, nav) }
     composableFromEnd<Route.PinnedNotes> { PinnedNotesScreen(accountViewModel, nav) }
     composableFromEnd<Route.BookmarkedRepositories> { BookmarkedRepositoriesScreen(accountViewModel, nav) }
-    composableFromEnd<Route.BookmarkedPodcasts> { BookmarkedPodcastsScreen(accountViewModel, nav) }
     composableFromEnd<Route.WebBookmarks> { WebBookmarksScreen(accountViewModel, nav) }
     composableFromEnd<Route.Drafts> { DraftListScreen(accountViewModel, nav) }
     composableFromEnd<Route.ScheduledPosts> { ScheduledPostsScreen(accountViewModel, nav) }

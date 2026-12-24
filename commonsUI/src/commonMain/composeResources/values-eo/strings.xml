@@ -525,7 +525,6 @@
     <string name="nests_servers_remove">Forigi servilon</string>
     <string name="nests_servers_empty">Ankoraŭ neniuj nestaj serviloj. Aldonu unu sube aŭ elektu rekomenditatan servilon.</string>
     <string name="podcast_view_episodes">Vidi epizodojn</string>
-    <string name="podcast_no_episodes">Ankoraŭ ne trovitaj epizodoj</string>
     <string name="add_to_music_playlist">Aldoni al ludlisto</string>
     <string name="private_bookmarks">Privataj Legosignoj</string>
     <string name="public_bookmarks">Publikaj Legosignoj</string>
@@ -2456,10 +2455,6 @@
     <string name="pin_conversation">Alpingli supren</string>
     <string name="pin_to_profile">Alpingli al profilo</string>
     <string name="play">Ludi</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d epizodo</item>
-        <item quantity="other">%1$d epizodoj</item>
-    </plurals>
     <string name="poll_author_no_vote">Aŭtoroj de Enketoj ne povas voĉdoni en siajn proprajn enketojn.</string>
     <string name="poll_is_closed_explainer">Balotenketo estas fermita al novaj voĉoj</string>
     <string name="poll_multiple_choice">Multobla elekto</string>

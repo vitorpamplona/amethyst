@@ -524,7 +524,6 @@
     <string name="nests_servers_remove">Sunucuyu kaldır</string>
     <string name="nests_servers_empty">Henüz nest sunucusu yok. Aşağıya bir tane ekleyin veya önerilen sunuculardan seçin.</string>
     <string name="podcast_view_episodes">Bölümleri görüntüle</string>
-    <string name="podcast_no_episodes">Henüz bölüm bulunamadı</string>
     <string name="add_to_music_playlist">Çalma listesine ekle</string>
     <string name="private_bookmarks">Özel Yer İşaretleri</string>
     <string name="public_bookmarks">Herkese Açık Yer İşaretleri</string>
@@ -2428,10 +2427,6 @@
     <string name="pin_conversation">Üste sabitle</string>
     <string name="pin_to_profile">Profile Sabitle</string>
     <string name="play">Oynat</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d bölüm</item>
-        <item quantity="other">%1$d bölüm</item>
-    </plurals>
     <string name="poll_author_no_vote">Anket yazarları kendi anketlerinde oy kullanamaz.</string>
     <string name="poll_is_closed_explainer">Anket yeni oylar için kapatıldı</string>
     <string name="poll_multiple_choice">Çoklu seçim</string>

@@ -514,7 +514,6 @@
     <string name="nests_servers_remove">Hapus server</string>
     <string name="nests_servers_empty">Belum ada server nest. Tambahkan satu di bawah atau pilih server yang direkomendasikan.</string>
     <string name="podcast_view_episodes">Lihat episode</string>
-    <string name="podcast_no_episodes">Belum ada episode yang ditemukan</string>
     <string name="add_to_music_playlist">Tambah ke playlist</string>
     <string name="private_bookmarks">Markah Privat</string>
     <string name="public_bookmarks">Markah Publik</string>
@@ -2355,9 +2354,6 @@
     <string name="pin_conversation">Sematkan ke atas</string>
     <string name="pin_to_profile">Sematkan ke Profil</string>
     <string name="play">Putar</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="other">%1$d episode</item>
-    </plurals>
     <string name="poll_author_no_vote">Pemilik Poll tidak bisa memilih di poll mereka sendiri.</string>
     <string name="poll_is_closed_explainer">Poll ditutup</string>
     <string name="poll_multiple_choice">Pilihan ganda</string>

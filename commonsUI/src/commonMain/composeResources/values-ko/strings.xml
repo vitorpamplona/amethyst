@@ -517,7 +517,6 @@
     <string name="nests_servers_remove">서버 제거</string>
     <string name="nests_servers_empty">아직 Nest 서버가 없습니다. 아래에서 추가하거나 추천 서버를 선택하세요.</string>
     <string name="podcast_view_episodes">에피소드 보기</string>
-    <string name="podcast_no_episodes">아직 에피소드를 찾을 수 없습니다</string>
     <string name="add_to_music_playlist">재생목록에 추가</string>
     <string name="private_bookmarks">비공개 북마크</string>
     <string name="public_bookmarks">공개 북마크</string>
@@ -2386,9 +2385,6 @@
     <string name="pin_conversation">상단에 고정</string>
     <string name="pin_to_profile">프로필에 고정</string>
     <string name="play">재생</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="other">%1$d개 에피소드</item>
-    </plurals>
     <string name="poll_author_no_vote">투표 작성자는 자신의 투표에 참여할 수 없습니다.</string>
     <string name="poll_is_closed_explainer">투표가 새로운 투표를 받지 않습니다</string>
     <string name="poll_multiple_choice">복수 선택</string>

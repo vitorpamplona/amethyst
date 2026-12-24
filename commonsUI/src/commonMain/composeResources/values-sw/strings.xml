@@ -520,7 +520,6 @@
     <string name="nests_servers_remove">Ondoa seva</string>
     <string name="nests_servers_empty">Bado hakuna seva za nest. Ongeza moja hapa chini au chagua seva inayopendekezwa.</string>
     <string name="podcast_view_episodes">Angalia vipindi</string>
-    <string name="podcast_no_episodes">Bado hakuna vipindi vilivyopatikana</string>
     <string name="add_to_music_playlist">Ongeza kwenye orodha ya kucheza</string>
     <string name="private_bookmarks">Vialamisho Binafsi</string>
     <string name="public_bookmarks">Vialamisho vya Umma</string>
@@ -2433,10 +2432,6 @@
     <string name="pin_conversation">Piga pini juu</string>
     <string name="pin_to_profile">Bandika kwenye Wasifu</string>
     <string name="play">Cheza</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">kipindi %1$d</item>
-        <item quantity="other">vipindi %1$d</item>
-    </plurals>
     <string name="poll_author_no_vote">Waandishi wa kura hawawezi kupiga kura kwenye kura zao wenyewe.</string>
     <string name="poll_is_closed_explainer">Kura imefungwa kwa kura mpya</string>
     <string name="poll_multiple_choice">Chaguzi nyingi</string>

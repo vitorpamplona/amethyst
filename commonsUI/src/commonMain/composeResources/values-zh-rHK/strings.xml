@@ -505,7 +505,6 @@
     <string name="nests_servers_remove">移除伺服器</string>
     <string name="nests_servers_empty">尚無 nest 伺服器。在下方新增一個或選擇推薦伺服器。</string>
     <string name="podcast_view_episodes">查看集數</string>
-    <string name="podcast_no_episodes">尚未找到任何集數</string>
     <string name="add_to_music_playlist">加入播放清單</string>
     <string name="private_bookmarks">私人書籤</string>
     <string name="public_bookmarks">公開書籤</string>
@@ -2378,9 +2377,6 @@
     <string name="pin_conversation">釘選至頂部</string>
     <string name="pin_to_profile">置頂到個人資料</string>
     <string name="play">播放</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="other">%1$d 集</item>
-    </plurals>
     <string name="poll_author_no_vote">投票作者不能在自己的投票中投票。</string>
     <string name="poll_is_closed_explainer">該投票已結束</string>
     <string name="poll_multiple_choice">多選</string>

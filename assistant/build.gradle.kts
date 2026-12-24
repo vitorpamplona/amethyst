@@ -62,6 +62,8 @@ kotlin {
                 implementation(project(":feature:marketplace"))
                 // The Music tracks and playlists feeds the reading tools list (their filters and REQ makers).
                 implementation(project(":feature:music"))
+                // The Episodes and Podcasts feeds the reading tools list (their filters and REQ makers).
+                implementation(project(":feature:podcasts"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

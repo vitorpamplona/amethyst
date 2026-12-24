@@ -535,7 +535,6 @@
     <string name="nests_servers_remove">إزالة خادم</string>
     <string name="nests_servers_empty">لا توجد خوادم nest بعد. أضف واحدًا أدناه أو اختر خادمًا موصى به.</string>
     <string name="podcast_view_episodes">عرض الحلقات</string>
-    <string name="podcast_no_episodes">لم يتم العثور على حلقات بعد</string>
     <string name="add_to_music_playlist">إضافة إلى قائمة التشغيل</string>
     <string name="private_bookmarks">المفضلة الخاصة</string>
     <string name="public_bookmarks">المفضلة العامة</string>
@@ -2621,14 +2620,6 @@
     <string name="pin_conversation">تثبيت في الأعلى</string>
     <string name="pin_to_profile">تثبيت في الملف الشخصي</string>
     <string name="play">تشغيل</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="zero">%1$d حلقة</item>
-        <item quantity="one">%1$d حلقة</item>
-        <item quantity="two">%1$d حلقتان</item>
-        <item quantity="few">%1$d حلقات</item>
-        <item quantity="many">%1$d حلقة</item>
-        <item quantity="other">%1$d حلقة</item>
-    </plurals>
     <string name="poll_author_no_vote">لا يستطيع مؤلف الاستطلاع التصويت في استطلاعه.</string>
     <string name="poll_is_closed_explainer">تم إغلاق الاستطلاع لأي تصويت جديد</string>
     <string name="poll_multiple_choice">اختيار متعدد</string>

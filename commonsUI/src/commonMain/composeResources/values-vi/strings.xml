@@ -518,7 +518,6 @@
     <string name="nests_servers_remove">Xóa máy chủ</string>
     <string name="nests_servers_empty">Chưa có máy chủ nest. Thêm một cái bên dưới hoặc chọn máy chủ được đề xuất.</string>
     <string name="podcast_view_episodes">Xem các tập</string>
-    <string name="podcast_no_episodes">Chưa tìm thấy tập nào</string>
     <string name="add_to_music_playlist">Thêm vào danh sách phát</string>
     <string name="private_bookmarks">Dấu trang Riêng tư</string>
     <string name="public_bookmarks">Dấu trang Công khai</string>
@@ -2379,9 +2378,6 @@
     <string name="pin_conversation">Ghim lên đầu</string>
     <string name="pin_to_profile">Ghim vào Hồ sơ</string>
     <string name="play">Phát</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="other">%1$d tập</item>
-    </plurals>
     <string name="poll_author_no_vote">Tác giả bình chọn không thể bình chọn trong chính bình chọn của họ.</string>
     <string name="poll_is_closed_explainer">Bình chọn đã đóng cho các phiếu mới</string>
     <string name="poll_multiple_choice">Nhiều lựa chọn</string>

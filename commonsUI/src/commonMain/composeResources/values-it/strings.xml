@@ -513,7 +513,6 @@
     <string name="nests_servers_remove">Rimuovi server</string>
     <string name="nests_servers_empty">Nessun server nest ancora. Aggiungine uno qui sotto o scegli un server consigliato.</string>
     <string name="podcast_view_episodes">Visualizza episodi</string>
-    <string name="podcast_no_episodes">Nessun episodio trovato ancora</string>
     <string name="add_to_music_playlist">Aggiungi alla playlist</string>
     <string name="private_bookmarks">Segnalibri privati</string>
     <string name="public_bookmarks">Segnalibri pubblici</string>
@@ -2413,10 +2412,6 @@
     <string name="pin_conversation">Fissa in cima</string>
     <string name="pin_to_profile">Fissa al profilo</string>
     <string name="play">Riproduci</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d episodio</item>
-        <item quantity="other">%1$d episodi</item>
-    </plurals>
     <string name="poll_author_no_vote">Gli autori del sondaggio non possono votare nei propri sondaggi.</string>
     <string name="poll_is_closed_explainer">Il sondaggio è chiuso a nuovi voti</string>
     <string name="poll_multiple_choice">Scelta multipla</string>

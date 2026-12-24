@@ -480,7 +480,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.fullWidthHeaderPictureSize
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderChatClip
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderConcordTimerNotice
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.nip28PublicChat.RenderPublicChatChannelHeader
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.PodcastTrailerListItem
 import com.vitorpamplona.amethyst.commons.ui.state.produceCachedStateAsync
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
@@ -923,7 +922,6 @@ import com.vitorpamplona.quartz.nipFCMavenRepositories.snapshot.MavenSnapshotEve
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.UnrecognizedKind30054Event
 import com.vitorpamplona.quartz.nipXXPodcasting20.metadata.Podcasting20PodcastMetadata
-import com.vitorpamplona.quartz.nipXXPodcasting20.trailer.Podcasting20TrailerEvent
 import com.vitorpamplona.quartz.nipXXPrivateNoteStorage.PnsEvent
 import com.vitorpamplona.quartz.nipXXPushNotifications.deregistration.PushDeregistrationEvent
 import com.vitorpamplona.quartz.nipXXPushNotifications.preferences.PushPreferencesEvent
@@ -1761,10 +1759,6 @@ internal fun RenderNoteRow(
 
             is Podcasting20EpisodeEvent -> {
                 RenderPodcastEpisode(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is Podcasting20TrailerEvent -> {
-                PodcastTrailerListItem(baseNote, accountViewModel, nav)
             }
 
             is PodcastMetadataEvent -> {

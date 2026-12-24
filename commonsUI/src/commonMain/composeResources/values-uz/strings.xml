@@ -520,7 +520,6 @@
     <string name="nests_servers_remove">Serverni o'chirish</string>
     <string name="nests_servers_empty">Hozircha nest serverlari yo'q. Quyida birini qo'shing yoki tavsiya etilgan serverni tanlang.</string>
     <string name="podcast_view_episodes">Epizodlarni ko'rish</string>
-    <string name="podcast_no_episodes">Hozircha epizodlar topilmadi</string>
     <string name="add_to_music_playlist">Pleylistga qo'shish</string>
     <string name="private_bookmarks">Shaxsiy Xatcho'plar</string>
     <string name="public_bookmarks">Ommaviy Xatcho'plar</string>
@@ -2437,10 +2436,6 @@
     <string name="pin_conversation">Tepaga mahkamlash</string>
     <string name="pin_to_profile">Profilga mahkamlash</string>
     <string name="play">Ijro etish</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="one">%1$d epizod</item>
-        <item quantity="other">%1$d epizod</item>
-    </plurals>
     <string name="poll_author_no_vote">So'rovnoma mualliflari o'z so'rovnomalarida ovoz bera olmaydi.</string>
     <string name="poll_is_closed_explainer">So'rovnoma yangi ovozlarga yopildi</string>
     <string name="poll_multiple_choice">Ko'p tanlov</string>

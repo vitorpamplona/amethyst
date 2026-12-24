@@ -513,7 +513,6 @@
     <string name="nests_servers_remove">ลบเซิร์ฟเวอร์</string>
     <string name="nests_servers_empty">ยังไม่มีเซิร์ฟเวอร์ nest เพิ่มด้านล่างหรือเลือกเซิร์ฟเวอร์ที่แนะนำ</string>
     <string name="podcast_view_episodes">ดูตอน</string>
-    <string name="podcast_no_episodes">ยังไม่พบตอน</string>
     <string name="add_to_music_playlist">เพิ่มในเพลย์ลิสต์</string>
     <string name="private_bookmarks">บุ๊คมาร์คส่วนตัว</string>
     <string name="public_bookmarks">บุ๊คมาร์คสาธรณะ</string>
@@ -2254,9 +2253,6 @@
     <string name="pin_conversation">ปักหมุดไว้ด้านบน</string>
     <string name="pin_to_profile">ปักหมุดที่โปรไฟล์</string>
     <string name="play">เล่น</string>
-    <plurals name="podcast_episode_count">
-        <item quantity="other">%1$d ตอน</item>
-    </plurals>
     <string name="poll_author_no_vote">ผู้เขียนโพลล์ไม่สามารถลงคะแนนในโพล์ของตนเองได้</string>
     <string name="poll_is_closed_explainer">โพลปิดรับการลงคะแนนเพิ่มเติม</string>
     <string name="poll_multiple_choice">หลายตัวเลือก</string>
