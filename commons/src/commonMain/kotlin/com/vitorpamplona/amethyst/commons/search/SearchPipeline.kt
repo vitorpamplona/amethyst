@@ -75,6 +75,21 @@ object SearchPipeline {
         )
 
     /**
+     * [filters] as a scan for results asks them: when the query has words, without the arms that
+     * fetch context only, which carry no `search` (a `group:` search's room metadata, asked bare
+     * so a result set can name its room). Scanned as results, they showed the room card under
+     * every in-channel search, a card holding none of the words.
+     */
+    fun resultFilters(
+        query: SearchQuery,
+        kinds: List<Int>? = null,
+        limit: Int = 100,
+    ): List<Filter> {
+        val all = filters(query, kinds, limit)
+        return if (all.any { it.search != null }) all.filter { it.search != null } else all
+    }
+
+    /**
      * The parts of the query no relay can be asked about, applied to what came back.
      *
      * NIP-50 has no negation operator, and "is a reply" is a shape of an event's tags rather than

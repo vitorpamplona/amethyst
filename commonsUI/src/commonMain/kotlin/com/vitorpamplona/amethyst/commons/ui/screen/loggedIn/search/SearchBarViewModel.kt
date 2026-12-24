@@ -546,7 +546,7 @@ class SearchBarViewModel(
                         // ever asked for. Asked flat rather than in RenderableKinds.GROUPS: the
                         // groups exist for a relay's per-filter cap, and a cache has none.
                         LocalCache.findNotesMatching(
-                            SearchPipeline.filters(parsed, RenderableKinds.ALL, limit = 200),
+                            SearchPipeline.resultFilters(parsed, RenderableKinds.ALL, limit = 200),
                             account.hiddenUsers.flow.value,
                         )
                     }
