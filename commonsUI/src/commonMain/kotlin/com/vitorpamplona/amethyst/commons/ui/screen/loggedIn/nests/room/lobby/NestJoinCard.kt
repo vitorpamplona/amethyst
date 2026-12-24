@@ -36,6 +36,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -56,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
+import com.vitorpamplona.amethyst.commons.ui.note.types.MeetingSpaceActionButton
 import com.vitorpamplona.amethyst.commons.ui.note.types.MeetingSpaceClosedFlag
 import com.vitorpamplona.amethyst.commons.ui.note.types.MeetingSpaceOpenFlag
 import com.vitorpamplona.amethyst.commons.ui.note.types.MeetingSpacePlannedFlag
@@ -70,7 +73,8 @@ import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ROLE
 /**
  * Lobby card rendered in [com.vitorpamplona.amethyst.ui.screen.loggedIn.chats.publicChannels.nip53LiveActivities.ChannelView]
  * for NIP-53 kind 30312 meeting-space events. Shows the room cover,
- * status, summary, host, speaker avatars, and a "Join nest" button.
+ * status, summary, host, speaker avatars, and a "Join nest" button, or
+ * "Listen to recording" once the room has ended.
  *
  * The lobby is intentionally thin: no audio session, no presence
  * event, no hand-raise. All of that lives behind the Join button so
@@ -78,7 +82,8 @@ import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ROLE
  * be in the room.
  *
  * Hidden when the event has no `service` tag — those rooms are hosted
- * on non-nests servers we can't connect to.
+ * on non-nests servers we can't connect to — unless the room ended with a
+ * recording, which plays without one.
  */
 @Composable
 fun NestJoinCard(
@@ -88,7 +93,12 @@ fun NestJoinCard(
 ) {
     LoadAddressableNote(baseChannel.address) { addressableNote ->
         addressableNote ?: return@LoadAddressableNote
-        val event = addressableNote.event as? MeetingSpaceEvent ?: return@LoadAddressableNote
+        // Redraws when a new version arrives, so a room that ends while open stops offering Join.
+        val channelState by baseChannel
+            .flow()
+            .metadata.stateFlow
+            .collectAsStateWithLifecycle()
+        val event = remember(addressableNote, channelState) { addressableNote.event as? MeetingSpaceEvent } ?: return@LoadAddressableNote
         NestJoinCardContent(event, accountViewModel, nav)
     }
 }
@@ -104,8 +114,11 @@ private fun NestJoinCardContent(
     val roomId = event.address().dTag
     // Need the auth base, MoQ endpoint, and the room creator's pubkey to
     // mint a JWT scoped to this namespace. Skip rendering Join when any
-    // are missing — those rooms aren't joinable on the audio plane.
-    if (serviceBase.isNullOrBlank() || endpoint.isNullOrBlank() || roomId.isBlank()) return
+    // are missing — those rooms aren't joinable on the audio plane. A
+    // recording is a plain link, so an ended room needs none of them.
+    val joinable = !serviceBase.isNullOrBlank() && !endpoint.isNullOrBlank() && roomId.isNotBlank()
+    val hasRecording = event.status() == StatusTag.STATUS.ENDED && event.recording() != null
+    if (!joinable && !hasRecording) return
 
     val containerColor = MaterialTheme.colorScheme.surfaceVariant
     val textColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -257,10 +270,7 @@ private fun NestJoinCardContent(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    JoinNestButton(
-                        event = event,
-                        nav = nav,
-                    )
+                    MeetingSpaceActionButton(event, accountViewModel, nav)
                 }
             }
         }
