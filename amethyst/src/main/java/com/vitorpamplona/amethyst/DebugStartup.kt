@@ -28,10 +28,11 @@ import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountOptions
 import com.vitorpamplona.amethyst.commons.account.startup.StartupAccountRunner
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.preferences.TorSettingsStore
-import com.vitorpamplona.amethyst.commons.tor.TorType
+import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip19Bech32.toNsec
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
@@ -61,6 +62,21 @@ class DebugStartup(
     private val filesDir: File,
 ) {
     private val configFile = File(filesDir, CONFIG_FILE)
+
+    /** The one collector that adds the local relays to each account; replaced on every apply. */
+    private var localRelaysJob: Job? = null
+    private val localRelaysLock = Any()
+
+    /**
+     * Runs [runner]'s [StartupAccountRunner.keepLocalRelaysAdded] in place of the last one: each
+     * launch intent (and the process start) applies its own relays, and the collectors never end.
+     */
+    fun keepLocalRelaysAdded(runner: StartupAccountRunner) {
+        synchronized(localRelaysLock) {
+            localRelaysJob?.cancel()
+            localRelaysJob = runner.keepLocalRelaysAdded()
+        }
+    }
 
     /** What the last launch with extras left: its local and reachable relays and local-only flag. */
     fun saved(): StartupAccountOptions {
@@ -96,6 +112,7 @@ class DebugStartup(
         intent: Intent,
         sessionManager: AccountSessionManager,
         torPrefs: TorSettingsStore,
+        client: INostrClient,
         scope: CoroutineScope,
     ): Boolean {
         val extras = intent.extras ?: return false
@@ -108,7 +125,7 @@ class DebugStartup(
         keys.forEach { intent.removeExtra(it) }
 
         // The files (the key file, the saved options) off the main thread.
-        scope.launch { apply(values, sessionManager, torPrefs, scope) }
+        scope.launch { apply(values, sessionManager, torPrefs, client, scope) }
         return true
     }
 
@@ -116,6 +133,7 @@ class DebugStartup(
         values: Map<String, String?>,
         sessionManager: AccountSessionManager,
         torPrefs: TorSettingsStore,
+        client: INostrClient,
         scope: CoroutineScope,
     ) {
         val fromIntent =
@@ -135,10 +153,17 @@ class DebugStartup(
 
         if (options.localOnly) {
             LocalOnlyNetwork.restrictTo(options.localOnlyRelays)
-            // Saved off too: Arti dials the Tor network by itself.
-            torPrefs.value.torType.value = TorType.OFF
-        } else {
+            // Off for this process only: Arti dials the Tor network by itself.
+            torPrefs.forceTorOffInMemory()
+            // The gate only stops new dials. The saved account may have logged in before this
+            // intent arrived, so its public relays are already connected: tear every socket down,
+            // and the redial goes through canDial, which now refuses all but the local ones.
+            client.reconnect(onlyIfChanged = false)
+        } else if (LocalOnlyNetwork.isOn) {
             LocalOnlyNetwork.lift()
+            torPrefs.restoreTorType()
+            // The relays the gate refused wait out a backoff it earned them: dial them now.
+            client.reconnect(onlyIfChanged = true, ignoreRetryDelays = true)
         }
 
         val runner =
@@ -150,7 +175,7 @@ class DebugStartup(
                 openSavedAccount = { sessionManager.loginWithDefaultAccountIfLoggedOff() },
                 onSignedUp = ::saveSignUpKey,
             )
-        runner.keepLocalRelaysAdded()
+        keepLocalRelaysAdded(runner)
         if (options.loginKey != null || options.signUpName != null) {
             // After the process's own saved-account check (AppModules), which would otherwise
             // land on the login screen over the new session.

@@ -148,7 +148,6 @@ import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
-import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
 import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
@@ -368,8 +367,11 @@ class AppModules(
     private val torPrefsDeferred =
         applicationIOScope.async {
             val prefs = TorSettingsStore.torPreferences(sharedSettingsStore) ?: TorSettings()
-            // A local-only test run keeps Tor off: Arti dials the Tor network by itself.
-            TorSettingsStore(if (LocalOnlyNetwork.forcesTorOff) prefs.copy(torType = TorType.OFF) else prefs, sharedSettingsStore, applicationIOScope)
+            // A local-only test run keeps Tor off (Arti dials the Tor network by itself), for this
+            // process only: the saved setting keeps the user's choice.
+            TorSettingsStore(prefs, sharedSettingsStore, applicationIOScope).also {
+                if (LocalOnlyNetwork.forcesTorOff) it.forceTorOffInMemory()
+            }
         }
 
     // Blocking load of UI Preferences to avoid theme/language blinking
@@ -1521,7 +1523,7 @@ class AppModules(
 
         // A debug test run's saved local relays go to every account that logs in.
         debugStartupOptions?.let { options ->
-            StartupAccountRunner(options, sessionManager, applicationIOScope, transientAccount = false, openSavedAccount = {}).keepLocalRelaysAdded()
+            debugStartup?.keepLocalRelaysAdded(StartupAccountRunner(options, sessionManager, applicationIOScope, transientAccount = false, openSavedAccount = {}))
         }
 
         // One-time hygiene: remove per-account directories (MLS/Marmot stores) left behind

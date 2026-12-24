@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
 @Stable
@@ -59,13 +60,45 @@ class TorSettingsStore(
     override val torType: StateFlow<TorType> get() = value.torType
     override val externalSocksPort: StateFlow<Int> get() = value.externalSocksPort
 
+    /**
+     * The Tor choice [forceTorOffInMemory] turned off, saved in place of the forced OFF so the
+     * user's setting outlives the run that hid it; null when nothing is forced.
+     */
+    @Volatile
+    private var hiddenTorType: TorType? = null
+
+    /**
+     * Turns Tor off for this process only (a local-only test run, where Arti would dial the Tor
+     * network by itself): the saved setting keeps the user's choice, and [restoreTorType] brings
+     * it back.
+     */
+    fun forceTorOffInMemory() {
+        val current = value.torType.value
+        if (current == TorType.OFF) return
+        hiddenTorType = current
+        value.torType.value = TorType.OFF
+    }
+
+    /** Undoes [forceTorOffInMemory]: the user's own Tor choice is in force again. */
+    fun restoreTorType() {
+        val hidden = hiddenTorType ?: return
+        hiddenTorType = null
+        if (value.torType.value == TorType.OFF) value.torType.value = hidden
+    }
+
+    /** What goes to disk for [settings]: the hidden choice instead of a forced OFF. */
+    private fun persisted(settings: TorSettings): TorSettings {
+        val hidden = hiddenTorType ?: return settings
+        return if (settings.torType == TorType.OFF) settings.copy(torType = hidden) else settings
+    }
+
     @OptIn(FlowPreview::class)
     val saving =
         value.propertyWatchFlow
             .debounce(1000)
             .distinctUntilChanged()
             .onEach {
-                save(it, store)
+                save(persisted(it), store)
             }.flowOn(Dispatchers.IO)
             .stateIn(
                 scope,

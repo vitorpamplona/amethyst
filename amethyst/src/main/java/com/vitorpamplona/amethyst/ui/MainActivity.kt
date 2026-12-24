@@ -87,7 +87,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyDebugStartup(intent: Intent) {
         val app = Amethyst.instance
-        app.debugStartup?.applyLaunchIntent(intent, app.sessionManager, app.torPrefs, app.applicationIOScope)
+        app.debugStartup?.applyLaunchIntent(intent, app.sessionManager, app.torPrefs, app.client, app.applicationIOScope)
     }
 
     override fun onResume() {
