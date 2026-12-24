@@ -35,6 +35,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
+import java.io.File
 
 /**
  * `amy cashu send <ln|token|nutzap>` — outbound flows on the shared
@@ -253,8 +254,26 @@ object CashuSendCommands {
         mint: String,
         block: suspend (List<TokenEntry>) -> T,
     ): T =
-        CashuSpendLock.withLock(dataDir) {
-            spender.withSpendLock(mint) { block(ctx.cashuSnapshot().tokenEntries) }
+        lockedSpend(
+            lockFile = CashuSpendLock.fileFor(dataDir),
+            mintLock = { inner -> spender.withSpendLock(mint) { inner() } },
+            readEntries = { ctx.cashuSnapshot().tokenEntries },
+            block = block,
+        )
+
+    /**
+     * [lockedSpend]'s order, apart from the wallet it reads: the cross-process lock on [lockFile],
+     * then [mintLock], and only then [readEntries], so [block] never spends from a snapshot taken
+     * before another spend let go.
+     */
+    internal suspend fun <E, T> lockedSpend(
+        lockFile: File,
+        mintLock: suspend (suspend () -> T) -> T,
+        readEntries: suspend () -> List<E>,
+        block: suspend (List<E>) -> T,
+    ): T =
+        CashuSpendLock.withLock(lockFile) {
+            mintLock { block(readEntries()) }
         }
 
     /** Recipient kind:10019 from the local store, falling back to a relay drain. */

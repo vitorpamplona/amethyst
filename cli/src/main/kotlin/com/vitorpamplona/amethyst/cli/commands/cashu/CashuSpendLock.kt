@@ -22,11 +22,13 @@ package com.vitorpamplona.amethyst.cli.commands.cashu
 
 import com.vitorpamplona.amethyst.cli.DataDir
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
 import java.nio.file.StandardOpenOption
 import java.util.concurrent.ConcurrentHashMap
 
@@ -68,8 +70,9 @@ internal object CashuSpendLock {
                     FileChannel.open(canonical.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE)
                 }
             try {
-                // Blocks this IO thread until the other process releases it.
-                val lock = withContext(Dispatchers.IO) { channel.lock() }
+                // Polled, not `channel.lock()`: that blocks an IO thread no cancellation can reach,
+                // so a cancelled or timed-out verb would hang until the other process let go.
+                val lock = acquire(channel)
                 try {
                     block()
                 } finally {
@@ -77,8 +80,19 @@ internal object CashuSpendLock {
                     lock.release()
                 }
             } finally {
+                // Also drops a lock taken just as the wait was cancelled.
                 channel.close()
             }
         }
     }
+
+    /** Takes [channel]'s exclusive lock, trying again every [POLL_MS] while another process holds it. */
+    private suspend fun acquire(channel: FileChannel): FileLock {
+        while (true) {
+            withContext(Dispatchers.IO) { channel.tryLock() }?.let { return it }
+            delay(POLL_MS)
+        }
+    }
+
+    private const val POLL_MS = 50L
 }

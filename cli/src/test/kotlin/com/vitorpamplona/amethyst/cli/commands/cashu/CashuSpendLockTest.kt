@@ -25,6 +25,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
@@ -36,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -67,10 +69,9 @@ class CashuSpendLockTest {
         }
     }
 
-    @Test
-    fun anotherProcessWaitsForTheHolderToLetGo() {
+    /** Starts a child JVM holding the lock until [release] exists, and waits until it holds it. */
+    private fun startHolder(release: File): Process {
         val ready = File(dir, "ready")
-        val release = File(dir, "release")
         val java =
             ProcessHandle
                 .current()
@@ -82,13 +83,46 @@ class CashuSpendLockTest {
                 .redirectErrorStream(true)
                 .redirectOutput(File(dir, "child.log"))
                 .start()
+        val deadline = System.currentTimeMillis() + 60_000
+        while (!ready.exists()) {
+            assertTrue(child.isAlive, "the holder exited early: " + File(dir, "child.log").readText())
+            assertTrue(System.currentTimeMillis() < deadline, "the holder never took the lock")
+            Thread.sleep(20)
+        }
+        return child
+    }
+
+    @Test
+    fun aWaitForTheLockCanBeCancelled() {
+        val release = File(dir, "release")
+        val child = startHolder(release)
         try {
-            val deadline = System.currentTimeMillis() + 60_000
-            while (!ready.exists()) {
-                assertTrue(child.isAlive, "the holder exited early: " + File(dir, "child.log").readText())
-                assertTrue(System.currentTimeMillis() < deadline, "the holder never took the lock")
-                Thread.sleep(20)
-            }
+            val gaveUp = CountDownLatch(1)
+            var result: String? = "not run"
+            val waiter =
+                thread {
+                    result = runBlocking { withTimeoutOrNull(500) { CashuSpendLock.withLock(lockFile) { "took it" } } }
+                    gaveUp.countDown()
+                }
+            assertTrue(gaveUp.await(20, TimeUnit.SECONDS), "a cancelled wait kept blocking while the other process held the lock")
+            assertNull(result, "took the lock while the other process held it")
+            waiter.join(10_000)
+            assertTrue(release.createNewFile())
+            assertTrue(child.waitFor(30, TimeUnit.SECONDS))
+            // The cancelled wait let go of the in-process queue and the file.
+            assertEquals("next", runBlocking { withTimeoutOrNull(10_000) { CashuSpendLock.withLock(lockFile) { "next" } } })
+        } finally {
+            release.createNewFile()
+            child.waitFor(30, TimeUnit.SECONDS)
+            child.destroy()
+        }
+    }
+
+    @Test
+    fun anotherProcessWaitsForTheHolderToLetGo() {
+        val release = File(dir, "release")
+        val child = startHolder(release)
+        try {
             val acquired = CountDownLatch(1)
             val waiter = thread { runBlocking { CashuSpendLock.withLock(lockFile) { acquired.countDown() } } }
             assertFalse(acquired.await(1, TimeUnit.SECONDS), "took the lock while the other process held it")
