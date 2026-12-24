@@ -294,6 +294,7 @@
     <string name="report_dialog_blocking_a_user">การบล็อกผู้ใช้จะซ่อนเนื้อหาของพวกเขาในแอปของคุณ โน้ตของคุณยังคงดูได้แบบสาธารณะรวมถึงคนที่คุณบล็อกด้วย ผู้ใช้ที่ถูกบล็อกจะแสดงรายการบนหน้าจอตัวกรองความปลอดภัย</string>
     <string name="report_dialog_report_btn">รายงานการล่วงละเมิด</string>
     <string name="report_dialog_reminder_public">การรายงานที่โพสต์ทั้งหมดจะปรากฏต่อสาธารณะ</string>
+    <string name="report_dialog_reminder_group">รายงานของคุณจะส่งถึงทุกคนในกลุ่มนี้พร้อมชื่อของคุณ สมาชิกจะเห็นข้อความถูกทำเครื่องหมาย และผู้ดูแลสามารถตรวจสอบได้</string>
     <string name="report_dialog_additional_reason_placeholder">ระบุข้อความเพิ่มเติมเกี่ยวกับรายงานของคุณ (ไม่บังคับ)</string>
     <string name="report_dialog_additional_reason_label">ข้อความเพิ่มเติม</string>
     <string name="report_dialog_select_reason_label">เหตุผล</string>

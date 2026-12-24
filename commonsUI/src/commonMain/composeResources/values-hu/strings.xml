@@ -723,7 +723,7 @@
     <string name="report_dialog_blocking_a_user">A felhasználó letiltásával elrejti annak bejegyzéseit az alkalmazásban. Az Ön bejegyzései továbbra is nyilvánosan megtekinthetők azok számára is, akiket Ön letiltott. A letiltott felhasználók a „Biztonsági szűrők” lapon jelennek meg.</string>
     <string name="report_dialog_report_btn">Visszaélés bejelentése</string>
     <string name="report_dialog_reminder_public">Minden közzétett bejelentés nyilvánosan látható lesz.</string>
-    <string name="report_dialog_reminder_group">A csoport minden tagja látni fogja ezt a bejelentést, és azt is, hogy Ön küldte. Az adminisztrátorok áttekinthetik.</string>
+    <string name="report_dialog_reminder_group">A bejelentése az Ön nevével együtt a csoport minden tagjához eljut. A tagok megjelölve látják az üzenetet, az adminisztrátorok pedig áttekinthetik.</string>
     <string name="report_dialog_additional_reason_placeholder">További részleteket adhat meg a bejelentéssel kapcsolatban (nem kötelező)…</string>
     <string name="report_dialog_additional_reason_label">További részletek</string>
     <string name="report_dialog_select_reason_label">Indoklás</string>

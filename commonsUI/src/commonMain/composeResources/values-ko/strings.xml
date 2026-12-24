@@ -291,6 +291,7 @@
     <string name="report_dialog_blocking_a_user">사용자를 차단하면 앱에서 해당 사용자의 콘텐츠가 숨겨집니다. 내 노트는 차단한 사람을 포함한 모든 사람에게 공개적으로 표시됩니다. 차단된 사용자는 보안 필터 화면에 나열됩니다.</string>
     <string name="report_dialog_report_btn">악용 신고</string>
     <string name="report_dialog_reminder_public">작성된 모든 신고는 공개적으로 표시됩니다.</string>
+    <string name="report_dialog_reminder_group">신고는 내 이름과 함께 이 그룹의 모든 사람에게 전달됩니다. 멤버에게는 메시지가 표시된 상태로 보이며, 관리자가 검토할 수 있습니다.</string>
     <string name="report_dialog_additional_reason_placeholder">신고에 대한 추가 내용을 선택적으로 입력하세요…</string>
     <string name="report_dialog_additional_reason_label">추가 내용</string>
     <string name="report_dialog_select_reason_label">이유</string>

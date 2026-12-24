@@ -742,7 +742,7 @@
     <string name="report_dialog_blocking_a_user">Zablokowanie użytkownika ukryje jego zawartość w aplikacji. Twoje wpisy będą nadal widoczne publicznie, w tym dla osób, które blokujesz. Zablokowani użytkownicy są wymienieni na ekranie filtrów bezpieczeństwa.</string>
     <string name="report_dialog_report_btn">Zgłoś nadużycie</string>
     <string name="report_dialog_reminder_public">Wszystkie wysłane zgłoszenia będą publicznie dostępne.</string>
-    <string name="report_dialog_reminder_group">Wszyscy członkowie tej grupy zobaczą ten raport oraz informację, że to Ty go wysłałeś. Administratorzy mogą go sprawdzić.</string>
+    <string name="report_dialog_reminder_group">Twoje zgłoszenie trafia do wszystkich w tej grupie, razem z Twoim imieniem. Członkowie zobaczą oznaczoną wiadomość, a administratorzy mogą je sprawdzić.</string>
     <string name="report_dialog_additional_reason_placeholder">Opcjonalnie podaj dodatkowe informacje dotyczące zgłoszenia…</string>
     <string name="report_dialog_additional_reason_label">Dodatkowe informacje</string>
     <string name="report_dialog_select_reason_label">Powód</string>

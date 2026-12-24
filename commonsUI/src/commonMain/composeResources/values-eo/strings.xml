@@ -298,6 +298,7 @@
     <string name="report_dialog_blocking_a_user">Bloki uzanton kaŝus sian enhavon en via apo. Viaj notoj ankoraŭ estos publike videbla, inkluzive de la uzantoj vi blokas. Blokitaj uzantoj estas montritaj en la Sekureca Filtrilo ekrano.</string>
     <string name="report_dialog_report_btn">Denunci</string>
     <string name="report_dialog_reminder_public">Afiŝitaj denuncoj estos publike videbla.</string>
+    <string name="report_dialog_reminder_group">Via denunco atingas ĉiujn en ĉi tiu grupo, kun via nomo. Membroj vidas la mesaĝon markita, kaj administrantoj povas kontroli ĝin.</string>
     <string name="report_dialog_additional_reason_placeholder">Laŭvole doni ekstran kuntekston pri via denunco…</string>
     <string name="report_dialog_additional_reason_label">Ekstra Kunteksto</string>
     <string name="report_dialog_select_reason_label">Kialo</string>

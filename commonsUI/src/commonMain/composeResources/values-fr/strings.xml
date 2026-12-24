@@ -3665,7 +3665,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst demandera à tous les membres de ce canal de supprimer ce message. Leurs applications devraient le retirer, mais rien ne garantit que chaque membre supprimera sa copie.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst enverra une demande de suppression chiffrée aux participants de cette conversation. Leurs applications devraient retirer le message, mais rien ne garantit que chaque copie sera supprimée.</string>
     <string name="muted_chat_content_description">Les notifications sont désactivées pour cette discussion</string>
-    <string name="report_dialog_reminder_group">Tous les membres de ce groupe verront ce signalement et sauront que vous l'avez envoyé. Les admins peuvent l'examiner.</string>
+    <string name="report_dialog_reminder_group">Votre signalement parvient à tous les membres de ce groupe, avec votre nom. Les membres voient le message signalé, et les admins peuvent l'examiner.</string>
     <string name="app_definition_implements">Implémente</string>
     <string name="app_definition_via">via %1$s</string>
     <string name="app_definition_nip">NIP-%1$s</string>

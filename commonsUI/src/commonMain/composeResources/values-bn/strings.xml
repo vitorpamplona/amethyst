@@ -296,6 +296,7 @@
     <string name="report_dialog_blocking_a_user">কোনো ব্যবহারকারীকে ব্লক করে রাখলে আপনার অ্যাপে তাদের কোনো আধেয় দেখা যাবে না। তবে আপনার নোটগুলি সর্বজনীনভাবে উন্মুক্ত, আপনার দ্বারা ব্লক করা ব্যক্তিরাও তা দেখতে পাবে। ব্লক করে রাখা ব্যবহারকারীদেরকে নিরাপত্তা-ফিল্টার স্ক্রিনে তালিকাভুক্ত করা হয়েছে।</string>
     <string name="report_dialog_report_btn">অবমাননার অভিযোগ করুন</string>
     <string name="report_dialog_reminder_public">পেশকৃত সমস্ত অভিযোগ সর্বজনীনভাবে দৃশ্যমান হবে৷</string>
+    <string name="report_dialog_reminder_group">আপনার অভিযোগ আপনার নামসহ এই গ্রুপের সবার কাছে যাবে। সদস্যরা বার্তাটি চিহ্নিত দেখবেন, এবং অ্যাডমিনরা এটি পর্যালোচনা করতে পারবেন।</string>
     <string name="report_dialog_additional_reason_placeholder">আপনি চাইলে আপনার অভিযোগের সাথে অতিরিক্ত অনুসঙ্গ যোগ করতে পারেন…</string>
     <string name="report_dialog_additional_reason_label">সংযোজিত অনুসঙ্গ</string>
     <string name="report_dialog_select_reason_label">কারণ</string>

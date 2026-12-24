@@ -291,6 +291,7 @@
     <string name="report_dialog_blocking_a_user">Il blocco di un utente nasconderà il suo contenuto nella tua app. Le tue note sono ancora visibili pubblicamente, anche per le persone che blocchi. Gli utenti bloccati sono elencati nella schermata Filtri di sicurezza.</string>
     <string name="report_dialog_report_btn">Segnala un abuso</string>
     <string name="report_dialog_reminder_public">Tutte le segnalazioni pubblicate saranno visibili pubblicamente.</string>
+    <string name="report_dialog_reminder_group">La tua segnalazione arriva a tutti in questo gruppo, con il tuo nome. I membri vedono il messaggio segnalato e gli amministratori possono esaminarla.</string>
     <string name="report_dialog_additional_reason_placeholder">Facoltativamente fornisci un contesto aggiuntivo sulla tua segnalazione…</string>
     <string name="report_dialog_additional_reason_label">Contesto Aggiuntivo</string>
     <string name="report_dialog_select_reason_label">Motivo</string>

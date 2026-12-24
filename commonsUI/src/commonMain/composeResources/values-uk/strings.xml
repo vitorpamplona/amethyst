@@ -298,6 +298,7 @@
     <string name="report_dialog_blocking_a_user">Заблокувати і приховати користувача для вас. Ваші записи залишаться видимими тим, кого ви заблокували. Заблокованих користувачів перераховано на екрані Фільтри безпеки</string>
     <string name="report_dialog_report_btn">Поскаржитися</string>
     <string name="report_dialog_reminder_public">Всі скарги буде видно публічно</string>
+    <string name="report_dialog_reminder_group">Ваша скарга з вашим ім'ям надходить усім у цій групі. Учасники бачать повідомлення позначеним, а адміністратори можуть її розглянути.</string>
     <string name="report_dialog_additional_reason_placeholder">За бажанням надайте додаткову інформацію</string>
     <string name="report_dialog_additional_reason_label">Додаткова інформація</string>
     <string name="report_dialog_select_reason_label">Причина</string>

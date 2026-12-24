@@ -745,7 +745,7 @@
     <string name="report_dialog_blocking_a_user">Blokiranje uporabnika bo skrilo njegove objave v vaši aplikaciji. Vaši zapiski še vedno ostajajo javno dostopni. Blokirani uporabniki so vidni v varnost in filtri.</string>
     <string name="report_dialog_report_btn">Prijavi zlorabo</string>
     <string name="report_dialog_reminder_public">Vse poslane prijave bojo javno vidne.</string>
-    <string name="report_dialog_reminder_group">Vsi v tej skupini bodo videli to prijavo in to, da si jo poslal/a. Skrbniki jo lahko pregledajo.</string>
+    <string name="report_dialog_reminder_group">Tvoja prijava pride do vseh v tej skupini, s tvojim imenom. Člani vidijo sporočilo označeno, skrbniki pa jo lahko pregledajo.</string>
     <string name="report_dialog_additional_reason_placeholder">Poljubno lahko dodaš dodatna pojasnila glede vaše prijave…</string>
     <string name="report_dialog_additional_reason_label">Dodaten kontekst</string>
     <string name="report_dialog_select_reason_label">Razlog</string>

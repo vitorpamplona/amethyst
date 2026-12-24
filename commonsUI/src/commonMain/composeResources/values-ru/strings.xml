@@ -3595,7 +3595,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst попросит всех в этом канале удалить это сообщение. Их приложения должны его удалить, но нет гарантии, что каждый участник удалит свою копию.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst отправит зашифрованный запрос на удаление участникам этой беседы. Их приложения должны удалить сообщение, но нет гарантии, что будут удалены все копии.</string>
     <string name="muted_chat_content_description">Уведомления для этого чата отключены</string>
-    <string name="report_dialog_reminder_group">Все в этой группе увидят эту жалобу и то, что её отправили вы. Администраторы могут её рассмотреть.</string>
+    <string name="report_dialog_reminder_group">Ваша жалоба с вашим именем придёт всем в этой группе. Участники увидят сообщение отмеченным, а администраторы могут её рассмотреть.</string>
     <string name="app_definition_categories">Категории</string>
     <string name="app_definition_related">Похожие</string>
     <string name="app_definition_implements">Реализует</string>

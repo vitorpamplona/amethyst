@@ -299,6 +299,7 @@
     <string name="report_dialog_blocking_a_user">بلاک کردن کاربر محتوای ایشان را در اپ شما پنهان می کند. یادداشت های شما همچنان بطور عمومی دیده می شوند که شامل کاربران بلاک شده توسط شما نیز هست. کاربران بلاک شده در صفحه فیلترهای ایمنی فهرست می شوند.</string>
     <string name="report_dialog_report_btn">گزارش سواستفاده</string>
     <string name="report_dialog_reminder_public">تمام گزارش ها بطور عمومی دیده می شوند</string>
+    <string name="report_dialog_reminder_group">گزارش شما با نام شما به همه اعضای این گروه می رسد. اعضا پیام را علامت خورده می بینند و مدیران می توانند آن را بررسی کنند.</string>
     <string name="report_dialog_additional_reason_placeholder">در صورت تمایل توضیحاتی به گزارش خود بیفزایید…</string>
     <string name="report_dialog_additional_reason_label">توضیحات اضافه</string>
     <string name="report_dialog_select_reason_label">دلایل</string>

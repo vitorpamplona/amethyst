@@ -293,6 +293,7 @@
     <string name="report_dialog_blocking_a_user">Kuzuia mtumiaji kutaficha maudhui yao kwenye programu yako. Andiko zako bado zinaweza kuonekana kwa umma, pamoja na watu wanaokuzuia. Watumiaji waliozuiliwa wameorodheshwa kwenye skrini ya Filta za Usalama.</string>
     <string name="report_dialog_report_btn">Ripoti Matusi</string>
     <string name="report_dialog_reminder_public">Ripoti zote zilizopostiwa zitaonekana kwa umma.</string>
+    <string name="report_dialog_reminder_group">Ripoti yako inawafikia wote katika kikundi hiki, pamoja na jina lako. Wanachama wanaona ujumbe umewekwa alama, na wasimamizi wanaweza kuikagua.</string>
     <string name="report_dialog_additional_reason_placeholder">Toa muktadha wa ziada ikiwa unataka…</string>
     <string name="report_dialog_additional_reason_label">Muktadha wa Ziada</string>
     <string name="report_dialog_select_reason_label">Sababu</string>

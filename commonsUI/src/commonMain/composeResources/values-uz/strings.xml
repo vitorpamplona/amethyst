@@ -298,6 +298,7 @@
     <string name="report_dialog_blocking_a_user">Foydalanuvchini bloklash ularning kontentini ilovangizda yashiradi. Sizning eslatmalaringiz, shu jumladan siz bloklagan odamlarga ham ommaviy ko'rinadi. Bloklangan foydalanuvchilar Xavfsizlik filtrlari ekranida ro'yxatga olingan.</string>
     <string name="report_dialog_report_btn">Suiiste'molni xabar qilish</string>
     <string name="report_dialog_reminder_public">Barcha joylashtirilgan xabarlar ommaviy ko'rinadi.</string>
+    <string name="report_dialog_reminder_group">Shikoyatingiz ismingiz bilan bu guruhdagi hammaga boradi. A'zolar xabarni belgilangan holda ko'radi, administratorlar esa uni ko'rib chiqishi mumkin.</string>
     <string name="report_dialog_additional_reason_placeholder">Ixtiyoriy ravishda xabaringiz haqida qo'shimcha ma'lumot bering…</string>
     <string name="report_dialog_additional_reason_label">Qo'shimcha kontekst</string>
     <string name="report_dialog_select_reason_label">Sabab</string>

@@ -296,6 +296,7 @@
     <string name="report_dialog_blocking_a_user">Ο αποκλεισμός ενός χρήστη θα κρύψει τις δημοσιεύσεις του από την εφαρμογή σας. Οι δημοσιεύσεις σας είναι ακόμα δημόσια ορατές, συμπεριλαμβανομένων των ατόμων που έχετε αποκλείσει. Οι αποκλεισμένοι χρήστες εμφανίζονται στην οθόνη φίλτρων ασφαλείας.</string>
     <string name="report_dialog_report_btn">Αναφορά Κατάχρησης</string>
     <string name="report_dialog_reminder_public">Όλες οι αναφορές θα είναι δημόσια ορατές.</string>
+    <string name="report_dialog_reminder_group">Η αναφορά σας φτάνει σε όλους σε αυτή την ομάδα, με το όνομά σας. Τα μέλη βλέπουν το μήνυμα επισημασμένο και οι διαχειριστές μπορούν να την εξετάσουν.</string>
     <string name="report_dialog_additional_reason_placeholder">Προαιρετικά παρέχετε επιπλέον πληροφορίες σχετικά με την αναφορά σας…</string>
     <string name="report_dialog_additional_reason_label">Πρόσθετο Περιεχόμενο</string>
     <string name="report_dialog_select_reason_label">Αιτία</string>

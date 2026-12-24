@@ -297,6 +297,7 @@
     <string name="report_dialog_blocking_a_user">ஒரு பயனரைத் தடுப்பது உங்கள் பயன்பாட்டில் அவர்களின் உள்ளடக்கத்தை மறைக்கும். நீங்கள் தடுக்கும் நபர்கள் உட்பட உங்கள் பதிவுகள் இன்னும் வெளிப்படையாகக் காணப்படுகின்றன. தடுக்கப்பட்டப் பயனர்கள், பாதுகாப்பு வடிப்பான்கள் திரையில் பட்டியலிடப்பட்டுள்ளனர்.</string>
     <string name="report_dialog_report_btn">தகாதது எனக் குறி</string>
     <string name="report_dialog_reminder_public">இடுகையிடப்பட்ட அனைத்து அறிக்கைகளும் வெளிப்படையாகத் தெரியும்.</string>
+    <string name="report_dialog_reminder_group">உங்கள் புகார் உங்கள் பெயருடன் இந்தக் குழுவில் உள்ள அனைவருக்கும் செல்லும். உறுப்பினர்கள் செய்தியைக் குறிக்கப்பட்டதாகக் காண்பார்கள், நிர்வாகிகள் அதை மதிப்பாய்வு செய்யலாம்.</string>
     <string name="report_dialog_additional_reason_placeholder">உங்கள் அறிக்கையைப் பற்றிய கூடுதல் சூழலை விருப்பமாக வழங்கவும்…</string>
     <string name="report_dialog_additional_reason_label">கூடுதல் சூழல்</string>
     <string name="report_dialog_select_reason_label">காரணம்</string>

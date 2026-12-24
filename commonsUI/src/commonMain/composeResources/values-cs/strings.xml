@@ -742,7 +742,7 @@
     <string name="report_dialog_blocking_a_user">Blokování uživatele skryje jejich obsah ve vaší aplikaci. Vaše poznámky jsou stále veřejně viditelné, včetně osob, které blokujete. Blokovaní uživatelé jsou uvedeni na obrazovce s bezpečnostními filtry.</string>
     <string name="report_dialog_report_btn">Nahlásit zneužití</string>
     <string name="report_dialog_reminder_public">Všechny zveřejněné zprávy budou veřejně viditelné.</string>
-    <string name="report_dialog_reminder_group">Všichni v této skupině uvidí toto nahlášení i to, že jste ho odeslali. Administrátoři ho mohou posoudit.</string>
+    <string name="report_dialog_reminder_group">Vaše nahlášení dostanou všichni v této skupině i s vaším jménem. Členové uvidí zprávu označenou a administrátoři ho mohou posoudit.</string>
     <string name="report_dialog_additional_reason_placeholder">Volitelně poskytněte další kontext k vaší zprávě…</string>
     <string name="report_dialog_additional_reason_label">Další kontext</string>
     <string name="report_dialog_select_reason_label">Důvod</string>

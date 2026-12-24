@@ -720,7 +720,7 @@
     <string name="report_dialog_blocking_a_user">Bloquear um usuário ocultará seu conteúdo em seu aplicativo. Suas anotações ainda podem ser visualizadas publicamente, inclusive para as pessoas que você bloquear. Os usuários bloqueados são listados na tela Filtros de segurança.</string>
     <string name="report_dialog_report_btn">Denunciar abuso</string>
     <string name="report_dialog_reminder_public">Todos as denuncias postadas serão visíveis publicamente.</string>
-    <string name="report_dialog_reminder_group">Todos neste grupo verão esta denúncia e que foi você quem a enviou. Os administradores podem analisá-la.</string>
+    <string name="report_dialog_reminder_group">Sua denúncia chega a todos neste grupo, com o seu nome. Os membros veem a mensagem marcada, e os administradores podem analisá-la.</string>
     <string name="report_dialog_additional_reason_placeholder">Opcionalmente, forneça contexto adicional sobre a sua denuncia…</string>
     <string name="report_dialog_additional_reason_label">Contexto Adicional</string>
     <string name="report_dialog_select_reason_label">Motivo</string>

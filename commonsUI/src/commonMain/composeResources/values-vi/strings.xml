@@ -292,6 +292,7 @@
     <string name="report_dialog_blocking_a_user">Chặn người dùng sẽ ẩn nội dung của họ trong ứng dụng của bạn. Ghi chú của bạn vẫn có thể xem công khai, kể cả với những người bạn chặn. Người dùng bị chặn được liệt kê trên màn hình Bộ lọc bảo mật.</string>
     <string name="report_dialog_report_btn">Báo cáo lạm dụng</string>
     <string name="report_dialog_reminder_public">Tất cả báo cáo được đăng sẽ hiển thị công khai.</string>
+    <string name="report_dialog_reminder_group">Báo cáo của bạn được gửi đến mọi người trong nhóm này, kèm tên của bạn. Thành viên sẽ thấy tin nhắn bị đánh dấu và quản trị viên có thể xem xét.</string>
     <string name="report_dialog_additional_reason_placeholder">Tùy chọn cung cấp thêm bối cảnh về báo cáo của bạn…</string>
     <string name="report_dialog_additional_reason_label">Bối cảnh bổ sung</string>
     <string name="report_dialog_select_reason_label">Lý do</string>

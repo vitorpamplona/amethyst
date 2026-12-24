@@ -294,6 +294,7 @@
     <string name="report_dialog_blocking_a_user">屏蔽一位用戶將會在你的應用中隱藏他的內容。你的筆記仍然是公開可見的，包括對被你屏蔽的用戶。屏蔽的用戶將會被列在安全過濾器屏幕上。</string>
     <string name="report_dialog_report_btn">舉報違規</string>
     <string name="report_dialog_reminder_public">所有舉報都將被公開可見。</string>
+    <string name="report_dialog_reminder_group">您的舉報會連同您的名字傳送給此群組中的所有人。成員會看到該訊息被標記，管理員可以審核。</string>
     <string name="report_dialog_additional_reason_placeholder">可選擇提供關於你的舉報的附加背景…</string>
     <string name="report_dialog_additional_reason_label">附加背景</string>
     <string name="report_dialog_select_reason_label">原因</string>

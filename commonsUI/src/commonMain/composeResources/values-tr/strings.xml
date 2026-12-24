@@ -297,6 +297,7 @@
     <string name="report_dialog_blocking_a_user">Bir kullanıcıyı engellemek, içeriklerini uygulamada gizleyecektir. Notlarınız, engellediğiniz kişiler dahil herkese açık olarak görüntülenebilir. Engellenen kullanıcılar Güvenlik Filtreleri ekranında listelenir.</string>
     <string name="report_dialog_report_btn">İstismarı Bildir</string>
     <string name="report_dialog_reminder_public">Gönderilen tüm şikayetler herkese açık olarak görünecektir.</string>
+    <string name="report_dialog_reminder_group">Şikayetiniz adınızla birlikte bu gruptaki herkese ulaşır. Üyeler mesajı işaretlenmiş olarak görür, yöneticiler de inceleyebilir.</string>
     <string name="report_dialog_additional_reason_placeholder">İsteğe bağlı olarak şikayetiniz hakkında ek bağlam sağlayın…</string>
     <string name="report_dialog_additional_reason_label">Ek Bağlam</string>
     <string name="report_dialog_select_reason_label">Neden</string>

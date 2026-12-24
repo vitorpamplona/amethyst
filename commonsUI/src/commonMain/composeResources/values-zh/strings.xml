@@ -4231,7 +4231,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst 将请求此频道中的所有人删除此消息。他们的应用应会将其移除，但不能保证每位成员都会删除其副本。</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst 将向此对话中的人发送加密的删除请求。他们的应用应会移除该消息，但不能保证每份副本都会被删除。</string>
     <string name="muted_chat_content_description">此聊天的通知已静音</string>
-    <string name="report_dialog_reminder_group">此群组中的所有人都将看到此举报以及是您发送的。管理员可以审核它。</string>
+    <string name="report_dialog_reminder_group">您的举报会连同您的名字发送给此群组中的所有人。成员会看到该消息被标记，管理员可以审核。</string>
     <string name="app_definition_nip">NIP-%1$s</string>
     <string name="workout_suggestion_connect_title">使用您已记录的锻炼</string>
     <string name="workout_suggestion_connect_message">连接 Health Connect（Samsung Health、Google Fit、Fitbit、Garmin…）以生成“我的健身”——您自己的训练摘要，并可直接从手表已记录的锻炼中填写此次锻炼，而无需手动输入每个数字。</string>

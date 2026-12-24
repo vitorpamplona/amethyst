@@ -307,6 +307,7 @@
     <string name="report_dialog_blocking_a_user">حظر المستخدم سوف يخفي محتواه في التطبيق الخاص بك. ملاحظاتك لا تزال قابلة للعرض علناً، بما في ذلك للأشخاص الذين تقوم بحظرهم. يتم إدراج المستخدمين المحظورين على شاشة مرشحات الأمان (Security Filters screen).</string>
     <string name="report_dialog_report_btn">الإبلاغ عن إساءة الإستخدام</string>
     <string name="report_dialog_reminder_public">ستكون جميع التقارير المنشورة مرئية للجمهور.</string>
+    <string name="report_dialog_reminder_group">يصل بلاغك إلى جميع أعضاء هذه المجموعة مع اسمك. يرى الأعضاء الرسالة مُعلَّمة، ويمكن للمشرفين مراجعته.</string>
     <string name="report_dialog_additional_reason_placeholder">اختياريا تستطيع توفير سياق إضافي حول تقريرك…</string>
     <string name="report_dialog_additional_reason_label">سياق إضافي</string>
     <string name="report_dialog_select_reason_label">السبب</string>

@@ -3381,7 +3381,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst はこのチャンネルの全員にこのメッセージの削除を依頼します。各アプリで削除されるはずですが、すべてのメンバーがコピーを削除する保証はありません。</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst はこの会話の参加者に暗号化された削除リクエストを送信します。各アプリでメッセージが削除されるはずですが、すべてのコピーが削除される保証はありません。</string>
     <string name="muted_chat_content_description">このチャットの通知はミュートされています</string>
-    <string name="report_dialog_reminder_group">このグループの全員がこの通報と、あなたが送信したことを見られます。管理者が確認できます。</string>
+    <string name="report_dialog_reminder_group">通報はあなたの名前付きでこのグループの全員に届きます。メンバーにはメッセージに印が付いて表示され、管理者が確認できます。</string>
     <string name="app_definition_categories">カテゴリ</string>
     <string name="app_definition_related">関連</string>
     <string name="app_definition_implements">実装</string>

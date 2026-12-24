@@ -720,7 +720,7 @@
     <string name="report_dialog_blocking_a_user">Durch das Blockieren eines Nutzers werden dessen Inhalte in deiner App ausgeblendet. Deine Beiträge sind weiterhin öffentlich sichtbar, auch für Personen, die du blockiert hast. Blockierte Nutzer werden auf dem Bildschirm "Sicherheitsfilter" aufgelistet.</string>
     <string name="report_dialog_report_btn">Missbrauch melden</string>
     <string name="report_dialog_reminder_public">Alle gemeldeten Beiträge werden öffentlich sichtbar sein.</string>
-    <string name="report_dialog_reminder_group">Alle in dieser Gruppe sehen diese Meldung und dass du sie gesendet hast. Admins können sie prüfen.</string>
+    <string name="report_dialog_reminder_group">Deine Meldung geht mit deinem Namen an alle in dieser Gruppe. Mitglieder sehen die Nachricht markiert, Admins können sie prüfen.</string>
     <string name="report_dialog_additional_reason_placeholder">Optional weitere Informationen zu deiner Meldung angeben…</string>
     <string name="report_dialog_additional_reason_label">Zusätzlicher Kontext</string>
     <string name="report_dialog_select_reason_label">Grund</string>

@@ -3465,7 +3465,7 @@
     <string name="quick_action_request_deletion_alert_body_channel">Amethyst pedirá a todos en este canal que borren este mensaje. Sus apps deberían eliminarlo, pero no hay garantía de que todos los miembros borren su copia.</string>
     <string name="quick_action_request_deletion_alert_body_private">Amethyst enviará una solicitud de borrado cifrada a las personas de esta conversación. Sus apps deberían eliminar el mensaje, pero no hay garantía de que se borren todas las copias.</string>
     <string name="muted_chat_content_description">Las notificaciones están silenciadas para este chat</string>
-    <string name="report_dialog_reminder_group">Todos en este grupo verán este reporte y que lo enviaste tú. Los administradores pueden revisarlo.</string>
+    <string name="report_dialog_reminder_group">Tu reporte llega a todos en este grupo, con tu nombre. Los miembros verán el mensaje marcado y los administradores pueden revisarlo.</string>
     <string name="app_definition_categories">Categorías</string>
     <string name="app_definition_related">Relacionadas</string>
     <string name="app_definition_implements">Implementa</string>

@@ -296,6 +296,7 @@
     <string name="report_dialog_blocking_a_user">Blokiranje korisnika sakriće njihov sadržaj u vašoj aplikaciji. Vaše beleške su i dalje javno vidljive, uključujući i osobama koje blokirate. Blokirani korisnici su navedeni na ekranu Bezbednosni filteri.</string>
     <string name="report_dialog_report_btn">Prijavi zloupotrebu</string>
     <string name="report_dialog_reminder_public">Sve prijave će biti javno vidljive.</string>
+    <string name="report_dialog_reminder_group">Vaša prijava stiže svima u ovoj grupi, sa vašim imenom. Članovi vide poruku označenu, a administratori mogu da je pregledaju.</string>
     <string name="report_dialog_additional_reason_placeholder">Opcionalno navedite dodatne informacije o vašoj prijavi…</string>
     <string name="report_dialog_additional_reason_label">Dodatni kontekst</string>
     <string name="report_dialog_select_reason_label">Razlog</string>

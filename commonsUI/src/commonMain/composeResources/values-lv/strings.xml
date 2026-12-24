@@ -304,6 +304,7 @@
     <string name="report_dialog_blocking_a_user">Bloķējot lietotāju, viņa saturs tiks paslēpts jūsu lietotnē. Jūsu piezīmes joprojām ir publiski redzamas, arī bloķētajiem cilvēkiem. Bloķētie lietotāji ir uzskaitīti drošības filtru ekrānā.</string>
     <string name="report_dialog_report_btn">Ziņot par pārkāpumu</string>
     <string name="report_dialog_reminder_public">Visi publicētie ziņojumi būs publiski redzami.</string>
+    <string name="report_dialog_reminder_group">Jūsu ziņojums ar jūsu vārdu nonāk pie visiem šīs grupas dalībniekiem. Dalībnieki redz ziņu atzīmētu, un administratori var to pārskatīt.</string>
     <string name="report_dialog_additional_reason_placeholder">Pēc izvēles norādiet papildu informāciju par ziņojumu…</string>
     <string name="report_dialog_additional_reason_label">Papildu konteksts</string>
     <string name="report_dialog_select_reason_label">Iemesls</string>

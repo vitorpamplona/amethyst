@@ -723,7 +723,7 @@
     <string name="report_dialog_blocking_a_user">उपयोगकर्ता को बाधित करने से उनका विषयवस्तु आपके लिए छिपाया जाएगा क्रमक में। आपके टीकाएँ सार्वजनिक रूप से दृश्य रहेंगे, उन जनों के लिए भी जिनहे आपने बाधित किया। बाधित उपयोगकर्ता सूचित हैं सुरक्षा छलनियाँ पटल पर।</string>
     <string name="report_dialog_report_btn">दुर्व्यवहार का वृत्तान्त</string>
     <string name="report_dialog_reminder_public">सभी प्रकाशित वृत्तान्त सार्वजनिक रूप से दृश्य होंगे।</string>
-    <string name="report_dialog_reminder_group">इस समूह में सभी इस वृत्तान्त को देखेंगे। तथा यह भी कि इसे आपने भेजा। प्रशासक इसकी समीक्षा कर सकेंगे।</string>
+    <string name="report_dialog_reminder_group">आपका वृत्तान्त आपके नाम के साथ इस समूह में सभी तक पहुँचता है। सदस्य संदेश को चिह्नित देखेंगे, और प्रशासक इसकी समीक्षा कर सकेंगे।</string>
     <string name="report_dialog_additional_reason_placeholder">विकल्पतः अधिक प्रसंग उपलब्ध करवाएँ आपके वृत्तान्त के विषय में…</string>
     <string name="report_dialog_additional_reason_label">अधिक प्रसंग</string>
     <string name="report_dialog_select_reason_label">कारण</string>

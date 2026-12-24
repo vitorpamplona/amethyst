@@ -293,6 +293,7 @@
     <string name="report_dialog_blocking_a_user">Käyttäjän estäminen piilottaa hänen sisältönsä sovelluksessasi. Merkintäsi ovat silti julkisesti nähtävillä, myös niille, jotka estät. Estetyt käyttäjät on lueteltu turvallisuussuodattimien näytössä.</string>
     <string name="report_dialog_report_btn">Ilmoita väärinkäytöstä</string>
     <string name="report_dialog_reminder_public">Kaikki ilmoitukset ovat julkisesti nähtävillä.</string>
+    <string name="report_dialog_reminder_group">Ilmoituksesi menee kaikille tämän ryhmän jäsenille nimelläsi. Jäsenet näkevät viestin merkittynä, ja ylläpitäjät voivat tarkistaa sen.</string>
     <string name="report_dialog_additional_reason_placeholder">Voit antaa lisäkontekstia ilmoituksellesi valinnaisesti…</string>
     <string name="report_dialog_additional_reason_label">Lisäkonteksti</string>
     <string name="report_dialog_select_reason_label">Syy</string>

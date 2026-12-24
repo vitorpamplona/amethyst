@@ -291,6 +291,7 @@
     <string name="report_dialog_blocking_a_user">Memblokir pengguna akan menyembunyikan konten mereka di aplikasi anda. Notes Anda masih tersedia secara publik, termasuk orang yang anda blokir. Daftar pengguna yang diblokir ada di layar Filter Keamanan.</string>
     <string name="report_dialog_report_btn">Laporkan penyalahgunaan</string>
     <string name="report_dialog_reminder_public">Semua laporan akan tersedia secara publik.</string>
+    <string name="report_dialog_reminder_group">Laporan Anda sampai ke semua orang di grup ini, beserta nama Anda. Anggota melihat pesan itu ditandai, dan admin dapat meninjaunya.</string>
     <string name="report_dialog_additional_reason_placeholder">Secara opsional, berikan konteks tambahan tentang laporan Anda…</string>
     <string name="report_dialog_additional_reason_label">Konteks tambahan</string>
     <string name="report_dialog_select_reason_label">Alasan</string>
