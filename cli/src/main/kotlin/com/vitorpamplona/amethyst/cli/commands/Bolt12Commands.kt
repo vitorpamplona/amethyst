@@ -213,9 +213,7 @@ object Bolt12Commands {
                 mapOf(
                     "event_id" to event.id,
                     "offers" to canonical,
-                    "published_to" to results.keys.map { it.url },
-                    "accepted_by" to results.filterValues { it.accepted }.keys.map { it.url },
-                ),
+                ) + RawEventSupport.ackFields(results),
             )
             return 0
         }

@@ -123,9 +123,7 @@ object PaymentTargetsCommand {
                 mapOf(
                     "event_id" to event.id,
                     "targets" to describe(updated),
-                    "published_to" to results.keys.map { it.url },
-                    "accepted_by" to results.filterValues { it.accepted }.keys.map { it.url },
-                ),
+                ) + RawEventSupport.ackFields(results),
             )
             return 0
         }
