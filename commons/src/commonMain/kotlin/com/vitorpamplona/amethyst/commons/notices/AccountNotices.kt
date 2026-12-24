@@ -116,6 +116,13 @@ sealed interface NoteActionNotice : UserNotice {
 
     /** The composer was asked to send privately something that can't be gift-wrapped. */
     data object CannotSendPrivately : NoteActionNotice
+
+    /**
+     * A reaction, repost or deletion about a NIP-29 group's note was refused: no host relay of the
+     * group is known (no cached room, no joined-groups entry, no relay the note was seen on), and
+     * it may go nowhere else.
+     */
+    data object GroupHostUnknown : NoteActionNotice
 }
 
 /** A proof-of-work mined post that failed to sign or broadcast after the composer closed. */

@@ -13828,4 +13828,6 @@
         <item quantity="other">Вы подписаны · скрывает %1$d слова</item>
     </plurals>
     <string name="relay_group_archived_no_posts">Этот канал в архиве, поэтому новые сообщения в нём недоступны.</string>
+    <string name="relay_group_host_unknown_title">Реле группы неизвестно</string>
+    <string name="relay_group_host_unknown_description">Не отправлено: эта заметка относится к группе, реле которой это устройство пока не знает. Откройте группу и повторите попытку.</string>
 </resources>

@@ -2575,6 +2575,7 @@ class Account(
 
         val event = ReactionAction.reactTo(eventHint, reaction, signer)
         val relays = computeRelayListToBroadcast(event)
+        broadcaster.refuseIfUnroutableGroupEvent(relays, event, listOf(note))
 
         return event to relays
     }
@@ -2696,12 +2697,18 @@ class Account(
         if (myNotes.isNotEmpty()) {
             // One kind:5 per batch (200 targets at most, to stay under the 65KB event limit, and
             // one per NIP-29 group, whose deletion carries its h and goes only to its host).
-            DeletionActions.batches(myNotes) { it.event!! }.forEach { chunkedList ->
+            // Relays before the consume: it removes the deleted notes, and with them the relays they
+            // were seen on. And before any signing: a group whose host is unknown refuses the whole
+            // delete instead of removing the notes here while telling no relay.
+            val routed =
+                DeletionActions
+                    .batches(myNotes) { it.event!! }
+                    .map { chunkedList -> chunkedList to broadcaster.planner.computeDeletionRelays(chunkedList) }
+            routed.forEach { (chunkedList, relays) -> broadcaster.refuseIfUnroutableGroupEvent(relays, null, chunkedList) }
+            routed.forEach { (chunkedList, relays) ->
                 val template = DeletionActions.template(chunkedList.mapNotNull { it.event })
                 val deletionEvent = signer.sign(template)
-                // Relays before the consume: it removes the deleted notes, and with them the relays
-                // they were seen on. Then the cache, so they leave the screen without waiting on the publish.
-                val relays = broadcaster.planner.computeDeletionRelays(chunkedList)
+                // Then the cache, so they leave the screen without waiting on the publish.
                 cache.justConsumeMyOwnEvent(deletionEvent)
                 client.publish(deletionEvent, relays)
             }
@@ -2797,6 +2804,7 @@ class Account(
     ) {
         RepostAction.repost(note, repostSigner)?.let { event ->
             val relays = computeMyReactionToNote(note, event)
+            broadcaster.refuseIfUnroutableGroupEvent(relays, event, listOf(note))
             cache.justConsumeMyOwnEvent(event)
             client.publish(event, relays)
         }
@@ -2808,7 +2816,9 @@ class Account(
      */
     suspend fun createBoostEvent(note: Note): Pair<Event, Set<NormalizedRelayUrl>>? =
         RepostAction.repost(note, signer)?.let { event ->
-            event to computeMyReactionToNote(note, event)
+            val relays = computeMyReactionToNote(note, event)
+            broadcaster.refuseIfUnroutableGroupEvent(relays, event, listOf(note))
+            event to relays
         }
 
     /**

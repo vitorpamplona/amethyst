@@ -12785,4 +12785,6 @@
     <string name="show_my_posts_in_home">Mostrar minhas publicações no Início</string>
     <string name="hide_my_posts_in_home">Ocultar minhas publicações no Início</string>
     <string name="relay_group_archived_no_posts">Este canal está arquivado, então não aceita novas mensagens.</string>
+    <string name="relay_group_host_unknown_title">Relay do grupo desconhecido</string>
+    <string name="relay_group_host_unknown_description">Não enviado: esta nota pertence a um grupo cujo relay este dispositivo ainda não conhece. Abra o grupo e tente novamente.</string>
 </resources>

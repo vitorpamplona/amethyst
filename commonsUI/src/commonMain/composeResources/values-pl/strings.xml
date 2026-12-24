@@ -13828,4 +13828,6 @@
         <item quantity="other">Subskrybowana · ukrywa %1$d słowa</item>
     </plurals>
     <string name="relay_group_archived_no_posts">Ten kanał jest zarchiwizowany, więc nie przyjmuje nowych wiadomości.</string>
+    <string name="relay_group_host_unknown_title">Nieznany transmiter grupy</string>
+    <string name="relay_group_host_unknown_description">Nie wysłano: ta notatka należy do grupy, której transmitera to urządzenie jeszcze nie zna. Otwórz grupę, a potem spróbuj ponownie.</string>
 </resources>

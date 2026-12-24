@@ -12815,4 +12815,6 @@
     <string name="show_my_posts_in_home">Meine Beiträge auf der Startseite anzeigen</string>
     <string name="hide_my_posts_in_home">Meine Beiträge auf der Startseite ausblenden</string>
     <string name="relay_group_archived_no_posts">Dieser Kanal ist archiviert und nimmt keine neuen Nachrichten an.</string>
+    <string name="relay_group_host_unknown_title">Relay der Gruppe unbekannt</string>
+    <string name="relay_group_host_unknown_description">Nicht gesendet: Diese Notiz gehört zu einer Gruppe, deren Relay dieses Gerät noch nicht kennt. Öffne die Gruppe und versuche es dann erneut.</string>
 </resources>

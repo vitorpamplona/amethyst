@@ -13828,4 +13828,6 @@
         <item quantity="other">Naročeno · skriva %1$d besed</item>
     </plurals>
     <string name="relay_group_archived_no_posts">Ta kanal je arhiviran, zato ne sprejema novih sporočil.</string>
+    <string name="relay_group_host_unknown_title">Rele skupine ni znan</string>
+    <string name="relay_group_host_unknown_description">Ni poslano: ta zapis pripada skupini, katere releja ta naprava še ne pozna. Odprite skupino in poskusite znova.</string>
 </resources>

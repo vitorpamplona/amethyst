@@ -12776,4 +12776,6 @@
         <item quantity="other">Geabonneerd · verbergt %1$d woorden</item>
     </plurals>
     <string name="relay_group_archived_no_posts">Dit kanaal is gearchiveerd en neemt geen nieuwe berichten aan.</string>
+    <string name="relay_group_host_unknown_title">Relay van de groep onbekend</string>
+    <string name="relay_group_host_unknown_description">Niet verzonden: deze notitie hoort bij een groep waarvan dit apparaat de relay nog niet kent. Open de groep en probeer het opnieuw.</string>
 </resources>

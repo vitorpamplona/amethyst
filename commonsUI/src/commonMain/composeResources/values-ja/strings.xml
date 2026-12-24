@@ -12250,4 +12250,6 @@
         <item quantity="other">登録済み · %1$d 語を非表示中</item>
     </plurals>
     <string name="relay_group_archived_no_posts">このチャンネルはアーカイブされているため、新しいメッセージを投稿できません。</string>
+    <string name="relay_group_host_unknown_title">グループのリレーが不明です</string>
+    <string name="relay_group_host_unknown_description">送信されませんでした：このノートは、この端末がまだリレーを知らないグループに属しています。グループを開いてから、もう一度お試しください。</string>
 </resources>

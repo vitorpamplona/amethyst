@@ -12776,4 +12776,6 @@
         <item quantity="other">Feliratkozva · %1$d szó elrejtése</item>
     </plurals>
     <string name="relay_group_archived_no_posts">Ez a csatorna archiválva van, ezért nem fogad új üzeneteket.</string>
+    <string name="relay_group_host_unknown_title">A csoport átjátszója ismeretlen</string>
+    <string name="relay_group_host_unknown_description">Nincs elküldve: ez a jegyzet egy olyan csoporthoz tartozik, amelynek átjátszóját ez az eszköz még nem ismeri. Nyisd meg a csoportot, majd próbáld újra.</string>
 </resources>
