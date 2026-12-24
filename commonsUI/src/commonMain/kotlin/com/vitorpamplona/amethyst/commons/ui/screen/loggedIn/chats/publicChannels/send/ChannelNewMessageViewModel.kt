@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.sen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload.contentWarningIn
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.UserSuggestionAnchor
+import com.vitorpamplona.amethyst.commons.ui.text.currentMentionQuery
 import com.vitorpamplona.amethyst.commons.ui.text.currentWord
 import com.vitorpamplona.amethyst.commons.ui.text.insertUrlAtCursor
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
@@ -774,9 +775,11 @@ open class ChannelNewMessageViewModel :
 
         if (message.selection.collapsed) {
             val lastWord = message.currentWord()
-            if (lastWord.startsWith("@")) {
+            // A query may span words ("@Lab BZ"), so a display name with spaces keeps matching.
+            val mentionQuery = message.currentMentionQuery()
+            if (mentionQuery != null) {
                 userSuggestionsMainMessage = UserSuggestionAnchor.MAIN_MESSAGE
-                userSuggestions?.processCurrentWord(lastWord)
+                userSuggestions?.processCurrentWord(mentionQuery.trimEnd())
             } else {
                 userSuggestionsMainMessage = null
                 userSuggestions?.reset()
@@ -819,8 +822,8 @@ open class ChannelNewMessageViewModel :
     open fun autocompleteWithUser(item: User) {
         userSuggestions?.let {
             if (userSuggestionsMainMessage == UserSuggestionAnchor.MAIN_MESSAGE) {
-                val lastWord = message.currentWord()
-                it.replaceCurrentWord(message, lastWord, item)
+                val query = message.currentMentionQuery() ?: message.currentWord()
+                it.replaceCurrentWord(message, query, item)
             } else if (userSuggestionsMainMessage == UserSuggestionAnchor.FORWARD_ZAPS) {
                 forwardZapTo.addItem(item)
                 forwardZapToEditting.clearText()

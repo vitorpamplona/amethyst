@@ -70,6 +70,11 @@ object MentionPreservingInputTransformation : InputTransformation {
         // Cheap gate — most keystrokes happen in mention-free text.
         if (!original.contains("npub1") && !original.contains("nprofile1") && !original.contains(MediaMarkers.PREFIX)) return
 
+        if (changeCount == 1 && typesSecondSpaceAfterMention(original)) {
+            revertAllChanges()
+            return
+        }
+
         val touched =
             MENTION_REGEX.findAll(original).firstOrNull { match ->
                 val mStart = match.range.first
@@ -96,6 +101,23 @@ object MentionPreservingInputTransformation : InputTransformation {
                 mEndExclusive
             }
         replace(touched.range.first, deleteEnd, "")
+    }
+
+    /**
+     * The one change types a space right after the space a mention ends with: a picked mention
+     * already carries its trailing space, so the one the author types next out of habit would
+     * send two (`nostr:npub1…  from`). Swallowed; the cursor stays after the mention's space.
+     */
+    private fun TextFieldBuffer.typesSecondSpaceAfterMention(original: CharSequence): Boolean {
+        val origRange = changes.getOriginalRange(0)
+        if (!origRange.collapsed) return false
+        val at = origRange.min
+        val newRange = changes.getRange(0)
+        if (newRange.length != 1 || asCharSequence()[newRange.min] != ' ') return false
+        if (at < 2 || original[at - 1] != ' ') return false
+        val before = original.subSequence(0, at - 1)
+        val lastWordStart = before.indexOfLast { it.isWhitespace() } + 1
+        return MENTION_REGEX.matches(before.subSequence(lastWordStart, before.length))
     }
 
     /**

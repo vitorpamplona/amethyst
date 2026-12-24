@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.search.SearchQueryState
+import com.vitorpamplona.amethyst.commons.ui.text.replaceMentionQuery
 import com.vitorpamplona.amethyst.commons.util.logTime
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -302,12 +303,7 @@ class UserSuggestionState(
          */
         forceNostrUri: Boolean = false,
     ) {
-        val wordToInsert = mentionInsertion(word, item, forceNostrUri)
-        state.edit {
-            val lastWordStart = selection.end - word.length
-            replace(lastWordStart, selection.end, wordToInsert)
-            selection = TextRange(lastWordStart + wordToInsert.length, lastWordStart + wordToInsert.length)
-        }
+        state.replaceMentionQuery(word, mentionInsertion(word, item, forceNostrUri))
     }
 
     /**
