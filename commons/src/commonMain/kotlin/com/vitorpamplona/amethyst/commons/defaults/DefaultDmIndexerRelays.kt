@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.defaults
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
+
 /**
  * Curated indexer relays for resolving NIP-17 inbox lookups (kind:10050).
  *
@@ -33,7 +35,7 @@ package com.vitorpamplona.amethyst.commons.defaults
  * deliberately excluded (metadata indexer, weak kind:10050 coverage).
  */
 object DefaultDmIndexerRelays {
-    val RELAYS: List<String> =
+    private val ALL: List<String> =
         listOf(
             "wss://relay.nos.social",
             "wss://relay.damus.io",
@@ -41,4 +43,7 @@ object DefaultDmIndexerRelays {
             "wss://relay.nostr.band",
             "wss://purplerelay.com",
         )
+
+    /** The indexers, without the ones a local-only run ([LocalOnlyNetwork]) can't reach. */
+    val RELAYS: List<String> get() = if (LocalOnlyNetwork.isOn) ALL.filter { LocalOnlyNetwork.allowsUrl(it) } else ALL
 }

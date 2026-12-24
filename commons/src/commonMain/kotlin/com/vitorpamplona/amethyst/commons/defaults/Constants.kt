@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.defaults
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 
 /**
@@ -50,6 +52,16 @@ object Constants {
     val yabu = RelayUrlNormalizer.normalize("wss://directory.yabu.me")
     val nostr1 = RelayUrlNormalizer.normalize("wss://profiles.nostr1.com")
 
-    val bootstrapInbox = setOf(primal, ditto, bitcoiner, oxtr, yabu)
-    val eventFinderRelays = setOf(wine, primal, ditto, bitcoiner, oxtr)
+    private val bootstrapInboxAll = setOf(primal, ditto, bitcoiner, oxtr, yabu)
+    private val eventFinderRelaysAll = setOf(wine, primal, ditto, bitcoiner, oxtr)
+
+    /**
+     * The inbox an account is assumed to have until its own kind 10002 loads. A local-only run
+     * ([LocalOnlyNetwork]) has none of these: its subscriptions must not plan a public relay, even
+     * one the socket gate would refuse.
+     */
+    val bootstrapInbox: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(bootstrapInboxAll)
+
+    /** The outbox an account is assumed to have until its own list loads; see [bootstrapInbox]. */
+    val eventFinderRelays: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(eventFinderRelaysAll)
 }

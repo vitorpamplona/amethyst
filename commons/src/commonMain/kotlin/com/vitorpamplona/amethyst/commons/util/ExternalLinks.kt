@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.util
 
+import com.vitorpamplona.amethyst.commons.account.startup.LocalOnlyNetwork
 import com.vitorpamplona.amethyst.commons.defaults.Constants
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
@@ -43,8 +44,13 @@ fun njumpLink(nip19BechAddress: String) = "https://njump.to/$nip19BechAddress"
 object ShareSite {
     const val WEB = "https://brainstorm.world"
 
-    /** The relay Brainstorm's pages read, where Amethyst copies what it shares (see `ShareRelayPolicy`). */
-    val RELAYS: Set<NormalizedRelayUrl> = setOf(Constants.brainstorm)
+    private val ALL_RELAYS: Set<NormalizedRelayUrl> = setOf(Constants.brainstorm)
+
+    /**
+     * The relay Brainstorm's pages read, where Amethyst copies what it shares (see `ShareRelayPolicy`).
+     * None in a local-only run ([LocalOnlyNetwork]).
+     */
+    val RELAYS: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(ALL_RELAYS)
 
     /** The page for a NIP-19 entity: an event (nevent, naddr, note1) or a profile (nprofile, npub). */
     fun link(nip19BechAddress: String) = "$WEB/$nip19BechAddress"

@@ -57,6 +57,17 @@ object LocalOnlyNetwork {
 
     fun allowsRelay(url: NormalizedRelayUrl): Boolean = allowsUrl(url.url)
 
+    /**
+     * [relays] without the ones a local-only run can't reach: the app's built-in relay defaults
+     * (bootstrap inbox, event finders, search, indexers) go through it so a local-only run never
+     * plans a filter for a public relay, not just never dials one. [relays] itself when the gate
+     * is off.
+     */
+    fun reachable(relays: Set<NormalizedRelayUrl>): Set<NormalizedRelayUrl> = if (allowedHosts == null) relays else relays.filterTo(LinkedHashSet()) { allowsRelay(it) }
+
+    /** The [List] form of [reachable]. */
+    fun reachable(relays: List<NormalizedRelayUrl>): List<NormalizedRelayUrl> = if (allowedHosts == null) relays else relays.filter { allowsRelay(it) }
+
     /** Whether a request to [url] (any scheme) may go out. */
     fun allowsUrl(url: String): Boolean {
         if (allowedHosts == null) return true
