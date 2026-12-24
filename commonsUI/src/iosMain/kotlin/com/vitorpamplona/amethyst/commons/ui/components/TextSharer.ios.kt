@@ -21,14 +21,23 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import platform.UIKit.UIPasteboard
 
-// Copying is the share here, so it counts as shared at once.
-private val clipboardSharer =
+// Copying is the share here, so it counts as shared at once, and says so: a share that only
+// copies looked like it did nothing.
+private fun clipboardSharer(copied: String) =
     TextSharer { text, _, _, onShared ->
         UIPasteboard.generalPasteboard.string = text
+        InAppShortNotices.show(copied)
         onShared()
     }
 
 @Composable
-actual fun rememberTextSharer(): TextSharer = clipboardSharer
+actual fun rememberTextSharer(): TextSharer {
+    val copied = stringRes(Res.string.copied_to_clipboard)
+    return remember(copied) { clipboardSharer(copied) }
+}

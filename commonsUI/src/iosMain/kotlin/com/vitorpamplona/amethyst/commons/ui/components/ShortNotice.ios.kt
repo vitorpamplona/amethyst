@@ -23,10 +23,21 @@ package com.vitorpamplona.amethyst.commons.ui.components
 import androidx.compose.runtime.Composable
 import com.vitorpamplona.quartz.utils.Log
 
-private val loggedNotice = ShortNotice { message -> Log.d("ShortNotice") { message } }
+// No system toast here: the app shows it itself (InAppShortNoticeHost).
+private val shortNotice =
+    ShortNotice { message ->
+        Log.d("ShortNotice") { message }
+        InAppShortNotices.show(message, InAppShortNotices.SHORT_MS)
+    }
+
+private val longNotice =
+    ShortNotice { message ->
+        Log.d("ShortNotice") { message }
+        InAppShortNotices.show(message, InAppShortNotices.LONG_MS)
+    }
 
 @Composable
-actual fun rememberShortNotice(): ShortNotice = loggedNotice
+actual fun rememberShortNotice(): ShortNotice = shortNotice
 
 @Composable
-actual fun rememberLongNotice(): ShortNotice = loggedNotice
+actual fun rememberLongNotice(): ShortNotice = longNotice
