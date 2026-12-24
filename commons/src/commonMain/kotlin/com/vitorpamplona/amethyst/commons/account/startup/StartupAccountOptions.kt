@@ -38,10 +38,15 @@ data class StartupAccountOptions(
     val signUpName: String? = null,
     /** Relays added to the startup account's local relays, which count as its outbox, inbox and Global. */
     val localRelays: List<String> = emptyList(),
+    /**
+     * Relays a local-only run may also reach, besides [localRelays] (an account's outbox relay, a
+     * NIP-29 group relay). Not added to any account: nothing is copied to them, unlike local relays.
+     */
+    val reachableRelays: List<String> = emptyList(),
     /** Relays a sign-up names in every list it starts with, in place of the defaults. */
     val signUpRelays: List<String> = emptyList(),
     /**
-     * Reach nothing but [localRelays] (and loopback): no other relay is dialed, no other host gets an
+     * Reach nothing but [localRelays], [reachableRelays] (and loopback): no other relay is dialed, no other host gets an
      * HTTP request, and the internal Tor engine stays off (it dials the Tor network by itself).
      */
     val localOnly: Boolean = false,
@@ -49,6 +54,11 @@ data class StartupAccountOptions(
     val isEmpty: Boolean get() = this == StartupAccountOptions()
 
     val normalizedLocalRelays: List<NormalizedRelayUrl> by lazy { normalize(localRelays, "local") }
+
+    val normalizedReachableRelays: List<NormalizedRelayUrl> by lazy { normalize(reachableRelays, "reachable") }
+
+    /** What a local-only run may reach: [normalizedLocalRelays], then [normalizedReachableRelays]. */
+    val localOnlyRelays: List<NormalizedRelayUrl> by lazy { (normalizedLocalRelays + normalizedReachableRelays).distinct() }
 
     /**
      * What a sign-up gives the new account: [signUpRelays], or on a local-only run [localRelays], so
@@ -62,7 +72,7 @@ data class StartupAccountOptions(
     /** Without the key: what can be written to a log or a config file. */
     override fun toString(): String =
         "StartupAccountOptions(login=${if (loginKey != null) "<key>" else "none"}, signUp=$signUpName, " +
-            "localRelays=$localRelays, signUpRelays=$signUpRelays, localOnly=$localOnly)"
+            "localRelays=$localRelays, reachableRelays=$reachableRelays, signUpRelays=$signUpRelays, localOnly=$localOnly)"
 
     companion object {
         private const val TAG = "StartupAccountOptions"
@@ -76,6 +86,8 @@ data class StartupAccountOptions(
         const val SIGNUP_KEY = "amethyst.signup"
         const val LOCAL_RELAYS_ENV = "AMETHYST_LOCAL_RELAYS"
         const val LOCAL_RELAYS_KEY = "amethyst.localRelays"
+        const val REACHABLE_RELAYS_ENV = "AMETHYST_REACHABLE_RELAYS"
+        const val REACHABLE_RELAYS_KEY = "amethyst.reachableRelays"
         const val SIGNUP_RELAYS_ENV = "AMETHYST_SIGNUP_RELAYS"
         const val SIGNUP_RELAYS_KEY = "amethyst.signupRelays"
         const val LOCAL_ONLY_ENV = "AMETHYST_LOCAL_ONLY"
@@ -106,6 +118,7 @@ data class StartupAccountOptions(
                 loginKey = loginKey,
                 signUpName = if (loginKey != null) null else signUpName,
                 localRelays = splitList(setting(LOCAL_RELAYS_ENV, LOCAL_RELAYS_KEY)),
+                reachableRelays = splitList(setting(REACHABLE_RELAYS_ENV, REACHABLE_RELAYS_KEY)),
                 signUpRelays = splitList(setting(SIGNUP_RELAYS_ENV, SIGNUP_RELAYS_KEY)),
                 localOnly = parseFlag(setting(LOCAL_ONLY_ENV, LOCAL_ONLY_KEY)),
             )

@@ -228,8 +228,8 @@ class DesktopAppModules(
     val applicationIOScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + exceptionHandler)
 
     init {
-        // Before anything below can connect: a local-only run reaches only its local relays.
-        if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.normalizedLocalRelays)
+        // Before anything below can connect: a local-only run reaches only its local and reachable relays.
+        if (startupOptions.localOnly) LocalOnlyNetwork.restrictTo(startupOptions.localOnlyRelays)
     }
 
     private val filesPath: Path = filesDir.toOkioPath()

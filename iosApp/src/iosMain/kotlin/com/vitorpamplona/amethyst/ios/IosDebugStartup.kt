@@ -39,14 +39,16 @@ import kotlin.native.Platform
  * -amethyst.localRelays ws://127.0.0.1:7777 -amethyst.localOnly 1`, which iOS puts in the
  * arguments domain of [NSUserDefaults]).
  *
- * The local relays and the local-only flag are kept in the user defaults, so a later launch without
+ * The local relays, the reachable relays (`-amethyst.reachableRelays`: reached on a local-only run,
+ * never added to an account) and the local-only flag are kept in the user defaults, so a later launch without
  * them (the simulator's icon) stays on the same relays; launch with `-amethyst.localOnly 0` and
- * `-amethyst.localRelays ''` to clear them. An nsec never goes on a command line: name a file with
+ * `-amethyst.localRelays ''` (`-amethyst.reachableRelays ''`) to clear them. An nsec never goes on a command line: name a file with
  * `AMETHYST_LOGIN_FILE` (or `-amethyst.loginFile`); the simulator reads the Mac's files.
  */
 object IosDebugStartup {
     private const val TAG = "IosDebugStartup"
     private const val SAVED_LOCAL_RELAYS = "debugStartup.localRelays"
+    private const val SAVED_REACHABLE_RELAYS = "debugStartup.reachableRelays"
     private const val SAVED_LOCAL_ONLY = "debugStartup.localOnly"
 
     @OptIn(ExperimentalNativeApi::class)
@@ -62,13 +64,18 @@ object IosDebugStartup {
                 readFile = ::readFile,
             )
         val relaysSet = setting(StartupAccountOptions.LOCAL_RELAYS_ENV, StartupAccountOptions.LOCAL_RELAYS_KEY, keepBlank = true) != null
+        val reachableSet =
+            setting(StartupAccountOptions.REACHABLE_RELAYS_ENV, StartupAccountOptions.REACHABLE_RELAYS_KEY, keepBlank = true) != null
         val localOnlySet = setting(StartupAccountOptions.LOCAL_ONLY_ENV, StartupAccountOptions.LOCAL_ONLY_KEY, keepBlank = true) != null
         val options =
             launch.copy(
                 localRelays = if (relaysSet) launch.localRelays else StartupAccountOptions.splitList(defaults.stringForKey(SAVED_LOCAL_RELAYS)),
+                reachableRelays =
+                    if (reachableSet) launch.reachableRelays else StartupAccountOptions.splitList(defaults.stringForKey(SAVED_REACHABLE_RELAYS)),
                 localOnly = if (localOnlySet) launch.localOnly else defaults.boolForKey(SAVED_LOCAL_ONLY),
             )
         if (relaysSet) defaults.setObject(options.localRelays.joinToString(","), SAVED_LOCAL_RELAYS)
+        if (reachableSet) defaults.setObject(options.reachableRelays.joinToString(","), SAVED_REACHABLE_RELAYS)
         if (localOnlySet) defaults.setBool(options.localOnly, SAVED_LOCAL_ONLY)
         if (!options.isEmpty) Log.i(TAG) { "Debug startup: $options" }
         return options
