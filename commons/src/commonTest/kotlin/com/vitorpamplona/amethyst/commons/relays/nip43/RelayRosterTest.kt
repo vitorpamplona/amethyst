@@ -56,4 +56,17 @@ class RelayRosterTest {
             assertEquals(listOf(alice), roster.membersWith("mod"))
             assertEquals("Moderators", roster.roles["mod"]?.label)
         }
+
+    @Test
+    fun ofTwoVersionsFromTheSameSecondTheLowestIdIsCurrent() =
+        runTest {
+            val lists = listOf(alice, bob).map { relay.sign(RelayMembershipListEvent.buildWithRoles(listOf(RelayMember(it)), createdAt = 20)) }
+            val roles = listOf("One", "Two").map { relay.sign(RelayRoleEvent.build(RelayRole("mod", label = it), createdAt = 20)) }
+            val events = lists + roles
+
+            listOf(events, events.reversed()).map { RelayRoster.of(relay.pubKey, it) }.forEach { roster ->
+                assertEquals(lists.minBy { it.id }.members(), roster.members.map { it.pubKey })
+                assertEquals(roles.minBy { it.id }.role().label, roster.roles["mod"]?.label)
+            }
+        }
 }

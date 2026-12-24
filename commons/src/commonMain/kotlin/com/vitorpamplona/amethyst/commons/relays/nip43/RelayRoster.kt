@@ -52,6 +52,9 @@ class RelayRoster(
     fun membersWith(roleId: String): List<HexKey> = members.filter { roleId in it.roles }.map { it.pubKey }
 
     companion object {
+        /** NIP-01's order: of two versions from the same second, the lowest id is the current one. */
+        private val NewestFirst = compareByDescending<Event> { it.createdAt }.thenBy { it.id }
+
         /** The newest of [events] by [self], the key in the relay's NIP-11 document: NIP-43 takes no other author. */
         fun of(
             self: HexKey,
@@ -61,13 +64,13 @@ class RelayRoster(
                 events
                     .mapNotNull { it as? RelayMembershipListEvent }
                     .filter { it.pubKey == self }
-                    .maxByOrNull { it.createdAt },
+                    .minWithOrNull(NewestFirst),
             roles =
                 events
                     .mapNotNull { it as? RelayRoleEvent }
                     .filter { it.pubKey == self }
                     .groupBy { it.roleId() }
-                    .mapValues { (_, versions) -> versions.maxBy { it.createdAt }.role() },
+                    .mapValues { (_, versions) -> versions.minWith(NewestFirst).role() },
         )
     }
 }
@@ -91,12 +94,13 @@ fun INostrClient.relayRoster(
 
         // By id, since the live flow re-sends its whole list on each event.
         val seen = LinkedHashMap<String, Event>()
-        val askedAt = TimeUtils.now()
+        // The relay dates its events with its own clock, which may run behind this one.
+        val since = TimeUtils.now() - TimeUtils.TEN_MINUTES
 
         client.fetchAsFlow(relay, filters).lastOrNull()?.forEach { seen[it.id] = it }
         emit(RelayRoster.of(self, seen.values))
 
-        client.subscribeAsFlow(relay, filters.map { it.copy(since = askedAt) }).collect { events ->
+        client.subscribeAsFlow(relay, filters.map { it.copy(since = since) }).collect { events ->
             events.forEach { seen[it.id] = it }
             emit(RelayRoster.of(self, seen.values))
         }
