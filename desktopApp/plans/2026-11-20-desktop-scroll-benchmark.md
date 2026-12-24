@@ -599,6 +599,49 @@ Not measured on the reporter's hardware: `time xrandr` against `time xrandr --cu
 To run the OpenGL path under Xvfb (Skiko refuses `llvmpipe` by name), hide Mesa's software renderer:
 `SKIKO_RENDER_API=OPENGL force_gl_vendor=Intel force_gl_renderer="Mesa Intel(R) Arc(tm) B580 Graphics (BMG G21)"`.
 
+## Asking the X server about Caps Lock on every mouse event
+
+Compose reads Caps, Num and Scroll Lock from the toolkit on every mouse move and wheel notch. macOS
+and Windows answer from memory; on X11 the JDK asks the server, twice a key, and the UI thread waits.
+Counted with an `LD_PRELOAD` wrapper around Xlib, the pointer moved over the loaded feed at 1000 Hz
+(`Robot`, software drawing, one run before, two after):
+
+| | before | after (`X11LockKeys`) |
+|---|---|---|
+| X round trips for the lock keys | 3,730 a second | 0 |
+| UI thread blocked on them | 233 ms a second | 0 |
+| X server CPU | 22% of a core | 9-11% |
+| app CPU | 82% of a core | 73-74% |
+
+Per wheel notch it was ~5 round trips and ~0.5 ms. That is an idle virtual server: a busy one answers later.
+
+On OpenGL under Xvfb each frame also waits in an `XSync` (~1.2 ms). That is Mesa's software renderer
+presenting (`libGLX_mesa`, `XShmPutImage`); it is not on a GPU's path.
+
+## Pictures decoding all at once
+
+43% of the background Java CPU in the first pass is decoding pictures, and nearly all of that is the
+codec: over the 265 cached files, 7.0 s decoding against 1.5 s scaling (171 JPEGs, 55 PNGs, 26 WebPs).
+Little of it repeats (245 decodes of 217 pictures). But Coil ran them on up to 64 threads. With 60 cached
+pictures arriving within half a second on 4 cores, while a stand-in for the UI thread did 6 ms of work every
+16 ms (4 rounds each):
+
+| decodes at once | that work, p50 / p90 ms | a picture's wait and decode, p50 ms |
+|---|---|---|
+| 64 (before) | 7-10 / 14-20 | 22-104 |
+| 4 | 7-10 / 10-14 | 87-292 |
+| 2 (4 cores' setting now) | 6 / 7-8 | 248-448 |
+
+`SkiaDownsamplingDecoder.Factory` takes the limit: half the cores on desktop. Over the whole benchmark
+(3 boots each way) total CPU did not change and the frame rates overlap: boots differ too much to show it.
+
+## What is left is the JIT
+
+Scrolling into new posts, compiling is the largest single user of CPU: 1.2-1.8 of the ~3.3 cores in every
+boot. `-XX:+PrintCompilation` shows a plain warm-up, ~27,000 compilations by the end of the first
+pass, and no method compiled over and over. Only a trained cache shortens it, and the `.deb`
+has none (next, 4).
+
 ## Next
 
 1. **Count first loads apart from misses** in the summary: `img_mem_pct` mixes them, which is what
