@@ -2723,9 +2723,7 @@
     <string name="cordn_system_member_removed">%1$s ไม่ได้อยู่ในกลุ่มแล้ว</string>
     <string name="cordn_system_renamed">ตอนนี้กลุ่มชื่อ %1$s</string>
     <string name="cordn_system_member_added_by">%1$s เพิ่ม %2$s เข้ากลุ่ม</string>
-    <string name="cordn_system_member_joined">%1$s เข้าร่วมกลุ่ม</string>
     <string name="cordn_system_member_removed_by">%1$s นำ %2$s ออกจากกลุ่ม</string>
-    <string name="cordn_system_member_left">%1$s ออกจากกลุ่ม</string>
     <string name="cordn_system_renamed_by">%1$s เปลี่ยนชื่อกลุ่มเป็น %2$s</string>
     <string name="cordn_info_member_actions">การดำเนินการกับสมาชิก</string>
     <string name="cordn_info_make_admin">ตั้งเป็นผู้ดูแล</string>

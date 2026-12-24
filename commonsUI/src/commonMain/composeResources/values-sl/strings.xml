@@ -7189,9 +7189,7 @@
     <string name="cordn_system_member_removed">%1$s ni več v skupini</string>
     <string name="cordn_system_renamed">Skupina se zdaj imenuje %1$s</string>
     <string name="cordn_system_member_added_by">%1$s je v skupino dodal(a) %2$s</string>
-    <string name="cordn_system_member_joined">%1$s se je pridružil(a) skupini</string>
     <string name="cordn_system_member_removed_by">%1$s je iz skupine odstranil(a) %2$s</string>
-    <string name="cordn_system_member_left">%1$s je zapustil(a) skupino</string>
     <string name="cordn_system_renamed_by">%1$s je skupino preimenoval(a) v %2$s</string>
     <string name="cordn_info_member_actions">Dejanja za člana</string>
     <string name="cordn_info_make_admin">Nastavi za skrbnika</string>

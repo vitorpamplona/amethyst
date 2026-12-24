@@ -7156,9 +7156,7 @@
     <string name="cordn_system_member_removed">%1$s už není ve skupině</string>
     <string name="cordn_system_renamed">Skupina se nyní jmenuje %1$s</string>
     <string name="cordn_system_member_added_by">%1$s přidal(a) do skupiny %2$s</string>
-    <string name="cordn_system_member_joined">%1$s se připojil(a) ke skupině</string>
     <string name="cordn_system_member_removed_by">%1$s odebral(a) ze skupiny %2$s</string>
-    <string name="cordn_system_member_left">%1$s opustil(a) skupinu</string>
     <string name="cordn_system_renamed_by">%1$s přejmenoval(a) skupinu na %2$s</string>
     <string name="cordn_info_member_actions">Akce člena</string>
     <string name="cordn_info_make_admin">Udělat administrátorem</string>

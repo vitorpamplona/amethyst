@@ -6735,9 +6735,7 @@
     <string name="cordn_system_member_removed">%1$s már nem tagja a csoportnak</string>
     <string name="cordn_system_renamed">A csoport neve mostantól %1$s</string>
     <string name="cordn_system_member_added_by">%1$s hozzáadta %2$s felhasználót a csoporthoz</string>
-    <string name="cordn_system_member_joined">%1$s csatlakozott a csoporthoz</string>
     <string name="cordn_system_member_removed_by">%1$s eltávolította %2$s felhasználót a csoportból</string>
-    <string name="cordn_system_member_left">%1$s kilépett a csoportból</string>
     <string name="cordn_system_renamed_by">%1$s átnevezte a csoportot erre: %2$s</string>
     <string name="cordn_info_member_actions">Tagműveletek</string>
     <string name="cordn_info_make_admin">Adminisztrátorrá tétel</string>

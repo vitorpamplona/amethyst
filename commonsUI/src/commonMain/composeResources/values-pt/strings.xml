@@ -6707,9 +6707,7 @@
     <string name="cordn_system_member_removed">%1$s não está mais no grupo</string>
     <string name="cordn_system_renamed">O grupo agora se chama %1$s</string>
     <string name="cordn_system_member_added_by">%1$s adicionou %2$s ao grupo</string>
-    <string name="cordn_system_member_joined">%1$s entrou no grupo</string>
     <string name="cordn_system_member_removed_by">%1$s removeu %2$s do grupo</string>
-    <string name="cordn_system_member_left">%1$s saiu do grupo</string>
     <string name="cordn_system_renamed_by">%1$s renomeou o grupo para %2$s</string>
     <string name="cordn_info_member_actions">Ações do membro</string>
     <string name="cordn_info_make_admin">Tornar admin</string>

@@ -2902,9 +2902,7 @@
     <string name="cordn_system_member_removed">%1$s இனி குழுவில் இல்லை</string>
     <string name="cordn_system_renamed">குழுவின் பெயர் இப்போது %1$s</string>
     <string name="cordn_system_member_added_by">%1$s, %2$s-ஐக் குழுவில் சேர்த்தார்</string>
-    <string name="cordn_system_member_joined">%1$s குழுவில் சேர்ந்தார்</string>
     <string name="cordn_system_member_removed_by">%1$s, %2$s-ஐக் குழுவிலிருந்து நீக்கினார்</string>
-    <string name="cordn_system_member_left">%1$s குழுவிலிருந்து வெளியேறினார்</string>
     <string name="cordn_system_renamed_by">%1$s குழுவின் பெயரை %2$s என மாற்றினார்</string>
     <string name="cordn_info_member_actions">உறுப்பினர் செயல்கள்</string>
     <string name="cordn_info_make_admin">நிர்வாகி ஆக்கு</string>

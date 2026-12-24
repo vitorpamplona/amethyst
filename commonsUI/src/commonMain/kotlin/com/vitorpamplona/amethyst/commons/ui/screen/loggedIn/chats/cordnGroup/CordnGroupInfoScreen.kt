@@ -280,7 +280,7 @@ private fun CordnGroupInfo(
     var removing by remember(room.gid) { mutableStateOf<HexKey?>(null) }
 
     // A change to the admin list waiting on the user: the member it is about and what it does.
-    var adminChange by remember(room.gid) { mutableStateOf<Pair<HexKey, CordnAdminChanges.Outcome>?>(null) }
+    var adminChange by remember(room.gid) { mutableStateOf<Pair<CordnAdminChanges.Request, CordnAdminChanges.Outcome>?>(null) }
     var memberSearch by remember(room.gid) { mutableStateOf("") }
 
     // The app's own people-finder, not a second one: the same state object the
@@ -497,8 +497,8 @@ private fun CordnGroupInfo(
                             // manager refuses it, so offering it would only be a way to be told no.
                             canRemove = member != me,
                             busy = busy,
-                            onMakeAdmin = { adminChange = member to CordnAdminChanges.makeAdmin(admins, member, me) },
-                            onRemoveAdmin = { adminChange = member to CordnAdminChanges.removeAdmin(admins, member, me) },
+                            onMakeAdmin = { CordnAdminChanges.Request(member, making = true).let { adminChange = it to it.against(admins, me) } },
+                            onRemoveAdmin = { CordnAdminChanges.Request(member, making = false).let { adminChange = it to it.against(admins, me) } },
                             onRemove = { removing = member },
                         )
                     }
@@ -566,15 +566,20 @@ private fun CordnGroupInfo(
                 )
             }
 
-            adminChange?.let { (target, outcome) ->
+            adminChange?.let { (request, outcome) ->
+                val target = request.member
                 val targetName = observeUserNameByHex(target, accountViewModel)
 
-                fun apply(next: List<HexKey>) {
+                fun apply(confirmedCost: Boolean) {
                     adminChange = null
                     runAdmin(targetName) {
                         // Applied to the metadata the group carries now, as the details editor
-                        // does, so the name, icon and image ride through untouched.
-                        it.updateGroupMetadata(coordinatorPubKey, room.gid) { current -> current.copy(adminPubkeys = next) }
+                        // does, so the name, icon and image ride through untouched; and the admin
+                        // list worked out against the group's own, not the one this screen showed,
+                        // so an admin named meanwhile is not dropped.
+                        it.updateGroupMetadata(coordinatorPubKey, room.gid) { current ->
+                            current.copy(adminPubkeys = request.applyTo(current.adminPubkeys, me, confirmedCost))
+                        }
                     }
                 }
 
@@ -585,11 +590,11 @@ private fun CordnGroupInfo(
                                 steppingDown = target == me,
                                 targetName = targetName,
                                 onDismiss = { adminChange = null },
-                                onConfirm = { apply(outcome.admins) },
+                                onConfirm = { apply(confirmedCost = true) },
                             )
                         } else {
                             // Gains or takes nothing from this account: no question to ask.
-                            LaunchedEffect(outcome) { apply(outcome.admins) }
+                            LaunchedEffect(outcome) { apply(confirmedCost = false) }
                         }
                     }
 
@@ -813,6 +818,11 @@ private suspend fun adminFailureText(
             } else {
                 e.message ?: fallback
             }
+        }
+
+        // The list moved under the screen; its own words are for a log.
+        is CordnAdminChanges.StaleChange -> {
+            fallback
         }
 
         // A coordinator that does not answer is the single commonest failure

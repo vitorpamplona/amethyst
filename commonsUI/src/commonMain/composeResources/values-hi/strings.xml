@@ -6733,9 +6733,7 @@
     <string name="cordn_system_member_removed">%1$s अब समूह में नहीं हैं</string>
     <string name="cordn_system_renamed">समूह का नाम अब %1$s है</string>
     <string name="cordn_system_member_added_by">%1$s ने %2$s को समूह में जोड़ा</string>
-    <string name="cordn_system_member_joined">%1$s समूह में शामिल हुए</string>
     <string name="cordn_system_member_removed_by">%1$s ने %2$s को समूह से हटाया</string>
-    <string name="cordn_system_member_left">%1$s ने समूह छोड़ दिया</string>
     <string name="cordn_system_renamed_by">%1$s ने समूह का नाम बदलकर %2$s किया</string>
     <string name="cordn_info_member_actions">सदस्य के विकल्प</string>
     <string name="cordn_info_make_admin">प्रशासक बनाएँ</string>

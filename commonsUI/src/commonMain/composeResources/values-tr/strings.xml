@@ -2912,9 +2912,7 @@
     <string name="cordn_system_member_removed">%1$s artık grupta değil</string>
     <string name="cordn_system_renamed">Grubun adı artık %1$s</string>
     <string name="cordn_system_member_added_by">%1$s, %2$s kişisini gruba ekledi</string>
-    <string name="cordn_system_member_joined">%1$s gruba katıldı</string>
     <string name="cordn_system_member_removed_by">%1$s, %2$s kişisini gruptan çıkardı</string>
-    <string name="cordn_system_member_left">%1$s gruptan ayrıldı</string>
     <string name="cordn_system_renamed_by">%1$s grubun adını %2$s olarak değiştirdi</string>
     <string name="cordn_info_member_actions">Üye işlemleri</string>
     <string name="cordn_info_make_admin">Yönetici yap</string>

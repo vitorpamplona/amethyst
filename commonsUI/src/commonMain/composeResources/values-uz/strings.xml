@@ -2919,9 +2919,7 @@
     <string name="cordn_system_member_removed">%1$s endi guruhda emas</string>
     <string name="cordn_system_renamed">Guruh endi %1$s deb ataladi</string>
     <string name="cordn_system_member_added_by">%1$s guruhga %2$s ni qo'shdi</string>
-    <string name="cordn_system_member_joined">%1$s guruhga qo'shildi</string>
     <string name="cordn_system_member_removed_by">%1$s guruhdan %2$s ni olib tashladi</string>
-    <string name="cordn_system_member_left">%1$s guruhni tark etdi</string>
     <string name="cordn_system_renamed_by">%1$s guruh nomini %2$s ga o'zgartirdi</string>
     <string name="cordn_info_member_actions">A'zo amallari</string>
     <string name="cordn_info_make_admin">Admin qilish</string>

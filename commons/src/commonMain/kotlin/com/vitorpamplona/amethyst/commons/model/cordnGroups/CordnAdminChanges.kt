@@ -52,6 +52,40 @@ object CordnAdminChanges {
     /** This account may not change the list, or the change would change nothing. */
     data object NotAllowed : Outcome
 
+    /**
+     * The change the user chose: make [member] an admin, or take it away. Kept as the intent
+     * rather than as the list it produced, since that list was read off the screen and the group's
+     * may have moved by the time the Commit is built.
+     */
+    @Immutable
+    data class Request(
+        val member: HexKey,
+        val making: Boolean,
+    ) {
+        fun against(
+            admins: List<HexKey>,
+            me: HexKey,
+        ): Outcome = if (making) makeAdmin(admins, member, me) else removeAdmin(admins, member, me)
+
+        /**
+         * The list to commit, worked out against [current], the list the group carries now.
+         * Throws [StaleChange] when it no longer applies there: nothing left to change, the last
+         * admin, or a cost to this account that [confirmedCost] says the user did not accept.
+         */
+        fun applyTo(
+            current: List<HexKey>,
+            me: HexKey,
+            confirmedCost: Boolean,
+        ): List<HexKey> {
+            val outcome = against(current, me)
+            if (outcome !is Change || (outcome.costsMe && !confirmedCost)) throw StaleChange()
+            return outcome.admins
+        }
+    }
+
+    /** The group's admin list moved since the change was chosen, so it was not made. */
+    class StaleChange : IllegalStateException("the admin list changed since this change was chosen")
+
     fun makeAdmin(
         admins: List<HexKey>,
         member: HexKey,

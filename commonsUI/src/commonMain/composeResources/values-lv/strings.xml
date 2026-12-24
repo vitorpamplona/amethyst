@@ -2985,9 +2985,7 @@
     <string name="cordn_system_member_removed">%1$s vairs nav grupā</string>
     <string name="cordn_system_renamed">Grupas nosaukums tagad ir %1$s</string>
     <string name="cordn_system_member_added_by">%1$s pievienoja %2$s grupai</string>
-    <string name="cordn_system_member_joined">%1$s pievienojās grupai</string>
     <string name="cordn_system_member_removed_by">%1$s noņēma %2$s no grupas</string>
-    <string name="cordn_system_member_left">%1$s pameta grupu</string>
     <string name="cordn_system_renamed_by">%1$s pārdēvēja grupu par %2$s</string>
     <string name="cordn_info_member_actions">Dalībnieka darbības</string>
     <string name="cordn_info_make_admin">Padarīt par administratoru</string>

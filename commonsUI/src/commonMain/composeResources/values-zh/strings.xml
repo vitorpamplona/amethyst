@@ -6930,9 +6930,7 @@
     <string name="cordn_system_member_removed">%1$s 已不在群组中</string>
     <string name="cordn_system_renamed">群组现在名为 %1$s</string>
     <string name="cordn_system_member_added_by">%1$s 已将 %2$s 添加到群组</string>
-    <string name="cordn_system_member_joined">%1$s 已加入群组</string>
     <string name="cordn_system_member_removed_by">%1$s 已将 %2$s 移出群组</string>
-    <string name="cordn_system_member_left">%1$s 已退出群组</string>
     <string name="cordn_system_renamed_by">%1$s 已将群组重命名为 %2$s</string>
     <string name="cordn_info_member_actions">成员操作</string>
     <string name="cordn_info_make_admin">设为管理员</string>

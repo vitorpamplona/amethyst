@@ -2913,9 +2913,7 @@
     <string name="cordn_system_member_removed">%1$s ei ole enää ryhmässä</string>
     <string name="cordn_system_renamed">Ryhmän nimi on nyt %1$s</string>
     <string name="cordn_system_member_added_by">%1$s lisäsi käyttäjän %2$s ryhmään</string>
-    <string name="cordn_system_member_joined">%1$s liittyi ryhmään</string>
     <string name="cordn_system_member_removed_by">%1$s poisti käyttäjän %2$s ryhmästä</string>
-    <string name="cordn_system_member_left">%1$s poistui ryhmästä</string>
     <string name="cordn_system_renamed_by">%1$s nimesi ryhmän uudelleen: %2$s</string>
     <string name="cordn_info_member_actions">Jäsenen toiminnot</string>
     <string name="cordn_info_make_admin">Tee ylläpitäjäksi</string>

@@ -7613,9 +7613,7 @@
     <string name="cordn_system_member_removed">%1$s больше не в группе</string>
     <string name="cordn_system_renamed">Группа теперь называется %1$s</string>
     <string name="cordn_system_member_added_by">%1$s добавил(а) %2$s в группу</string>
-    <string name="cordn_system_member_joined">%1$s присоединился(-ась) к группе</string>
     <string name="cordn_system_member_removed_by">%1$s удалил(а) %2$s из группы</string>
-    <string name="cordn_system_member_left">%1$s покинул(а) группу</string>
     <string name="cordn_system_renamed_by">%1$s переименовал(а) группу в %2$s</string>
     <string name="cordn_info_member_actions">Действия с участником</string>
     <string name="cordn_info_make_admin">Сделать администратором</string>

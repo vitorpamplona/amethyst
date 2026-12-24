@@ -32,8 +32,6 @@ import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_added
 import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_added_by
-import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_joined
-import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_left
 import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_removed
 import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_removed_by
 import com.vitorpamplona.amethyst.commons.resources.cordn_system_renamed
@@ -49,26 +47,20 @@ fun CordnSystemRow(
     accountViewModel: AccountViewModel,
 ) {
     // Worded as cordn-web words its system messages ("Alice added Bob to the group") when the
-    // committer is known, and without an actor when it is not.
+    // committer is known, and without an actor when it is not. No "joined" or "left": a member is
+    // only ever added or removed by another's Commit (cordn has no external commits, and MLS no
+    // self-removal by Commit), so the committer is never the member.
     val by = event.by?.let { observeUserNameByHex(it, accountViewModel) }
     val text =
         when (event) {
             is CordnSystemEvent.MemberAdded -> {
                 val member = observeUserNameByHex(event.member, accountViewModel)
-                when {
-                    by == null -> stringRes(Res.string.cordn_system_member_added, member)
-                    event.by.equals(event.member, ignoreCase = true) -> stringRes(Res.string.cordn_system_member_joined, member)
-                    else -> stringRes(Res.string.cordn_system_member_added_by, by, member)
-                }
+                if (by == null) stringRes(Res.string.cordn_system_member_added, member) else stringRes(Res.string.cordn_system_member_added_by, by, member)
             }
 
             is CordnSystemEvent.MemberRemoved -> {
                 val member = observeUserNameByHex(event.member, accountViewModel)
-                when {
-                    by == null -> stringRes(Res.string.cordn_system_member_removed, member)
-                    event.by.equals(event.member, ignoreCase = true) -> stringRes(Res.string.cordn_system_member_left, member)
-                    else -> stringRes(Res.string.cordn_system_member_removed_by, by, member)
-                }
+                if (by == null) stringRes(Res.string.cordn_system_member_removed, member) else stringRes(Res.string.cordn_system_member_removed_by, by, member)
             }
 
             is CordnSystemEvent.Renamed -> {

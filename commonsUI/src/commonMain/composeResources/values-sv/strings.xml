@@ -6706,9 +6706,7 @@
     <string name="cordn_system_member_removed">%1$s är inte längre med i gruppen</string>
     <string name="cordn_system_renamed">Gruppen heter nu %1$s</string>
     <string name="cordn_system_member_added_by">%1$s lade till %2$s i gruppen</string>
-    <string name="cordn_system_member_joined">%1$s gick med i gruppen</string>
     <string name="cordn_system_member_removed_by">%1$s tog bort %2$s från gruppen</string>
-    <string name="cordn_system_member_left">%1$s lämnade gruppen</string>
     <string name="cordn_system_renamed_by">%1$s döpte om gruppen till %2$s</string>
     <string name="cordn_info_member_actions">Medlemsåtgärder</string>
     <string name="cordn_info_make_admin">Gör till admin</string>

@@ -2913,9 +2913,7 @@
     <string name="cordn_system_member_removed">%1$s hayuko tena kwenye kikundi</string>
     <string name="cordn_system_renamed">Kikundi sasa kinaitwa %1$s</string>
     <string name="cordn_system_member_added_by">%1$s amemwongeza %2$s kwenye kikundi</string>
-    <string name="cordn_system_member_joined">%1$s amejiunga na kikundi</string>
     <string name="cordn_system_member_removed_by">%1$s amemwondoa %2$s kwenye kikundi</string>
-    <string name="cordn_system_member_left">%1$s ameondoka kwenye kikundi</string>
     <string name="cordn_system_renamed_by">%1$s amebadilisha jina la kikundi kuwa %2$s</string>
     <string name="cordn_info_member_actions">Vitendo vya mwanachama</string>
     <string name="cordn_info_make_admin">Mfanye msimamizi</string>

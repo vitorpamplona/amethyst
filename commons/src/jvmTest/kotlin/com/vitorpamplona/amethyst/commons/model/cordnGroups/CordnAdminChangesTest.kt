@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.cordnGroups
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class CordnAdminChangesTest {
     private val me = "a".repeat(64)
@@ -54,5 +55,21 @@ class CordnAdminChangesTest {
         assertEquals(CordnAdminChanges.Change(listOf(bob), costsMe = true), CordnAdminChanges.removeAdmin(listOf(me, bob), me, me))
         assertEquals(CordnAdminChanges.Change(listOf(me), costsMe = false), CordnAdminChanges.removeAdmin(listOf(me, bob), bob, me))
         assertEquals(CordnAdminChanges.NotAllowed, CordnAdminChanges.removeAdmin(listOf(me, bob), carol, me))
+    }
+
+    @Test
+    fun aChangeIsAppliedToTheListTheGroupHasWhenItCommits() {
+        // The screen offered "make Bob admin" off [me]; Carol was named meanwhile.
+        val makeBob = CordnAdminChanges.Request(bob, making = true)
+        assertEquals(listOf(me, carol, bob), makeBob.applyTo(listOf(me, carol), me, confirmedCost = false), "Carol kept")
+
+        val removeBob = CordnAdminChanges.Request(bob, making = false)
+        assertEquals(listOf(me, carol), removeBob.applyTo(listOf(me, bob, carol), me, confirmedCost = false))
+
+        // Made by someone else already, or a list that would now cost this account a role
+        // nobody confirmed giving up: nothing goes out.
+        assertFailsWith<CordnAdminChanges.StaleChange> { makeBob.applyTo(listOf(me, bob), me, confirmedCost = false) }
+        assertFailsWith<CordnAdminChanges.StaleChange> { makeBob.applyTo(emptyList(), me, confirmedCost = false) }
+        assertEquals(listOf(bob), makeBob.applyTo(emptyList(), me, confirmedCost = true))
     }
 }

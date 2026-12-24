@@ -6735,9 +6735,7 @@
     <string name="cordn_system_member_removed">%1$s zit niet meer in de groep</string>
     <string name="cordn_system_renamed">De groep heet nu %1$s</string>
     <string name="cordn_system_member_added_by">%1$s heeft %2$s aan de groep toegevoegd</string>
-    <string name="cordn_system_member_joined">%1$s is lid geworden van de groep</string>
     <string name="cordn_system_member_removed_by">%1$s heeft %2$s uit de groep verwijderd</string>
-    <string name="cordn_system_member_left">%1$s heeft de groep verlaten</string>
     <string name="cordn_system_renamed_by">%1$s heeft de groep hernoemd naar %2$s</string>
     <string name="cordn_info_member_actions">Acties voor lid</string>
     <string name="cordn_info_make_admin">Admin maken</string>

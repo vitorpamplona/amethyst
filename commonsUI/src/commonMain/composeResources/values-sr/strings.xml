@@ -2965,9 +2965,7 @@
     <string name="cordn_system_member_removed">%1$s više nije u grupi</string>
     <string name="cordn_system_renamed">Grupa se sada zove %1$s</string>
     <string name="cordn_system_member_added_by">%1$s je dodao/la %2$s u grupu</string>
-    <string name="cordn_system_member_joined">%1$s se pridružio/la grupi</string>
     <string name="cordn_system_member_removed_by">%1$s je uklonio/la %2$s iz grupe</string>
-    <string name="cordn_system_member_left">%1$s je napustio/la grupu</string>
     <string name="cordn_system_renamed_by">%1$s je preimenovao/la grupu u %2$s</string>
     <string name="cordn_info_member_actions">Radnje za člana</string>
     <string name="cordn_info_make_admin">Postavi za administratora</string>

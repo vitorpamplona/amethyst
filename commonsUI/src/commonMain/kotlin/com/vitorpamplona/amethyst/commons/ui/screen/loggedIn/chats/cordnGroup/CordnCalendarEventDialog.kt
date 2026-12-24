@@ -179,16 +179,25 @@ fun CordnCalendarEventDialog(
 }
 
 /**
+ * The zone id a timed event carries for a device in [zoneId]: as it is when it is a name other
+ * cordn clients accept, else none. A zone with no region (`GMT+05:30`, `+05:30`, what java.time
+ * names a fixed offset) is not one, and refusing the event for it left the user unable to create
+ * any; with no zone the start, an absolute instant, still shows right in each reader's own zone.
+ */
+internal fun cordnEventZone(zoneId: String): String = zoneId.takeIf(CordnCalendar::isTimeZoneId).orEmpty()
+
+/**
  * The event cordn-kmp builds from the dialog's fields, or null when it refuses them (text no
  * client would show, an end before the start).
  */
-private fun buildCordnCalendarEvent(
+internal fun buildCordnCalendarEvent(
     title: String,
     allDay: Boolean,
     start: Long,
     end: Long,
     location: String,
     description: String,
+    zoneId: String = LocalClock.zoneId(),
 ): CordnCalendar.Outbound? =
     try {
         val d = CordnCalendar.newIdentifier()
@@ -211,7 +220,7 @@ private fun buildCordnCalendarEvent(
                 title = title,
                 startSeconds = start,
                 endSeconds = end.takeIf { it > start },
-                timeZone = LocalClock.zoneId(),
+                timeZone = cordnEventZone(zoneId),
                 description = description,
                 location = location,
             )

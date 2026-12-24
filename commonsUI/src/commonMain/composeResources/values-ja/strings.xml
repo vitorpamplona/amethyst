@@ -6893,9 +6893,7 @@
     <string name="cordn_system_member_removed">%1$sはグループのメンバーではなくなりました</string>
     <string name="cordn_system_renamed">グループ名が%1$sになりました</string>
     <string name="cordn_system_member_added_by">%1$sが%2$sをグループに追加しました</string>
-    <string name="cordn_system_member_joined">%1$sがグループに参加しました</string>
     <string name="cordn_system_member_removed_by">%1$sが%2$sをグループから削除しました</string>
-    <string name="cordn_system_member_left">%1$sがグループを退出しました</string>
     <string name="cordn_system_renamed_by">%1$sがグループ名を%2$sに変更しました</string>
     <string name="cordn_info_member_actions">メンバーの操作</string>
     <string name="cordn_info_make_admin">管理者にする</string>

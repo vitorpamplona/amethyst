@@ -2856,9 +2856,7 @@
     <string name="cordn_system_member_removed">%1$s 님이 더 이상 그룹에 없습니다</string>
     <string name="cordn_system_renamed">그룹 이름이 이제 %1$s입니다</string>
     <string name="cordn_system_member_added_by">%1$s 님이 %2$s 님을 그룹에 추가했습니다</string>
-    <string name="cordn_system_member_joined">%1$s 님이 그룹에 참여했습니다</string>
     <string name="cordn_system_member_removed_by">%1$s 님이 %2$s 님을 그룹에서 내보냈습니다</string>
-    <string name="cordn_system_member_left">%1$s 님이 그룹을 나갔습니다</string>
     <string name="cordn_system_renamed_by">%1$s 님이 그룹 이름을 %2$s(으)로 변경했습니다</string>
     <string name="cordn_info_member_actions">멤버 작업</string>
     <string name="cordn_info_make_admin">관리자로 지정</string>

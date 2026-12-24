@@ -2815,9 +2815,7 @@
     <string name="cordn_system_member_removed">%1$s tidak lagi ada di grup</string>
     <string name="cordn_system_renamed">Nama grup sekarang %1$s</string>
     <string name="cordn_system_member_added_by">%1$s menambahkan %2$s ke grup</string>
-    <string name="cordn_system_member_joined">%1$s bergabung ke grup</string>
     <string name="cordn_system_member_removed_by">%1$s mengeluarkan %2$s dari grup</string>
-    <string name="cordn_system_member_left">%1$s keluar dari grup</string>
     <string name="cordn_system_renamed_by">%1$s mengganti nama grup menjadi %2$s</string>
     <string name="cordn_info_member_actions">Tindakan anggota</string>
     <string name="cordn_info_make_admin">Jadikan admin</string>

@@ -2931,9 +2931,7 @@
     <string name="cordn_system_member_removed">%1$s আর গ্রুপে নেই</string>
     <string name="cordn_system_renamed">গ্রুপের নাম এখন %1$s</string>
     <string name="cordn_system_member_added_by">%1$s গ্রুপে %2$s-কে যোগ করেছেন</string>
-    <string name="cordn_system_member_joined">%1$s গ্রুপে যোগ দিয়েছেন</string>
     <string name="cordn_system_member_removed_by">%1$s গ্রুপ থেকে %2$s-কে সরিয়েছেন</string>
-    <string name="cordn_system_member_left">%1$s গ্রুপ ছেড়ে গেছেন</string>
     <string name="cordn_system_renamed_by">%1$s গ্রুপের নাম বদলে %2$s রেখেছেন</string>
     <string name="cordn_info_member_actions">সদস্যের কাজ</string>
     <string name="cordn_info_make_admin">অ্যাডমিন বানান</string>

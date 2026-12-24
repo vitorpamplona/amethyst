@@ -3154,9 +3154,7 @@
     <string name="cordn_system_member_removed">%1$s لم يعد في المجموعة</string>
     <string name="cordn_system_renamed">أصبح اسم المجموعة الآن %1$s</string>
     <string name="cordn_system_member_added_by">أضاف %1$s %2$s إلى المجموعة</string>
-    <string name="cordn_system_member_joined">انضم %1$s إلى المجموعة</string>
     <string name="cordn_system_member_removed_by">أزال %1$s %2$s من المجموعة</string>
-    <string name="cordn_system_member_left">غادر %1$s المجموعة</string>
     <string name="cordn_system_renamed_by">غيّر %1$s اسم المجموعة إلى %2$s</string>
     <string name="cordn_info_member_actions">إجراءات العضو</string>
     <string name="cordn_info_make_admin">تعيين كمشرف</string>

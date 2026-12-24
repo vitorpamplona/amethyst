@@ -3019,9 +3019,7 @@
     <string name="cordn_system_member_removed">%1$s більше не в групі</string>
     <string name="cordn_system_renamed">Група тепер називається %1$s</string>
     <string name="cordn_system_member_added_by">%1$s додає %2$s до групи</string>
-    <string name="cordn_system_member_joined">%1$s приєднується до групи</string>
     <string name="cordn_system_member_removed_by">%1$s вилучає %2$s з групи</string>
-    <string name="cordn_system_member_left">%1$s залишає групу</string>
     <string name="cordn_system_renamed_by">%1$s перейменовує групу на %2$s</string>
     <string name="cordn_info_member_actions">Дії з учасником</string>
     <string name="cordn_info_make_admin">Зробити адміністратором</string>
