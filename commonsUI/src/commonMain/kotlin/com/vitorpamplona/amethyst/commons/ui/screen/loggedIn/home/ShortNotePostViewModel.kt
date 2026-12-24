@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
@@ -1883,6 +1884,17 @@ open class ShortNotePostViewModel :
 
         precomputeAiResults()
         draftTag.newVersion()
+    }
+
+    /** What this composer sends, for the slash commands (NIP-CD) that may start it. */
+    fun slashCommandTarget(): SlashCommandTarget {
+        val thread = groupThreadTarget
+        return when {
+            thread != null -> SlashCommandTarget(ThreadEvent.KIND, arrayOf(arrayOf("h", thread.groupId)))
+            wantsPoll -> SlashCommandTarget(PollEvent.KIND)
+            !wantsPrivateNote && shouldReplyAsComment() -> SlashCommandTarget(CommentEvent.KIND)
+            else -> SlashCommandTarget(TextNoteEvent.KIND)
+        }
     }
 
     override fun onForwardZapTextChanged() {

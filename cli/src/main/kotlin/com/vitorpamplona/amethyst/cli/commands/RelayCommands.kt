@@ -26,6 +26,8 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.LocalOnly
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.nextAppCatalogRelayList
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -220,6 +222,23 @@ object RelayCommands {
                 emptySet(),
                 read = { c, pk -> (c.latestReplaceable(pk, IndexerRelayListEvent.KIND) as? IndexerRelayListEvent)?.decryptRelays(c.signer).orEmpty() },
                 build = { c, r, at -> IndexerRelayListEvent.create(r, c.signer, createdAt = at) },
+            ),
+            Flat(
+                "app-catalog",
+                "app_catalog",
+                AppCatalogRelayListEvent.KIND,
+                setOf("app_catalog", "catalog"),
+                read = { c, pk ->
+                    (c.latestReplaceable(pk, AppCatalogRelayListEvent.KIND) as? AppCatalogRelayListEvent)
+                        ?.let { it.publicRelays() + it.privateRelays(c.signer).orEmpty() }
+                        ?.map { it.relayUrl }
+                        ?.distinct()
+                        .orEmpty()
+                },
+                // Keeps the markers and the privacy of the relays that stay, as the app does.
+                build = { c, r, _ ->
+                    nextAppCatalogRelayList(c.latestReplaceable(c.identity.pubKeyHex, AppCatalogRelayListEvent.KIND) as? AppCatalogRelayListEvent, r, c.signer)
+                },
             ),
             Flat(
                 "broadcast",

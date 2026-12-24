@@ -32,6 +32,8 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
@@ -285,5 +287,40 @@ class MuteSetActionsTest {
             assertFailsWith<IllegalArgumentException> {
                 MuteSetActions.subscribe(alice, SubscribedMuteSetsListDecryptionCache(alice), null, Address(30_030, bob.pubKey, "pack"), null)
             }
+        }
+
+    @Test
+    fun aNewSetTakesEntriesToo() =
+        runTest {
+            val set = aliceSet(listOf("Airdrop", "#Spam", "#spam", bob.pubKey.hexToByteArray().toNpub()))
+
+            assertEquals(listOf("airdrop"), set.words())
+            assertEquals(listOf("spam"), set.mutedHashtags())
+            assertEquals(listOf(bob.pubKey), set.mutedUserIds())
+        }
+
+    @Test
+    fun aHashtagAProfileAndANoteAreAddedAsEntriesNotWords() =
+        runTest {
+            val npub = bob.pubKey.hexToByteArray().toNpub()
+            val thread = "e".repeat(64)
+            val note = NNote.create(thread)
+
+            val result = MuteSetActions.addWords(alice, aliceSet(listOf("airdrop")), listOf("#Bitcoin", "nostr:$npub", note, "giveaway", "#bitcoin"))
+            val next = assertNotNull(result.event)
+
+            assertEquals(listOf("airdrop", "giveaway"), next.words())
+            assertEquals(listOf("bitcoin"), next.mutedHashtags())
+            assertEquals(listOf(bob.pubKey), next.mutedUserIds())
+            assertEquals(listOf(thread), next.mutedThreadIds())
+            assertEquals(listOf("#bitcoin" to MuteSetWordCheck.AlreadyThere), result.refused)
+
+            val removal = MuteSetActions.removeWords(alice, next, listOf("#BITCOIN", npub, "#gone"))
+            val after = assertNotNull(removal.event)
+            assertEquals(emptyList(), after.mutedHashtags())
+            assertEquals(emptyList(), after.mutedUserIds())
+            assertEquals(listOf(thread), after.mutedThreadIds())
+            assertEquals(listOf("airdrop", "giveaway"), after.words())
+            assertEquals(listOf("#gone"), removal.missing)
         }
 }

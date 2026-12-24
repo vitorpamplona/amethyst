@@ -10423,10 +10423,6 @@
     <string name="hidden_words_lists_hint">Om du vill prenumerera på en lista öppnar du en som någon har delat och trycker på Prenumerera.</string>
     <string name="hidden_words_lists_new_list">Ny lista</string>
     <string name="hidden_words_lists_untitled">Namnlös lista</string>
-    <plurals name="hidden_words_lists_word_count_updated">
-        <item quantity="one">%1$d ord · uppdaterad %2$s</item>
-        <item quantity="other">%1$d ord · uppdaterad %2$s</item>
-    </plurals>
     <plurals name="hidden_words_lists_by_curator_word_count_updated">
         <item quantity="one">av %1$s · %2$d ord · uppdaterad %3$s</item>
         <item quantity="other">av %1$s · %2$d ord · uppdaterad %3$s</item>
@@ -10450,7 +10446,6 @@
         <item quantity="one">%1$d ord</item>
         <item quantity="other">%1$d ord</item>
     </plurals>
-    <string name="hidden_words_lists_add_word">Lägg till ett ord eller en länk</string>
     <plurals name="hidden_words_lists_word_too_short">
         <item quantity="one">Ord måste ha minst %1$d tecken.</item>
         <item quantity="other">Ord måste ha minst %1$d tecken.</item>
@@ -10471,10 +10466,6 @@
     <string name="hidden_words_lists_subscribe">Prenumerera</string>
     <string name="hidden_words_lists_unsubscribe">Sluta prenumerera</string>
     <string name="hidden_words_lists_subscribe_explainer">Inlägg som innehåller något av de här orden döljs. %1$s kan ändra listan när som helst, och du får varje ändring automatiskt.</string>
-    <plurals name="hidden_words_lists_subscribed_hiding">
-        <item quantity="one">Prenumererar · döljer %1$d ord</item>
-        <item quantity="other">Prenumererar · döljer %1$d ord</item>
-    </plurals>
     <string name="hidden_words_lists_subscribed_over_limit">Prenumererar, men tillämpas inte: ordgränsen är nådd</string>
     <plurals name="hidden_words_lists_too_long">
         <item quantity="one">Listan är för lång för att tillämpas helt: bara dess första %1$s ord tillämpas.</item>
@@ -12560,4 +12551,39 @@
     <string name="front_page_listen_no_engine">Den här enheten har ingen talsyntesröst. Installera en och tryck sedan på spela upp igen.</string>
     <string name="front_page_listen_no_language">Den här enheten har ingen röst för tidningens språk. Lägg till en i talsyntesinställningarna och tryck sedan på spela upp igen.</string>
     <string name="front_page_listen_failed">Rösten slutade fungera. Tryck på spela upp för att försöka igen.</string>
+    <string name="relay_management_tab_claims">Inbjudningar</string>
+    <string name="relay_management_no_roles">Inga roller än</string>
+    <string name="relay_management_role_color">Färg</string>
+    <string name="relay_management_role_order">Visningsordning</string>
+    <string name="relay_management_delete_role_message">%1$s raderas, och alla medlemmar som har rollen förlorar den.</string>
+    <string name="relay_management_claims">Inbjudningskoder</string>
+    <string name="relay_management_new_claim">Ny inbjudningskod</string>
+    <string name="relay_management_no_claims">Inga inbjudningskoder</string>
+    <string name="social_proof_instructions">Publicera den här texten på varje konto och klistra sedan in länken till inlägget.</string>
+    <string name="discord_username">Discord-användarnamn</string>
+    <string name="hidden_words_lists_add_entry">Lägg till ett ord, en länk, #hashtagg, profil eller tråd</string>
+    <string name="app_catalog_section">Appkatalogreläer</string>
+    <string name="app_catalog_section_explainer">Reläer där Appar-skärmarna letar efter program (NIP-82, kind 10067). När du har en lista frågas bara dessa kataloger. Utan en lista frågas Zapstores relä.</string>
+    <string name="slash_command_label">Snedstreckskommando</string>
+    <string name="slash_commands_title">Snedstreckskommandon</string>
+    <plurals name="hidden_words_lists_word_count_updated">
+        <item quantity="one">%1$d ord · uppdaterad %2$s</item>
+        <item quantity="other">%1$d ord · uppdaterad %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding">
+        <item quantity="one">Prenumererar · döljer %1$d ord</item>
+        <item quantity="other">Prenumererar · döljer %1$d ord</item>
+    </plurals>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d post · uppdaterad %2$s</item>
+        <item quantity="other">%1$d poster · uppdaterad %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Prenumererar · döljer %1$d post</item>
+        <item quantity="other">Prenumererar · döljer %1$d poster</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d kommando</item>
+        <item quantity="other">%1$d kommandon</item>
+    </plurals>
 </resources>

@@ -23,17 +23,22 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
+import com.vitorpamplona.quartz.nip10Notes.threadRootIdOrSelf
 import com.vitorpamplona.quartz.utils.DualCase
 
-/** The subscribed mute set, and the word of it, that hid a note. */
+/**
+ * The subscribed mute set that hid a note, and what of it matched: [word], a hashtag with its `#`,
+ * or null when it is the author or the thread, which the reader can see for themselves.
+ */
 @Immutable
 data class HiddenWordSource(
     val set: SubscribedMuteSet,
-    val word: String,
+    val word: String?,
 )
 
 /**
- * The subscribed mute set, and its word, that hides this note under [choices], when nothing else
+ * The subscribed mute set, and its word or other entry, that hides this note under [choices], when nothing else
  * does; null otherwise. [subscribedSets] are the rows [choices] was built from, in subscription list
  * order; when several sets match, the first one names the reason.
  *
@@ -48,10 +53,34 @@ fun Note.hiddenWordSource(
     choices: LiveHiddenUsers,
     subscribedSets: List<SubscribedMuteSet>,
 ): HiddenWordSource? {
-    if (choices.listWords.isEmpty()) return null
-    val withoutListWords = choices.copy(hiddenWordsMatcher = choices.hiddenWordsMatcher.ownWordsOnly)
-    if (isHiddenFor(withoutListWords)) return null
-    return listWordIn(choices.listWords, subscribedSets)
+    if (choices.listWords.isEmpty() && choices.listEntries.isEmpty()) return null
+    if (isHiddenFor(choices.withoutLists())) return null
+    return listEntryIn(choices.listEntries, subscribedSets) ?: listWordIn(choices.listWords, subscribedSets)
+}
+
+private fun Note.listEntryIn(
+    listEntries: MuteSetEntries,
+    subscribedSets: List<SubscribedMuteSet>,
+): HiddenWordSource? {
+    if (listEntries.isEmpty()) return null
+    val thisEvent = event ?: return null
+    val author = thisEvent.pubKey.takeIf { it in listEntries.users }
+    val thread = if (listEntries.threads.isEmpty()) null else thisEvent.threadRootIdOrSelf().takeIf { it in listEntries.threads }
+    val hashtags =
+        if (listEntries.hashtags.isEmpty()) {
+            emptyList()
+        } else {
+            thisEvent.tags
+                .hashtags()
+                .map { it.lowercase() }
+                .filter { it in listEntries.hashtags }
+        }
+    subscribedSets.forEach { set ->
+        val entries = set.appliedEntries
+        if (author in entries.users || thread in entries.threads) return HiddenWordSource(set, null)
+        hashtags.firstOrNull { it in entries.hashtags }?.let { return HiddenWordSource(set, "#$it") }
+    }
+    return hiddenWithTarget(thisEvent)?.listEntryIn(listEntries, subscribedSets)
 }
 
 private fun Note.listWordIn(

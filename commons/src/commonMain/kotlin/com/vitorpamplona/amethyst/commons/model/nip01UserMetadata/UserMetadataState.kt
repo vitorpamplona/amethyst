@@ -24,7 +24,14 @@ import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip39ExtIdentities.BlueskyIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.DiscordIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.ExternalIdentitiesEvent
+import com.vitorpamplona.quartz.nip39ExtIdentities.GitHubIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.IdentityClaimTag
+import com.vitorpamplona.quartz.nip39ExtIdentities.MastodonIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.TwitterIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.identityClaims
 import com.vitorpamplona.quartz.nip68Picture.PictureMeta
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -115,27 +122,50 @@ class UserMetadataState(
         return signer.sign(template)
     }
 
+    /**
+     * The user's NIP-39 claims with the ones given replaced: null leaves a platform's claim as it
+     * is and blank removes it. [discordUsername] goes with [discord], whose message link doesn't
+     * name its author.
+     */
     suspend fun sendNewUserIdentities(
         twitter: String? = null,
         mastodon: String? = null,
         github: String? = null,
+        bluesky: String? = null,
+        discordUsername: String? = null,
+        discord: String? = null,
     ): ExternalIdentitiesEvent {
         val latest = getExternalIdentitiesEvent()
+        val current = latest?.identityClaims() ?: emptyList()
+
+        // The proof as it was loaded keeps its claim, even one another client wrote in a form the
+        // url parsers don't take.
+        fun claim(
+            platform: String,
+            proofUrl: String,
+            parse: (String) -> IdentityClaimTag?,
+        ): IdentityClaimTag? {
+            if (proofUrl.isBlank()) return null
+            return parse(proofUrl) ?: current.firstOrNull { it.platform() == platform && it.toProofUrl() == proofUrl }
+        }
+
+        val replaced =
+            buildMap {
+                twitter?.let { put(TwitterIdentity.platform, claim(TwitterIdentity.platform, it, TwitterIdentity::parseProofUrl)) }
+                mastodon?.let { put(MastodonIdentity.platform, claim(MastodonIdentity.platform, it, MastodonIdentity::parseProofUrl)) }
+                github?.let { put(GitHubIdentity.platform, claim(GitHubIdentity.platform, it, GitHubIdentity::parseProofUrl)) }
+                bluesky?.let { put(BlueskyIdentity.platform, claim(BlueskyIdentity.platform, it, BlueskyIdentity::parseProofUrl)) }
+                discord?.let {
+                    val username = discordUsername.orEmpty()
+                    put(DiscordIdentity.platform, claim(DiscordIdentity.platform, it) { url -> DiscordIdentity.parseProofUrl(username, url) })
+                }
+            }
 
         val template =
             if (latest != null) {
-                ExternalIdentitiesEvent.updateFromPast(
-                    latest = latest,
-                    twitter = twitter,
-                    mastodon = mastodon,
-                    github = github,
-                )
+                ExternalIdentitiesEvent.updateClaims(latest, replaced)
             } else {
-                ExternalIdentitiesEvent.createNew(
-                    twitter = twitter,
-                    mastodon = mastodon,
-                    github = github,
-                )
+                ExternalIdentitiesEvent.build(replaced.values.filterNotNull())
             }
 
         return signer.sign(template)

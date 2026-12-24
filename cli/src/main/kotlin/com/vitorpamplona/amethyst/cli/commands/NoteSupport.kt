@@ -39,6 +39,9 @@ import com.vitorpamplona.quartz.nip29RelayGroups.groupId
 import com.vitorpamplona.quartz.nip29RelayGroups.isGroupScoped
 import com.vitorpamplona.quartz.nip37Drafts.privateOutbox.PrivateOutboxRelayListEvent
 import com.vitorpamplona.quartz.nip51Lists.relayLists.BroadcastRelayListEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.installed.InstalledSlashCommandsEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.installed.installedSlashCommandsSet
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -133,6 +136,7 @@ object NoteSupport {
                 { it.decryptPrivateRelays(ctx.signer) },
             )
         val everywhere = ctx.bootstrapRelays() + ctx.indexRelays()
+        val installedCommands = installedSlashCommands(ctx, me)
 
         return BroadcastRelayPlanner(
             notes.cache,
@@ -148,8 +152,24 @@ object NoteSupport {
                 override fun personalOutboxRelays() = nip65Outbox + privateOutbox
 
                 override fun everywhereRelays() = everywhere
+
+                override fun invokedSlashCommands(event: Event) = installedCommands.filter { it.isInvokedBy(event) }
             },
         )
+    }
+
+    /** The slash commands (NIP-CD) we installed, those whose definitions the local store holds. */
+    private suspend fun installedSlashCommands(
+        ctx: Context,
+        me: HexKey,
+    ): List<SlashCommandEvent> {
+        val list = ctx.latestReplaceable(me, InstalledSlashCommandsEvent.KIND) as? InstalledSlashCommandsEvent ?: return emptyList()
+        val installed = (list.tags + list.privateTags(ctx.signer).orEmpty()).installedSlashCommandsSet()
+        return installed.mapNotNull { address ->
+            ctx.store
+                .query<Event>(Filter(authors = listOf(address.pubKeyHex), kinds = listOf(address.kind), tags = mapOf("d" to listOf(address.dTag)), limit = 1))
+                .firstOrNull() as? SlashCommandEvent
+        }
     }
 
     /**

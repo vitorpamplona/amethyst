@@ -4671,4 +4671,43 @@
     <string name="front_page_listen_no_engine">لا يوجد على هذا الجهاز صوت لتحويل النص إلى كلام. ثبّت واحدًا ثم اضغط على تشغيل مرة أخرى.</string>
     <string name="front_page_listen_no_language">لا يوجد على هذا الجهاز صوت بلغة الصحيفة. أضف واحدًا من إعدادات تحويل النص إلى كلام، ثم اضغط على تشغيل مرة أخرى.</string>
     <string name="front_page_listen_failed">توقف الصوت عن العمل. اضغط على تشغيل للمحاولة مرة أخرى.</string>
+    <string name="relay_management_tab_claims">الدعوات</string>
+    <string name="relay_management_no_roles">لا توجد أدوار بعد</string>
+    <string name="relay_management_role_color">اللون</string>
+    <string name="relay_management_role_order">ترتيب العرض</string>
+    <string name="relay_management_delete_role_message">سيُحذف الدور %1$s، وسيفقده كل عضو لديه هذا الدور.</string>
+    <string name="relay_management_claims">رموز الدعوة</string>
+    <string name="relay_management_new_claim">رمز دعوة جديد</string>
+    <string name="relay_management_no_claims">لا توجد رموز دعوة</string>
+    <string name="social_proof_instructions">انشر هذا النص على كل حساب، ثم الصق رابط المنشور.</string>
+    <string name="discord_username">اسم المستخدم في Discord</string>
+    <string name="hidden_words_lists_add_entry">أضف كلمة أو رابطًا أو #وسمًا أو ملفًا شخصيًا أو سلسلة</string>
+    <string name="app_catalog_section">مرحّلات كتالوج التطبيقات</string>
+    <string name="app_catalog_section_explainer">المرحّلات التي تبحث فيها شاشات التطبيقات عن البرامج (NIP-82، kind 10067). عند وجود قائمة لديك، تُسأل هذه الكتالوجات فقط. ومن دونها يُسأل مرحّل Zapstore.</string>
+    <string name="slash_command_label">أمر بشرطة مائلة</string>
+    <string name="slash_commands_title">أوامر بشرطة مائلة</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="zero">%1$d عنصر · آخر تحديث %2$s</item>
+        <item quantity="one">%1$d عنصر · آخر تحديث %2$s</item>
+        <item quantity="two">%1$d عنصران · آخر تحديث %2$s</item>
+        <item quantity="few">%1$d عناصر · آخر تحديث %2$s</item>
+        <item quantity="many">%1$d عنصرًا · آخر تحديث %2$s</item>
+        <item quantity="other">%1$d عنصر · آخر تحديث %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="zero">مشترك · يخفي %1$d عنصر</item>
+        <item quantity="one">مشترك · يخفي %1$d عنصر</item>
+        <item quantity="two">مشترك · يخفي %1$d عنصرين</item>
+        <item quantity="few">مشترك · يخفي %1$d عناصر</item>
+        <item quantity="many">مشترك · يخفي %1$d عنصرًا</item>
+        <item quantity="other">مشترك · يخفي %1$d عنصر</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="zero">%1$d أمر</item>
+        <item quantity="one">%1$d أمر</item>
+        <item quantity="two">%1$d أمران</item>
+        <item quantity="few">%1$d أوامر</item>
+        <item quantity="many">%1$d أمرًا</item>
+        <item quantity="other">%1$d أمر</item>
+    </plurals>
 </resources>

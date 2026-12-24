@@ -31,6 +31,10 @@ import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.toPictureMeta
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadToDefaultServerWithMetadata
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.nip39ExtIdentities.BlueskyIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.DiscordIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.GitHubIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.MastodonIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.TwitterIdentity
@@ -63,6 +67,15 @@ class NewUserMetadataViewModel : ViewModel() {
     val twitter = mutableStateOf("")
     val github = mutableStateOf("")
     val mastodon = mutableStateOf("")
+    val bluesky = mutableStateOf("")
+    val discordUsername = mutableStateOf("")
+    val discord = mutableStateOf("")
+
+    /** Whether any NIP-39 account is filled in. */
+    fun hasIdentities() = listOf(twitter, github, mastodon, bluesky, discordUsername, discord).any { it.value.isNotBlank() }
+
+    /** What NIP-39 asks a proof post to say. */
+    fun identityProofText() = "Verifying that I control the following Nostr public key: ${account.signer.pubKey.hexToByteArray().toNpub()}"
 
     var isUploadingImageForPicture by mutableStateOf(false)
     var isUploadingImageForBanner by mutableStateOf(false)
@@ -90,6 +103,9 @@ class NewUserMetadataViewModel : ViewModel() {
         twitter.value = ""
         github.value = ""
         mastodon.value = ""
+        bluesky.value = ""
+        discordUsername.value = ""
+        discord.value = ""
 
         // Load identities from kind 10011 first, fall back to kind 0 for backwards compat
         val identities =
@@ -104,9 +120,26 @@ class NewUserMetadataViewModel : ViewModel() {
 
         identities.forEach { identity ->
             when (identity) {
-                is TwitterIdentity -> twitter.value = identity.toProofUrl()
-                is GitHubIdentity -> github.value = identity.toProofUrl()
-                is MastodonIdentity -> mastodon.value = identity.toProofUrl()
+                is TwitterIdentity -> {
+                    twitter.value = identity.toProofUrl()
+                }
+
+                is GitHubIdentity -> {
+                    github.value = identity.toProofUrl()
+                }
+
+                is MastodonIdentity -> {
+                    mastodon.value = identity.toProofUrl()
+                }
+
+                is BlueskyIdentity -> {
+                    bluesky.value = identity.toProofUrl()
+                }
+
+                is DiscordIdentity -> {
+                    discordUsername.value = identity.identity
+                    discord.value = identity.toProofUrl()
+                }
             }
         }
     }
@@ -138,6 +171,9 @@ class NewUserMetadataViewModel : ViewModel() {
                 twitter = twitter.value,
                 mastodon = mastodon.value,
                 github = github.value,
+                bluesky = bluesky.value,
+                discordUsername = discordUsername.value,
+                discord = discord.value,
             )
 
         account.sendLiterallyEverywhere(identities)
@@ -161,6 +197,9 @@ class NewUserMetadataViewModel : ViewModel() {
         twitter.value = ""
         github.value = ""
         mastodon.value = ""
+        bluesky.value = ""
+        discordUsername.value = ""
+        discord.value = ""
     }
 
     fun uploadForPicture(

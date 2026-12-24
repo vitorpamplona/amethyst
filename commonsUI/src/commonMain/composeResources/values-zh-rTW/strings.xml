@@ -3991,4 +3991,28 @@
     <string name="front_page_listen_no_engine">此裝置沒有文字轉語音的語音。請安裝一個，然後再次按下播放。</string>
     <string name="front_page_listen_no_language">此裝置沒有適合報紙語言的語音。請在文字轉語音設定中新增一個，然後再次按下播放。</string>
     <string name="front_page_listen_failed">語音已停止運作。請按下播放再試一次。</string>
+    <string name="relay_management_tab_claims">邀請</string>
+    <string name="relay_management_no_roles">還沒有角色</string>
+    <string name="relay_management_role_color">顏色</string>
+    <string name="relay_management_role_order">顯示順序</string>
+    <string name="relay_management_delete_role_message">將刪除%1$s，所有擁有該角色的成員都會失去它。</string>
+    <string name="relay_management_claims">邀請碼</string>
+    <string name="relay_management_new_claim">新邀請碼</string>
+    <string name="relay_management_no_claims">沒有邀請碼</string>
+    <string name="social_proof_instructions">在每個帳號上發布這段文字，然後貼上貼文的連結。</string>
+    <string name="discord_username">Discord 用戶名</string>
+    <string name="hidden_words_lists_add_entry">新增字詞、連結、#主題標籤、個人檔案或討論串</string>
+    <string name="app_catalog_section">應用程式目錄 Relay</string>
+    <string name="app_catalog_section_explainer">應用程式頁面尋找軟體時使用的 Relay（NIP-82，kind 10067）。有列表時，只查詢這些目錄；沒有列表時，查詢 Zapstore 的 Relay。</string>
+    <string name="slash_command_label">斜線指令</string>
+    <string name="slash_commands_title">斜線指令</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="other">%1$d 個項目 · 更新於 %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="other">已訂閱 · 正在隱藏 %1$d 個項目</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="other">%1$d 個指令</item>
+    </plurals>
 </resources>

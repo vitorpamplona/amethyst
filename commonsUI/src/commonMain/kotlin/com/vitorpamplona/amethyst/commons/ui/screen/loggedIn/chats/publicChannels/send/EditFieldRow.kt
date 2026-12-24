@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.creators.slashCommands.ShowSlashCommandSuggestions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.DisplayReplyingToNote
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -157,6 +158,14 @@ fun EditFieldRow(
                 SuggestionListDefaultHeightChat,
             )
         }
+
+        ShowSlashCommandSuggestions(
+            message = channelScreenModel.message,
+            target = channelScreenModel::slashCommandTarget,
+            accountViewModel = accountViewModel,
+            onChanged = channelScreenModel::onMessageChanged,
+            modifier = SuggestionListDefaultHeightChat,
+        )
 
         channelScreenModel.emojiSuggestions?.let {
             ShowEmojiSuggestionList(

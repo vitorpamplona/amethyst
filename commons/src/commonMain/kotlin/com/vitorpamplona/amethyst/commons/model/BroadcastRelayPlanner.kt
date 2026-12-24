@@ -51,6 +51,9 @@ import com.vitorpamplona.quartz.nip64Chess.jester.JesterEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.tags.ScopeTag
+import com.vitorpamplona.quartz.nipCDSlashCommands.invocation.SlashCommandInvocation
 
 /**
  * The signed-in account's own relay sets, as [BroadcastRelayPlanner] needs them. The app
@@ -75,6 +78,9 @@ interface BroadcastRelaySource {
 
     /** Where a profile (kind:0) or relay list (kind:10002) goes: every relay we know of. */
     fun everywhereRelays(): Set<NormalizedRelayUrl>
+
+    /** The installed slash commands (NIP-CD) that [event] invokes. */
+    fun invokedSlashCommands(event: Event): List<SlashCommandEvent> = emptyList()
 }
 
 /** How far up a reply chain the repository of a git event is looked for. */
@@ -435,6 +441,8 @@ class BroadcastRelayPlanner(
             relayList.addAll(event.relays())
         }
 
+        relayList.addAll(slashCommandRelays(event))
+
         // A chess game is played on the relays it was found on: an opponent on jesterui, say,
         // listens only to its own relay set, so its moves have to reach those relays too.
         if (event is JesterEvent) {
@@ -456,6 +464,22 @@ class BroadcastRelayPlanner(
         relayList.addAll(computeRelaysForChannels(event))
 
         return relayList
+    }
+
+    /**
+     * NIP-CD: an invocation carries no tags, so its executors are reached through what its text
+     * names. It goes to the inbox of the one it targets and of the author of each installed command
+     * it invokes, and to the relays those commands say they listen on.
+     */
+    private fun slashCommandRelays(event: Event): Set<NormalizedRelayUrl> {
+        // Only the event being published: one it links to was sent when it was written.
+        if (event.pubKey != source.userProfile().pubkeyHex) return emptySet()
+        val invocation = SlashCommandInvocation.parse(event.content) ?: return emptySet()
+        val commands = source.invokedSlashCommands(event)
+        val executors = commands.mapTo(HashSet()) { it.pubKey }
+        invocation.executor?.let(executors::add)
+        return executors.flatMapTo(HashSet()) { computeRelayListForLinkedUser(it) } +
+            commands.flatMap { it.scopes() }.filterIsInstance<ScopeTag.OnRelay>().map { it.relay }
     }
 
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> {

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,9 +43,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -54,8 +57,14 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.about_me
 import com.vitorpamplona.amethyst.commons.resources.avatar_url
 import com.vitorpamplona.amethyst.commons.resources.banner_url
+import com.vitorpamplona.amethyst.commons.resources.bluesky
+import com.vitorpamplona.amethyst.commons.resources.bluesky_proof_url_template
 import com.vitorpamplona.amethyst.commons.resources.clink_offer_label
 import com.vitorpamplona.amethyst.commons.resources.collapse
+import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
+import com.vitorpamplona.amethyst.commons.resources.discord
+import com.vitorpamplona.amethyst.commons.resources.discord_proof_url_template
+import com.vitorpamplona.amethyst.commons.resources.discord_username
 import com.vitorpamplona.amethyst.commons.resources.display_name
 import com.vitorpamplona.amethyst.commons.resources.expand
 import com.vitorpamplona.amethyst.commons.resources.github
@@ -76,14 +85,17 @@ import com.vitorpamplona.amethyst.commons.resources.nip_05
 import com.vitorpamplona.amethyst.commons.resources.profile
 import com.vitorpamplona.amethyst.commons.resources.pronouns
 import com.vitorpamplona.amethyst.commons.resources.social_proof
+import com.vitorpamplona.amethyst.commons.resources.social_proof_instructions
 import com.vitorpamplona.amethyst.commons.resources.twitter
 import com.vitorpamplona.amethyst.commons.resources.twitter_proof_url_template
 import com.vitorpamplona.amethyst.commons.resources.username
 import com.vitorpamplona.amethyst.commons.resources.website_url
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
@@ -91,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.uploads.studio.ImageC
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,7 +120,7 @@ fun NewUserMetadataScreen(
         postViewModel.load()
 
         // Auto-expand social proofs if any have data
-        if (postViewModel.twitter.value.isNotBlank() || postViewModel.mastodon.value.isNotBlank() || postViewModel.github.value.isNotBlank()) {
+        if (postViewModel.hasIdentities()) {
             socialExpanded.value = true
         }
     }
@@ -357,6 +370,10 @@ fun NewUserMetadataScreen(
                     title = stringRes(Res.string.social_proof),
                     expanded = socialExpanded,
                 ) {
+                    IdentityProofText(postViewModel.identityProofText())
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     OutlinedTextField(
                         label = { Text(text = stringRes(Res.string.twitter)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -399,8 +416,77 @@ fun NewUserMetadataScreen(
                             )
                         },
                     )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        label = { Text(text = stringRes(Res.string.bluesky)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        value = postViewModel.bluesky.value,
+                        onValueChange = { postViewModel.bluesky.value = it },
+                        placeholder = {
+                            Text(
+                                text = stringRes(Res.string.bluesky_proof_url_template),
+                                color = MaterialTheme.colorScheme.placeholderText,
+                            )
+                        },
+                        singleLine = true,
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        label = { Text(text = stringRes(Res.string.discord_username)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        value = postViewModel.discordUsername.value,
+                        onValueChange = { postViewModel.discordUsername.value = it },
+                        singleLine = true,
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        label = { Text(text = stringRes(Res.string.discord)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        value = postViewModel.discord.value,
+                        onValueChange = { postViewModel.discord.value = it },
+                        placeholder = {
+                            Text(
+                                text = stringRes(Res.string.discord_proof_url_template),
+                                color = MaterialTheme.colorScheme.placeholderText,
+                            )
+                        },
+                        singleLine = true,
+                    )
                 }
             }
+        }
+    }
+}
+
+/** What each account has to post for its proof to count, ready to copy. */
+@Composable
+private fun IdentityProofText(proof: String) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+
+    Text(
+        text = stringRes(Res.string.social_proof_instructions),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.placeholderText,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = proof,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = { scope.launch { clipboard.setText(proof) } }) {
+            Icon(
+                symbol = MaterialSymbols.ContentCopy,
+                contentDescription = stringRes(Res.string.copy_to_clipboard),
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

@@ -10970,4 +10970,28 @@
     <string name="front_page_listen_no_engine">この端末には読み上げ用の音声がありません。インストールしてから、もう一度再生を押してください。</string>
     <string name="front_page_listen_no_language">この端末には新聞の言語の音声がありません。テキスト読み上げの設定で追加してから、もう一度再生を押してください。</string>
     <string name="front_page_listen_failed">音声が停止しました。再生を押してもう一度お試しください。</string>
+    <string name="relay_management_tab_claims">招待</string>
+    <string name="relay_management_no_roles">ロールはまだありません</string>
+    <string name="relay_management_role_color">色</string>
+    <string name="relay_management_role_order">表示順</string>
+    <string name="relay_management_delete_role_message">%1$sを削除します。このロールを持つすべてのメンバーから外れます。</string>
+    <string name="relay_management_claims">招待コード</string>
+    <string name="relay_management_new_claim">新しい招待コード</string>
+    <string name="relay_management_no_claims">招待コードはありません</string>
+    <string name="social_proof_instructions">このテキストを各アカウントで投稿し、投稿へのリンクを貼り付けてください。</string>
+    <string name="discord_username">Discordのユーザ名</string>
+    <string name="hidden_words_lists_add_entry">単語、リンク、#ハッシュタグ、プロフィール、スレッドを追加</string>
+    <string name="app_catalog_section">アプリカタログ relay</string>
+    <string name="app_catalog_section_explainer">アプリ画面がソフトウェアを探す relay です (NIP-82、kind 10067)。リストがある場合は、これらのカタログだけに問い合わせます。リストがない場合は Zapstore の relay に問い合わせます。</string>
+    <string name="slash_command_label">スラッシュコマンド</string>
+    <string name="slash_commands_title">スラッシュコマンド</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="other">%1$d件 · %2$sに更新</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="other">購読中 · %1$d件を非表示</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="other">%1$d件のコマンド</item>
+    </plurals>
 </resources>

@@ -10462,10 +10462,6 @@
     <string name="hidden_words_lists_hint">Um eine Liste zu abonnieren, öffne eine, die jemand geteilt hat, und tippe auf Abonnieren.</string>
     <string name="hidden_words_lists_new_list">Neue Liste</string>
     <string name="hidden_words_lists_untitled">Liste ohne Titel</string>
-    <plurals name="hidden_words_lists_word_count_updated">
-        <item quantity="one">%1$d Wort · aktualisiert %2$s</item>
-        <item quantity="other">%1$d Wörter · aktualisiert %2$s</item>
-    </plurals>
     <plurals name="hidden_words_lists_by_curator_word_count_updated">
         <item quantity="one">von %1$s · %2$d Wort · aktualisiert %3$s</item>
         <item quantity="other">von %1$s · %2$d Wörter · aktualisiert %3$s</item>
@@ -10489,7 +10485,6 @@
         <item quantity="one">%1$d Wort</item>
         <item quantity="other">%1$d Wörter</item>
     </plurals>
-    <string name="hidden_words_lists_add_word">Wort oder Link hinzufügen</string>
     <plurals name="hidden_words_lists_word_too_short">
         <item quantity="one">Wörter brauchen mindestens %1$d Zeichen.</item>
         <item quantity="other">Wörter brauchen mindestens %1$d Zeichen.</item>
@@ -10510,10 +10505,6 @@
     <string name="hidden_words_lists_subscribe">Abonnieren</string>
     <string name="hidden_words_lists_unsubscribe">Abo beenden</string>
     <string name="hidden_words_lists_subscribe_explainer">Beiträge, die eines dieser Wörter enthalten, werden versteckt. %1$s kann die Liste jederzeit ändern, und du erhältst jede Änderung automatisch.</string>
-    <plurals name="hidden_words_lists_subscribed_hiding">
-        <item quantity="one">Abonniert · versteckt %1$d Wort</item>
-        <item quantity="other">Abonniert · versteckt %1$d Wörter</item>
-    </plurals>
     <string name="hidden_words_lists_subscribed_over_limit">Abonniert, aber nicht angewendet: Wortlimit erreicht</string>
     <plurals name="hidden_words_lists_too_long">
         <item quantity="one">Diese Liste ist zu lang, um vollständig angewendet zu werden: Nur ihr erstes %1$s Wort gilt.</item>
@@ -12599,4 +12590,39 @@
     <string name="front_page_listen_no_engine">Dieses Gerät hat keine Sprachausgabe. Installiere eine und drücke dann erneut auf Wiedergabe.</string>
     <string name="front_page_listen_no_language">Dieses Gerät hat keine Stimme für die Sprache der Zeitung. Füge in den Einstellungen der Sprachausgabe eine hinzu und drücke dann erneut auf Wiedergabe.</string>
     <string name="front_page_listen_failed">Die Stimme funktioniert nicht mehr. Drücke auf Wiedergabe, um es erneut zu versuchen.</string>
+    <string name="relay_management_tab_claims">Einladungen</string>
+    <string name="relay_management_no_roles">Noch keine Rollen</string>
+    <string name="relay_management_role_color">Farbe</string>
+    <string name="relay_management_role_order">Anzeigereihenfolge</string>
+    <string name="relay_management_delete_role_message">%1$s wird gelöscht, und jedes Mitglied mit dieser Rolle verliert sie.</string>
+    <string name="relay_management_claims">Einladungscodes</string>
+    <string name="relay_management_new_claim">Neuer Einladungscode</string>
+    <string name="relay_management_no_claims">Keine Einladungscodes</string>
+    <string name="social_proof_instructions">Veröffentliche diesen Text auf jedem Konto und füge dann den Link zum Beitrag ein.</string>
+    <string name="discord_username">Discord-Benutzername</string>
+    <string name="hidden_words_lists_add_entry">Wort, Link, #Hashtag, Profil oder Thread hinzufügen</string>
+    <string name="app_catalog_section">App-Katalog-Relays</string>
+    <string name="app_catalog_section_explainer">Relays, auf denen die Apps-Bildschirme nach Software suchen (NIP-82, kind 10067). Sobald du eine Liste hast, werden nur diese Kataloge gefragt. Ohne Liste wird das Relay von Zapstore gefragt.</string>
+    <string name="slash_command_label">Slash-Befehl</string>
+    <string name="slash_commands_title">Slash-Befehle</string>
+    <plurals name="hidden_words_lists_word_count_updated">
+        <item quantity="one">%1$d Wort · aktualisiert %2$s</item>
+        <item quantity="other">%1$d Wörter · aktualisiert %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding">
+        <item quantity="one">Abonniert · versteckt %1$d Wort</item>
+        <item quantity="other">Abonniert · versteckt %1$d Wörter</item>
+    </plurals>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d Eintrag · aktualisiert %2$s</item>
+        <item quantity="other">%1$d Einträge · aktualisiert %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Abonniert · versteckt %1$d Eintrag</item>
+        <item quantity="other">Abonniert · versteckt %1$d Einträge</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d Befehl</item>
+        <item quantity="other">%1$d Befehle</item>
+    </plurals>
 </resources>

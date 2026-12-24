@@ -151,6 +151,14 @@ internal object MuteSetSupport {
 
     fun naddr(address: Address): String? = NAddress.createOrNull(address.kind, address.pubKeyHex, address.dTag, null)
 
+    /** What the set hides besides words, as hex pubkeys, lowercase hashtags and hex thread roots. */
+    fun entries(set: OwnedMuteSet): Map<String, Any?> =
+        mapOf(
+            "users" to set.entries.users.toList(),
+            "hashtags" to set.entries.hashtags.toList(),
+            "threads" to set.entries.threads.toList(),
+        )
+
     /** A set's `--json` shape, read as the app reads it ([OwnedMuteSet]). */
     fun summary(event: MuteSetEvent): Map<String, Any?> = summary(event, OwnedMuteSet.of(event))
 
@@ -166,6 +174,7 @@ internal object MuteSetSupport {
             "title" to set.title,
             "description" to set.description,
             "word_count" to set.distinctWords.size,
+            "entry_count" to set.entries.size,
             "event_id" to event.id,
             "created_at" to event.createdAt,
         )

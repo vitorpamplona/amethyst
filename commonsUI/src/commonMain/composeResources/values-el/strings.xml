@@ -4068,4 +4068,31 @@
     <string name="front_page_listen_no_engine">Αυτή η συσκευή δεν έχει φωνή για μετατροπή κειμένου σε ομιλία. Εγκαταστήστε μία και πατήστε ξανά αναπαραγωγή.</string>
     <string name="front_page_listen_no_language">Αυτή η συσκευή δεν έχει φωνή για τη γλώσσα της εφημερίδας. Προσθέστε μία στις ρυθμίσεις μετατροπής κειμένου σε ομιλία και πατήστε ξανά αναπαραγωγή.</string>
     <string name="front_page_listen_failed">Η φωνή σταμάτησε να λειτουργεί. Πατήστε αναπαραγωγή για να δοκιμάσετε ξανά.</string>
+    <string name="relay_management_tab_claims">Προσκλήσεις</string>
+    <string name="relay_management_no_roles">Δεν υπάρχουν ακόμη ρόλοι</string>
+    <string name="relay_management_role_color">Χρώμα</string>
+    <string name="relay_management_role_order">Σειρά εμφάνισης</string>
+    <string name="relay_management_delete_role_message">Ο ρόλος %1$s θα διαγραφεί και όλα τα μέλη που τον έχουν θα τον χάσουν.</string>
+    <string name="relay_management_claims">Κωδικοί πρόσκλησης</string>
+    <string name="relay_management_new_claim">Νέος κωδικός πρόσκλησης</string>
+    <string name="relay_management_no_claims">Δεν υπάρχουν κωδικοί πρόσκλησης</string>
+    <string name="social_proof_instructions">Δημοσιεύστε αυτό το κείμενο σε κάθε λογαριασμό και μετά επικολλήστε τον σύνδεσμο της δημοσίευσης.</string>
+    <string name="discord_username">Όνομα χρήστη Discord</string>
+    <string name="hidden_words_lists_add_entry">Προσθέστε λέξη, σύνδεσμο, #hashtag, προφίλ ή νήμα</string>
+    <string name="app_catalog_section">Relay καταλόγου εφαρμογών</string>
+    <string name="app_catalog_section_explainer">Τα relay όπου οι οθόνες Εφαρμογές αναζητούν λογισμικό (NIP-82, kind 10067). Όταν έχετε λίστα, ερωτώνται μόνο αυτοί οι κατάλογοι. Χωρίς λίστα, ερωτάται το relay του Zapstore.</string>
+    <string name="slash_command_label">Εντολή με κάθετο</string>
+    <string name="slash_commands_title">Εντολές με κάθετο</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d καταχώριση · ενημερώθηκε %2$s</item>
+        <item quantity="other">%1$d καταχωρίσεις · ενημερώθηκε %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Εγγεγραμμένος · απόκρυψη: %1$d καταχώριση</item>
+        <item quantity="other">Εγγεγραμμένος · απόκρυψη: %1$d καταχωρίσεις</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d εντολή</item>
+        <item quantity="other">%1$d εντολές</item>
+    </plurals>
 </resources>

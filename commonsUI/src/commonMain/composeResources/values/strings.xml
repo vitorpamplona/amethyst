@@ -5401,10 +5401,6 @@
     <string name="hidden_words_lists_hint">To subscribe to a list, open one that someone has shared and tap Subscribe.</string>
     <string name="hidden_words_lists_new_list">New list</string>
     <string name="hidden_words_lists_untitled">Untitled list</string>
-    <plurals name="hidden_words_lists_word_count_updated">
-        <item quantity="one">%1$d word · updated %2$s</item>
-        <item quantity="other">%1$d words · updated %2$s</item>
-    </plurals>
     <plurals name="hidden_words_lists_by_curator_word_count_updated">
         <item quantity="one">by %1$s · %2$d word · updated %3$s</item>
         <item quantity="other">by %1$s · %2$d words · updated %3$s</item>
@@ -5428,7 +5424,6 @@
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>
     </plurals>
-    <string name="hidden_words_lists_add_word">Add a word or link</string>
     <plurals name="hidden_words_lists_word_too_short">
         <item quantity="one">Words need at least %1$d character.</item>
         <item quantity="other">Words need at least %1$d characters.</item>
@@ -5449,10 +5444,6 @@
     <string name="hidden_words_lists_subscribe">Subscribe</string>
     <string name="hidden_words_lists_unsubscribe">Unsubscribe</string>
     <string name="hidden_words_lists_subscribe_explainer">Posts containing any of these words will be hidden. %1$s can change the list at any time, and you'll get each change automatically.</string>
-    <plurals name="hidden_words_lists_subscribed_hiding">
-        <item quantity="one">Subscribed · hiding %1$d word</item>
-        <item quantity="other">Subscribed · hiding %1$d words</item>
-    </plurals>
     <string name="hidden_words_lists_subscribed_over_limit">Subscribed, but not applied: word limit reached</string>
     <plurals name="hidden_words_lists_too_long">
         <item quantity="one">This list is too long to apply in full: only its first %1$s word applies.</item>
@@ -12693,4 +12684,43 @@
     <string name="assistant_card_repository_state">Sign the branches of the Nostr repository %1$s</string>
     <string name="assistant_card_repository_details">Details: %1$s</string>
     <string name="assistant_card_repository_signed_as">Signed as %1$s</string>
+    <string name="relay_management_tab_claims">Invites</string>
+    <string name="relay_management_no_roles">No roles yet</string>
+    <string name="relay_management_role_color">Color</string>
+    <string name="relay_management_role_order">Display order</string>
+    <string name="relay_management_delete_role_message">%1$s will be deleted, and every member who has it will lose it.</string>
+    <string name="relay_management_claims">Invite codes</string>
+    <string name="relay_management_new_claim">New invite code</string>
+    <string name="relay_management_no_claims">No invite codes</string>
+    <string name="social_proof_instructions">Post this text on each account, then paste the link to the post.</string>
+    <string name="discord_username">Discord username</string>
+    <string name="hidden_words_lists_add_entry">Add a word, link, #hashtag, profile or thread</string>
+    <string name="app_catalog_section">App catalog relays</string>
+    <string name="app_catalog_section_explainer">Relays where the Apps screens look for software (NIP-82, kind 10067). Once you have a list, only these catalogs are asked. Without one, Zapstore's relay is.</string>
+    <string name="slash_command_label">Slash command</string>
+    <string name="slash_commands_title">Slash commands</string>
+    <plurals name="hidden_words_lists_word_count_updated">
+        <item quantity="one">%1$d word · updated %2$s</item>
+        <item quantity="other">%1$d words · updated %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding">
+        <item quantity="one">Subscribed · hiding %1$d word</item>
+        <item quantity="other">Subscribed · hiding %1$d words</item>
+    </plurals>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d entry · updated %2$s</item>
+        <item quantity="other">%1$d entries · updated %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Subscribed · hiding %1$d entry</item>
+        <item quantity="other">Subscribed · hiding %1$d entries</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d command</item>
+        <item quantity="other">%1$d commands</item>
+    </plurals>
+    <string name="bluesky" translatable="false">Bluesky Post w/ Proof</string>
+    <string name="discord" translatable="false">Discord Message w/ Proof</string>
+    <string name="bluesky_proof_url_template" translatable="false">https://bsky.app/profile/&lt;user&gt;/post/&lt;proof post&gt;</string>
+    <string name="discord_proof_url_template" translatable="false">https://discord.com/channels/&lt;server&gt;/&lt;channel&gt;/&lt;proof message&gt;</string>
 </resources>

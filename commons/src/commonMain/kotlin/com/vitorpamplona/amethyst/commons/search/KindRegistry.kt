@@ -62,6 +62,7 @@ import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
 import com.vitorpamplona.quartz.openfumes.pledge.FuelPledgeEvent
@@ -140,6 +141,7 @@ object KindRegistry {
             "playlist" to listOf(MusicPlaylistEvent.KIND),
             "podcast" to listOf(PodcastMetadataEvent.KIND),
             "episode" to listOf(Podcasting20EpisodeEvent.KIND),
+            "slashcommand" to listOf(SlashCommandEvent.KIND),
             "software" to listOf(SoftwareApplicationEvent.KIND),
             // Curated sets of those apps (Zapstore's categories).
             "appset" to listOf(AppCurationSetEvent.KIND),

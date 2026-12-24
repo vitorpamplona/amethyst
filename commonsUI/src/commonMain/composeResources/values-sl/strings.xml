@@ -12370,4 +12370,37 @@
     <string name="front_page_listen_no_engine">Ta naprava nima glasu za pretvorbo besedila v govor. Namestite ga in znova pritisnite predvajanje.</string>
     <string name="front_page_listen_no_language">Ta naprava nima glasu za jezik časopisa. Dodajte ga v nastavitvah pretvorbe besedila v govor in znova pritisnite predvajanje.</string>
     <string name="front_page_listen_failed">Glas je prenehal delovati. Za nov poskus pritisnite predvajanje.</string>
+    <string name="relay_management_tab_claims">Povabila</string>
+    <string name="relay_management_no_roles">Ni še vlog</string>
+    <string name="relay_management_role_color">Barva</string>
+    <string name="relay_management_role_order">Vrstni red prikaza</string>
+    <string name="relay_management_delete_role_message">Vloga %1$s bo izbrisana in vsi člani, ki jo imajo, jo bodo izgubili.</string>
+    <string name="relay_management_claims">Kode povabil</string>
+    <string name="relay_management_new_claim">Nova koda povabila</string>
+    <string name="relay_management_no_claims">Ni kod povabil</string>
+    <string name="social_proof_instructions">Objavite to besedilo v vsakem računu, nato prilepite povezavo do objave.</string>
+    <string name="discord_username">Uporabniško ime Discord</string>
+    <string name="hidden_words_lists_add_entry">Dodajte besedo, povezavo, #ključnik, profil ali nit</string>
+    <string name="app_catalog_section">Releji kataloga aplikacij</string>
+    <string name="app_catalog_section_explainer">Releji, na katerih zasloni Aplikacije iščejo programsko opremo (NIP-82, kind 10067). Ko imate seznam, se vprašajo samo ti katalogi. Brez seznama se vpraša rele Zapstore.</string>
+    <string name="slash_command_label">Ukaz s poševnico</string>
+    <string name="slash_commands_title">Ukazi s poševnico</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d vnos · posodobljeno %2$s</item>
+        <item quantity="two">%1$d vnosa · posodobljeno %2$s</item>
+        <item quantity="few">%1$d vnosi · posodobljeno %2$s</item>
+        <item quantity="other">%1$d vnosov · posodobljeno %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Naročeno · skriva %1$d vnos</item>
+        <item quantity="two">Naročeno · skriva %1$d vnosa</item>
+        <item quantity="few">Naročeno · skriva %1$d vnose</item>
+        <item quantity="other">Naročeno · skriva %1$d vnosov</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d ukaz</item>
+        <item quantity="two">%1$d ukaza</item>
+        <item quantity="few">%1$d ukazi</item>
+        <item quantity="other">%1$d ukazov</item>
+    </plurals>
 </resources>

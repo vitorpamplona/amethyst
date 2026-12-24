@@ -183,6 +183,7 @@ import com.vitorpamplona.amethyst.commons.model.nip65RelayList.Nip65RelayListSta
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip72Communities.CommunityListState
 import com.vitorpamplona.amethyst.commons.model.nip78AppSpecific.AppSpecificState
+import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.AppCatalogRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.TrustProviderListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.UserAssertionDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.UserAssertionsState
@@ -190,6 +191,7 @@ import com.vitorpamplona.amethyst.commons.model.nip89AppHandlers.AppRecommendati
 import com.vitorpamplona.amethyst.commons.model.nipA3PaymentTargets.NipA3PaymentTargetsState
 import com.vitorpamplona.amethyst.commons.model.nipB7Blossom.BlossomServerListState
 import com.vitorpamplona.amethyst.commons.model.nipBCOnchainZaps.OnchainWalletState
+import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.InstalledSlashCommandsState
 import com.vitorpamplona.amethyst.commons.model.nipFAAgentKeys.AgentKeyEditKind
 import com.vitorpamplona.amethyst.commons.model.nipFAAgentKeys.AgentKeyEditor
 import com.vitorpamplona.amethyst.commons.model.nipFAAgentKeys.AgentKeyState
@@ -864,6 +866,9 @@ class Account(
     /** NIP-34 kind 10317: where the user's repositories are hosted, and where announcements are asked. */
     val graspRelayList = GraspRelayListState(signer, cache, scope, settings)
 
+    /** NIP-82 kind 10067: the relays the Apps screens ask for software. */
+    val appCatalogRelayList = AppCatalogRelayListState(signer, cache, scope, settings)
+
     val trustedRelayListDecryptionCache = TrustedRelayListDecryptionCache(signer)
     val trustedRelayList = TrustedRelayListState(signer, cache, trustedRelayListDecryptionCache, scope, settings)
 
@@ -1081,6 +1086,9 @@ class Account(
     val favoriteFollowSetsListDecryptionCache = FavoriteFollowSetsListDecryptionCache(signer)
     val favoriteFollowSetsList = FavoriteFollowSetsListState(signer, cache, favoriteFollowSetsListDecryptionCache, scope)
 
+    /** NIP-CD kind 10992: the slash commands the composers offer and the chips draw. */
+    val installedSlashCommands = InstalledSlashCommandsState(signer, cache, scope, settings)
+
     val geohashListDecryptionCache = GeohashListDecryptionCache(signer)
     val geohashList = GeohashListState(signer, cache, geohashListDecryptionCache, scope, settings)
 
@@ -1273,7 +1281,7 @@ class Account(
                 },
         )
 
-    val trustedRelays = TrustedRelayListsState(nip65RelayList, privateStorageRelayList, localRelayList, dmRelayList, searchRelayList, indexerRelayList, proxyRelayList, trustedRelayList, broadcastRelayList, favoriteRelayList, graspRelayList, trustProviderList.liveRelays, scope)
+    val trustedRelays = TrustedRelayListsState(nip65RelayList, privateStorageRelayList, localRelayList, dmRelayList, searchRelayList, indexerRelayList, proxyRelayList, trustedRelayList, broadcastRelayList, favoriteRelayList, graspRelayList, appCatalogRelayList, trustProviderList.liveRelays, scope)
 
     /** Relays guessed on the user's behalf until their own lists arrive. Read only by Tor routing. */
     val assumedRelays = AssumedRelayListsState(nip65RelayList, searchRelayList, indexerRelayList, graspRelayList, scope)
@@ -2948,6 +2956,10 @@ class Account(
     suspend fun followFavoriteFollowSet(followSet: AddressBookmark) = editList(favoriteFollowSetsList) { favoriteFollowSetsList.follow(followSet) }
 
     suspend fun unfollowFavoriteFollowSet(followSet: Address) = editList(favoriteFollowSetsList) { favoriteFollowSetsList.unfollow(followSet) }
+
+    suspend fun installSlashCommand(command: AddressBookmark) = editList(installedSlashCommands) { installedSlashCommands.install(command) }
+
+    suspend fun uninstallSlashCommand(command: Address) = editList(installedSlashCommands) { installedSlashCommands.uninstall(command) }
 
     suspend fun followGeohash(geohash: String) = editList(geohashList) { geohashList.follow(geohash) }
 
@@ -5048,6 +5060,9 @@ class Account(
     /** Publishes the user's GRASP servers (kind 10317); from then on only these are asked for repositories. */
     suspend fun saveGraspRelayList(relays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(graspRelayList.saveRelayList(relays))
 
+    /** Publishes the user's app catalog relays (kind 10067); from then on only these are asked for apps. */
+    suspend fun saveAppCatalogRelayList(relays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(appCatalogRelayList.saveRelayList(relays))
+
     suspend fun saveIndexerRelayList(trustedRelays: List<NormalizedRelayUrl>) {
         val oldRelays = indexerRelayList.flowNoDefaults.value
         val newRelays = trustedRelays.toSet()
@@ -5134,6 +5149,8 @@ class Account(
             privateStorageRelayList.getPrivateOutboxRelayList(),
             searchRelayList.getSearchRelayList(),
             graspRelayList.getGraspList(),
+            appCatalogRelayList.getList(),
+            installedSlashCommands.getList(),
             trustedRelayList.getTrustedRelayList(),
             proxyRelayList.getProxyRelayList(),
             broadcastRelayList.getBroadcastRelayList(),

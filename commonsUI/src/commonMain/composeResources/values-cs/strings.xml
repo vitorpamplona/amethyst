@@ -11209,12 +11209,6 @@
     <string name="hidden_words_lists_hint">Chcete-li odebírat seznam, otevřete některý, který někdo sdílel, a klepněte na Odebírat.</string>
     <string name="hidden_words_lists_new_list">Nový seznam</string>
     <string name="hidden_words_lists_untitled">Seznam bez názvu</string>
-    <plurals name="hidden_words_lists_word_count_updated">
-        <item quantity="one">%1$d slovo · aktualizováno %2$s</item>
-        <item quantity="few">%1$d slova · aktualizováno %2$s</item>
-        <item quantity="many">%1$d slova · aktualizováno %2$s</item>
-        <item quantity="other">%1$d slov · aktualizováno %2$s</item>
-    </plurals>
     <plurals name="hidden_words_lists_by_curator_word_count_updated">
         <item quantity="one">od %1$s · %2$d slovo · aktualizováno %3$s</item>
         <item quantity="few">od %1$s · %2$d slova · aktualizováno %3$s</item>
@@ -11244,7 +11238,6 @@
         <item quantity="many">%1$d slova</item>
         <item quantity="other">%1$d slov</item>
     </plurals>
-    <string name="hidden_words_lists_add_word">Přidejte slovo nebo odkaz</string>
     <plurals name="hidden_words_lists_word_too_short">
         <item quantity="one">Slova musí mít alespoň %1$d znak.</item>
         <item quantity="few">Slova musí mít alespoň %1$d znaky.</item>
@@ -11269,12 +11262,6 @@
     <string name="hidden_words_lists_subscribe">Odebírat</string>
     <string name="hidden_words_lists_unsubscribe">Zrušit odběr</string>
     <string name="hidden_words_lists_subscribe_explainer">Příspěvky obsahující kterékoli z těchto slov budou skryty. %1$s může seznam kdykoli změnit a každou změnu dostanete automaticky.</string>
-    <plurals name="hidden_words_lists_subscribed_hiding">
-        <item quantity="one">Odebíráno · skrývá %1$d slovo</item>
-        <item quantity="few">Odebíráno · skrývá %1$d slova</item>
-        <item quantity="many">Odebíráno · skrývá %1$d slova</item>
-        <item quantity="other">Odebíráno · skrývá %1$d slov</item>
-    </plurals>
     <string name="hidden_words_lists_subscribed_over_limit">Odebíráno, ale nepoužito: dosažen limit slov</string>
     <plurals name="hidden_words_lists_too_long">
         <item quantity="one">Tento seznam je příliš dlouhý, než aby se použil celý: platí jen jeho první %1$s slovo.</item>
@@ -13580,4 +13567,49 @@
     <string name="front_page_listen_no_engine">Toto zařízení nemá hlas pro převod textu na řeč. Nainstalujte ho a znovu stiskněte přehrávání.</string>
     <string name="front_page_listen_no_language">Toto zařízení nemá hlas pro jazyk novin. Přidejte ho v nastavení převodu textu na řeč a znovu stiskněte přehrávání.</string>
     <string name="front_page_listen_failed">Hlas přestal fungovat. Zkuste to znovu stisknutím přehrávání.</string>
+    <string name="relay_management_tab_claims">Pozvánky</string>
+    <string name="relay_management_no_roles">Zatím žádné role</string>
+    <string name="relay_management_role_color">Barva</string>
+    <string name="relay_management_role_order">Pořadí zobrazení</string>
+    <string name="relay_management_delete_role_message">Role %1$s bude smazána a všichni členové, kteří ji mají, o ni přijdou.</string>
+    <string name="relay_management_claims">Kódy pozvánek</string>
+    <string name="relay_management_new_claim">Nový kód pozvánky</string>
+    <string name="relay_management_no_claims">Žádné kódy pozvánek</string>
+    <string name="social_proof_instructions">Zveřejněte tento text na každém účtu a poté vložte odkaz na příspěvek.</string>
+    <string name="discord_username">Uživatelské jméno na Discordu</string>
+    <string name="hidden_words_lists_add_entry">Přidejte slovo, odkaz, #hashtag, profil nebo vlákno</string>
+    <string name="app_catalog_section">Relé katalogu aplikací</string>
+    <string name="app_catalog_section_explainer">Relé, na kterých obrazovky Aplikace hledají software (NIP-82, kind 10067). Jakmile máte seznam, dotazují se jen tyto katalogy. Bez něj se dotazuje relé Zapstore.</string>
+    <string name="slash_command_label">Příkaz s lomítkem</string>
+    <string name="slash_commands_title">Příkazy s lomítkem</string>
+    <plurals name="hidden_words_lists_word_count_updated">
+        <item quantity="one">%1$d slovo · aktualizováno %2$s</item>
+        <item quantity="few">%1$d slova · aktualizováno %2$s</item>
+        <item quantity="many">%1$d slova · aktualizováno %2$s</item>
+        <item quantity="other">%1$d slov · aktualizováno %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding">
+        <item quantity="one">Odebíráno · skrývá %1$d slovo</item>
+        <item quantity="few">Odebíráno · skrývá %1$d slova</item>
+        <item quantity="many">Odebíráno · skrývá %1$d slova</item>
+        <item quantity="other">Odebíráno · skrývá %1$d slov</item>
+    </plurals>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d položka · aktualizováno %2$s</item>
+        <item quantity="few">%1$d položky · aktualizováno %2$s</item>
+        <item quantity="many">%1$d položky · aktualizováno %2$s</item>
+        <item quantity="other">%1$d položek · aktualizováno %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Odebíráno · skrývá %1$d položku</item>
+        <item quantity="few">Odebíráno · skrývá %1$d položky</item>
+        <item quantity="many">Odebíráno · skrývá %1$d položky</item>
+        <item quantity="other">Odebíráno · skrývá %1$d položek</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d příkaz</item>
+        <item quantity="few">%1$d příkazy</item>
+        <item quantity="many">%1$d příkazu</item>
+        <item quantity="other">%1$d příkazů</item>
+    </plurals>
 </resources>

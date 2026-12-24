@@ -4202,4 +4202,31 @@
     <string name="front_page_listen_no_engine">Bu cihazda metin okuma sesi yok. Bir tane yükleyip yeniden oynat'a basın.</string>
     <string name="front_page_listen_no_language">Bu cihazda gazetenin dili için ses yok. Metin okuma ayarlarından bir tane ekleyip yeniden oynat'a basın.</string>
     <string name="front_page_listen_failed">Ses çalışmayı durdurdu. Yeniden denemek için oynat'a basın.</string>
+    <string name="relay_management_tab_claims">Davetler</string>
+    <string name="relay_management_no_roles">Henüz rol yok</string>
+    <string name="relay_management_role_color">Renk</string>
+    <string name="relay_management_role_order">Görüntüleme sırası</string>
+    <string name="relay_management_delete_role_message">%1$s silinecek ve bu role sahip tüm üyeler onu kaybedecek.</string>
+    <string name="relay_management_claims">Davet kodları</string>
+    <string name="relay_management_new_claim">Yeni davet kodu</string>
+    <string name="relay_management_no_claims">Davet kodu yok</string>
+    <string name="social_proof_instructions">Bu metni her hesapta paylaşın, ardından gönderinin bağlantısını yapıştırın.</string>
+    <string name="discord_username">Discord kullanıcı adı</string>
+    <string name="hidden_words_lists_add_entry">Bir kelime, bağlantı, #etiket, profil veya dizi ekleyin</string>
+    <string name="app_catalog_section">Uygulama kataloğu relay'leri</string>
+    <string name="app_catalog_section_explainer">Uygulamalar ekranlarının yazılım aradığı relay'ler (NIP-82, kind 10067). Bir listeniz olduğunda yalnızca bu kataloglara sorulur. Liste yoksa Zapstore'un relay'ine sorulur.</string>
+    <string name="slash_command_label">Eğik çizgi komutu</string>
+    <string name="slash_commands_title">Eğik çizgi komutları</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d öğe · güncellendi: %2$s</item>
+        <item quantity="other">%1$d öğe · güncellendi: %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Abone olundu · %1$d öğe gizleniyor</item>
+        <item quantity="other">Abone olundu · %1$d öğe gizleniyor</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d komut</item>
+        <item quantity="other">%1$d komut</item>
+    </plurals>
 </resources>

@@ -63,7 +63,7 @@ internal object MuteSetEditCommands {
                     MuteSetEditResult.NotFound, MuteSetEditResult.Unchanged, is MuteSetEditResult.WordRefused -> error("create cannot return $result")
                 }
             val set = OwnedMuteSet.of(event)
-            return RawEventSupport.publishAndEmit(ctx, event, outbox, MuteSetSupport.summary(event, set) + mapOf("words" to set.words)) {
+            return RawEventSupport.publishAndEmit(ctx, event, outbox, MuteSetSupport.summary(event, set) + mapOf("words" to set.words) + MuteSetSupport.entries(set)) {
                 // Creating a set and subscribing to it are two writes: a failed second one leaves
                 // the set published, as the app does, and the output says why. The hint is where
                 // the set was just sent.
@@ -187,7 +187,8 @@ internal object MuteSetEditCommands {
         val fields =
             mapOf("d_tag" to set.dTag(), "changed" to (next != null)) +
                 outcome +
-                mapOf("word_count" to OwnedMuteSet.of(next ?: set).distinctWords.size, "based_on" to set.id)
+                OwnedMuteSet.of(next ?: set).let { mapOf("word_count" to it.distinctWords.size, "entry_count" to it.entries.size) } +
+                mapOf("based_on" to set.id)
         return if (next == null) emit(fields) else RawEventSupport.publishAndEmit(ctx, next, outbox, fields)
     }
 

@@ -4023,4 +4023,28 @@
     <string name="front_page_listen_no_engine">Thiết bị này không có giọng đọc văn bản. Hãy cài đặt một giọng rồi nhấn phát lại.</string>
     <string name="front_page_listen_no_language">Thiết bị này không có giọng đọc cho ngôn ngữ của tờ báo. Hãy thêm một giọng trong cài đặt chuyển văn bản thành giọng nói rồi nhấn phát lại.</string>
     <string name="front_page_listen_failed">Giọng đọc đã ngừng hoạt động. Nhấn phát để thử lại.</string>
+    <string name="relay_management_tab_claims">Lời mời</string>
+    <string name="relay_management_no_roles">Chưa có vai trò nào</string>
+    <string name="relay_management_role_color">Màu</string>
+    <string name="relay_management_role_order">Thứ tự hiển thị</string>
+    <string name="relay_management_delete_role_message">%1$s sẽ bị xóa và mọi thành viên có vai trò này sẽ mất nó.</string>
+    <string name="relay_management_claims">Mã mời</string>
+    <string name="relay_management_new_claim">Mã mời mới</string>
+    <string name="relay_management_no_claims">Không có mã mời</string>
+    <string name="social_proof_instructions">Đăng văn bản này trên từng tài khoản, rồi dán liên kết đến bài đăng.</string>
+    <string name="discord_username">Tên người dùng Discord</string>
+    <string name="hidden_words_lists_add_entry">Thêm từ, liên kết, #hashtag, hồ sơ hoặc chuỗi</string>
+    <string name="app_catalog_section">Relay danh mục ứng dụng</string>
+    <string name="app_catalog_section_explainer">Các relay mà màn hình Ứng dụng dùng để tìm phần mềm (NIP-82, kind 10067). Khi bạn có danh sách, chỉ những danh mục này được hỏi. Nếu không có, relay của Zapstore được hỏi.</string>
+    <string name="slash_command_label">Lệnh gạch chéo</string>
+    <string name="slash_commands_title">Lệnh gạch chéo</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="other">%1$d mục · cập nhật %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="other">Đã đăng ký · đang ẩn %1$d mục</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="other">%1$d lệnh</item>
+    </plurals>
 </resources>

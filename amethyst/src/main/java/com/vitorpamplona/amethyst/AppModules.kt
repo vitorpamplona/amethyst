@@ -876,9 +876,11 @@ class AppModules(
     val client: INostrClient =
         LocalRelayCopyClient(
             BlockedRelayFilteringClient(
-                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()).let {
-                    if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
-                },
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                    .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
+                    .let {
+                        if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
+                    },
                 blockedRelays = {
                     sessionManager
                         .loggedInAccount()

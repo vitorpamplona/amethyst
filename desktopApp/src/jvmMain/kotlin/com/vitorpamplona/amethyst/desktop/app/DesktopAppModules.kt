@@ -438,7 +438,8 @@ class DesktopAppModules(
     val client: INostrClient =
         LocalRelayCopyClient(
             BlockedRelayFilteringClient(
-                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                    .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } },
                 blockedRelays = {
                     sessionManager
                         .loggedInAccount()

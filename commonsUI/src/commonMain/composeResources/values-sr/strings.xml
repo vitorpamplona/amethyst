@@ -4237,4 +4237,34 @@
     <string name="front_page_listen_no_engine">Овај уређај нема глас за претварање текста у говор. Инсталирајте га, па поново притисните репродукцију.</string>
     <string name="front_page_listen_no_language">Овај уређај нема глас за језик новина. Додајте га у подешавањима претварања текста у говор, па поново притисните репродукцију.</string>
     <string name="front_page_listen_failed">Глас је престао да ради. Притисните репродукцију да покушате поново.</string>
+    <string name="relay_management_tab_claims">Pozivnice</string>
+    <string name="relay_management_no_roles">Još nema uloga</string>
+    <string name="relay_management_role_color">Boja</string>
+    <string name="relay_management_role_order">Redosled prikaza</string>
+    <string name="relay_management_delete_role_message">Uloga %1$s će biti obrisana i svi članovi koji je imaju izgubiće je.</string>
+    <string name="relay_management_claims">Kodovi pozivnica</string>
+    <string name="relay_management_new_claim">Novi kod pozivnice</string>
+    <string name="relay_management_no_claims">Nema kodova pozivnica</string>
+    <string name="social_proof_instructions">Objavite ovaj tekst na svakom nalogu, a zatim nalepite link do objave.</string>
+    <string name="discord_username">Discord korisničko ime</string>
+    <string name="hidden_words_lists_add_entry">Dodajte reč, link, #hešteg, profil ili nit</string>
+    <string name="app_catalog_section">Relay-i kataloga aplikacija</string>
+    <string name="app_catalog_section_explainer">Relay-i na kojima ekrani Aplikacije traže softver (NIP-82, kind 10067). Kada imate listu, pitaju se samo ovi katalozi. Bez liste se pita Zapstore relay.</string>
+    <string name="slash_command_label">Komanda sa kosom crtom</string>
+    <string name="slash_commands_title">Komande sa kosom crtom</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d stavka · ažurirano %2$s</item>
+        <item quantity="few">%1$d stavke · ažurirano %2$s</item>
+        <item quantity="other">%1$d stavki · ažurirano %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Pretplaćeno · skriva %1$d stavku</item>
+        <item quantity="few">Pretplaćeno · skriva %1$d stavke</item>
+        <item quantity="other">Pretplaćeno · skriva %1$d stavki</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d komanda</item>
+        <item quantity="few">%1$d komande</item>
+        <item quantity="other">%1$d komandi</item>
+    </plurals>
 </resources>

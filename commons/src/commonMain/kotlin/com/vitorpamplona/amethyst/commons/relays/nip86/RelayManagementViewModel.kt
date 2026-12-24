@@ -27,8 +27,12 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayManagement.Nip86Executor
+import com.vitorpamplona.amethyst.commons.relays.nip43.RelayRoster
+import com.vitorpamplona.amethyst.commons.relays.nip43.relayRoster
 import com.vitorpamplona.amethyst.commons.wot.sortedByFollowsThenTrust
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
 import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.AllowedEvent
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.AllowedPubkey
@@ -41,6 +45,9 @@ import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,8 +61,8 @@ class PubkeyUser(
 
 @Stable
 class RelayManagementViewModel(
-    relayUrl: NormalizedRelayUrl,
-    account: Account,
+    private val relayUrl: NormalizedRelayUrl,
+    private val account: Account,
     private val retriever: Nip86Executor,
 ) : ViewModel() {
     val client = Nip86Client(relayUrl, account.signer)
@@ -86,6 +93,16 @@ class RelayManagementViewModel(
 
     private val _blockedIps = MutableStateFlow<List<BlockedIp>>(emptyList())
     val blockedIps: StateFlow<List<BlockedIp>> = _blockedIps
+
+    private val _claims = MutableStateFlow<List<String>>(emptyList())
+    val claims: StateFlow<List<String>> = _claims
+
+    private val _roster = MutableStateFlow(RelayRoster())
+
+    /** The relay's roles and who holds them. NIP-86 only changes these; NIP-43 events tell what they are. */
+    val roster: StateFlow<RelayRoster> = _roster
+
+    private var rosterJob: Job? = null
 
     val bannedPubkeyUsers: Flow<List<PubkeyUser>> =
         _bannedPubkeys.map { list ->
@@ -408,6 +425,62 @@ class RelayManagementViewModel(
         }
     }
 
+    fun loadClaims() {
+        viewModelScope.launch {
+            val response = retriever.execute(client, Nip86Request.listClaims())
+            if (response.error != null) {
+                _error.value = response.error
+            } else {
+                _claims.value = client.parseClaims(response)?.distinct() ?: emptyList()
+            }
+        }
+    }
+
+    fun createClaim(claim: String) = run(Nip86Request.createClaim(claim)) { loadIfSupported(Nip86Method.LIST_CLAIMS) { loadClaims() } }
+
+    fun deleteClaim(claim: String) = run(Nip86Request.deleteClaim(claim)) { loadIfSupported(Nip86Method.LIST_CLAIMS) { loadClaims() } }
+
+    /** Reads the roster and follows it while this screen lives. A relay without a NIP-11 `self` has none to trust. */
+    fun loadRoster() {
+        rosterJob?.cancel()
+        rosterJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                var self: HexKey? = null
+                LocalCache.appHost.nip11Cache.loadRelayInfo(relay = relayUrl, onInfo = { self = it.self }, onError = { _, _, _ -> })
+                self?.let { account.client.relayRoster(relayUrl, it).collect { roster -> _roster.value = roster } }
+            }
+    }
+
+    fun createRole(role: RelayRole) = run(Nip86Request.createRole(role.id, role.label, role.description, role.color, role.order)) { loadRoster() }
+
+    fun editRole(role: RelayRole) = run(Nip86Request.editRole(role.id, role.label, role.description, role.color, role.order)) { loadRoster() }
+
+    fun deleteRole(roleId: String) = run(Nip86Request.deleteRole(roleId)) { loadRoster() }
+
+    fun assignRole(
+        pubkey: String,
+        roleId: String,
+    ) = run(Nip86Request.assignRole(pubkey, roleId)) { loadRoster() }
+
+    fun unassignRole(
+        pubkey: String,
+        roleId: String,
+    ) = run(Nip86Request.unassignRole(pubkey, roleId)) { loadRoster() }
+
+    private fun run(
+        request: Nip86Request,
+        onDone: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            val response = retriever.execute(client, request)
+            if (response.error != null) {
+                _error.value = response.error
+            } else {
+                onDone()
+            }
+        }
+    }
+
     fun clearError() {
         _error.value = null
     }
@@ -421,5 +494,20 @@ class RelayManagementViewModel(
         loadIfSupported(Nip86Method.LIST_ALLOWED_KINDS) { loadAllowedKinds() }
         loadIfSupported(Nip86Method.LIST_DISALLOWED_KINDS) { loadDisallowedKinds() }
         loadIfSupported(Nip86Method.LIST_BLOCKED_IPS) { loadBlockedIps() }
+        loadIfSupported(Nip86Method.LIST_CLAIMS) { loadClaims() }
+        if (_supportedMethods.value.any { it in ROLE_METHODS }) loadRoster()
+    }
+
+    companion object {
+        val ROLE_METHODS =
+            setOf(
+                Nip86Method.CREATE_ROLE,
+                Nip86Method.EDIT_ROLE,
+                Nip86Method.DELETE_ROLE,
+                Nip86Method.ASSIGN_ROLE,
+                Nip86Method.UNASSIGN_ROLE,
+            )
+
+        val CLAIM_METHODS = setOf(Nip86Method.LIST_CLAIMS, Nip86Method.CREATE_CLAIM, Nip86Method.DELETE_CLAIM)
     }
 }

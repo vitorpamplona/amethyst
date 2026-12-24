@@ -80,7 +80,7 @@ class MuteSetEditorViewModel(
     var wordToAdd by mutableStateOf("")
         private set
 
-    /** Why the last add was refused; it goes when the text changes, or the set's words do. */
+    /** Why the last add was refused; it goes when the text changes, or what the set holds does. */
     var refusal by mutableStateOf<MuteSetWordCheck.Refused?>(null)
         private set
 
@@ -97,7 +97,7 @@ class MuteSetEditorViewModel(
         // is a change too, even with the field untouched.
         viewModelScope.launch {
             set
-                .map { it?.words }
+                .map { it?.words to it?.entries }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { refusal = null }

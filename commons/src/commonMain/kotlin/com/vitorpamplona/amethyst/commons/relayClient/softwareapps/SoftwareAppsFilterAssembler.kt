@@ -32,8 +32,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Key for the Apps feed. Besides the usual top-nav inputs it carries the user's blocked-relay set:
- * the Global selection queries zapstore's relay directly, and must stop when the user blocks it.
+ * Key for the Apps feed. Besides the usual top-nav inputs it carries the user's app catalog relays
+ * (NIP-82 kind 10067), which the Global selection asks directly, and the blocked ones, which it
+ * must not ask.
  */
 class SoftwareAppsQueryState(
     account: IAccount,
@@ -42,6 +43,7 @@ class SoftwareAppsQueryState(
     scope: CoroutineScope,
     feed: FeedContentState,
     val blockedRelays: StateFlow<Set<NormalizedRelayUrl>>,
+    val catalogRelays: StateFlow<Set<NormalizedRelayUrl>>,
 ) : TopNavFeedQueryState(account, listName, followsPerRelay, scope, listOf(feed))
 
 class SoftwareAppsFilterAssembler(

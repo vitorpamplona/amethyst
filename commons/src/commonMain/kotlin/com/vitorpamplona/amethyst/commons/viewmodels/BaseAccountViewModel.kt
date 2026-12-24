@@ -2310,6 +2310,10 @@ open class BaseAccountViewModel(
 
     fun unfollowFavoriteFollowSet(followSet: Address) = launchPending(InList(ListKind.FOLLOW_SET, followSet.toValue()), false) { account.unfollowFavoriteFollowSet(followSet) }
 
+    fun installSlashCommand(command: AddressBookmark) = launchPending(InList(ListKind.SLASH_COMMAND, command.address.toValue()), true) { account.installSlashCommand(command) }
+
+    fun uninstallSlashCommand(command: Address) = launchPending(InList(ListKind.SLASH_COMMAND, command.toValue()), false) { account.uninstallSlashCommand(command) }
+
     fun refreshFavoriteAlgoFeed(dvm: Address) = account.favoriteAlgoFeedsOrchestrator.refresh(dvm)
 
     fun followRelayFeed(url: NormalizedRelayUrl) = launchPending(InList(ListKind.RELAY_FEED, url.url), true) { account.followRelayFeed(url) }

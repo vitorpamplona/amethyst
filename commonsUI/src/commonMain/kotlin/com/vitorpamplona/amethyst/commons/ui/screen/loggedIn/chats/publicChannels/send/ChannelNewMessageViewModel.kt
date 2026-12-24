@@ -51,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChann
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupMembership
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
 import com.vitorpamplona.amethyst.commons.richtext.UrlParser
@@ -802,6 +803,26 @@ open class ChannelNewMessageViewModel :
         }
 
         draftTag.newVersion()
+    }
+
+    /** What this composer sends, for the slash commands (NIP-CD) that may start it. */
+    fun slashCommandTarget(): SlashCommandTarget {
+        val channel = channel ?: return SlashCommandTarget(ChannelMessageEvent.KIND)
+        val template =
+            channelMessageTemplate(
+                channel = channel,
+                message = "",
+                mentions = emptyList(),
+                reply = replyTo.value,
+                emojis = emptyList(),
+                me = account.userProfile().pubkeyHex,
+            )
+        return SlashCommandTarget(
+            kind = template?.kind ?: ChannelMessageEvent.KIND,
+            tags = template?.tags ?: emptyArray(),
+            // A group lives on its host alone; the other channels' messages reach more relays than theirs.
+            relays = (channel as? RelayGroupChannel)?.relays(),
+        )
     }
 
     open fun onForwardZapTextChanged() {

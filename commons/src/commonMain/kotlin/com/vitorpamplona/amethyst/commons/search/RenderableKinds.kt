@@ -99,6 +99,7 @@ import com.vitorpamplona.quartz.nipA4PublicMessages.PublicMessageEvent
 import com.vitorpamplona.quartz.nipC0CodeSnippets.CodeSnippetEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
 import com.vitorpamplona.quartz.openfumes.pledge.FuelPledgeEvent
@@ -269,6 +270,7 @@ object RenderableKinds {
             BadgeDefinitionEvent.KIND,
             EmojiPackEvent.KIND,
             MuteSetEvent.KIND,
+            SlashCommandEvent.KIND,
             NNSEvent.KIND,
             WorkoutRecordEvent.KIND,
             // Routstr nodes: a card with "Use for The Observer"; their name and about are indexed.

@@ -4202,4 +4202,31 @@
     <string name="front_page_listen_no_engine">இந்தச் சாதனத்தில் உரையைப் பேச்சாக மாற்றும் குரல் இல்லை. ஒன்றை நிறுவி, மீண்டும் இயக்கு என்பதை அழுத்தவும்.</string>
     <string name="front_page_listen_no_language">இந்தச் சாதனத்தில் செய்தித்தாளின் மொழிக்கான குரல் இல்லை. உரை-பேச்சு அமைப்புகளில் ஒன்றைச் சேர்த்து, மீண்டும் இயக்கு என்பதை அழுத்தவும்.</string>
     <string name="front_page_listen_failed">குரல் செயல்படுவது நின்றுவிட்டது. மீண்டும் முயல இயக்கு என்பதை அழுத்தவும்.</string>
+    <string name="relay_management_tab_claims">அழைப்புகள்</string>
+    <string name="relay_management_no_roles">இன்னும் பாத்திரங்கள் இல்லை</string>
+    <string name="relay_management_role_color">நிறம்</string>
+    <string name="relay_management_role_order">காட்சி வரிசை</string>
+    <string name="relay_management_delete_role_message">%1$s நீக்கப்படும், அதைக் கொண்ட அனைத்து உறுப்பினர்களும் அதை இழப்பார்கள்.</string>
+    <string name="relay_management_claims">அழைப்புக் குறியீடுகள்</string>
+    <string name="relay_management_new_claim">புதிய அழைப்புக் குறியீடு</string>
+    <string name="relay_management_no_claims">அழைப்புக் குறியீடுகள் இல்லை</string>
+    <string name="social_proof_instructions">இந்த உரையை ஒவ்வொரு கணக்கிலும் பதிவிட்டு, பின்னர் பதிவின் இணைப்பை ஒட்டவும்.</string>
+    <string name="discord_username">Discord பயனர் பெயர்</string>
+    <string name="hidden_words_lists_add_entry">ஒரு சொல், இணைப்பு, #hashtag, சுயவிவரம் அல்லது இழையைச் சேர்க்கவும்</string>
+    <string name="app_catalog_section">பயன்பாட்டுப் பட்டியல் relays</string>
+    <string name="app_catalog_section_explainer">பயன்பாடுகள் திரைகள் மென்பொருளைத் தேடும் relays (NIP-82, kind 10067). உங்களிடம் பட்டியல் இருந்தால், இவற்றிடம் மட்டுமே கேட்கப்படும். இல்லையெனில் Zapstore-இன் relay-இடம் கேட்கப்படும்.</string>
+    <string name="slash_command_label">சாய்கோடு கட்டளை</string>
+    <string name="slash_commands_title">சாய்கோடு கட்டளைகள்</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d உள்ளீடு · புதுப்பிக்கப்பட்டது %2$s</item>
+        <item quantity="other">%1$d உள்ளீடுகள் · புதுப்பிக்கப்பட்டது %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">சந்தா செய்யப்பட்டது · %1$d உள்ளீடு மறைக்கப்படுகிறது</item>
+        <item quantity="other">சந்தா செய்யப்பட்டது · %1$d உள்ளீடுகள் மறைக்கப்படுகிறது</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d கட்டளை</item>
+        <item quantity="other">%1$d கட்டளைகள்</item>
+    </plurals>
 </resources>
