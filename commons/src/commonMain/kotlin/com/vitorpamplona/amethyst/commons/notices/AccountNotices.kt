@@ -175,6 +175,12 @@ sealed interface ConcordNotice : UserNotice {
 
     data object KickFailed : ConcordNotice
 
+    /** A Timeout or its lift (CORD-04 §8) was refused: not authorized, or the community is gone. */
+    data object TimeoutFailed : ConcordNotice
+
+    /** A nickname (CORD-04 §10) was refused: not authorized, too long, or a control character. */
+    data object NicknameFailed : ConcordNotice
+
     /**
      * A write this client can't make yet on a Community that switched to Roles v2 (CORD-04 §1,
      * §2): the legacy [editor]'s editions are a shape a v2 reader drops, so it was refused rather

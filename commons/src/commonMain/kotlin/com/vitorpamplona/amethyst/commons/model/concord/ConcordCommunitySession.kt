@@ -47,8 +47,11 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWritersLedger
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord04Roles.EditionFold
 import com.vitorpamplona.quartz.concord.cord04Roles.EntityFloor
+import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknames
 import com.vitorpamplona.quartz.concord.cord04Roles.pins.ConcordPinLists
 import com.vitorpamplona.quartz.concord.cord04Roles.pins.ConcordPins
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeout
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeouts
 import com.vitorpamplona.quartz.concord.cord06Rekey.ConcordRefounding
 import com.vitorpamplona.quartz.concord.crypto.ControlPlaneKeys
 import com.vitorpamplona.quartz.concord.crypto.GroupKey
@@ -299,7 +302,7 @@ class ConcordCommunitySession(
      * Safe to key on wrap id alone: [guestbookKey] is derived once at construction from the
      * session's epoch and never rotates in place (a rekey builds a new session).
      */
-    private val guestbookEntryByWrapId = HashMap<HexKey, List<GuestbookEntry>>()
+    private val guestbookEntryByWrapId = HashMap<HexKey, ConcordActions.OpenedGuestbookWrap>()
 
     /**
      * Envelope opens [refoldGuestbook] actually performed (cache misses). Exposed so a test can
@@ -471,6 +474,26 @@ class ConcordCommunitySession(
      * control fold as well as on every Guestbook arrival.
      */
     val guestbook: StateFlow<Map<HexKey, GuestbookEntry>> = _guestbook
+
+    private val _timeouts = MutableStateFlow<Map<HexKey, ConcordTimeout>>(emptyMap())
+
+    /**
+     * Each member's newest honored Timeout (CORD-04 §8), by lowercase pubkey, running or not: a
+     * reader collapses what they posted inside its window, so an expired one still matters. Check
+     * [ConcordTimeout.isRunning] for whether they may post now.
+     */
+    val timeouts: StateFlow<Map<HexKey, ConcordTimeout>> = _timeouts
+
+    private val _nicknames = MutableStateFlow<Map<HexKey, String>>(emptyMap())
+
+    /** Community nicknames (CORD-04 §10) ready to show, by lowercase pubkey; a cleared one is absent. */
+    val nicknames: StateFlow<Map<HexKey, String>> = _nicknames
+
+    /** The running Timeout of [member], or null when they may post. */
+    fun runningTimeout(
+        member: HexKey,
+        nowSecs: Long = TimeUtils.now(),
+    ): ConcordTimeout? = _timeouts.value[member.lowercase()]?.takeIf { it.isRunning(nowSecs) }
 
     // Author (lowercase) -> the newest CORD-02 §4 ms of a message of theirs we decrypted: observation
     // only counts *forward* of their latest Leave or Kick (CORD-02 §5).
@@ -1168,22 +1191,29 @@ class ConcordCommunitySession(
     fun guestbookStandingIgnoringBans(member: HexKey): GuestbookEntry? =
         lock.withLock {
             val authority = _state.value?.authority
-            val entries = guestbookWraps.values.flatMap { guestbookEntryByWrapId[it.id].orEmpty() }
+            val entries = guestbookWraps.values.flatMap { guestbookEntryByWrapId[it.id]?.entries.orEmpty() }
             Guestbook.coalesce(entries, TimeUtils.nowMillis(), canKick = { authority != null && Guestbook.canKick(authority, it) })[member.lowercase()]
         }
 
     private fun refoldGuestbook() {
         lock.withLock {
-            val entries =
-                guestbookWraps.values.flatMap { wrap ->
+            val opened =
+                guestbookWraps.values.map { wrap ->
                     guestbookEntryByWrapId[wrap.id] ?: run {
                         guestbookOpens++
-                        ConcordActions.guestbookEntries(wrap, guestbookKey).also { guestbookEntryByWrapId[wrap.id] = it }
+                        ConcordActions.openGuestbookWrap(wrap, guestbookKey).also { guestbookEntryByWrapId[wrap.id] = it }
                     }
                 }
-            val coalesced = Guestbook.coalesce(entries, TimeUtils.nowMillis(), _state.value?.authority)
+            val nowMs = TimeUtils.nowMillis()
+            val authority = _state.value?.authority
+            val coalesced = Guestbook.coalesce(opened.flatMap { it.entries }, nowMs, authority)
             _guestbook.value = coalesced
             _members.value = ConcordActions.joinedMembers(coalesced)
+            // Timeouts and Nicknames ride the same plane and are judged against the same roster.
+            val moderation = opened.mapNotNull { it.moderation }
+            val timeouts = ConcordTimeouts.fold(moderation, nowMs, authority)
+            _timeouts.value = timeouts
+            _nicknames.value = ConcordNicknames.displayNames(ConcordNicknames.fold(moderation, nowMs, authority, timeouts))
         }
     }
 

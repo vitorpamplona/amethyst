@@ -101,7 +101,9 @@ import com.vitorpamplona.amethyst.commons.resources.concord_kicked_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_kick_failed
 import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_failed
 import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_title
+import com.vitorpamplona.amethyst.commons.resources.concord_members_timeout_failed
 import com.vitorpamplona.amethyst.commons.resources.concord_members_title
+import com.vitorpamplona.amethyst.commons.resources.concord_nickname_failed
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_generic
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_message
 import com.vitorpamplona.amethyst.commons.resources.concord_pin_failed_title
@@ -471,6 +473,14 @@ fun UserNotice.text(): NoticeText =
 
         ConcordNotice.KickFailed -> {
             text(Res.string.concord_members_title, Res.string.concord_members_kick_failed)
+        }
+
+        ConcordNotice.TimeoutFailed -> {
+            text(Res.string.concord_members_title, Res.string.concord_members_timeout_failed)
+        }
+
+        ConcordNotice.NicknameFailed -> {
+            text(Res.string.concord_members_title, Res.string.concord_nickname_failed)
         }
 
         is ConcordNotice.RolesV2Unsupported -> {

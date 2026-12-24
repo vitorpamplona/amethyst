@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -44,6 +46,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,6 +101,11 @@ import com.vitorpamplona.amethyst.commons.resources.concord_channel_private_togg
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rename
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rename_save
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rotate_key
+import com.vitorpamplona.amethyst.commons.resources.concord_channel_set_topic
+import com.vitorpamplona.amethyst.commons.resources.concord_channel_topic_label
+import com.vitorpamplona.amethyst.commons.resources.concord_channel_type_chat
+import com.vitorpamplona.amethyst.commons.resources.concord_channel_type_forum
+import com.vitorpamplona.amethyst.commons.resources.concord_channel_type_voice
 import com.vitorpamplona.amethyst.commons.resources.concord_channels_empty
 import com.vitorpamplona.amethyst.commons.resources.concord_direct_invite_action
 import com.vitorpamplona.amethyst.commons.resources.concord_dissolve_community
@@ -116,6 +125,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_leave_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_title
 import com.vitorpamplona.amethyst.commons.resources.concord_mode_private
 import com.vitorpamplona.amethyst.commons.resources.concord_mode_public
+import com.vitorpamplona.amethyst.commons.resources.concord_nickname_mine
 import com.vitorpamplona.amethyst.commons.resources.concord_not_joined
 import com.vitorpamplona.amethyst.commons.resources.concord_private_channel_unnamed
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_many
@@ -161,8 +171,10 @@ import com.vitorpamplona.amethyst.commons.ui.theme.HeaderPictureModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.ImagePointer
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordCategories
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelFields
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelView
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -288,6 +300,36 @@ fun ConcordChannelListScreen(
 
     // channelIdHex == null → create; else → rename that channel.
     var channelEditor by remember { mutableStateOf<ConcordChannelEditor?>(null) }
+
+    var editMyNickname by remember { mutableStateOf(false) }
+    if (editMyNickname) {
+        val myNicknames by (session?.nicknames ?: remember { MutableStateFlow(emptyMap<HexKey, String>()) }).collectAsStateWithLifecycle()
+        ConcordNicknameDialog(
+            current = myNicknames[account.signer.pubKey.lowercase()],
+            onConfirm = {
+                accountViewModel.setConcordNickname(communityId, account.signer.pubKey, it)
+                editMyNickname = false
+            },
+            onDismiss = { editMyNickname = false },
+        )
+    }
+
+    // A Public Channel's topic (CORD-03 §2), set from its row menu.
+    var topicEditor by remember { mutableStateOf<ConcordChannelEditor?>(null) }
+    topicEditor?.let { target ->
+        ConcordChannelTopicDialog(
+            initialTopic = target.initialName,
+            onDismiss = { topicEditor = null },
+            onConfirm = { topic ->
+                topicEditor = null
+                scope.launch {
+                    accountViewModel.reportSignerErrors {
+                        target.channelIdHex?.let { account.concord.setConcordChannelTopic(communityId, it, topic) }
+                    }
+                }
+            },
+        )
+    }
     var channelToDelete by remember { mutableStateOf<ConcordChannelEditor?>(null) }
 
     inviteLink?.let { link ->
@@ -301,12 +343,12 @@ fun ConcordChannelListScreen(
             // Roles v2 seals a Private Channel's details, which this client can't write yet.
             allowPrivate = state?.isRolesV2 != true,
             onDismiss = { channelEditor = null },
-            onConfirm = { newName, makePrivate, accessRoleName ->
+            onConfirm = { newName, makePrivate, accessRoleName, view ->
                 channelEditor = null
                 scope.launch {
                     accountViewModel.reportSignerErrors {
                         if (editor.channelIdHex == null) {
-                            account.concord.createConcordChannel(communityId, newName, makePrivate, accessRoleName)
+                            account.concord.createConcordChannel(communityId, newName, makePrivate, accessRoleName, view)
                         } else {
                             account.concord.renameConcordChannel(communityId, editor.channelIdHex, newName)
                         }
@@ -492,6 +534,18 @@ fun ConcordChannelListScreen(
                                 },
                                 modifier = RoundedMenuItemModifier,
                             )
+                            // A per-community nickname (CORD-04 §10), as Armada's community menu offers.
+                            if (account.concord.canSetConcordNickname(communityId, account.signer.pubKey)) {
+                                DropdownMenuItem(
+                                    text = { Text(stringRes(Res.string.concord_nickname_mine)) },
+                                    leadingIcon = { SymbolIcon(symbol = MaterialSymbols.Face, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        editMyNickname = true
+                                    },
+                                    modifier = RoundedMenuItemModifier,
+                                )
+                            }
                             if (canEdit) {
                                 DropdownMenuItem(
                                     text = { Text(stringRes(Res.string.concord_edit_title)) },
@@ -651,7 +705,10 @@ fun ConcordChannelListScreen(
                             onRename = if (rolesV2 && def.private) null else ({ channelEditor = ConcordChannelEditor(channelIdHex = entry.key, initialName = name) }),
                             onDelete = if (rolesV2 && def.private) null else ({ channelToDelete = ConcordChannelEditor(channelIdHex = entry.key, initialName = name) }),
                             onTogglePrivate = if (rolesV2) null else ({ channelToConvert = ConcordChannelConversion(entry.key, name, toPrivate = !def.private) }),
+                            // A Private Channel's topic is sealed, which this client does not write yet.
+                            onSetTopic = if (def.private) null else ({ topicEditor = ConcordChannelEditor(channelIdHex = entry.key, initialName = entry.value.topic.orEmpty()) }),
                             isPrivate = def.private,
+                            view = entry.value.view,
                             onRotateKey = if (holdsKey) ({ accountViewModel.rotateConcordChannelKey(communityId, entry.key) }) else null,
                         )
                     }
@@ -692,7 +749,9 @@ private fun ConcordChannelListRow(
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onTogglePrivate: (() -> Unit)?,
+    onSetTopic: (() -> Unit)?,
     isPrivate: Boolean,
+    view: ConcordChannelView,
     onRotateKey: (() -> Unit)?,
 ) {
     val account = accountViewModel.account
@@ -727,8 +786,14 @@ private fun ConcordChannelListRow(
             // Line 1: # / lock, the channel name, and the last-message time pushed to the right.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SymbolIcon(
-                    // Every Channel is callable (CORD-07), so there is no voice-only icon.
-                    symbol = if (isPrivate) MaterialSymbols.Lock else MaterialSymbols.Tag,
+                    // How the Channel opens (CORD-03 §2 `view`): a forum, a voice room, else chat.
+                    symbol =
+                        when {
+                            isPrivate -> MaterialSymbols.Lock
+                            view == ConcordChannelView.FORUM -> MaterialSymbols.Forum
+                            view == ConcordChannelView.VOICE -> MaterialSymbols.Headphones
+                            else -> MaterialSymbols.Tag
+                        },
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = if (hasUnread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -768,6 +833,7 @@ private fun ConcordChannelListRow(
                 onRename = onRename,
                 onDelete = onDelete,
                 onTogglePrivate = onTogglePrivate,
+                onSetTopic = onSetTopic,
                 isPrivate = isPrivate,
                 onRotateKey = onRotateKey,
             )
@@ -1218,6 +1284,7 @@ private fun ConcordChannelRowMenu(
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onTogglePrivate: (() -> Unit)?,
+    onSetTopic: (() -> Unit)?,
     isPrivate: Boolean,
     onRotateKey: (() -> Unit)?,
 ) {
@@ -1238,6 +1305,16 @@ private fun ConcordChannelRowMenu(
                         onClick = {
                             expanded = false
                             rename()
+                        },
+                        modifier = RoundedMenuItemModifier,
+                    )
+                }
+                onSetTopic?.let { setTopic ->
+                    DropdownMenuItem(
+                        text = { Text(stringRes(Res.string.concord_channel_set_topic)) },
+                        onClick = {
+                            expanded = false
+                            setTopic()
                         },
                         modifier = RoundedMenuItemModifier,
                     )
@@ -1289,10 +1366,11 @@ private fun ConcordChannelEditDialog(
     isCreate: Boolean,
     allowPrivate: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, makePrivate: Boolean, accessRoleName: String?) -> Unit,
+    onConfirm: (name: String, makePrivate: Boolean, accessRoleName: String?, view: ConcordChannelView) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
     var makePrivate by remember { mutableStateOf(false) }
+    var view by remember { mutableStateOf(ConcordChannelView.CHAT) }
     var roleName by remember { mutableStateOf("") }
     val nameFits = concordNameFits(name)
     val roleNameFits = concordNameFits(roleName)
@@ -1328,6 +1406,12 @@ private fun ConcordChannelEditDialog(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
                     )
                 }
+                // What a new Public Channel opens as (CORD-03 §2 `view`): chat, a forum of titled
+                // posts, or a voice room. A Private Channel's view is sealed, which this client
+                // does not write yet, so it is always chat.
+                if (isCreate && !makePrivate) {
+                    ConcordChannelViewPicker(selected = view, onSelect = { view = it })
+                }
                 // A new channel may be Private (CORD-03): its own key, and an access Role — the
                 // Roles scoped to a channel ARE its access list (CORD-04 §2).
                 if (isCreate && allowPrivate) {
@@ -1362,7 +1446,7 @@ private fun ConcordChannelEditDialog(
             Button(
                 // Past the 64-byte cap every reader drops the edition, so the action would silently no-op.
                 enabled = name.isNotBlank() && concordNameFits(name) && concordNameFits(roleName),
-                onClick = { if (name.isNotBlank() && concordNameFits(name) && concordNameFits(roleName)) onConfirm(name.trim(), makePrivate, roleName.trim().ifBlank { null }) },
+                onClick = { if (name.isNotBlank() && concordNameFits(name) && concordNameFits(roleName)) onConfirm(name.trim(), makePrivate, roleName.trim().ifBlank { null }, if (makePrivate) ConcordChannelView.CHAT else view) },
             ) {
                 Text(
                     stringRes(
@@ -1379,6 +1463,71 @@ private fun ConcordChannelEditDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringRes(Res.string.cancel))
             }
+        },
+    )
+}
+
+/** Chat, forum or voice: what a new Channel opens as (CORD-03 §2 `view`). */
+@Composable
+private fun ConcordChannelViewPicker(
+    selected: ConcordChannelView,
+    onSelect: (ConcordChannelView) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        ConcordChannelView.entries.forEach { option ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .selectable(selected = option == selected, onClick = { onSelect(option) }),
+            ) {
+                RadioButton(selected = option == selected, onClick = null)
+                Text(
+                    stringRes(
+                        when (option) {
+                            ConcordChannelView.CHAT -> Res.string.concord_channel_type_chat
+                            ConcordChannelView.FORUM -> Res.string.concord_channel_type_forum
+                            ConcordChannelView.VOICE -> Res.string.concord_channel_type_voice
+                        },
+                    ),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Sets a Public Channel's topic (CORD-03 §2): at most 1024 UTF-8 bytes; empty removes it. */
+@Composable
+private fun ConcordChannelTopicDialog(
+    initialTopic: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var topic by remember { mutableStateOf(initialTopic) }
+    val fits = topic.isBlank() || ConcordChannelFields.isValidTopic(topic.trim())
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringRes(Res.string.concord_channel_set_topic)) },
+        text = {
+            OutlinedTextField(
+                value = topic,
+                onValueChange = { topic = it },
+                label = { Text(stringRes(Res.string.concord_channel_topic_label)) },
+                isError = !fits,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = fits, onClick = { if (fits) onConfirm(topic.trim()) }) {
+                Text(stringRes(Res.string.concord_channel_rename_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) }
         },
     )
 }

@@ -27,7 +27,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -45,9 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterStart
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.chats.ui.ChatBubbleLayout
 import com.vitorpamplona.amethyst.commons.chats.ui.ChatGroupPosition
+import com.vitorpamplona.amethyst.commons.chats.ui.ChatSystemMessage
 import com.vitorpamplona.amethyst.commons.chats.ui.jumboEmojiCount
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -57,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.model.privateChats.ChatPreviewText
 import com.vitorpamplona.amethyst.commons.model.privateChats.isSubjectOnlyChatMessage
 import com.vitorpamplona.amethyst.commons.notifications.NotificationContent
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.chat_message_collapsed_timeout
 import com.vitorpamplona.amethyst.commons.resources.chat_preview_hidden
 import com.vitorpamplona.amethyst.commons.ui.components.LocalInlineQuoteRenderer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -154,6 +160,10 @@ fun ChatroomMessageCompose(
             chatInlineQuoteRenderer(onWantsToReply, onWantsToEditDraft, onScrollToNote)
         }
 
+    // A room may collapse a message by default (a Concord Timeout, CORD-04 §8); tapping shows it.
+    val collapseResolver = LocalChatCollapseResolver.current
+    var expandedCollapsed by remember(baseNote.idHex) { mutableStateOf(false) }
+
     val onFound: @Composable () -> Unit = {
         WatchBlockAndReport(
             note = baseNote,
@@ -175,7 +185,12 @@ fun ChatroomMessageCompose(
             }
 
             val event = baseNote.event
-            if (event is ZapReceiptEvent) {
+            if (!innerQuote && !expandedCollapsed && collapseResolver?.invoke(baseNote) == true) {
+                ChatSystemMessage(
+                    text = stringRes(Res.string.chat_message_collapsed_timeout),
+                    onClick = { expandedCollapsed = true },
+                )
+            } else if (event is ZapReceiptEvent) {
                 RenderChatZap(baseNote, accountViewModel, nav)
             } else if (event is LiveActivitiesRaidEvent) {
                 RenderChatRaid(baseNote, accountViewModel, nav)
@@ -555,6 +570,19 @@ val LocalChatReactOverride = compositionLocalOf<((Note, String) -> Unit)?> { nul
 val LocalChatDisplayNameResolver = compositionLocalOf<((Note) -> String?)?> { null }
 
 /**
+ * Whether a room collapses [Note] by default: a row the reader taps to show, never a removed one.
+ * A Concord channel collapses what a timed-out member posted inside their Timeout (CORD-04 §8).
+ * Null everywhere else.
+ */
+val LocalChatCollapseResolver = compositionLocalOf<((Note) -> Boolean)?> { null }
+
+/**
+ * The title a room shows above a message's body, or null for none. A Concord forum Channel returns
+ * the post's `subject` (CORD-03 §3). Null everywhere else.
+ */
+val LocalChatTitleResolver = compositionLocalOf<((Note) -> String?)?> { null }
+
+/**
  * Whether to draw the author line on the user's OWN (right-aligned) messages. Normally false — in a
  * regular chat your own bubbles carry no name because it's obviously you. A geohash chat sets it true:
  * there you may post under two identities (the anonymous per-cell key or your real account), so the
@@ -749,23 +777,35 @@ fun NoteRow(
                 // other surfaces).
                 val edit = observeChatEdit(note)
                 val editEvent = edit?.event
-                when {
-                    editEvent is ConcordChatEditEvent -> {
-                        RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                // A forum post's title (a Concord forum Channel's `subject`, CORD-03 §3) heads its body.
+                val title = LocalChatTitleResolver.current?.invoke(note)
+                Column {
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
                     }
+                    when {
+                        editEvent is ConcordChatEditEvent -> {
+                            RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        }
 
-                    editEvent is StreamMessageEditEvent -> {
-                        RenderBuzzEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
-                    }
+                        editEvent is StreamMessageEditEvent -> {
+                            RenderBuzzEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        }
 
-                    // A Marmot edit is a plain inner app event, not a typed
-                    // class, so it is matched on its kind rather than its type.
-                    editEvent != null && editEvent.kind == MarmotAppEvent.KIND_EDIT -> {
-                        RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
-                    }
+                        // A Marmot edit is a plain inner app event, not a typed
+                        // class, so it is matched on its kind rather than its type.
+                        editEvent != null && editEvent.kind == MarmotAppEvent.KIND_EDIT -> {
+                            RenderEditedNote(note, edit, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        }
 
-                    else -> {
-                        RenderRegularTextNote(note, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        else -> {
+                            RenderRegularTextNote(note, canPreview, innerQuote, bgColor, accountViewModel, nav)
+                        }
                     }
                 }
             }

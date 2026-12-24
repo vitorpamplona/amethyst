@@ -73,6 +73,10 @@ open class ConcordNewMessageViewModel : ViewModel() {
     // MINICHAT pulls it into a thread (kind-1111). Only meaningful while replyTo is set.
     val replyMode = mutableStateOf(ReplyMode.INLINE)
 
+    // A forum Channel (CORD-03 §3) titles each new post: a kind-9 with `["subject", title]`.
+    var isForum by mutableStateOf(false)
+    val postTitle = mutableStateOf("")
+
     var userSuggestions: UserSuggestionState? = null
     var emojiSuggestions: EmojiSuggestionState? = null
 
@@ -218,10 +222,15 @@ open class ConcordNewMessageViewModel : ViewModel() {
         val editing = editingMessage.value
         val parent = replyTo.value
         val mode = replyMode.value
+        // Only a fresh forum post carries a title; a reply or an edit keeps the post's.
+        val title = postTitle.value.trim().takeIf { isForum && editing == null && parent == null && it.isNotEmpty() }
 
         // Optimistic: the composer empties on the tap, not after the rumor is signed (a remote
         // signer takes seconds). If the send does not go out, the text, reply and edit come back.
-        onUiThread { message.clearText() }
+        onUiThread {
+            message.clearText()
+            if (title != null) postTitle.value = ""
+        }
         editingMessage.value = null
         clearReply()
         userSuggestions?.reset()
@@ -231,15 +240,15 @@ open class ConcordNewMessageViewModel : ViewModel() {
                 if (editing != null) {
                     account.concord.editConcordChannelMessage(editing, text)
                 } else {
-                    account.concord.sendConcordChannelMessage(community, channel, text, parent, mode)
+                    account.concord.sendConcordChannelMessage(community, channel, text, parent, mode, title = title)
                 }
             } catch (e: Exception) {
-                restoreAfterFailedSend(text, editing, parent, mode)
+                restoreAfterFailedSend(text, editing, parent, mode, title)
                 throw e
             }
 
         if (!sent) {
-            restoreAfterFailedSend(text, editing, parent, mode)
+            restoreAfterFailedSend(text, editing, parent, mode, title)
             throw ConcordMessageNotSentException()
         }
     }
@@ -250,10 +259,12 @@ open class ConcordNewMessageViewModel : ViewModel() {
         editing: Note?,
         parent: Note?,
         mode: ReplyMode,
+        title: String? = null,
     ) {
         onUiThread {
             if (message.text.isBlank()) {
                 message.setTextAndPlaceCursorAtEnd(text)
+                if (title != null && postTitle.value.isBlank()) postTitle.value = title
                 editingMessage.value = editing
                 replyTo.value = parent
                 replyMode.value = mode

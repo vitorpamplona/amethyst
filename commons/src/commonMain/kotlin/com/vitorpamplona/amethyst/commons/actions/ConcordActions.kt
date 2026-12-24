@@ -50,6 +50,8 @@ import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
+import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknameEvent
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeoutEvent
 import com.vitorpamplona.quartz.concord.cord05Invites.CommunityInvite
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordDirectInvite
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteBundle
@@ -83,6 +85,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
+import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip92IMeta.IMetaTag
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
@@ -1310,6 +1313,68 @@ object ConcordActions {
     ): Event {
         val rumor = Guestbook.kick(actorSigner.pubKey, target.lowercase(), createdAt, subMs, citation)
         return ConcordStreamEnvelope.wrap(rumor, guestbook, actorSigner, encrypted = true, createdAt = createdAt)
+    }
+
+    /**
+     * Builds a Guestbook Timeout (kind 3314, CORD-04 §8) wrap: [target] may not post, edit or react
+     * until [untilSecs] (unix seconds; `0` lifts a running one). The actor needs MODERATE_MEMBERS and
+     * a strict outrank of [target]; [citation] is their Grant head, null only for the owner.
+     */
+    suspend fun buildGuestbookTimeout(
+        actorSigner: NostrSigner,
+        guestbook: GroupKey,
+        target: HexKey,
+        untilSecs: Long,
+        citation: AuthorityCitation?,
+        createdAt: Long,
+        subMs: Int = MsTag.remainderFor(createdAt),
+    ): Event {
+        val rumor = RumorAssembler.assembleRumor(actorSigner.pubKey, ConcordTimeoutEvent.build(target, untilSecs, citation, createdAt, subMs))
+        return ConcordStreamEnvelope.wrap(rumor, guestbook, actorSigner, encrypted = true, createdAt = createdAt)
+    }
+
+    /**
+     * Builds a Guestbook Nickname (kind 3315, CORD-04 §10) wrap naming [target] [nickname] in this
+     * community ("" clears it). Naming oneself needs CHANGE_NICKNAME; naming someone else needs
+     * MANAGE_NICKNAMES, a strict outrank and [citation]. Throws when [nickname] is longer than 32
+     * characters or holds a control character.
+     */
+    suspend fun buildGuestbookNickname(
+        actorSigner: NostrSigner,
+        guestbook: GroupKey,
+        target: HexKey,
+        nickname: String,
+        citation: AuthorityCitation?,
+        createdAt: Long,
+        subMs: Int = MsTag.remainderFor(createdAt),
+    ): Event {
+        val rumor = RumorAssembler.assembleRumor(actorSigner.pubKey, ConcordNicknameEvent.build(target, nickname, citation, createdAt, subMs))
+        return ConcordStreamEnvelope.wrap(rumor, guestbook, actorSigner, encrypted = true, createdAt = createdAt)
+    }
+
+    /**
+     * One Guestbook wrap, opened: its membership [entries] ([guestbookEntries]) and, when it carries
+     * a Timeout (3314) or Nickname (3315) rumor, that rumor as [moderation].
+     */
+    class OpenedGuestbookWrap(
+        val entries: List<GuestbookEntry>,
+        val moderation: Event?,
+    )
+
+    private val EMPTY_GUESTBOOK_WRAP = OpenedGuestbookWrap(emptyList(), null)
+
+    /** [guestbookEntries] plus the wrap's Timeout or Nickname rumor, from one open. */
+    fun openGuestbookWrap(
+        wrap: Event,
+        guestbook: GroupKey,
+    ): OpenedGuestbookWrap {
+        val rumor =
+            ConcordStreamEnvelope
+                .openOrNull(wrap, guestbook)
+                ?.takeIf { it.sealKind == ConcordStreamEnvelope.KIND_SEAL_ENCRYPTED }
+                ?.rumor ?: return EMPTY_GUESTBOOK_WRAP
+        val moderation = rumor.takeIf { it is ConcordTimeoutEvent || it is ConcordNicknameEvent }
+        return OpenedGuestbookWrap(Guestbook.parseAll(rumor), moderation)
     }
 
     /**

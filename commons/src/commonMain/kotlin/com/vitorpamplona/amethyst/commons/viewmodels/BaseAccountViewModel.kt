@@ -759,6 +759,32 @@ open class BaseAccountViewModel(
         }
     }
 
+    /** Time [member] out in [communityId] until [untilSecs] (CORD-04 §8), or lift it when [untilSecs] is null. */
+    fun timeoutConcordMember(
+        communityId: String,
+        member: HexKey,
+        untilSecs: Long?,
+    ) = launchSigner {
+        val ok =
+            if (untilSecs == null) {
+                account.concord.liftConcordTimeout(communityId, member)
+            } else {
+                account.concord.timeoutConcordMember(communityId, member, untilSecs)
+            }
+        if (!ok) notices.notify(ConcordNotice.TimeoutFailed)
+    }
+
+    /** Set [member]'s nickname in [communityId] (CORD-04 §10); "" clears it. */
+    fun setConcordNickname(
+        communityId: String,
+        member: HexKey,
+        nickname: String,
+    ) = launchSigner {
+        if (!account.concord.setConcordNickname(communityId, member, nickname)) {
+            notices.notify(ConcordNotice.NicknameFailed)
+        }
+    }
+
     /**
      * Remove [member] from [communityId] absolutely (CORD-06 Refounding): rotate the
      * community key so the member's key stops working for anything sent afterwards.
