@@ -54,7 +54,6 @@
     <string name="voice_anonymize_title">Анонимизация</string>
     <string name="voice_anonymize_description">Изменяет высоту вашего голоса. Примечание: базовые изменения высоты тона потенциально могут быть обращены настойчивыми слушателями.</string>
     <string name="join">Присоединиться</string>
-    <string name="mod_queue">Очередь модерации</string>
     <string name="notes">Заметки</string>
     <string name="mutual">Ваши</string>
     <string name="reports">Жалобы</string>

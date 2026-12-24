@@ -50,13 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
-import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.composer.AudienceSelection
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCodeLocationBanner
 import com.vitorpamplona.amethyst.commons.nip72ModCommunities.ui.CommunityRulesViolationBanner
-import com.vitorpamplona.amethyst.commons.relayClient.communities.CommunityFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.geo_post_change_place
 import com.vitorpamplona.amethyst.commons.resources.geo_post_posting_to
@@ -74,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.submitOnCtrlEnter
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
@@ -180,14 +179,12 @@ fun GenericCommentPostScreen(
         onMedia = { postViewModel.selectImage(persistentListOf(it)) },
     )
 
-    // NIP-9B: when replying into a NIP-72 community, mount the community feed
-    // subscription so the latest kind:34551 rules document is fetched and
-    // observed by the ViewModel for composer-side validation. No-op for
-    // hashtag/geohash composers (replyingTo is null or not addressable there).
-    (postViewModel.replyingTo as? AddressableNote)?.let { addressable ->
-        if (addressable.event is com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent) {
-            CommunityFilterAssemblerSubscription(addressable, accountViewModel.dataSources().community)
-        }
+    // NIP-9B: when replying into a NIP-72 community, its feature mounts the community
+    // subscription so the latest kind:34551 rules document is fetched and observed by
+    // the ViewModel for composer-side validation (AmethystUiFeature.ReplyComposerSubscription).
+    // No-op for hashtag/geohash composers (replyingTo is null there).
+    postViewModel.replyingTo?.let { replyingTo ->
+        AmethystUiFeatures.all.forEach { it.ReplyComposerSubscription(replyingTo, accountViewModel) }
     }
 
     StrippingFailureDialog(postViewModel.strippingFailureConfirmation)

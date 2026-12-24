@@ -85,7 +85,7 @@ jobs:
             :commons:compileCommonMainKotlinMetadata \
             :commonsUI:compileCommonMainKotlinMetadata \
             :commonsUI:compileSkikoMainKotlinMetadata \
-            :commonsBase:verifyKmpPurity :feature:chess:verifyKmpPurity :feature:chessUI:verifyKmpPurity :feature:workouts:verifyKmpPurity :feature:workoutsUI:verifyKmpPurity :feature:geocaches:verifyKmpPurity :feature:geocachesUI:verifyKmpPurity :feature:calendars:verifyKmpPurity :feature:calendarsUI:verifyKmpPurity :feature:marketplace:verifyKmpPurity :feature:marketplaceUI:verifyKmpPurity :feature:git:verifyKmpPurity :feature:gitUI:verifyKmpPurity \
+            :commonsBase:verifyKmpPurity :feature:chess:verifyKmpPurity :feature:chessUI:verifyKmpPurity :feature:workouts:verifyKmpPurity :feature:workoutsUI:verifyKmpPurity :feature:geocaches:verifyKmpPurity :feature:geocachesUI:verifyKmpPurity :feature:calendars:verifyKmpPurity :feature:calendarsUI:verifyKmpPurity :feature:marketplace:verifyKmpPurity :feature:marketplaceUI:verifyKmpPurity :feature:git:verifyKmpPurity :feature:gitUI:verifyKmpPurity :feature:communities:verifyKmpPurity :feature:communitiesUI:verifyKmpPurity \
             :commonsBase:compileCommonMainKotlinMetadata \
             :feature:chess:compileCommonMainKotlinMetadata \
             :feature:chessUI:compileCommonMainKotlinMetadata \
@@ -99,6 +99,8 @@ jobs:
             :feature:marketplaceUI:compileCommonMainKotlinMetadata \
             :feature:git:compileCommonMainKotlinMetadata \
             :feature:gitUI:compileCommonMainKotlinMetadata \
+            :feature:communities:compileCommonMainKotlinMetadata \
+            :feature:communitiesUI:compileCommonMainKotlinMetadata \
             :feature:geocachesUI:compileSkikoMainKotlinMetadata
 
   # No job waits for `lint` (they used to `needs: lint`): that put its ~3.5 minutes in front of
@@ -115,7 +117,7 @@ jobs:
             # :commons and :codingAgents have tests that take an OS-specific path (ffmpeg lookup,
             # file permissions, the keystore, processes and git hooks), so the other legs run those
             # beside the desktop shim's.
-            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :feature:chess:jvmTest :feature:chessUI:jvmTest :feature:workouts:jvmTest :feature:workoutsUI:jvmTest :feature:geocaches:jvmTest :feature:geocachesUI:jvmTest :feature:calendars:jvmTest :feature:calendarsUI:jvmTest :feature:marketplace:jvmTest :feature:marketplaceUI:jvmTest :feature:git:jvmTest :feature:gitUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test'
+            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :feature:chess:jvmTest :feature:chessUI:jvmTest :feature:workouts:jvmTest :feature:workoutsUI:jvmTest :feature:geocaches:jvmTest :feature:geocachesUI:jvmTest :feature:calendars:jvmTest :feature:calendarsUI:jvmTest :feature:marketplace:jvmTest :feature:marketplaceUI:jvmTest :feature:git:jvmTest :feature:gitUI:jvmTest :feature:communities:jvmTest :feature:communitiesUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test'
             desktop-artifact-name: Desktop Linux DEB
             desktop-artifact-path: desktopApp/build/compose/binaries/main/deb/*.deb
           - os: macos-latest

@@ -35,7 +35,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.articles.datasource
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.badges.datasource.BadgesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.datasource.ChatroomListFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.list.datasource.CommunitiesListFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.datasource.DiscoveryFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.datasource.BrowseEmojiSetsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.followPacks.list.datasource.FollowPacksFilterAssemblerSubscription
@@ -110,9 +109,8 @@ private fun PreloadFor(
             DiscoveryFilterAssemblerSubscription(accountViewModel)
         }
 
-        NavBarItem.COMMUNITIES -> {
-            CommunitiesListFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's item: handled above.
+        NavBarItem.COMMUNITIES -> {}
 
         NavBarItem.ARTICLES -> {
             ArticlesFilterAssemblerSubscription(accountViewModel)
@@ -321,10 +319,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.DISCOVER -> {
             listOf(discoverReads, discoverMarketplace, discoverDVMs, discoverFollowSets, discoverLive, discoverPublicChats, discoverCommunities)
-        }
-
-        NavBarItem.COMMUNITIES -> {
-            listOf(communitiesList)
         }
 
         NavBarItem.ARTICLES -> {

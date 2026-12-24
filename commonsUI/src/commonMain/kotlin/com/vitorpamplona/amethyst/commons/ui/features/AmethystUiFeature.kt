@@ -121,6 +121,17 @@ interface AmethystUiFeature {
      * `shownParent` is the quote shown above it, if any.
      */
     fun replyContextFor(event: Event): (@Composable (shownParent: Note?, accountViewModel: AccountViewModel, nav: INav) -> Unit)? = null
+
+    /**
+     * Keeps loaded, while a reply composer to [replyingTo] is open, what a draft into this feature's
+     * note needs: a NIP-72 community's rules, which the composer checks the draft against. Nothing
+     * by default.
+     */
+    @Composable
+    fun ReplyComposerSubscription(
+        replyingTo: Note,
+        accountViewModel: AccountViewModel,
+    ) {}
 }
 
 /**

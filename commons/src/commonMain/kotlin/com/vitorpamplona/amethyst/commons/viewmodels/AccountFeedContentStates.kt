@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.dal.Re
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListArchivedFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListKnownFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListNewFeedFilter
-import com.vitorpamplona.amethyst.commons.communities.list.dal.CommunitiesFeedFilter
 import com.vitorpamplona.amethyst.commons.discover.nip23LongForm.DiscoverLongFormFeedFilter
 import com.vitorpamplona.amethyst.commons.discover.nip28Chats.DiscoverChatFeedFilter
 import com.vitorpamplona.amethyst.commons.discover.nip51FollowSets.DiscoverFollowSetsFeedFilter
@@ -195,7 +194,6 @@ class AccountFeedContentStates(
     val badgesFeed = FeedContentState(BadgesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
 
     val browseEmojiSetsFeed = FeedContentState(BrowseEmojiSetsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val communitiesList = FeedContentState(CommunitiesFeedFilter(account), scope, LocalCache, lazy = true)
 
     val picturesFeed = FeedContentState(PictureFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
 
@@ -730,7 +728,6 @@ class AccountFeedContentStates(
             closedPollsFeed,
             badgesFeed,
             browseEmojiSetsFeed,
-            communitiesList,
             picturesFeed,
             nipsFeed,
             highlightsFeed,
@@ -809,7 +806,6 @@ class AccountFeedContentStates(
         badgesFeed.updateFeedWith(newNotes)
 
         browseEmojiSetsFeed.updateFeedWith(newNotes)
-        communitiesList.updateFeedWith(newNotes)
 
         picturesFeed.updateFeedWith(newNotes)
         nipsFeed.updateFeedWith(newNotes)
@@ -870,7 +866,6 @@ class AccountFeedContentStates(
         badgesFeed.deleteFromFeed(newNotes)
 
         browseEmojiSetsFeed.deleteFromFeed(newNotes)
-        communitiesList.deleteFromFeed(newNotes)
 
         picturesFeed.deleteFromFeed(newNotes)
         nipsFeed.deleteFromFeed(newNotes)
@@ -927,7 +922,6 @@ class AccountFeedContentStates(
 
         badgesFeed.trimToSize(maxItems)
         browseEmojiSetsFeed.trimToSize(maxItems)
-        communitiesList.trimToSize(maxItems)
 
         picturesFeed.trimToSize(maxItems)
         nipsFeed.trimToSize(maxItems)

@@ -60,6 +60,8 @@ kotlin {
                 implementation(project(":feature:calendars"))
                 // The Marketplace screen's feed filter, which the reading tools list as a screen feed.
                 implementation(project(":feature:marketplace"))
+                // The Communities screen's feed filter, which the reading tools list as a screen feed.
+                implementation(project(":feature:communities"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

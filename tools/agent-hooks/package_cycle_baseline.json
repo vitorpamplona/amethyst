@@ -1,6 +1,6 @@
 {
   "commons": {
-    "lines": 293435,
+    "lines": 292503,
     "members": [
       "account",
       "actions",
@@ -12,7 +12,6 @@
       "cartridges",
       "cashu",
       "chats",
-      "communities",
       "connectedApps",
       "content",
       "cordn",
@@ -66,10 +65,10 @@
       "wiki",
       "wot"
     ],
-    "packages": 63
+    "packages": 62
   },
   "commonsUI": {
-    "lines": 419921,
+    "lines": 417381,
     "members": [
       "account",
       "appupdate",
@@ -102,7 +101,6 @@
       "nip53LiveActivities",
       "nip56Reports",
       "nip69P2pOrderEvents",
-      "nip72ModCommunities",
       "nip73ExternalIds",
       "nip85TrustedAssertions",
       "nipACWebRtcCalls",
@@ -144,7 +142,6 @@
       "ui.screen.loggedIn.browser",
       "ui.screen.loggedIn.buzz",
       "ui.screen.loggedIn.chats",
-      "ui.screen.loggedIn.communities",
       "ui.screen.loggedIn.contactList",
       "ui.screen.loggedIn.customFeeds",
       "ui.screen.loggedIn.devtools",
@@ -210,6 +207,6 @@
       "walletScrutiny",
       "wiki"
     ],
-    "packages": 138
+    "packages": 136
   }
 }
