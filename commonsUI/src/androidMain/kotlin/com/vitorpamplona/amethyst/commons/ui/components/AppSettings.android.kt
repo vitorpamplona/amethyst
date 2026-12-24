@@ -26,7 +26,7 @@ import android.net.Uri
 import android.provider.Settings
 
 /** Opens this app's page in the system settings, where the user can change its permissions. */
-internal fun Context.openAppSettings() {
+fun Context.openAppSettings() {
     val _ =
         runCatching {
             startActivity(

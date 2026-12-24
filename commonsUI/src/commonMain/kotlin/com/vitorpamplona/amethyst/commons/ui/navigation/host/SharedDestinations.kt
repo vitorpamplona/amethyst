@@ -33,7 +33,6 @@ import com.vitorpamplona.amethyst.commons.ui.actions.bolt12Offers.Bolt12OffersSc
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.AllMediaServersScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.BlossomBlobManagerScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.BlossomImportScreen
-import com.vitorpamplona.amethyst.commons.ui.actions.nestsServers.NestsServersScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.paymentTargets.PaymentTargetsScreen
 import com.vitorpamplona.amethyst.commons.ui.note.PayViaIntentScreen
 import com.vitorpamplona.amethyst.commons.ui.note.UpdateReactionTypeScreen
@@ -186,8 +185,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetsSc
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.ConnectedAppDetailScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.ConnectedAppsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.NappletsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.NestsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.lobby.NestLobbyScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.newUser.ImportFollowListPickFollowsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.newUser.ImportFollowListSelectUserScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.NotificationScreen
@@ -312,7 +309,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableArgs<Route.Discover> { DiscoverScreen(it.initialTab, accountViewModel, nav) }
     composableArgs<Route.Notification> { NotificationScreen(it.scrollToEventId, accountViewModel, nav, initialTypeFilter = it.typeFilter) }
     composableFromEnd<Route.Polls> { PollsScreen(accountViewModel, nav) }
-    composableFromEnd<Route.Nests> { NestsScreen(accountViewModel, nav) }
     composableFromEnd<Route.AccountBackup> { AccountBackupScreen(accountViewModel, nav) }
     composableFromEnd<Route.CordnBackup> { CordnBackupScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.AddToMusicPlaylist> { AddToMusicPlaylistSheet(trackAddress = it.trackAddress, accountViewModel = accountViewModel, nav = nav) }
@@ -356,7 +352,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.BuzzReports> { BuzzReportsScreen(it.relayUrl, accountViewModel, nav) }
     composableFromEnd<Route.AgentAttestation> { AgentAttestationScreen(accountViewModel, nav) }
     composerArgs<Route.AgentPersonaEdit>(ComposerSize.FORM, NavFamily.END) { AgentPersonaEditScreen(it.slug, accountViewModel, nav) }
-    composableFromEndArgs<Route.NestLobby> { NestLobbyScreen(it.addressValue, accountViewModel, nav) }
     composableFromEnd<Route.Longs> { LongsScreen(accountViewModel, nav) }
     composableFromEnd<Route.Articles> { ArticlesScreen(accountViewModel, nav) }
     composableFromEnd<Route.MusicTracks> { MusicTracksScreen(accountViewModel, nav) }
@@ -485,7 +480,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.EditMediaServers> { AllMediaServersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ManageBlossomBlobs>(capWidth = false) { BlossomBlobManagerScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ImportBlossomBlobs> { BlossomImportScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.EditNestsServers> { NestsServersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.CordnLink> { CordnLinkScreen(accountViewModel, nav, it.link) }
     composableFromEnd<Route.CordnCoordinators> { CordnCoordinatorsScreen(accountViewModel, nav) }
     composableFromEnd<Route.CordnKeyPackages> { CordnKeyPackagesScreen(accountViewModel, nav) }

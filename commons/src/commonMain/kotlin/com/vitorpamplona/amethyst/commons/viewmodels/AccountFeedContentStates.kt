@@ -61,7 +61,6 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.music.dal.MusicPlaylistsFeedFilter
 import com.vitorpamplona.amethyst.commons.music.dal.MusicTracksFeedFilter
-import com.vitorpamplona.amethyst.commons.nests.dal.NestsFeedFilter
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.dal.NipsFeedFilter
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
 import com.vitorpamplona.amethyst.commons.notifications.NotificationSummaryState
@@ -204,7 +203,6 @@ class AccountFeedContentStates(
     val publicChatsFeed = FeedContentState(PublicChatsFeedFilter(account), scope, LocalCache, lazy = true)
     val followPacksFeed = FeedContentState(FollowPacksFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val liveStreamsFeed = FeedContentState(LiveStreamsFeedFilter(account), scope, LocalCache, lazy = true)
-    val nestsFeed = FeedContentState(NestsFeedFilter(account), scope, LocalCache, lazy = true)
     val longsFeed = FeedContentState(LongsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val articlesFeed = FeedContentState(ArticlesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val musicTracksFeed = FeedContentState(MusicTracksFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -736,7 +734,6 @@ class AccountFeedContentStates(
             publicChatsFeed,
             followPacksFeed,
             liveStreamsFeed,
-            nestsFeed,
             longsFeed,
             articlesFeed,
             musicTracksFeed,
@@ -815,7 +812,6 @@ class AccountFeedContentStates(
         publicChatsFeed.updateFeedWith(newNotes)
         followPacksFeed.updateFeedWith(newNotes)
         liveStreamsFeed.updateFeedWith(newNotes)
-        nestsFeed.updateFeedWith(newNotes)
         longsFeed.updateFeedWith(newNotes)
         articlesFeed.updateFeedWith(newNotes)
         musicTracksFeed.updateFeedWith(newNotes)
@@ -875,7 +871,6 @@ class AccountFeedContentStates(
         publicChatsFeed.deleteFromFeed(newNotes)
         followPacksFeed.deleteFromFeed(newNotes)
         liveStreamsFeed.deleteFromFeed(newNotes)
-        nestsFeed.deleteFromFeed(newNotes)
         longsFeed.deleteFromFeed(newNotes)
         articlesFeed.deleteFromFeed(newNotes)
         musicTracksFeed.deleteFromFeed(newNotes)
@@ -931,7 +926,6 @@ class AccountFeedContentStates(
         publicChatsFeed.trimToSize(maxItems)
         followPacksFeed.trimToSize(maxItems)
         liveStreamsFeed.trimToSize(maxItems)
-        nestsFeed.trimToSize(maxItems)
         longsFeed.trimToSize(maxItems)
         articlesFeed.trimToSize(maxItems)
         musicTracksFeed.trimToSize(maxItems)

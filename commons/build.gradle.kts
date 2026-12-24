@@ -91,12 +91,6 @@ kotlin {
                 implementation(libs.marmot)
                 implementation(libs.cordn)
 
-                // The audio-rooms client behind NestViewModel (MoQ-lite over quic-kmp's
-                // WebTransport, the Opus/audio ports). Built for every target: Android and iOS
-                // bring their audio actuals (MediaCodec/AudioTrack, AudioToolbox/AVAudioEngine).
-                // `api` because NestViewModel's constructor and state take its types.
-                api(project(":nestsClient"))
-
                 // Imported directly (sha256, AESGCM, RandomInstance, MLS types), so declared directly.
                 // Through quartz's api alone, a -PcryptoKmpDir / -PmlsKmpDir checkout never reaches
                 // the common metadata compile: it does not see an included build that it reaches

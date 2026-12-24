@@ -44,6 +44,7 @@ kotlin {
                 api(project(":feature:marketplaceUI"))
                 api(project(":feature:gitUI"))
                 api(project(":feature:communitiesUI"))
+                api(project(":feature:nestsUI"))
             }
         }
     }

@@ -43,7 +43,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.datasource.Hom
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.livestreams.datasource.LiveStreamsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.longs.datasource.LongsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.datasource.MusicTracksFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.datasource.NestsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.pictures.datasource.PicturesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.datasource.PodcastEpisodesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.datasource.PodcastsFilterAssemblerSubscription
@@ -222,9 +221,8 @@ private fun PreloadFor(
             LiveStreamsFilterAssemblerSubscription(accountViewModel)
         }
 
-        NavBarItem.NESTS -> {
-            NestsFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's item: handled above.
+        NavBarItem.NESTS -> {}
 
         NavBarItem.LONGS -> {
             LongsFilterAssemblerSubscription(accountViewModel)
@@ -363,10 +361,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.LIVE_STREAMS -> {
             listOf(liveStreamsFeed)
-        }
-
-        NavBarItem.NESTS -> {
-            listOf(nestsFeed)
         }
 
         NavBarItem.LONGS -> {

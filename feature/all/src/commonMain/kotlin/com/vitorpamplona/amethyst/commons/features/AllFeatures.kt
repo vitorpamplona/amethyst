@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.nip72ModCommunities.ui.CommunitiesUiFe
 import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.MarketplaceUiFeature
 import com.vitorpamplona.amethyst.commons.nipCCGeocaching.ui.GeocachesUiFeature
 import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.NestsUiFeature
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.WorkoutsUiFeature
 
 /**
@@ -44,5 +45,6 @@ object AllFeatures {
             MarketplaceUiFeature,
             GitUiFeature,
             CommunitiesUiFeature,
+            NestsUiFeature,
         )
 }

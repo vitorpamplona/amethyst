@@ -1,6 +1,6 @@
 {
   "commons": {
-    "lines": 292503,
+    "lines": 288245,
     "members": [
       "account",
       "actions",
@@ -35,7 +35,6 @@
       "moderation",
       "music",
       "napplet",
-      "nests",
       "nip34Git",
       "nipACWebRtcCalls",
       "nipsOnNostr",
@@ -65,10 +64,10 @@
       "wiki",
       "wot"
     ],
-    "packages": 62
+    "packages": 61
   },
   "commonsUI": {
-    "lines": 417381,
+    "lines": 407583,
     "members": [
       "account",
       "appupdate",
