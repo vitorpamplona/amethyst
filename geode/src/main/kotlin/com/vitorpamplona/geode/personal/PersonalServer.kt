@@ -119,6 +119,9 @@ class PersonalServer(
     /** geode's recent log lines and the host's reports ([PersonalLogs]); [Main] installs it as a log sink. */
     val logs = PersonalLogs(section.update_dir?.let(::File))
 
+    /** The machine's and geode's health every few minutes, and how each run ended ([PersonalHealth]). */
+    val health = PersonalHealth(section.data_dir?.let(::File))
+
     val owner = requireNotNull(decodePublicKeyAsHexOrNull(requireNotNull(section.owner))) { "[personal].owner" }
     val trust = PersonalTrust(owner, section.min_rank)
 
@@ -176,6 +179,7 @@ class PersonalServer(
                 put(PersonalStatus.METHOD) { _ -> status() }
                 updates?.let { u -> put(PersonalUpdate.METHOD) { params -> u.request(params) } }
                 put(PersonalLogs.METHOD) { params -> logs.read(params) }
+                put(PersonalHealth.METHOD) { params -> health.read(params) }
                 put(ReadGrants.METHOD_GRANT) { params -> grants.grant(params) }
                 put(ReadGrants.METHOD_REVOKE) { params -> grants.revoke(params) }
                 put(ReadGrants.METHOD_LIST) { _ -> grants.list() }
@@ -309,15 +313,18 @@ class PersonalServer(
     private val startedAt = TimeUtils.now()
 
     /** The owner's view of this server: [PersonalStatus], the same from each of the three relays. */
-    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors(), updates?.status(), relayKey.pubKey.toHexKey(), transfer.status())
+    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors(), updates?.status(), relayKey.pubKey.toHexKey(), transfer.status(), health.latest)
 
     fun start() {
+        health.start(scope)
         trustWorker.start(scope)
         paymentsWorker.start(scope)
         puller?.start(scope)
     }
 
     override fun close() {
+        // First: a stop that runs out of time afterwards still counts as clean.
+        health.stop()
         puller?.save()
         transfer.close()
         scope.cancel()

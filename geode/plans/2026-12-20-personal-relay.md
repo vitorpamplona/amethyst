@@ -192,6 +192,18 @@ minimum rank comes the same way.
     host writes to the shared folder: `host.log` (the setup script's five-minute report),
     `update.log` and `setup.log`; a file the host doesn't write yet comes back null. Test:
     `PersonalLogsTest`.
+12. **A copy from another geode.** *Done:* the server's own key (`relay.key`, NIP-11 `self`);
+    owner-only `grantread`/`revokeread`/`listreadgrants` let a key read the DM and private relays
+    and list the files for up to 30 days; `importfrom`/`importstatus` copy every relay over
+    NIP-77 (a paged fallback) and the files by hash, signed in as `self` (`RelayTransfer`). Test:
+    `PersonalTransferTest`.
+13. **Health over time.** *Done:* `PersonalHealth` samples the machine (`/proc/meminfo`,
+    `/proc/loadavg`), geode's heap and GC time, and the disk every 5 minutes into
+    `data_dir/health.log`, a week of it, with `started` and `died` events (a `health.running`
+    marker the shutdown hook removes; one found at start means the last run was killed, dated by
+    its heartbeat). Owner-only `health [since]` returns samples and events, merged to 300 worst-of
+    samples for a long look; `stats.health` is the latest. It records only: the app decides what is
+    too little. Test: `PersonalHealthTest`.
 
 ## Memory
 
