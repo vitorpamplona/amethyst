@@ -12269,6 +12269,7 @@
     <string name="relay_group_archived_no_posts">このチャンネルはアーカイブされているため、新しいメッセージを投稿できません。</string>
     <string name="relay_group_host_unknown_title">グループのリレーが不明です</string>
     <string name="relay_group_host_unknown_description">送信されませんでした：このノートは、この端末がまだリレーを知らないグループに属しています。グループを開いてから、もう一度お試しください。</string>
+    <string name="poll_withdraw_vote">投票を取り消す</string>
     <string name="cordn_link_shared_name">リンク内の名前</string>
     <string name="cordn_system_admins_changed">グループの管理者が変更されました</string>
     <string name="cordn_system_admins_changed_by">%1$sがグループの管理者を変更しました</string>

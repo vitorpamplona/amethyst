@@ -12244,6 +12244,7 @@
     <string name="buzz_invite_join_failed">เข้าร่วมไม่สำเร็จ: %1$s</string>
     <string name="relay_group_host_unknown_title">ไม่ทราบรีเลย์ของกลุ่ม</string>
     <string name="relay_group_host_unknown_description">ไม่ได้ส่ง: โน้ตนี้อยู่ในกลุ่มที่อุปกรณ์นี้ยังไม่รู้จักรีเลย์ เปิดกลุ่มแล้วลองอีกครั้ง</string>
+    <string name="poll_withdraw_vote">ถอนโหวต</string>
     <string name="cordn_link_shared_name">ชื่อในลิงก์</string>
     <string name="cordn_system_admins_changed">ผู้ดูแลกลุ่มเปลี่ยนแปลง</string>
     <string name="cordn_system_admins_changed_by">%1$s เปลี่ยนผู้ดูแลกลุ่ม</string>

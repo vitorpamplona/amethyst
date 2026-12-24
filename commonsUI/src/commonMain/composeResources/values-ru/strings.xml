@@ -13847,6 +13847,7 @@
     <string name="relay_group_archived_no_posts">Этот канал в архиве, поэтому новые сообщения в нём недоступны.</string>
     <string name="relay_group_host_unknown_title">Реле группы неизвестно</string>
     <string name="relay_group_host_unknown_description">Не отправлено: эта заметка относится к группе, реле которой это устройство пока не знает. Откройте группу и повторите попытку.</string>
+    <string name="poll_withdraw_vote">Отозвать голос</string>
     <string name="cordn_link_shared_name">Название в ссылке</string>
     <string name="cordn_system_admins_changed">Администраторы группы изменились</string>
     <string name="cordn_system_admins_changed_by">%1$s изменил(а) администраторов группы</string>

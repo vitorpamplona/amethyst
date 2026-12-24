@@ -12779,6 +12779,7 @@
     <string name="buzz_invite_join_failed">Impossibile unirsi: %1$s</string>
     <string name="relay_group_host_unknown_title">Relè del gruppo sconosciuto</string>
     <string name="relay_group_host_unknown_description">Non inviato: questa nota appartiene a un gruppo di cui questo dispositivo non conosce ancora il relè. Apri il gruppo, poi riprova.</string>
+    <string name="poll_withdraw_vote">Ritira voto</string>
     <string name="cordn_link_shared_name">Nome nel link</string>
     <string name="cordn_system_admins_changed">Gli amministratori del gruppo sono cambiati</string>
     <string name="cordn_system_admins_changed_by">%1$s ha cambiato gli amministratori del gruppo</string>

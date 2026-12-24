@@ -13816,6 +13816,7 @@
     <string name="buzz_invite_join_failed">Не вдалося приєднатися: %1$s</string>
     <string name="relay_group_host_unknown_title">Реле групи невідоме</string>
     <string name="relay_group_host_unknown_description">Не надіслано: ця нотатка належить до групи, реле якої цей пристрій ще не знає. Відкрийте групу та спробуйте ще раз.</string>
+    <string name="poll_withdraw_vote">Відкликати голос</string>
     <string name="cordn_link_shared_name">Назва в посиланні</string>
     <string name="cordn_system_admins_changed">Адміністратори групи змінилися</string>
     <string name="cordn_system_admins_changed_by">%1$s змінив(ла) адміністраторів групи</string>

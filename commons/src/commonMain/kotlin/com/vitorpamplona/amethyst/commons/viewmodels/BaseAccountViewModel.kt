@@ -1822,6 +1822,12 @@ open class BaseAccountViewModel(
         }
     }
 
+    /** Whether the user may take back their vote on [poll]: only a room that supports it says so. */
+    fun canWithdrawPollVote(poll: Note): Boolean = poll.roomFor(account)?.canWithdrawPollVote() == true
+
+    /** Withdraws the user's vote on [poll], inside the poll's room. */
+    fun withdrawPollVote(poll: Note) = launchSigner { poll.roomFor(account)?.withdrawPollVote(account, poll) }
+
     /** The [PendingActions.Key.Answer] subject of the user's vote on the poll [pollId]. */
     fun pollAnswerSubject(pollId: HexKey) = "poll:$pollId"
 

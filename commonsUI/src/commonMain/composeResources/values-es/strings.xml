@@ -12809,6 +12809,7 @@
     <string name="relay_group_archived_no_posts">Este canal está archivado, así que no admite mensajes nuevos.</string>
     <string name="relay_group_host_unknown_title">Relé del grupo desconocido</string>
     <string name="relay_group_host_unknown_description">No enviado: esta nota pertenece a un grupo cuyo relé este dispositivo aún no conoce. Abre el grupo y vuelve a intentarlo.</string>
+    <string name="poll_withdraw_vote">Retirar voto</string>
     <string name="cordn_link_shared_name">Nombre en el enlace</string>
     <string name="cordn_system_admins_changed">Los administradores del grupo cambiaron</string>
     <string name="cordn_system_admins_changed_by">%1$s cambió los administradores del grupo</string>

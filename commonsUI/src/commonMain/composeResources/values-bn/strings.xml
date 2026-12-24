@@ -12768,6 +12768,7 @@
     <string name="buzz_invite_join_failed">যোগ দেওয়া যায়নি: %1$s</string>
     <string name="relay_group_host_unknown_title">গ্রুপের রিলে অজানা</string>
     <string name="relay_group_host_unknown_description">পাঠানো হয়নি: এই নোটটি এমন একটি গ্রুপের, যার রিলে এই ডিভাইস এখনও জানে না। গ্রুপটি খুলুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="poll_withdraw_vote">ভোট প্রত্যাহার করুন</string>
     <string name="cordn_link_shared_name">লিঙ্কে থাকা নাম</string>
     <string name="cordn_system_admins_changed">গ্রুপের অ্যাডমিন বদলেছে</string>
     <string name="cordn_system_admins_changed_by">%1$s গ্রুপের অ্যাডমিন বদলেছেন</string>

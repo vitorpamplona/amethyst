@@ -12768,6 +12768,7 @@
     <string name="buzz_invite_join_failed">Qo'shilib bo'lmadi: %1$s</string>
     <string name="relay_group_host_unknown_title">Guruh relayi noma'lum</string>
     <string name="relay_group_host_unknown_description">Yuborilmadi: bu qayd ushbu qurilma hali relayini bilmaydigan guruhga tegishli. Guruhni oching, so'ng qayta urinib ko'ring.</string>
+    <string name="poll_withdraw_vote">Ovozni qaytarib olish</string>
     <string name="cordn_link_shared_name">Havoladagi nom</string>
     <string name="cordn_system_admins_changed">Guruh adminlari o‘zgardi</string>
     <string name="cordn_system_admins_changed_by">%1$s guruh adminlarini o‘zgartirdi</string>

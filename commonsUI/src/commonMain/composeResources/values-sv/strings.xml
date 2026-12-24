@@ -12795,6 +12795,7 @@
     <string name="relay_group_archived_no_posts">Den här kanalen är arkiverad och tar inte emot nya meddelanden.</string>
     <string name="relay_group_host_unknown_title">Gruppens relä är okänt</string>
     <string name="relay_group_host_unknown_description">Inte skickat: den här anteckningen hör till en grupp vars relä den här enheten inte känner till än. Öppna gruppen och försök sedan igen.</string>
+    <string name="poll_withdraw_vote">Återkalla röst</string>
     <string name="cordn_link_shared_name">Namn i länken</string>
     <string name="cordn_system_admins_changed">Gruppens administratörer har ändrats</string>
     <string name="cordn_system_admins_changed_by">%1$s ändrade gruppens administratörer</string>

@@ -13292,6 +13292,7 @@
     <string name="buzz_invite_join_failed">Придруживање није успело: %1$s</string>
     <string name="relay_group_host_unknown_title">Relay grupe nije poznat</string>
     <string name="relay_group_host_unknown_description">Nije poslato: ova beleška pripada grupi čiji relay ovaj uređaj još ne zna. Otvorite grupu, pa pokušajte ponovo.</string>
+    <string name="poll_withdraw_vote">Povuci glas</string>
     <string name="cordn_link_shared_name">Назив у линку</string>
     <string name="cordn_system_admins_changed">Администратори групе су се променили</string>
     <string name="cordn_system_admins_changed_by">%1$s је променио/ла администраторе групе</string>

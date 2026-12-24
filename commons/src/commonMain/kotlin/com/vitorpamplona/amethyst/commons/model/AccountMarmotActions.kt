@@ -1885,7 +1885,47 @@ class AccountMarmotActions(
     suspend fun buildMarmotPollVote(
         poll: Event,
         optionIds: List<String>,
-    ): Event? = MarmotPollRumors.vote(account.signer.pubKey, poll, optionIds)
+    ): Event? {
+        val now = TimeUtils.now()
+        val revision = MarmotPolls.nextRevision(account.signer.pubKey, poll.id, now, ownPollResponses(poll), withdrawal = false)
+        return MarmotPollRumors.vote(account.signer.pubKey, poll, optionIds, now, revision)
+    }
+
+    /**
+     * This account's responses to [poll] the poll's tally holds, sent or still in flight: what
+     * [MarmotPolls.nextRevision] needs so a change within the same second outranks the last one.
+     */
+    private fun ownPollResponses(poll: Event): List<Event> {
+        val me = account.signer.pubKey
+        val responses =
+            account.cache
+                .getNoteIfExists(poll.id)
+                ?.pollStateOrNull()
+                ?.responses
+                ?.value
+                ?.allResponses ?: return emptyList()
+        return responses.mapNotNull { note -> note.event?.takeIf { it.pubKey == me } }
+    }
+
+    /**
+     * Withdraw this account's vote on [poll] in [nostrGroupId] (MDK 0.24's withdrawal, which
+     * White Noise reads): the account then has no vote, and may vote again while the poll is open.
+     * False when the poll is closed or invalid, or (as MDK refuses) a vote of ours is stamped
+     * after now, so the withdrawal would not win.
+     */
+    suspend fun withdrawMarmotPollVote(
+        nostrGroupId: HexKey,
+        poll: Event,
+    ): Boolean {
+        val me = account.signer.pubKey
+        val now = TimeUtils.now()
+        val mine = ownPollResponses(poll)
+        if (mine.any { it.createdAt > now }) return false
+        val revision = MarmotPolls.nextRevision(me, poll.id, now, mine, withdrawal = true)
+        val withdrawal = MarmotPollRumors.withdraw(me, poll, now, revision) ?: return false
+        sendMarmotGroupMessage(nostrGroupId, withdrawal, marmotGroupRelays(nostrGroupId))
+        return true
+    }
 
     /**
      * Report [target], a message in [nostrGroupId], to the group's members for [type] (a kind

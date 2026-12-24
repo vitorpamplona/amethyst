@@ -12768,6 +12768,7 @@
     <string name="buzz_invite_join_failed">சேர முடியவில்லை: %1$s</string>
     <string name="relay_group_host_unknown_title">குழுவின் ரிலே தெரியவில்லை</string>
     <string name="relay_group_host_unknown_description">அனுப்பப்படவில்லை: இந்தக் குறிப்பு, இந்தச் சாதனத்துக்கு இன்னும் ரிலே தெரியாத ஒரு குழுவைச் சேர்ந்தது. குழுவைத் திறந்து மீண்டும் முயலவும்.</string>
+    <string name="poll_withdraw_vote">வாக்கைத் திரும்பப் பெறு</string>
     <string name="cordn_link_shared_name">இணைப்பில் உள்ள பெயர்</string>
     <string name="cordn_system_admins_changed">குழுவின் நிர்வாகிகள் மாறினர்</string>
     <string name="cordn_system_admins_changed_by">%1$s குழு நிர்வாகிகளை மாற்றினார்</string>

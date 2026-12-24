@@ -92,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.poll_submit
 import com.vitorpamplona.amethyst.commons.resources.poll_unsupported
 import com.vitorpamplona.amethyst.commons.resources.poll_view_results
 import com.vitorpamplona.amethyst.commons.resources.poll_vote
+import com.vitorpamplona.amethyst.commons.resources.poll_withdraw_vote
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -350,6 +351,8 @@ fun RenderPollCard(
         voteInFlight = pendingVote != null,
         // The poll's room, when it has one, carries the vote; otherwise it is a public response.
         onRespond = { responses -> accountViewModel.respondToPoll(pollNote, responses) },
+        // Only a room that reads withdrawals (a Marmot group, as MDK does) offers to take a vote back.
+        onWithdraw = if (accountViewModel.canWithdrawPollVote(pollNote)) ({ accountViewModel.withdrawPollVote(pollNote) }) else null,
         onViewResults = { accountViewModel.markPollResultsViewed(event.id, event.endsAt()) },
         hasViewedResults = { accountViewModel.hasViewedPollResults(event.id) },
         resultContent = galleryUser,
@@ -364,6 +367,8 @@ fun RenderPollCard(
     noteId: String = "",
     voteInFlight: Boolean = false,
     onRespond: (Set<String>) -> Unit,
+    /** Takes the reader's vote back, offered while changing it; null where votes cannot be withdrawn. */
+    onWithdraw: (() -> Unit)? = null,
     onViewResults: () -> Unit = {},
     hasViewedResults: () -> Boolean = { false },
     resultContent: @Composable RowScope.(user: User) -> Unit,
@@ -384,13 +389,28 @@ fun RenderPollCard(
     ) {
         if (changingVote) {
             RenderOptions(card, labelContent, respond, initial = card.mySelection())
-            // Keeping the vote as it is must not take casting another one.
-            Text(
-                text = stringRes(Res.string.cancel),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { changingVote = false }.padding(vertical = 4.dp),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Keeping the vote as it is must not take casting another one.
+                Text(
+                    text = stringRes(Res.string.cancel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { changingVote = false }.padding(vertical = 4.dp),
+                )
+                if (onWithdraw != null && card.haveIVoted()) {
+                    Text(
+                        text = stringRes(Res.string.poll_withdraw_vote),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier =
+                            Modifier
+                                .clickable {
+                                    changingVote = false
+                                    onWithdraw()
+                                }.padding(vertical = 4.dp),
+                    )
+                }
+            }
         } else if (!canVote) {
             RenderResults(card, resultContent, footerContent, labelContent)
         } else {

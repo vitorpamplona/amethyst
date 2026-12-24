@@ -12690,6 +12690,7 @@
     <string name="buzz_invite_join_failed">Không thể tham gia: %1$s</string>
     <string name="relay_group_host_unknown_title">Không rõ relay của nhóm</string>
     <string name="relay_group_host_unknown_description">Chưa gửi: ghi chú này thuộc một nhóm mà thiết bị này chưa biết relay. Hãy mở nhóm rồi thử lại.</string>
+    <string name="poll_withdraw_vote">Rút lại phiếu bầu</string>
     <string name="cordn_link_shared_name">Tên trong liên kết</string>
     <string name="cordn_system_admins_changed">Quản trị viên của nhóm đã thay đổi</string>
     <string name="cordn_system_admins_changed_by">%1$s đã thay đổi quản trị viên nhóm</string>

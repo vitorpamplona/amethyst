@@ -13847,6 +13847,7 @@
     <string name="relay_group_archived_no_posts">Ten kanał jest zarchiwizowany, więc nie przyjmuje nowych wiadomości.</string>
     <string name="relay_group_host_unknown_title">Nieznany transmiter grupy</string>
     <string name="relay_group_host_unknown_description">Nie wysłano: ta notatka należy do grupy, której transmitera to urządzenie jeszcze nie zna. Otwórz grupę, a potem spróbuj ponownie.</string>
+    <string name="poll_withdraw_vote">Wycofaj głos</string>
     <string name="cordn_link_shared_name">Nazwa w linku</string>
     <string name="cordn_system_admins_changed">Administratorzy grupy się zmienili</string>
     <string name="cordn_system_admins_changed_by">%1$s zmienił(a) administratorów grupy</string>

@@ -85,6 +85,15 @@ interface MessageRoom : NotesGatherer {
         optionCodes: Set<String>,
     ): Boolean = false
 
+    /** True when a voter may take their vote on this room's polls back ([withdrawPollVote]). */
+    fun canWithdrawPollVote(): Boolean = false
+
+    /** Withdraws [account]'s vote on [poll], leaving them with no vote. */
+    suspend fun withdrawPollVote(
+        account: Account,
+        poll: Note,
+    ): Boolean = false
+
     /**
      * True when a report of one of this room's messages stays among its members ([report]),
      * false when it goes out publicly about the author. Only a public report also blocks the

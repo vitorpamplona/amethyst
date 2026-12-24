@@ -12804,6 +12804,7 @@
     <string name="relay_group_archived_no_posts">Este canal está arquivado, então não aceita novas mensagens.</string>
     <string name="relay_group_host_unknown_title">Relay do grupo desconhecido</string>
     <string name="relay_group_host_unknown_description">Não enviado: esta nota pertence a um grupo cujo relay este dispositivo ainda não conhece. Abra o grupo e tente novamente.</string>
+    <string name="poll_withdraw_vote">Retirar voto</string>
     <string name="cordn_link_shared_name">Nome no link</string>
     <string name="cordn_system_admins_changed">Os administradores do grupo mudaram</string>
     <string name="cordn_system_admins_changed_by">%1$s mudou os administradores do grupo</string>

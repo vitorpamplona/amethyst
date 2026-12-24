@@ -341,6 +341,17 @@ class MarmotGroupChatroom(
         return account.marmot.respondToMarmotPoll(nostrGroupId, pollEvent, optionCodes)
     }
 
+    // MDK 0.24 (`POLLS.md`): an empty selection stamped with a revision withdraws a vote.
+    override fun canWithdrawPollVote(): Boolean = true
+
+    override suspend fun withdrawPollVote(
+        account: Account,
+        poll: Note,
+    ): Boolean {
+        val pollEvent = poll.event ?: return false
+        return account.marmot.withdrawMarmotPollVote(nostrGroupId, pollEvent)
+    }
+
     // `features/content-moderation.md`: a report is a kind 1984 every member sees.
     override fun keepsReports(): Boolean = true
 
