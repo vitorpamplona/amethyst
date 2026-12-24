@@ -55,6 +55,21 @@ class CordnSystemEventTest {
     }
 
     @Test
+    fun aChangedAdminListIsOneRowNamingWhoChangedIt() {
+        // cordn-web and Staircase both say "X changed group admins", for any change to the list.
+        val before = CordnSystemEvent.Snapshot("G", listOf(alice, bob), admins = listOf(alice))
+        assertEquals(
+            listOf(CordnSystemEvent.AdminsChanged(7, by = alice)),
+            CordnSystemEvent.between(before, before.copy(admins = listOf(alice, bob)), cursor = 7, by = alice),
+        )
+        assertEquals(emptyList(), CordnSystemEvent.between(before, before.copy(admins = listOf(alice)), cursor = 7), "same list, no row")
+        assertEquals(emptyList(), CordnSystemEvent.between(before, before.copy(admins = null), cursor = 7), "not read, no row")
+        assertEquals(emptyList(), CordnSystemEvent.between(before.copy(admins = listOf(bob, alice)), before.copy(admins = listOf(alice, bob)), cursor = 7), "reordered only")
+        val events = listOf(CordnSystemEvent.AdminsChanged(7, by = alice), CordnSystemEvent.AdminsChanged(8))
+        assertEquals(events, CordnSystemEventCodec.decode(CordnSystemEventCodec.encode(events)))
+    }
+
+    @Test
     fun anEventSitsAboveTheFirstMessageAtOrAfterItsCursor() {
         val m1 = message("m1", 1)
         val m5 = message("m5", 5)

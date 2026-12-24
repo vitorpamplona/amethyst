@@ -162,6 +162,9 @@ class CordnRuntime(
             accountPubKey = accountSigner.pubKey,
             scopes = FileBackedCordnScopeFactory(filesDir, cipher, links),
             handoff = handoff,
+            // Every leaf this account mints carries the account identity proof, so Staircase
+            // shows our members as confirmed instead of "key not confirmed".
+            proofSigner = accountSigner,
         )
 
     /** Every cordn room this account is in, for the inbox and the screens. */
@@ -368,6 +371,16 @@ class CordnRuntime(
                 session.keyPackages.maintain()
             } catch (e: Exception) {
                 Log.w(TAG, "could not top up key packages on ${session.coordinatorPubKey.take(8)}\u2026: ${e.message}", e)
+            }
+            // A group joined or made before leaves carried the account identity proof gets it
+            // with one commit; one group per pass, so the commits are spread out.
+            for (gid in session.manager.gids.value) {
+                try {
+                    if (session.manager.ensureOwnLeafProof(gid)) break
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "could not add the identity proof to ${gid.take(8)}\u2026: ${e.message}", e)
+                }
             }
         }
     }
@@ -603,6 +616,20 @@ class CordnRuntime(
         val session = requireSession(coordinatorPubKey)
         session.manager.updateGroupMetadata(gid, change)
         refresh(session, gid)
+    }
+
+    /**
+     * Deletes [gid] from this device: its state, messages and system rows, after sending
+     * [goodbye] when given. The account stays a member (cordn has no self-removal), as with
+     * Staircase's "Delete… from this device"; a new invitation brings the group back.
+     */
+    suspend fun deleteGroup(
+        coordinatorPubKey: HexKey,
+        gid: String,
+        goodbye: String? = null,
+    ) {
+        requireSession(coordinatorPubKey).manager.forgetGroup(gid, goodbye)
+        groups.forget(coordinatorPubKey, gid)
     }
 
     private fun requireSession(coordinatorPubKey: HexKey): CordnSession =

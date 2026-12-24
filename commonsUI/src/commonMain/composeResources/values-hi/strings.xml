@@ -12795,4 +12795,17 @@
     <string name="relay_group_archived_no_posts">यह चैनल संग्रहीत है, इसलिए इसमें नए संदेश नहीं भेजे जा सकते।</string>
     <string name="relay_group_host_unknown_title">समूह का पुनःप्रसारक अज्ञात</string>
     <string name="relay_group_host_unknown_description">नहीं भेजा गया: यह नोट ऐसे समूह का है जिसका पुनःप्रसारक यह डिवाइस अभी नहीं जानता। समूह खोलें, फिर दोबारा कोशिश करें।</string>
+    <string name="cordn_link_shared_name">लिंक में नाम</string>
+    <string name="cordn_system_admins_changed">समूह के एडमिन बदल गए</string>
+    <string name="cordn_system_admins_changed_by">%1$s ने समूह के एडमिन बदले</string>
+    <string name="cordn_delete_group">इस डिवाइस से हटाएँ</string>
+    <string name="cordn_delete_group_title">इस समूह को इस डिवाइस से हटाएँ?</string>
+    <string name="cordn_delete_group_explainer">इसके संदेश इस डिवाइस से हटा दिए जाते हैं। आप सदस्य बने रहते हैं, इसलिए दूसरे अब भी आपको समूह में देखते हैं।</string>
+    <string name="cordn_delete_group_goodbye">विदाई संदेश (वैकल्पिक)</string>
+    <string name="cordn_delete_group_confirm">हटाएँ</string>
+    <string name="cordn_info_picture">चित्र URL</string>
+    <string name="cordn_sticker">स्टिकर :%1$s:</string>
+    <string name="cordn_action_forward">फ़ॉरवर्ड करें</string>
+    <string name="cordn_forward_title">इसमें फ़ॉरवर्ड करें</string>
+    <string name="cordn_forward_none">फ़ॉरवर्ड करने के लिए कोई दूसरा समूह नहीं है</string>
 </resources>

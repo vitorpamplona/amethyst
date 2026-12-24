@@ -12795,4 +12795,17 @@
     <string name="buzz_invite_join_failed">پیوستن ممکن نشد: %1$s</string>
     <string name="relay_group_host_unknown_title">رله گروه ناشناخته است</string>
     <string name="relay_group_host_unknown_description">ارسال نشد: این یادداشت متعلق به گروهی است که این دستگاه هنوز رله آن را نمی‌شناسد. گروه را باز کنید و دوباره تلاش کنید.</string>
+    <string name="cordn_link_shared_name">نام در پیوند</string>
+    <string name="cordn_system_admins_changed">مدیران گروه تغییر کردند</string>
+    <string name="cordn_system_admins_changed_by">%1$s مدیران گروه را تغییر داد</string>
+    <string name="cordn_delete_group">حذف از این دستگاه</string>
+    <string name="cordn_delete_group_title">این گروه از این دستگاه حذف شود؟</string>
+    <string name="cordn_delete_group_explainer">پیام‌های آن از این دستگاه حذف می‌شوند. شما عضو می‌مانید، پس دیگران هنوز شما را در گروه می‌بینند.</string>
+    <string name="cordn_delete_group_goodbye">پیام خداحافظی (اختیاری)</string>
+    <string name="cordn_delete_group_confirm">حذف</string>
+    <string name="cordn_info_picture">نشانی تصویر</string>
+    <string name="cordn_sticker">استیکر :%1$s:</string>
+    <string name="cordn_action_forward">هدایت</string>
+    <string name="cordn_forward_title">هدایت به</string>
+    <string name="cordn_forward_none">گروه دیگری برای هدایت وجود ندارد</string>
 </resources>

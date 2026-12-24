@@ -168,4 +168,17 @@
     <string name="pay_order_app_title">Daarna een portemonnee-app</string>
     <string name="pay_order_app_desc">Als niets hierboven betaalt, open de factuur in een portemonnee-app op dit apparaat</string>
     <string name="pay_order_onchain_note">On-chain bitcoin wordt nooit voor u gekozen: het kost miner-kosten en betaalt vanaf een openbaar adres, dus kiest u het zelf bij het zappen.</string>
+    <string name="cordn_link_shared_name">Naam in de link</string>
+    <string name="cordn_system_admins_changed">De beheerders van de groep zijn gewijzigd</string>
+    <string name="cordn_system_admins_changed_by">%1$s heeft de groepsbeheerders gewijzigd</string>
+    <string name="cordn_delete_group">Verwijderen van dit apparaat</string>
+    <string name="cordn_delete_group_title">Deze groep van dit apparaat verwijderen?</string>
+    <string name="cordn_delete_group_explainer">De berichten worden van dit apparaat verwijderd. Je blijft lid, dus de anderen zien je nog in de groep.</string>
+    <string name="cordn_delete_group_goodbye">Afscheidsbericht (optioneel)</string>
+    <string name="cordn_delete_group_confirm">Verwijderen</string>
+    <string name="cordn_info_picture">Afbeeldings-URL</string>
+    <string name="cordn_sticker">Sticker :%1$s:</string>
+    <string name="cordn_action_forward">Doorsturen</string>
+    <string name="cordn_forward_title">Doorsturen naar</string>
+    <string name="cordn_forward_none">Er is geen andere groep om naar door te sturen</string>
 </resources>

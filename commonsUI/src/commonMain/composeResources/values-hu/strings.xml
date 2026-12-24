@@ -12795,4 +12795,17 @@
     <string name="relay_group_archived_no_posts">Ez a csatorna archiválva van, ezért nem fogad új üzeneteket.</string>
     <string name="relay_group_host_unknown_title">A csoport átjátszója ismeretlen</string>
     <string name="relay_group_host_unknown_description">Nincs elküldve: ez a jegyzet egy olyan csoporthoz tartozik, amelynek átjátszóját ez az eszköz még nem ismeri. Nyisd meg a csoportot, majd próbáld újra.</string>
+    <string name="cordn_link_shared_name">Név a linkben</string>
+    <string name="cordn_system_admins_changed">A csoport adminjai megváltoztak</string>
+    <string name="cordn_system_admins_changed_by">%1$s megváltoztatta a csoport adminjait</string>
+    <string name="cordn_delete_group">Törlés erről az eszközről</string>
+    <string name="cordn_delete_group_title">Törlöd ezt a csoportot erről az eszközről?</string>
+    <string name="cordn_delete_group_explainer">Az üzenetei törlődnek erről az eszközről. Tag maradsz, így a többiek továbbra is látnak a csoportban.</string>
+    <string name="cordn_delete_group_goodbye">Búcsúüzenet (nem kötelező)</string>
+    <string name="cordn_delete_group_confirm">Törlés</string>
+    <string name="cordn_info_picture">Kép URL</string>
+    <string name="cordn_sticker">Matrica :%1$s:</string>
+    <string name="cordn_action_forward">Továbbítás</string>
+    <string name="cordn_forward_title">Továbbítás ide</string>
+    <string name="cordn_forward_none">Nincs másik csoport, ahová továbbíthatnál</string>
 </resources>

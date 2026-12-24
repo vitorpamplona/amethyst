@@ -13847,4 +13847,17 @@
     <string name="relay_group_archived_no_posts">Ta kanal je arhiviran, zato ne sprejema novih sporočil.</string>
     <string name="relay_group_host_unknown_title">Rele skupine ni znan</string>
     <string name="relay_group_host_unknown_description">Ni poslano: ta zapis pripada skupini, katere releja ta naprava še ne pozna. Odprite skupino in poskusite znova.</string>
+    <string name="cordn_link_shared_name">Ime v povezavi</string>
+    <string name="cordn_system_admins_changed">Skrbniki skupine so se spremenili</string>
+    <string name="cordn_system_admins_changed_by">%1$s je spremenil(a) skrbnike skupine</string>
+    <string name="cordn_delete_group">Izbriši s te naprave</string>
+    <string name="cordn_delete_group_title">Izbrišem to skupino s te naprave?</string>
+    <string name="cordn_delete_group_explainer">Njena sporočila se izbrišejo s te naprave. Ostanete član, zato vas drugi še vedno vidijo v skupini.</string>
+    <string name="cordn_delete_group_goodbye">Poslovilno sporočilo (neobvezno)</string>
+    <string name="cordn_delete_group_confirm">Izbriši</string>
+    <string name="cordn_info_picture">URL slike</string>
+    <string name="cordn_sticker">Nalepka :%1$s:</string>
+    <string name="cordn_action_forward">Posreduj</string>
+    <string name="cordn_forward_title">Posreduj v</string>
+    <string name="cordn_forward_none">Ni druge skupine za posredovanje</string>
 </resources>

@@ -128,4 +128,17 @@
     <string name="pay_order_empty">Añade un monedero para pagar desde Amethyst.</string>
     <string name="pay_order_app_title">Después, una app de monedero</string>
     <string name="pay_order_app_desc">Si nada de lo anterior paga, abrir la factura en una app de monedero en este dispositivo</string>
+    <string name="cordn_link_shared_name">Nombre en el enlace</string>
+    <string name="cordn_system_admins_changed">Los administradores del grupo cambiaron</string>
+    <string name="cordn_system_admins_changed_by">%1$s cambió los administradores del grupo</string>
+    <string name="cordn_delete_group">Eliminar de este dispositivo</string>
+    <string name="cordn_delete_group_title">¿Eliminar este grupo de este dispositivo?</string>
+    <string name="cordn_delete_group_explainer">Sus mensajes se eliminan de este dispositivo. Sigues siendo miembro, así que los demás aún te ven en el grupo.</string>
+    <string name="cordn_delete_group_goodbye">Mensaje de despedida (opcional)</string>
+    <string name="cordn_delete_group_confirm">Eliminar</string>
+    <string name="cordn_info_picture">URL de la imagen</string>
+    <string name="cordn_sticker">Sticker :%1$s:</string>
+    <string name="cordn_action_forward">Reenviar</string>
+    <string name="cordn_forward_title">Reenviar a</string>
+    <string name="cordn_forward_none">No hay otro grupo al que reenviar</string>
 </resources>

@@ -14899,4 +14899,17 @@
     <string name="buzz_invite_join_failed">تعذّر الانضمام: %1$s</string>
     <string name="relay_group_host_unknown_title">مُرحّل المجموعة غير معروف</string>
     <string name="relay_group_host_unknown_description">لم يُرسل: هذه الملاحظة تنتمي إلى مجموعة لا يعرف هذا الجهاز مُرحّلها بعد. افتح المجموعة ثم حاول مرة أخرى.</string>
+    <string name="cordn_link_shared_name">الاسم في الرابط</string>
+    <string name="cordn_system_admins_changed">تغيّر مشرفو المجموعة</string>
+    <string name="cordn_system_admins_changed_by">غيّر %1$s مشرفي المجموعة</string>
+    <string name="cordn_delete_group">حذف من هذا الجهاز</string>
+    <string name="cordn_delete_group_title">حذف هذه المجموعة من هذا الجهاز؟</string>
+    <string name="cordn_delete_group_explainer">تُحذف رسائلها من هذا الجهاز. تبقى عضوًا، لذا يظل الآخرون يرونك في المجموعة.</string>
+    <string name="cordn_delete_group_goodbye">رسالة وداع (اختيارية)</string>
+    <string name="cordn_delete_group_confirm">حذف</string>
+    <string name="cordn_info_picture">رابط الصورة</string>
+    <string name="cordn_sticker">ملصق :%1$s:</string>
+    <string name="cordn_action_forward">إعادة توجيه</string>
+    <string name="cordn_forward_title">إعادة توجيه إلى</string>
+    <string name="cordn_forward_none">لا توجد مجموعة أخرى لإعادة التوجيه إليها</string>
 </resources>

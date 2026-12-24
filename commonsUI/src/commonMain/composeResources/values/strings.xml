@@ -12934,4 +12934,17 @@
     <string name="relay_group_archived_no_posts">This channel is archived, so it takes no new messages.</string>
     <string name="relay_group_host_unknown_title">Group relay unknown</string>
     <string name="relay_group_host_unknown_description">Not sent: this note belongs to a group whose relay this device does not know yet. Open the group, then try again.</string>
+    <string name="cordn_link_shared_name">Name in the link</string>
+    <string name="cordn_system_admins_changed">The group's admins changed</string>
+    <string name="cordn_system_admins_changed_by">%1$s changed group admins</string>
+    <string name="cordn_delete_group">Delete from this device</string>
+    <string name="cordn_delete_group_title">Delete this group from this device?</string>
+    <string name="cordn_delete_group_explainer">Its messages are deleted from this device. You stay a member, so the others still see you in the group.</string>
+    <string name="cordn_delete_group_goodbye">Goodbye message (optional)</string>
+    <string name="cordn_delete_group_confirm">Delete</string>
+    <string name="cordn_info_picture">Picture URL</string>
+    <string name="cordn_sticker">Sticker :%1$s:</string>
+    <string name="cordn_action_forward">Forward</string>
+    <string name="cordn_forward_title">Forward to</string>
+    <string name="cordn_forward_none">There is no other group to forward to</string>
 </resources>

@@ -12269,4 +12269,17 @@
     <string name="buzz_invite_join_failed">เข้าร่วมไม่สำเร็จ: %1$s</string>
     <string name="relay_group_host_unknown_title">ไม่ทราบรีเลย์ของกลุ่ม</string>
     <string name="relay_group_host_unknown_description">ไม่ได้ส่ง: โน้ตนี้อยู่ในกลุ่มที่อุปกรณ์นี้ยังไม่รู้จักรีเลย์ เปิดกลุ่มแล้วลองอีกครั้ง</string>
+    <string name="cordn_link_shared_name">ชื่อในลิงก์</string>
+    <string name="cordn_system_admins_changed">ผู้ดูแลกลุ่มเปลี่ยนแปลง</string>
+    <string name="cordn_system_admins_changed_by">%1$s เปลี่ยนผู้ดูแลกลุ่ม</string>
+    <string name="cordn_delete_group">ลบออกจากอุปกรณ์นี้</string>
+    <string name="cordn_delete_group_title">ลบกลุ่มนี้ออกจากอุปกรณ์นี้ไหม</string>
+    <string name="cordn_delete_group_explainer">ข้อความของกลุ่มจะถูกลบจากอุปกรณ์นี้ คุณยังเป็นสมาชิกอยู่ ดังนั้นคนอื่นยังเห็นคุณในกลุ่ม</string>
+    <string name="cordn_delete_group_goodbye">ข้อความอำลา (ไม่บังคับ)</string>
+    <string name="cordn_delete_group_confirm">ลบ</string>
+    <string name="cordn_info_picture">URL รูปภาพ</string>
+    <string name="cordn_sticker">สติกเกอร์ :%1$s:</string>
+    <string name="cordn_action_forward">ส่งต่อ</string>
+    <string name="cordn_forward_title">ส่งต่อไปยัง</string>
+    <string name="cordn_forward_none">ไม่มีกลุ่มอื่นให้ส่งต่อ</string>
 </resources>

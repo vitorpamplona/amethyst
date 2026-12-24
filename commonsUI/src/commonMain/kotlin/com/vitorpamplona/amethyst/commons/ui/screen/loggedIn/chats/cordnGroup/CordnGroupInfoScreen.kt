@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +65,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +95,11 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_admin_someone
 import com.vitorpamplona.amethyst.commons.resources.cordn_admin_wrong_key_package
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_description
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_name
+import com.vitorpamplona.amethyst.commons.resources.cordn_delete_group
+import com.vitorpamplona.amethyst.commons.resources.cordn_delete_group_confirm
+import com.vitorpamplona.amethyst.commons.resources.cordn_delete_group_explainer
+import com.vitorpamplona.amethyst.commons.resources.cordn_delete_group_goodbye
+import com.vitorpamplona.amethyst.commons.resources.cordn_delete_group_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_exposure_close
 import com.vitorpamplona.amethyst.commons.resources.cordn_exposure_open
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_info
@@ -122,6 +129,7 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_info_lose_admin_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_make_admin
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_member_actions
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_members
+import com.vitorpamplona.amethyst.commons.resources.cordn_info_picture
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_admin
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_confirm_title
@@ -168,6 +176,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.cordn.client.CordnGroupException
+import com.vitorpamplona.cordn.client.CordnShareMetadata
 import com.vitorpamplona.cordn.client.GroupExposure
 import com.vitorpamplona.cordn.groups.CordnGroupPolicy
 import com.vitorpamplona.cordn.spec00Coordinator.JoinRequest
@@ -177,6 +186,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * What this room is, and what the coordinator can see of it.
@@ -550,16 +560,17 @@ private fun CordnGroupInfo(
                     name = name.orEmpty(),
                     description = description.orEmpty(),
                     icon = icon.orEmpty(),
+                    picture = imageUrl.orEmpty(),
                     admins = admins,
                     onDismiss = { renaming = false },
-                    onSave = { newName, newDescription, newIcon ->
+                    onSave = { newName, newDescription, newIcon, newPicture ->
                         renaming = false
                         runAdmin {
                             // Applied to the metadata the group carries now: the extension is
                             // replaced whole, so building a fresh one from the edited fields
                             // erased the image (and the admins) on every rename.
                             it.updateGroupMetadata(coordinatorPubKey, room.gid) { current ->
-                                current.copy(name = newName, description = newDescription, icon = newIcon)
+                                current.copy(name = newName, description = newDescription, icon = newIcon, imageUrl = newPicture)
                             }
                         }
                     },
@@ -678,7 +689,86 @@ private fun CordnGroupInfo(
             // this says which bytes to compare against a share ref, a device
             // document or a log -- all of which speak hex.
             TechnicalDetails(coordinatorPubKey, room.gid, epoch)
+
+            HorizontalDivider(Modifier.padding(vertical = 16.dp))
+
+            DeleteFromDevice(room, coordinatorPubKey, accountViewModel, nav)
         }
+    }
+}
+
+/**
+ * Deletes this one group from the device, with an optional goodbye, as Staircase's
+ * "Delete… from this device" does. The account stays a member: cordn has no self-removal, so
+ * leaving for good is an admin removing you. Before this the only way out was purging a whole
+ * coordinator.
+ */
+@Composable
+private fun DeleteFromDevice(
+    room: CordnGroupChatroom,
+    coordinatorPubKey: HexKey,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val runtime = accountViewModel.account.cordnRuntime ?: return
+    val scope = rememberCoroutineScope()
+    var asking by remember(room.gid) { mutableStateOf(false) }
+    var goodbye by remember(room.gid) { mutableStateOf("") }
+    var busy by remember(room.gid) { mutableStateOf(false) }
+    var error by remember(room.gid) { mutableStateOf<String?>(null) }
+    val failed = stringRes(Res.string.cordn_admin_action_failed)
+
+    OutlinedButton(
+        onClick = { asking = true },
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    ) {
+        Text(stringRes(Res.string.cordn_delete_group))
+    }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) asking = false },
+            title = { Text(stringRes(Res.string.cordn_delete_group_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringRes(Res.string.cordn_delete_group_explainer), style = MaterialTheme.typography.bodyMedium)
+                    OutlinedTextField(
+                        value = goodbye,
+                        onValueChange = { goodbye = it },
+                        label = { Text(stringRes(Res.string.cordn_delete_group_goodbye)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            try {
+                                runtime.deleteGroup(coordinatorPubKey, room.gid, goodbye.trim().ifEmpty { null })
+                                asking = false
+                                nav.popBack()
+                                nav.popBack()
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                error = failed + (e.message?.let { ": " + it } ?: "")
+                                asking = false
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) {
+                    Text(stringRes(Res.string.cordn_delete_group_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { asking = false }) { Text(stringRes(Res.string.cancel)) }
+            },
+        )
     }
 }
 
@@ -1115,12 +1205,16 @@ private fun ShareGroup(
     accountViewModel: AccountViewModel,
 ) {
     val runtime = accountViewModel.account.cordnRuntime ?: return
+    val name by room.name.collectAsStateWithLifecycle()
+    val icon by room.icon.collectAsStateWithLifecycle()
+    // The code carries the group's name and icon in `?m=`, as cordn-web and Staircase write
+    // it, so whoever opens it sees what they are joining before they ask.
     val ref =
-        remember(room.gid, coordinatorPubKey) {
+        remember(room.gid, coordinatorPubKey, name, icon) {
             runtime
                 .sessionOrNull(coordinatorPubKey)
                 ?.manager
-                ?.runCatching { shareRef(room.gid).encode() }
+                ?.runCatching { CordnShareMetadata.code(shareRef(room.gid).encode(), name, icon) }
                 ?.getOrNull()
         } ?: return
 
@@ -1167,13 +1261,16 @@ private fun EditGroupDetailsDialog(
     name: String,
     description: String,
     icon: String,
+    picture: String,
     admins: List<HexKey>,
     onDismiss: () -> Unit,
-    onSave: (String, String, String) -> Unit,
+    onSave: (String, String, String, String) -> Unit,
 ) {
     var draftName by remember { mutableStateOf(name) }
     var draftDescription by remember { mutableStateOf(description) }
     var draftIcon by remember { mutableStateOf(icon) }
+    var draftPicture by remember { mutableStateOf(picture) }
+    val pictureOk = draftPicture.isBlank() || draftPicture.trim().let { it.startsWith("https://") || it.startsWith("http://") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1202,6 +1299,16 @@ private fun EditGroupDetailsDialog(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     )
                 }
+                // The group's picture (image_url), as Staircase and cordn-web set it. Shown only
+                // through the app's image loader, so the picture setting and network gate apply.
+                LabeledField(Res.string.cordn_info_picture, isError = !pictureOk) {
+                    FormTextField(
+                        value = draftPicture,
+                        onValueChange = { draftPicture = it },
+                        isError = !pictureOk,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                    )
+                }
                 LabeledField(
                     label = Res.string.cordn_create_description,
                     // The admin list rides through the save untouched; saying so here answers
@@ -1219,8 +1326,8 @@ private fun EditGroupDetailsDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(draftName.trim(), draftDescription.trim(), draftIcon.trim()) },
-                enabled = draftName.isNotBlank(),
+                onClick = { onSave(draftName.trim(), draftDescription.trim(), draftIcon.trim(), draftPicture.trim()) },
+                enabled = draftName.isNotBlank() && pictureOk,
             ) {
                 Text(stringRes(Res.string.cordn_info_save))
             }

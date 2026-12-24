@@ -25,9 +25,9 @@ import com.vitorpamplona.quartz.utils.Hex
 
 /**
  * The on-disk form of a room's [CordnSystemEvent]s: a version line, then one line per event,
- * tab-separated: a type letter (`A` added, `R` removed, `N` renamed), the cursor, the member (or
+ * tab-separated: a type letter (`A` added, `R` removed, `N` renamed, `D` admins changed), the cursor, the member (or
  * the new name as hex of its UTF-8 bytes, so a tab or a newline in it cannot break the line) and
- * the committer, empty when unknown.
+ * the committer, empty when unknown. `D` has no third field (empty).
  *
  * A persisted format, so a change to it is a new version line that [decode] still reads beside
  * this one. A line it cannot read is skipped, not fatal: one bad row costs that row.
@@ -44,6 +44,7 @@ object CordnSystemEventCodec {
                     is CordnSystemEvent.MemberAdded -> append("A\t").append(event.cursor).append('\t').append(event.member)
                     is CordnSystemEvent.MemberRemoved -> append("R\t").append(event.cursor).append('\t').append(event.member)
                     is CordnSystemEvent.Renamed -> append("N\t").append(event.cursor).append('\t').append(Hex.encode(event.name.encodeToByteArray()))
+                    is CordnSystemEvent.AdminsChanged -> append("D\t").append(event.cursor).append('\t')
                 }
                 append('\t').append(event.by.orEmpty())
             }
@@ -81,6 +82,7 @@ object CordnSystemEventCodec {
         return when (parts[0]) {
             "A" -> parts[2].takeIf { Hex.isHexKey(it) }?.let { CordnSystemEvent.MemberAdded(cursor, it, by) }
             "R" -> parts[2].takeIf { Hex.isHexKey(it) }?.let { CordnSystemEvent.MemberRemoved(cursor, it, by) }
+            "D" -> CordnSystemEvent.AdminsChanged(cursor, by)
             "N" -> runCatching { Hex.decode(parts[2]).decodeToString() }.getOrNull()?.let { CordnSystemEvent.Renamed(cursor, it, by) }
             else -> null
         }

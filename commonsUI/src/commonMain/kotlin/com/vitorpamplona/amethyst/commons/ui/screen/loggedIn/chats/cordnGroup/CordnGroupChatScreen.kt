@@ -72,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnReactionOutbound
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
+import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnStickers
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemPlacement
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -337,6 +338,37 @@ private fun CordnGroupChat(
 
     var showPollSheet by remember(room.gid) { mutableStateOf(false) }
     var showEventDialog by remember(room.gid) { mutableStateOf(false) }
+    var forwarding by remember(room.gid) { mutableStateOf<String?>(null) }
+
+    forwarding?.let { text ->
+        CordnForwardDialog(
+            from = room,
+            accountViewModel = accountViewModel,
+            onPick = { target ->
+                forwarding = null
+                // Staircase's forward: the same text, sent as a new plain message in the other group.
+                scope.launch {
+                    val manager =
+                        accountViewModel.account.cordnRuntime
+                            ?.sessionOrNull(target.coordinatorPubKey)
+                            ?.manager
+                    if (manager == null) {
+                        sendError = noSession
+                        return@launch
+                    }
+                    try {
+                        target.add(manager.send(target.gid, content = text))
+                        sendError = null
+                    } catch (e: Exception) {
+                        currentCoroutineContext().ensureActive()
+                        Log.w("CordnGroupChat", "forward to ${target.gid} failed: ${e.message}", e)
+                        sendError = e.message ?: sendFailed
+                    }
+                }
+            },
+            onDismiss = { forwarding = null },
+        )
+    }
 
     // The question is the poll's content, as cordn-web sends it; its options and type are tags.
     if (showPollSheet) {
@@ -623,6 +655,14 @@ private fun CordnGroupChat(
                                         },
                                         // A cancellation is a kind 5 with the event's `a` and `e`, as
                                         // cordn-web sends it; the card stays, struck through (§6).
+                                        // Only a plain text forwards: a poll, an event or a sticker
+                                        // carries tags the text alone would not reproduce.
+                                        onForward =
+                                            if (message.envelope.kind == CordnMessageKinds.TEXT && CordnStickers.of(message, annotations.contentOf(message.envelope.id)) == null) {
+                                                { forwarding = annotations.contentOf(message.envelope.id) }
+                                            } else {
+                                                null
+                                            },
                                         onCancelEvent = {
                                             scope.launch {
                                                 trySend {

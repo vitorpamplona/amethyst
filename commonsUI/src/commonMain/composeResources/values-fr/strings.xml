@@ -12806,4 +12806,17 @@
     <string name="relay_group_archived_no_posts">Ce canal est archivé : il n'accepte plus de nouveaux messages.</string>
     <string name="relay_group_host_unknown_title">Relais du groupe inconnu</string>
     <string name="relay_group_host_unknown_description">Non envoyé : cette note appartient à un groupe dont cet appareil ne connaît pas encore le relais. Ouvrez le groupe, puis réessayez.</string>
+    <string name="cordn_link_shared_name">Nom dans le lien</string>
+    <string name="cordn_system_admins_changed">Les admins du groupe ont changé</string>
+    <string name="cordn_system_admins_changed_by">%1$s a changé les admins du groupe</string>
+    <string name="cordn_delete_group">Supprimer de cet appareil</string>
+    <string name="cordn_delete_group_title">Supprimer ce groupe de cet appareil ?</string>
+    <string name="cordn_delete_group_explainer">Ses messages sont supprimés de cet appareil. Vous restez membre, donc les autres vous voient toujours dans le groupe.</string>
+    <string name="cordn_delete_group_goodbye">Message d'au revoir (facultatif)</string>
+    <string name="cordn_delete_group_confirm">Supprimer</string>
+    <string name="cordn_info_picture">URL de l'image</string>
+    <string name="cordn_sticker">Autocollant :%1$s:</string>
+    <string name="cordn_action_forward">Transférer</string>
+    <string name="cordn_forward_title">Transférer à</string>
+    <string name="cordn_forward_none">Aucun autre groupe vers lequel transférer</string>
 </resources>

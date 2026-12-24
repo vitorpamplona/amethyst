@@ -12717,4 +12717,17 @@
     <string name="buzz_invite_join_failed">Không thể tham gia: %1$s</string>
     <string name="relay_group_host_unknown_title">Không rõ relay của nhóm</string>
     <string name="relay_group_host_unknown_description">Chưa gửi: ghi chú này thuộc một nhóm mà thiết bị này chưa biết relay. Hãy mở nhóm rồi thử lại.</string>
+    <string name="cordn_link_shared_name">Tên trong liên kết</string>
+    <string name="cordn_system_admins_changed">Quản trị viên của nhóm đã thay đổi</string>
+    <string name="cordn_system_admins_changed_by">%1$s đã thay đổi quản trị viên nhóm</string>
+    <string name="cordn_delete_group">Xóa khỏi thiết bị này</string>
+    <string name="cordn_delete_group_title">Xóa nhóm này khỏi thiết bị này?</string>
+    <string name="cordn_delete_group_explainer">Tin nhắn của nhóm bị xóa khỏi thiết bị này. Bạn vẫn là thành viên, nên những người khác vẫn thấy bạn trong nhóm.</string>
+    <string name="cordn_delete_group_goodbye">Lời chào tạm biệt (không bắt buộc)</string>
+    <string name="cordn_delete_group_confirm">Xóa</string>
+    <string name="cordn_info_picture">URL hình ảnh</string>
+    <string name="cordn_sticker">Nhãn dán :%1$s:</string>
+    <string name="cordn_action_forward">Chuyển tiếp</string>
+    <string name="cordn_forward_title">Chuyển tiếp đến</string>
+    <string name="cordn_forward_none">Không có nhóm nào khác để chuyển tiếp</string>
 </resources>

@@ -12834,4 +12834,17 @@
     <string name="relay_group_archived_no_posts">Dieser Kanal ist archiviert und nimmt keine neuen Nachrichten an.</string>
     <string name="relay_group_host_unknown_title">Relay der Gruppe unbekannt</string>
     <string name="relay_group_host_unknown_description">Nicht gesendet: Diese Notiz gehört zu einer Gruppe, deren Relay dieses Gerät noch nicht kennt. Öffne die Gruppe und versuche es dann erneut.</string>
+    <string name="cordn_link_shared_name">Name im Link</string>
+    <string name="cordn_system_admins_changed">Die Admins der Gruppe haben sich geändert</string>
+    <string name="cordn_system_admins_changed_by">%1$s hat die Gruppenadmins geändert</string>
+    <string name="cordn_delete_group">Von diesem Gerät löschen</string>
+    <string name="cordn_delete_group_title">Diese Gruppe von diesem Gerät löschen?</string>
+    <string name="cordn_delete_group_explainer">Ihre Nachrichten werden von diesem Gerät gelöscht. Du bleibst Mitglied, die anderen sehen dich also weiterhin in der Gruppe.</string>
+    <string name="cordn_delete_group_goodbye">Abschiedsnachricht (optional)</string>
+    <string name="cordn_delete_group_confirm">Löschen</string>
+    <string name="cordn_info_picture">Bild-URL</string>
+    <string name="cordn_sticker">Sticker :%1$s:</string>
+    <string name="cordn_action_forward">Weiterleiten</string>
+    <string name="cordn_forward_title">Weiterleiten an</string>
+    <string name="cordn_forward_none">Es gibt keine andere Gruppe zum Weiterleiten</string>
 </resources>

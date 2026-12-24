@@ -70,10 +70,20 @@ sealed interface CordnSystemEvent {
         override val by: HexKey? = null,
     ) : CordnSystemEvent
 
-    /** What a room read off its group, enough to tell what changed between two reads. */
+    /** The admin list changed: cordn-web and Staircase say "X changed group admins". */
+    data class AdminsChanged(
+        override val cursor: Long,
+        override val by: HexKey? = null,
+    ) : CordnSystemEvent
+
+    /**
+     * What a room read off its group, enough to tell what changed between two reads. [admins]
+     * null is "not read yet", which never counts as a change.
+     */
     data class Snapshot(
         val name: String?,
         val members: List<HexKey>,
+        val admins: List<HexKey>? = null,
     )
 
     companion object {
@@ -95,6 +105,7 @@ sealed interface CordnSystemEvent {
             before.members.forEach { if (it !in new) out.add(MemberRemoved(cursor, it, by)) }
             val name = after.name?.trim()
             if (!name.isNullOrEmpty() && name != before.name?.trim()) out.add(Renamed(cursor, name, by))
+            if (before.admins != null && after.admins != null && before.admins.toSet() != after.admins.toSet()) out.add(AdminsChanged(cursor, by))
             return out
         }
     }

@@ -219,8 +219,8 @@ class CordnGroupChatroom(
                 val cursor = atCursor ?: ((byId.values.maxOfOrNull { it.cursor } ?: 0L) + 1)
                 val events =
                     CordnSystemEvent.between(
-                        before = CordnSystemEvent.Snapshot(_name.value, _members.value),
-                        after = CordnSystemEvent.Snapshot(metadata?.name, members),
+                        before = CordnSystemEvent.Snapshot(_name.value, _members.value, _adminPubkeys.value),
+                        after = CordnSystemEvent.Snapshot(metadata?.name, members, metadata?.adminPubkeys.orEmpty()),
                         cursor = cursor,
                         by = committer,
                     )

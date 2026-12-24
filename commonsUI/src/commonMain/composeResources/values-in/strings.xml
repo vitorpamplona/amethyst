@@ -12269,4 +12269,17 @@
     <string name="buzz_invite_join_failed">Tidak dapat bergabung: %1$s</string>
     <string name="relay_group_host_unknown_title">Relai grup tidak diketahui</string>
     <string name="relay_group_host_unknown_description">Tidak terkirim: catatan ini milik grup yang relainya belum diketahui perangkat ini. Buka grup, lalu coba lagi.</string>
+    <string name="cordn_link_shared_name">Nama di tautan</string>
+    <string name="cordn_system_admins_changed">Admin grup berubah</string>
+    <string name="cordn_system_admins_changed_by">%1$s mengubah admin grup</string>
+    <string name="cordn_delete_group">Hapus dari perangkat ini</string>
+    <string name="cordn_delete_group_title">Hapus grup ini dari perangkat ini?</string>
+    <string name="cordn_delete_group_explainer">Pesannya dihapus dari perangkat ini. Anda tetap menjadi anggota, jadi yang lain masih melihat Anda di grup.</string>
+    <string name="cordn_delete_group_goodbye">Pesan perpisahan (opsional)</string>
+    <string name="cordn_delete_group_confirm">Hapus</string>
+    <string name="cordn_info_picture">URL gambar</string>
+    <string name="cordn_sticker">Stiker :%1$s:</string>
+    <string name="cordn_action_forward">Teruskan</string>
+    <string name="cordn_forward_title">Teruskan ke</string>
+    <string name="cordn_forward_none">Tidak ada grup lain untuk diteruskan</string>
 </resources>

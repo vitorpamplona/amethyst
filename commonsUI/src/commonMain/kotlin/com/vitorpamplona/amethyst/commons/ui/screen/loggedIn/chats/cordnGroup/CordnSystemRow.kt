@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.cordn_system_admins_changed
+import com.vitorpamplona.amethyst.commons.resources.cordn_system_admins_changed_by
 import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_added
 import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_added_by
 import com.vitorpamplona.amethyst.commons.resources.cordn_system_member_removed
@@ -65,6 +67,10 @@ fun CordnSystemRow(
 
             is CordnSystemEvent.Renamed -> {
                 if (by == null) stringRes(Res.string.cordn_system_renamed, event.name) else stringRes(Res.string.cordn_system_renamed_by, by, event.name)
+            }
+
+            is CordnSystemEvent.AdminsChanged -> {
+                if (by == null) stringRes(Res.string.cordn_system_admins_changed) else stringRes(Res.string.cordn_system_admins_changed_by, by)
             }
         }
     Text(

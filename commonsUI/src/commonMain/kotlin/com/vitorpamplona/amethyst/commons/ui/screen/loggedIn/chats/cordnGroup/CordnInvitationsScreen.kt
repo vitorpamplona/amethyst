@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -288,10 +291,29 @@ private fun InvitationCard(
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = cordnGroupTitle(welcome.metadata?.name, welcome.gid, welcome.members, accountViewModel),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                // The group's emoji icon or picture, as the inbox and the chat header show it.
+                CordnGroupAvatar(
+                    gid = welcome.gid,
+                    icon =
+                        welcome.metadata
+                            ?.icon
+                            ?.trim()
+                            ?.ifEmpty { null },
+                    imageUrl =
+                        welcome.metadata
+                            ?.imageUrl
+                            ?.trim()
+                            ?.ifEmpty { null },
+                    accountViewModel = accountViewModel,
+                    modifier = Modifier.size(36.dp).clip(CircleShape),
+                    fallback = {},
+                )
+                Text(
+                    text = cordnGroupTitle(welcome.metadata?.name, welcome.gid, welcome.members, accountViewModel),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
             welcome.metadata?.description?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium)
             }

@@ -13318,4 +13318,17 @@
     <string name="buzz_invite_join_failed">Neizdevās pievienoties: %1$s</string>
     <string name="relay_group_host_unknown_title">Grupas relay nav zināms</string>
     <string name="relay_group_host_unknown_description">Nav nosūtīts: šī piezīme pieder grupai, kuras relay šī ierīce vēl nezina. Atveriet grupu un mēģiniet vēlreiz.</string>
+    <string name="cordn_link_shared_name">Nosaukums saitē</string>
+    <string name="cordn_system_admins_changed">Grupas administratori mainījās</string>
+    <string name="cordn_system_admins_changed_by">%1$s mainīja grupas administratorus</string>
+    <string name="cordn_delete_group">Dzēst no šīs ierīces</string>
+    <string name="cordn_delete_group_title">Dzēst šo grupu no šīs ierīces?</string>
+    <string name="cordn_delete_group_explainer">Tās ziņas tiek dzēstas no šīs ierīces. Jūs paliekat dalībnieks, tāpēc citi jūs joprojām redz grupā.</string>
+    <string name="cordn_delete_group_goodbye">Atvadu ziņa (neobligāta)</string>
+    <string name="cordn_delete_group_confirm">Dzēst</string>
+    <string name="cordn_info_picture">Attēla URL</string>
+    <string name="cordn_sticker">Uzlīme :%1$s:</string>
+    <string name="cordn_action_forward">Pārsūtīt</string>
+    <string name="cordn_forward_title">Pārsūtīt uz</string>
+    <string name="cordn_forward_none">Nav citas grupas, uz kuru pārsūtīt</string>
 </resources>

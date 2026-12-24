@@ -13847,4 +13847,17 @@
     <string name="relay_group_archived_no_posts">Ten kanał jest zarchiwizowany, więc nie przyjmuje nowych wiadomości.</string>
     <string name="relay_group_host_unknown_title">Nieznany transmiter grupy</string>
     <string name="relay_group_host_unknown_description">Nie wysłano: ta notatka należy do grupy, której transmitera to urządzenie jeszcze nie zna. Otwórz grupę, a potem spróbuj ponownie.</string>
+    <string name="cordn_link_shared_name">Nazwa w linku</string>
+    <string name="cordn_system_admins_changed">Administratorzy grupy się zmienili</string>
+    <string name="cordn_system_admins_changed_by">%1$s zmienił(a) administratorów grupy</string>
+    <string name="cordn_delete_group">Usuń z tego urządzenia</string>
+    <string name="cordn_delete_group_title">Usunąć tę grupę z tego urządzenia?</string>
+    <string name="cordn_delete_group_explainer">Jej wiadomości zostaną usunięte z tego urządzenia. Pozostajesz członkiem, więc inni nadal widzą cię w grupie.</string>
+    <string name="cordn_delete_group_goodbye">Wiadomość pożegnalna (opcjonalnie)</string>
+    <string name="cordn_delete_group_confirm">Usuń</string>
+    <string name="cordn_info_picture">URL obrazu</string>
+    <string name="cordn_sticker">Naklejka :%1$s:</string>
+    <string name="cordn_action_forward">Przekaż dalej</string>
+    <string name="cordn_forward_title">Przekaż do</string>
+    <string name="cordn_forward_none">Nie ma innej grupy, do której można przekazać</string>
 </resources>

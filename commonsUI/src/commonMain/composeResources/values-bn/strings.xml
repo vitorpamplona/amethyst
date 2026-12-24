@@ -12795,4 +12795,17 @@
     <string name="buzz_invite_join_failed">যোগ দেওয়া যায়নি: %1$s</string>
     <string name="relay_group_host_unknown_title">গ্রুপের রিলে অজানা</string>
     <string name="relay_group_host_unknown_description">পাঠানো হয়নি: এই নোটটি এমন একটি গ্রুপের, যার রিলে এই ডিভাইস এখনও জানে না। গ্রুপটি খুলুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="cordn_link_shared_name">লিঙ্কে থাকা নাম</string>
+    <string name="cordn_system_admins_changed">গ্রুপের অ্যাডমিন বদলেছে</string>
+    <string name="cordn_system_admins_changed_by">%1$s গ্রুপের অ্যাডমিন বদলেছেন</string>
+    <string name="cordn_delete_group">এই ডিভাইস থেকে মুছুন</string>
+    <string name="cordn_delete_group_title">এই গ্রুপটি এই ডিভাইস থেকে মুছবেন?</string>
+    <string name="cordn_delete_group_explainer">এর বার্তাগুলো এই ডিভাইস থেকে মুছে যাবে। আপনি সদস্য থাকবেন, তাই অন্যরা এখনও আপনাকে গ্রুপে দেখবে।</string>
+    <string name="cordn_delete_group_goodbye">বিদায় বার্তা (ঐচ্ছিক)</string>
+    <string name="cordn_delete_group_confirm">মুছুন</string>
+    <string name="cordn_info_picture">ছবির URL</string>
+    <string name="cordn_sticker">স্টিকার :%1$s:</string>
+    <string name="cordn_action_forward">ফরওয়ার্ড</string>
+    <string name="cordn_forward_title">ফরওয়ার্ড করুন</string>
+    <string name="cordn_forward_none">ফরওয়ার্ড করার মতো অন্য কোনো গ্রুপ নেই</string>
 </resources>

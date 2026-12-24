@@ -12269,4 +12269,17 @@
     <string name="relay_group_archived_no_posts">このチャンネルはアーカイブされているため、新しいメッセージを投稿できません。</string>
     <string name="relay_group_host_unknown_title">グループのリレーが不明です</string>
     <string name="relay_group_host_unknown_description">送信されませんでした：このノートは、この端末がまだリレーを知らないグループに属しています。グループを開いてから、もう一度お試しください。</string>
+    <string name="cordn_link_shared_name">リンク内の名前</string>
+    <string name="cordn_system_admins_changed">グループの管理者が変更されました</string>
+    <string name="cordn_system_admins_changed_by">%1$sがグループの管理者を変更しました</string>
+    <string name="cordn_delete_group">この端末から削除</string>
+    <string name="cordn_delete_group_title">このグループをこの端末から削除しますか？</string>
+    <string name="cordn_delete_group_explainer">メッセージはこの端末から削除されます。メンバーのままなので、他の人には引き続きグループ内にあなたが表示されます。</string>
+    <string name="cordn_delete_group_goodbye">お別れのメッセージ（任意）</string>
+    <string name="cordn_delete_group_confirm">削除</string>
+    <string name="cordn_info_picture">画像URL</string>
+    <string name="cordn_sticker">スタンプ :%1$s:</string>
+    <string name="cordn_action_forward">転送</string>
+    <string name="cordn_forward_title">転送先</string>
+    <string name="cordn_forward_none">転送できる他のグループがありません</string>
 </resources>

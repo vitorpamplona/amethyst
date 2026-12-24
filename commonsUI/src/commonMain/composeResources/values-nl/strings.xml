@@ -12795,4 +12795,17 @@
     <string name="relay_group_archived_no_posts">Dit kanaal is gearchiveerd en neemt geen nieuwe berichten aan.</string>
     <string name="relay_group_host_unknown_title">Relay van de groep onbekend</string>
     <string name="relay_group_host_unknown_description">Niet verzonden: deze notitie hoort bij een groep waarvan dit apparaat de relay nog niet kent. Open de groep en probeer het opnieuw.</string>
+    <string name="cordn_link_shared_name">Naam in de link</string>
+    <string name="cordn_system_admins_changed">De beheerders van de groep zijn gewijzigd</string>
+    <string name="cordn_system_admins_changed_by">%1$s heeft de groepsbeheerders gewijzigd</string>
+    <string name="cordn_delete_group">Verwijderen van dit apparaat</string>
+    <string name="cordn_delete_group_title">Deze groep van dit apparaat verwijderen?</string>
+    <string name="cordn_delete_group_explainer">De berichten worden van dit apparaat verwijderd. Je blijft lid, dus de anderen zien je nog in de groep.</string>
+    <string name="cordn_delete_group_goodbye">Afscheidsbericht (optioneel)</string>
+    <string name="cordn_delete_group_confirm">Verwijderen</string>
+    <string name="cordn_info_picture">Afbeeldings-URL</string>
+    <string name="cordn_sticker">Sticker :%1$s:</string>
+    <string name="cordn_action_forward">Doorsturen</string>
+    <string name="cordn_forward_title">Doorsturen naar</string>
+    <string name="cordn_forward_none">Er is geen andere groep om naar door te sturen</string>
 </resources>
