@@ -4697,18 +4697,21 @@ class Account(
     }
 
     suspend fun muteThread(rootHex: HexKey) {
-        if (isThreadMuted(rootHex)) return
+        if (isThreadMutedByAccount(rootHex)) return
         editList(muteList) { muteList.hideThread(rootHex) }
     }
 
     suspend fun unmuteThread(rootHex: HexKey) {
-        if (!isThreadMuted(rootHex)) return
+        if (!isThreadMutedByAccount(rootHex)) return
         editList(muteList) { muteList.showThread(rootHex) }
     }
 
     fun resolveThreadRoot(note: Note): HexKey = note.event?.threadRootIdOrSelf() ?: note.idHex
 
     fun isThreadMuted(rootHex: HexKey): Boolean = hiddenUsers.flow.value.isThreadMuted(rootHex)
+
+    /** [isThreadMuted] by the account's own list, not by a subscribed mute set: what an unmute undoes. */
+    fun isThreadMutedByAccount(rootHex: HexKey): Boolean = hiddenUsers.flow.value.isThreadMutedByAccount(rootHex)
 
     /** Where a content-discovery request to [dvm] goes, and so where its reply is heard. */
     fun relaysForDvmRequest(dvm: User): Set<NormalizedRelayUrl> = dvmRequestRelays(dvm, cache.relayHints::hintsForKey)
@@ -4791,6 +4794,9 @@ class Account(
     override fun isHidden(user: User) = isHidden(user.pubkeyHex)
 
     fun isHidden(userHex: String): Boolean = hiddenUsers.flow.value.isUserHidden(userHex)
+
+    /** [isHidden] by the account or its spam filter, not by a subscribed mute set: what an unblock undoes. */
+    fun isHiddenByAccount(userHex: String): Boolean = hiddenUsers.flow.value.isUserHiddenByAccount(userHex)
 
     override fun followingKeySet(): Set<HexKey> = kind3FollowList.flow.value.authors
 

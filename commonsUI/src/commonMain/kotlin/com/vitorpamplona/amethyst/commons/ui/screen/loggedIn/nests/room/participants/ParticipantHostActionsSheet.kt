@@ -272,7 +272,7 @@ private fun AudienceActions(
     val nestPresences by nestViewModel.presences.collectAsState()
 
     val isFollowing = target in followState.authors
-    val isHidden = target in hiddenState.hiddenUsers
+    val isHidden = hiddenState.isUserHiddenByAccount(target)
     val isSelf = target == accountViewModel.account.signer.pubKey
     val targetIsBroadcasting = nestPresences[target]?.publishing == true
 

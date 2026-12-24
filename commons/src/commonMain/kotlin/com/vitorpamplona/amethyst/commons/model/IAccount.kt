@@ -90,13 +90,25 @@ data class LiveHiddenUsers(
     /** The people the account itself muted or blocked. */
     fun ownHiddenUsers(): Set<String> = if (listEntries.users.isEmpty()) hiddenUsers else hiddenUsers - listEntries.users
 
+    /**
+     * Whether the account itself hides [userHex], or its spam filter does: what an unblock undoes.
+     * Someone only a subscribed mute set hides is not one of them.
+     */
+    fun isUserHiddenByAccount(userHex: String) = (userHex in hiddenUsers && userHex !in listEntries.users) || userHex in spammers
+
+    /** Whether the account itself muted this thread. */
+    fun isThreadMutedByAccount(rootHex: String) = rootHex in mutedThreads && rootHex !in listEntries.threads
+
+    /** Whether the account itself muted [hashtag]. */
+    fun isHashtagHiddenByAccount(hashtag: String) = hashtag.lowercase().let { it in hiddenHashtags && it !in listEntries.hashtags }
+
     /** The threads the account itself muted. */
     fun ownMutedThreads(): Set<String> = if (listEntries.threads.isEmpty()) mutedThreads else mutedThreads - listEntries.threads
 
-    /** What hides without any subscribed mute set. */
-    fun withoutLists(): LiveHiddenUsers {
+    // Asked once per hidden note on screen, and built from the whole sets.
+    private val ownOnly by lazy {
         val ownUsers = ownHiddenUsers()
-        return copy(
+        copy(
             hiddenWordsMatcher = hiddenWordsMatcher.ownWordsOnly,
             hiddenUsersHashCodes = if (ownUsers === hiddenUsers) hiddenUsersHashCodes else ownUsers.mapTo(HashSet()) { it.hashCode() },
             hiddenUsers = ownUsers,
@@ -106,6 +118,9 @@ data class LiveHiddenUsers(
             listEntries = MuteSetEntries.EMPTY,
         )
     }
+
+    /** What hides without any subscribed mute set. */
+    fun withoutLists(): LiveHiddenUsers = ownOnly
 
     fun isThreadMuted(rootHex: String) = mutedThreads.contains(rootHex)
 

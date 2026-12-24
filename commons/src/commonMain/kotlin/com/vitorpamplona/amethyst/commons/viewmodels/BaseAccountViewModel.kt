@@ -2589,7 +2589,7 @@ open class BaseAccountViewModel(
         }
     }
 
-    fun isThreadMutedFor(note: Note): Boolean = account.isThreadMuted(account.resolveThreadRoot(note))
+    fun isThreadMutedFor(note: Note): Boolean = account.isThreadMutedByAccount(account.resolveThreadRoot(note))
 
     /**
      * The key of the status the drawer shows at [address], or of the first one while it has none:
