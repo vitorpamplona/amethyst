@@ -1,4 +1,7 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.time.Duration
 
 // `:codingAgents` is the headless half of the desktop's coding-agent and device screens: the Claude
 // Code and Codex sessions (claudecode/), their containers and git workspaces, and the Android
@@ -83,4 +86,13 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     jvmArgs("-Djava.awt.headless=true")
+    // These tests run real git, real GRASP servers and real processes, so a stuck one waits forever.
+    // On CI's slow macOS runner one did, and the job was cancelled at its 60 minutes with no report
+    // and no name: the whole suite runs in about 5 minutes locally and under 26 there. Failing the
+    // task first leaves the reports to upload, and logging each test's start names the one stuck.
+    timeout.set(Duration.ofMinutes(35))
+    testLogging {
+        events(TestLogEvent.STARTED, TestLogEvent.FAILED, TestLogEvent.SKIPPED)
+        exceptionFormat = TestExceptionFormat.FULL
+    }
 }
