@@ -35,7 +35,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.articles.datasource
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.badges.datasource.BadgesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.datasource.ChatroomListFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.list.datasource.CommunitiesListFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.datasource.DiscoveryFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.datasource.BrowseEmojiSetsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.followPacks.list.datasource.FollowPacksFilterAssemblerSubscription
@@ -43,7 +42,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.highlights.datasour
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.datasource.HomeFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.livestreams.datasource.LiveStreamsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.longs.datasource.LongsFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.datasource.NestsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.pictures.datasource.PicturesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.datasource.PollsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.publicChats.datasource.PublicChatsFilterAssemblerSubscription
@@ -107,9 +105,8 @@ private fun PreloadFor(
             DiscoveryFilterAssemblerSubscription(accountViewModel)
         }
 
-        NavBarItem.COMMUNITIES -> {
-            CommunitiesListFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's item: handled above.
+        NavBarItem.COMMUNITIES -> {}
 
         NavBarItem.ARTICLES -> {
             ArticlesFilterAssemblerSubscription(accountViewModel)
@@ -211,9 +208,8 @@ private fun PreloadFor(
             LiveStreamsFilterAssemblerSubscription(accountViewModel)
         }
 
-        NavBarItem.NESTS -> {
-            NestsFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's item: handled above.
+        NavBarItem.NESTS -> {}
 
         NavBarItem.LONGS -> {
             LongsFilterAssemblerSubscription(accountViewModel)
@@ -310,10 +306,6 @@ private fun AccountFeedContentStates.feedsShownBy(
             listOf(discoverReads, discoverMarketplace, discoverDVMs, discoverFollowSets, discoverLive, discoverPublicChats, discoverCommunities)
         }
 
-        NavBarItem.COMMUNITIES -> {
-            listOf(communitiesList)
-        }
-
         NavBarItem.ARTICLES -> {
             listOf(articlesFeed)
         }
@@ -344,10 +336,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.LIVE_STREAMS -> {
             listOf(liveStreamsFeed)
-        }
-
-        NavBarItem.NESTS -> {
-            listOf(nestsFeed)
         }
 
         NavBarItem.LONGS -> {

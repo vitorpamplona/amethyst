@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.dal.Re
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListArchivedFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListKnownFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListNewFeedFilter
-import com.vitorpamplona.amethyst.commons.communities.list.dal.CommunitiesFeedFilter
 import com.vitorpamplona.amethyst.commons.discover.nip23LongForm.DiscoverLongFormFeedFilter
 import com.vitorpamplona.amethyst.commons.discover.nip28Chats.DiscoverChatFeedFilter
 import com.vitorpamplona.amethyst.commons.discover.nip51FollowSets.DiscoverFollowSetsFeedFilter
@@ -60,7 +59,6 @@ import com.vitorpamplona.amethyst.commons.model.observables.RelaySeenObserver
 import com.vitorpamplona.amethyst.commons.model.privateChats.DM_CHAT_FEED_TYPES
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
-import com.vitorpamplona.amethyst.commons.nests.dal.NestsFeedFilter
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.dal.NipsFeedFilter
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
 import com.vitorpamplona.amethyst.commons.notifications.NotificationSummaryState
@@ -192,7 +190,6 @@ class AccountFeedContentStates(
     val badgesFeed = FeedContentState(BadgesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
 
     val browseEmojiSetsFeed = FeedContentState(BrowseEmojiSetsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val communitiesList = FeedContentState(CommunitiesFeedFilter(account), scope, LocalCache, lazy = true)
 
     val picturesFeed = FeedContentState(PictureFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
 
@@ -203,7 +200,6 @@ class AccountFeedContentStates(
     val publicChatsFeed = FeedContentState(PublicChatsFeedFilter(account), scope, LocalCache, lazy = true)
     val followPacksFeed = FeedContentState(FollowPacksFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val liveStreamsFeed = FeedContentState(LiveStreamsFeedFilter(account), scope, LocalCache, lazy = true)
-    val nestsFeed = FeedContentState(NestsFeedFilter(account), scope, LocalCache, lazy = true)
     val longsFeed = FeedContentState(LongsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val articlesFeed = FeedContentState(ArticlesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val softwareAppsFeed = FeedContentState(SoftwareAppsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -720,7 +716,6 @@ class AccountFeedContentStates(
             closedPollsFeed,
             badgesFeed,
             browseEmojiSetsFeed,
-            communitiesList,
             picturesFeed,
             nipsFeed,
             highlightsFeed,
@@ -729,7 +724,6 @@ class AccountFeedContentStates(
             publicChatsFeed,
             followPacksFeed,
             liveStreamsFeed,
-            nestsFeed,
             longsFeed,
             articlesFeed,
             softwareAppsFeed,
@@ -795,7 +789,6 @@ class AccountFeedContentStates(
         badgesFeed.updateFeedWith(newNotes)
 
         browseEmojiSetsFeed.updateFeedWith(newNotes)
-        communitiesList.updateFeedWith(newNotes)
 
         picturesFeed.updateFeedWith(newNotes)
         nipsFeed.updateFeedWith(newNotes)
@@ -805,7 +798,6 @@ class AccountFeedContentStates(
         publicChatsFeed.updateFeedWith(newNotes)
         followPacksFeed.updateFeedWith(newNotes)
         liveStreamsFeed.updateFeedWith(newNotes)
-        nestsFeed.updateFeedWith(newNotes)
         longsFeed.updateFeedWith(newNotes)
         articlesFeed.updateFeedWith(newNotes)
         softwareAppsFeed.updateFeedWith(newNotes)
@@ -852,7 +844,6 @@ class AccountFeedContentStates(
         badgesFeed.deleteFromFeed(newNotes)
 
         browseEmojiSetsFeed.deleteFromFeed(newNotes)
-        communitiesList.deleteFromFeed(newNotes)
 
         picturesFeed.deleteFromFeed(newNotes)
         nipsFeed.deleteFromFeed(newNotes)
@@ -862,7 +853,6 @@ class AccountFeedContentStates(
         publicChatsFeed.deleteFromFeed(newNotes)
         followPacksFeed.deleteFromFeed(newNotes)
         liveStreamsFeed.deleteFromFeed(newNotes)
-        nestsFeed.deleteFromFeed(newNotes)
         longsFeed.deleteFromFeed(newNotes)
         articlesFeed.deleteFromFeed(newNotes)
         softwareAppsFeed.deleteFromFeed(newNotes)
@@ -905,7 +895,6 @@ class AccountFeedContentStates(
 
         badgesFeed.trimToSize(maxItems)
         browseEmojiSetsFeed.trimToSize(maxItems)
-        communitiesList.trimToSize(maxItems)
 
         picturesFeed.trimToSize(maxItems)
         nipsFeed.trimToSize(maxItems)
@@ -915,7 +904,6 @@ class AccountFeedContentStates(
         publicChatsFeed.trimToSize(maxItems)
         followPacksFeed.trimToSize(maxItems)
         liveStreamsFeed.trimToSize(maxItems)
-        nestsFeed.trimToSize(maxItems)
         longsFeed.trimToSize(maxItems)
         articlesFeed.trimToSize(maxItems)
         softwareAppsFeed.trimToSize(maxItems)

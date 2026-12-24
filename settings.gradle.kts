@@ -120,6 +120,10 @@ include(":feature:music")
 include(":feature:musicUI")
 include(":feature:podcasts")
 include(":feature:podcastsUI")
+include(":feature:communities")
+include(":feature:communitiesUI")
+include(":feature:nests")
+include(":feature:nestsUI")
 include(":feature:all")
 // The desktop's coding-agent and device screens: headless, then Compose. Out of :commons and
 // :commonsUI so the rest of the shared code (and amy) doesn't compile them.

@@ -17,17 +17,9 @@
     <string name="report_hateful_speech">Haatspraak rapporteren</string>
     <string name="report_nudity_porn">Naaktheid / porno rapporteren</string>
     <string name="scheduled_posts_empty_hint">Maak een notitie en tik op het klok-icoon om het later in te plannen.</string>
-    <string name="new_community_pick_cover">Cover-afbeelding toevoegen</string>
     <string name="profile_apps_empty_hint">Aanbevolen de Nostr-apps die je gebruikt zodat anderen ze kunnen ontdekken.</string>
     <string name="profile_app_recommendations_search_empty">Geen apps gevonden voor uw zoekopdracht.</string>
-    <string name="nest_connecting_resolving">Ruimte oplossen</string>
     <string name="nest_join">Join nest</string>
-    <string name="nest_force_mute">Spreker forceren te dempen</string>
-    <string name="nest_confirm_force_mute_title">Spreker forceren te dempen?</string>
-    <string name="nest_confirm_force_mute_confirm">Forceren dempen</string>
-    <string name="nest_create_fab">Space starten</string>
-    <string name="nest_create_submit">Space starten</string>
-    <string name="nests_servers_explainer">Kies op welke MoQ-hostservers Amethyst je nests publiceert. De eerste wordt standaard gebruikt bij het starten van een nieuwe space.</string>
     <string name="pinned_notes">Vastgezette notities</string>
     <string name="pinned_notes_explainer">Je vastgezette notities</string>
     <string name="public_bookmark_presence_indicator">is een publieke bladwijzer hier</string>
@@ -121,7 +113,6 @@
     <string name="napplet_consent_sign">Deze site wil een kind:%1$d event ondertekenen met uw Nostr-sleutel.</string>
     <string name="napplet_consent_upload">Deze nApplet wil een bestand uploaden naar uw mediaserver.</string>
     <string name="nest_presence_on_stage">is het podium op gegaan</string>
-    <string name="new_community_rules_kind_short_video">Short video (22)</string>
     <string name="nsites">nSites</string>
     <string name="nutzap_failed_no_recipient">Geen ontvanger-pubkey op de notitie</string>
     <string name="nutzap_failed_private_note">Nutzaps zijn openbaar en zouden deze privénotitie onthullen. Gebruik in plaats daarvan een Lightning-zap.</string>

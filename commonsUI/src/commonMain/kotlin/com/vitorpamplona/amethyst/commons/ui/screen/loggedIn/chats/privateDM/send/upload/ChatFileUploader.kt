@@ -208,7 +208,7 @@ class ChatFileUploader(
 }
 
 /** A file's description in the message: its own alt text from the media studio, else the chat's caption. */
-internal fun SelectedMediaProcessing?.captionIn(state: ChatFileUploadState): String? = this?.options?.altOrNull ?: state.caption.ifBlank { null }
+fun SelectedMediaProcessing?.captionIn(state: ChatFileUploadState): String? = this?.options?.altOrNull ?: state.caption.ifBlank { null }
 
 /** A file's content warning: its own, else the chat's. */
-internal fun SelectedMediaProcessing?.contentWarningIn(state: ChatFileUploadState): String? = this?.options?.contentWarningReason ?: state.contentWarningReason
+fun SelectedMediaProcessing?.contentWarningIn(state: ChatFileUploadState): String? = this?.options?.contentWarningReason ?: state.contentWarningReason

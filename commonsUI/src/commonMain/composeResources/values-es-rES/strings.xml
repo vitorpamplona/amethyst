@@ -46,7 +46,6 @@
     <string name="award_granted_to">Badge otorgado a</string>
     <string name="quick_action_request_deletion_alert_body">Amethyst solicitará que se elimine su nota de los relays a los que está conectado actualmente. No hay garantía de que su nota se elimine permanentemente de esos relays, o de otros relays donde pueda almacenarse.</string>
     <string name="report_dialog_nudity">Desnudos o contenido gráfico</string>
-    <string name="new_community_rules_banned_hint">Estas pubkeys no pueden publicar en la comunidad.</string>
     <string name="bookmark_list_icon_label">Icono para la lista de marcadores</string>
     <string name="quick_zap_amounts_explainer">Aparece al presionar el botón de zap. Pulsa una cantidad para eliminarla. Si la dejas vacía, se abrirá el cuadro de diálogo para introducir una cantidad cada vez.</string>
     <string name="wallet_connect_connect_app">Conectar cartera</string>

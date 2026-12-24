@@ -164,7 +164,7 @@ Extensions don't show up as members, so grep there before writing a subscribe/co
 - **`commonsBase/`, `feature/<x>`, `feature/<x>UI`**: `commons` and `commonsUI` split further,
   same packages: `commonsBase` holds the leaves (`util`, `notices`, `defaults`, …) under the core,
   `avatars` / `avatarsUI` the image generators and hash codecs (sno, blurhash, thumbhash, robohash);
-  a feature (today chess, git, workouts, marketplace, calendars, geocaches, music, podcasts) lives in its own
+  a feature (today chess, git, workouts, marketplace, calendars, geocaches, music, podcasts, communities, nests) lives in its own
   pair and plugs in through `AmethystFeature` / `AmethystUiFeature`; the core never imports it
   (`commons/ARCHITECTURE.md`, "The modules under `commons`"). A new module goes into the
   pre-push hook's and CI's test lists (`split_module_gates_check.py` says which).

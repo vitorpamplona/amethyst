@@ -33,7 +33,6 @@ import com.vitorpamplona.amethyst.commons.ui.actions.bolt12Offers.Bolt12OffersSc
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.AllMediaServersScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.BlossomBlobManagerScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.BlossomImportScreen
-import com.vitorpamplona.amethyst.commons.ui.actions.nestsServers.NestsServersScreen
 import com.vitorpamplona.amethyst.commons.ui.actions.paymentTargets.PaymentTargetsScreen
 import com.vitorpamplona.amethyst.commons.ui.note.PayViaIntentScreen
 import com.vitorpamplona.amethyst.commons.ui.note.UpdateReactionTypeScreen
@@ -117,10 +116,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.RelayGroupThreadsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.MessagesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.share.ShareToDMScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.CommunityScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.list.CommunitiesScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.newCommunity.EditCommunityScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.newCommunity.NewCommunityScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.contactList.ContactListUsersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.customFeeds.CustomFeedsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.customFeeds.EditCustomFeedScreen
@@ -184,8 +179,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetsSc
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.ConnectedAppDetailScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.ConnectedAppsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.napplets.NappletsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.NestsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.lobby.NestLobbyScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.newUser.ImportFollowListPickFollowsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.newUser.ImportFollowListSelectUserScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.NotificationScreen
@@ -303,10 +296,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableArgs<Route.Discover> { DiscoverScreen(it.initialTab, accountViewModel, nav) }
     composableArgs<Route.Notification> { NotificationScreen(it.scrollToEventId, accountViewModel, nav, initialTypeFilter = it.typeFilter) }
     composableFromEnd<Route.Polls> { PollsScreen(accountViewModel, nav) }
-    composableFromEnd<Route.Communities> { CommunitiesScreen(accountViewModel, nav) }
-    composer<Route.NewCommunity>(ComposerSize.FORM, NavFamily.END) { NewCommunityScreen(accountViewModel, nav) }
-    composerArgs<Route.EditCommunity>(ComposerSize.FORM, NavFamily.END) { EditCommunityScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
-    composableFromEnd<Route.Nests> { NestsScreen(accountViewModel, nav) }
     composableFromEnd<Route.AccountBackup> { AccountBackupScreen(accountViewModel, nav) }
     composableFromEnd<Route.CordnBackup> { CordnBackupScreen(accountViewModel, nav) }
     composableFromEnd<Route.DrssLists> { DrssListsScreen(accountViewModel, nav) }
@@ -349,7 +338,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.BuzzReports> { BuzzReportsScreen(it.relayUrl, accountViewModel, nav) }
     composableFromEnd<Route.AgentAttestation> { AgentAttestationScreen(accountViewModel, nav) }
     composerArgs<Route.AgentPersonaEdit>(ComposerSize.FORM, NavFamily.END) { AgentPersonaEditScreen(it.slug, accountViewModel, nav) }
-    composableFromEndArgs<Route.NestLobby> { NestLobbyScreen(it.addressValue, accountViewModel, nav) }
     composableFromEnd<Route.Longs> { LongsScreen(accountViewModel, nav) }
     composableFromEnd<Route.Articles> { ArticlesScreen(accountViewModel, nav) }
     composableFromEnd<Route.Wallet> { WalletScreen(accountViewModel, nav) }
@@ -466,7 +454,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.EditMediaServers> { AllMediaServersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ManageBlossomBlobs>(capWidth = false) { BlossomBlobManagerScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ImportBlossomBlobs> { BlossomImportScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.EditNestsServers> { NestsServersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.CordnLink> { CordnLinkScreen(accountViewModel, nav, it.link) }
     composableFromEnd<Route.CordnCoordinators> { CordnCoordinatorsScreen(accountViewModel, nav) }
     composableFromEnd<Route.CordnKeyPackages> { CordnKeyPackagesScreen(accountViewModel, nav) }
@@ -500,7 +487,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.BackupConflictReview> { BackupConflictReviewScreen(it.slot, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayManagement> { RelayManagementScreen(it.url, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayMembers> { RelayMembersScreen(it.url, accountViewModel, nav) }
-    composableFromEndArgs<Route.Community> { CommunityScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
     composableFromEndArgs<Route.FollowPack> { FollowPackFeedScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
     composableFromEndArgs<Route.Room> { ChatroomScreen(it.toKey(), it.message, it.attachment, it.replyId, it.draftId, it.expiresDays, accountViewModel, nav) }
     composableFromEndArgs<Route.RoomByAuthor> { ChatroomByAuthorScreen(it.id, null, accountViewModel, nav) }

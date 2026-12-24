@@ -43,7 +43,7 @@ rename), so moving a file between them changes no import:
 | `avatars` | The image generators and hash codecs, headless: `sno` (rasterizer, default avatar), `blurhash` (with `PlatformImage`), `thumbhash`. No Compose, no `commonsBase` | quartz |
 | `avatarsUI` | Robohash (`robohash`, `ImageVector` parts) | quartz, crypto-kmp, Compose UI |
 | `commons` | The core: `model` (`Note`, `User`, `LocalCache`, `Account`), feeds, relay client, ViewModels, services | `commonsBase`, `avatars` (`api`) |
-| `feature:<x>` | One feature's headless code: feeds, filters, assemblers, ViewModels. Today `chess`, `git`, `workouts`, `marketplace`, `calendars`, `geocaches`, `music`, `podcasts` | `commons` |
+| `feature:<x>` | One feature's headless code: feeds, filters, assemblers, ViewModels. Today `chess`, `git`, `workouts`, `marketplace`, `calendars`, `geocaches`, `music`, `podcasts`, `communities`, `nests` | `commons` |
 | `feature:<x>UI` | That feature's screens, note cards and strings, with its own `Res` (`com.vitorpamplona.amethyst.commons.<x>.resources`) | `feature:<x>`, `commonsUI` |
 | `feature:all` | Bundles every feature; the apps depend on it and call `AllFeatures.install()` at start-up | every `feature:<x>UI` |
 

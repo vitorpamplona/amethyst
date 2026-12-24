@@ -45,6 +45,8 @@ kotlin {
                 api(project(":feature:gitUI"))
                 api(project(":feature:musicUI"))
                 api(project(":feature:podcastsUI"))
+                api(project(":feature:communitiesUI"))
+                api(project(":feature:nestsUI"))
             }
         }
     }

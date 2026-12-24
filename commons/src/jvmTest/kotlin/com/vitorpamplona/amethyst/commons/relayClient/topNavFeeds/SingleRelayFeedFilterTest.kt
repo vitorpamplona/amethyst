@@ -33,7 +33,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.emojipacks.makeBrowseEmoji
 import com.vitorpamplona.amethyst.commons.relayClient.highlights.makeHighlightsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.longs.makeLongsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.napplets.makeNappletsFilter
-import com.vitorpamplona.amethyst.commons.relayClient.nests.makeNestsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.nsites.makeNsitesFilter
 import com.vitorpamplona.amethyst.commons.relayClient.pictures.makePicturesFilter
 import com.vitorpamplona.amethyst.commons.relayClient.polls.makePollsFilter
@@ -42,7 +41,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.softwareapps.makeSoftwareA
 import com.vitorpamplona.amethyst.commons.relayClient.video.makePictureAndVideoFilter
 import com.vitorpamplona.amethyst.commons.relays.MutableTime
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
-import com.vitorpamplona.quartz.nip53LiveActivities.presence.MeetingRoomPresenceEvent
 import com.vitorpamplona.quartz.nip90Dvms.dvmHeartbeat.DvmHeartbeatEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,10 +57,11 @@ class SingleRelayFeedFilterTest {
     private val selection = RelayTopNavPerRelayFilterSet(relay)
 
     /**
-     * Requests that look back a fixed few minutes on purpose, to tell what is live right now:
-     * Nests' presence probe and the DVM heartbeat. They are not feed windows.
+     * Requests that look back a fixed few minutes on purpose, to tell what is live right now: the
+     * DVM heartbeat (and Nests' presence probe, checked by the nests feature's
+     * NestsSingleRelayFilterTest). They are not feed windows.
      */
-    private val livenessKinds = setOf(listOf(MeetingRoomPresenceEvent.KIND), listOf(DvmHeartbeatEvent.KIND))
+    private val livenessKinds = setOf(listOf(DvmHeartbeatEvent.KIND))
 
     private val makers: List<Pair<String, TopNavFeedFilterMaker>> =
         listOf(
@@ -76,7 +75,6 @@ class SingleRelayFeedFilterTest {
             "makeLongFormFilter" to ::makeLongFormFilter,
             "makeLongsFilter" to ::makeLongsFilter,
             "makeNappletsFilter" to ::makeNappletsFilter,
-            "makeNestsFilter" to ::makeNestsFilter,
             "makeNsitesFilter" to ::makeNsitesFilter,
             "makePictureAndVideoFilter" to ::makePictureAndVideoFilter,
             "makePicturesFilter" to ::makePicturesFilter,

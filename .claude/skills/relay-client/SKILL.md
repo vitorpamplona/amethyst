@@ -92,13 +92,13 @@ fails on it. Details and the new-screen recipe: `references/filter-assemblers.md
 ## Wiring a composable
 
 ```kotlin
-// commonsUI/.../relayClient/communities/CommunityFilterAssemblerSubscription.kt
+// feature/communitiesUI/.../relayClient/communities/CommunityFilterAssemblerSubscription.kt
 @Composable
 fun CommunityFilterAssemblerSubscription(channel: AddressableNote, filterAssembler: CommunityFilterAssembler) {
     val state = remember(channel) { CommunityQueryState(channel) }   // different screens get different states
     LifecycleAwareKeyDataSourceSubscription(state, filterAssembler)
 }
-// call site: CommunityFilterAssemblerSubscription(note, accountViewModel.dataSources().community)
+// call site: CommunityFilterAssemblerSubscription(note, accountViewModel.dataSources().feature<CommunitiesDataSources>().community)
 ```
 
 - `KeyDataSourceSubscription(state, dataSource)` — `DisposableEffect`: subscribe on enter,

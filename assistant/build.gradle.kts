@@ -64,6 +64,10 @@ kotlin {
                 implementation(project(":feature:music"))
                 // The Episodes and Podcasts feeds the reading tools list (their filters and REQ makers).
                 implementation(project(":feature:podcasts"))
+                // The Communities screen's feed filter, which the reading tools list as a screen feed.
+                implementation(project(":feature:communities"))
+                // The Nests screen's feed filter and relay query, which the reading tools list as a screen feed.
+                implementation(project(":feature:nests"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

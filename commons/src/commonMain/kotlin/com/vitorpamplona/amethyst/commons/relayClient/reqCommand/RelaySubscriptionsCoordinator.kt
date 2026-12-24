@@ -39,8 +39,6 @@ import com.vitorpamplona.amethyst.commons.followPacks.feed.datasource.FollowPack
 import com.vitorpamplona.amethyst.commons.hashtag.datasource.HashtagFilterAssembler
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cachedDvmAnnouncements
-import com.vitorpamplona.amethyst.commons.nests.datasource.NestRoomFilterAssembler
-import com.vitorpamplona.amethyst.commons.nests.datasource.NestRoomLivenessAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.apps.recommendations.ProfileAppRecommendationsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.articles.ArticlesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
@@ -48,8 +46,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.badges.BadgesFilterAssembl
 import com.vitorpamplona.amethyst.commons.relayClient.badges.profile.ProfileBadgesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.channel.ChannelFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.RelayGroupOpenThreadsFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.communities.CommunityFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.communities.list.CommunitiesListFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.discover.DiscoveryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.DvmHeartbeatSources
 import com.vitorpamplona.amethyst.commons.relayClient.dlists.DListItemsFilterAssembler
@@ -66,7 +62,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.longs.LongsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.mavenReleases.MavenVersionsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.napplets.ConnectedAppsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.napplets.NappletsFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.nests.NestsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nips.NipsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nsites.NsitesFilterAssembler
@@ -174,7 +169,6 @@ class RelaySubscriptionsCoordinator(
     val concordChannelHistory = ConcordChannelHistoryFilterAssembler(client)
 
     val chatroom = ChatroomFilterAssembler(client)
-    val community = CommunityFilterAssembler(cache, client)
 
     // The items filed under the D-list headers on screen (kinds 9999/39999 by `#z`).
     val dListItems = DListItemsFilterAssembler(client)
@@ -212,9 +206,6 @@ class RelaySubscriptionsCoordinator(
     val shorts = ShortsFilterAssembler(client)
     val publicChats = PublicChatsFilterAssembler(client)
     val liveStreams = LiveStreamsFilterAssembler(client)
-    val nests = NestsFilterAssembler(client)
-    val nestRoom = NestRoomFilterAssembler(client)
-    val nestRoomLiveness = NestRoomLivenessAssembler(client)
     val longs = LongsFilterAssembler(client)
     val articles = ArticlesFilterAssembler(client)
     val drssShowEpisodes = DrssShowEpisodesFilterAssembler(cache, client)
@@ -228,7 +219,6 @@ class RelaySubscriptionsCoordinator(
     val profileBadges = ProfileBadgesFilterAssembler(client)
     val profileAppRecommendations = ProfileAppRecommendationsFilterAssembler(client)
     val browseEmojiSets = BrowseEmojiSetsFilterAssembler(client)
-    val communitiesList = CommunitiesListFilterAssembler(client)
 
     // active when sending zaps via NWC
     val nwc = NWCPaymentFilterAssembler(client)
@@ -270,9 +260,6 @@ class RelaySubscriptionsCoordinator(
             publicChats,
             followPacksList,
             liveStreams,
-            nests,
-            nestRoom,
-            nestRoomLiveness,
             longs,
             articles,
             drssShowEpisodes,
@@ -283,14 +270,12 @@ class RelaySubscriptionsCoordinator(
             profileBadges,
             profileAppRecommendations,
             browseEmojiSets,
-            communitiesList,
             channelFinder,
             eventFinder,
             userFinder,
             search,
             channel,
             chatroom,
-            community,
             dListItems,
             thread,
             profile,
