@@ -449,31 +449,65 @@ class RelayGroupChannel(
      */
     val liveGeneration: StateFlow<Long> = _liveGeneration
 
-    @Volatile
-    private var lastRevocationResubscribe: Long = 0
+    /** Guards the re-subscription state below, so two relay callbacks can't both bump the generation. */
+    private val liveLock = KmpLock()
 
+    private var lastRevocationResubscribe: Long = Long.MIN_VALUE / 2
+
+    /**
+     * Whether a revocation may still ask again. One retry per revocation: spent by the retry, and given
+     * back only by an answered subscription ([onLiveSubscriptionAnswered]) or a membership notice, so a
+     * relay that keeps ending the channel with "access revoked" is asked once, not every 30 seconds.
+     */
     @Volatile
+    private var revocationRetryArmed = true
+
     private var newestMembershipNotice: Long = 0
+
+    /** When the current live subscription was asked for: a notice older than that is already in it. */
+    private var liveSince: Long = 0
 
     /**
      * The relay ended this channel's live subscription because the viewer lost access to it. Asks
      * again: an open channel still answers a non-member, and a private one refuses with another reason.
-     * At most once per [RESUBSCRIBE_AFTER_REVOCATION_SECS], so a relay that keeps ending it can't loop.
+     * Once per revocation (until the relay answers again or a membership notice arrives), and at most
+     * once per [RESUBSCRIBE_AFTER_REVOCATION_SECS], so a relay that keeps ending it can't loop.
      */
     fun onLiveSubscriptionRevoked(now: Long) {
-        if (now - lastRevocationResubscribe < RESUBSCRIBE_AFTER_REVOCATION_SECS) return
-        lastRevocationResubscribe = now
-        _liveGeneration.value += 1
+        liveLock.withLock {
+            if (!revocationRetryArmed) return
+            if (now - lastRevocationResubscribe < RESUBSCRIBE_AFTER_REVOCATION_SECS) return
+            revocationRetryArmed = false
+            lastRevocationResubscribe = now
+            _liveGeneration.value += 1
+        }
+    }
+
+    /** The live subscription answered (an EOSE or a live event): a later revocation may ask again. */
+    fun onLiveSubscriptionAnswered() {
+        if (revocationRetryArmed) return
+        liveLock.withLock { revocationRetryArmed = true }
+    }
+
+    /** The open channel asked for its live subscription at [now]. */
+    fun onLiveSubscriptionOpened(now: Long) {
+        liveLock.withLock { if (now > liveSince) liveSince = now }
     }
 
     /**
      * A Buzz membership notice (kind 44100 added / 44101 removed) for this channel, addressed to the
      * viewer: the relay says to re-read the roster, and a re-added member has to subscribe again.
+     * A notice older than the live subscription (history read at startup) is already reflected in
+     * what that subscription streams, so it asks nothing again.
      */
     fun onMembershipNotice(createdAt: Long) {
-        if (createdAt <= newestMembershipNotice) return
-        newestMembershipNotice = createdAt
-        _liveGeneration.value += 1
+        liveLock.withLock {
+            if (createdAt <= newestMembershipNotice) return
+            newestMembershipNotice = createdAt
+            if (createdAt < liveSince) return
+            revocationRetryArmed = true
+            _liveGeneration.value += 1
+        }
     }
 
     /** Whether [ref] — an event id hex or a `kind:pubkey:d` address value — is pinned. */

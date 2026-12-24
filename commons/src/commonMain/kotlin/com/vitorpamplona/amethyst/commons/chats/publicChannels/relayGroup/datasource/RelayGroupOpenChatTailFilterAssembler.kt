@@ -36,6 +36,7 @@ import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.client.subscriptions.Subscription
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -102,8 +103,19 @@ class RelayGroupOpenChatTailSubAssembler(
     /** The group's channel holds what this loads, so its cursors set the windows. */
     override fun cursorHoldersOf(key: RelayGroupOpenChatTailQueryState): List<RelayCursorHolder> = listOf(LocalCache.getOrCreateRelayGroupChannel(key.groupId))
 
+    override fun newEose(
+        key: RelayGroupOpenChatTailQueryState,
+        relayUrl: NormalizedRelayUrl,
+        time: Long,
+        filters: List<Filter>?,
+    ) {
+        super.newEose(key, relayUrl, time, filters)
+        LocalCache.getOrCreateRelayGroupChannel(key.groupId).onLiveSubscriptionAnswered()
+    }
+
     override fun newSub(key: RelayGroupOpenChatTailQueryState): Subscription {
         windowLoad.startLoading(key.account.scope)
+        LocalCache.getOrCreateRelayGroupChannel(key.groupId).onLiveSubscriptionOpened(TimeUtils.now())
         return requestNewSubscription(
             windowLoad.trackingListener(
                 onClosed = { _, message ->
