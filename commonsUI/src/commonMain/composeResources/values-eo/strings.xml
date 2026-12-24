@@ -2821,17 +2821,6 @@
     <string name="buzz_group_takes_no_posts">Ĉi tio estas grupo, listo de homoj. Ĝi ne akceptas mesaĝojn.</string>
     <string name="relay_group_section_groups">Grupoj</string>
     <string name="buzz_channel_flag_unlisted_desc">Kaŝita el la kanallisto de nemembroj. Ĉiu kun la ligilo ankoraŭ povas malfermi ĝin kaj aliĝi.</string>
-    <string name="buzz_reports_show_resolved">Montri solvitajn</string>
-    <string name="buzz_reports_empty_open">Neniuj malfermitaj raportoj</string>
-    <string name="buzz_reports_empty_all">Ankoraŭ neniuj raportoj</string>
-    <string name="buzz_reports_error">Ne eblis ŝargi la raportojn: %1$s</string>
-    <string name="buzz_report_refused">La relajso rifuzis ĝin: %1$s</string>
-    <string name="buzz_report_reported_by">Raportita de %1$s</string>
-    <string name="buzz_report_delete">Forigi mesaĝon</string>
-    <string name="buzz_report_escalate">Eskaladi</string>
-    <string name="buzz_report_status_open">Malfermita</string>
-    <string name="buzz_report_status_resolved">Solvita</string>
-    <string name="buzz_report_status_dismissed">Malakceptita</string>
     <string name="marmot_agent_state_running">Rulanta</string>
     <string name="marmot_agent_state_waiting">Atendanta</string>
     <string name="marmot_agent_state_done">Farita</string>

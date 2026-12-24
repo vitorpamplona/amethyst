@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">বার্তা মুছুন</string>
+    <string name="buzz_report_escalate">ঊর্ধ্বতনের কাছে পাঠান</string>
+    <string name="buzz_report_refused">রিলে এটি প্রত্যাখ্যান করেছে: %1$s</string>
+    <string name="buzz_report_reported_by">অভিযোগ করেছেন %1$s</string>
+    <string name="buzz_report_status_dismissed">খারিজ</string>
+    <string name="buzz_report_status_open">খোলা</string>
+    <string name="buzz_report_status_resolved">সমাধান হয়েছে</string>
+    <string name="buzz_reports_empty_all">এখনও কোনো অভিযোগ নেই</string>
+    <string name="buzz_reports_empty_open">কোনো খোলা অভিযোগ নেই</string>
+    <string name="buzz_reports_error">অভিযোগগুলো লোড করা যায়নি: %1$s</string>
+    <string name="buzz_reports_show_resolved">সমাধান হওয়াগুলো দেখান</string>
+</resources>

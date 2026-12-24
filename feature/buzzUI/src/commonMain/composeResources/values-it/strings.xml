@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">Elimina messaggio</string>
+    <string name="buzz_report_escalate">Inoltra in alto</string>
+    <string name="buzz_report_refused">Il relay l'ha rifiutato: %1$s</string>
+    <string name="buzz_report_reported_by">Segnalato da %1$s</string>
+    <string name="buzz_report_status_dismissed">Respinta</string>
+    <string name="buzz_report_status_open">Aperta</string>
+    <string name="buzz_report_status_resolved">Risolta</string>
+    <string name="buzz_reports_empty_all">Ancora nessuna segnalazione</string>
+    <string name="buzz_reports_empty_open">Nessuna segnalazione aperta</string>
+    <string name="buzz_reports_error">Impossibile caricare le segnalazioni: %1$s</string>
+    <string name="buzz_reports_show_resolved">Mostra risolte</string>
+</resources>

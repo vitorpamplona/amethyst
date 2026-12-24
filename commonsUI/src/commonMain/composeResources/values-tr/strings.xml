@@ -2821,17 +2821,6 @@
     <string name="buzz_group_takes_no_posts">Bu bir grup, yani bir kişi listesi. Mesaj kabul etmez.</string>
     <string name="relay_group_section_groups">Gruplar</string>
     <string name="buzz_channel_flag_unlisted_desc">Üye olmayanların kanal listesinde gizlenir. Bağlantıya sahip olan herkes yine de açıp katılabilir.</string>
-    <string name="buzz_reports_show_resolved">Çözülenleri göster</string>
-    <string name="buzz_reports_empty_open">Açık rapor yok</string>
-    <string name="buzz_reports_empty_all">Henüz rapor yok</string>
-    <string name="buzz_reports_error">Raporlar yüklenemedi: %1$s</string>
-    <string name="buzz_report_refused">Röle reddetti: %1$s</string>
-    <string name="buzz_report_reported_by">Bildiren: %1$s</string>
-    <string name="buzz_report_delete">Mesajı sil</string>
-    <string name="buzz_report_escalate">Üst kademeye ilet</string>
-    <string name="buzz_report_status_open">Açık</string>
-    <string name="buzz_report_status_resolved">Çözüldü</string>
-    <string name="buzz_report_status_dismissed">Reddedildi</string>
     <string name="marmot_agent_state_running">Çalışıyor</string>
     <string name="marmot_agent_state_waiting">Bekliyor</string>
     <string name="marmot_agent_state_done">Tamamlandı</string>

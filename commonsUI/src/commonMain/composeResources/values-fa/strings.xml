@@ -2821,17 +2821,6 @@
     <string name="buzz_group_takes_no_posts">این یک گروه است، فهرستی از افراد. پیامی در آن پذیرفته نمی‌شود.</string>
     <string name="relay_group_section_groups">گروه‌ها</string>
     <string name="buzz_channel_flag_unlisted_desc">از فهرست کانال‌های کسانی که عضو نیستند پنهان است. هر کسی که پیوند را دارد همچنان می‌تواند آن را باز کند و بپیوندد.</string>
-    <string name="buzz_reports_show_resolved">نمایش رسیدگی‌شده‌ها</string>
-    <string name="buzz_reports_empty_open">هیچ گزارش بازی نیست</string>
-    <string name="buzz_reports_empty_all">هنوز گزارشی نیست</string>
-    <string name="buzz_reports_error">بارگیری گزارش‌ها ممکن نشد: %1$s</string>
-    <string name="buzz_report_refused">رله آن را رد کرد: %1$s</string>
-    <string name="buzz_report_reported_by">گزارش‌شده توسط %1$s</string>
-    <string name="buzz_report_delete">حذف پیام</string>
-    <string name="buzz_report_escalate">ارجاع به بالاتر</string>
-    <string name="buzz_report_status_open">باز</string>
-    <string name="buzz_report_status_resolved">رسیدگی‌شده</string>
-    <string name="buzz_report_status_dismissed">ردشده</string>
     <string name="marmot_agent_state_running">در حال اجرا</string>
     <string name="marmot_agent_state_waiting">در انتظار</string>
     <string name="marmot_agent_state_done">انجام شد</string>

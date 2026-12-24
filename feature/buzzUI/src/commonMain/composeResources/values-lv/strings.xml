@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">Dzēst ziņu</string>
+    <string name="buzz_report_escalate">Nodot augstāk</string>
+    <string name="buzz_report_refused">Relejs to noraidīja: %1$s</string>
+    <string name="buzz_report_reported_by">Ziņoja %1$s</string>
+    <string name="buzz_report_status_dismissed">Noraidīts</string>
+    <string name="buzz_report_status_open">Atvērts</string>
+    <string name="buzz_report_status_resolved">Atrisināts</string>
+    <string name="buzz_reports_empty_all">Vēl nav ziņojumu</string>
+    <string name="buzz_reports_empty_open">Nav atvērtu ziņojumu</string>
+    <string name="buzz_reports_error">Neizdevās ielādēt ziņojumus: %1$s</string>
+    <string name="buzz_reports_show_resolved">Rādīt atrisinātos</string>
+</resources>

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.features
 
+import com.vitorpamplona.amethyst.commons.buzz.ui.BuzzUiFeature
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitUiFeature
 import com.vitorpamplona.amethyst.commons.nip52Calendar.ui.CalendarsUiFeature
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.ChessUiFeature
@@ -50,5 +51,6 @@ object AllFeatures {
             PodcastsUiFeature,
             CommunitiesUiFeature,
             NestsUiFeature,
+            BuzzUiFeature,
         )
 }

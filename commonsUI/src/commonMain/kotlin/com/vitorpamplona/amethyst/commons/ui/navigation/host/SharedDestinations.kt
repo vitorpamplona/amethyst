@@ -55,19 +55,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.memb
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.old.OldBookmarkListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.bookmarkgroups.repositories.BookmarkedRepositoriesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.browser.BrowserScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.AgentAttestationScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.AgentConsoleScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.AgentPersonaEditScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.AgentWorkBoardScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzCanvasScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzDmListScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzForumPostScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzForumThreadScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzInviteScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzNewDmScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.BuzzReportsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.JobBoardScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.buzz.WorkflowRunBoardScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnCreateGroupScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnCreateMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup.CordnGroupChatScreen
@@ -328,16 +315,8 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.Shorts> { ShortsScreen(accountViewModel, nav, it.attachments, it.message) }
     composableFromEnd<Route.PublicChats> { PublicChatsScreen(accountViewModel, nav) }
     composableFromEnd<Route.RelayGroups> { RelayGroupDiscoveryScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.BuzzDmList>(capWidth = false) { route ->
-        ChatListDetailScreen(::isRelayGroupDetailRoute, accountViewModel, nav) { BuzzDmListScreen(route.relayUrl, accountViewModel, it) }
-    }
-    composerArgs<Route.BuzzNewDm>(ComposerSize.QUICK, NavFamily.END) { BuzzNewDmScreen(it.relayUrl, accountViewModel, nav) }
     composableFromEnd<Route.FollowPacks> { FollowPacksScreen(accountViewModel, nav) }
     composableFromEnd<Route.LiveStreams> { LiveStreamsScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.AgentConsole> { AgentConsoleScreen(it.relayUrl, accountViewModel, nav) }
-    composableFromEndArgs<Route.BuzzReports> { BuzzReportsScreen(it.relayUrl, accountViewModel, nav) }
-    composableFromEnd<Route.AgentAttestation> { AgentAttestationScreen(accountViewModel, nav) }
-    composerArgs<Route.AgentPersonaEdit>(ComposerSize.FORM, NavFamily.END) { AgentPersonaEditScreen(it.slug, accountViewModel, nav) }
     composableFromEnd<Route.Longs> { LongsScreen(accountViewModel, nav) }
     composableFromEnd<Route.Articles> { ArticlesScreen(accountViewModel, nav) }
     composableFromEnd<Route.Wallet> { WalletScreen(accountViewModel, nav) }
@@ -626,7 +605,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
             nav = nav,
         )
     }
-    composableFromEndArgs<Route.BuzzInvite> { BuzzInviteScreen(it.link, accountViewModel, nav) }
     composableFromEnd<Route.Concords> { ConcordHomeScreen(accountViewModel, nav) }
     composer<Route.ConcordCreate>(ComposerSize.FORM, NavFamily.END) { ConcordCreateScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.RelayGroupMembers> {
@@ -645,12 +623,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
             nav = nav,
         )
     }
-    composableFromEndArgs<Route.BuzzCanvas> { BuzzCanvasScreen(it.channelId, it.relayUrl, accountViewModel, nav) }
-    composableFromEndArgs<Route.BuzzJobBoard> { JobBoardScreen(it.channelId, it.relayUrl, accountViewModel, nav) }
-    composableFromEndArgs<Route.BuzzWorkflowBoard> { WorkflowRunBoardScreen(it.channelId, it.relayUrl, accountViewModel, nav) }
-    composableFromEndArgs<Route.BuzzAgentWork> { AgentWorkBoardScreen(it.channelId, it.relayUrl, accountViewModel, nav) }
-    composerArgs<Route.BuzzForumPost>(ComposerSize.QUICK) { BuzzForumPostScreen(it.channelId, it.relayUrl, accountViewModel, nav) }
-    composableFromEndArgs<Route.BuzzForumThread> { BuzzForumThreadScreen(it.channelId, it.relayUrl, it.rootId, accountViewModel, nav) }
     composerArgs<Route.RelayGroupCreate>(ComposerSize.FORM, NavFamily.END) {
         RelayGroupCreateScreen(
             relayUrl = it.relayUrl,

@@ -2694,17 +2694,6 @@
     <string name="buzz_group_takes_no_posts">Αυτή είναι μια ομάδα, μια λίστα ατόμων. Δεν δέχεται μηνύματα.</string>
     <string name="relay_group_section_groups">Ομάδες</string>
     <string name="buzz_channel_flag_unlisted_desc">Κρυφό από τη λίστα καναλιών όσων δεν είναι μέλη. Όποιος έχει τον σύνδεσμο μπορεί ακόμα να το ανοίξει και να μπει.</string>
-    <string name="buzz_reports_show_resolved">Εμφάνιση επιλυμένων</string>
-    <string name="buzz_reports_empty_open">Καμία ανοιχτή αναφορά</string>
-    <string name="buzz_reports_empty_all">Καμία αναφορά ακόμα</string>
-    <string name="buzz_reports_error">Δεν ήταν δυνατή η φόρτωση των αναφορών: %1$s</string>
-    <string name="buzz_report_refused">Το relay το απέρριψε: %1$s</string>
-    <string name="buzz_report_reported_by">Αναφέρθηκε από %1$s</string>
-    <string name="buzz_report_delete">Διαγραφή μηνύματος</string>
-    <string name="buzz_report_escalate">Κλιμάκωση</string>
-    <string name="buzz_report_status_open">Ανοιχτή</string>
-    <string name="buzz_report_status_resolved">Επιλύθηκε</string>
-    <string name="buzz_report_status_dismissed">Απορρίφθηκε</string>
     <string name="marmot_agent_state_running">Εκτελείται</string>
     <string name="marmot_agent_state_waiting">Σε αναμονή</string>
     <string name="marmot_agent_state_done">Ολοκληρώθηκε</string>

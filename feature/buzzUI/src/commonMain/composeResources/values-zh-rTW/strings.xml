@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="buzz_report_delete">刪除訊息</string>
+    <string name="buzz_report_escalate">上報</string>
+    <string name="buzz_report_refused">中繼拒絕了：%1$s</string>
+    <string name="buzz_report_reported_by">舉報人：%1$s</string>
+    <string name="buzz_report_status_dismissed">已駁回</string>
+    <string name="buzz_report_status_open">待處理</string>
+    <string name="buzz_report_status_resolved">已處理</string>
+    <string name="buzz_reports_empty_all">尚無舉報</string>
+    <string name="buzz_reports_empty_open">沒有待處理的舉報</string>
+    <string name="buzz_reports_error">無法載入舉報：%1$s</string>
+    <string name="buzz_reports_show_resolved">顯示已處理</string>
+</resources>

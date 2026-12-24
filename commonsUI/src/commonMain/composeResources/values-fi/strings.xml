@@ -2738,17 +2738,6 @@
     <string name="buzz_group_takes_no_posts">Tämä on ryhmä, luettelo ihmisistä. Siihen ei voi lähettää viestejä.</string>
     <string name="relay_group_section_groups">Ryhmät</string>
     <string name="buzz_channel_flag_unlisted_desc">Piilotettu muiden kuin jäsenten kanavaluettelosta. Kuka tahansa, jolla on linkki, voi silti avata sen ja liittyä.</string>
-    <string name="buzz_reports_show_resolved">Näytä ratkaistut</string>
-    <string name="buzz_reports_empty_open">Ei avoimia ilmiantoja</string>
-    <string name="buzz_reports_empty_all">Ei vielä ilmiantoja</string>
-    <string name="buzz_reports_error">Ilmiantoja ei voitu ladata: %1$s</string>
-    <string name="buzz_report_refused">Välittäjä hylkäsi sen: %1$s</string>
-    <string name="buzz_report_reported_by">Ilmiantaja: %1$s</string>
-    <string name="buzz_report_delete">Poista viesti</string>
-    <string name="buzz_report_escalate">Siirrä eteenpäin</string>
-    <string name="buzz_report_status_open">Avoin</string>
-    <string name="buzz_report_status_resolved">Ratkaistu</string>
-    <string name="buzz_report_status_dismissed">Hylätty</string>
     <string name="marmot_agent_state_running">Käynnissä</string>
     <string name="marmot_agent_state_waiting">Odottaa</string>
     <string name="marmot_agent_state_done">Valmis</string>

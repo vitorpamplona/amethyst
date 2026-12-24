@@ -2821,17 +2821,6 @@
     <string name="buzz_group_takes_no_posts">இது ஒரு குழு, நபர்களின் பட்டியல். இதில் செய்திகளை அனுப்ப முடியாது.</string>
     <string name="relay_group_section_groups">குழுக்கள்</string>
     <string name="buzz_channel_flag_unlisted_desc">உறுப்பினர் அல்லாதவர்களின் சேனல் பட்டியலில் மறைக்கப்படும். இணைப்பு உள்ள எவரும் இன்னும் இதைத் திறந்து சேரலாம்.</string>
-    <string name="buzz_reports_show_resolved">தீர்க்கப்பட்டவற்றைக் காட்டு</string>
-    <string name="buzz_reports_empty_open">திறந்த புகார்கள் இல்லை</string>
-    <string name="buzz_reports_empty_all">இன்னும் புகார்கள் இல்லை</string>
-    <string name="buzz_reports_error">புகார்களை ஏற்ற முடியவில்லை: %1$s</string>
-    <string name="buzz_report_refused">ரிலே இதை மறுத்தது: %1$s</string>
-    <string name="buzz_report_reported_by">புகாரளித்தவர் %1$s</string>
-    <string name="buzz_report_delete">செய்தியை நீக்கு</string>
-    <string name="buzz_report_escalate">மேலே அனுப்பு</string>
-    <string name="buzz_report_status_open">திறந்தது</string>
-    <string name="buzz_report_status_resolved">தீர்க்கப்பட்டது</string>
-    <string name="buzz_report_status_dismissed">நிராகரிக்கப்பட்டது</string>
     <string name="marmot_agent_state_running">இயங்குகிறது</string>
     <string name="marmot_agent_state_waiting">காத்திருக்கிறது</string>
     <string name="marmot_agent_state_done">முடிந்தது</string>

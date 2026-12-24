@@ -2794,17 +2794,6 @@
     <string name="buzz_group_takes_no_posts">Ово је група, списак људи. Не прима поруке.</string>
     <string name="relay_group_section_groups">Групе</string>
     <string name="buzz_channel_flag_unlisted_desc">Скривен са листе канала онима који нису чланови. Свако ко има линк и даље може да га отвори и придружи се.</string>
-    <string name="buzz_reports_show_resolved">Прикажи решене</string>
-    <string name="buzz_reports_empty_open">Нема отворених пријава</string>
-    <string name="buzz_reports_empty_all">Још нема пријава</string>
-    <string name="buzz_reports_error">Пријаве није могуће учитати: %1$s</string>
-    <string name="buzz_report_refused">Релеј је то одбио: %1$s</string>
-    <string name="buzz_report_reported_by">Пријавио/ла %1$s</string>
-    <string name="buzz_report_delete">Обриши поруку</string>
-    <string name="buzz_report_escalate">Проследи више</string>
-    <string name="buzz_report_status_open">Отворена</string>
-    <string name="buzz_report_status_resolved">Решена</string>
-    <string name="buzz_report_status_dismissed">Одбачена</string>
     <string name="marmot_agent_state_running">У току</string>
     <string name="marmot_agent_state_waiting">Чека</string>
     <string name="marmot_agent_state_done">Готово</string>
