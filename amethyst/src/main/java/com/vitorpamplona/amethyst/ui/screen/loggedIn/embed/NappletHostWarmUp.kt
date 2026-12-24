@@ -24,7 +24,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
@@ -34,7 +36,9 @@ import com.vitorpamplona.amethyst.napplethost.NappletEmbedContract
  * Holds the `:napplet` host service bound while composed, so its process, the WebView engine and a
  * renderer are up before the user opens what this leads to: starting them takes seconds, the page
  * itself a fraction of one. The service builds a spare WebView as it starts (NappletHostService).
- * Nothing else is sent: the session is created when the surface is.
+ * Nothing else is sent: the session is created when the surface is. The binding is let go
+ * [RELEASE_MS] after the card leaves, so the tap that opens the page, which takes the card off screen
+ * before the page binds, and a card scrolled out and back don't end the service and its spare.
  */
 @Composable
 fun WarmNappletHost() {
@@ -42,7 +46,7 @@ fun WarmNappletHost() {
     DisposableEffect(context) {
         val connection = HostWarmUp(context)
         connection.bind()
-        onDispose { connection.unbind() }
+        onDispose { connection.unbindLater() }
     }
 }
 
@@ -56,7 +60,11 @@ private class HostWarmUp(
         bound = runCatching { context.bindService(intent, this, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
     }
 
-    fun unbind() {
+    fun unbindLater() {
+        if (bound) MAIN.postDelayed(::unbind, RELEASE_MS)
+    }
+
+    private fun unbind() {
         if (!bound) return
         bound = false
         val _ = runCatching { context.unbindService(this) }
@@ -69,3 +77,8 @@ private class HostWarmUp(
 
     override fun onServiceDisconnected(name: ComponentName?) {}
 }
+
+private val MAIN = Handler(Looper.getMainLooper())
+
+/** How long the host stays bound after the card that warmed it leaves. */
+private const val RELEASE_MS = 10_000L

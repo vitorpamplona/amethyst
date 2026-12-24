@@ -256,6 +256,11 @@ open class NappletWebViewClient : WebViewClient() {
      */
     open fun onPaperArt(view: WebView) {}
 
+    /** A new page is loading (a reload included): its first picture calls [onPaperArt] again. */
+    protected fun expectPaperArt() {
+        askedForArt = false
+    }
+
     /** Serves the trusted shell and the launch's verified files; a launch with no network gets nothing else. */
     final override fun shouldInterceptRequest(
         view: WebView,

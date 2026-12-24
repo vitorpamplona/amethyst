@@ -236,11 +236,11 @@ class DesktopAppPlatform(
     @Composable
     override fun WarmPaperSurface() {
         val host = nappletHost ?: return
-        // Chromium takes seconds to boot (and downloads itself the first time); the paper on it opens in a
-        // fraction of one. A start that fails is the paper's to report when it opens.
+        // Chromium takes seconds to boot; the paper on it opens in a fraction of one. Only an installed one
+        // is started: the first download waits for an open. A start that fails is the paper's to report.
         LaunchedEffect(host) {
             try {
-                host.engine.app()
+                host.engine.warmUp()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.d("DesktopAppPlatform") { "Chromium did not warm up: ${e.message}" }

@@ -772,18 +772,26 @@ class NappletHostService : Service() {
         ) {
             // A new main-frame navigation cleared any prior error.
             tab.loadFailed = false
+            expectPaperArt()
             pushLoadState(tab, isLoading = true)
         }
 
         // The paper shows once its text is drawn, not once every picture has arrived: they fill in.
         override fun onPaperArt(view: WebView) {
             main.post {
-                if (tab.loadFailed || !WebViewFeature.isFeatureSupported(WebViewFeature.VISUAL_STATE_CALLBACK)) return@post
+                if (!showsPaper(view) || !WebViewFeature.isFeatureSupported(WebViewFeature.VISUAL_STATE_CALLBACK)) return@post
                 WebViewCompat.postVisualStateCallback(view, PAPER_TEXT_DRAWN) {
-                    if (tabs[tab.sessionId] === tab && !tab.loadFailed) pushLoadState(tab, isLoading = false)
+                    // One frame more: the preload scanner can ask for a picture before the parser has the
+                    // text around it, and the first frame would show a page still filling in.
+                    if (!showsPaper(view)) return@postVisualStateCallback
+                    WebViewCompat.postVisualStateCallback(view, PAPER_TEXT_DRAWN) {
+                        if (showsPaper(view)) pushLoadState(tab, isLoading = false)
+                    }
                 }
             }
         }
+
+        private fun showsPaper(view: WebView): Boolean = tabs[tab.sessionId] === tab && !tab.loadFailed && tab.liveWebView() === view
 
         override fun doUpdateVisitedHistory(
             view: WebView,

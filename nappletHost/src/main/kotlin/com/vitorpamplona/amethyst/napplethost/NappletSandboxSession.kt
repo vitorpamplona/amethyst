@@ -139,7 +139,8 @@ class NappletSandboxSession(
         WebViewNappletEngine(
             themedContext = themedContext,
             webViewProfile = config.webViewProfile,
-            httpCache = config.profile == HostProfile.PAPER,
+            // Not over Tor: the pictures would stay on disk, a trace of what was read through it.
+            httpCache = config.profile == HostProfile.PAPER && !config.useTor,
             client = client,
             chrome = chrome,
             onBridgeMessage = ::onShellMessage,
