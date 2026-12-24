@@ -46,6 +46,20 @@ class ChatDeliveryTrackerRejectionTest {
     }
 
     @Test
+    fun theReasonComesFromTheTargetedRelayNotTheLocalCopy() {
+        val tracker = ChatDeliveryTracker(EmptyNostrClient())
+        tracker.trackPublic(noteId, setOf(relayA))
+
+        // The device's local relay (not targeted) refuses its copy first.
+        tracker.onRejected(noteId, relayB, "blocked: local store full")
+        tracker.onRejected(noteId, relayA, "restricted: not a member of this channel")
+
+        val delivery = tracker.currentFor(noteId)!!
+        assertTrue(delivery.isRejected)
+        assertEquals("not a member of this channel", delivery.rejectionReason)
+    }
+
+    @Test
     fun oneRelayStillOpen_isNotRejectedYet() {
         val tracker = ChatDeliveryTracker(EmptyNostrClient())
         tracker.trackPublic(noteId, setOf(relayA, relayB))
