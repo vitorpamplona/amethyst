@@ -546,9 +546,10 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          # macOS and Windows take Microsoft's build of OpenJDK 25, as the desktop legs do:
-          # Temurin has no JDK 25 for Windows on arm64. Linux keeps Temurin.
-          distribution: ${{ startsWith(matrix.family, 'linux') && 'temurin' || 'microsoft' }}
+          # Microsoft's build of OpenJDK 25 on every OS, as the macOS and Windows desktop legs:
+          # Temurin has no JDK 25 for Windows on arm64, and Linux arm64 runners don't have it
+          # cached, so an outage of Adoptium's API failed those legs.
+          distribution: 'microsoft'
           java-version: 25
 
       - name: Resolve tag + version
@@ -805,9 +806,10 @@ jobs:
       - name: Set up JDK 25
         uses: actions/setup-java@v6.3.0
         with:
-          # macOS and Windows take Microsoft's build of OpenJDK 25, as the desktop legs do:
-          # Temurin has no JDK 25 for Windows on arm64. Linux keeps Temurin.
-          distribution: ${{ startsWith(matrix.family, 'linux') && 'temurin' || 'microsoft' }}
+          # Microsoft's build of OpenJDK 25 on every OS, as the macOS and Windows desktop legs:
+          # Temurin has no JDK 25 for Windows on arm64, and Linux arm64 runners don't have it
+          # cached, so an outage of Adoptium's API failed those legs.
+          distribution: 'microsoft'
           java-version: 25
 
       - name: Resolve tag + version
