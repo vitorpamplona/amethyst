@@ -42,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordNicknameFold
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.concord_nickname_clear
@@ -55,11 +57,13 @@ import com.vitorpamplona.amethyst.commons.resources.concord_timeout_message
 import com.vitorpamplona.amethyst.commons.resources.concord_timeout_title
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.concordTimerText
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknames
 import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeout
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * "Now" in unix seconds, re-read the moment the soonest running Timeout in [timeouts] ends (CORD-04
@@ -78,6 +82,26 @@ fun rememberConcordTimeoutClock(timeouts: Map<HexKey, ConcordTimeout>): Long {
         }
     }
     return nowSecs
+}
+
+/**
+ * Reads a member's community nickname (CORD-04 §10) in [communityId], as the chat shows it: a running
+ * Timeout silences the member's own name until it ends ([ConcordNicknameFold.nameOf]). For rows outside
+ * the chat that name an author (the channel list's last-message preview, a Messages row, a typing
+ * line); null means no nickname, so the caller falls back to the profile name.
+ */
+@Composable
+fun rememberConcordNicknameOf(
+    communityId: String,
+    accountViewModel: AccountViewModel,
+): (HexKey) -> String? {
+    val account = accountViewModel.account
+    val revision by account.concordSessions.revision.collectAsStateWithLifecycle()
+    val session = remember(account, communityId, revision) { account.concordSessions.sessionFor(communityId) }
+    val fold by (session?.nicknames ?: remember { MutableStateFlow(ConcordNicknameFold.EMPTY) }).collectAsStateWithLifecycle()
+    val timeouts by (session?.timeouts ?: remember { MutableStateFlow(emptyMap<HexKey, ConcordTimeout>()) }).collectAsStateWithLifecycle()
+    val nowSecs = rememberConcordTimeoutClock(timeouts)
+    return remember(fold, nowSecs) { { pubKey -> fold.nameOf(pubKey, nowSecs) } }
 }
 
 /** How long a Timeout lasts, the lengths Concord clients offer (CORD-04 §8 caps one at 28 days). */

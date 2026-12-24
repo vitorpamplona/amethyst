@@ -168,6 +168,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.hea
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionDialogs
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.ConcordInboxActionsMenuItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberConcordInboxDialogState
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberConcordNicknameOf
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.LoadEphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.coordinatorDisplayName
 import com.vitorpamplona.amethyst.commons.ui.screen.rememberHiddenWordsMatcher
@@ -1045,8 +1046,10 @@ private fun ConcordRoomCompose(
     val noteEvent = lastMessage.event
     val lastContent =
         if (author != null && noteEvent != null) {
-            val authorName by observeUserName(author, accountViewModel)
-            observeChatPreviewText(lastMessage, authorPrefix = authorName)
+            val profileName by observeUserName(author, accountViewModel)
+            // Under the author's community nickname, as the chat shows it.
+            val nicknameOf = rememberConcordNicknameOf(channel.channelId.communityId, accountViewModel)
+            observeChatPreviewText(lastMessage, authorPrefix = nicknameOf(author.pubkeyHex) ?: profileName)
         } else {
             // Event-less placeholder row for a just-joined channel with no messages yet.
             channel.communityName ?: stringRes(Res.string.relay_group_no_messages_yet)
@@ -1244,8 +1247,10 @@ private fun ConcordServerRoomCompose(
     val newestMessage = row.newestMessage
     val lastContent =
         if (author != null && newestMessage?.event != null) {
-            val authorName by observeUserName(author, accountViewModel)
-            observeChatPreviewText(newestMessage, authorPrefix = authorName)
+            val profileName by observeUserName(author, accountViewModel)
+            // Under the author's community nickname, as the chat shows it.
+            val nicknameOf = rememberConcordNicknameOf(row.communityId, accountViewModel)
+            observeChatPreviewText(newestMessage, authorPrefix = nicknameOf(author.pubkeyHex) ?: profileName)
         } else {
             stringRes(Res.string.relay_group_no_messages_yet)
         }

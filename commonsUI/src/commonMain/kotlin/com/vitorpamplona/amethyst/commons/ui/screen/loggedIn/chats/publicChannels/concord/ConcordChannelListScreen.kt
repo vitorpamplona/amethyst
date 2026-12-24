@@ -223,6 +223,9 @@ fun ConcordChannelListScreen(
         }
     }
 
+    // Authors in the previews and typing lines go by their community nickname, as in the chat.
+    val nicknameOf = rememberConcordNicknameOf(communityId, accountViewModel)
+
     val scope = rememberCoroutineScope()
     var inviteLink by remember { mutableStateOf<String?>(null) }
     var minting by remember { mutableStateOf(false) }
@@ -698,6 +701,7 @@ fun ConcordChannelListScreen(
                             channelKey = entry.key,
                             channelName = name,
                             typingAuthors = typingAuthors,
+                            nicknameOf = nicknameOf,
                             canManageChannels = canManageChannels,
                             accountViewModel = accountViewModel,
                             onClick = { nav.nav(Route.Concord(communityId, entry.key)) },
@@ -745,6 +749,7 @@ private fun ConcordChannelListRow(
     channelKey: String,
     channelName: String,
     typingAuthors: List<HexKey>,
+    nicknameOf: (HexKey) -> String?,
     canManageChannels: Boolean,
     accountViewModel: AccountViewModel,
     onClick: () -> Unit,
@@ -822,7 +827,7 @@ private fun ConcordChannelListRow(
             // Line 2: the last-message preview (or a live "typing…"), then the unread-message badge.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    ConcordChannelPreviewLine(lastNote, typingAuthors, hasUnread, accountViewModel)
+                    ConcordChannelPreviewLine(lastNote, typingAuthors, hasUnread, nicknameOf, accountViewModel)
                 }
                 if (hasUnread) {
                     Spacer(Modifier.width(8.dp))
@@ -926,20 +931,21 @@ private fun ConcordChannelPreviewLine(
     lastNote: Note?,
     typingAuthors: List<HexKey>,
     hasUnread: Boolean,
+    nicknameOf: (HexKey) -> String?,
     accountViewModel: AccountViewModel,
 ) {
     if (typingAuthors.isNotEmpty()) {
         val label =
             when (typingAuthors.size) {
                 1 -> {
-                    stringRes(Res.string.concord_typing_one, rememberConcordDisplayName(typingAuthors[0], accountViewModel))
+                    stringRes(Res.string.concord_typing_one, rememberConcordDisplayName(typingAuthors[0], nicknameOf, accountViewModel))
                 }
 
                 2 -> {
                     stringRes(
                         Res.string.concord_typing_two,
-                        rememberConcordDisplayName(typingAuthors[0], accountViewModel),
-                        rememberConcordDisplayName(typingAuthors[1], accountViewModel),
+                        rememberConcordDisplayName(typingAuthors[0], nicknameOf, accountViewModel),
+                        rememberConcordDisplayName(typingAuthors[1], nicknameOf, accountViewModel),
                     )
                 }
 
@@ -963,9 +969,9 @@ private fun ConcordChannelPreviewLine(
         if (lastNote?.event == null) {
             stringRes(Res.string.concord_channel_no_messages)
         } else if (author != null) {
-            val authorName by observeUserName(author, accountViewModel)
-            // The newest edit, as the bubble shows it.
-            observeChatPreviewText(lastNote, 80, authorPrefix = authorName)
+            val profileName by observeUserName(author, accountViewModel)
+            // The newest edit, as the bubble shows it, under the author's community nickname.
+            observeChatPreviewText(lastNote, 80, authorPrefix = nicknameOf(author.pubkeyHex) ?: profileName)
         } else {
             observeChatPreviewText(lastNote, 80)
         }
@@ -979,15 +985,16 @@ private fun ConcordChannelPreviewLine(
     )
 }
 
-/** Resolves [hex] to its best display name, reactively, falling back to a short hex. */
+/** Resolves [hex] to its community nickname, else its best display name, reactively, falling back to a short hex. */
 @Composable
 private fun rememberConcordDisplayName(
     hex: HexKey,
+    nicknameOf: (HexKey) -> String?,
     accountViewModel: AccountViewModel,
 ): String {
-    val user = remember(hex) { LocalCache.checkGetOrCreateUser(hex) } ?: return remember(hex) { hex.take(8) }
+    val user = remember(hex) { LocalCache.checkGetOrCreateUser(hex) } ?: return remember(hex) { nicknameOf(hex) ?: hex.take(8) }
     val name by observeUserName(user, accountViewModel)
-    return name
+    return nicknameOf(hex) ?: name
 }
 
 /**

@@ -46,6 +46,18 @@ class ConcordNicknameFold(
         return out
     }
 
+    /**
+     * [pubKey]'s nickname to show at [nowSecs], or null for none: one member of [at], for a row that
+     * names a single author (a channel's last-message preview, a typing line).
+     */
+    fun nameOf(
+        pubKey: HexKey,
+        nowSecs: Long,
+    ): String? {
+        val key = pubKey.lowercase()
+        return if (timeouts[key]?.isRunning(nowSecs) == true) silenced[key] else open[key]
+    }
+
     companion object {
         val EMPTY = ConcordNicknameFold(emptyMap(), emptyMap(), emptyMap())
     }
