@@ -154,6 +154,25 @@ class SearchPostsByTextTest {
     }
 
     @Test
+    fun aGroupSearchWithAHashtagStaysChannelScopedOnBuzz() {
+        // The hashtag (t/l) and comment-scope arms carry the search but no `#h`: one of them in the
+        // REQ makes the whole Buzz subscription global, so the channel's messages never come back.
+        val host = RelayUrlNormalizer.normalizeOrNull("ws://buzz.example.test:7890")!!
+        BuzzRelayDialect.clearForTesting()
+        BuzzRelayDialect.mark(host)
+        try {
+            val filters = searchPostsByText("group:abc #bitcoin needle", host).map { it.filter }
+            assertTrue(filters.isNotEmpty())
+            assertTrue(filters.all { it.tags?.get("h") == listOf("abc") }, filters.joinToString { it.toJson() })
+            val tagOnly = searchPostsByText("group:abc #bitcoin", host).map { it.filter }
+            assertTrue(tagOnly.isNotEmpty())
+            assertTrue(tagOnly.all { it.tags?.get("h") == listOf("abc") }, tagOnly.joinToString { it.toJson() })
+        } finally {
+            BuzzRelayDialect.clearForTesting()
+        }
+    }
+
+    @Test
     fun aGroupSearchAsksForTheRoomsMetadataOnce() {
         // The same bare 39000 filter used to ride every kind group of the union.
         val filters = searchPostsByText("group:abc needle", relay).map { it.filter }
