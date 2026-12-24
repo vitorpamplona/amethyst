@@ -63,13 +63,27 @@ import kotlin.concurrent.Volatile
 
 /** Whether a name or address of any of [users] contains [term], case-insensitively. */
 fun anyShownNameContains(
-    users: List<User>,
+    users: Collection<User>,
     term: String,
 ): Boolean {
     if (term.isBlank()) return false
     val terms = listOf(DualCase(term.lowercase(), term.uppercase()))
     return users.any { it.metadataOrNull()?.anyNameOrAddressContains(terms) == true }
 }
+
+/**
+ * Whether an @-mention query may run past its first word with [term] (the query without its `@`,
+ * "Lab B"): some user it could still name has a name or address holding it, among the users the
+ * dropdown shows ([shown]) or, when none of those does, the ones the author most likely means
+ * ([candidates]: the conversation's members and the account's follows). Typed in one burst,
+ * "@Lab B" reaches its second word before the search has shown anyone, so [shown] alone would
+ * close a query a member still matches.
+ */
+fun mentionQueryMayContinue(
+    term: String,
+    shown: Collection<User>,
+    candidates: () -> Collection<User>,
+): Boolean = anyShownNameContains(shown, term) || anyShownNameContains(candidates(), term)
 
 val userUriPrefixes =
     listOf(
@@ -263,11 +277,21 @@ class UserSuggestionState(
 
     /**
      * The @-mention query at the cursor of [state] ([currentMentionQuery]). It runs past its first
-     * word ("@Lab Ow") only while a user the dropdown shows still has a name holding the words
-     * typed, the same contains-match the search runs, so "@alice how are" closes the dropdown at
-     * "how" instead of searching for every word that follows.
+     * word ("@Lab Ow") only while a user the dropdown shows, a member of the conversation or a
+     * follow still has a name holding the words typed ([mentionQueryMayContinue]), the same
+     * contains-match the search runs, so "@alice how are" closes the dropdown at "how" instead of
+     * searching for every word that follows, and "@Lab B" typed faster than the dropdown appears
+     * still opens it.
      */
-    fun mentionQueryIn(state: TextFieldState): String? = state.currentMentionQuery { term -> anyShownNameContains(shown, term) }
+    fun mentionQueryIn(state: TextFieldState): String? = state.currentMentionQuery { term -> mentionQueryMayContinue(term, shown, ::likelyMentions) }
+
+    /** The conversation's members, then the account's follows, as far as the cache knows them. */
+    private fun likelyMentions(): Collection<User> {
+        val keys = LinkedHashSet<HexKey>()
+        keys.addAll(priorityPubkeys())
+        keys.addAll(account.followingKeySet())
+        return keys.mapNotNull { account.cache.getUserIfExists(it) }
+    }
 
     /**
      * Searches for the @-mention query at the cursor of [state], or closes the dropdown when the
