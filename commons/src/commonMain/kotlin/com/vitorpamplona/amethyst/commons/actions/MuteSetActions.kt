@@ -36,6 +36,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.remove
@@ -171,6 +172,14 @@ object MuteSetActions {
         return AddWordsResult(signNextVersion(signer, current, current.tags + newTags), added, refused)
     }
 
+    /**
+     * What [text] names in a set. Any text after a `#` counts as its hashtag here: another client may
+     * have written one with spaces, which [MuteSetEntries.parse] refuses for a new entry.
+     */
+    private fun entryId(text: String): Tag? =
+        MuteSetEntries.parse(text)?.toTagIdOnly()
+            ?: text.takeIf { it.length > 1 && it.startsWith('#') }?.let { HashtagTag.assemble(it.drop(1)) }
+
     /** Whether this tag is the entry [id], a tag's name and value; a hashtag in any case. */
     private fun Tag.names(id: Tag) = size > 1 && this[0] == id[0] && this[1].equals(id[1], ignoreCase = true)
 
@@ -207,7 +216,7 @@ object MuteSetActions {
             words.distinct().partition { word ->
                 val isWord = word in held
                 if (isWord) wordsToRemove.add(word)
-                val entry = MuteSetEntries.parse(word)?.toTagIdOnly()?.takeIf { id -> current.tags.any { it.names(id) } }
+                val entry = entryId(word)?.takeIf { id -> current.tags.any { it.names(id) } }
                 if (entry != null) entriesToRemove.add(entry)
                 isWord || entry != null
             }

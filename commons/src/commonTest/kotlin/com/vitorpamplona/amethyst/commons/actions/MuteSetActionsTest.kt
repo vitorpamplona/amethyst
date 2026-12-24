@@ -32,6 +32,7 @@ import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
 import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
@@ -322,5 +323,15 @@ class MuteSetActionsTest {
             assertEquals(listOf(thread), after.mutedThreadIds())
             assertEquals(listOf("airdrop", "giveaway"), after.words())
             assertEquals(listOf("#gone"), removal.missing)
+        }
+
+    @Test
+    fun aHashtagAnotherClientWroteWithSpacesCanBeRemoved() =
+        runTest {
+            val set = bob.sign(MuteSetEvent.build("Set", null, dTag = "x", createdAt = 1_000) { hashtags(listOf("Free Money", "a#b", "spam")) })
+
+            val next = MuteSetActions.removeWords(bob, set, listOf("#free money", "#a#b")).event
+
+            assertEquals(listOf("spam"), assertNotNull(next).mutedHashtags())
         }
 }
