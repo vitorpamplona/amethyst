@@ -32,10 +32,10 @@ import com.davotoula.lightcompressor.hls.SimpleHlsListener
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.service.upload.HlsPublishState
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploadResult
+import com.vitorpamplona.amethyst.commons.video.publish.HlsKind1SiblingBuilder
+import com.vitorpamplona.amethyst.commons.video.publish.HlsVideoEventTemplate
 import com.vitorpamplona.amethyst.service.uploads.hls.HlsBlobUploader
-import com.vitorpamplona.amethyst.service.uploads.hls.HlsKind1SiblingBuilder
 import com.vitorpamplona.amethyst.service.uploads.hls.HlsVideoEventBuilder
-import com.vitorpamplona.amethyst.service.uploads.hls.HlsVideoEventTemplate
 import com.vitorpamplona.amethyst.service.uploads.hls.HlsVideoPublishInput
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent

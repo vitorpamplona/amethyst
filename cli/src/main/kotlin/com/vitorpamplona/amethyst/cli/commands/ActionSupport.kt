@@ -1,0 +1,206 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.cli.commands
+
+import com.vitorpamplona.amethyst.cli.Args
+import com.vitorpamplona.amethyst.cli.Context
+import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.EventLocator
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
+import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
+import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import java.io.File
+
+/**
+ * Glue the content verbs that publish through commons' `*Templates` share: naming an addressable
+ * event on the command line and loading it (store first, then the relays). No event building.
+ */
+object ActionSupport {
+    /**
+     * [event] with the relay hint the app's `Note.toEventHint` would write: amy's store keeps no
+     * record of which relay served it, so its author's write relay stands in
+     * ([EventLocator.storedHints]).
+     */
+    suspend fun <T : Event> hinted(
+        ctx: Context,
+        event: T,
+    ): EventHintBundle<T> {
+        val relay = EventLocator.storedHints(NoteSupport.access(ctx), event).firstOrNull()
+        return EventHintBundle(event, relay, relay)
+    }
+
+    /** An addressable event as typed: `naddr1…` (with its relays) or `<kind>:<pubkey>:<d>`. */
+    fun address(input: String): RawEventSupport.AddressRef? {
+        val trimmed = input.trim().removePrefix("nostr:")
+        if (trimmed.startsWith("naddr1")) return NAddress.parse(trimmed)?.let { RawEventSupport.AddressRef(it.address(), it.relay.toSet()) }
+        return Address.parse(trimmed)?.let { RawEventSupport.AddressRef(it, emptySet()) }
+    }
+
+    /** The latest event at [ref], from the store, else drained from the query relays plus the ones the `naddr` names. */
+    suspend fun load(
+        ctx: Context,
+        ref: RawEventSupport.AddressRef,
+        args: Args,
+    ): Event? {
+        val a = ref.address
+        val filter = Filter(kinds = listOf(a.kind), authors = listOf(a.pubKeyHex), tags = mapOf("d" to listOf(a.dTag)), limit = 1)
+        ctx.store
+            .query<Event>(filter)
+            .maxByOrNull { it.createdAt }
+            ?.let { return it }
+        ctx.drain((RawEventSupport.queryTargets(ctx, args) + ref.relays).associateWith { listOf(filter) })
+        return ctx.store.query<Event>(filter).maxByOrNull { it.createdAt }
+    }
+
+    /** Every event matching [filter] on the query relays and [extra], after a drain. */
+    suspend fun <T : Event> collect(
+        ctx: Context,
+        args: Args,
+        filter: Filter,
+        extra: Set<NormalizedRelayUrl> = emptySet(),
+    ): List<T> {
+        ctx.drain((RawEventSupport.queryTargets(ctx, args) + extra).associateWith { listOf(filter) })
+        return ctx.store.query(filter)
+    }
+
+    /**
+     * The NIP-65 read relays of [users]: where a note that tags them goes. Read from the store,
+     * and drained from the query relays only for the users it has no list of. Someone else's
+     * local relays are kept only when they are ours too ([dialableReadRelays] with our relays),
+     * the rule `Nip17WrapRelays` applies.
+     */
+    suspend fun inboxesOf(
+        ctx: Context,
+        args: Args,
+        users: Collection<HexKey>,
+    ): Set<NormalizedRelayUrl> {
+        if (users.isEmpty()) return emptySet()
+        // Chunked as every kind:10002 lookup is: a relay caps a filter's authors.
+        val stored = AccountSync.relayListFilters(users.toSet()).flatMap { ctx.store.query<AdvertisedRelayListEvent>(it) }
+        val missing = users.toSet() - stored.mapTo(HashSet()) { it.pubKey }
+        val lists =
+            if (missing.isEmpty()) {
+                stored
+            } else {
+                val fetch = AccountSync.relayListFilters(missing)
+                ctx.drain(RawEventSupport.queryTargets(ctx, args).associateWith { fetch })
+                stored + fetch.flatMap { ctx.store.query<AdvertisedRelayListEvent>(it) }
+            }
+        val mine = ctx.outboxRelays() + ctx.inboxRelays()
+        return lists
+            .groupBy { it.pubKey }
+            .values
+            .flatMap { it.maxBy { list -> list.createdAt }.dialableReadRelays(mine).orEmpty() }
+            .toSet()
+    }
+
+    /** A long text argument: `--file PATH`, else the positional at [index] (`-` reads stdin). */
+    fun text(
+        args: Args,
+        index: Int,
+    ): String? {
+        args.flag("file")?.let { return File(it).readText() }
+        val arg = args.positionalOrNull(index) ?: return null
+        return if (arg == "-") System.`in`.readBytes().decodeToString() else arg
+    }
+
+    /**
+     * Signs [template] and sends it where the app's broadcast planner sends it (the author's
+     * outbox, the inboxes of the people it tags, …) plus [extra], then emits [fields].
+     */
+    suspend fun broadcastLikeTheApp(
+        ctx: Context,
+        template: EventTemplate<out Event>,
+        extra: Set<NormalizedRelayUrl>,
+        fields: (Event) -> Map<String, Any?>,
+        notes: OneShotNoteCache = OneShotNoteCache(NoteSupport.access(ctx)),
+    ): Int {
+        val signed: Event = ctx.signer.sign(template)
+        notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
+        val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
+        val targets = NoteSupport.route(ctx, notes) { it.computeRelayListToBroadcast(mine) } + extra
+        if (targets.isEmpty()) return RawEventSupport.noRelays()
+        return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+    }
+
+    /** Signs [template] and sends it to the user's outbox, or to `--relay` when given, as the app's list and status edits go. */
+    suspend fun sendToOutbox(
+        ctx: Context,
+        template: EventTemplate<out Event>,
+        relays: Set<NormalizedRelayUrl>,
+        fields: (Event) -> Map<String, Any?>,
+    ): Int {
+        val signed: Event = ctx.signer.sign(template)
+        return sendSigned(ctx, signed, relays, fields)
+    }
+
+    /** Sends an already signed [signed] (a list version a quartz builder signed) like [sendToOutbox]. */
+    suspend fun sendSigned(
+        ctx: Context,
+        signed: Event,
+        relays: Set<NormalizedRelayUrl>,
+        fields: (Event) -> Map<String, Any?>,
+    ): Int {
+        val targets = relays.ifEmpty { accountOutbox(ctx) }
+        if (targets.isEmpty()) return RawEventSupport.noRelays()
+        return RawEventSupport.publishAndEmit(ctx, signed, targets, mapOf("kind" to signed.kind) + fields(signed))
+    }
+
+    /**
+     * The loaded account's outbox, where the app's list and status edits go (NIP-65 write plus
+     * its private-storage, local and broadcast relays), or amy's default set for an account
+     * that has advertised none.
+     */
+    private suspend fun accountOutbox(ctx: Context): Set<NormalizedRelayUrl> {
+        val account = ctx.account()
+        AccountSync.awaitRoutingLists(ctx, account, everywhere = false)
+        return account.outboxRelays.current().ifEmpty { ctx.outboxRelays() }
+    }
+
+    /** The newest event of [kind] by [author] with `d` = [dTag], from the store or the query relays. */
+    suspend fun latestAddressable(
+        ctx: Context,
+        args: Args,
+        kind: Int,
+        author: HexKey,
+        dTag: String,
+    ): Event? = load(ctx, RawEventSupport.AddressRef(Address(kind, author, dTag), emptySet()), args)
+
+    /** The event [ref] names: a note/nevent/hex id, or an naddr / coordinate for its latest version. */
+    suspend fun event(
+        ctx: Context,
+        args: Args,
+        ref: String,
+    ): Event? {
+        address(ref)?.let { return load(ctx, it, args) }
+        val id = GitSupport.resolveEventId(ref) ?: return null
+        return GitSupport.fetchEvent(ctx, id, args)
+    }
+}

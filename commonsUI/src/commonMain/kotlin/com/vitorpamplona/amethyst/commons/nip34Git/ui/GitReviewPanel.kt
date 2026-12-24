@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.actions.publishGitReview
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_merge_cancel
@@ -66,10 +67,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
-import com.vitorpamplona.quartz.nip34Git.review.gitCodeLocation
 
 @Composable
 fun verdictLabel(verdict: GitReviewEvent.Verdict): String =
@@ -141,7 +139,7 @@ fun GitReviewPanel(
             onDismiss = { open = false },
             onSubmit = { verdict, summary ->
                 open = false
-                accountViewModel.launchSigner { submitReview(item, verdict, summary, accountViewModel) }
+                accountViewModel.launchSigner { accountViewModel.account.publishGitReview(item, verdict, summary) }
             },
         )
     }
@@ -181,18 +179,4 @@ private fun ReviewDialog(
         confirmButton = { Button(onClick = { onSubmit(verdict, summary.trim()) }) { Text(stringRes(Res.string.git_review_submit)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.git_merge_cancel)) } },
     )
-}
-
-/** Publishes the verdict, quoting the reviewer's own inline comments on [item] (`q`), as gitworkshop's spec asks. */
-private suspend fun submitReview(
-    item: Note,
-    verdict: GitReviewEvent.Verdict,
-    summary: String,
-    accountViewModel: AccountViewModel,
-) {
-    val reviewed = item.toEventHint<Event>() ?: return
-    val me = accountViewModel.account.signer.pubKey
-    // Only the inline comments (those with a code location), not plain replies or resolutions.
-    val mine = item.replies.filter { (it.event as? CommentEvent)?.let { c -> c.pubKey == me && c.gitCodeLocation() != null } == true }.mapNotNull { it.toEventHint<Event>() }
-    accountViewModel.account.signAndComputeBroadcast(GitReviewEvent.build(verdict, summary, reviewed, mine))
 }

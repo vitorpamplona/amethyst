@@ -4768,7 +4768,6 @@
     <string name="desktop_notification_repost">%1$s přeposlal</string>
     <string name="desktop_notification_reaction">%1$s reagoval</string>
     <string name="desktop_notification_follow">%1$s vás začal sledovat</string>
-    <string name="desktop_upload_server_not_supported">Nahrávání z počítače jde na servery Blossom. Vyberte jeden v nastavení mediálních serverů.</string>
     <string name="desktop_menu_help">Nápověda</string>
     <string name="desktop_menu_website">Web Amethystu</string>
     <string name="desktop_menu_window">Okno</string>
@@ -11300,7 +11299,6 @@
         <item quantity="other">%1$s přijímá jen platby nejvýše %2$s satů.</item>
     </plurals>
     <string name="kind_community_post_approval">Schválení příspěvku komunity</string>
-    <string name="upload_server_blossom_only">Nahrávání z tohoto zařízení jde na servery Blossom. Vyberte jeden v nastavení mediálních serverů.</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nezveřejněno: cituje soukromou poznámku a veřejné zveřejnění by tuto poznámku odhalilo.</string>
     <string name="private_note_cannot_send_privately">Neodesláno: tento druh poznámky nelze odeslat soukromě.</string>

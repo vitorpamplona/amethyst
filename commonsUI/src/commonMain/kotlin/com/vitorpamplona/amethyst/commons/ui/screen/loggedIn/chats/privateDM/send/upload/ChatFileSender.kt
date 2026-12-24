@@ -20,18 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.upload
 
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.DmFileUpload
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmFileTemplate
+import com.vitorpamplona.amethyst.commons.chats.privateDM.send.dmHiddenLinkTemplate
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.IMetaAttachments
 import com.vitorpamplona.crypto.aes.AESGCM
-import com.vitorpamplona.quartz.nip01Core.tags.references.references
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
-import com.vitorpamplona.quartz.nip17Dm.files.ChatMessageEncryptedFileHeaderEvent
-import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
-import com.vitorpamplona.quartz.nip31Alts.alt
-import com.vitorpamplona.quartz.nip36SensitiveContent.contentWarning
-import com.vitorpamplona.quartz.nip92IMeta.imetas
 
 class ChatFileSender(
     val chatroom: ChatroomKey,
@@ -54,27 +51,27 @@ class ChatFileSender(
         cipher: AESGCM,
     ) {
         account.sendNip17EncryptedFile(
-            ChatMessageEncryptedFileHeaderEvent.build(
-                url = result.url,
-                to = chatroom.users.map { LocalCache.getOrCreateUser(it).toPTag() },
-                cipher = cipher,
-                mimeType = result.mimeTypeBeforeEncryption,
-                originalHash = result.hashBeforeEncryption,
-                hash = result.fileHeader.hash,
-                size = result.fileHeader.size,
-                dimension = result.fileHeader.dim,
-                blurhash = result.fileHeader.blurHash?.blurhash,
-                thumbhash = result.fileHeader.thumbHash?.thumbhash,
-            ) {
-                // NIP-94 accessibility description of the file (kept; the deprecated
-                // generic NIP-31 boilerplate alt is not written).
-                if (!caption.isNullOrEmpty()) {
-                    alt(caption)
-                }
-                contentWarningReason?.let { contentWarning(it) }
-            },
+            dmFileTemplate(
+                room = room(),
+                file =
+                    DmFileUpload(
+                        url = result.url,
+                        cipher = cipher,
+                        mimeType = result.mimeTypeBeforeEncryption,
+                        hash = result.fileHeader.hash,
+                        originalHash = result.hashBeforeEncryption,
+                        size = result.fileHeader.size,
+                        dimension = result.fileHeader.dim,
+                        blurhash = result.fileHeader.blurHash?.blurhash,
+                        thumbhash = result.fileHeader.thumbHash?.thumbhash,
+                    ),
+                caption = caption,
+                warning = contentWarningReason,
+            ),
         )
     }
+
+    private fun room() = chatroom.users.map { LocalCache.getOrCreateUser(it).toPTag() }
 
     suspend fun sendNIP17AsHiddenLink(
         result: UploadOrchestrator.OrchestratorResult.ServerResult,
@@ -84,16 +81,7 @@ class ChatFileSender(
         val iMetaAttachments = IMetaAttachments()
         iMetaAttachments.add(result, caption, contentWarningReason)
 
-        val toUsers = chatroom.users.map { LocalCache.getOrCreateUser(it).toPTag() }
-
-        val template =
-            ChatMessageEvent.build(result.url, toUsers) {
-                references(listOf(result.url))
-
-                contentWarningReason?.let { contentWarning(it) }
-
-                imetas(iMetaAttachments.filterIsIn(setOf(result.url)))
-            }
+        val template = dmHiddenLinkTemplate(room(), result.url, iMetaAttachments.filterIsIn(setOf(result.url)), contentWarningReason)
 
         account.sendNip17PrivateMessage(template)
     }

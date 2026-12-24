@@ -208,7 +208,9 @@ class GitProposalViewModel(
             } catch (e: Exception) {
                 result = GitProposalResult.Failed(e.message ?: e::class.simpleName ?: "failed")
             }
-            _state.value = result?.let { GitProposalUiState.Done(it) } ?: GitProposalUiState.Idle
+            // The commits went up but no relay took the event: nobody would ever see the proposal.
+            val seen = (result as? GitProposalResult.Published)?.takeIf { it.reachedNoRelay }?.let { GitProposalResult.Failed("no relay accepted the event: ${it.refusals()}") } ?: result
+            _state.value = seen?.let { GitProposalUiState.Done(it) } ?: GitProposalUiState.Idle
         }
     }
 }

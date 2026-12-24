@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastTemplates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.podcast_trailer_no_url
 import com.vitorpamplona.amethyst.commons.resources.podcast_trailer_publish_failed_title
@@ -36,7 +37,6 @@ import com.vitorpamplona.amethyst.commons.service.uploads.MultiOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.lastPathSegmentOrNull
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nipXXPodcasting20.trailer.Podcasting20TrailerEvent
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -140,15 +140,7 @@ class NewPodcastTrailerViewModel : ViewModel() {
                     return@launchSigner
                 }
 
-                val template =
-                    Podcasting20TrailerEvent.build(
-                        dTag = PodcastComposerMedia.generateDTag("trailer"),
-                        title = titleSnap,
-                        url = finalUrl,
-                        pubdate = PodcastComposerMedia.rfc2822Now(),
-                        mimeType = mimeSnap,
-                        season = seasonSnap,
-                    )
+                val template = PodcastTemplates.trailer(title = titleSnap, url = finalUrl, mimeType = mimeSnap, season = seasonSnap)
                 account.signAndComputeBroadcast(template)
 
                 account.settings.changeDefaultFileServer(server)

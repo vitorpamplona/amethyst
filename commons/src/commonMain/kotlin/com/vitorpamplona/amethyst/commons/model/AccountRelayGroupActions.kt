@@ -456,7 +456,7 @@ class AccountRelayGroupActions(
      * so it disappears from Messages immediately instead of lingering as a now-dead id.
      */
     suspend fun deleteRelayGroup(channel: RelayGroupChannel) {
-        val template = DeleteGroupEvent.build(channel.groupId.id)
+        val template = relayGroupDeleteTemplate(channel.groupId.id)
         account.broadcaster.signAndSendPrivatelyOrBroadcast(template) { channel.relays().toList() }
         account.unfollow(channel)
         // Remember the deletion so the channel leaves the community's browse list immediately and
@@ -905,7 +905,7 @@ class AccountRelayGroupActions(
         channel: RelayGroupChannel,
         eventIds: List<HexKey>,
     ): String? {
-        val signed = account.signer.sign(GroupDeleteEventEvent.build(channel.groupId.id, eventIds))
+        val signed = account.signer.sign(relayGroupDeleteEventsTemplate(channel.groupId.id, eventIds))
         return relayGroupCommandRefusal(publishAwaitingOk(signed, channel.groupId.relayUrl, CREATE_OK_TIMEOUT_SECS, warmUpKind = GroupMetadataEvent.KIND))
     }
 
@@ -975,6 +975,23 @@ class RelayGroupCreateTemplates(
     val create: EventTemplate<CreateGroupEvent>,
     val edit: EventTemplate<GroupEditMetadataEvent>,
 )
+
+/**
+ * A NIP-29 kind-9005: removes [eventIds] from group [groupId] on its host relay (the relay checks
+ * that the sender may: a moderator, or the author). The app's moderation menu and
+ * `amy relaygroup delete-event` both send this.
+ */
+fun relayGroupDeleteEventsTemplate(
+    groupId: String,
+    eventIds: List<HexKey>,
+): EventTemplate<GroupDeleteEventEvent> = GroupDeleteEventEvent.build(groupId, eventIds)
+
+/**
+ * A NIP-29 kind-9008: deletes group [groupId] and its messages for everyone (owner/admin only, the
+ * relay enforces it). The app's group settings and `amy relaygroup delete` both send this, and both
+ * then drop the group from the user's kind-10009 list.
+ */
+fun relayGroupDeleteTemplate(groupId: String): EventTemplate<DeleteGroupEvent> = DeleteGroupEvent.build(groupId)
 
 /**
  * A new group id for [isBuzz]'s dialect: a Buzz relay keys channels by UUID and ignores an id it

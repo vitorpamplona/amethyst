@@ -440,6 +440,14 @@ interface AppPlatform {
         takesWheel: Boolean = false,
     ) {}
 
+    /**
+     * Starts the web engine [InlinePaperSurface] draws on while something that opens a paper is on
+     * screen (an Observer card), so the tap doesn't wait for it to boot. Does nothing where the engine
+     * is always running.
+     */
+    @Composable
+    fun WarmPaperSurface() {}
+
     /** The icon a napplet manifest by [author] / [identifier] declares, if cached. */
     @Composable
     fun rememberManifestIconModel(

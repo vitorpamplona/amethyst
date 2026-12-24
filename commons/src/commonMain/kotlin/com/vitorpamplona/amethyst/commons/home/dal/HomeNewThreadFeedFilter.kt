@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.feeds.sortedByDefaultFeedOrder
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.HomeFeedType
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.EventCache
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.filterIntoSet
 import com.vitorpamplona.amethyst.commons.model.nip52Calendar.isLatestAnswerIn
@@ -183,6 +184,41 @@ class HomeNewThreadFeedFilter(
                 noteEvent is GitIssueEvent ||
                 noteEvent is GitPullRequestEvent ||
                 noteEvent is PublicationIndexEvent
+
+        /**
+         * Whether [note] is a new thread Home shows under [filterParams] (the follow list and the
+         * hidden users), with [disabledKinds] off. The feed's own check, for a caller with its own
+         * cache (`amy notes feed`) as much as for this feed over [LocalCache].
+         */
+        fun accepts(
+            note: Note,
+            filterParams: FilterByListParams,
+            disabledKinds: Set<Int>,
+            latestRsvps: Lazy<Map<Pair<Address, HexKey>, CalendarRSVPEvent>>,
+        ): Boolean {
+            val noteEvent = note.event ?: return false
+            if (noteEvent.kind in disabledKinds) return false
+            return (
+                isThreadKind(noteEvent) ||
+                    noteEvent.isGoingRsvp(latestRsvps)
+            ) &&
+                filterParams.match(noteEvent, note.relays) &&
+                note.isNewThread()
+        }
+
+        /** Newest first, one card per reposted note (its latest repost). */
+        fun sortThreads(items: Set<Note>): List<Note> =
+            items
+                .distinctBy {
+                    if (it.event is RepostEvent || it.event is GenericRepostEvent) {
+                        it.replyTo?.lastOrNull()?.idHex ?: it.idHex // only the most recent repost per feed.
+                    } else {
+                        it.idHex
+                    }
+                }.sortedByDefaultFeedOrder()
+
+        /** Every author's current RSVP answer in [cache], which "going" cards are checked against. */
+        fun rsvpAnswers(cache: EventCache): Map<Pair<Address, HexKey>, CalendarRSVPEvent> = latestRsvpAnswers(cache.addressables.filterIntoSet(CalendarRSVPEvent.KIND).mapNotNull { it.event as? CalendarRSVPEvent })
     }
 
     override fun feedKey(): String = account.userProfile().pubkeyHex + "-" + account.settings.defaultHomeFollowList.value
@@ -262,26 +298,9 @@ class HomeNewThreadFeedFilter(
         filterParams: FilterByListParams,
         disabledKinds: Set<Int>,
         latestRsvps: Lazy<Map<Pair<Address, HexKey>, CalendarRSVPEvent>>,
-    ): Boolean {
-        val noteEvent = it.event ?: return false
-        if (noteEvent.kind in disabledKinds) return false
-        return (
-            isThreadKind(noteEvent) ||
-                noteEvent.isGoingRsvp(latestRsvps)
-        ) &&
-            filterParams.match(noteEvent, it.relays) &&
-            it.isNewThread()
-    }
+    ): Boolean = accepts(it, filterParams, disabledKinds, latestRsvps)
 
-    override fun sort(items: Set<Note>): List<Note> =
-        items
-            .distinctBy {
-                if (it.event is RepostEvent || it.event is GenericRepostEvent) {
-                    it.replyTo?.lastOrNull()?.idHex ?: it.idHex // only the most recent repost per feed.
-                } else {
-                    it.idHex
-                }
-            }.sortedByDefaultFeedOrder()
+    override fun sort(items: Set<Note>): List<Note> = sortThreads(items)
 }
 
 /**
@@ -299,4 +318,4 @@ private fun Event.isGoingRsvp(latestRsvps: Lazy<Map<Pair<Address, HexKey>, Calen
 }
 
 // Built from the cache's RSVP kind index, and only when a pass actually meets an RSVP.
-private fun cachedRsvpAnswers(): Map<Pair<Address, HexKey>, CalendarRSVPEvent> = latestRsvpAnswers(LocalCache.addressables.filterIntoSet(CalendarRSVPEvent.KIND).mapNotNull { it.event as? CalendarRSVPEvent })
+private fun cachedRsvpAnswers(): Map<Pair<Address, HexKey>, CalendarRSVPEvent> = HomeNewThreadFeedFilter.rsvpAnswers(LocalCache)

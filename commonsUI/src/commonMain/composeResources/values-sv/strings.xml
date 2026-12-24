@@ -4580,7 +4580,6 @@
     <string name="desktop_notification_repost">%1$s repostade</string>
     <string name="desktop_notification_reaction">%1$s reagerade</string>
     <string name="desktop_notification_follow">%1$s började följa dig</string>
-    <string name="desktop_upload_server_not_supported">Uppladdningar från datorn går till Blossom-servrar. Välj en i inställningarna för mediaservrar.</string>
     <string name="desktop_menu_help">Hjälp</string>
     <string name="desktop_menu_website">Amethysts webbplats</string>
     <string name="desktop_menu_window">Fönster</string>
@@ -10494,7 +10493,6 @@
         <item quantity="other">%1$s tar bara emot betalningar på upp till %2$s sats.</item>
     </plurals>
     <string name="kind_community_post_approval">Godkännande av gemenskapsinlägg</string>
-    <string name="upload_server_blossom_only">Uppladdningar från den här enheten går till Blossom-servrar. Välj en i inställningarna för mediaservrar.</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Inte publicerad: den citerar en privat anteckning, och att publicera den offentligt skulle avslöja den anteckningen.</string>
     <string name="private_note_cannot_send_privately">Inte skickad: den här typen av anteckning kan inte skickas privat.</string>

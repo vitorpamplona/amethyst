@@ -27,12 +27,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
+import com.vitorpamplona.amethyst.commons.goals.actions.ZapGoalTemplates
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
-import com.vitorpamplona.quartz.nip75ZapGoals.ZapGoalEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 @Stable
@@ -76,27 +76,14 @@ class NewGoalViewModel : ViewModel() {
         account.signAndComputeBroadcast(template)
     }
 
-    private fun createTemplate(): EventTemplate<out Event>? {
-        val amountSats = amount.text.toLongOrNull() ?: return null
-        val amountMillisats = amountSats * 1000L
-
-        val relays =
-            account.outboxRelays.flow.value
-                .toList()
-
-        val closedAt = if (wantsDeadline) deadlineTimestamp else null
-        val img = imageUrl.text.ifBlank { null }
-        val sum = summary.text.ifBlank { null }
-        val web = websiteUrl.text.ifBlank { null }
-
-        return ZapGoalEvent.build(
+    private fun createTemplate(): EventTemplate<out Event>? =
+        ZapGoalTemplates.goal(
             description = description.text,
-            amount = amountMillisats,
-            relays = relays,
-            closedAt = closedAt,
-            image = img,
-            summary = sum,
-            websiteUrl = web,
+            amountSats = amount.text.toLongOrNull() ?: return null,
+            relays = account.outboxRelays.flow.value,
+            closedAt = if (wantsDeadline) deadlineTimestamp else null,
+            image = imageUrl.text,
+            summary = summary.text,
+            websiteUrl = websiteUrl.text,
         )
-    }
 }

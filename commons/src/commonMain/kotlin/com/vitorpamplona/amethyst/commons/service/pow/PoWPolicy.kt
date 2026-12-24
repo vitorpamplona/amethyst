@@ -175,6 +175,24 @@ object PoWPolicy {
     }
 
     /**
+     * Difficulty to mine [kind] at given a per-event [overrideDifficulty] (the composer's PoW
+     * chip, amy's `--pow`): null defers to [accountDefault] (the account's settings, see
+     * [shouldMine]), 0 or less disables mining, a positive value forces that difficulty — but a
+     * hard-excluded kind ([neverMine]) is never mined. `Account.powDifficultyFor` and amy share it.
+     */
+    fun difficultyFor(
+        kind: Int,
+        overrideDifficulty: Int?,
+        accountDefault: () -> Int?,
+    ): Int? =
+        when {
+            overrideDifficulty == null -> accountDefault()
+            overrideDifficulty <= 0 -> null
+            neverMine(kind) -> null
+            else -> overrideDifficulty
+        }
+
+    /**
      * Difficulty for an anonymous composer post. Anonymous posts deliberately
      * do not inherit the identified account's difficulty: a matching NIP-13
      * target is a stable fingerprint that can link the throwaway key to the

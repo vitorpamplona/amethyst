@@ -139,6 +139,9 @@ class Nip46SignerState(
     /** Relays contributed by pasted `nostrconnect://` offers this session, unioned with the inbox set. */
     private val extraRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
 
+    /** Relays the front end adds for this session ([listenAlsoOn]); empty in the apps. */
+    private val frontEndRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+
     /**
      * One [refreshExtraRelaysFromStore] at a time. Each reads the store, then writes: unserialized,
      * the launch's load can read before a pairing saves its app and write after the pairing's own
@@ -148,6 +151,9 @@ class Nip46SignerState(
 
     /** The relays the running listener is subscribed on; empty while it is stopped or restarting. */
     private val subscribedRelays = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+
+    /** The relays the running listener is subscribed on, for a front end that waits for it (`amy bunker`). */
+    val subscribedOn: StateFlow<Set<NormalizedRelayUrl>> get() = subscribedRelays
 
     /** Clients told to move to the inbox relays (`switch_relays`), until a request shows they did. */
     private val movingClients = MutableStateFlow<Set<HexKey>>(emptySet())
@@ -201,8 +207,16 @@ class Nip46SignerState(
 
     /** All relays the signer listens on: the account inbox plus any nostrconnect offer relays. */
     val listeningRelays: StateFlow<Set<NormalizedRelayUrl>> =
-        combine(inboxRelays, extraRelays) { inbox, extra -> inbox + extra }
+        combine(inboxRelays, extraRelays, frontEndRelays) { inbox, extra, frontEnd -> inbox + extra + frontEnd }
             .stateIn(scope, SharingStarted.Eagerly, inboxRelays.value)
+
+    /**
+     * Also listens on [relays], until changed, and names them in [bunkerUri]: for a front end whose
+     * user picks the bunker's relays for one run (`amy bunker --relay`). Not saved.
+     */
+    fun listenAlsoOn(relays: Set<NormalizedRelayUrl>) {
+        frontEndRelays.value = relays
+    }
 
     private val authorizer =
         Nip46PermissionAuthorizer(
@@ -396,7 +410,7 @@ class Nip46SignerState(
     fun bunkerUri(): String {
         val secret = ensureSecret()
         // Advertise the transport key, not the identity key, so the address doesn't reveal who we are.
-        return NostrConnectURI.buildBunker(transportSigner().pubKey, inboxRelays.value, secret)
+        return NostrConnectURI.buildBunker(transportSigner().pubKey, inboxRelays.value + frontEndRelays.value, secret)
     }
 
     /** Replaces the pairing secret with a fresh one, revoking the ability of not-yet-connected apps to use the old one. */

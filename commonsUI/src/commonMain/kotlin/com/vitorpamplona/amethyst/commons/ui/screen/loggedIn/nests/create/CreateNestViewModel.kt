@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create
 
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.nests.actions.NestTemplates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
 import com.vitorpamplona.amethyst.commons.resources.metadata_strip_failed_title
@@ -46,13 +47,9 @@ import com.vitorpamplona.amethyst.commons.ui.uploads.errorResource
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.endpoint
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.image
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.relays
-import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.starts
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.summary
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.tags.StatusTag
-import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ParticipantTag
-import com.vitorpamplona.quartz.nip53LiveActivities.streaming.tags.ROLE
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -260,29 +257,14 @@ class CreateNestViewModel : ViewModel() {
         val hostPubkey = accountModel.userProfile().pubkeyHex
         val targetStatus = if (current.scheduled) StatusTag.STATUS.PLANNED else StatusTag.STATUS.LIVE
         val template =
-            MeetingSpaceEvent.build(
-                room = current.roomName.trim(),
-                status = targetStatus,
-                service = service,
-                host = ParticipantTag(hostPubkey, null, ROLE.HOST.code, null),
-            ) {
-                endpoint(endpoint)
-                if (current.scheduled) {
-                    starts(current.scheduledStartUnix)
-                }
-                current.summary
-                    .trim()
-                    .takeIf { it.isNotBlank() }
-                    ?.let { summary(it) }
-                current.imageUrl
-                    .trim()
-                    .takeIf { it.isNotBlank() }
-                    ?.let { image(it) }
-                relays(
+            NestTemplates.create(
+                room = NestTemplates.Room(current.roomName, current.summary, current.imageUrl, service, endpoint),
+                host = hostPubkey,
+                relays =
                     accountModel.outboxRelays.flow.value
                         .toList(),
-                )
-            }
+                startsAt = current.scheduledStartUnix.takeIf { current.scheduled },
+            )
 
         val signed =
             try {

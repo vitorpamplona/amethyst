@@ -14,8 +14,8 @@ therefore useless to the headless `cli`:
 - the `@Composable` relay-client entry points (`observeUser*`,
   `*FilterAssemblerSubscription`, `KeyDataSourceSubscription`),
 - state holders that carry a `foundation`/`ui` type (`LevelFeedViewModel` with
-  its `LazyListState`, `ChatNewMessageState` with `TextFieldValue`,
-  `EmojiSuggestionState` with `TextFieldState`).
+  its `LazyListState`, `ChatNewMessageViewModel` and `EmojiSuggestionState` with
+  `TextFieldState`).
 
 Its end state is **the whole app UI**: every screen, the navigation host and the
 navigation chrome for every window size (bottom bar, rail, permanent drawer), with

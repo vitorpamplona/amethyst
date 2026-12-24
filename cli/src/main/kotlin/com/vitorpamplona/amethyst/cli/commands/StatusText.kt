@@ -215,7 +215,7 @@ internal object StatusText {
         }
         if (saved.contacts > 0) parts += plural(saved.contacts, "contact")
         if (saved.marmotGroups > 0) {
-            val messages = if (saved.marmotMessages > 0) ", ${plural(saved.marmotMessages, "message")}" else ""
+            val messages = saved.marmotMessages?.takeIf { it > 0 }?.let { ", ${plural(it, "message")}" } ?: ""
             parts += plural(saved.marmotGroups, "Marmot group") + messages
         }
         // NOT "published": keypackages.bundle is the local private MLS

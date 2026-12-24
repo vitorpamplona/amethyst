@@ -21,8 +21,8 @@
 package com.vitorpamplona.amethyst.commons.model
 
 /**
- * Why a BOLT12 zap that the wallet reports as paid produced no zap receipt. Either way the money
- * moved, so neither case may be retried; the UI only words them differently.
+ * Why a BOLT12 zap produced no zap receipt. The money moved, or may have ([Unconfirmed]), so no
+ * case may be retried; the UI only words them differently.
  */
 enum class Bolt12ZapFailure {
     /** Paid, but the wallet returned no payer proof, or building/publishing the receipt failed. */
@@ -30,4 +30,7 @@ enum class Bolt12ZapFailure {
 
     /** Paid, but the receipt built from the wallet's payer proof did not validate. */
     InvalidReceipt,
+
+    /** The wallet's reply could not be read, or was not a payment result: it may have paid. */
+    Unconfirmed,
 }

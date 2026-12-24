@@ -31,14 +31,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.nests.actions.NestTemplates
 import com.vitorpamplona.amethyst.commons.ui.note.ReactionChoicePopupContent
 import com.vitorpamplona.amethyst.commons.ui.note.popupAnimationEnter
 import com.vitorpamplona.amethyst.commons.ui.note.popupAnimationExit
 import com.vitorpamplona.amethyst.commons.ui.note.rememberVisibilityState
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
-import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
-import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import kotlinx.collections.immutable.persistentSetOf
 
 /**
@@ -96,30 +95,10 @@ fun RoomReactionPopup(
                 toRemove = persistentSetOf(),
                 onClick = { reactionType ->
                     accountViewModel.launchSigner {
-                        // Bypass `Account.reactTo` (which delegates to
-                        // `ReactionAction.reactTo(note, …)` and
-                        // short-circuits on `note.hasReacted(by, reaction)`
-                        // — line 181 in ReactionAction.kt). For a live
-                        // audio room we WANT the second tap of the same
-                        // emoji to fire another kind-7. Build the
-                        // template directly and hand it to
-                        // `signAndComputeBroadcast`, which signs +
-                        // publishes + writes to LocalCache without the
-                        // duplicate gate.
-                        val eventHint = roomNote.toEventHint<Event>()
-                        if (eventHint != null) {
-                            val template =
-                                if (reactionType.startsWith(":")) {
-                                    val emojiUrl = EmojiUrlTag.decode(reactionType)
-                                    if (emojiUrl != null) {
-                                        ReactionEvent.build(emojiUrl, eventHint)
-                                    } else {
-                                        ReactionEvent.build(reactionType, eventHint)
-                                    }
-                                } else {
-                                    ReactionEvent.build(reactionType, eventHint)
-                                }
-                            accountViewModel.account.signAndComputeBroadcast(template)
+                        // A live room wants the second tap of the same emoji to fire another
+                        // kind 7, which `Account.reactTo` refuses: [NestTemplates.reactAllowingRepeat].
+                        roomNote.toEventHint<Event>()?.let { eventHint ->
+                            accountViewModel.account.signAndComputeBroadcast(NestTemplates.reactAllowingRepeat(eventHint, reactionType))
                         }
                     }
                     visibilityState.targetState = false

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagContents
 import com.vitorpamplona.quartz.cyberspace.CyberspaceBagEvent
 import com.vitorpamplona.quartz.cyberspace.CyberspaceHint
+import com.vitorpamplona.quartz.cyberspace.RegionKeyMaterial
 import com.vitorpamplona.quartz.cyberspace.RegionSweep
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -268,19 +269,44 @@ object BagSweep {
                 return@flow
             }
 
-            var examined = 0L
-            emit(BagSweepState.Running(examined, quote.candidates))
+            emit(BagSweepState.Running(0L, quote.candidates))
 
-            for (material in RegionSweep.of(hint, height)) {
-                currentCoroutineContext().ensureActive()
-                examined++
-                if (material.lookupId == target) {
-                    emit(BagSweepState.Opened(bag.open(material.decryptionKey)))
-                    return@flow
+            val outcome =
+                walk(RegionSweep.of(hint, height), target) { _, examined ->
+                    currentCoroutineContext().ensureActive()
+                    if (examined % PROGRESS_EVERY == 0L) emit(BagSweepState.Running(examined, quote.candidates))
                 }
-                if (examined % PROGRESS_EVERY == 0L) emit(BagSweepState.Running(examined, quote.candidates))
-            }
-
-            emit(BagSweepState.NotFound(examined))
+            val found = outcome.found
+            emit(if (found != null) BagSweepState.Opened(bag.open(found.decryptionKey)) else BagSweepState.NotFound(outcome.examined))
         }
+
+    /** Where [walk] stopped: after [examined] candidates, on [found] (the region key), or at [limit][walk]. */
+    class Walk(
+        val examined: Long,
+        val found: RegionKeyMaterial?,
+        /** True when every candidate was examined and none matched. */
+        val exhausted: Boolean,
+    )
+
+    /**
+     * The search itself, shared by [sweep] and `amy cyberspace sweep`: walks [candidates] (a
+     * hint's box, [RegionSweep.of]) until one's `lookup_id` is [target], or [limit] were examined.
+     * [onCandidate] sees each candidate after it is counted (inline, so a suspending caller can
+     * emit progress or check for cancellation from it).
+     */
+    inline fun walk(
+        candidates: Sequence<RegionKeyMaterial>,
+        target: String?,
+        limit: Long = Long.MAX_VALUE,
+        onCandidate: (material: RegionKeyMaterial, examined: Long) -> Unit = { _, _ -> },
+    ): Walk {
+        var examined = 0L
+        for (material in candidates) {
+            examined++
+            onCandidate(material, examined)
+            if (target != null && material.lookupId == target) return Walk(examined, material, exhausted = false)
+            if (examined >= limit) return Walk(examined, null, exhausted = false)
+        }
+        return Walk(examined, null, exhausted = true)
+    }
 }

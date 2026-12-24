@@ -28,6 +28,7 @@ import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
@@ -40,9 +41,26 @@ import okhttp3.Request
  * re-encode and so destroy the ciphertext.
  */
 class MarmotEmojiMediaService(
-    private val account: Account,
-    private val httpClients: IRoleBasedHttpClientBuilder,
+    /** The client a picture at a URL is fetched with. */
+    private val imageClient: (url: String) -> OkHttpClient,
+    /** The client an upload to a server goes through. */
+    private val uploadClient: (server: String) -> OkHttpClient,
+    /** The Blossom server ciphertext goes to, or null/blank when there is none. */
+    private val uploadServer: () -> String?,
+    /** The BUD-02 `Authorization` header for uploading [size] bytes hashing to [hash]. */
+    private val uploadAuth: suspend (hash: String, size: Long) -> String,
 ) : MarmotEmojiMediaPort {
+    /** The app's: the account's HTTP routes, its default file server and its signer. */
+    constructor(
+        account: Account,
+        httpClients: IRoleBasedHttpClientBuilder,
+    ) : this(
+        imageClient = { url -> httpClients.okHttpClientForImage(url) },
+        uploadClient = { server -> httpClients.okHttpClientForUploads(server) },
+        uploadServer = { account.settings.defaultFileServer.baseUrl },
+        uploadAuth = { hash, size -> account.createBlossomUploadAuth(hash, size, "Uploading $hash").toAuthorizationHeader() },
+    )
+
     override suspend fun download(url: String): MarmotEmojiMediaPort.Image? =
         withContext(Dispatchers.IO) {
             val request =
@@ -51,7 +69,7 @@ class MarmotEmojiMediaService(
                     .url(url)
                     .get()
                     .build()
-            httpClients.okHttpClientForImage(url).newCall(request).execute().use { response ->
+            imageClient(url).newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
                 // Capped while reading, not after: the URL comes from an emoji pack, and a
                 // host that serves an endless body would otherwise fill the heap first.
@@ -67,12 +85,10 @@ class MarmotEmojiMediaService(
 
     override suspend fun uploadCiphertext(ciphertext: ByteArray): String? =
         withContext(Dispatchers.IO) {
-            val server =
-                account.settings.defaultFileServer.baseUrl
-                    .ifBlank { return@withContext null }
+            val server = uploadServer()?.ifBlank { null } ?: return@withContext null
             val hash = sha256(ciphertext).toHexKey()
-            val auth = account.createBlossomUploadAuth(hash, ciphertext.size.toLong(), "Uploading $hash").toAuthorizationHeader()
-            BlossomClient(httpClients.okHttpClientForUploads(server))
+            val auth = uploadAuth(hash, ciphertext.size.toLong())
+            BlossomClient(uploadClient(server))
                 .upload(bytes = ciphertext, contentType = OPAQUE, serverBaseUrl = server, authHeader = auth)
                 .url
         }

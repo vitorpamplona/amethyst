@@ -127,27 +127,33 @@ object CashuMaintenanceCommands {
         args.rejectUnknown()
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val byMint =
-                ctx
-                    .cashuSnapshot()
-                    .tokenEntries
-                    .groupBy { it.content.mint }
-                    .filterKeys { mintFilter == null || it.trimEnd('/') == mintFilter }
-            val migrated = mutableListOf<Map<String, Any?>>()
-            for ((mint, entries) in byMint) {
-                val activeId = runCatching { ctx.cashuOps().fetchActiveKeysetId(mint) }.getOrNull() ?: continue
-                val stale = entries.filter { entry -> entry.content.proofs.any { it.id != activeId } }
-                if (stale.isEmpty()) continue
-                val result = runCatching { ctx.cashuOps().migrateToActiveKeyset(mint, stale, activeId) }.getOrNull() ?: continue
-                migrated.add(
-                    mapOf(
-                        "mint_url" to mint,
-                        "old_event_ids" to stale.map { it.event.id },
-                        "amount_sats" to result.amountMigrated,
-                        "proofs_migrated" to result.proofsMigrated,
-                    ),
-                )
-            }
+            // A migration swaps the account's proofs: under the spend lock, so a concurrent
+            // `amy cashu send` neither spends them mid-swap nor gets them swapped away.
+            val migrated =
+                CashuSpendLock.withLock(dataDir) {
+                    val byMint =
+                        ctx
+                            .cashuSnapshot()
+                            .tokenEntries
+                            .groupBy { it.content.mint }
+                            .filterKeys { mintFilter == null || it.trimEnd('/') == mintFilter }
+                    val done = mutableListOf<Map<String, Any?>>()
+                    for ((mint, entries) in byMint) {
+                        val activeId = runCatching { ctx.cashuOps().fetchActiveKeysetId(mint) }.getOrNull() ?: continue
+                        val stale = entries.filter { entry -> entry.content.proofs.any { it.id != activeId } }
+                        if (stale.isEmpty()) continue
+                        val result = runCatching { ctx.cashuOps().migrateToActiveKeyset(mint, stale, activeId) }.getOrNull() ?: continue
+                        done.add(
+                            mapOf(
+                                "mint_url" to mint,
+                                "old_event_ids" to stale.map { it.event.id },
+                                "amount_sats" to result.amountMigrated,
+                                "proofs_migrated" to result.proofsMigrated,
+                            ),
+                        )
+                    }
+                    done
+                }
             Output.emit(mapOf("migrated" to migrated))
         }
         return 0

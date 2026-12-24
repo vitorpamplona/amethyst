@@ -4609,7 +4609,6 @@
     <string name="desktop_notification_repost">%1$s megosztotta</string>
     <string name="desktop_notification_reaction">%1$s reagált</string>
     <string name="desktop_notification_follow">%1$s követi Önt</string>
-    <string name="desktop_upload_server_not_supported">Az asztali feltöltések Blossom kiszolgálókra töltődnek fel. Válasszon egyet a médiakiszolgáló-beállításaiban.</string>
     <string name="desktop_menu_help">Súgó</string>
     <string name="desktop_menu_website">Az Amethyst weboldala</string>
     <string name="desktop_menu_window">Ablak</string>

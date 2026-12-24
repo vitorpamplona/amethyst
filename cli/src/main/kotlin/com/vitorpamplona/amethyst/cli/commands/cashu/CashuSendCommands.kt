@@ -25,13 +25,17 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.commands.route
+import com.vitorpamplona.amethyst.commons.cashu.CashuSpender
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltNotPaidException
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltRecordAbortedException
 import com.vitorpamplona.amethyst.commons.cashu.ops.MeltUnconfirmedException
+import com.vitorpamplona.amethyst.commons.cashu.ops.TokenEntry
+import com.vitorpamplona.amethyst.commons.cashu.ops.describeMintError
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
+import java.io.File
 
 /**
  * `amy cashu send <ln|token|nutzap>` — outbound flows on the shared
@@ -67,10 +71,14 @@ object CashuSendCommands {
                 ),
         )
 
-    private fun pickMint(
-        flag: String?,
+    /**
+     * The wallet's own URL for the `--mint` the user typed: exact first, then ignoring a trailing
+     * slash, so what is spent from and compared is always the URL the proofs carry.
+     */
+    private fun walletMint(
+        flag: String,
         mints: List<String>,
-    ): String? = flag?.trimEnd('/') ?: mints.firstOrNull()
+    ): String = mints.firstOrNull { it == flag } ?: mints.firstOrNull { it.trimEnd('/') == flag.trimEnd('/') } ?: flag
 
     private suspend fun ln(
         dataDir: DataDir,
@@ -82,19 +90,23 @@ object CashuSendCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val snap = ctx.cashuSnapshot()
-            val mint = pickMint(args.flag("mint"), snap.mints) ?: return Output.error("no_mint", "no mint configured; pass --mint URL")
+            // The app's pick: the mint that covers the invoice with fee slack, unless --mint names one.
+            val invoiceSats = runCatching { CashuSpender.invoiceSatsBounds(invoice).first }.getOrNull() ?: return Output.error("bad_args", "not a readable bolt11 invoice")
+            val mint =
+                args.flag("mint")?.let { walletMint(it, snap.mints) }
+                    ?: CashuSpender.meltMintFor(invoiceSats, snap.tokenEntries)
+                    ?: return Output.error("insufficient_funds", if (snap.mints.isEmpty()) "no mint configured; pass --mint URL" else "no mint holds $invoiceSats sat plus fees")
+            val spender = CashuSpender(ctx.cashuOps())
             return try {
-                val quote = ctx.cashuOps().requestMeltQuote(mint, invoice)
-                // Scrub stale proofs at this mint before melting (matches Amethyst).
-                val scrubbed =
-                    ctx
-                        .cashuOps()
-                        .scrubStaleProofs(mint, snap.tokenEntries.filter { it.content.mint == mint })
-                        .map { it.id }
-                        .toSet()
-                val available = snap.tokenEntries.filter { it.content.mint == mint && it.event.id !in scrubbed }
-                if (available.isEmpty()) return Output.error("insufficient_funds", "no proofs available at $mint")
-                val done = ctx.cashuOps().meltToLightning(mint, quote, available)
+                val done =
+                    lockedSpend(dataDir, ctx, spender, mint) { entries ->
+                        // Scrub stale proofs at this mint, then quote; the quote must match the
+                        // invoice and fit the fee slack before anything is spent (as the app's melt).
+                        val available = spender.freshEntriesAt(mint, entries)
+                        if (available.isEmpty()) return@lockedSpend null
+                        val quote = spender.checkedMeltQuote(mint, invoice, ::describeMintError)
+                        ctx.cashuOps().meltToLightning(mint, quote, available)
+                    } ?: return Output.error("insufficient_funds", "no proofs available at $mint")
                 Output.emit(
                     mapOf(
                         "amount_sats" to done.paidAmount,
@@ -128,18 +140,16 @@ object CashuSendCommands {
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val snap = ctx.cashuSnapshot()
-            val mint = pickMint(args.flag("mint"), snap.mints) ?: return Output.error("no_mint", "no mint configured; pass --mint URL")
+            val mint = args.flag("mint")?.let { walletMint(it, snap.mints) } ?: snap.mints.firstOrNull() ?: return Output.error("no_mint", "no mint configured; pass --mint URL")
+            val spender = CashuSpender(ctx.cashuOps())
             return try {
-                val scrubbed =
-                    ctx
-                        .cashuOps()
-                        .scrubStaleProofs(mint, snap.tokenEntries.filter { it.content.mint == mint })
-                        .map { it.id }
-                        .toSet()
-                val available = snap.tokenEntries.filter { it.content.mint == mint && it.event.id !in scrubbed }
-                val balance = available.sumOf { it.content.totalAmount() }
-                if (balance < sats) return Output.error("insufficient_funds", "mint $mint has only $balance sat")
-                val done = ctx.cashuOps().sendAsToken(mint, sats, available, memo)
+                var balance = 0L
+                val done =
+                    lockedSpend(dataDir, ctx, spender, mint) { entries ->
+                        val available = spender.freshEntriesAt(mint, entries)
+                        balance = available.sumOf { it.content.totalAmount() }
+                        if (balance < sats) null else ctx.cashuOps().sendAsToken(mint, sats, available, memo)
+                    } ?: return Output.error("insufficient_funds", "mint $mint has only $balance sat")
                 Output.emit(
                     mapOf(
                         "token" to done.cashuToken,
@@ -174,17 +184,30 @@ object CashuSendCommands {
 
             // Resolve the recipient's kind:10019 (cache then relay).
             val info = resolveNutzapInfo(ctx, recipient) ?: return Output.error("no_mint", "recipient has no kind:10019 nutzap info")
-            val recipientP2pk = info.p2pkPubkey() ?: return Output.error("nutzap_locked_to_wrong_key", "recipient kind:10019 has no P2PK pubkey")
-            val recipientMints = info.mints().map { it.mintUrl.trimEnd('/') }.toSet()
+            if (info.p2pkPubkey() == null) return Output.error("nutzap_locked_to_wrong_key", "recipient kind:10019 has no P2PK pubkey")
 
-            // Pick a mint we both share AND hold a balance at.
-            val mint =
-                args.flag("mint")?.trimEnd('/')?.takeIf { it in recipientMints }
-                    ?: snap.balancesByMint.keys.firstOrNull { it.trimEnd('/') in recipientMints }
-                    ?: return Output.error("no_mint", "no shared mint with a balance; recipient mints=$recipientMints")
+            // The app's pick: the shared mint (exact URL) where we hold the most. A --mint the
+            // user named is used as is or refused, never swapped for another mint.
+            val preferred = args.flag("mint")?.let { walletMint(it, snap.mints) }
+            when (preferred?.let { CashuSpender.nutzapMintRefusal(it, snap.mints.toSet(), info) }) {
+                null -> {}
 
-            val available = snap.tokenEntries.filter { it.content.mint.trimEnd('/') == mint.trimEnd('/') }
-            if (available.sumOf { it.content.totalAmount() } < sats) return Output.error("insufficient_funds", "mint $mint has insufficient balance")
+                CashuSpender.NutzapMintRefusal.NotOurs -> {
+                    return Output.error("no_mint", "--mint $preferred is not a mint of this wallet")
+                }
+
+                CashuSpender.NutzapMintRefusal.NotAccepted -> {
+                    return Output.error("no_mint", "recipient does not accept nutzaps at $preferred; recipient mints=${info.mints().map { it.mintUrl }}")
+                }
+            }
+            val funding =
+                CashuSpender.nutzapFunding(snap.mints.toSet(), snap.tokenEntries, info, preferred)
+                    ?: return Output.error("no_mint", "no shared mint; recipient mints=${info.mints().map { it.mintUrl }}")
+            val mint = funding.target.mintUrl
+            val recipientP2pk = funding.target.recipientP2pkPubkeyHex
+            if (funding.bestSingleMintSats < sats) {
+                return Output.error("insufficient_funds", if (preferred != null) "mint $mint has only ${funding.bestSingleMintSats} sat" else "no shared mint holds $sats sat (best: ${funding.bestSingleMintSats} at $mint)")
+            }
 
             val zapped =
                 zappedId?.let { id ->
@@ -192,8 +215,16 @@ object CashuSendCommands {
                     ev?.let { EventHintBundle(it) }
                 }
 
+            val spender = CashuSpender(ctx.cashuOps())
             return try {
-                val sent = ctx.cashuOps().sendNutzap(mint, sats, recipient, recipientP2pk, zapped, message, available)
+                var balance = 0L
+                val sent =
+                    lockedSpend(dataDir, ctx, spender, mint) { entries ->
+                        // NUT-07 heal first, as the app's sendNutzap does.
+                        val available = spender.freshEntriesAt(mint, entries)
+                        balance = available.sumOf { it.content.totalAmount() }
+                        if (balance < sats) null else ctx.cashuOps().sendNutzap(mint, sats, recipient, recipientP2pk, zapped, message, available)
+                    } ?: return Output.error("insufficient_funds", "mint $mint has only $balance sat")
                 Output.emit(
                     mapOf(
                         "nutzap_event_id" to sent.nutzapEvent.id,
@@ -209,6 +240,41 @@ object CashuSendCommands {
             }
         }
     }
+
+    /**
+     * Runs [block] under the account's cross-process spend lock ([CashuSpendLock]) and
+     * [spender]'s per-mint lock, on the wallet's proofs as they stand once both are held: a
+     * spend another amy process just finished is in the store by then, so its proofs are not
+     * picked again.
+     */
+    private suspend fun <T> lockedSpend(
+        dataDir: DataDir,
+        ctx: Context,
+        spender: CashuSpender,
+        mint: String,
+        block: suspend (List<TokenEntry>) -> T,
+    ): T =
+        lockedSpend(
+            lockFile = CashuSpendLock.fileFor(dataDir),
+            mintLock = { inner -> spender.withSpendLock(mint) { inner() } },
+            readEntries = { ctx.cashuSnapshot().tokenEntries },
+            block = block,
+        )
+
+    /**
+     * [lockedSpend]'s order, apart from the wallet it reads: the cross-process lock on [lockFile],
+     * then [mintLock], and only then [readEntries], so [block] never spends from a snapshot taken
+     * before another spend let go.
+     */
+    internal suspend fun <E, T> lockedSpend(
+        lockFile: File,
+        mintLock: suspend (suspend () -> T) -> T,
+        readEntries: suspend () -> List<E>,
+        block: suspend (List<E>) -> T,
+    ): T =
+        CashuSpendLock.withLock(lockFile) {
+            mintLock { block(readEntries()) }
+        }
 
     /** Recipient kind:10019 from the local store, falling back to a relay drain. */
     private suspend fun resolveNutzapInfo(

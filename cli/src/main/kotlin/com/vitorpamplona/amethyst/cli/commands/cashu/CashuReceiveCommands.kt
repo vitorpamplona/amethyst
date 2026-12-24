@@ -29,7 +29,6 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.normalizeMintUrl
 import com.vitorpamplona.amethyst.commons.cashu.ops.requireP2pkRedeemable
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
-import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.P2PKUnredeemableException
 import com.vitorpamplona.quartz.nip60Cashu.p2pk.anyP2pkLocked
 import com.vitorpamplona.quartz.nip60Cashu.token.CashuTokenB64Parser
@@ -170,7 +169,15 @@ object CashuReceiveCommands {
                 val locked = parsed.any { it.proofs.anyP2pkLocked() }
                 val walletKey =
                     if (locked) ctx.cashuSnapshot().walletEvent?.let { runCatching { it.privkey(ctx.signer) }.getOrNull() } else null
-                val identityKey = if (locked) (ctx.signer as? NostrSignerInternal)?.keyPair?.privKey?.toHexKey() else null
+                val identityKey =
+                    if (locked) {
+                        ctx.localSigner
+                            ?.keyPair
+                            ?.privKey
+                            ?.toHexKey()
+                    } else {
+                        null
+                    }
                 // All-or-nothing: reject an unsignable P2PK lock before redeeming
                 // any group, so a multi-mint token never ends up half-redeemed.
                 if (locked) requireP2pkRedeemable(parsed.flatMap { it.proofs }, walletKey, identityKey)
@@ -222,7 +229,11 @@ object CashuReceiveCommands {
             val wallet = snap.walletEvent ?: return Output.error("no_wallet", "no wallet to redeem into")
             val privkey = runCatching { wallet.privkey(ctx.signer) }.getOrNull() ?: return Output.error("signer_error", "could not decrypt wallet key")
             // On a local nsec account, nutzaps a sender locked to the npub can be claimed too.
-            val identityKey = (ctx.signer as? NostrSignerInternal)?.keyPair?.privKey?.toHexKey()
+            val identityKey =
+                ctx.localSigner
+                    ?.keyPair
+                    ?.privKey
+                    ?.toHexKey()
 
             // Already-redeemed nutzaps would fail their whole batch at the mint ("already
             // spent"), so drop them first, the same way the app's auto-redeem does.

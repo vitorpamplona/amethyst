@@ -36,6 +36,9 @@ jobs:
       - name: Agent config (Claude Code and Codex read the same rules and skills)
         run: tools/agent-hooks/agent_config_check.py
 
+      - name: Event logic stays in commons so the apps and amy share it (a ratchet)
+        run: tools/agent-hooks/action_layer_check.py
+
       - name: No raw bidi or zero-width characters in sources (write them as \uXXXX)
         run: tools/agent-hooks/unicode_controls_check.py
 

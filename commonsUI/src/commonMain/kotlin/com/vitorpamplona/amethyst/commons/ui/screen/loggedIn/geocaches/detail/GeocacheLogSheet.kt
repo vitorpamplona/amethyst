@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.geocaches.actions.GeocacheTemplates
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_comment_title
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_placeholder
@@ -53,8 +54,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedText
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
-import com.vitorpamplona.quartz.nipCCGeocaching.comment.GeocacheLogComment
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
 import kotlinx.coroutines.launch
@@ -70,6 +69,14 @@ enum class GeocacheLogSheetType {
     DNF,
     NOTE,
     MAINTENANCE,
+    ;
+
+    fun toLogType(): GeocacheTemplates.LogType =
+        when (this) {
+            DNF -> GeocacheTemplates.LogType.DNF
+            NOTE -> GeocacheTemplates.LogType.NOTE
+            MAINTENANCE -> GeocacheTemplates.LogType.MAINTENANCE
+        }
 }
 
 /**
@@ -124,16 +131,7 @@ fun GeocacheLogSheet(
                     onClick = {
                         publishing = true
                         scope.launch {
-                            // The cache's own preferred log relays travel in the bundle's hint, so a
-                            // reader on a different relay set can still find the thread.
-                            val bundle = EventHintBundle(listing, listing.logRelays().firstOrNull())
-                            val template =
-                                when (type) {
-                                    GeocacheLogSheetType.DNF -> GeocacheLogComment.didNotFind(message.trim(), bundle)
-                                    GeocacheLogSheetType.NOTE -> GeocacheLogComment.note(message.trim(), bundle)
-                                    GeocacheLogSheetType.MAINTENANCE -> GeocacheLogComment.needsMaintenance(message.trim(), bundle)
-                                }
-
+                            val template = GeocacheTemplates.log(type.toLogType(), message, listing)
                             runCatchingCancellable { accountViewModel.account.signAndComputeBroadcast(template) }
                             publishing = false
                             onDismiss()

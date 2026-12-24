@@ -27,6 +27,8 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.newRelayGroupId
 import com.vitorpamplona.amethyst.commons.model.relayGroupCreateTemplates
+import com.vitorpamplona.amethyst.commons.model.relayGroupDeleteTemplate
+import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.quartz.buzz.membershipAuthority.MembershipAuthority
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_FORUM
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP
@@ -38,15 +40,15 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip13Pow.pow
+import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupNAddrInvite
-import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupJoinRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupLeaveRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzGroupHandleTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.GroupTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
-import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 
 /**
  * `amy relaygroup …` — NIP-29 relay-based groups. Every group lives on exactly
@@ -74,7 +76,13 @@ object RelayGroupCommands {
         |    [--reason R]
         |  relaygroup join naddr1…[?invite=CODE]      same, from a shared group identifier
         |  relaygroup leave RELAY GID                 leave (kind 9022)
-        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group
+        |  relaygroup message RELAY GID TEXT          post a kind-9 chat to the group, as the app
+        |    [--reply-to EVENT] [--cw REASON]         does: previous refs, mentions, q, custom
+        |    [--expiration TS] [--timeout S]          emoji; --reply-to answers a group message
+        |  relaygroup messages RELAY GID              the group's recent messages, oldest first
+        |    [--limit N] [--until TS] [--timeout S]   (deleted ones left out; default --limit 50)
+        |  relaygroup delete-event RELAY GID ID[,ID…] remove messages (kind 9005, moderator/author)
+        |  relaygroup delete RELAY GID                delete the group (kind 9008, owner/admin)
         |  relaygroup edit RELAY GID [--name N]       edit metadata (kind 9002, admin);
         |    [--about A] [--picture URL]              carries every field you don't pass
         |    [--banner URL] [--parent GID|--root]     over from the current kind 39000
@@ -102,7 +110,7 @@ object RelayGroupCommands {
         route(
             "relaygroup",
             tail,
-            "relaygroup <list|browse|info|create|join|leave|message|edit|invite|put-user|remove-user|pin|unpin|pins> …",
+            "relaygroup <list|browse|info|create|join|leave|message|messages|delete-event|delete|edit|invite|put-user|remove-user|pin|unpin|pins> …",
             help = USAGE,
             routes =
                 mapOf(
@@ -113,6 +121,9 @@ object RelayGroupCommands {
                     "join" to { rest -> join(dataDir, rest) },
                     "leave" to { rest -> leave(dataDir, rest) },
                     "message" to { rest -> message(dataDir, rest) },
+                    "messages" to { rest -> RelayGroupReadCommands.messages(dataDir, rest) },
+                    "delete-event" to { rest -> RelayGroupModerationCommands.deleteEvents(dataDir, rest) },
+                    "delete" to { rest -> deleteGroup(dataDir, rest) },
                     "edit" to { rest -> RelayGroupModerationCommands.edit(dataDir, rest) },
                     "invite" to { rest -> RelayGroupModerationCommands.invite(dataDir, rest) },
                     "put-user" to { rest -> RelayGroupModerationCommands.putUser(dataDir, rest) },
@@ -274,6 +285,7 @@ object RelayGroupCommands {
                     "relay" to relay.url,
                     "code" to code,
                     "published" to ack.values.any { it.accepted },
+                    "pow" to signed.pow(),
                     "pending" to ack.isPendingRequest(),
                 ) + listed.fields(),
             )
@@ -309,18 +321,100 @@ object RelayGroupCommands {
         }
     }
 
-    /** `relaygroup message RELAY GROUP_ID <text>` → publishes a kind-9 chat with an `h` tag. */
+    /**
+     * `relaygroup message RELAY GROUP_ID <text> [--reply-to EVENT] [--cw REASON] [--expiration TS]`:
+     * the app's group-chat message ([ChatSupport.compose] → `channelMessageTemplate`): a kind 9 with
+     * the `h` tag, `previous` references to the group's recent messages (loaded from the host the way
+     * the open chat holds them), `p` for everyone cited, `q` for cited notes, the account's custom
+     * emoji, and with `--reply-to` the app's reply shape. On a Buzz relay it is Buzz's own kind 9.
+     */
     private suspend fun message(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val text = args.positionalOrNull(2) ?: return Output.error("bad_args", "relaygroup message RELAY GROUP_ID <text>")
+        val usage = "relaygroup message RELAY GROUP_ID <text> [--reply-to EVENT_ID] [--cw REASON] [--expiration TS] [--pow BITS [--pow-timeout S]] [--timeout S]"
+        val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
+        val gid = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val text = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
-        return publishScoped(dataDir, rest, "relaygroup message RELAY GROUP_ID <text>") { _, groupId, _ ->
-            ChatEvent.build(text) { hTag(groupId) }
+        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val replyInput = args.flag("reply-to")
+        val replyId = replyInput?.let { ChatSupport.eventId(it) ?: return Output.error("bad_args", "not an event id: $it") }
+        val warning = args.flag("cw")
+        val expiration = args.flag("expiration")?.let { it.toLongOrNull() ?: return Output.error("bad_args", "--expiration must be a unix time") }
+        val timeoutMs = args.timeoutMs(8)
+        val pow = NotePostFlags.parsePow(args)
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs)
+            val groupId = GroupId(gid, relay)
+            val channel = notes.cache.getOrCreateRelayGroupChannel(groupId)
+            ChatSupport.load(ctx, notes, RelayGroupReadCommands.timelineFilters(groupId, PREVIOUS_WINDOW), timeoutMs)
+            val reply =
+                replyId?.let { id ->
+                    ChatSupport.findInChannel(ctx, notes, id, channel.relays(), timeoutMs)
+                        ?: return Output.error("not_found", "no message $id in group $gid on ${relay.url}")
+                }
+            val template =
+                ChatSupport.compose(ctx, notes, channel, text, reply, warning = warning, expiresAt = expiration, timeoutMs = timeoutMs)
+                    ?: return Output.error("bad_args", "not a chat: $gid")
+            val signed = ChatSupport.signMined(ctx, template, pow) ?: return 124
+            notes.addMine(signed)
+            val ack = ctx.publish(signed, channel.relays())
+            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+            Output.emit(
+                mapOf(
+                    "event_id" to signed.id,
+                    "kind" to signed.kind,
+                    "group_id" to gid,
+                    "relay" to relay.url,
+                    "reply_to" to reply?.idHex,
+                    "published" to ack.values.any { it.accepted },
+                    "tags" to signed.tags.map { it.toList() },
+                ) + RawEventSupport.ackFields(ack),
+            )
+            return 0
         }
     }
+
+    /**
+     * `relaygroup delete RELAY GROUP_ID`: the app's delete-group (kind 9008, owner/admin; the
+     * relay drops the group and its messages for everyone), then the group leaves our kind-10009
+     * list and is recorded in `RelayGroupDeletions`, as the app does.
+     */
+    private suspend fun deleteGroup(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "relaygroup delete RELAY GROUP_ID"
+        val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
+        val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        args.rejectUnknown()
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val signed = ctx.signer.sign(relayGroupDeleteTemplate(groupId))
+            val ack = ctx.publish(signed, setOf(relay))
+            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+            val listed = updateGroupList(ctx, relay, groupId, add = false)
+            // As the app's deleteRelayGroup: the deletion is remembered on this device, so the
+            // group stays out of the lists built from cached metadata, across runs.
+            ctx.graph.relayGroupDeletionStore.markDeletedAndSave(GroupId(groupId, relay))
+            Output.emit(
+                mapOf("event_id" to signed.id, "kind" to signed.kind, "group_id" to groupId, "relay" to relay.url) +
+                    RawEventSupport.ackFields(ack) + mapOf("unlisted" to listed.listed) + listed.fields().filterKeys { it != "listed" },
+            )
+            return 0
+        }
+    }
+
+    /** How many of the group's newest messages a new one may reference as `previous` (the app's open chat holds this window). */
+    private const val PREVIOUS_WINDOW = 50
 }
 
 /**

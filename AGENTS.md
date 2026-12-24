@@ -178,6 +178,13 @@ Extensions don't show up as members, so grep there before writing a subscribe/co
 - **`nestsClient/`**: MoQ audio rooms on quic-kmp. **`cli/`**: thin assembly over quartz and
   `commons`, no new logic; may use `:geode`, never `:commonsUI` or an app module.
 
+**Actions live in `commons`, so amy tests the app.** An event is built, signed or broadcast only
+in `commons` (or a library), by an action that takes a signer and an `EventCache` / `IAccount`
+(the chess `*Template` and `GitProposals` shape). A commonsUI ViewModel collects input and calls
+it; a composable never builds or signs; an `amy` verb calls the same action, never a copy of it.
+A cli verb may call a quartz `*.build(` directly only for a kind no app screen writes.
+`tools/agent-hooks/action_layer_check.py` holds every other file to its current count.
+
 The package taxonomy, the ViewModel rules and the "where does my code go?" guide are in
 `commons/ARCHITECTURE.md` and `commonsUI/ARCHITECTURE.md`: read them before adding a package or
 a file to either module.

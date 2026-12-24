@@ -123,7 +123,7 @@ typealias HistoricalChannelPlane = ChannelPlane
  * assembly, and event folding usable from amy CLI, the Android app, and any other
  * non-UI consumer.
  *
- * Like [DmActions], this object never touches the network: create/send builders
+ * Like [FollowActions], this object never touches the network: create/send builders
  * return events to publish, the read side takes already-fetched wraps and folds
  * them. The caller (amy `Context`, an Android ViewModel) owns publish/drain and
  * persistence of the community's secrets.

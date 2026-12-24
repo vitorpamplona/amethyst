@@ -25,7 +25,6 @@ import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.cordn.BlossomCordnBlobStore
-import com.vitorpamplona.amethyst.commons.cordn.KtorCordnHttp
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
 import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
@@ -106,7 +105,7 @@ class IosAppServices(
 
     override val blossomMirrorQueue: BlossomMirrorQueue get() = modules.blossomMirrorQueue
 
-    override fun cordnBlobStore(servers: List<String>): CordnBlobStore = BlossomCordnBlobStore(servers, KtorCordnHttp(modules.blossom))
+    override fun cordnBlobStore(servers: List<String>): CordnBlobStore = BlossomCordnBlobStore(servers) { modules.blossom }
 
     override val authCoordinator: AuthCoordinator get() = modules.authCoordinator
 

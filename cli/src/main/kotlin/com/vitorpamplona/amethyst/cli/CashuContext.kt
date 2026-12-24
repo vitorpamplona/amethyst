@@ -54,7 +54,7 @@ class CashuContext(
     private val ctx: Context,
 ) {
     /** Durable NUT-13 counter store at `<data-dir>/cashu.json`. */
-    private val counters by lazy { FileCashuKeysetCounterStore(ctx.dataDir.cashuFile) }
+    private val counters by lazy { FileCashuKeysetCounterStore.forFile(ctx.dataDir.cashuFile) }
 
     @Volatile private var cachedSeed: ByteArray? = null
 

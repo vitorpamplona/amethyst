@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_add_to_calendar_none
@@ -51,8 +52,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
-import com.vitorpamplona.quartz.nip01Core.tags.aTag.aTags
 import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
 
 /**
@@ -166,24 +165,6 @@ private fun toggleMembership(
     targetAddress: Address,
     isCurrentlyMember: Boolean,
 ) {
-    // Existing `a` tags minus the target if removing, plus the target if adding. Preserves
-    // the calendar's d-tag so the broadcast replaces the addressable rather than minting a
-    // new one — same pattern as the edit-collection flow.
-    val newAddresses =
-        if (isCurrentlyMember) {
-            calendar.calendarEventAddresses().filterNot { it == targetAddress }
-        } else {
-            calendar.calendarEventAddresses() + targetAddress
-        }
-    accountViewModel.launchSigner {
-        accountViewModel.account.signAndComputeBroadcast(
-            CalendarCollectionEvent.build(
-                title = calendar.title().orEmpty(),
-                content = calendar.content,
-                dTag = calendar.dTag(),
-            ) {
-                if (newAddresses.isNotEmpty()) aTags(newAddresses.map { ATag(it) })
-            },
-        )
-    }
+    val template = CalendarTemplates.toggle(calendar, targetAddress, add = !isCurrentlyMember) ?: return
+    accountViewModel.launchSigner { accountViewModel.account.signAndComputeBroadcast(template) }
 }

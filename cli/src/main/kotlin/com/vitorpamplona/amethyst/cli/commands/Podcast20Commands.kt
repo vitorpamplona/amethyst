@@ -24,18 +24,15 @@ import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.amethyst.commons.podcasts.PodcastTemplates
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.JsonMapper
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.episode.Podcasting20EpisodeEvent
 import com.vitorpamplona.quartz.nipXXPodcasting20.metadata.Podcasting20PodcastMetadata
 import com.vitorpamplona.quartz.nipXXPodcasting20.trailer.Podcasting20TrailerEvent
-import com.vitorpamplona.quartz.podcasts.PodcastAudio
 import com.vitorpamplona.quartz.podcasts.PodcastValue
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.util.UUID
 
 /**
  * `amy podcast20 <metadata|episode|trailer|list>` — the Podcasting-2.0 draft (derekross/podstr),
@@ -48,8 +45,9 @@ import java.util.UUID
  *   trailer   publish a kind:30055 trailer
  *   list      list a creator's metadata + episodes + trailers
  *
- * Thin assembly only: events and JSON live in quartz (`Podcasting20EpisodeEvent`,
- * `Podcasting20TrailerEvent`, `Podcasting20PodcastMetadata`).
+ * Thin assembly only: the events are built by commons' [PodcastTemplates], the same builders
+ * the app's podcast authoring screens use (a show keeps its guid and hosts; an episode `--d`
+ * that exists is edited in place, keeping its pubdate, people and soundbites).
  */
 object Podcast20Commands {
     val USAGE: String =
@@ -102,8 +100,8 @@ object Podcast20Commands {
                 return Output.error("bad_args", "podcast20 metadata --value-json is not valid JSON")
             }
 
-        val content =
-            Podcasting20PodcastMetadata.Content(
+        val draft =
+            PodcastTemplates.ShowDraft(
                 title = title,
                 description = args.flag("description"),
                 author = args.flag("author"),
@@ -111,13 +109,13 @@ object Podcast20Commands {
                 image = args.flag("image"),
                 language = args.flag("language"),
                 categories = listFlag(args, "categories"),
-                explicit = trueIfPresent(args, "explicit"),
+                explicit = args.bool("explicit"),
                 website = args.flag("website"),
                 copyright = args.flag("copyright"),
                 funding = listFlag(args, "funding"),
-                locked = trueIfPresent(args, "locked"),
+                locked = args.bool("locked"),
                 type = args.flag("type"),
-                complete = trueIfPresent(args, "complete"),
+                complete = args.bool("complete"),
                 guid = args.flag("guid"),
                 value = value,
             )
@@ -125,7 +123,11 @@ object Podcast20Commands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val signed = ctx.signer.sign(Podcasting20PodcastMetadata.build(content))
+            // The app's show editor keeps the guid and hosts of the current show: so does amy.
+            val existing =
+                latest<AppSpecificDataEvent>(ctx, args, AppSpecificDataEvent.KIND, Podcasting20PodcastMetadata.PODCAST_METADATA_D_TAG)
+                    ?.let { Podcasting20PodcastMetadata.parse(it) }
+            val signed = ctx.signer.sign(PodcastTemplates.show(draft, existing))
             val ack = ctx.publish(signed, RawEventSupport.publishTargets(ctx, args))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
             Output.emit(
@@ -134,10 +136,23 @@ object Podcast20Commands {
                     "kind" to signed.kind,
                     "d" to Podcasting20PodcastMetadata.PODCAST_METADATA_D_TAG,
                     "title" to title,
+                    "replaced" to (existing != null),
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0
         }
+    }
+
+    /** The user's own latest addressable event of [kind] at [dTag], from the store or their relays. */
+    private suspend inline fun <reified T : Event> latest(
+        ctx: Context,
+        args: Args,
+        kind: Int,
+        dTag: String,
+    ): T? {
+        val filter = Filter(kinds = listOf(kind), authors = listOf(ctx.identity.pubKeyHex), tags = mapOf("d" to listOf(dTag)), limit = 1)
+        ctx.drain(RawEventSupport.queryTargets(ctx, args).associateWith { listOf(filter) })
+        return ctx.store.query<T>(filter).maxByOrNull { it.createdAt }
     }
 
     private suspend fun episode(
@@ -146,45 +161,42 @@ object Podcast20Commands {
     ): Int {
         val args = Args(rest)
         val title = args.flag("title") ?: return Output.error("bad_args", "podcast20 episode requires --title")
-        val audioType = args.flag("audio-type")
-        val audios =
-            args
-                .flag("audio")
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.map { PodcastAudio(it, audioType) }
-                .orEmpty()
-        if (audios.isEmpty()) return Output.error("bad_args", "podcast20 episode requires --audio URL[,URL…]")
+        val audioUrls = listFlag(args, "audio")
+        if (audioUrls.isEmpty()) return Output.error("bad_args", "podcast20 episode requires --audio URL[,URL…]")
         val value =
             valueFlag(args).getOrElse {
                 return Output.error("bad_args", "podcast20 episode --value-json is not valid JSON")
             }
 
         val identifierAlias = args.flag("identifier")
-        val dTag = args.flag("d") ?: identifierAlias ?: generateDTag("episode")
-        val video = args.flag("video")?.let { PodcastAudio(it, args.flag("video-type")) }
+        val dTagFlag = args.flag("d") ?: identifierAlias
+        val draft =
+            PodcastTemplates.EpisodeDraft(
+                title = title,
+                audioUrls = audioUrls,
+                audioType = args.flag("audio-type"),
+                description = args.flag("description"),
+                image = args.flag("image"),
+                durationInSeconds = args.flag("duration")?.toLongOrNull(),
+                videoUrl = args.flag("video"),
+                videoType = args.flag("video-type"),
+                episodeNumber = args.flag("episode")?.toIntOrNull(),
+                season = args.flag("season")?.toIntOrNull(),
+                transcriptUrl = args.flag("transcript"),
+                chaptersUrl = args.flag("chapters"),
+                value = value,
+                topics = listFlag(args, "topic"),
+                markdown = args.flag("content"),
+                dTag = dTagFlag,
+                pubdate = args.flag("pubdate"),
+            )
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val template =
-                Podcasting20EpisodeEvent.build(
-                    dTag = dTag,
-                    title = title,
-                    audios = audios,
-                    pubdate = args.flag("pubdate") ?: rfc2822Now(),
-                    description = args.flag("description"),
-                    image = args.flag("image"),
-                    durationInSeconds = args.flag("duration")?.toLongOrNull(),
-                    video = video,
-                    episodeNumber = args.flag("episode")?.toIntOrNull(),
-                    season = args.flag("season")?.toIntOrNull(),
-                    transcriptUrl = args.flag("transcript"),
-                    chaptersUrl = args.flag("chapters"),
-                    value = value,
-                    topics = listFlag(args, "topic"),
-                    markdownContent = args.flag("content", "") ?: "",
-                )
+            // An existing --d is an edit in place, as the app's episode editor makes it.
+            val existing = dTagFlag?.let { latest<Podcasting20EpisodeEvent>(ctx, args, Podcasting20EpisodeEvent.KIND, it) }
+            val template = PodcastTemplates.episode(draft, existing)
+            val dTag = template.tags.first { it[0] == "d" }[1]
             args.rejectUnknown("relay")
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, RawEventSupport.publishTargets(ctx, args))
@@ -195,7 +207,8 @@ object Podcast20Commands {
                     "kind" to signed.kind,
                     "d" to dTag,
                     "title" to title,
-                    "audios" to audios.map { it.url },
+                    "audios" to audioUrls,
+                    "edited" to (existing != null),
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0
@@ -210,20 +223,20 @@ object Podcast20Commands {
         val title = args.flag("title") ?: return Output.error("bad_args", "podcast20 trailer requires --title")
         val url = args.flag("url") ?: return Output.error("bad_args", "podcast20 trailer requires --url")
         val identifierAlias = args.flag("identifier")
-        val dTag = args.flag("d") ?: identifierAlias ?: generateDTag("trailer")
+        val template =
+            PodcastTemplates.trailer(
+                title = title,
+                url = url,
+                mimeType = args.flag("type"),
+                lengthInBytes = args.flag("length")?.toLongOrNull(),
+                season = args.flag("season")?.toIntOrNull(),
+                dTag = args.flag("d") ?: identifierAlias,
+                pubdate = args.flag("pubdate"),
+            )
+        val dTag = template.tags.first { it[0] == "d" }[1]
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val template =
-                Podcasting20TrailerEvent.build(
-                    dTag = dTag,
-                    title = title,
-                    url = url,
-                    pubdate = args.flag("pubdate") ?: rfc2822Now(),
-                    lengthInBytes = args.flag("length")?.toLongOrNull(),
-                    mimeType = args.flag("type"),
-                    season = args.flag("season")?.toIntOrNull(),
-                )
             args.rejectUnknown("relay")
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, RawEventSupport.publishTargets(ctx, args))
@@ -336,12 +349,6 @@ object Podcast20Commands {
             ?.filter { it.isNotEmpty() }
             .orEmpty()
 
-    /** A boolean flag maps to `true` when present and `null` when absent, so it's omitted from the JSON. */
-    private fun trueIfPresent(
-        args: Args,
-        name: String,
-    ): Boolean? = if (args.bool(name)) true else null
-
     /**
      * Parses the `--value-json` value-for-value block. Success with null means the flag was absent;
      * a failure means it was present but malformed (the caller turns that into a bad_args error).
@@ -350,9 +357,4 @@ object Podcast20Commands {
         val json = args.flag("value-json") ?: return Result.success(null)
         return runCatching { JsonMapper.fromJson<PodcastValue>(json) }
     }
-
-    private fun generateDTag(prefix: String): String = "$prefix-${System.currentTimeMillis() / 1000}-${UUID.randomUUID().toString().take(8)}"
-
-    /** Current time as an RFC2822 date string (e.g. `Tue, 24 Jun 2025 12:00:00 GMT`), as the spec's `pubdate` expects. */
-    private fun rfc2822Now(): String = DateTimeFormatter.RFC_1123_DATE_TIME.format(ZonedDateTime.now(ZoneId.of("GMT")))
 }

@@ -149,7 +149,12 @@ internal object StatusReport {
         val newestEventAt: Long?,
         val contacts: Int,
         val marmotGroups: Int,
-        val marmotMessages: Int,
+        /**
+         * Messages in the plaintext legacy Marmot files, or null when the account's groups live
+         * in the app's encrypted store: their count is inside the ciphertext, and decrypting a
+         * whole history (tens of thousands of messages) is too slow for a status line.
+         */
+        val marmotMessages: Int?,
         val keyPackage: Boolean,
         val concordCommunities: Int,
         val cashuWallet: Boolean,
@@ -255,6 +260,7 @@ internal object StatusReport {
 
         // Everything the store can answer about this pubkey, in one hop.
         val own = if (pubkey != null && store != null) ownEvents(store, pubkey) else OwnEvents()
+        val appGroups = appMarmotGroups(accountRoot, pubkey)
 
         return AccountReport(
             name = name,
@@ -274,9 +280,9 @@ internal object StatusReport {
                     events = own.count,
                     newestEventAt = own.newestAt,
                     contacts = contactCount(File(accountRoot, "aliases.json"), identity?.npub),
-                    marmotGroups = marmotFiles(accountRoot, ".state").size,
-                    marmotMessages = marmotFiles(accountRoot, ".messages").sumOf { countLines(it) },
-                    keyPackage = File(accountRoot, "marmot/keypackages.bundle").isFile,
+                    marmotGroups = marmotFiles(accountRoot, ".state").size + appGroups.size,
+                    marmotMessages = if (appGroups.isEmpty()) marmotFiles(accountRoot, ".messages").sumOf { countLines(it) } else null,
+                    keyPackage = File(accountRoot, "marmot/keypackages.bundle").isFile || appMarmotKeyPackage(accountRoot, pubkey),
                     concordCommunities = ConcordStore(File(accountRoot, "concord.json")).load().size,
                     cashuWallet = own.hasWallet,
                     dmCursorAt = runState.giftWrapSince,
@@ -377,6 +383,27 @@ internal object StatusReport {
             .listFiles { f -> f.name.endsWith(suffix) }
             ?.toList()
             .orEmpty()
+
+    /** The account's Marmot stores (the apps' layout, `AmyMarmotStores`), or null before it has any. */
+    private fun appAccountDir(
+        accountRoot: File,
+        pubkey: String?,
+    ): File? = pubkey?.let { File(accountRoot, "app/accounts/$it") }?.takeIf { it.isDirectory }
+
+    /** The groups in the apps' layout: one `mls_groups/<id>/` with a `state` each. */
+    private fun appMarmotGroups(
+        accountRoot: File,
+        pubkey: String?,
+    ): List<String> =
+        appAccountDir(accountRoot, pubkey)
+            ?.let { File(it, "mls_groups").listFiles { f -> File(f, "state").isFile } }
+            ?.map { it.name }
+            .orEmpty()
+
+    private fun appMarmotKeyPackage(
+        accountRoot: File,
+        pubkey: String?,
+    ): Boolean = appAccountDir(accountRoot, pubkey)?.let { File(it, "marmot_keypackages/state").isFile } ?: false
 
     /**
      * Lines in [file] — one decrypted group message per line, per

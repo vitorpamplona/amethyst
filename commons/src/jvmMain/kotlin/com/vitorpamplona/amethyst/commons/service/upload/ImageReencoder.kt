@@ -42,7 +42,7 @@ import kotlin.coroutines.coroutineContext
 /**
  * Re-encode + downscale step of the desktop image upload pipeline.
  *
- * Caller contract (see [UploadOrchestrator]):
+ * Caller contract (see [withPreparedMediaFile]):
  * - `Reencoded` → caller uploads the returned file and owns its cleanup.
  * - `PassThrough` → caller uploads the *original* file unchanged.
  * - On `CompressionException` → caller surfaces the fail-loud dialog

@@ -50,7 +50,7 @@ class NotificationItemTest {
         runTest {
             val mine = alice.sign(TextNoteEvent.build("mine"))
 
-            val reply = ReplyActions.replyTo(EventHintBundle(mine), "re", bob)
+            val reply = ReplyActions.reply(EventHintBundle(mine), "re", bob)
             assertEquals("reply", NotificationItem.classify(reply)?.type)
 
             val mention = bob.sign(TextNoteEvent.build("hey") { pTag(PTag(alice.pubKey)) })
