@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuild
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip5aStaticWebsites.NamedSiteEvent
 import com.vitorpamplona.quartz.nip5aStaticWebsites.observer.ObserverEdition
@@ -187,6 +188,14 @@ fun gateOf(
 internal fun publishable(kept: List<SavedEdition>): List<SavedEdition> = kept.filter { !it.published && it.sha256 != null && it.printedBy == null && !it.namesPlace }
 
 /**
+ * The relay the press reads every desk from: Brainstorm's search relay, one of the app's
+ * defaults. A local-only run can't reach it, so the print fails as unreachable before it asks
+ * the relay or the writer anything, instead of planning a public relay (and paying a writer for
+ * an empty corpus).
+ */
+internal fun pressRelay(): NormalizedRelayUrl = Constants.brainstormIfReachable.firstOrNull() ?: throw WriterException(WriterFailure.UNREACHABLE)
+
+/**
  * One account's front page, owned by the account rather than a screen: a print runs on the
  * account's scope, so leaving the screen (or the app, on desktop) never cancels a job that takes
  * minutes and costs the reader money. Screens, the shell's banner and the scheduler all observe
@@ -205,7 +214,7 @@ class FrontPagePrinter(
     val morning: FrontPageMorning? = null,
     private val observerIO: ObserverSiteIO? = observerSiteIO(account, http),
     private val press: (AgentKeyTag, AgentModel, WritingEffort, PaperBoundary) -> FrontPagePress = { key, model, effort, boundary ->
-        FrontPagePress(account.client, Constants.brainstorm, boundary, { call, onEvent -> http.chatComplete(key, model.id, call.messages, outputLimitFor(model, call), effort, onEvent) })
+        FrontPagePress(account.client, pressRelay(), boundary, { call, onEvent -> http.chatComplete(key, model.id, call.messages, outputLimitFor(model, call), effort, onEvent) })
     },
     /** What the platform does around a manual print (Android: a foreground service). */
     private val host: FrontPagePrintHost = FrontPagePrintHost.None,
