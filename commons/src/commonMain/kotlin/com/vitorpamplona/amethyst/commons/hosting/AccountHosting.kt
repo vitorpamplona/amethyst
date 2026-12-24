@@ -68,6 +68,10 @@ fun Account.personalServerMaintenance(services: AppServices): PersonalServerMain
         fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, signer) },
         fetchLogs = { addresses, lines -> PersonalServerStatus.fetchLogs(services.nip86Executor, addresses.inbox, signer, lines) },
         requestUpdate = { addresses, digest -> PersonalServerStatus.requestUpdate(services.nip86Executor, addresses.inbox, signer, digest) },
+        fetchHealth = { addresses, since -> ServerHealth.fetch(services.nip86Executor, addresses.inbox, signer, since) },
+        rpc = { relay, method, params -> PersonalServerStatus.call(services.nip86Executor, relay, signer, method, params) },
+        http = services.hostingHttp,
+        lists = AccountPersonalServerLists(this),
     )
 
 /**

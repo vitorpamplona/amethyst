@@ -3028,6 +3028,19 @@
     <string name="assistant_card_server_list_private">ส่วนตัว</string>
     <string name="assistant_card_server_list_blossom">เซิร์ฟเวอร์สื่อ</string>
     <string name="assistant_card_your_server">เซิร์ฟเวอร์ของคุณ</string>
+    <string name="assistant_card_server_grow_storage">ขยายพื้นที่จัดเก็บของ %1$s จาก %2$s GB เป็น %3$s GB ระหว่างที่ยังทำงานอยู่ พื้นที่จัดเก็บลดกลับไม่ได้</string>
+    <string name="assistant_card_server_grow_storage_price">จากนั้นพื้นที่จัดเก็บจะมีค่าใช้จ่าย %1$s ต่อเดือน</string>
+    <string name="assistant_card_server_domain_set">กำหนดโดเมน %2$s ให้ %1$s รายการของคุณจะย้ายไปที่นั่นเมื่อเซิร์ฟเวอร์ตอบที่โดเมนนั้น</string>
+    <string name="assistant_card_server_domain_use">ย้ายรายการและเซิร์ฟเวอร์สื่อของคุณไปยังโดเมนของ %1$s เมื่อโดเมนนั้นตอบในฐานะเซิร์ฟเวอร์ของคุณ</string>
+    <string name="assistant_card_server_domain_remove">เลิกใช้โดเมนของ %1$s รายการและเซิร์ฟเวอร์สื่อของคุณจะกลับไปใช้ที่อยู่ IP ของเซิร์ฟเวอร์</string>
+    <string name="assistant_card_server_dismiss_alert">ซ่อนการแจ้งเตือนเรื่อง %1$s บน %2$s จนกว่าจะเกิดขึ้นอีก</string>
+    <string name="assistant_card_server_alert_memory">หน่วยความจำเหลือน้อย</string>
+    <string name="assistant_card_server_alert_cpu">โปรเซสเซอร์ทำงานหนักเกินไป</string>
+    <string name="assistant_card_server_alert_crashed">การแครช</string>
+    <string name="assistant_card_server_alert_disk">ดิสก์ใกล้เต็ม</string>
+    <string name="assistant_card_server_alert_unreachable">ไม่ตอบสนอง</string>
+    <string name="assistant_card_server_alert_update_failed">การอัปเดตล้มเหลว</string>
+    <string name="assistant_card_server_alert_transfer">การรับส่งข้อมูล</string>
     <plurals name="assistant_card_server_delete_strangers">
         <item quantity="other">ลบข้อความส่วนตัวจาก %1$d คนนอกเครือข่ายของคุณ จากทุกรีเลย์ที่เก็บไว้ ย้อนกลับไม่ได้</item>
     </plurals>

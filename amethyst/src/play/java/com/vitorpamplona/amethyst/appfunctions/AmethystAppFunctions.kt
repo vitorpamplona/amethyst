@@ -4199,6 +4199,25 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * A health check of the user's own server in one call: whether it answers (to its owner and from
+     * outside over HTTPS), crashes, memory and processor trouble over the last week, a nearly full disk, a
+     * failed update, a pending restart, the host's data transfer count and a domain not in use yet, each
+     * with its fix, then the numbers. Call it first whenever the user asks how the server is or says
+     * something is wrong.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverCheckup(): AssistantToolResult = AssistantToolBridge.call("server_checkup")
+
+    /**
+     * The server's full guide, filled in for this machine: what runs on it, how to reach it (SSH with the
+     * user's key, or the host's console), files, the owner-only calls, updating, exporting and moving by
+     * hand, then a troubleshooting table. Read it when the checkup doesn't make the cause obvious, or the
+     * user asks how something works or how to run it without Amethyst.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverRunbook(): AssistantToolResult = AssistantToolBridge.call("server_runbook")
+
+    /**
      * The user's own server (set up in Settings, Your own server): its address, host, size and price,
      * whether this device can act through the host, and the server's own report: version, uptime, disk,
      * database and file sizes, web of trust, the running image and the last update's result, and whether a
@@ -4263,11 +4282,61 @@ abstract class AmethystAppFunctions : AppFunctionService() {
 
     /**
      * The sizes the server can move to at its host, in its region, with their price. Most hosts keep the
-     * disk, so it can come back down; the answer says when the host grows it. Needs this device to be
-     * signed in to the host.
+     * disk, so it can come back down; the answer says when the host grows it. With storage_gb, also what
+     * that much storage costs a month (call it before server_grow_storage). Needs this device to be signed
+     * in to the host.
+     *
+     * @param storageGb A storage size to price, in GB. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun serverSizes(): AssistantToolResult = AssistantToolBridge.call("server_sizes")
+    suspend fun serverSizes(storageGb: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("server_sizes") {
+            storageGb?.let { put("storage_gb", it) }
+        }
+
+    /**
+     * Grows the storage volume the server keeps its data on, while it runs; it never shrinks back, and the
+     * host bills the bigger size monthly. Only for a server on a volume (server_status says). Price it
+     * first with server_sizes and storage_gb. Needs this device to be signed in to the host.
+     *
+     * @param sizeGb The new size in GB, more than now, up to 1000.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverGrowStorage(sizeGb: Long): AssistantToolResult =
+        AssistantToolBridge.call("server_grow_storage") {
+            put("size_gb", sizeGb)
+        }
+
+    /**
+     * The user's own domain for the server, instead of its IP: set (gives the server the name; the user
+     * then points an A record at the IP at their registrar), use (moves the lists and the file server to
+     * the name once it answers as the server; nothing changes before), remove (back to the IP).
+     * server_checkup says whether a domain waits.
+     *
+     * @param action The action. One of: set, use, remove.
+     * @param domain For set: the name, like relay.example.com. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverDomain(
+        action: String,
+        domain: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("server_domain") {
+            put("action", action)
+            domain?.let { put("domain", it) }
+        }
+
+    /**
+     * Hides one of the server alerts the app shows on top of the notifications, until it happens again.
+     * Only once the user saw it and says it is handled.
+     *
+     * @param kind The kind. One of: memory, cpu, crashed, disk, unreachable, update_failed, transfer.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun serverDismissAlert(kind: String): AssistantToolResult =
+        AssistantToolBridge.call("server_dismiss_alert") {
+            put("kind", kind)
+        }
 
     /**
      * Moves the server to another size (more or less memory and processors): the host shuts it down,

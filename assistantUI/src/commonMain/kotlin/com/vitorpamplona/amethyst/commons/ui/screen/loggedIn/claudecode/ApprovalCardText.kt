@@ -310,8 +310,21 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_schedule_post
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_screen_screenshot
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_send_private_to_ai
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_add_to_lists
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_alert_cpu
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_alert_crashed
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_alert_disk
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_alert_memory
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_alert_transfer
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_alert_unreachable
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_alert_update_failed
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_delete_snapshot
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_delete_strangers
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_dismiss_alert
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_domain_remove
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_domain_set
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_domain_use
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_grow_storage
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_grow_storage_price
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_list_blossom
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_list_dm
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_server_list_home
@@ -551,6 +564,19 @@ fun CardKey.resource(): StringResource =
         CardKey.SERVER_RESTART -> Res.string.assistant_card_server_restart
         CardKey.SERVER_SNAPSHOT -> Res.string.assistant_card_server_snapshot
         CardKey.SERVER_UPDATE -> Res.string.assistant_card_server_update
+        CardKey.SERVER_GROW_STORAGE -> Res.string.assistant_card_server_grow_storage
+        CardKey.SERVER_GROW_STORAGE_PRICE -> Res.string.assistant_card_server_grow_storage_price
+        CardKey.SERVER_DOMAIN_SET -> Res.string.assistant_card_server_domain_set
+        CardKey.SERVER_DOMAIN_USE -> Res.string.assistant_card_server_domain_use
+        CardKey.SERVER_DOMAIN_REMOVE -> Res.string.assistant_card_server_domain_remove
+        CardKey.SERVER_DISMISS_ALERT -> Res.string.assistant_card_server_dismiss_alert
+        CardKey.SERVER_ALERT_MEMORY -> Res.string.assistant_card_server_alert_memory
+        CardKey.SERVER_ALERT_CPU -> Res.string.assistant_card_server_alert_cpu
+        CardKey.SERVER_ALERT_CRASHED -> Res.string.assistant_card_server_alert_crashed
+        CardKey.SERVER_ALERT_DISK -> Res.string.assistant_card_server_alert_disk
+        CardKey.SERVER_ALERT_UNREACHABLE -> Res.string.assistant_card_server_alert_unreachable
+        CardKey.SERVER_ALERT_UPDATE_FAILED -> Res.string.assistant_card_server_alert_update_failed
+        CardKey.SERVER_ALERT_TRANSFER -> Res.string.assistant_card_server_alert_transfer
         CardKey.YOUR_SERVER -> Res.string.assistant_card_your_server
         CardKey.BLOSSOM_MIRROR -> Res.string.assistant_card_blossom_mirror
         CardKey.BLOSSOM_REQUEST -> Res.string.assistant_card_blossom_request

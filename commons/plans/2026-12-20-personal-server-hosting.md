@@ -467,6 +467,21 @@ Added 2026-12-22:
   screen around it is translated. To make room under SHC's cap the setup's shell comments moved
   to `SetupScript`'s KDoc. Tests: `OwnAccessTest`.
 
+- **The assistant as the operator (2026-12-24).** Most owners will ask the assistant when
+  something goes wrong, so `ServerToolServer` grew five tools on `PersonalServerMaintenance`:
+  `server_checkup` (read-only: status, the week's health, the host's transfer count, a pending
+  restart, whether the address answers over HTTPS from outside and a domain not yet in use,
+  judged by the alert card's own `ServerHealthRules` and `TransferRules`, each finding with its
+  fix); `server_runbook` (read-only: the guide above plus a troubleshooting table); and three
+  that ask on a card every time: `server_grow_storage` (priced first through
+  `server_sizes storage_gb`), `server_domain` (`set`, `use`, `remove`, the screen's rules: the
+  lists move only once the name answers as the server) and `server_dismiss_alert` (the watch's
+  own `dismiss`). The brief says: checkup first, runbook when the cause isn't obvious, one fix
+  at a time. **No shell, by design:** a command tool through geode would make the owner's Nostr
+  key a root password and let a prompt injection in a note or DM the assistant reads run
+  commands on the machine. An owner who wants that adds an SSH key and uses their own tools.
+  Tests: `ServerToolServerTest`.
+
 Open:
 
 - **OAuth.** It needs an OAuth app registered for Amethyst at DigitalOcean (the maintainer's

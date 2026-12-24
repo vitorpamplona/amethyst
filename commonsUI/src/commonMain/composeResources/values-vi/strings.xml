@@ -2923,6 +2923,19 @@
     <string name="assistant_card_server_list_private">Riêng tư</string>
     <string name="assistant_card_server_list_blossom">Máy chủ phương tiện</string>
     <string name="assistant_card_your_server">máy chủ của bạn</string>
+    <string name="assistant_card_server_grow_storage">Tăng dung lượng lưu trữ của %1$s từ %2$s GB lên %3$s GB trong khi nó vẫn chạy. Dung lượng không thể giảm lại.</string>
+    <string name="assistant_card_server_grow_storage_price">Khi đó dung lượng lưu trữ có giá %1$s mỗi tháng.</string>
+    <string name="assistant_card_server_domain_set">Gán tên miền %2$s cho %1$s. Danh sách của bạn chuyển sang đó khi nó phản hồi tại đó.</string>
+    <string name="assistant_card_server_domain_use">Chuyển danh sách và máy chủ phương tiện của bạn sang tên miền của %1$s, khi nó phản hồi như máy chủ của bạn.</string>
+    <string name="assistant_card_server_domain_remove">Ngừng dùng tên miền của %1$s. Danh sách và máy chủ phương tiện của bạn quay về địa chỉ IP của nó.</string>
+    <string name="assistant_card_server_dismiss_alert">Ẩn cảnh báo về %1$s trên %2$s cho đến khi nó xảy ra lần nữa.</string>
+    <string name="assistant_card_server_alert_memory">bộ nhớ thấp</string>
+    <string name="assistant_card_server_alert_cpu">bộ xử lý quá tải</string>
+    <string name="assistant_card_server_alert_crashed">sự cố sập</string>
+    <string name="assistant_card_server_alert_disk">ổ đĩa gần đầy</string>
+    <string name="assistant_card_server_alert_unreachable">không phản hồi</string>
+    <string name="assistant_card_server_alert_update_failed">cập nhật thất bại</string>
+    <string name="assistant_card_server_alert_transfer">truyền dữ liệu</string>
     <plurals name="assistant_card_server_delete_strangers">
         <item quantity="other">Xóa tin nhắn riêng tư từ %1$d người ngoài mạng lưới của bạn, khỏi mọi relay đang lưu giữ chúng. Không thể hoàn tác.</item>
     </plurals>

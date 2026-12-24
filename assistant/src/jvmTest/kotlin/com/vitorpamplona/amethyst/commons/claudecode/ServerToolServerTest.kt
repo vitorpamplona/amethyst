@@ -26,20 +26,28 @@ import com.vitorpamplona.amethyst.commons.hosting.DeploymentSync
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttpResponse
 import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerDomain
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMaintenance
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerStatus
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerWatch
+import com.vitorpamplona.amethyst.commons.hosting.ServerAlert
+import com.vitorpamplona.amethyst.commons.hosting.ServerHealth
 import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import com.vitorpamplona.amethyst.commons.keystorage.PrivateKeyVault
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -89,10 +97,12 @@ class ServerToolServerTest {
         }
     }
 
-    /** A droplet whose actions finish at once; it lists what [snapshots] holds. */
+    /** A droplet whose actions finish at once; it lists what [snapshots] holds. The server's own HTTPS answers for the names in [answering]. */
     private class Host : HostingHttp {
         val posted = mutableListOf<String>()
         val snapshots = mutableListOf<String>()
+        val answering = mutableSetOf<String>()
+        var self = "e".repeat(64)
 
         override suspend fun request(
             method: String,
@@ -100,6 +110,10 @@ class ServerToolServerTest {
             jsonBody: String?,
             headers: Map<String, String>,
         ): HostingHttpResponse {
+            if (!url.startsWith("https://api.digitalocean.com/")) {
+                val name = url.removePrefix("https://").removeSuffix("/")
+                return if (name in answering) HostingHttpResponse(200, """{"name":"geode","self":"$self"}""") else HostingHttpResponse(502, "")
+            }
             val path = url.removePrefix("https://api.digitalocean.com/v2")
             return when {
                 path.startsWith("/regions") -> {
@@ -156,6 +170,26 @@ class ServerToolServerTest {
     private val vault = Vault()
     private val host = Host()
 
+    /** What the server answers its owner: nothing, until a test says. */
+    private var status: Result<PersonalServerStatus> = Result.failure(IllegalStateException("offline"))
+    private var health = ServerHealth(emptyList(), emptyList())
+    private var serverDomain: String? = null
+    private val rpcCalls = mutableListOf<String>()
+
+    private fun answers(json: String) {
+        status = Result.success(PersonalServerStatus.parse(Json.parseToJsonElement(json).jsonObject))
+    }
+
+    private val watch =
+        PersonalServerWatch(
+            owner = owner,
+            secrets = HostingSecrets(vault),
+            sync = NoSync,
+            fetchStatus = { status },
+            fetchHealth = { _, _ -> Result.success(health) },
+            canCheck = { true },
+        )
+
     private val tools =
         ServerToolServer(
             accountOf = { account },
@@ -165,11 +199,21 @@ class ServerToolServerTest {
                     providers = listOf(DigitalOceanProvider(host, pollMs = 1)),
                     secrets = HostingSecrets(vault),
                     sync = NoSync,
-                    fetchStatus = { Result.failure(IllegalStateException("offline")) },
+                    fetchStatus = {
+                        status.map { s -> s.copy(domain = serverDomain ?: s.domain) }
+                    },
                     fetchLogs = { _, _ -> Result.failure(IllegalStateException("offline")) },
                     requestUpdate = { _, _ -> Result.failure(IllegalStateException("offline")) },
+                    fetchHealth = { _, _ -> Result.success(health) },
+                    rpc = { _, method, params ->
+                        rpcCalls += "$method $params"
+                        if (method == PersonalServerDomain.METHOD) serverDomain = (params.firstOrNull() as? JsonPrimitive)?.takeIf { it.isString }?.content
+                        Result.success(null)
+                    },
+                    http = host,
                 )
             },
+            watchOf = { watch },
         )
 
     private val none = JsonObject(emptyMap())
@@ -254,7 +298,114 @@ class ServerToolServerTest {
         }
 
     @Test
+    fun aCheckupOfAServerThatDoesntAnswerSaysSoAndWhatToTry() =
+        runTest {
+            assertContains(tools.call(ServerToolServer.CHECKUP, none).text, "Your own server")
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(running, 1))
+            val checkup = tools.call(ServerToolServer.CHECKUP, none)
+            assertFalse(checkup.isError)
+            assertContains(checkup.text, "NOT ANSWERING")
+            assertContains(checkup.text, "server_restart")
+            assertContains(checkup.text, "Answers from outside over HTTPS: no")
+        }
+
+    @Test
+    fun aCheckupFindsCrashesAndAFullDiskEachWithItsFix() =
+        runTest {
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(running.copy(volumeId = "v1", volumeGb = 10), 1))
+            answers("""{"version":"1.24.0","self":"${host.self}","disk":{"free":100000000,"total":10000000000}}""")
+            host.answering += "203.0.113.7"
+            val died = TimeUtils.now() - 7200
+            health = ServerHealth(emptyList(), listOf(ServerHealth.Event(died, ServerHealth.DIED)))
+
+            val checkup = tools.call(ServerToolServer.CHECKUP, none).text
+            assertContains(checkup, "CRASHED 1 time this week, the last 2 hours ago")
+            assertContains(checkup, "server_resize")
+            assertContains(checkup, "DISK NEARLY FULL")
+            assertContains(checkup, "server_grow_storage")
+            assertContains(checkup, "Answers from outside over HTTPS: yes")
+            assertContains(checkup, "geode version: 1.24.0")
+
+            health = ServerHealth(emptyList(), emptyList())
+            answers("""{"version":"1.24.0","self":"${host.self}"}""")
+            assertContains(tools.call(ServerToolServer.CHECKUP, none).text, "Nothing wrong found.")
+        }
+
+    @Test
+    fun theRunbookIsTheGuideAndTheTroubleshootingTable() =
+        runTest {
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(running, 1))
+            val runbook = tools.call(ServerToolServer.RUNBOOK, none).text
+            assertContains(runbook, "# My Nostr server: running it without Amethyst")
+            assertContains(runbook, "203.0.113.7")
+            assertContains(runbook, "## Troubleshooting (for the assistant)")
+            assertContains(runbook, "server_delete_stranger_messages")
+        }
+
+    @Test
+    fun theDomainMovesTheListsOnlyOnceItAnswersAsTheServer() =
+        runTest {
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(running, 1))
+            answers("""{"version":"1.24.0","self":"${host.self}"}""")
+            assertTrue(tools.call(ServerToolServer.DOMAIN, args("action" to "set", "domain" to "https://")).isError)
+            assertTrue(rpcCalls.isEmpty())
+
+            val set = tools.call(ServerToolServer.DOMAIN, args("action" to "set", "domain" to "Relay.Example.com"))
+            assertFalse(set.isError, set.text)
+            assertContains(set.text, "A record for relay.example.com pointing at 203.0.113.7")
+            assertEquals(listOf("setdomain [\"relay.example.com\"]"), rpcCalls)
+            assertEquals(null, HostingSecrets(vault).record(owner)?.deployment?.domain)
+            assertContains(tools.call(ServerToolServer.CHECKUP, none).text, "DOMAIN NOT IN USE YET")
+
+            assertContains(tools.call(ServerToolServer.DOMAIN, args("action" to "use")).text, "doesn't answer as the server yet")
+            host.answering += "relay.example.com"
+            assertContains(tools.call(ServerToolServer.DOMAIN, args("action" to "use")).text, "now use it")
+            assertEquals("relay.example.com", HostingSecrets(vault).record(owner)?.deployment?.domain)
+
+            assertContains(tools.call(ServerToolServer.DOMAIN, args("action" to "remove")).text, "back on 203.0.113.7")
+            assertEquals(null, HostingSecrets(vault).record(owner)?.deployment?.domain)
+            assertEquals("setdomain [null]", rpcCalls.last())
+        }
+
+    @Test
+    fun theStorageCardNamesBothSizesAndThePriceOnceAsked() =
+        runTest {
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(running.copy(volumeId = "v1", volumeGb = 10), 1))
+            HostingSecrets(vault).saveToken(DigitalOceanProvider.ID, owner, "tok")
+            tools.call(ServerToolServer.STATUS, none)
+            val grow = JsonObject(mapOf("size_gb" to JsonPrimitive(50)))
+            assertEquals(
+                listOf(phrase(CardKey.SERVER_GROW_STORAGE, verbatim("203.0.113.7"), verbatim("10"), verbatim("50"))),
+                tools.card(ServerToolServer.GROW_STORAGE, grow)?.lines,
+            )
+            val sizes = tools.call(ServerToolServer.SIZES, JsonObject(mapOf("storage_gb" to JsonPrimitive(50))))
+            assertContains(sizes.text, "50 GB of storage: $5.00 a month (now 10 GB)")
+            assertEquals(CardKey.SERVER_GROW_STORAGE_PRICE, (tools.card(ServerToolServer.GROW_STORAGE, grow)!!.lines[1] as CardText.Text).key)
+        }
+
+    @Test
+    fun dismissingAnAlertHidesItFromTheNotificationCard() =
+        runTest {
+            HostingSecrets(vault).saveRecord(owner, DeploymentRecord(running, 1))
+            answers("""{"version":"1.24.0"}""")
+            health = ServerHealth(emptyList(), listOf(ServerHealth.Event(TimeUtils.now() - 600, ServerHealth.DIED)))
+            watch.check()
+            assertEquals(listOf(ServerAlert.Kind.CRASHED), watch.alerts.value.map { it.kind })
+
+            val kind = args("kind" to "crashed")
+            assertEquals(
+                phrase(CardKey.SERVER_DISMISS_ALERT, phrase(CardKey.SERVER_ALERT_CRASHED), phrase(CardKey.YOUR_SERVER)),
+                tools.card(ServerToolServer.DISMISS_ALERT, kind)?.lines?.single(),
+            )
+            assertContains(tools.call(ServerToolServer.DISMISS_ALERT, args("kind" to "disk")).text, "No disk alert")
+            assertFalse(tools.call(ServerToolServer.DISMISS_ALERT, kind).isError)
+            assertTrue(watch.alerts.value.isEmpty())
+            assertTrue(tools.call(ServerToolServer.DISMISS_ALERT, args("kind" to "sad")).isError)
+        }
+
+    @Test
     fun anUnknownListIsRefusedBeforeAnythingChanges() =
+
         runTest {
             HostingSecrets(vault).saveRecord(owner, DeploymentRecord(running, 1))
             val lists = JsonObject(mapOf("lists" to JsonArray(listOf(JsonPrimitive("home"), JsonPrimitive("outbox")))))

@@ -9953,6 +9953,19 @@
     <string name="assistant_card_server_list_private">プライベート</string>
     <string name="assistant_card_server_list_blossom">メディアサーバー</string>
     <string name="assistant_card_your_server">あなたのサーバー</string>
+    <string name="assistant_card_server_grow_storage">%1$s を稼働したまま、ストレージを %2$s GB から %3$s GB に増やします。ストレージは縮小できません。</string>
+    <string name="assistant_card_server_grow_storage_price">ストレージ料金は月額 %1$s になります。</string>
+    <string name="assistant_card_server_domain_set">%1$s にドメイン %2$s を設定します。そこで応答し次第、リストがそちらに移ります。</string>
+    <string name="assistant_card_server_domain_use">%1$s のドメインがあなたのサーバーとして応答し次第、リストとメディアサーバーをそのドメインに移します。</string>
+    <string name="assistant_card_server_domain_remove">%1$s のドメインの使用をやめます。リストとメディアサーバーは IP アドレスに戻ります。</string>
+    <string name="assistant_card_server_dismiss_alert">%2$s の「%1$s」に関するアラートを、再発するまで非表示にします。</string>
+    <string name="assistant_card_server_alert_memory">メモリ不足</string>
+    <string name="assistant_card_server_alert_cpu">プロセッサの過負荷</string>
+    <string name="assistant_card_server_alert_crashed">クラッシュ</string>
+    <string name="assistant_card_server_alert_disk">ディスク容量の逼迫</string>
+    <string name="assistant_card_server_alert_unreachable">応答なし</string>
+    <string name="assistant_card_server_alert_update_failed">アップデートの失敗</string>
+    <string name="assistant_card_server_alert_transfer">データ転送</string>
     <plurals name="assistant_card_server_delete_strangers">
         <item quantity="other">ネットワーク外の %1$d 人からのプライベートメッセージを、それを保存しているすべての relay から削除します。元に戻すことはできません。</item>
     </plurals>

@@ -9990,6 +9990,19 @@
     <string name="assistant_card_server_list_private">私密</string>
     <string name="assistant_card_server_list_blossom">媒体服务器</string>
     <string name="assistant_card_your_server">您的服务器</string>
+    <string name="assistant_card_server_grow_storage">在 %1$s 运行期间将其存储从 %2$s GB 扩大到 %3$s GB。存储无法再缩小。</string>
+    <string name="assistant_card_server_grow_storage_price">之后存储每月费用为 %1$s。</string>
+    <string name="assistant_card_server_domain_set">为 %1$s 设置域名 %2$s。它在该域名上响应后，您的列表会迁移过去。</string>
+    <string name="assistant_card_server_domain_use">当 %1$s 的域名以您的服务器身份响应后，将您的列表和媒体服务器迁移到该域名。</string>
+    <string name="assistant_card_server_domain_remove">停止使用 %1$s 的域名。您的列表和媒体服务器将改回使用其 IP 地址。</string>
+    <string name="assistant_card_server_dismiss_alert">隐藏 %2$s 上关于 %1$s 的警报，直到再次发生。</string>
+    <string name="assistant_card_server_alert_memory">内存不足</string>
+    <string name="assistant_card_server_alert_cpu">处理器过载</string>
+    <string name="assistant_card_server_alert_crashed">崩溃</string>
+    <string name="assistant_card_server_alert_disk">磁盘快满</string>
+    <string name="assistant_card_server_alert_unreachable">无响应</string>
+    <string name="assistant_card_server_alert_update_failed">更新失败</string>
+    <string name="assistant_card_server_alert_transfer">数据传输</string>
     <plurals name="assistant_card_server_delete_strangers">
         <item quantity="other">从保存这些私信的每个中继上，删除您网络之外 %1$d 个人发来的私信。此操作无法撤销。</item>
     </plurals>

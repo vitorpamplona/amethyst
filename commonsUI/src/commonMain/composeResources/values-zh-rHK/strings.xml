@@ -2917,6 +2917,19 @@
     <string name="assistant_card_server_list_private">私人</string>
     <string name="assistant_card_server_list_blossom">媒體伺服器</string>
     <string name="assistant_card_your_server">您的伺服器</string>
+    <string name="assistant_card_server_grow_storage">在 %1$s 運作期間將其儲存空間從 %2$s GB 擴大到 %3$s GB。儲存空間無法再縮小。</string>
+    <string name="assistant_card_server_grow_storage_price">之後儲存空間每月費用為 %1$s。</string>
+    <string name="assistant_card_server_domain_set">為 %1$s 設定網域 %2$s。它在該網域上回應後，您的列表會移過去。</string>
+    <string name="assistant_card_server_domain_use">當 %1$s 的網域以您的伺服器身分回應後，將您的列表和媒體伺服器移到該網域。</string>
+    <string name="assistant_card_server_domain_remove">停止使用 %1$s 的網域。您的列表和媒體伺服器將改回使用其 IP 位址。</string>
+    <string name="assistant_card_server_dismiss_alert">隱藏 %2$s 上關於 %1$s 的警報，直到再次發生。</string>
+    <string name="assistant_card_server_alert_memory">記憶體不足</string>
+    <string name="assistant_card_server_alert_cpu">處理器過載</string>
+    <string name="assistant_card_server_alert_crashed">崩潰</string>
+    <string name="assistant_card_server_alert_disk">磁碟快滿</string>
+    <string name="assistant_card_server_alert_unreachable">無回應</string>
+    <string name="assistant_card_server_alert_update_failed">更新失敗</string>
+    <string name="assistant_card_server_alert_transfer">數據傳輸</string>
     <plurals name="assistant_card_server_delete_strangers">
         <item quantity="other">從保存這些私信的每個中繼上，刪除您網絡以外 %1$d 個人傳來的私信。此操作無法復原。</item>
     </plurals>

@@ -3028,6 +3028,19 @@
     <string name="assistant_card_server_list_private">Pribadi</string>
     <string name="assistant_card_server_list_blossom">Server media</string>
     <string name="assistant_card_your_server">server Anda</string>
+    <string name="assistant_card_server_grow_storage">Perbesar penyimpanan %1$s dari %2$s GB menjadi %3$s GB saat server berjalan. Penyimpanan tidak bisa diperkecil lagi.</string>
+    <string name="assistant_card_server_grow_storage_price">Penyimpanan lalu berbiaya %1$s per bulan.</string>
+    <string name="assistant_card_server_domain_set">Berikan domain %2$s kepada %1$s. Daftar Anda pindah ke sana setelah server menjawab di sana.</string>
+    <string name="assistant_card_server_domain_use">Pindahkan daftar dan server media Anda ke domain %1$s, setelah server menjawab sebagai server Anda.</string>
+    <string name="assistant_card_server_domain_remove">Berhenti memakai domain %1$s. Daftar dan server media Anda kembali ke alamat IP-nya.</string>
+    <string name="assistant_card_server_dismiss_alert">Sembunyikan peringatan tentang %1$s di %2$s sampai terjadi lagi.</string>
+    <string name="assistant_card_server_alert_memory">memori rendah</string>
+    <string name="assistant_card_server_alert_cpu">prosesor kelebihan beban</string>
+    <string name="assistant_card_server_alert_crashed">crash</string>
+    <string name="assistant_card_server_alert_disk">disk yang hampir penuh</string>
+    <string name="assistant_card_server_alert_unreachable">tidak menjawab</string>
+    <string name="assistant_card_server_alert_update_failed">pembaruan yang gagal</string>
+    <string name="assistant_card_server_alert_transfer">transfer data</string>
     <plurals name="assistant_card_server_delete_strangers">
         <item quantity="other">Hapus pesan pribadi dari %1$d orang di luar jaringan Anda, dari setiap relay yang menyimpannya. Ini tidak dapat dibatalkan.</item>
     </plurals>

@@ -21,7 +21,12 @@
 package com.vitorpamplona.amethyst.commons.hosting
 
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Looking after a running server, one call at a time: what the settings screen's maintenance
@@ -43,6 +48,14 @@ class PersonalServerMaintenance(
     private val fetchLogs: suspend (PersonalServerAddresses, Int) -> Result<ServerLogs>,
     private val requestUpdate: suspend (PersonalServerAddresses, String) -> Result<Unit>,
     private val recipe: ServerRecipe = ServerRecipes.GEODE_PERSONAL,
+    /** The server's health log since a time (unix seconds): samples and the runs that died. */
+    private val fetchHealth: suspend (PersonalServerAddresses, Long) -> Result<ServerHealth> = { _, _ -> Result.failure(UnsupportedOperationException("no health")) },
+    /** The owner-only calls that have no helper of their own: the domain's. */
+    private val rpc: PersonalServerRpc = PersonalServerRpc.None,
+    /** Plain HTTPS, to see whether an address answers from outside as this server. */
+    private val http: HostingHttp? = null,
+    /** The account's lists and file server, which follow the server to its domain and back. */
+    private val lists: PersonalServerAccountLists = PersonalServerAccountLists.None,
 ) {
     /** Why a call could not run; the text a tool or screen shows comes from the caller. */
     enum class Problem {
@@ -69,6 +82,12 @@ class PersonalServerMaintenance(
 
         /** A volume only grows: the size asked for isn't bigger than the one it has. */
         BAD_SIZE,
+
+        /** Not a domain name: no IP, port or path. */
+        BAD_DOMAIN,
+
+        /** The server holds no domain the app doesn't already use. */
+        NO_DOMAIN,
     }
 
     class MaintenanceException(
@@ -121,6 +140,102 @@ class PersonalServerMaintenance(
     suspend fun logs(lines: Int = ServerLogs.DEFAULT_LINES): ServerLogs {
         val (_, addresses) = running()
         return fetchLogs(addresses, lines.coerceIn(1, MAX_LOG_LINES)).getOrThrow()
+    }
+
+    /** The server's health log for the last [seconds], up to the week it keeps. */
+    suspend fun health(seconds: Long = WEEK_SECONDS): ServerHealth {
+        val (_, addresses) = running()
+        return fetchHealth(addresses, TimeUtils.now() - seconds.coerceIn(60, WEEK_SECONDS)).getOrThrow()
+    }
+
+    /**
+     * Whether the server's address answers over HTTPS from here as this server ([self] its key):
+     * DNS, the certificate, Caddy and geode all at once. Null when this can't be asked.
+     */
+    suspend fun answersFromOutside(self: String?): Boolean? {
+        val client = http ?: return null
+        val host = deployment()?.addresses?.host ?: throw MaintenanceException(Problem.NO_SERVER)
+        return answers(client, host, self)
+    }
+
+    /**
+     * Gives the server the owner's domain [raw], at its IP so it works before the record does.
+     * The lists move only once the name answers ([useDomain]). Returns the name as kept.
+     */
+    suspend fun setDomain(raw: String): String {
+        val deployment = deployment() ?: throw MaintenanceException(Problem.NO_SERVER)
+        val ip = deployment.ipAddresses ?: throw MaintenanceException(Problem.NO_SERVER)
+        val domain = PersonalServerDomain.parse(raw) ?: throw MaintenanceException(Problem.BAD_DOMAIN)
+        rpc.call(ip.inbox, PersonalServerDomain.METHOD, JsonArray(listOf(JsonPrimitive(domain)))).onFailure { throw it }
+        return domain
+    }
+
+    /** Where giving the server its domain stands, from [useDomain]. */
+    data class DomainSwitch(
+        val domain: String,
+        /** True when the lists and the file server now use [domain]; false while it doesn't answer as this server yet. */
+        val switched: Boolean,
+    )
+
+    /**
+     * Looks once whether the domain the server holds answers as this server; when it does, points
+     * the account's lists and file server at it and keeps it in the saved record.
+     */
+    suspend fun useDomain(): DomainSwitch {
+        val deployment = deployment() ?: throw MaintenanceException(Problem.NO_SERVER)
+        val addresses = deployment.addresses ?: throw MaintenanceException(Problem.NO_SERVER)
+        val status = fetchStatus(addresses).getOrThrow()
+        val name = status.domain ?: throw MaintenanceException(Problem.NO_DOMAIN)
+        if (name == deployment.domain) return DomainSwitch(name, true)
+        val client = http ?: return DomainSwitch(name, false)
+        if (!answers(client, name, status.self)) return DomainSwitch(name, false)
+        val to = PersonalServerAddresses(name)
+        try {
+            if (addresses != to) lists.move(addresses, to)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Pointing the lists at $name failed", e)
+        }
+        keep(deployment.copy(domain = name))
+        return DomainSwitch(name, true)
+    }
+
+    /** Back to the IP: the lists first, so no one loses the server, then the server forgets the name. */
+    suspend fun removeDomain() {
+        val deployment = deployment() ?: throw MaintenanceException(Problem.NO_SERVER)
+        val ip = deployment.ipAddresses ?: throw MaintenanceException(Problem.NO_SERVER)
+        deployment.domain?.let { name ->
+            try {
+                lists.move(PersonalServerAddresses(name), ip)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Pointing the lists back at ${ip.host} failed", e)
+            }
+            keep(deployment.copy(domain = null))
+        }
+        rpc.call(ip.inbox, PersonalServerDomain.METHOD, JsonArray(listOf(JsonNull))).onFailure { throw it }
+    }
+
+    private suspend fun answers(
+        client: HostingHttp,
+        host: String,
+        self: String?,
+    ): Boolean =
+        try {
+            PersonalServerDomain.answersAs(client, host, self)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.d(TAG) { "No answer at $host: ${e.message}" }
+            false
+        }
+
+    private suspend fun keep(deployment: Deployment) {
+        val record = DeploymentRecord(deployment, TimeUtils.nowMillis())
+        secrets.saveRecord(owner, record)
+        sync.publish(record)
     }
 
     /** The recipe's release when the server runs another one, else null. */
@@ -228,5 +343,10 @@ class PersonalServerMaintenance(
 
         /** The most storage the app asks for: both hosts go past it, but a personal server shouldn't need to. */
         const val MAX_VOLUME_GB = 1000
+
+        /** All the health the server keeps. */
+        const val WEEK_SECONDS = 7 * 24 * 60 * 60L
+
+        private const val TAG = "PersonalServerMaintenance"
     }
 }
