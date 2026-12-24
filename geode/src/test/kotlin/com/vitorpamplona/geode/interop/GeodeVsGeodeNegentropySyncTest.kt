@@ -97,8 +97,8 @@ class GeodeVsGeodeNegentropySyncTest {
     fun teardown() {
         client.disconnect()
         scope.cancel()
-        serverA.stop()
-        serverB.stop()
+        serverA.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
+        serverB.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
         relayA.close()
         relayB.close()
     }

@@ -320,6 +320,8 @@ class BunkerLoginUseCaseTest {
                     "bunker://${KeyPair().pubKey.toHexKey()}?relay=wss%3A%2F%2Fdown.example.com",
                     NostrSignerInternal(KeyPair()),
                     neverConnects,
+                    // Caps the relay wait (RELAY_CONNECT_TIMEOUT_MS, 15 s) so the test does not sit it out.
+                    answerTimeoutMs = 300,
                 )
                 fail("Login should fail when no relay connects")
             } catch (e: Exception) {

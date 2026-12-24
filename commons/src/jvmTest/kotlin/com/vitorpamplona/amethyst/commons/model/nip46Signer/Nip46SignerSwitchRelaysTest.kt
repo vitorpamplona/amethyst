@@ -65,7 +65,7 @@ class Nip46SignerSwitchRelaysTest {
         val state = setup.signerState(setOf(inboxRelay))
         val login = setup.scope.async { NostrConnectLoginUseCase.awaitAndLogin(code, setup.client) }
         // The code's subscription is open before the signer answers.
-        delay(1_000)
+        setup.awaitSubscribed(appRelay, code.ephemeralKeyPair.pubKey.toHexKey())
         assertIs<Nip46SignerState.ConnectResult.Connected>(state.connectViaNostrConnect(code.uri))
         return Paired(state, withTimeout(20_000) { login.await() }.signer, coordinate)
     }

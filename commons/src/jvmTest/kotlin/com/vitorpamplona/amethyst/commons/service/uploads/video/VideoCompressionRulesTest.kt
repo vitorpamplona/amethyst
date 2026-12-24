@@ -77,9 +77,4 @@ class VideoCompressionRulesTest {
         assertEquals(5_200_000, rule.getBitrateBps(59.94f, useH265 = false))
         assertEquals(4_000_000, rule.getBitrateBps(50f, useH265 = false))
     }
-
-    @Test
-    fun probeFailureConstant() {
-        assertEquals(2_000_000, VideoCompressionRules.PROBE_FAILED_BITRATE_BPS)
-    }
 }

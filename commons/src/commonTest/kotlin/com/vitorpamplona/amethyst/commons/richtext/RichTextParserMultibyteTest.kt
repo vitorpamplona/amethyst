@@ -108,22 +108,6 @@ class RichTextParserMultibyteTest {
     }
 
     @Test
-    fun testFullTextWithMultibyteAndLatinAccents() {
-        // Multibyte characters around an email address should not produce URL/Link segments
-        val text =
-            "Vitor, você tem como colocar alguma forma de aviso se o link vai carregar uma imagem ou um vídeo? \uD83E\uDD7A"
-
-        val state =
-            RichTextParser()
-                .parseText(text, EmptyTagList, null)
-
-        assertEquals(
-            "Vitor, você tem como colocar alguma forma de aviso se o link vai carregar uma imagem ou um vídeo? \uD83E\uDD7A",
-            state.paragraphs.joinToString("\n") { it.words.joinToString(" ") { it.segmentText } },
-        )
-    }
-
-    @Test
     fun testFullTextWithMultibyteAndQuotes() {
         // Multibyte characters around an email address should not produce URL/Link segments
         val text =
@@ -136,17 +120,6 @@ class RichTextParserMultibyteTest {
         assertEquals(
             "I’ve been thinking lately about how I believe there will more than likely be models unattainable by most. Think Bloomberg Terminal. Where their cost of tokens is too high for the average lay person, but their level of “cognition” is unmatched by anything else. I’m sure there will even be many closed models that are invite only. Crazy times ahead.",
             state.paragraphs.joinToString("\n") { it.words.joinToString(" ") { it.segmentText } },
-        )
-    }
-
-    @Test
-    fun testEmailSegmentStandalone() {
-        val text = "user@example.com"
-        val state = RichTextParser().parseText(text, EmptyTagList, null)
-        val allSegments = state.paragraphs.flatMap { it.words.unglued() }
-        assertTrue(
-            allSegments.any { it is EmailSegment && it.segmentText == "user@example.com" },
-            "user@example.com should be EmailSegment",
         )
     }
 

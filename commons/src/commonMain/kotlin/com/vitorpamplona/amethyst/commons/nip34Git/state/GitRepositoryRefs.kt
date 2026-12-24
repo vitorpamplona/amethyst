@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.authority.GitAuthority
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeLoader
 import com.vitorpamplona.amethyst.commons.nip34Git.merge.GitMergeTargets
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DEFAULT_TRANSPORT_RETRIES
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -59,6 +60,12 @@ class GitRepositoryRefs(
     private val authority: GitAuthority = LocalCache.gitAuthority,
     /** How long a server may take to process a state its relay just took, before a push retries. */
     private val settleMs: Long = 1_500,
+    /** How long a relay may stay silent on the state's read. */
+    private val relayIdleMs: Long = RELAY_IDLE_MS,
+    /** How long the signed state's publish waits for the relays' OKs. */
+    private val publishTimeoutS: Long = PUBLISH_TIMEOUT_S,
+    /** How many times a publish re-sends to a relay that hung up or never connected; each adds its grace to the wait. */
+    private val publishRetries: Int = DEFAULT_TRANSPORT_RETRIES,
 ) {
     private val git = GitPushClient(http, "amethyst", GitPrivateRepositoryAuth(account.signer, cache))
 
@@ -103,7 +110,7 @@ class GitRepositoryRefs(
         val relays = announcements.flatMapTo(HashSet()) { it.relaysNorm() }
         if (relays.isEmpty()) return Load.RelaysSilent
         val filter = Filter(kinds = listOf(GitRepositoryStateEvent.KIND), authors = membership.confirmedMaintainers, tags = mapOf("d" to listOf(repository.dTag)))
-        val found = account.client.fetchAllWithHooks(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = RELAY_IDLE_MS) { _, _ -> true }
+        val found = account.client.fetchAllWithHooks(filters = relays.associateWith { listOf(filter) }, idleTimeoutMs = relayIdleMs) { _, _ -> true }
         found.events.forEach { (relay, event) -> cache.justConsume(event, relay, wasVerified = false) }
         if (!found.anyRelayServed) return Load.RelaysSilent
         val states =
@@ -188,7 +195,7 @@ class GitRepositoryRefs(
         val own = snapshot.announcements.flatMapTo(HashSet()) { it.relaysNorm() } + snapshot.targets.grasp.map { it.relay }
         val accepted =
             account.client
-                .publishAndCollectResults(state, own)
+                .publishAndCollectResults(state, own, timeoutInSeconds = publishTimeoutS, transportRetries = publishRetries)
                 .filterValues { it.accepted }
                 .keys
         if (accepted.isEmpty()) throw IllegalStateException("none of the repository's relays took the signed state")
@@ -199,6 +206,7 @@ class GitRepositoryRefs(
 
     companion object {
         private const val RELAY_IDLE_MS = 5_000L
+        private const val PUBLISH_TIMEOUT_S = 15L
         private const val ATTEMPTS = 3
 
         /**

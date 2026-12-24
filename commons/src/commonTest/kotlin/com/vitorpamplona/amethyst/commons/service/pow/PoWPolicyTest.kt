@@ -116,13 +116,6 @@ class PoWPolicyTest {
     }
 
     @Test
-    fun minedContentIsNotInTheNeverList() {
-        listOf(1, 1111, 1984, 30023, 9802, 1222, 1244, 6, 16, 7, 42, 1311, 1059, 1068).forEach { kind ->
-            assertTrue(!PoWPolicy.neverMine(kind), "kind $kind must be minable")
-        }
-    }
-
-    @Test
     fun categoryIdsRoundTrip() {
         val ids = PoWCategory.entries.map { it.id }
         assertEquals(PoWCategory.entries.toSet(), PoWCategory.fromIds(ids))

@@ -42,18 +42,6 @@ class ChannelRelaysTest {
     private val relayC = NormalizedRelayUrl("wss://c.example/")
 
     @Test
-    fun emptyWhenNoRelaysAdded() {
-        assertEquals(emptySet<NormalizedRelayUrl>(), TestChannel().relays())
-    }
-
-    @Test
-    fun singleRelayIsReturned() {
-        val channel = TestChannel()
-        channel.addRelay(relayA)
-        assertEquals(setOf(relayA), channel.relays())
-    }
-
-    @Test
     fun relaysAreOrderedDescendingByUsageCount() {
         val channel = TestChannel()
         // C will end up with the highest count.

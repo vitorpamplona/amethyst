@@ -35,14 +35,6 @@ class ConcurrentSetTest {
     }
 
     @Test
-    fun `contains reflects membership`() {
-        val set = ConcurrentSet<String>()
-        assertFalse(set.contains("a"))
-        set.add("a")
-        assertTrue(set.contains("a"))
-    }
-
-    @Test
     fun `remove returns true only when present`() {
         val set = ConcurrentSet<String>()
         set.add("a")

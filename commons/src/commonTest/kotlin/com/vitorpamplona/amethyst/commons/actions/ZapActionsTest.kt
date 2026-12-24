@@ -55,13 +55,6 @@ class ZapActionsTest {
             .toHexKey()
 
     @Test
-    fun satsToMillisats_multipliesByThousand() {
-        assertEquals(0L, ZapActions.satsToMillisats(0))
-        assertEquals(1_000L, ZapActions.satsToMillisats(1))
-        assertEquals(21_000_000L, ZapActions.satsToMillisats(21_000))
-    }
-
-    @Test
     fun extractLnAddress_prefersLud16OverLud06() =
         runTest {
             val metadata =

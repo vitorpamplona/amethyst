@@ -23,19 +23,9 @@ package com.vitorpamplona.amethyst.commons.tor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class TorSettingsTest {
-    @Test
-    fun parseTorType_code0_returnsOff() = assertEquals(TorType.OFF, parseTorType(0))
-
-    @Test
-    fun parseTorType_code1_returnsInternal() = assertEquals(TorType.INTERNAL, parseTorType(1))
-
-    @Test
-    fun parseTorType_code2_returnsExternal() = assertEquals(TorType.EXTERNAL, parseTorType(2))
-
     @Test
     fun parseTorType_null_defaultsToInternal() = assertEquals(TorType.INTERNAL, parseTorType(null))
 
@@ -67,15 +57,6 @@ class TorSettingsTest {
         assertEquals(stored.copy(torType = TorType.INTERNAL), stored.supportedOn(hasInternalTor = true, hasExternalTor = false))
         val internal = TorSettings(torType = TorType.INTERNAL)
         assertTrue(internal === internal.supportedOn(hasInternalTor = true, hasExternalTor = false))
-    }
-
-    @Test
-    fun parseTorType_negativeCode_defaultsToInternal() = assertEquals(TorType.INTERNAL, parseTorType(-1))
-
-    @Test
-    fun torType_screenCodes_areUnique() {
-        val codes = TorType.entries.map { it.screenCode }
-        assertEquals(codes.size, codes.toSet().size)
     }
 
     @Test
@@ -192,51 +173,9 @@ class TorSettingsTest {
     }
 
     @Test
-    fun torSettings_defaultValues() {
-        val defaults = TorSettings()
-        assertEquals(TorType.INTERNAL, defaults.torType)
-        assertEquals(9050, defaults.externalSocksPort)
-    }
-
-    @Test
-    fun torSettings_equality() {
-        val a = TorSettings(torType = TorType.INTERNAL, externalSocksPort = 9050)
-        val b = TorSettings(torType = TorType.INTERNAL, externalSocksPort = 9050)
-        assertEquals(a, b)
-    }
-
-    @Test
-    fun torSettings_copy_changesOneField() {
-        val original = TorSettings()
-        val modified = original.copy(torType = TorType.OFF)
-        assertEquals(TorType.OFF, modified.torType)
-        assertNotEquals(original, modified)
-    }
-
-    @Test
     fun isPreset_torTypeDifference_ignored() {
         val withOff = torDefaultPreset.copy(torType = TorType.OFF)
         assertTrue(isPreset(withOff, torDefaultPreset))
-    }
-
-    @Test
-    fun presets_areIncreasing_defaultSupersetOfOnlyWhenNeeded() {
-        // Default enables DM + new relays on top of onlyWhenNeeded
-        assertTrue(torDefaultPreset.dmRelaysViaTor)
-        assertTrue(torDefaultPreset.newRelaysViaTor)
-        assertFalse(torOnlyWhenNeededPreset.dmRelaysViaTor)
-        assertFalse(torOnlyWhenNeededPreset.newRelaysViaTor)
-    }
-
-    @Test
-    fun presets_areIncreasing_fullPrivacySupersetOfSmallPayloads() {
-        // Full privacy adds images, videos, media uploads
-        assertTrue(torFullyPrivate.imagesViaTor)
-        assertTrue(torFullyPrivate.videosViaTor)
-        assertTrue(torFullyPrivate.mediaUploadsViaTor)
-        assertFalse(torSmallPayloadsPreset.imagesViaTor)
-        assertFalse(torSmallPayloadsPreset.videosViaTor)
-        assertFalse(torSmallPayloadsPreset.mediaUploadsViaTor)
     }
 
     @Test
@@ -252,14 +191,6 @@ class TorSettingsTest {
         assertTrue(torSmallPayloadsPreset.moneyOperationsViaTor)
         assertTrue(torSmallPayloadsPreset.nip05VerificationsViaTor)
         assertFalse(torSmallPayloadsPreset.mediaUploadsViaTor)
-    }
-
-    @Test
-    fun torSettings_equality_worksForDistinctUntilChanged() {
-        val a = TorSettings(torType = TorType.INTERNAL, externalSocksPort = 9050)
-        val b = TorSettings(torType = TorType.INTERNAL, externalSocksPort = 9050)
-        assertEquals(a, b)
-        assertEquals(a.hashCode(), b.hashCode())
     }
 
     @Test

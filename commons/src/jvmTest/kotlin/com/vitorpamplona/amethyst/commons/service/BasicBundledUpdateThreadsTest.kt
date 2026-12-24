@@ -54,7 +54,9 @@ class BasicBundledUpdateThreadsTest {
                         }
                     }
                 }.forEach { it.join() }
-            Thread.sleep(300)
+            // Wait up to 300 ms for the trailing update, but stop as soon as it has run.
+            val deadline = System.currentTimeMillis() + 300
+            while (lastUpdateStart.get() <= lastInvalidate.get() && System.currentTimeMillis() < deadline) Thread.sleep(2)
             scope.cancel()
             assertTrue(lastUpdateStart.get() > lastInvalidate.get(), "round $round: the last invalidation never got its update")
         }

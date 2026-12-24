@@ -74,7 +74,6 @@ class MetaTagsParserTest {
             )
 
         val metaTags = MetaTagsParser.parse(input).toList()
-        println(metaTags)
         assertEquals(exp.size, metaTags.size)
         metaTags.zip(exp).forEach { (meta, expAttrs) ->
             expAttrs.forEach { (name, expValue) ->
@@ -99,7 +98,6 @@ class MetaTagsParserTest {
             )
 
         val metaTags = MetaTagsParser.parse(input).toList()
-        println(metaTags)
         assertEquals(exp.size, metaTags.size)
         metaTags.zip(exp).forEach { (meta, expAttrs) ->
             expAttrs.forEach { (name, expValue) ->

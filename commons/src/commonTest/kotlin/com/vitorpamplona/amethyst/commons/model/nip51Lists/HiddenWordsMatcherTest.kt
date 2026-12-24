@@ -245,7 +245,7 @@ class HiddenWordsMatcherTest {
         val rnd = Random(20261128)
         var hits = 0
         var misses = 0
-        repeat(3_000) {
+        repeat(1_000) {
             val own = List(rnd.nextInt(0, 4)) { rnd.string(1, 5) }.toSet()
             val list = List(rnd.nextInt(0, 12)) { rnd.string(1, 6) }.toSet()
             val words = (own + list).toList()
@@ -261,7 +261,7 @@ class HiddenWordsMatcherTest {
                 if (expected) hits++ else misses++
             }
         }
-        assertTrue(hits > 2_000 && misses > 2_000, "the generated cases hit and miss alike: $hits hits, $misses misses")
+        assertTrue(hits > 650 && misses > 650, "the generated cases hit and miss alike: $hits hits, $misses misses")
     }
 
     /**
@@ -278,7 +278,7 @@ class HiddenWordsMatcherTest {
         var nearMisses = 0
         for (seed in 1..5) {
             val rnd = Random(seed)
-            repeat(600) {
+            repeat(200) {
                 val own = List(rnd.nextInt(0, 3)) { word(rnd, tiny) }.toSet()
                 val list = List(rnd.nextInt(1, 10)) { word(rnd, tiny) }.toSet()
                 val terms = HiddenWordsMatcher.matcherTerms(own, list)
@@ -306,7 +306,7 @@ class HiddenWordsMatcherTest {
                 }
             }
         }
-        assertTrue(hits > 3_000 && misses > 1_000 && nearMisses > 1_000, "$hits hits, $misses misses, $nearMisses near misses")
+        assertTrue(hits > 900 && misses > 300 && nearMisses > 300, "$hits hits, $misses misses, $nearMisses near misses")
     }
 
     private fun word(

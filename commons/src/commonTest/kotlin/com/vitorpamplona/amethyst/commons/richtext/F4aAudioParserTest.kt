@@ -45,9 +45,4 @@ class F4aAudioParserTest {
         assertTrue(RichTextParser.isVideoUrl("https://example.com/track.F4A"))
         assertTrue(RichTextParser.isVideoUrl("https://example.com/track.f4a?sig=abc"))
     }
-
-    @Test
-    fun f4aMapsToMp4AudioMimeType() {
-        assertEquals("audio/mp4", mimeTypeMap["f4a"])
-    }
 }

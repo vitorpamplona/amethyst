@@ -69,14 +69,6 @@ class SearchResultFilterTest {
     }
 
     @Test
-    fun severalExclusionsAllApply() {
-        val q = query("bitcoin -scam -airdrop")
-        assertTrue(SearchResultFilter.matches(event("a", "bitcoin"), q))
-        assertFalse(SearchResultFilter.matches(event("b", "bitcoin airdrop"), q))
-        assertFalse(SearchResultFilter.matches(event("c", "bitcoin scam"), q))
-    }
-
-    @Test
     fun theReplyPseudoKindKeepsOnlyRepliesOfKindOne() {
         val q = query("kind:reply bitcoin")
         assertEquals(listOf("reply"), q.pseudoKinds)

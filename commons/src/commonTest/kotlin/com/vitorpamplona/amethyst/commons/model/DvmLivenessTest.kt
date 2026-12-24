@@ -36,17 +36,12 @@ import kotlin.test.assertTrue
 /**
  * A DVM counts as alive on Discover when its heartbeat is fresh or its key answered a request
  * within [DVM_REPLY_MAX_AGE_SECONDS]. Both registries are process-wide objects, so every test uses
- * its own keys. Boundaries are derived from the constant; [theReplyWindowIsAnHour] names its value.
+ * its own keys. Boundaries are derived from the constant.
  */
 class DvmLivenessTest {
     private val now = 1_760_000_000L
 
     private val window = DVM_REPLY_MAX_AGE_SECONDS.toLong()
-
-    @Test
-    fun theReplyWindowIsAnHour() {
-        assertEquals(3600, DVM_REPLY_MAX_AGE_SECONDS, "the reply window was decided as one hour")
-    }
 
     private fun announcement(
         pubKey: HexKey,

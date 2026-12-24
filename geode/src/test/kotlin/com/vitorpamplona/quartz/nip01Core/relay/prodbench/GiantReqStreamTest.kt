@@ -32,6 +32,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Regression guard for two server-side bugs that made a single giant REQ
@@ -61,7 +63,6 @@ class GiantReqStreamTest {
         try {
             val count = AtomicLong(0)
             val done = CountDownLatch(1)
-            val start = System.nanoTime()
             val ws =
                 http.newWebSocket(
                     Request.Builder().url(server.url).build(),
@@ -93,13 +94,13 @@ class GiantReqStreamTest {
                         }
                     },
                 )
-            done.await(300, TimeUnit.SECONDS)
-            val wall = System.nanoTime() - start
+            val settled = done.await(30, TimeUnit.SECONDS)
             ws.cancel()
-            println("SCRATCH giant REQ: got=${count.get()}/20000 in %.1fs -> %.0f events/s".format(wall / 1e9, count.get() * 1e9 / wall))
+            assertTrue(settled, "the giant REQ must end in EOSE (or a failure), not hang")
+            assertEquals(20_000L, count.get(), "every stored event must arrive before EOSE")
         } finally {
             http.dispatcher.executorService.shutdown()
-            server.stop(gracePeriodMillis = 200, timeoutMillis = 1_000)
+            server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
             engine.close()
         }
     }

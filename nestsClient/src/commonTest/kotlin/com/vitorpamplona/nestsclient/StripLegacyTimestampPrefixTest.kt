@@ -24,7 +24,6 @@ import com.vitorpamplona.quic.Varint
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 /**
  * Unit tests for [MoqLiteNestsListener.Companion.stripLegacyTimestampPrefix].
@@ -43,58 +42,6 @@ import kotlin.test.assertTrue
  *   11 → 8 bytes total (62-bit, 0..2^62-1)
  */
 class StripLegacyTimestampPrefixTest {
-    @Test
-    fun strips_one_byte_varint_for_small_timestamp() {
-        // `Varint.encode(0L)` returns a single byte with tag 00.
-        val frame = Varint.encode(0L) + OPUS
-        val stripped = MoqLiteNestsListener.stripLegacyTimestampPrefix(frame)
-        assertContentEquals(OPUS, stripped)
-    }
-
-    @Test
-    fun strips_one_byte_varint_at_max_6bit_value() {
-        // 63 (0x3F) is the largest value still encoded in 1 byte.
-        val frame = Varint.encode(63L) + OPUS
-        assertContentEquals(byteArrayOf(0x3F) + OPUS, frame, "varint(63) is a single 0x3F byte")
-        val stripped = MoqLiteNestsListener.stripLegacyTimestampPrefix(frame)
-        assertContentEquals(OPUS, stripped)
-    }
-
-    @Test
-    fun strips_two_byte_varint() {
-        // 64 (just past the 1-byte boundary) → tag 01, 2 bytes.
-        val frame = Varint.encode(64L) + OPUS
-        val tag = (frame[0].toInt() ushr 6) and 0x3
-        assertTrue(tag == 0x1, "varint(64) should use 2-byte form, got tag=$tag")
-        val stripped = MoqLiteNestsListener.stripLegacyTimestampPrefix(frame)
-        assertContentEquals(OPUS, stripped)
-    }
-
-    @Test
-    fun strips_four_byte_varint() {
-        // ~4.2 million µs ≈ 4.2 s — comfortably past the 2-byte 16383 µs
-        // limit and well within any real broadcast lifetime.
-        val frame = Varint.encode(4_200_000L) + OPUS
-        val tag = (frame[0].toInt() ushr 6) and 0x3
-        assertTrue(tag == 0x2, "varint(4_200_000) should use 4-byte form, got tag=$tag")
-        val stripped = MoqLiteNestsListener.stripLegacyTimestampPrefix(frame)
-        assertContentEquals(OPUS, stripped)
-    }
-
-    @Test
-    fun strips_eight_byte_varint() {
-        // > 2^30 µs (~17.9 minutes) forces the 8-byte form. Models a
-        // broadcast that's been running long enough for the timestamp
-        // counter to overflow into the widest tier — perfectly valid
-        // Opus stream timestamps but not exercised by the smaller
-        // tiers.
-        val frame = Varint.encode(2_000_000_000L) + OPUS
-        val tag = (frame[0].toInt() ushr 6) and 0x3
-        assertTrue(tag == 0x3, "varint(2_000_000_000) should use 8-byte form, got tag=$tag")
-        val stripped = MoqLiteNestsListener.stripLegacyTimestampPrefix(frame)
-        assertContentEquals(OPUS, stripped)
-    }
-
     @Test
     fun empty_payload_returns_empty() {
         val empty = ByteArray(0)
@@ -125,7 +72,7 @@ class StripLegacyTimestampPrefixTest {
         // Stripping MUST recover the exact opus packet byte-for-byte
         // for every frame the watcher receives. Any drift here means
         // every decoded frame loses or gains bytes at the front.
-        val timestamps = longArrayOf(0L, 20_000L, 40_000L, 1_000_000L, 2_000_000_000L)
+        val timestamps = longArrayOf(0L, 63L, 64L, 20_000L, 40_000L, 1_000_000L, 4_200_000L, 2_000_000_000L)
         for (ts in timestamps) {
             val tsLen = Varint.size(ts)
             val frame = ByteArray(tsLen + OPUS.size)

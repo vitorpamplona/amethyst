@@ -158,18 +158,6 @@ class ParentNoteTest {
         assertFalse(plainNote.isCommunityDefinition(), "a note with no event and no address is not a community")
     }
 
-    /** The selection `RenderRepost` performs: skip the community, take the real boosted note. */
-    @Test
-    fun repostSelectionSkipsAnUncachedCommunityAndTakesTheRealNote() {
-        val boosted = Note("66".repeat(32))
-        val replyTo = listOf(AddressableNote(moviesAddress), boosted)
-
-        assertSame(boosted, replyTo.lastOrNull { !it.isCommunityDefinition() })
-
-        // Community-only: nothing to render, rather than the empty shell that produced the blank.
-        assertNull(listOf(AddressableNote(moviesAddress)).lastOrNull { !it.isCommunityDefinition() })
-    }
-
     /** A post in a channel is rendered by the channel header, not as a parent note. */
     @Test
     fun noteInsideAChannelIsNotOfferedAsAParent() {

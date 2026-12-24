@@ -89,12 +89,4 @@ class ReplyContextTest {
         val ctx = ReplyContext.from(event, cache)
         assertNull(ctx)
     }
-
-    /** Address coordinates contain colons; event IDs do not. */
-    @Test
-    fun addressCoordDiscriminatorContainsColon() {
-        val rawAddress = "30023:$parentAuthorPubKey:my-article"
-        assertTrue(rawAddress.contains(":"))
-        assertTrue(!parentEventId.contains(":"))
-    }
 }

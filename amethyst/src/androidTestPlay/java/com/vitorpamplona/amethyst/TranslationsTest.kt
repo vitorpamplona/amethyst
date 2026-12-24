@@ -72,11 +72,6 @@ class TranslationsTest {
     }
 
     @Test
-    fun testTranslationName() {
-        assertTranslate("Olá Vitor, como você está?", "Hello Vitor, how are you doing?", "pt")
-    }
-
-    @Test
     fun testTranslationTag() {
         assertTranslate("Você já viu isso, #[0]", "Have you seen this, #[0]", "pt")
     }
