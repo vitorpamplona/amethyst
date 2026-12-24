@@ -22,9 +22,11 @@ package com.vitorpamplona.amethyst.napplethost
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.Message
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -205,7 +207,9 @@ class WebViewNappletEngine(
                 @Suppress("DEPRECATION")
                 allowUniversalAccessFromFileURLs = false
                 javaScriptCanOpenWindowsAutomatically = false
-                setSupportMultipleWindows(false)
+                // On, so a link's new window reaches onCreateWindow, which opens none of its own; a script
+                // still can't open one by itself (javaScriptCanOpenWindowsAutomatically above).
+                setSupportMultipleWindows(true)
                 setGeolocationEnabled(false)
                 mediaPlaybackRequiresUserGesture = true
                 cacheMode = if (httpCache) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_NO_CACHE
@@ -332,6 +336,28 @@ open class NappletWebViewClient : WebViewClient() {
 open class NappletWebChromeClient : WebChromeClient() {
     internal lateinit var core: NappletSessionCore
 
+    /**
+     * A `target="_blank"` link or a user-initiated `window.open()`: never a window of the launch's own,
+     * as on Desktop (`onBeforePopup`) and iOS (`createWebViewWith`). A paper's links all open this way;
+     * without it, WebView turns them into a navigation of the shell that the sandboxed frame may not
+     * make, and the tap does nothing. WebView names no URL here, so a throwaway view takes the popup's
+     * first navigation, cancels it, and hands its URL to [NappletSessionCore.onPopup], which opens a
+     * paper's own links in the app and the rest outside. It is destroyed without loading anything.
+     */
+    final override fun onCreateWindow(
+        view: WebView,
+        isDialog: Boolean,
+        isUserGesture: Boolean,
+        resultMsg: Message,
+    ): Boolean {
+        if (!isUserGesture) return false
+        val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+        val catcher = PopupUrlCatcher(view, core::onPopup)
+        transport.webView = catcher.webView
+        resultMsg.sendToTarget()
+        return true
+    }
+
     final override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
         core.onConsoleMessage(consoleMessage.message().orEmpty())
         return onConsole(consoleMessage)
@@ -372,5 +398,71 @@ class WebViewNappletRoute(
 
     override fun release() {
         if (Looper.myLooper() == Looper.getMainLooper()) WebViewProxyPolicy.release(owner) else main.post { WebViewProxyPolicy.release(owner) }
+    }
+}
+
+/**
+ * The WebView a popup is handed to, only to learn where it goes: the first navigation is cancelled and
+ * its URL passed to [onUrl], then the view is destroyed. Same storage profile as its opener (WebView
+ * refuses a popup in another). Destroyed after [GIVE_UP_MS] if no navigation comes.
+ */
+private class PopupUrlCatcher(
+    opener: WebView,
+    private val onUrl: (String) -> Unit,
+) {
+    val webView = WebView(opener.context)
+    private var done = false
+    private var destroyed = false
+
+    // Never attached, so View.post would wait forever: the main looper runs these.
+    private val main = Handler(Looper.getMainLooper())
+
+    init {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            runCatching { WebViewCompat.setProfile(webView, WebViewCompat.getProfile(opener).name) }
+                .onFailure { Log.w("PopupUrlCatcher", "Could not match the opener's profile", it) }
+        }
+        webView.settings.javaScriptEnabled = false
+        webView.webViewClient =
+            object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest,
+                ): Boolean {
+                    take(request.url.toString())
+                    return true
+                }
+
+                // Some WebView versions start a popup's first page without asking: stop it at once.
+                override fun onPageStarted(
+                    view: WebView,
+                    url: String,
+                    favicon: Bitmap?,
+                ) {
+                    view.stopLoading()
+                    if (url != "about:blank") take(url)
+                }
+            }
+        main.postDelayed(::finish, GIVE_UP_MS)
+    }
+
+    private fun take(url: String) {
+        if (done) return
+        done = true
+        onUrl(url)
+        // Not from inside the view's own callback.
+        main.post(::finish)
+    }
+
+    private fun finish() {
+        done = true
+        if (destroyed) return
+        destroyed = true
+        main.removeCallbacksAndMessages(null)
+        webView.destroy()
+    }
+
+    private companion object {
+        const val GIVE_UP_MS = 5_000L
     }
 }
