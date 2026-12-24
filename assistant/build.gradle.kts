@@ -60,6 +60,8 @@ kotlin {
                 implementation(project(":feature:calendars"))
                 // The Marketplace screen's feed filter, which the reading tools list as a screen feed.
                 implementation(project(":feature:marketplace"))
+                // The Music tracks and playlists feeds the reading tools list (their filters and REQ makers).
+                implementation(project(":feature:music"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

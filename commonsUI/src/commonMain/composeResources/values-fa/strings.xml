@@ -527,22 +527,7 @@
     <string name="nests_servers_empty">هنوز سرور nest ندارید. یکی را در زیر اضافه کنید یا یک سرور پیشنهادی انتخاب کنید.</string>
     <string name="podcast_view_episodes">مشاهده قسمت‌ها</string>
     <string name="podcast_no_episodes">هنوز قسمتی یافت نشده است</string>
-    <string name="music_track_title_label">عنوان</string>
-    <string name="music_track_title_placeholder">عنوان آهنگ</string>
-    <string name="music_track_artist_label">هنرمند</string>
-    <string name="music_track_artist_placeholder">نام هنرمند</string>
-    <string name="music_track_album_label">آلبوم (اختیاری)</string>
-    <string name="music_track_duration_label">مدت زمان به ثانیه (اختیاری)</string>
-    <string name="music_track_description_label">متن ترانه یا اعتبارات (اختیاری)</string>
-    <string name="music_track_delete">حذف این آهنگ</string>
-    <string name="music_track_delete_confirm">یک حذف NIP-09 برای این آهنگ منتشر شود؟</string>
     <string name="add_to_music_playlist">افزودن به پلی‌لیست</string>
-    <string name="add_to_music_playlist_title">افزودن به پلی‌لیست</string>
-    <string name="add_to_music_playlist_empty">هنوز هیچ پلی‌لیستی ندارید. از فیلد بالا برای ایجاد یکی استفاده کنید.</string>
-    <string name="add_to_music_playlist_manage_all">مدیریت همه پلی‌لیست‌ها</string>
-    <string name="music_playlist_new_title_placeholder">نام پلی‌لیست</string>
-    <string name="music_playlist_create_action">ایجاد</string>
-    <string name="music_playlist_untitled">(پلی‌لیست بدون عنوان)</string>
     <string name="private_bookmarks">علامت گاشته های خصوصی</string>
     <string name="public_bookmarks">علامت گذاشته های عمومی</string>
     <string name="add_to_private_bookmarks">افزودن به علامت گذاشته های خصوصی</string>
@@ -856,23 +841,6 @@
     <string name="external_url_scope">نظر روی یک وبسایت</string>
     <string name="external_id_scope">نظر روی یک منبع خارجی</string>
     <string name="long_form_reading_minutes">%1$d دقیقه مطالعه</string>
-    <string name="music_playlist_collaborative">مشارکتی</string>
-    <string name="music_playlist_private">خصوصی</string>
-    <string name="music_playlist_unknown_track">آهنگ ناشناخته</string>
-    <string name="music_playlist_loading_track">در حال بارگذاری آهنگ…</string>
-    <string name="music_track_audio_picked">فایل صوتی آماده آپلود است</string>
-    <string name="music_playlist_edit_action">ویرایش پلی‌لیست</string>
-    <string name="music_playlist_title_label">عنوان</string>
-    <string name="music_playlist_description_label">توضیحات (اختیاری)</string>
-    <string name="music_playlist_notes_label">یادداشت‌ها (اختیاری)</string>
-    <string name="music_playlist_private_hint">این پلی‌لیست را از پروفایل عمومی شما پنهان کنید.</string>
-    <string name="music_playlist_collaborative_hint">به دیگران اجازه دهید آهنگ به این پلی‌لیست اضافه کنند.</string>
-    <string name="music_playlist_delete">حذف این پلی‌لیست</string>
-    <string name="music_playlist_delete_confirm">یک حذف NIP-09 برای این پلی‌لیست منتشر شود؟</string>
-    <string name="music_playlist_no_tracks_hint">هنوز هیچ آهنگی ندارد. آهنگ‌ها را از منوی یک آهنگ با استفاده از «افزودن به پلی‌لیست» اضافه کنید.</string>
-    <string name="music_playlist_move_track_up">انتقال آهنگ به بالا</string>
-    <string name="music_playlist_move_track_down">انتقال آهنگ به پایین</string>
-    <string name="music_playlist_remove_track">حذف آهنگ از پلی‌لیست</string>
     <string name="loading_location">بارگیری مکان</string>
     <string name="lack_location_permissions">اجازه ثبت مکان داده نشده</string>
     <string name="add_sensitive_content_explainer">پیش از نمایش محتوای شما، هشدار محتوای حساس به آن می افزاید. این برای هرگونه محتوای نامناسب برای محیط کار یا هر محتوای دیگری که برخی ممکن است توهین آمیز یا مشوش کننده بدانند خوب است.</string>
@@ -1978,7 +1946,6 @@
     </plurals>
     <string name="edit_community">ویرایش جامعه</string>
     <string name="edit_emoji_pack">ویرایش بسته ایموجی</string>
-    <string name="edit_music_playlist">ویرایش پلی‌لیست</string>
     <string name="edit_post">ویرایش نوشته</string>
     <string name="emoji_private_explainer">ایموجی‌های خصوصی به صورت رمزنگاری‌شده روی relay‌ها ذخیره می‌شوند و فقط برای شما قابل مشاهده‌اند. درست مانند ایموجی‌های عمومی در منوی واکنش و تکمیل خودکار «:» نمایش داده می‌شوند.</string>
     <string name="emoji_public_explainer">ایموجی‌های عمومی برای همه قابل مشاهده‌اند و در منوی واکنش و انتخابگر «:» تکمیل خودکار ظاهر می‌شوند، البته اگر این بسته در فهرست ایموجی شما باشد.</string>
@@ -2309,26 +2276,6 @@
     <string name="more_options">انتخاب های بیشتر</string>
     <string name="move_bookmark_to_private_label">انتقال به خصوصی</string>
     <string name="move_bookmark_to_public_label">انتقال به عمومی</string>
-    <string name="music_playlist_cover_upload_cta">آپلود تصویر کاور</string>
-    <string name="music_playlist_cover_upload_hint">یک تصویر مربعی برای استفاده به عنوان آرت‌ورک این پلی‌لیست انتخاب کنید.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d آهنگ دیگر</item>
-        <item quantity="other">+%1$d آهنگ دیگر</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d آهنگ</item>
-        <item quantity="other">%1$d آهنگ</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d آهنگ</item>
-        <item quantity="other">%1$d آهنگ</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">در حال آپلود کاور و انتشار. این فرآیند حتی اگر صفحه را ترک کنید ادامه خواهد داشت.</string>
-    <string name="music_track_audio_upload_cta">آپلود فایل صوتی</string>
-    <string name="music_track_audio_upload_hint">یک MP3، WAV، یا FLAC انتخاب کنید. هنگام ذخیره روی سرور رسانه‌ای شما آپلود خواهد شد.</string>
-    <string name="music_track_cover_upload_cta">آپلود تصویر کاور</string>
-    <string name="music_track_cover_upload_hint">یک تصویر مربعی برای استفاده به عنوان آرت‌ورک این آهنگ انتخاب کنید.</string>
-    <string name="music_track_uploading_banner">در حال آپلود کاور + صدا و انتشار. این فرآیند حتی اگر صفحه را ترک کنید ادامه خواهد داشت.</string>
     <string name="mute_button">باصدا. برای بیصدا کردن کلیک کنید</string>
     <string name="muted_button">بیصدا شده. برای لغو کلیک کنید</string>
     <string name="my_lists">لیست‌های من</string>
@@ -2416,8 +2363,6 @@
     <string name="new_emoji_pack">بسته ایموجی جدید</string>
     <string name="new_goal">هدف جدید</string>
     <string name="new_long_form_post">مقاله جدید</string>
-    <string name="new_music_playlist">پلی‌لیست جدید</string>
-    <string name="new_music_track">آهنگ موسیقی جدید</string>
     <string name="new_requests">در خواست جدید</string>
     <string name="new_threads">رشته جدید</string>
     <string name="no_blossom_apps_found_description">برنامه‌های Blossom یافت نشدند. لطفاً یک برنامه Blossom محلی نصب کنید تا این فایل را ببینید</string>

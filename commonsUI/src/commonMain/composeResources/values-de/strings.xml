@@ -1087,22 +1087,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33-Byte-Hex)</string>
     <string name="podcast_value_weight">Gewichtung</string>
     <string name="podcast_value_fee">Gebühr</string>
-    <string name="music_track_title_label">Titel</string>
-    <string name="music_track_title_placeholder">Titelname</string>
-    <string name="music_track_artist_label">Künstler</string>
-    <string name="music_track_artist_placeholder">Name des Künstlers</string>
-    <string name="music_track_album_label">Album (optional)</string>
-    <string name="music_track_duration_label">Dauer in Sekunden (optional)</string>
-    <string name="music_track_description_label">Songtext oder Credits (optional)</string>
-    <string name="music_track_delete">Diesen Titel löschen</string>
-    <string name="music_track_delete_confirm">NIP-09-Löschung für diesen Musiktitel veröffentlichen?</string>
     <string name="add_to_music_playlist">Zur Playlist hinzufügen</string>
-    <string name="add_to_music_playlist_title">Zur Playlist hinzufügen</string>
-    <string name="add_to_music_playlist_empty">Du hast noch keine eigenen Playlists. Verwende das Feld oben, um eine zu erstellen.</string>
-    <string name="add_to_music_playlist_manage_all">Alle Playlists verwalten</string>
-    <string name="music_playlist_new_title_placeholder">Playlist-Name</string>
-    <string name="music_playlist_create_action">Erstellen</string>
-    <string name="music_playlist_untitled">(Playlist ohne Titel)</string>
     <string name="private_bookmarks">Private Lesezeichen</string>
     <string name="public_bookmarks">Öffentliche Lesezeichen</string>
     <string name="repository_bookmarks">Repositorys</string>
@@ -1531,23 +1516,6 @@
         <item quantity="one">%1$d weiterer Abschnitt</item>
         <item quantity="other">%1$d weitere Abschnitte</item>
     </plurals>
-    <string name="music_playlist_collaborative">Kollaborativ</string>
-    <string name="music_playlist_private">Privat</string>
-    <string name="music_playlist_unknown_track">Unbekannter Titel</string>
-    <string name="music_playlist_loading_track">Titel wird geladen…</string>
-    <string name="music_track_audio_picked">Audiodatei bereit zum Hochladen</string>
-    <string name="music_playlist_edit_action">Playlist bearbeiten</string>
-    <string name="music_playlist_title_label">Titel</string>
-    <string name="music_playlist_description_label">Beschreibung (optional)</string>
-    <string name="music_playlist_notes_label">Notizen (optional)</string>
-    <string name="music_playlist_private_hint">Diese Playlist vor Ihrem öffentlichen Profil verbergen.</string>
-    <string name="music_playlist_collaborative_hint">Anderen erlauben, Titel zu dieser Playlist hinzuzufügen.</string>
-    <string name="music_playlist_delete">Diese Playlist löschen</string>
-    <string name="music_playlist_delete_confirm">Eine NIP-09-Löschung für diese Playlist veröffentlichen?</string>
-    <string name="music_playlist_no_tracks_hint">Noch keine Titel. Füge Titel über das Menü eines Songs mit „Zur Playlist hinzufügen" hinzu.</string>
-    <string name="music_playlist_move_track_up">Titel nach oben verschieben</string>
-    <string name="music_playlist_move_track_down">Titel nach unten verschieben</string>
-    <string name="music_playlist_remove_track">Titel aus Playlist entfernen</string>
     <string name="loading_location">Standort wird geladen</string>
     <string name="lack_location_permissions">Keine Standortberechtigungen</string>
     <string name="add_sensitive_content_explainer">Fügt eine Warnung für sensiblen Inhalt hinzu, bevor Ihr Inhalt angezeigt wird. Dies ist ideal für NSFW-Inhalte (nicht sicher für die Arbeit) oder Inhalte, die manche Menschen als anstößig oder verstörend empfinden könnten</string>
@@ -3575,7 +3543,6 @@
     <string name="edit_community">Community bearbeiten</string>
     <string name="edit_emoji_pack">Emoji-Paket bearbeiten</string>
     <string name="edit_message">Bearbeiten</string>
-    <string name="edit_music_playlist">Playlist bearbeiten</string>
     <string name="edit_post">Beitrag bearbeiten</string>
     <string name="emoji_private_explainer">Private Emojis werden verschlüsselt auf Relays gespeichert und sind nur für dich sichtbar. Sie erscheinen in deinem Reaktionsmenü und in der ":"-Autovervollständigung wie öffentliche.</string>
     <string name="emoji_public_explainer">Öffentliche Emojis sind für alle sichtbar und erscheinen in deinem Reaktionsmenü und in der ":"-Autovervollständigungsauswahl, wenn dieses Paket in deiner Emoji-Liste ist.</string>
@@ -4142,26 +4109,6 @@
     <string name="more_options">Weitere Optionen</string>
     <string name="move_bookmark_to_private_label">In privat verschieben</string>
     <string name="move_bookmark_to_public_label">In öffentlich verschieben</string>
-    <string name="music_playlist_cover_upload_cta">Coverbild hochladen</string>
-    <string name="music_playlist_cover_upload_hint">Wähle ein quadratisches Bild als Artwork für diese Playlist.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d weiterer Titel</item>
-        <item quantity="other">+%1$d weitere Titel</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d Titel</item>
-        <item quantity="other">%1$d Titel</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d Titel</item>
-        <item quantity="other">%1$d Titel</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Cover wird hochgeladen und veröffentlicht. Dies läuft weiter, auch wenn du die Seite verlässt.</string>
-    <string name="music_track_audio_upload_cta">Audiodatei hochladen</string>
-    <string name="music_track_audio_upload_hint">Wähle eine MP3, WAV oder FLAC. Sie wird beim Speichern auf deinen Medienserver hochgeladen.</string>
-    <string name="music_track_cover_upload_cta">Coverbild hochladen</string>
-    <string name="music_track_cover_upload_hint">Wähle ein quadratisches Bild als Artwork für diesen Titel.</string>
-    <string name="music_track_uploading_banner">Cover und Audio werden hochgeladen und veröffentlicht. Der Vorgang läuft weiter, auch wenn du den Bildschirm verlässt.</string>
     <string name="mute_button">Ton ein. Zur Stummschaltung drücken</string>
     <string name="mute_notifications">Benachrichtigungen stummschalten</string>
     <string name="muted_button">Stummgeschaltet. Drücken, um Ton einzuschalten</string>
@@ -4429,8 +4376,6 @@
     <string name="new_highlight_note_placeholder">Füge deine Gedanken hinzu…</string>
     <string name="new_highlight_title">Neues Highlight</string>
     <string name="new_long_form_post">Neuer Artikel</string>
-    <string name="new_music_playlist">Neue Playlist</string>
-    <string name="new_music_track">Neuer Musiktitel</string>
     <string name="new_requests">Neue Anfragen</string>
     <string name="new_threads">Neue Threads</string>
     <string name="nip46_signer_allow_always_for">Immer erlauben für %1$s</string>
@@ -7943,9 +7888,6 @@
     <string name="podcast_trailer_no_url">Für den Trailer war keine URL verfügbar.</string>
     <string name="podcast_trailer_publish_failed_title">Trailer konnte nicht veröffentlicht werden</string>
     <string name="podcast_show_save_failed_title">Podcast konnte nicht gespeichert werden</string>
-    <string name="music_playlist_send_failed_title">Playlist konnte nicht gesendet werden</string>
-    <string name="music_track_no_audio_url">Für den veröffentlichten Titel war am Ende keine Audio-URL verfügbar.</string>
-    <string name="music_track_send_failed_title">Musiktitel konnte nicht gesendet werden</string>
     <string name="onchain_transactions_load_failed">Transaktionen konnten nicht geladen werden</string>
     <string name="onchain_transactions_load_more_failed">Weitere Transaktionen konnten nicht geladen werden</string>
     <string name="signing_timed_out">Zeitüberschreitung beim Signierer</string>
@@ -8814,7 +8756,6 @@
     <string name="search_emojis_header">Emojis</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Verleihen</string>
-    <string name="edit_music_track">Titel bearbeiten</string>
     <string name="publish">Veröffentlichen</string>
     <string name="post_not_sent_title">Beitrag nicht gesendet</string>
     <string name="post_not_sent_signer_timed_out">Dein Signierer hat nicht rechtzeitig geantwortet. Prüfe, ob dein Signierer oder Bunker online ist, und versuch es dann erneut.</string>

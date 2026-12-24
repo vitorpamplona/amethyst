@@ -526,22 +526,7 @@
     <string name="nests_servers_empty">Ankoraŭ neniuj nestaj serviloj. Aldonu unu sube aŭ elektu rekomenditatan servilon.</string>
     <string name="podcast_view_episodes">Vidi epizodojn</string>
     <string name="podcast_no_episodes">Ankoraŭ ne trovitaj epizodoj</string>
-    <string name="music_track_title_label">Titolo</string>
-    <string name="music_track_title_placeholder">Titolo de peco</string>
-    <string name="music_track_artist_label">Artisto</string>
-    <string name="music_track_artist_placeholder">Nomo de artisto</string>
-    <string name="music_track_album_label">Albumo (nedeviga)</string>
-    <string name="music_track_duration_label">Daŭro en sekundoj (nedeviga)</string>
-    <string name="music_track_description_label">Kantoteksto aŭ kredencoj (nedeviga)</string>
-    <string name="music_track_delete">Forigi ĉi tiun pecon</string>
-    <string name="music_track_delete_confirm">Publikigi NIP-09 forigon por ĉi tiu muzika peco?</string>
     <string name="add_to_music_playlist">Aldoni al ludlisto</string>
-    <string name="add_to_music_playlist_title">Aldoni al ludlisto</string>
-    <string name="add_to_music_playlist_empty">Vi ankoraŭ ne posedas iujn ajn ludlistojn. Uzu la kampon supre por krei unu.</string>
-    <string name="add_to_music_playlist_manage_all">Administri ĉiujn ludlistojn</string>
-    <string name="music_playlist_new_title_placeholder">Nomo de ludlisto</string>
-    <string name="music_playlist_create_action">Krei</string>
-    <string name="music_playlist_untitled">(sentitola ludlisto)</string>
     <string name="private_bookmarks">Privataj Legosignoj</string>
     <string name="public_bookmarks">Publikaj Legosignoj</string>
     <string name="add_to_private_bookmarks">Aldoni al Privataj Legosignoj</string>
@@ -857,23 +842,6 @@
     <string name="external_url_scope">Komenti pri retejo</string>
     <string name="external_id_scope">Komenti pri ekstera rimedo</string>
     <string name="long_form_reading_minutes">%1$d min legado</string>
-    <string name="music_playlist_collaborative">Kunlabora</string>
-    <string name="music_playlist_private">Privata</string>
-    <string name="music_playlist_unknown_track">Nekonata peco</string>
-    <string name="music_playlist_loading_track">Ŝargante pecon…</string>
-    <string name="music_track_audio_picked">Aŭdia dosiero preta por alŝuto</string>
-    <string name="music_playlist_edit_action">Redakti ludumon</string>
-    <string name="music_playlist_title_label">Titolo</string>
-    <string name="music_playlist_description_label">Priskribo (nedeviga)</string>
-    <string name="music_playlist_notes_label">Notoj (nedeviga)</string>
-    <string name="music_playlist_private_hint">Kaŝi ĉi tiun ludumon de via publika profilo.</string>
-    <string name="music_playlist_collaborative_hint">Lasi aliajn aldoni pecojn al ĉi tiu ludomo.</string>
-    <string name="music_playlist_delete">Forigi ĉi tiun ludumon</string>
-    <string name="music_playlist_delete_confirm">Publikigi NIP-09 forigon por ĉi tiu ludomo?</string>
-    <string name="music_playlist_no_tracks_hint">Ankoraŭ neniuj pecoj. Aldonu pecojn el la menuo de kanto uzante "Aldoni al ludomo".</string>
-    <string name="music_playlist_move_track_up">Movi pecon supren</string>
-    <string name="music_playlist_move_track_down">Movi pecon malsupren</string>
-    <string name="music_playlist_remove_track">Forigi pecon el ludomo</string>
     <string name="loading_location">Ŝargante lokon</string>
     <string name="lack_location_permissions">Neniaj Lokaj Rajtoj</string>
     <string name="add_sensitive_content_explainer">Aldonas averton de delikata enhavo antaŭ ol montri vian enhavon. Ĉi tiu estas perfekta por NSFW enhavo aŭ enhavo kiun iu povas trovi ofensiva aŭ ĝena</string>
@@ -1982,7 +1950,6 @@
     </plurals>
     <string name="edit_community">Redakti Komunumon</string>
     <string name="edit_emoji_pack">Redakti emodžio-pakon</string>
-    <string name="edit_music_playlist">Redakti ludumon</string>
     <string name="edit_post">Redakti Afiŝon</string>
     <string name="emoji_private_explainer">Privataj emodžioj estas stokitaj ĉifrite sur relay-oj kaj videblaj nur al vi. Ili aperas en via reaga menuo kaj „:" aŭtokompleta same kiel publikaj.</string>
     <string name="emoji_public_explainer">Publikaj emodžioj estas videblaj al ĉiuj kaj aperas en via reaga menuo kaj „:" aŭtokompleta elektilo kiam ĉi tiu pako estas en via emodžio-listo.</string>
@@ -2311,26 +2278,6 @@
     <string name="more_options">Pli da Opcioj</string>
     <string name="move_bookmark_to_private_label">Movi al privata</string>
     <string name="move_bookmark_to_public_label">Movi al publika</string>
-    <string name="music_playlist_cover_upload_cta">Alŝuti kovrilbildon</string>
-    <string name="music_playlist_cover_upload_hint">Elektu kvadratan bildon kiel arton por ĉi tiu ludomo.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d plia trako</item>
-        <item quantity="other">+%1$d pliaj trakoj</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d trako</item>
-        <item quantity="other">%1$d trakoj</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d trako</item>
-        <item quantity="other">%1$d trakoj</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Alŝutante kovrilon kaj eldonante. Ĉi tio daŭros eĉ se vi forlasas la ekranon.</string>
-    <string name="music_track_audio_upload_cta">Alŝuti aŭdian dosieron</string>
-    <string name="music_track_audio_upload_hint">Elektu MP3, WAV aŭ FLAC. Ĝi estos alŝutita al via amaskomunikilservilo ĉe Konservado.</string>
-    <string name="music_track_cover_upload_cta">Alŝuti kovrilbildon</string>
-    <string name="music_track_cover_upload_hint">Elektu kvadratan bildon kiel arton por ĉi tiu peco.</string>
-    <string name="music_track_uploading_banner">Alŝutante kovrilon + aŭdion kaj eldonante. Ĉi tio daŭros eĉ se vi forlasas la ekranon.</string>
     <string name="mute_button">Ŝalta sono. Alklaki por silentigi</string>
     <string name="muted_button">Silentigita. Alklaki por malsilentigi</string>
     <string name="my_lists">Miaj Listoj</string>
@@ -2419,8 +2366,6 @@
     <string name="new_emoji_pack">Nova emodžio-pako</string>
     <string name="new_goal">Nova Celo</string>
     <string name="new_long_form_post">Nova artikolo</string>
-    <string name="new_music_playlist">Nova ludlisto</string>
-    <string name="new_music_track">Nova muzika peco</string>
     <string name="new_requests">Novaj Petoj</string>
     <string name="new_threads">Novaj Fadenoj</string>
     <string name="no_blossom_apps_found_description">Blossom-aplikaĵoj ne trovitaj. Bonvolu instali lokan Blossom-aplikaĵon por vidi ĉi tiun dosieron</string>

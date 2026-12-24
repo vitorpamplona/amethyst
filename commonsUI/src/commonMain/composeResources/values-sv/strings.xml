@@ -1087,22 +1087,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33-byte hex)</string>
     <string name="podcast_value_weight">Vikt</string>
     <string name="podcast_value_fee">Avgift</string>
-    <string name="music_track_title_label">Titel</string>
-    <string name="music_track_title_placeholder">Spårtitel</string>
-    <string name="music_track_artist_label">Artist</string>
-    <string name="music_track_artist_placeholder">Artistens namn</string>
-    <string name="music_track_album_label">Album (valfritt)</string>
-    <string name="music_track_duration_label">Längd i sekunder (valfritt)</string>
-    <string name="music_track_description_label">Sångtext eller medverkande (valfritt)</string>
-    <string name="music_track_delete">Ta bort det här spåret</string>
-    <string name="music_track_delete_confirm">Publicera en NIP-09-borttagning för det här musikspåret?</string>
     <string name="add_to_music_playlist">Lägg till i spellista</string>
-    <string name="add_to_music_playlist_title">Lägg till i spellista</string>
-    <string name="add_to_music_playlist_empty">Du äger inga spellistor än. Använd fältet ovan för att skapa en.</string>
-    <string name="add_to_music_playlist_manage_all">Hantera alla spellistor</string>
-    <string name="music_playlist_new_title_placeholder">Spellistans namn</string>
-    <string name="music_playlist_create_action">Skapa</string>
-    <string name="music_playlist_untitled">(namnlös spellista)</string>
     <string name="private_bookmarks">Privata Bokmärken</string>
     <string name="public_bookmarks">Publika Bokmärken</string>
     <string name="repository_bookmarks">Repositorier</string>
@@ -1531,23 +1516,6 @@
         <item quantity="one">%1$d avsnitt till</item>
         <item quantity="other">%1$d avsnitt till</item>
     </plurals>
-    <string name="music_playlist_collaborative">Delad</string>
-    <string name="music_playlist_private">Privat</string>
-    <string name="music_playlist_unknown_track">Okänt spår</string>
-    <string name="music_playlist_loading_track">Läser in spår…</string>
-    <string name="music_track_audio_picked">Ljudfil redo att laddas upp</string>
-    <string name="music_playlist_edit_action">Redigera spellista</string>
-    <string name="music_playlist_title_label">Titel</string>
-    <string name="music_playlist_description_label">Beskrivning (valfritt)</string>
-    <string name="music_playlist_notes_label">Anteckningar (valfritt)</string>
-    <string name="music_playlist_private_hint">Dölj den här spellistan från din offentliga profil.</string>
-    <string name="music_playlist_collaborative_hint">Låt andra lägga till spår i den här spellistan.</string>
-    <string name="music_playlist_delete">Ta bort den här spellistan</string>
-    <string name="music_playlist_delete_confirm">Publicera en NIP-09-borttagning för den här spellistan?</string>
-    <string name="music_playlist_no_tracks_hint">Inga spår ännu. Lägg till spår från en låts meny med "Lägg till i spellista".</string>
-    <string name="music_playlist_move_track_up">Flytta spår uppåt</string>
-    <string name="music_playlist_move_track_down">Flytta spår nedåt</string>
-    <string name="music_playlist_remove_track">Ta bort spår från spellista</string>
     <string name="loading_location">Laddar position</string>
     <string name="lack_location_permissions">Inga platsbehörigheter</string>
     <string name="add_sensitive_content_explainer">Lägger till en varning för känsligt innehåll innan ditt innehåll visas. Detta är idealiskt för NSFW-innehåll (inte säkert för arbete) eller innehåll som vissa personer kan uppleva som stötande eller störande</string>
@@ -3575,7 +3543,6 @@
     <string name="edit_community">Redigera gemenskap</string>
     <string name="edit_emoji_pack">Redigera emoji-paket</string>
     <string name="edit_message">Redigera</string>
-    <string name="edit_music_playlist">Redigera spellista</string>
     <string name="edit_post">Redigera inlägg</string>
     <string name="emoji_private_explainer">Privata emojis lagras krypterade på relän och är endast synliga för dig. De visas i din reaktionsmeny och i autokomplettering med ":" precis som offentliga.</string>
     <string name="emoji_public_explainer">Offentliga emojis är synliga för alla och visas i din reaktionsmeny och i ":"-autokompletteringen när detta paket finns i din emoji-lista.</string>
@@ -4142,26 +4109,6 @@
     <string name="more_options">Fler alternativ</string>
     <string name="move_bookmark_to_private_label">Flytta till privat</string>
     <string name="move_bookmark_to_public_label">Flytta till offentligt</string>
-    <string name="music_playlist_cover_upload_cta">Ladda upp en omslagsbild</string>
-    <string name="music_playlist_cover_upload_hint">Välj en kvadratisk bild som konstverk för den här spellistan.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d spår till</item>
-        <item quantity="other">+%1$d spår till</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d spår</item>
-        <item quantity="other">%1$d spår</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d spår</item>
-        <item quantity="other">%1$d spår</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Laddar upp omslag och publicerar. Detta fortsätter även om du lämnar skärmen.</string>
-    <string name="music_track_audio_upload_cta">Ladda upp en ljudfil</string>
-    <string name="music_track_audio_upload_hint">Välj en MP3, WAV eller FLAC. Den laddas upp till din mediaserver när du sparar.</string>
-    <string name="music_track_cover_upload_cta">Ladda upp en omslagsbild</string>
-    <string name="music_track_cover_upload_hint">Välj en kvadratisk bild som omslag för det här spåret.</string>
-    <string name="music_track_uploading_banner">Laddar upp omslag och ljud och publicerar. Detta fortsätter även om du lämnar skärmen.</string>
     <string name="mute_button">Ljud på. Klicka för att stänga av ljudet</string>
     <string name="mute_notifications">Tysta aviseringar</string>
     <string name="muted_button">Ljud avstängt. Klicka för att ta bort ljudlöst</string>
@@ -4429,8 +4376,6 @@
     <string name="new_highlight_note_placeholder">Lägg till dina tankar…</string>
     <string name="new_highlight_title">Ny höjdpunkt</string>
     <string name="new_long_form_post">Ny artikel</string>
-    <string name="new_music_playlist">Ny spellista</string>
-    <string name="new_music_track">Nytt musikspår</string>
     <string name="new_requests">Nya förfrågningar</string>
     <string name="new_threads">Nya trådar</string>
     <string name="nip46_signer_allow_always_for">Tillåt alltid för %1$s</string>
@@ -7941,9 +7886,6 @@
     <string name="podcast_trailer_no_url">Ingen URL fanns tillgänglig för trailern.</string>
     <string name="podcast_trailer_publish_failed_title">Kunde inte publicera trailern</string>
     <string name="podcast_show_save_failed_title">Kunde inte spara podden</string>
-    <string name="music_playlist_send_failed_title">Kunde inte skicka spellistan</string>
-    <string name="music_track_no_audio_url">Ingen ljud-URL blev tillgänglig för det publicerade spåret.</string>
-    <string name="music_track_send_failed_title">Kunde inte skicka musikspåret</string>
     <string name="onchain_transactions_load_failed">Kunde inte läsa in transaktioner</string>
     <string name="onchain_transactions_load_more_failed">Kunde inte läsa in fler transaktioner</string>
     <string name="signing_timed_out">Signatären svarade inte i tid</string>
@@ -8812,7 +8754,6 @@
     <string name="search_emojis_header">Emojier</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Dela ut</string>
-    <string name="edit_music_track">Redigera spår</string>
     <string name="publish">Publicera</string>
     <string name="post_not_sent_title">Inlägget skickades inte</string>
     <string name="post_not_sent_signer_timed_out">Din signerare svarade inte i tid. Kontrollera att din signerare eller bunker är online och försök sedan igen.</string>

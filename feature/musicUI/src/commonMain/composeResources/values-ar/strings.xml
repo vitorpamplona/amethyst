@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">لا تمتلك أي قوائم تشغيل بعد. استخدم الحقل أعلاه لإنشاء واحدة.</string>
+    <string name="add_to_music_playlist_manage_all">إدارة جميع قوائم التشغيل</string>
+    <string name="add_to_music_playlist_title">إضافة إلى قائمة التشغيل</string>
+    <string name="edit_music_playlist">تعديل قائمة التشغيل</string>
+    <string name="music_playlist_collaborative">تعاوني</string>
+    <string name="music_playlist_collaborative_hint">السماح للآخرين بإضافة مقاطع إلى قائمة التشغيل هذه.</string>
+    <string name="music_playlist_cover_upload_cta">تحميل صورة غلاف</string>
+    <string name="music_playlist_cover_upload_hint">اختر صورة مربعة لتكون غلاف قائمة التشغيل هذه.</string>
+    <string name="music_playlist_create_action">إنشاء</string>
+    <string name="music_playlist_delete">حذف قائمة التشغيل هذه</string>
+    <string name="music_playlist_delete_confirm">نشر طلب حذف NIP-09 لهذه القائمة الموسيقية؟</string>
+    <string name="music_playlist_description_label">الوصف (اختياري)</string>
+    <string name="music_playlist_edit_action">تعديل قائمة التشغيل</string>
+    <string name="music_playlist_loading_track">جارٍ تحميل المقطع…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="zero">+%1$d مقاطع إضافية</item>
+        <item quantity="one">+%1$d مقطع إضافي</item>
+        <item quantity="two">+%1$d مقطعان إضافيان</item>
+        <item quantity="few">+%1$d مقاطع إضافية</item>
+        <item quantity="many">+%1$d مقطعًا إضافيًا</item>
+        <item quantity="other">+%1$d مقاطع إضافية</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">تحريك المقطع للأسفل</string>
+    <string name="music_playlist_move_track_up">تحريك المقطع للأعلى</string>
+    <string name="music_playlist_new_title_placeholder">اسم قائمة التشغيل</string>
+    <string name="music_playlist_no_tracks_hint">لا توجد مقاطع بعد. أضف مقاطع من قائمة أغنية باستخدام "إضافة إلى قائمة التشغيل".</string>
+    <string name="music_playlist_notes_label">ملاحظات (اختيارية)</string>
+    <string name="music_playlist_private">خاص</string>
+    <string name="music_playlist_private_hint">إخفاء قائمة التشغيل هذه من ملفك الشخصي العام.</string>
+    <string name="music_playlist_remove_track">إزالة المقطع من قائمة التشغيل</string>
+    <string name="music_playlist_title_label">العنوان</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="zero">%1$d مقطع</item>
+        <item quantity="one">%1$d مقطع</item>
+        <item quantity="two">%1$d مقطع</item>
+        <item quantity="few">%1$d مقاطع</item>
+        <item quantity="many">%1$d مقطعًا</item>
+        <item quantity="other">%1$d مقطع</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="zero">%1$d مقطع</item>
+        <item quantity="one">%1$d مقطع</item>
+        <item quantity="two">%1$d مقطعان</item>
+        <item quantity="few">%1$d مقاطع</item>
+        <item quantity="many">%1$d مقطعًا</item>
+        <item quantity="other">%1$d مقطع</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">مقطع غير معروف</string>
+    <string name="music_playlist_untitled">(قائمة تشغيل بلا عنوان)</string>
+    <string name="music_playlist_uploading_banner">جارٍ رفع الغلاف والنشر. سيستمر هذا حتى لو غادرت الشاشة.</string>
+    <string name="music_track_album_label">الألبوم (اختياري)</string>
+    <string name="music_track_artist_label">الفنان</string>
+    <string name="music_track_artist_placeholder">اسم الفنان</string>
+    <string name="music_track_audio_picked">الملف الصوتي جاهز للتحميل</string>
+    <string name="music_track_audio_upload_cta">تحميل ملف صوتي</string>
+    <string name="music_track_audio_upload_hint">اختر ملف MP3 أو WAV أو FLAC. سيتم تحميله إلى خادم الوسائط الخاص بك عند الحفظ.</string>
+    <string name="music_track_cover_upload_cta">تحميل صورة غلاف</string>
+    <string name="music_track_cover_upload_hint">اختر صورة مربعة لتكون غلاف هذا المقطع.</string>
+    <string name="music_track_delete">حذف هذا المقطع</string>
+    <string name="music_track_delete_confirm">نشر حذف NIP-09 لهذا المقطع الموسيقي؟</string>
+    <string name="music_track_description_label">الكلمات أو الاعتمادات (اختياري)</string>
+    <string name="music_track_duration_label">المدة بالثواني (اختياري)</string>
+    <string name="music_track_title_label">العنوان</string>
+    <string name="music_track_title_placeholder">عنوان المقطع</string>
+    <string name="music_track_uploading_banner">جارٍ تحميل الغلاف والصوت ونشرهما. سيستمر هذا حتى لو غادرت الشاشة.</string>
+    <string name="new_music_playlist">قائمة تشغيل جديدة</string>
+    <string name="new_music_track">مقطع موسيقي جديد</string>
+</resources>

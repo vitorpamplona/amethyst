@@ -32,8 +32,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.discover.nip99Classifieds.
 import com.vitorpamplona.amethyst.commons.relayClient.emojipacks.makeBrowseEmojiSetsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.highlights.makeHighlightsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.longs.makeLongsFilter
-import com.vitorpamplona.amethyst.commons.relayClient.music.makeMusicPlaylistsFilter
-import com.vitorpamplona.amethyst.commons.relayClient.music.makeMusicTracksFilter
 import com.vitorpamplona.amethyst.commons.relayClient.napplets.makeNappletsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.nests.makeNestsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.nsites.makeNsitesFilter
@@ -79,8 +77,6 @@ class SingleRelayFeedFilterTest {
             "makeLiveActivitiesFilter" to ::makeLiveActivitiesFilter,
             "makeLongFormFilter" to ::makeLongFormFilter,
             "makeLongsFilter" to ::makeLongsFilter,
-            "makeMusicPlaylistsFilter" to ::makeMusicPlaylistsFilter,
-            "makeMusicTracksFilter" to ::makeMusicTracksFilter,
             "makeNappletsFilter" to ::makeNappletsFilter,
             "makeNestsFilter" to ::makeNestsFilter,
             "makeNsitesFilter" to ::makeNsitesFilter,

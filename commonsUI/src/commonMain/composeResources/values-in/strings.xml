@@ -515,22 +515,7 @@
     <string name="nests_servers_empty">Belum ada server nest. Tambahkan satu di bawah atau pilih server yang direkomendasikan.</string>
     <string name="podcast_view_episodes">Lihat episode</string>
     <string name="podcast_no_episodes">Belum ada episode yang ditemukan</string>
-    <string name="music_track_title_label">Judul</string>
-    <string name="music_track_title_placeholder">Judul trek</string>
-    <string name="music_track_artist_label">Artis</string>
-    <string name="music_track_artist_placeholder">Nama artis</string>
-    <string name="music_track_album_label">Album (opsional)</string>
-    <string name="music_track_duration_label">Durasi dalam detik (opsional)</string>
-    <string name="music_track_description_label">Lirik atau kredit (opsional)</string>
-    <string name="music_track_delete">Hapus trek ini</string>
-    <string name="music_track_delete_confirm">Publikasikan penghapusan NIP-09 untuk trek musik ini?</string>
     <string name="add_to_music_playlist">Tambah ke playlist</string>
-    <string name="add_to_music_playlist_title">Tambah ke playlist</string>
-    <string name="add_to_music_playlist_empty">Anda belum memiliki playlist. Gunakan kolom di atas untuk membuat satu.</string>
-    <string name="add_to_music_playlist_manage_all">Kelola semua playlist</string>
-    <string name="music_playlist_new_title_placeholder">Nama playlist</string>
-    <string name="music_playlist_create_action">Buat</string>
-    <string name="music_playlist_untitled">(playlist tanpa judul)</string>
     <string name="private_bookmarks">Markah Privat</string>
     <string name="public_bookmarks">Markah Publik</string>
     <string name="add_to_private_bookmarks">Tambahkan ke Markah Privat</string>
@@ -835,22 +820,6 @@
     <string name="external_url_scope">Komentar di sebuah situs web</string>
     <string name="external_id_scope">Komentar pada sumber daya eksternal</string>
     <string name="long_form_reading_minutes">%1$d menit baca</string>
-    <string name="music_playlist_collaborative">Kolaboratif</string>
-    <string name="music_playlist_private">Privat</string>
-    <string name="music_playlist_unknown_track">Lagu tidak diketahui</string>
-    <string name="music_playlist_loading_track">Memuat lagu…</string>
-    <string name="music_track_audio_picked">File audio siap diunggah</string>
-    <string name="music_playlist_title_label">Judul</string>
-    <string name="music_playlist_description_label">Deskripsi (opsional)</string>
-    <string name="music_playlist_notes_label">Catatan (opsional)</string>
-    <string name="music_playlist_private_hint">Sembunyikan playlist ini dari profil publik Anda.</string>
-    <string name="music_playlist_collaborative_hint">Biarkan orang lain menambahkan lagu ke playlist ini.</string>
-    <string name="music_playlist_delete">Hapus playlist ini</string>
-    <string name="music_playlist_delete_confirm">Terbitkan penghapusan NIP-09 untuk playlist ini?</string>
-    <string name="music_playlist_no_tracks_hint">Belum ada lagu. Tambahkan lagu dari menu lagu menggunakan "Tambahkan ke playlist".</string>
-    <string name="music_playlist_move_track_up">Pindahkan lagu ke atas</string>
-    <string name="music_playlist_move_track_down">Pindahkan lagu ke bawah</string>
-    <string name="music_playlist_remove_track">Hapus lagu dari playlist</string>
     <string name="loading_location">Memuat lokasi</string>
     <string name="lack_location_permissions">Tidak Ada Izin Lokasi</string>
     <string name="add_sensitive_content_explainer">Menambahkan peringatan konten sensitif sebelum menampilkan konten Anda. Ini berguna untuk konten NSFW apa pun atau konten yang mungkin dianggap menyinggung atau mengganggu oleh sebagian orang</string>
@@ -2216,23 +2185,6 @@
     <string name="more_options">Opsi Lainnya</string>
     <string name="move_bookmark_to_private_label">Pindah ke Pribadi</string>
     <string name="move_bookmark_to_public_label">Pindah ke Publik</string>
-    <string name="music_playlist_cover_upload_cta">Unggah gambar sampul</string>
-    <string name="music_playlist_cover_upload_hint">Pilih gambar persegi sebagai karya seni untuk playlist ini.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="other">+%1$d lagu lainnya</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="other">%1$d lagu</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="other">%1$d trek</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Mengunggah sampul dan menerbitkan. Proses ini akan terus berjalan meskipun Anda meninggalkan layar.</string>
-    <string name="music_track_audio_upload_cta">Unggah file audio</string>
-    <string name="music_track_audio_upload_hint">Pilih MP3, WAV, atau FLAC. File akan diunggah ke server media Anda saat Simpan.</string>
-    <string name="music_track_cover_upload_cta">Unggah gambar sampul</string>
-    <string name="music_track_cover_upload_hint">Pilih gambar persegi sebagai karya seni untuk lagu ini.</string>
-    <string name="music_track_uploading_banner">Mengunggah sampul + audio dan menerbitkan. Proses ini akan terus berjalan meskipun Anda meninggalkan layar.</string>
     <string name="mute_button">Suara aktif. Ketuk untuk bisukan</string>
     <string name="muted_button">Dibisukan. Ketuk untuk membunyikan</string>
     <string name="my_lists">Daftar Saya</string>
@@ -2318,8 +2270,6 @@
     <string name="new_emoji_pack">Paket emoji baru</string>
     <string name="new_goal">Tujuan Baru</string>
     <string name="new_long_form_post">Artikel Baru</string>
-    <string name="new_music_playlist">Playlist baru</string>
-    <string name="new_music_track">Trek musik baru</string>
     <string name="new_requests">Permintaan Baru</string>
     <string name="new_threads">Utas baru</string>
     <string name="no_blossom_apps_found_description">Aplikasi Blossom tidak ditemukan. Silakan instal aplikasi Blossom lokal untuk melihat file ini</string>
@@ -2737,7 +2687,6 @@
     <string name="live_stream_offline_tag">LURING (OFF)</string>
     <string name="live_stream_private_tag">PRIVATE</string>
     <string name="default_relays">Bawaan</string>
-    <string name="music_playlist_edit_action">Edit playlist</string>
     <string name="error_dialog_button_ok">Ok</string>
     <string name="wallet_sats">sats</string>
     <string name="wallet_filter_zaps">Zaps</string>
@@ -2779,7 +2728,6 @@
     <string name="call_earpiece">Earpiece</string>
     <string name="discover_marketplace">Marketplace</string>
     <string name="dms">DMs</string>
-    <string name="edit_music_playlist">Edit playlist</string>
     <string name="filter_spam_from_strangers_title">Filter spam</string>
     <string name="follow_list_global">Global</string>
     <string name="follow_pack_edit_list_metadata">Edit Follow Pack</string>

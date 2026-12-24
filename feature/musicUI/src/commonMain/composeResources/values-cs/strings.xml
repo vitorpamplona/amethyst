@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Zatím nemáte žádné playlisty. Pomocí pole výše si nějaký vytvořte.</string>
+    <string name="add_to_music_playlist_manage_all">Spravovat všechny playlisty</string>
+    <string name="add_to_music_playlist_title">Přidat do playlistu</string>
+    <string name="edit_music_playlist">Upravit playlist</string>
+    <string name="edit_music_track">Upravit stopu</string>
+    <string name="music_playlist_collaborative">Sdílený</string>
+    <string name="music_playlist_collaborative_hint">Umožněte ostatním přidávat skladby do tohoto playlistu.</string>
+    <string name="music_playlist_cover_upload_cta">Nahrát obrázek obalu</string>
+    <string name="music_playlist_cover_upload_hint">Vyberte čtvercový obrázek jako artwork pro tento playlist.</string>
+    <string name="music_playlist_create_action">Vytvořit</string>
+    <string name="music_playlist_delete">Smazat tento playlist</string>
+    <string name="music_playlist_delete_confirm">Zveřejnit NIP-09 smazání pro tento playlist?</string>
+    <string name="music_playlist_description_label">Popis (volitelné)</string>
+    <string name="music_playlist_edit_action">Upravit playlist</string>
+    <string name="music_playlist_loading_track">Načítání stopy…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d další stopa</item>
+        <item quantity="few">+%1$d další stopy</item>
+        <item quantity="many">+%1$d další stopy</item>
+        <item quantity="other">+%1$d dalších stop</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Přesunout skladbu dolů</string>
+    <string name="music_playlist_move_track_up">Přesunout skladbu nahoru</string>
+    <string name="music_playlist_new_title_placeholder">Název playlistu</string>
+    <string name="music_playlist_no_tracks_hint">Zatím žádné skladby. Přidejte skladby z nabídky písně pomocí "Přidat do playlistu".</string>
+    <string name="music_playlist_notes_label">Poznámky (volitelné)</string>
+    <string name="music_playlist_private">Soukromý</string>
+    <string name="music_playlist_private_hint">Skrýt tento playlist z vašeho veřejného profilu.</string>
+    <string name="music_playlist_remove_track">Odebrat skladbu z playlistu</string>
+    <string name="music_playlist_send_failed_title">Playlist se nepodařilo odeslat</string>
+    <string name="music_playlist_title_label">Název</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d stopa</item>
+        <item quantity="few">%1$d stopy</item>
+        <item quantity="many">%1$d stopy</item>
+        <item quantity="other">%1$d stop</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d stopa</item>
+        <item quantity="few">%1$d stopy</item>
+        <item quantity="many">%1$d stopy</item>
+        <item quantity="other">%1$d stop</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Neznámá stopa</string>
+    <string name="music_playlist_untitled">(playlist bez názvu)</string>
+    <string name="music_playlist_uploading_banner">Nahrávám obal a zveřejňuji. Bude pokračovat, i když opustíte obrazovku.</string>
+    <string name="music_track_album_label">Album (volitelné)</string>
+    <string name="music_track_artist_label">Interpret</string>
+    <string name="music_track_artist_placeholder">Jméno interpreta</string>
+    <string name="music_track_audio_picked">Zvukový soubor připraven k nahrání</string>
+    <string name="music_track_audio_upload_cta">Nahrát zvukový soubor</string>
+    <string name="music_track_audio_upload_hint">Vyberte MP3, WAV nebo FLAC. Při uložení bude nahrán na váš mediální server.</string>
+    <string name="music_track_cover_upload_cta">Nahrát obrázek obalu</string>
+    <string name="music_track_cover_upload_hint">Vyberte čtvercový obrázek, který bude obalem této stopy.</string>
+    <string name="music_track_delete">Smazat tuto stopu</string>
+    <string name="music_track_delete_confirm">Publikovat NIP-09 smazání této hudební stopy?</string>
+    <string name="music_track_description_label">Text nebo kredity (volitelné)</string>
+    <string name="music_track_duration_label">Délka v sekundách (volitelné)</string>
+    <string name="music_track_no_audio_url">Pro zveřejněnou stopu nakonec není k dispozici žádná URL zvuku.</string>
+    <string name="music_track_send_failed_title">Hudební stopu se nepodařilo odeslat</string>
+    <string name="music_track_title_label">Název</string>
+    <string name="music_track_title_placeholder">Název stopy</string>
+    <string name="music_track_uploading_banner">Nahrávání obalu a zvuku a publikování. Bude pokračovat, i když opustíte obrazovku.</string>
+    <string name="new_music_playlist">Nový playlist</string>
+    <string name="new_music_track">Nová hudební stopa</string>
+</resources>

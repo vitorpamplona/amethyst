@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">आपकी कोई संगीतसूची नहीं है अब तक। ऊपर के क्षेत्र का प्रयोग करें एक बनाने के लिए।</string>
+    <string name="add_to_music_playlist_manage_all">सभी संगीतसूचियों का प्रबन्धन करें</string>
+    <string name="add_to_music_playlist_title">संगीतसूची में जोडें</string>
+    <string name="edit_music_playlist">संगीतसूची सम्पादन</string>
+    <string name="edit_music_track">गीत सम्पादन</string>
+    <string name="music_playlist_collaborative">सहयोगात्मक</string>
+    <string name="music_playlist_collaborative_hint">अन्यों को इस संगीतसूची में अभिलेखों को जोडने की अनुमति दें।</string>
+    <string name="music_playlist_cover_upload_cta">बाहरी चित्र आरोहण करें</string>
+    <string name="music_playlist_cover_upload_hint">एक वर्गाकार चित्र का चयन करें इस संगीतसूची की कलाकृती के रूप में।</string>
+    <string name="music_playlist_create_action">बनाएँ</string>
+    <string name="music_playlist_delete">इस संगीतसूची को मिटाएँ</string>
+    <string name="music_playlist_delete_confirm">क्या इस संगीतसूची के लिए एक निप॰नौ विलोपन प्रकाशित करें।</string>
+    <string name="music_playlist_description_label">विवरण (विकल्पात्मक)</string>
+    <string name="music_playlist_edit_action">संगीतसूची सम्पादन</string>
+    <string name="music_playlist_loading_track">अभिलेख आवहन…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">%1$d अधिक अभिलेख</item>
+        <item quantity="other">%1$d अधिक अभिलेख</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">अभिलेख को नीचे करें</string>
+    <string name="music_playlist_move_track_up">अभिलेख को ऊपर करें</string>
+    <string name="music_playlist_new_title_placeholder">संगीतसूची नाम</string>
+    <string name="music_playlist_no_tracks_hint">कोई अभिलेख नहीं अब तक। अभिलेखों को जोडें गाने के विकल्पसूची में "संगीतसूची में जोडें' का उपयोग करके।</string>
+    <string name="music_playlist_notes_label">टीकाएँ (विकल्पात्मक)</string>
+    <string name="music_playlist_private">निजी</string>
+    <string name="music_playlist_private_hint">आपके सार्वजनिक परिचय से इस संगीतसूची को छिपाएँ।</string>
+    <string name="music_playlist_remove_track">संगीतसूची से अभिलेख हटाएँ</string>
+    <string name="music_playlist_send_failed_title">संगीतसूची भेजना असफल</string>
+    <string name="music_playlist_title_label">शीर्षक</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d अभिलेख</item>
+        <item quantity="other">%1$d अभिलेख</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d अभिलेख</item>
+        <item quantity="other">%1$d अभिलेख</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">अज्ञात अभिलेख</string>
+    <string name="music_playlist_untitled">(शीर्षक रहित संगीतसूची)</string>
+    <string name="music_playlist_uploading_banner">बाहरी चित्र का आरोहण तथा प्रकाशन चालू। यह चलता रहेगा आप पटल से विगमन करें तो भी।</string>
+    <string name="music_track_album_label">संगीतसंग्रह (विकल्पात्मक)</string>
+    <string name="music_track_artist_label">कलाकार</string>
+    <string name="music_track_artist_placeholder">कलाकार नाम</string>
+    <string name="music_track_audio_picked">श्रव्य अभिलेख आरोहण के लिए तत्पर</string>
+    <string name="music_track_audio_upload_cta">श्रव्य अभिलेख आरोहण</string>
+    <string name="music_track_audio_upload_hint">एक एमपीतीन अथवा वेव अथवा फ्लाक का चयन करें। इसका आरोहण किया जाएगा आपके श्रव्यदृश्याभिलेख सेवासंगणक पर अभिलेखन करने पर।</string>
+    <string name="music_track_cover_upload_cta">बाहरी चित्र आरोहण करें</string>
+    <string name="music_track_cover_upload_hint">एक वर्गाकार चित्र का चयन करें इस अभिलेख की कलाकृती के रूप में।</string>
+    <string name="music_track_delete">इस अभिलेख को मिटाएँ</string>
+    <string name="music_track_delete_confirm">क्या इस संगीत अभिलेख के लिए एक निप॰नौ विलोपन प्रकाशित करें।</string>
+    <string name="music_track_description_label">पद्य अथवा अभारसूची (विकल्पात्मक)</string>
+    <string name="music_track_duration_label">अवधि सेकण्डों में (विकल्पात्मक)</string>
+    <string name="music_track_no_audio_url">प्रकाशित गीत के लिए कोई ध्वनि जालपता उपलब्ध नहीं हुआ।</string>
+    <string name="music_track_send_failed_title">गीत भेजना असफल</string>
+    <string name="music_track_title_label">शीर्षक</string>
+    <string name="music_track_title_placeholder">अभिलेख शीर्षक</string>
+    <string name="music_track_uploading_banner">बाहरी चित्र तथा ध्वनि अभिलेख का आरोहण तथा प्रकाशन चालू। यह चलता रहेगा आप पटल से विगमन करें तो भी।</string>
+    <string name="new_music_playlist">नयी संगीतसूची</string>
+    <string name="new_music_track">नया संगीत अभिलेख</string>
+</resources>

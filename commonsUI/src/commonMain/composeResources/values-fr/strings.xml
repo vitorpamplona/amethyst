@@ -590,22 +590,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33-octets hex)</string>
     <string name="podcast_value_weight">Poids</string>
     <string name="podcast_value_fee">Frais</string>
-    <string name="music_track_title_label">Titre</string>
-    <string name="music_track_title_placeholder">Titre de la piste</string>
-    <string name="music_track_artist_label">Artiste</string>
-    <string name="music_track_artist_placeholder">Nom de l’artiste</string>
-    <string name="music_track_album_label">Album (optionnel)</string>
-    <string name="music_track_duration_label">Durée en secondes (optionnel)</string>
-    <string name="music_track_description_label">Paroles ou crédits (optionnel)</string>
-    <string name="music_track_delete">Supprimer cette piste</string>
-    <string name="music_track_delete_confirm">Publier une suppression NIP-09 pour cette piste de musique ?</string>
     <string name="add_to_music_playlist">Ajouter à la liste de lecture</string>
-    <string name="add_to_music_playlist_title">Ajouter à la liste de lecture</string>
-    <string name="add_to_music_playlist_empty">Vous ne possédez encore aucune liste de lecture. Utilisez le champ ci-dessus pour en créer une.</string>
-    <string name="add_to_music_playlist_manage_all">Gérer toutes les listes de lecture</string>
-    <string name="music_playlist_new_title_placeholder">Nom de la liste de lecture</string>
-    <string name="music_playlist_create_action">Créer</string>
-    <string name="music_playlist_untitled">(liste de lecture sans titre)</string>
     <string name="private_bookmarks">Favoris Privés</string>
     <string name="public_bookmarks">Favoris Publics</string>
     <string name="repository_bookmarks">Dépôts</string>
@@ -907,23 +892,6 @@
     <string name="external_url_scope">Commenter sur un site web</string>
     <string name="external_id_scope">Commenter sur une ressource externe</string>
     <string name="long_form_reading_minutes">%1$d min de lecture</string>
-    <string name="music_playlist_collaborative">Collaboratif</string>
-    <string name="music_playlist_private">Privé</string>
-    <string name="music_playlist_unknown_track">Piste inconnue</string>
-    <string name="music_playlist_loading_track">Chargement de la piste…</string>
-    <string name="music_track_audio_picked">Fichier audio prêt à être téléversé</string>
-    <string name="music_playlist_edit_action">Modifier la liste de lecture</string>
-    <string name="music_playlist_title_label">Titre</string>
-    <string name="music_playlist_description_label">Description (optionnel)</string>
-    <string name="music_playlist_notes_label">Notes (optionnel)</string>
-    <string name="music_playlist_private_hint">Masquer cette liste de lecture de votre profil public.</string>
-    <string name="music_playlist_collaborative_hint">Permettre à d'autres d'ajouter des pistes à cette liste de lecture.</string>
-    <string name="music_playlist_delete">Supprimer cette playlist</string>
-    <string name="music_playlist_delete_confirm">Publier une suppression NIP-09 pour cette liste de lecture ?</string>
-    <string name="music_playlist_no_tracks_hint">Aucune piste pour l'instant. Ajoutez des pistes depuis le menu d'une chanson via « Ajouter à la liste de lecture ».</string>
-    <string name="music_playlist_move_track_up">Déplacer la piste vers le haut</string>
-    <string name="music_playlist_move_track_down">Déplacer la piste vers le bas</string>
-    <string name="music_playlist_remove_track">Retirer la piste de la playlist</string>
     <string name="loading_location">Chargement de la localisation</string>
     <string name="lack_location_permissions">Pas d'autorisations de localisation</string>
     <string name="add_sensitive_content_explainer">Ajoute un avertissement de contenu sensible avant de montrer votre contenu. C'est idéal pour tout contenu NSFW ou contenu que certaines personnes peuvent trouver offensant ou dérangeant</string>
@@ -2068,7 +2036,6 @@
     </plurals>
     <string name="edit_community">Modifier la communauté</string>
     <string name="edit_emoji_pack">Modifier le pack d'emojis</string>
-    <string name="edit_music_playlist">Modifier la liste de lecture</string>
     <string name="edit_post">Modifier le Message</string>
     <string name="emoji_private_explainer">Les emojis privés sont stockés chiffrés sur les relais et visibles uniquement par vous. Ils apparaissent dans votre menu de réactions et la saisie automatique ":" comme les emojis publics.</string>
     <string name="emoji_public_explainer">Les emojis publics sont visibles par tous et apparaissent dans votre menu de réactions et le sélecteur de saisie automatique ":" lorsque ce pack est dans votre liste d'emojis.</string>
@@ -2415,26 +2382,6 @@
     <string name="more_options">Plus d'options</string>
     <string name="move_bookmark_to_private_label">Déplacer en privé</string>
     <string name="move_bookmark_to_public_label">Déplacer en public</string>
-    <string name="music_playlist_cover_upload_cta">Téléverser une image de couverture</string>
-    <string name="music_playlist_cover_upload_hint">Choisissez une image carrée comme illustration pour cette liste de lecture.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d piste supplémentaire</item>
-        <item quantity="other">+%1$d pistes supplémentaires</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d piste</item>
-        <item quantity="other">%1$d pistes</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d piste</item>
-        <item quantity="other">%1$d pistes</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Téléversement de la couverture et publication. Cela continuera même si vous quittez l'écran.</string>
-    <string name="music_track_audio_upload_cta">Téléverser un fichier audio</string>
-    <string name="music_track_audio_upload_hint">Choisissez un MP3, WAV ou FLAC. Il sera téléversé sur votre serveur multimédia lors de l'enregistrement.</string>
-    <string name="music_track_cover_upload_cta">Téléverser une image de couverture</string>
-    <string name="music_track_cover_upload_hint">Choisissez une image carrée comme illustration pour cette piste.</string>
-    <string name="music_track_uploading_banner">Téléversement de la couverture + audio et publication. Cela continuera même si vous quittez l'écran.</string>
     <string name="mute_button">Son activé. Cliquer pour mettre en silencieux</string>
     <string name="muted_button">Silencieux. Cliquer pour réactiver le son</string>
     <string name="my_lists">Mes listes</string>
@@ -2527,8 +2474,6 @@
     <string name="new_emoji_pack">Nouveau pack d'emojis</string>
     <string name="new_goal">Nouvel objectif</string>
     <string name="new_long_form_post">Nouvel Article</string>
-    <string name="new_music_playlist">Nouvelle liste de lecture</string>
-    <string name="new_music_track">Nouvelle piste musicale</string>
     <string name="new_requests">Nouvelles demandes</string>
     <string name="new_threads">Nouveaux sujets</string>
     <string name="no_blossom_apps_found_description">Les applications Blossom n'ont pas été trouvées. Veuillez installer une application Blossom locale pour voir ce fichier</string>
@@ -4649,7 +4594,6 @@
         <item quantity="other">%1$d secondes</item>
     </plurals>
     <string name="edit_message">Modifier</string>
-    <string name="edit_music_track">Modifier le morceau</string>
     <string name="expiration_info_description">L'auteur a demandé aux relais de supprimer cette note après %1$s. Elle disparaîtra des flux à son expiration.</string>
     <string name="follow_geohash">Suivre ce lieu</string>
     <string name="follow_list_algo_feed_summary">Un flux produit à la demande par cet algorithme de flux (DVM).</string>
@@ -8163,9 +8107,6 @@
     <string name="podcast_trailer_no_url">Aucune URL n'était disponible pour la bande-annonce.</string>
     <string name="podcast_trailer_publish_failed_title">Échec de la publication de la bande-annonce</string>
     <string name="podcast_show_save_failed_title">Échec de l'enregistrement du podcast</string>
-    <string name="music_playlist_send_failed_title">Échec de l'envoi de la playlist</string>
-    <string name="music_track_no_audio_url">Aucune URL audio n'a été disponible pour le morceau publié.</string>
-    <string name="music_track_send_failed_title">Échec de l'envoi du morceau</string>
     <string name="onchain_transactions_load_failed">Échec du chargement des transactions</string>
     <string name="onchain_transactions_load_more_failed">Échec du chargement de transactions supplémentaires</string>
     <string name="signing_timed_out">Délai du signataire dépassé</string>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Još uvek nemate nijednu plejlistu. Koristite polje iznad da biste kreirali jednu.</string>
+    <string name="add_to_music_playlist_manage_all">Upravljaj svim plejlistama</string>
+    <string name="add_to_music_playlist_title">Dodaj u plejlistu</string>
+    <string name="edit_music_playlist">Uredi plejlistu</string>
+    <string name="music_playlist_collaborative">Kolaborativno</string>
+    <string name="music_playlist_collaborative_hint">Dozvoli drugima da dodaju numere u ovu plejlistu.</string>
+    <string name="music_playlist_cover_upload_cta">Otpremi naslovnu sliku</string>
+    <string name="music_playlist_cover_upload_hint">Izaberite kvadratnu sliku kao umetničko delo za ovu plejlistu.</string>
+    <string name="music_playlist_create_action">Kreiraj</string>
+    <string name="music_playlist_delete">Obriši ovu plejlistu</string>
+    <string name="music_playlist_delete_confirm">Objaviti NIP-09 brisanje za ovu plejlistu?</string>
+    <string name="music_playlist_description_label">Opis (opciono)</string>
+    <string name="music_playlist_edit_action">Uredi plejlistu</string>
+    <string name="music_playlist_loading_track">Učitavanje numere…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d zapis više</item>
+        <item quantity="few">+%1$d zapisa više</item>
+        <item quantity="other">+%1$d zapisa više</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Pomeri numeru dole</string>
+    <string name="music_playlist_move_track_up">Pomeri numeru gore</string>
+    <string name="music_playlist_new_title_placeholder">Naziv plejliste</string>
+    <string name="music_playlist_no_tracks_hint">Još nema numera. Dodajte numere iz menija pesme koristeći "Dodaj u plejlistu".</string>
+    <string name="music_playlist_notes_label">Beleške (opciono)</string>
+    <string name="music_playlist_private">Privatno</string>
+    <string name="music_playlist_private_hint">Sakrij ovu plejlistu sa vašeg javnog profila.</string>
+    <string name="music_playlist_remove_track">Ukloni numeru iz plejliste</string>
+    <string name="music_playlist_title_label">Naslov</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d zapis</item>
+        <item quantity="few">%1$d zapisa</item>
+        <item quantity="other">%1$d zapisa</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d zapis</item>
+        <item quantity="few">%1$d zapisa</item>
+        <item quantity="other">%1$d zapisa</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Nepoznata numera</string>
+    <string name="music_playlist_untitled">(plejlista bez naslova)</string>
+    <string name="music_playlist_uploading_banner">Otpremanje naslovne slike i objavljivanje. Ovo će se nastaviti čak i ako napustite ekran.</string>
+    <string name="music_track_album_label">Album (opciono)</string>
+    <string name="music_track_artist_label">Izvođač</string>
+    <string name="music_track_artist_placeholder">Ime izvođača</string>
+    <string name="music_track_audio_picked">Audio datoteka je spremna za otpremanje</string>
+    <string name="music_track_audio_upload_cta">Otpremi audio datoteku</string>
+    <string name="music_track_audio_upload_hint">Izaberite MP3, WAV ili FLAC. Biće otpremljeno na vaš medijski server pri čuvanju.</string>
+    <string name="music_track_cover_upload_cta">Otpremi naslovnu sliku</string>
+    <string name="music_track_cover_upload_hint">Izaberite kvadratnu sliku kao umetničko delo za ovu numeru.</string>
+    <string name="music_track_delete">Obriši ovu numeru</string>
+    <string name="music_track_delete_confirm">Objaviti NIP-09 brisanje za ovu muzičku numeru?</string>
+    <string name="music_track_description_label">Tekstovi ili zahvalnice (opciono)</string>
+    <string name="music_track_duration_label">Trajanje u sekundama (opciono)</string>
+    <string name="music_track_title_label">Naslov</string>
+    <string name="music_track_title_placeholder">Naslov numere</string>
+    <string name="music_track_uploading_banner">Otpremanje naslovne slike i audio sadržaja i objavljivanje. Ovo će se nastaviti čak i ako napustite ekran.</string>
+    <string name="new_music_playlist">Nova plejlista</string>
+    <string name="new_music_track">Nova muzička numera</string>
+</resources>

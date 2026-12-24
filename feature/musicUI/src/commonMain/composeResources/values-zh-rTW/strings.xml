@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">您目前尚未擁有任何播放清單。請使用上方欄位建立一個。</string>
+    <string name="add_to_music_playlist_manage_all">管理所有播放清單</string>
+    <string name="add_to_music_playlist_title">加入播放清單</string>
+    <string name="edit_music_playlist">編輯播放清單</string>
+    <string name="music_playlist_collaborative">協作</string>
+    <string name="music_playlist_collaborative_hint">允許其他人將曲目加入此播放清單。</string>
+    <string name="music_playlist_cover_upload_cta">上傳封面圖片</string>
+    <string name="music_playlist_cover_upload_hint">請選取正方形圖片作為此播放清單的封面。</string>
+    <string name="music_playlist_create_action">建立</string>
+    <string name="music_playlist_delete">刪除此播放清單</string>
+    <string name="music_playlist_delete_confirm">要為此播放清單發布 NIP-09 刪除請求嗎？</string>
+    <string name="music_playlist_description_label">描述（可選）</string>
+    <string name="music_playlist_edit_action">編輯播放清單</string>
+    <string name="music_playlist_loading_track">載入曲目中…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="other">再 +%1$d 首</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">將曲目下移</string>
+    <string name="music_playlist_move_track_up">將曲目上移</string>
+    <string name="music_playlist_new_title_placeholder">播放清單名稱</string>
+    <string name="music_playlist_no_tracks_hint">尚無曲目。請從歌曲選單中使用「加入播放清單」來新增曲目。</string>
+    <string name="music_playlist_notes_label">備注（可選）</string>
+    <string name="music_playlist_private">私人</string>
+    <string name="music_playlist_private_hint">在您的公開個人資料中隱藏此播放清單。</string>
+    <string name="music_playlist_remove_track">從播放清單移除曲目</string>
+    <string name="music_playlist_title_label">標題</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="other">%1$d 首曲目</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="other">%1$d 首曲目</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">未知曲目</string>
+    <string name="music_playlist_untitled">（未命名播放清單）</string>
+    <string name="music_playlist_uploading_banner">正在上傳封面並發布。即使您離開此畫面，上傳仍將繼續。</string>
+    <string name="music_track_album_label">專輯（選填）</string>
+    <string name="music_track_artist_label">藝術家</string>
+    <string name="music_track_artist_placeholder">藝術家名稱</string>
+    <string name="music_track_audio_picked">音訊檔案已準備好上傳</string>
+    <string name="music_track_audio_upload_cta">上傳音訊檔案</string>
+    <string name="music_track_audio_upload_hint">請選取 MP3、WAV 或 FLAC 檔案。儲存時將上傳至您的媒體伺服器。</string>
+    <string name="music_track_cover_upload_cta">上傳封面圖片</string>
+    <string name="music_track_cover_upload_hint">請選取正方形圖片作為此曲目的封面。</string>
+    <string name="music_track_delete">刪除此曲目</string>
+    <string name="music_track_delete_confirm">是否為此音樂曲目發布 NIP-09 刪除請求？</string>
+    <string name="music_track_description_label">歌詞或版權說明（選填）</string>
+    <string name="music_track_duration_label">時長（秒）（選填）</string>
+    <string name="music_track_title_label">標題</string>
+    <string name="music_track_title_placeholder">曲目標題</string>
+    <string name="music_track_uploading_banner">正在上傳封面和音訊並發布。即使您離開此畫面，上傳仍將繼續。</string>
+    <string name="new_music_playlist">新增播放清單</string>
+    <string name="new_music_track">新增音樂曲目</string>
+</resources>

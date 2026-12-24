@@ -1105,22 +1105,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33-bajt hex)</string>
     <string name="podcast_value_weight">Waga</string>
     <string name="podcast_value_fee">Opłata</string>
-    <string name="music_track_title_label">Tytuł</string>
-    <string name="music_track_title_placeholder">Tytuł utworu</string>
-    <string name="music_track_artist_label">Artysta</string>
-    <string name="music_track_artist_placeholder">Nazwa wykonawcy</string>
-    <string name="music_track_album_label">Album (opcjonalnie)</string>
-    <string name="music_track_duration_label">Czas trwania w sekundach (opcjonalnie)</string>
-    <string name="music_track_description_label">Teksty lub wkład twórczy (opcjonalne)</string>
-    <string name="music_track_delete">Usuń ten utwór</string>
-    <string name="music_track_delete_confirm">Opublikować NIP-09 informację o usunięciu tego utworu?</string>
     <string name="add_to_music_playlist">Dodaj do playlisty</string>
-    <string name="add_to_music_playlist_title">Dodaj do playlisty</string>
-    <string name="add_to_music_playlist_empty">Nie masz jeszcze żadnych list odtwarzania. Skorzystaj z pola powyżej, aby utworzyć listę.</string>
-    <string name="add_to_music_playlist_manage_all">Zarządzaj wszystkimi playlistami</string>
-    <string name="music_playlist_new_title_placeholder">Nazwa playlisty</string>
-    <string name="music_playlist_create_action">Utwórz</string>
-    <string name="music_playlist_untitled">(niezatytułowana playlista)</string>
     <string name="private_bookmarks">Prywatne Zakładki</string>
     <string name="public_bookmarks">Publiczne zakładki</string>
     <string name="repository_bookmarks">Repozytoria</string>
@@ -1563,23 +1548,6 @@
         <item quantity="many">%1$d sekcji więcej</item>
         <item quantity="other">Jeszcze %1$d sekcje</item>
     </plurals>
-    <string name="music_playlist_collaborative">Współtworzona</string>
-    <string name="music_playlist_private">Prywatna</string>
-    <string name="music_playlist_unknown_track">Nieznany utwór</string>
-    <string name="music_playlist_loading_track">Ładowanie utworu…</string>
-    <string name="music_track_audio_picked">Plik audio gotowy do przesłania</string>
-    <string name="music_playlist_edit_action">Edytuj playlistę</string>
-    <string name="music_playlist_title_label">Tytuł</string>
-    <string name="music_playlist_description_label">Opis (opcjonalnie)</string>
-    <string name="music_playlist_notes_label">Uwagi (opcjonalne)</string>
-    <string name="music_playlist_private_hint">Ukryj tę playlistę w swoim publicznym profilu.</string>
-    <string name="music_playlist_collaborative_hint">Pozwól innym dodawać utwory do tej playlisty.</string>
-    <string name="music_playlist_delete">Usuń tę playlistę</string>
-    <string name="music_playlist_delete_confirm">Publikować usunięcie NIP-09 dla tej playlisty?</string>
-    <string name="music_playlist_no_tracks_hint">Brak utworów. Dodaj utwory z listy utworów, korzystając z opcji „Dodaj do listy odtwarzania”.</string>
-    <string name="music_playlist_move_track_up">Przesuń utwór w górę</string>
-    <string name="music_playlist_move_track_down">Przenieś utwór w dół</string>
-    <string name="music_playlist_remove_track">Usuń utwór z playlisty</string>
     <string name="loading_location">Pobieranie lokalizacji</string>
     <string name="lack_location_permissions">Brak dostępu do lokalizacji</string>
     <string name="add_sensitive_content_explainer">Dodaje ostrzeżenie o wrażliwych treściach przed wyświetleniem treści. Jest to idealne dla dowolnych treści NSFW lub treści, które niektóre osoby mogą uznać za obraźliwe lub przeszkadzające</string>
@@ -3725,7 +3693,6 @@
     <string name="edit_community">Edytuj społeczność</string>
     <string name="edit_emoji_pack">Edytuj pakiet emotikonów</string>
     <string name="edit_message">Edytuj</string>
-    <string name="edit_music_playlist">Edytuj playlistę</string>
     <string name="edit_post">Edytuj wpis</string>
     <string name="emoji_private_explainer">Prywatne emotikony są przechowywane zaszyfrowane na transmiterach i widoczne tylko dla Ciebie. Znajdują się w menu odzewów oraz w autouzupełnianiu po wpisaniu znaku „:” – tak samo jak emotikony publiczne.</string>
     <string name="emoji_public_explainer">Publiczne emotikony są widoczne dla wszystkich i pojawiają się w menu odezw oraz w oknie podpowiedzi ":", jeśli ten pakiet znajduje się na liście emotikonów.</string>
@@ -4296,32 +4263,6 @@
     <string name="more_options">Więcej opcji</string>
     <string name="move_bookmark_to_private_label">Przenieś do Prywatnych</string>
     <string name="move_bookmark_to_public_label">Przenieś do Publicznych</string>
-    <string name="music_playlist_cover_upload_cta">Wgraj miniaturkę</string>
-    <string name="music_playlist_cover_upload_hint">Wybierz kwadratowe zdjęcie, które posłuży jako grafika tej playlisty.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d utwór więcej</item>
-        <item quantity="few">+%1$d utworów więcej</item>
-        <item quantity="many">+%1$d utworów więcej</item>
-        <item quantity="other">+%1$d więcej utworów</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d utwór</item>
-        <item quantity="few">%1$d utworów</item>
-        <item quantity="many">%1$d utworów</item>
-        <item quantity="other">%1$d utwory</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d utwór</item>
-        <item quantity="few">%1$d utworów</item>
-        <item quantity="many">%1$d utworów</item>
-        <item quantity="other">%1$d utwory</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Wgrywanie okładki i publikacja. Proces ten będzie kontynuowany nawet po opuszczeniu ekranu.</string>
-    <string name="music_track_audio_upload_cta">Wgraj plik audio</string>
-    <string name="music_track_audio_upload_hint">Wybierz plik w formacie MP3, WAV lub FLAC. Po kliknięciu „Zapisz” zostanie on przesłany na Twój serwer multimediów.</string>
-    <string name="music_track_cover_upload_cta">Wgraj miniaturkę</string>
-    <string name="music_track_cover_upload_hint">Wybierz kwadratowe zdjęcie, które posłuży jako okładka tego utworu.</string>
-    <string name="music_track_uploading_banner">Wgraj miniaturę i plik audio, a następnie opublikuj. Proces ten będzie kontynuowany nawet po opuszczeniu ekranu.</string>
     <string name="mute_button">Dźwięk włączony. Kliknij, aby wyciszyć</string>
     <string name="mute_notifications">Wycisz powiadomienia</string>
     <string name="muted_button">Wyciszone. Kliknij, aby włączyć dźwięk</string>
@@ -4619,8 +4560,6 @@
     <string name="new_highlight_note_placeholder">Dodaj swoje przemyślenia…</string>
     <string name="new_highlight_title">Nowe wyróżnienie</string>
     <string name="new_long_form_post">Nowy artykuł</string>
-    <string name="new_music_playlist">Nowa playlista</string>
-    <string name="new_music_track">Nowy utwór</string>
     <string name="new_requests">Nowe</string>
     <string name="new_threads">Nowe wątki</string>
     <string name="nip46_signer_allow_always_for">Zawsze zezwalaj na %1$s</string>
@@ -8262,7 +8201,6 @@
     <string name="automatically_download_translation_models">Modele tłumaczeń</string>
     <string name="automatically_download_translation_models_description">Pobieraj modele językowe, które tłumaczą wpisy</string>
     <string name="award_badge_action">Przyznaj</string>
-    <string name="edit_music_track">Edytuj utwór</string>
     <string name="home_content_type_ebooks">E-booki</string>
     <string name="home_content_type_magazines">Czasopisma</string>
     <string name="home_content_type_calendar_events">Wydarzenia w kalendarzu</string>
@@ -8721,9 +8659,6 @@
     <string name="podcast_trailer_no_url">Brak dostępnego URL dla zwiastuna.</string>
     <string name="podcast_trailer_publish_failed_title">Nie udało się opublikować zwiastuna</string>
     <string name="podcast_show_save_failed_title">Nie udało się zapisać podcastu</string>
-    <string name="music_playlist_send_failed_title">Nie udało się wysłać playlisty</string>
-    <string name="music_track_no_audio_url">Dla opublikowanego utworu nie jest dostępny żaden URL audio.</string>
-    <string name="music_track_send_failed_title">Nie udało się wysłać utworu</string>
     <string name="onchain_transactions_load_failed">Nie udało się wczytać transakcji</string>
     <string name="onchain_transactions_load_more_failed">Nie udało się wczytać kolejnych transakcji</string>
     <string name="signing_timed_out">Przekroczono czas oczekiwania na sygnatariusza</string>

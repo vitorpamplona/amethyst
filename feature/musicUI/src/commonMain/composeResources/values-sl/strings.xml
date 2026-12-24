@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Nimaš še nobenega seznama predvajanja. Uporabi zgornje polje in ga ustvari.</string>
+    <string name="add_to_music_playlist_manage_all">Uredi vse sezname predvajanja</string>
+    <string name="add_to_music_playlist_title">Dodaj na seznam predvajanja</string>
+    <string name="edit_music_playlist">Uredi seznam predvajanja</string>
+    <string name="edit_music_track">Uredi skladbo</string>
+    <string name="music_playlist_collaborative">Skupen</string>
+    <string name="music_playlist_collaborative_hint">Dovoli drugim, da dodajo skladbe v ta seznam predvajanja.</string>
+    <string name="music_playlist_cover_upload_cta">Naloži prikazno sliko</string>
+    <string name="music_playlist_cover_upload_hint">Izberi kvadratno sliko za naslovnico tega seznama predvajanja.</string>
+    <string name="music_playlist_create_action">Ustvari</string>
+    <string name="music_playlist_delete">Izbriši ta seznam predvajanja</string>
+    <string name="music_playlist_delete_confirm">Objavi zahtevo za izbris NIP-09 za ta seznam predvajanja?</string>
+    <string name="music_playlist_description_label">Opis (neobvezno)</string>
+    <string name="music_playlist_edit_action">Uredi seznam predvajanja</string>
+    <string name="music_playlist_loading_track">Nalagam skladbo…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d dodatna skladba</item>
+        <item quantity="two">+%1$d dodatni skladbi</item>
+        <item quantity="few">+%1$d dodatne skladbe</item>
+        <item quantity="other">+%1$d dodatnih skladb</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Premakni skladbo na dol</string>
+    <string name="music_playlist_move_track_up">Premakni skladbo navzgor</string>
+    <string name="music_playlist_new_title_placeholder">Ime seznama predvajanja</string>
+    <string name="music_playlist_no_tracks_hint">Seznam je prazen. Dodaj skladbe iz menija posamezne pesmi z možnostjo "Dodaj na seznam predvajanja".</string>
+    <string name="music_playlist_notes_label">Zapiski (neobvezno)</string>
+    <string name="music_playlist_private">Zaseben</string>
+    <string name="music_playlist_private_hint">Skrij seznam predvajanja iz vašega javnega profila.</string>
+    <string name="music_playlist_remove_track">Odstrani skladbo iz seznama predvajanja</string>
+    <string name="music_playlist_send_failed_title">Seznama predvajanja ni bilo mogoče poslati</string>
+    <string name="music_playlist_title_label">Naslov</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d skladba</item>
+        <item quantity="two">%1$d skladbi</item>
+        <item quantity="few">%1$d skladbe</item>
+        <item quantity="other">%1$d skladb</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d skladba</item>
+        <item quantity="two">%1$d skladbi</item>
+        <item quantity="few">%1$d skladbe</item>
+        <item quantity="other">%1$d skladb</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Neznana skladba</string>
+    <string name="music_playlist_untitled">(neimenovan seznam predvajanja)</string>
+    <string name="music_playlist_uploading_banner">Nalaganje in objava naslovnice. Ta postopek se bo nadaljeval, tudi če zapustite zaslon.</string>
+    <string name="music_track_album_label">Album (neobvezno)</string>
+    <string name="music_track_artist_label">Izvajalec</string>
+    <string name="music_track_artist_placeholder">Ime izvajalca</string>
+    <string name="music_track_audio_picked">Zvočna datoteka je pripravljena za nalaganje.</string>
+    <string name="music_track_audio_upload_cta">Naloži zvočno datoteko</string>
+    <string name="music_track_audio_upload_hint">Izberi MP3, WAV ali FLAC. Ob shranjevanju bo naložen na vaš medijski strežnik.</string>
+    <string name="music_track_cover_upload_cta">Dodaj naslovno sliko</string>
+    <string name="music_track_cover_upload_hint">Izberi kvadratno sliko za naslovnico te skladbe.</string>
+    <string name="music_track_delete">Izbriši skladbo</string>
+    <string name="music_track_delete_confirm">Objavim izbris (NIP-09) za to skladbo?</string>
+    <string name="music_track_description_label">Besedilo ali zasluge (neobvezno)</string>
+    <string name="music_track_duration_label">Trajanje v sekundah (neobvezno)</string>
+    <string name="music_track_no_audio_url">Za objavljeno skladbo ni bila na voljo nobena zvočna povezava URL.</string>
+    <string name="music_track_send_failed_title">Skladbe ni bilo mogoče poslati</string>
+    <string name="music_track_title_label">Naslov</string>
+    <string name="music_track_title_placeholder">Naslov skladbe</string>
+    <string name="music_track_uploading_banner">Nalaganje naslovnice in zvoka ter objavljanje. Postopek se bo nadaljeval, tudi če zapustiš ta zaslon.</string>
+    <string name="new_music_playlist">Nov seznam predvajanja</string>
+    <string name="new_music_track">Nova skladba</string>
+</resources>

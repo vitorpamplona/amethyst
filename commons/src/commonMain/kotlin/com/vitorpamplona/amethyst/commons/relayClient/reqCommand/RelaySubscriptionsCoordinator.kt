@@ -64,8 +64,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.home.HomeFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.livestreams.LiveStreamsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.longs.LongsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.mavenReleases.MavenVersionsFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.music.MusicPlaylistsFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.music.MusicTracksFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.napplets.ConnectedAppsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.napplets.NappletsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nests.NestsFilterAssembler
@@ -223,8 +221,6 @@ class RelaySubscriptionsCoordinator(
     val nestRoomLiveness = NestRoomLivenessAssembler(client)
     val longs = LongsFilterAssembler(client)
     val articles = ArticlesFilterAssembler(client)
-    val musicTracks = MusicTracksFilterAssembler(client)
-    val musicPlaylists = MusicPlaylistsFilterAssembler(client)
     val podcastEpisodes = PodcastEpisodesFilterAssembler(client)
     val podcasts = PodcastsFilterAssembler(client)
     val onePodcast = OnePodcastFilterAssembler(cache, client)
@@ -287,8 +283,6 @@ class RelaySubscriptionsCoordinator(
             nestRoomLiveness,
             longs,
             articles,
-            musicTracks,
-            musicPlaylists,
             podcastEpisodes,
             podcasts,
             onePodcast,

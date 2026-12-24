@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Vous ne possédez encore aucune liste de lecture. Utilisez le champ ci-dessus pour en créer une.</string>
+    <string name="add_to_music_playlist_manage_all">Gérer toutes les listes de lecture</string>
+    <string name="add_to_music_playlist_title">Ajouter à la liste de lecture</string>
+    <string name="edit_music_playlist">Modifier la liste de lecture</string>
+    <string name="edit_music_track">Modifier le morceau</string>
+    <string name="music_playlist_collaborative">Collaboratif</string>
+    <string name="music_playlist_collaborative_hint">Permettre à d'autres d'ajouter des pistes à cette liste de lecture.</string>
+    <string name="music_playlist_cover_upload_cta">Téléverser une image de couverture</string>
+    <string name="music_playlist_cover_upload_hint">Choisissez une image carrée comme illustration pour cette liste de lecture.</string>
+    <string name="music_playlist_create_action">Créer</string>
+    <string name="music_playlist_delete">Supprimer cette playlist</string>
+    <string name="music_playlist_delete_confirm">Publier une suppression NIP-09 pour cette liste de lecture ?</string>
+    <string name="music_playlist_description_label">Description (optionnel)</string>
+    <string name="music_playlist_edit_action">Modifier la liste de lecture</string>
+    <string name="music_playlist_loading_track">Chargement de la piste…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d piste supplémentaire</item>
+        <item quantity="other">+%1$d pistes supplémentaires</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Déplacer la piste vers le bas</string>
+    <string name="music_playlist_move_track_up">Déplacer la piste vers le haut</string>
+    <string name="music_playlist_new_title_placeholder">Nom de la liste de lecture</string>
+    <string name="music_playlist_no_tracks_hint">Aucune piste pour l'instant. Ajoutez des pistes depuis le menu d'une chanson via « Ajouter à la liste de lecture ».</string>
+    <string name="music_playlist_notes_label">Notes (optionnel)</string>
+    <string name="music_playlist_private">Privé</string>
+    <string name="music_playlist_private_hint">Masquer cette liste de lecture de votre profil public.</string>
+    <string name="music_playlist_remove_track">Retirer la piste de la playlist</string>
+    <string name="music_playlist_send_failed_title">Échec de l'envoi de la playlist</string>
+    <string name="music_playlist_title_label">Titre</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d piste</item>
+        <item quantity="other">%1$d pistes</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d piste</item>
+        <item quantity="other">%1$d pistes</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Piste inconnue</string>
+    <string name="music_playlist_untitled">(liste de lecture sans titre)</string>
+    <string name="music_playlist_uploading_banner">Téléversement de la couverture et publication. Cela continuera même si vous quittez l'écran.</string>
+    <string name="music_track_album_label">Album (optionnel)</string>
+    <string name="music_track_artist_label">Artiste</string>
+    <string name="music_track_artist_placeholder">Nom de l’artiste</string>
+    <string name="music_track_audio_picked">Fichier audio prêt à être téléversé</string>
+    <string name="music_track_audio_upload_cta">Téléverser un fichier audio</string>
+    <string name="music_track_audio_upload_hint">Choisissez un MP3, WAV ou FLAC. Il sera téléversé sur votre serveur multimédia lors de l'enregistrement.</string>
+    <string name="music_track_cover_upload_cta">Téléverser une image de couverture</string>
+    <string name="music_track_cover_upload_hint">Choisissez une image carrée comme illustration pour cette piste.</string>
+    <string name="music_track_delete">Supprimer cette piste</string>
+    <string name="music_track_delete_confirm">Publier une suppression NIP-09 pour cette piste de musique ?</string>
+    <string name="music_track_description_label">Paroles ou crédits (optionnel)</string>
+    <string name="music_track_duration_label">Durée en secondes (optionnel)</string>
+    <string name="music_track_no_audio_url">Aucune URL audio n'a été disponible pour le morceau publié.</string>
+    <string name="music_track_send_failed_title">Échec de l'envoi du morceau</string>
+    <string name="music_track_title_label">Titre</string>
+    <string name="music_track_title_placeholder">Titre de la piste</string>
+    <string name="music_track_uploading_banner">Téléversement de la couverture + audio et publication. Cela continuera même si vous quittez l'écran.</string>
+    <string name="new_music_playlist">Nouvelle liste de lecture</string>
+    <string name="new_music_track">Nouvelle piste musicale</string>
+</resources>

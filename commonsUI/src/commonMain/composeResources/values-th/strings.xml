@@ -514,22 +514,7 @@
     <string name="nests_servers_empty">ยังไม่มีเซิร์ฟเวอร์ nest เพิ่มด้านล่างหรือเลือกเซิร์ฟเวอร์ที่แนะนำ</string>
     <string name="podcast_view_episodes">ดูตอน</string>
     <string name="podcast_no_episodes">ยังไม่พบตอน</string>
-    <string name="music_track_title_label">ชื่อเรื่อง</string>
-    <string name="music_track_title_placeholder">ชื่อแทร็ก</string>
-    <string name="music_track_artist_label">ศิลปิน</string>
-    <string name="music_track_artist_placeholder">ชื่อศิลปิน</string>
-    <string name="music_track_album_label">อัลบั้ม (ไม่บังคับ)</string>
-    <string name="music_track_duration_label">ระยะเวลาในวินาที (ไม่บังคับ)</string>
-    <string name="music_track_description_label">เนื้อเพลงหรือเครดิต (ไม่บังคับ)</string>
-    <string name="music_track_delete">ลบแทร็กนี้</string>
-    <string name="music_track_delete_confirm">เผยแพร่การลบ NIP-09 สำหรับแทร็กเพลงนี้หรือไม่?</string>
     <string name="add_to_music_playlist">เพิ่มในเพลย์ลิสต์</string>
-    <string name="add_to_music_playlist_title">เพิ่มในเพลย์ลิสต์</string>
-    <string name="add_to_music_playlist_empty">คุณยังไม่มีเพลย์ลิสต์ ใช้ช่องด้านบนเพื่อสร้างหนึ่งรายการ</string>
-    <string name="add_to_music_playlist_manage_all">จัดการเพลย์ลิสต์ทั้งหมด</string>
-    <string name="music_playlist_new_title_placeholder">ชื่อเพลย์ลิสต์</string>
-    <string name="music_playlist_create_action">สร้าง</string>
-    <string name="music_playlist_untitled">(เพลย์ลิสต์ไม่มีชื่อ)</string>
     <string name="private_bookmarks">บุ๊คมาร์คส่วนตัว</string>
     <string name="public_bookmarks">บุ๊คมาร์คสาธรณะ</string>
     <string name="add_to_private_bookmarks">เพิ่มไปยังบุ๊คมาร์คส่วนตัว</string>
@@ -838,23 +823,6 @@
     <string name="external_url_scope">แสดงความคิดเห็นบนเว็บไซต์</string>
     <string name="external_id_scope">แสดงความคิดเห็นบนทรัพยากรภายนอก</string>
     <string name="long_form_reading_minutes">%1$d นาทีในการอ่าน</string>
-    <string name="music_playlist_collaborative">ร่วมมือกัน</string>
-    <string name="music_playlist_private">ส่วนตัว</string>
-    <string name="music_playlist_unknown_track">แทร็กที่ไม่รู้จัก</string>
-    <string name="music_playlist_loading_track">กำลังโหลดแทร็ก…</string>
-    <string name="music_track_audio_picked">ไฟล์เสียงพร้อมอัปโหลดแล้ว</string>
-    <string name="music_playlist_edit_action">แก้ไขเพลย์ลิสต์</string>
-    <string name="music_playlist_title_label">ชื่อ</string>
-    <string name="music_playlist_description_label">คำอธิบาย (ไม่บังคับ)</string>
-    <string name="music_playlist_notes_label">หมายเหตุ (ไม่บังคับ)</string>
-    <string name="music_playlist_private_hint">ซ่อนเพลย์ลิสต์นี้จากโปรไฟล์สาธารณะของคุณ</string>
-    <string name="music_playlist_collaborative_hint">อนุญาตให้ผู้อื่นเพิ่มแทร็กในเพลย์ลิสต์นี้</string>
-    <string name="music_playlist_delete">ลบเพลย์ลิสต์นี้</string>
-    <string name="music_playlist_delete_confirm">เผยแพร่คำขอลบ NIP-09 สำหรับเพลย์ลิสต์นี้ใช่หรือไม่?</string>
-    <string name="music_playlist_no_tracks_hint">ยังไม่มีแทร็ก เพิ่มแทร็กจากเมนูของเพลงโดยใช้ "เพิ่มในเพลย์ลิสต์"</string>
-    <string name="music_playlist_move_track_up">เลื่อนแทร็กขึ้น</string>
-    <string name="music_playlist_move_track_down">เลื่อนแทร็กลง</string>
-    <string name="music_playlist_remove_track">ลบแทร็กออกจากเพลย์ลิสต์</string>
     <string name="loading_location">กำลังโหลดตำแหน่ง</string>
     <string name="lack_location_permissions">ไม่มีสิทธิ์เข้าถึงตำแหน่ง</string>
     <string name="add_sensitive_content_explainer">เพิ่มคําเตือนเนื้อหาที่ละเอียดอ่อนก่อนแสดงเนื้อหาของคุณ สิ่งนี้เหมาะสําหรับเนื้อหา NSFW หรือเนื้อหาใด ๆ ที่บางคนอาจพบว่าไม่เหมาะสมหรือรบกวน</string>
@@ -1906,7 +1874,6 @@
     </plurals>
     <string name="edit_community">แก้ไขชุมชน</string>
     <string name="edit_emoji_pack">แก้ไขแพ็ค emoji</string>
-    <string name="edit_music_playlist">แก้ไขเพลย์ลิสต์</string>
     <string name="edit_post">แก้ไขโพสต์</string>
     <string name="emoji_private_explainer">Emoji ส่วนตัวถูกจัดเก็บแบบเข้ารหัสบน relay และมองเห็นได้เฉพาะคุณเท่านั้น Emoji เหล่านี้ปรากฏในเมนูรีแอคชันและ ":" autocomplete เช่นเดียวกับ emoji สาธารณะ</string>
     <string name="emoji_public_explainer">Emoji สาธารณะมองเห็นได้โดยทุกคนและปรากฏในเมนูรีแอคชันและตัวเลือก ":" autocomplete ของคุณเมื่อแพ็คนี้อยู่ในรายการ emoji ของคุณ</string>
@@ -2121,23 +2088,6 @@
     <string name="more_options">ตัวเลือกเพิ่มเติม</string>
     <string name="move_bookmark_to_private_label">ย้ายไปส่วนตัว</string>
     <string name="move_bookmark_to_public_label">ย้ายไปสาธารณะ</string>
-    <string name="music_playlist_cover_upload_cta">อัปโหลดรูปภาพปก</string>
-    <string name="music_playlist_cover_upload_hint">เลือกรูปภาพสี่เหลี่ยมจัตุรัสเพื่อใช้เป็นอาร์ตเวิร์กของเพลย์ลิสต์นี้</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="other">+%1$d แทร็กเพิ่มเติม</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="other">%1$d แทร็ก</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="other">%1$d แทร็ก</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">กำลังอัปโหลดปกและเผยแพร่ ระบบจะดำเนินการต่อแม้คุณออกจากหน้าจอ</string>
-    <string name="music_track_audio_upload_cta">อัปโหลดไฟล์เสียง</string>
-    <string name="music_track_audio_upload_hint">เลือกไฟล์ MP3, WAV หรือ FLAC ระบบจะอัปโหลดไปยังเซิร์ฟเวอร์มีเดียของคุณเมื่อบันทึก</string>
-    <string name="music_track_cover_upload_cta">อัปโหลดรูปภาพปก</string>
-    <string name="music_track_cover_upload_hint">เลือกรูปภาพสี่เหลี่ยมจัตุรัสเพื่อใช้เป็นอาร์ตเวิร์กของแทร็กนี้</string>
-    <string name="music_track_uploading_banner">กำลังอัปโหลดปกและเสียง และเผยแพร่ ระบบจะดำเนินการต่อแม้คุณออกจากหน้าจอ</string>
     <string name="mute_button">เปิดการมองเห็นอยู่ คลิกเพื่อปิด</string>
     <string name="muted_button">ปิดการมองเห็น คลิกเพื่อปลดออก</string>
     <string name="my_lists">รายการของฉัน</string>
@@ -2220,8 +2170,6 @@
     <string name="new_emoji_pack">แพ็ค emoji ใหม่</string>
     <string name="new_goal">เป้าหมายใหม่</string>
     <string name="new_long_form_post">บทความใหม่</string>
-    <string name="new_music_playlist">เพลย์ลิสต์ใหม่</string>
-    <string name="new_music_track">เพลงใหม่</string>
     <string name="new_requests">ส่งคำขอใหม่</string>
     <string name="new_threads">เธรดใหม่</string>
     <string name="no_blossom_apps_found_description">ไม่พบแอป Blossom กรุณาติดตั้งแอป Blossom ในเครื่องเพื่อดูไฟล์นี้</string>

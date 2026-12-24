@@ -524,22 +524,7 @@
     <string name="nests_servers_empty">Δεν υπάρχουν ακόμη διακομιστές nest. Προσθέστε έναν παρακάτω ή επιλέξτε έναν προτεινόμενο διακομιστή.</string>
     <string name="podcast_view_episodes">Προβολή επεισοδίων</string>
     <string name="podcast_no_episodes">Δεν βρέθηκαν ακόμη επεισόδια</string>
-    <string name="music_track_title_label">Τίτλος</string>
-    <string name="music_track_title_placeholder">Τίτλος κομματιού</string>
-    <string name="music_track_artist_label">Καλλιτέχνης</string>
-    <string name="music_track_artist_placeholder">Όνομα καλλιτέχνη</string>
-    <string name="music_track_album_label">Άλμπουμ (προαιρετικό)</string>
-    <string name="music_track_duration_label">Διάρκεια σε δευτερόλεπτα (προαιρετικό)</string>
-    <string name="music_track_description_label">Στίχοι ή credits (προαιρετικό)</string>
-    <string name="music_track_delete">Διαγραφή αυτού του κομματιού</string>
-    <string name="music_track_delete_confirm">Δημοσίευση NIP-09 διαγραφής για αυτό το μουσικό κομμάτι;</string>
     <string name="add_to_music_playlist">Προσθήκη σε λίστα αναπαραγωγής</string>
-    <string name="add_to_music_playlist_title">Προσθήκη σε λίστα αναπαραγωγής</string>
-    <string name="add_to_music_playlist_empty">Δεν έχετε ακόμη λίστες αναπαραγωγής. Χρησιμοποιήστε το πεδίο παραπάνω για να δημιουργήσετε μία.</string>
-    <string name="add_to_music_playlist_manage_all">Διαχείριση όλων των λιστών αναπαραγωγής</string>
-    <string name="music_playlist_new_title_placeholder">Όνομα λίστας αναπαραγωγής</string>
-    <string name="music_playlist_create_action">Δημιουργία</string>
-    <string name="music_playlist_untitled">(λίστα αναπαραγωγής χωρίς τίτλο)</string>
     <string name="private_bookmarks">Ιδιωτικοί Σελιδοδείκτες</string>
     <string name="public_bookmarks">Δημόσιοι Σελιδοδείκτες</string>
     <string name="add_to_private_bookmarks">Προσθήκη στους Ιδιωτικούς Σελιδοδείκτες</string>
@@ -843,23 +828,6 @@
     <string name="external_url_scope">Σχόλιο σε ιστότοπο</string>
     <string name="external_id_scope">Σχόλιο σε εξωτερικό πόρο</string>
     <string name="long_form_reading_minutes">%1$d λεπτά ανάγνωσης</string>
-    <string name="music_playlist_collaborative">Συνεργατική</string>
-    <string name="music_playlist_private">Ιδιωτική</string>
-    <string name="music_playlist_unknown_track">Άγνωστο κομμάτι</string>
-    <string name="music_playlist_loading_track">Φόρτωση κομματιού…</string>
-    <string name="music_track_audio_picked">Το αρχείο ήχου είναι έτοιμο για ανέβασμα</string>
-    <string name="music_playlist_edit_action">Επεξεργασία λίστας αναπαραγωγής</string>
-    <string name="music_playlist_title_label">Τίτλος</string>
-    <string name="music_playlist_description_label">Περιγραφή (προαιρετικά)</string>
-    <string name="music_playlist_notes_label">Σημειώσεις (προαιρετικά)</string>
-    <string name="music_playlist_private_hint">Απόκρυψη αυτής της λίστας από το δημόσιο προφίλ σας.</string>
-    <string name="music_playlist_collaborative_hint">Επιτρέψτε σε άλλους να προσθέτουν κομμάτια σε αυτή τη λίστα.</string>
-    <string name="music_playlist_delete">Διαγραφή αυτής της λίστας αναπαραγωγής</string>
-    <string name="music_playlist_delete_confirm">Δημοσίευση διαγραφής NIP-09 για αυτή τη λίστα αναπαραγωγής;</string>
-    <string name="music_playlist_no_tracks_hint">Δεν υπάρχουν κομμάτια ακόμα. Προσθέστε κομμάτια από το μενού ενός τραγουδιού χρησιμοποιώντας «Προσθήκη στη λίστα».</string>
-    <string name="music_playlist_move_track_up">Μετακίνηση πάνω</string>
-    <string name="music_playlist_move_track_down">Μετακίνηση κομματιού προς τα κάτω</string>
-    <string name="music_playlist_remove_track">Αφαίρεση κομματιού από τη λίστα</string>
     <string name="loading_location">Φόρτωση τοποθεσίας</string>
     <string name="lack_location_permissions">Δεν υπάρχουν δικαιώματα τοποθεσίας</string>
     <string name="add_sensitive_content_explainer">Προσθέτει μια προειδοποίηση ευαίσθητου περιεχομένου πριν εμφανίσει τη δημοσίευσή σας. Ιδανικό για δημοσίευση με περιεχόμενο NSFW ή περιεχόμενο που κάποια άτομα μπορεί να βρουν προσβλητικό ή ενοχλητικό</string>
@@ -1948,7 +1916,6 @@
     </plurals>
     <string name="edit_community">Επεξεργασία Κοινότητας</string>
     <string name="edit_emoji_pack">Επεξεργασία πακέτου emoji</string>
-    <string name="edit_music_playlist">Επεξεργασία λίστας αναπαραγωγής</string>
     <string name="edit_post">Επεξεργασία Ανάρτησης</string>
     <string name="emoji_private_explainer">Τα ιδιωτικά emoji αποθηκεύονται κρυπτογραφημένα στα relay και είναι ορατά μόνο σε εσάς. Εμφανίζονται στο μενού αντιδράσεών σας και στην αυτόματη συμπλήρωση ":" όπως τα δημόσια.</string>
     <string name="emoji_public_explainer">Τα δημόσια emoji είναι ορατά σε όλους και εμφανίζονται στο μενού αντιδράσεών σας και στον επιλογέα αυτόματης συμπλήρωσης ":" όταν αυτό το πακέτο βρίσκεται στη λίστα emoji σας.</string>
@@ -2253,26 +2220,6 @@
     <string name="more_options">Περισσότερες Επιλογές</string>
     <string name="move_bookmark_to_private_label">Μετακίνηση σε ιδιωτικό</string>
     <string name="move_bookmark_to_public_label">Μετακίνηση σε δημόσιο</string>
-    <string name="music_playlist_cover_upload_cta">Ανέβασμα εικόνας εξωφύλλου</string>
-    <string name="music_playlist_cover_upload_hint">Επιλέξτε τετράγωνη εικόνα ως εξώφυλλο για αυτή τη λίστα αναπαραγωγής.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d ακόμα κομμάτι</item>
-        <item quantity="other">+%1$d ακόμα κομμάτια</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d κομμάτι</item>
-        <item quantity="other">%1$d κομμάτια</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d κομμάτι</item>
-        <item quantity="other">%1$d κομμάτια</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Ανέβασμα εξωφύλλου και δημοσίευση. Θα συνεχιστεί ακόμα και αν αφήσετε την οθόνη.</string>
-    <string name="music_track_audio_upload_cta">Ανέβασμα αρχείου ήχου</string>
-    <string name="music_track_audio_upload_hint">Επιλέξτε MP3, WAV ή FLAC. Θα ανεβεί στον διακομιστή πολυμέσων σας κατά την αποθήκευση.</string>
-    <string name="music_track_cover_upload_cta">Ανέβασμα εικόνας εξωφύλλου</string>
-    <string name="music_track_cover_upload_hint">Επιλέξτε τετράγωνη εικόνα ως εξώφυλλο για αυτό το κομμάτι.</string>
-    <string name="music_track_uploading_banner">Ανέβασμα εξωφύλλου + ήχου και δημοσίευση. Θα συνεχιστεί ακόμα και αν αφήσετε την οθόνη.</string>
     <string name="mute_button">Ήχος ενεργός. Κάντε κλικ για σίγαση</string>
     <string name="muted_button">Σε σίγαση. Κάντε κλικ για κατάργηση σίγασης</string>
     <string name="my_lists">Οι Λίστες Μου</string>
@@ -2359,8 +2306,6 @@
     <string name="new_emoji_pack">Νέο πακέτο emoji</string>
     <string name="new_goal">Νέος Στόχος</string>
     <string name="new_long_form_post">Νέο Άρθρο</string>
-    <string name="new_music_playlist">Νέα λίστα αναπαραγωγής</string>
-    <string name="new_music_track">Νέο μουσικό κομμάτι</string>
     <string name="new_requests">Νέα Αιτήματα</string>
     <string name="new_threads">Νέα Νήματα</string>
     <string name="no_blossom_apps_found_description">Δεν βρέθηκαν εφαρμογές Blossom. Εγκαταστήστε μια τοπική εφαρμογή Blossom για να δείτε αυτό το αρχείο</string>

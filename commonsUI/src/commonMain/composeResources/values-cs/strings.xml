@@ -1105,22 +1105,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33bajtový hex)</string>
     <string name="podcast_value_weight">Váha</string>
     <string name="podcast_value_fee">Poplatek</string>
-    <string name="music_track_title_label">Název</string>
-    <string name="music_track_title_placeholder">Název stopy</string>
-    <string name="music_track_artist_label">Interpret</string>
-    <string name="music_track_artist_placeholder">Jméno interpreta</string>
-    <string name="music_track_album_label">Album (volitelné)</string>
-    <string name="music_track_duration_label">Délka v sekundách (volitelné)</string>
-    <string name="music_track_description_label">Text nebo kredity (volitelné)</string>
-    <string name="music_track_delete">Smazat tuto stopu</string>
-    <string name="music_track_delete_confirm">Publikovat NIP-09 smazání této hudební stopy?</string>
     <string name="add_to_music_playlist">Přidat do playlistu</string>
-    <string name="add_to_music_playlist_title">Přidat do playlistu</string>
-    <string name="add_to_music_playlist_empty">Zatím nemáte žádné playlisty. Pomocí pole výše si nějaký vytvořte.</string>
-    <string name="add_to_music_playlist_manage_all">Spravovat všechny playlisty</string>
-    <string name="music_playlist_new_title_placeholder">Název playlistu</string>
-    <string name="music_playlist_create_action">Vytvořit</string>
-    <string name="music_playlist_untitled">(playlist bez názvu)</string>
     <string name="private_bookmarks">Soukromé záložky</string>
     <string name="public_bookmarks">Veřejné záložky</string>
     <string name="repository_bookmarks">Repozitáře</string>
@@ -1563,23 +1548,6 @@
         <item quantity="many">%1$d další sekce</item>
         <item quantity="other">%1$d dalších sekcí</item>
     </plurals>
-    <string name="music_playlist_collaborative">Sdílený</string>
-    <string name="music_playlist_private">Soukromý</string>
-    <string name="music_playlist_unknown_track">Neznámá stopa</string>
-    <string name="music_playlist_loading_track">Načítání stopy…</string>
-    <string name="music_track_audio_picked">Zvukový soubor připraven k nahrání</string>
-    <string name="music_playlist_edit_action">Upravit playlist</string>
-    <string name="music_playlist_title_label">Název</string>
-    <string name="music_playlist_description_label">Popis (volitelné)</string>
-    <string name="music_playlist_notes_label">Poznámky (volitelné)</string>
-    <string name="music_playlist_private_hint">Skrýt tento playlist z vašeho veřejného profilu.</string>
-    <string name="music_playlist_collaborative_hint">Umožněte ostatním přidávat skladby do tohoto playlistu.</string>
-    <string name="music_playlist_delete">Smazat tento playlist</string>
-    <string name="music_playlist_delete_confirm">Zveřejnit NIP-09 smazání pro tento playlist?</string>
-    <string name="music_playlist_no_tracks_hint">Zatím žádné skladby. Přidejte skladby z nabídky písně pomocí "Přidat do playlistu".</string>
-    <string name="music_playlist_move_track_up">Přesunout skladbu nahoru</string>
-    <string name="music_playlist_move_track_down">Přesunout skladbu dolů</string>
-    <string name="music_playlist_remove_track">Odebrat skladbu z playlistu</string>
     <string name="loading_location">Načítání umístění</string>
     <string name="lack_location_permissions">Žádná lokace oprávnění</string>
     <string name="add_sensitive_content_explainer">Přidat varování o citlivém obsahu před zobrazením vašeho obsahu. Toto je ideální pro obsah NSFW (nebezpečné pro práci) nebo obsah, který někteří lidé mohou považovat za urážlivý nebo znepokojující</string>
@@ -3731,7 +3699,6 @@
     <string name="edit_community">Upravit komunitu</string>
     <string name="edit_emoji_pack">Upravit emoji balíček</string>
     <string name="edit_message">Upravit</string>
-    <string name="edit_music_playlist">Upravit playlist</string>
     <string name="edit_post">Upravit příspěvek</string>
     <string name="emoji_private_explainer">Soukromá emoji jsou šifrovaně uložena na relayích a viditelná pouze pro vás. Objeví se ve vaší nabídce reakcí a v automatickém doplňování ":" stejně jako veřejná.</string>
     <string name="emoji_public_explainer">Veřejná emoji jsou viditelná pro všechny a objeví se ve vaší nabídce reakcí a v automatickém doplňování ":", když je tento balíček ve vašem seznamu emoji.</string>
@@ -4308,32 +4275,6 @@
     <string name="more_options">Více možností</string>
     <string name="move_bookmark_to_private_label">Přesunout mezi soukromé</string>
     <string name="move_bookmark_to_public_label">Přesunout mezi veřejné</string>
-    <string name="music_playlist_cover_upload_cta">Nahrát obrázek obalu</string>
-    <string name="music_playlist_cover_upload_hint">Vyberte čtvercový obrázek jako artwork pro tento playlist.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d další stopa</item>
-        <item quantity="few">+%1$d další stopy</item>
-        <item quantity="many">+%1$d další stopy</item>
-        <item quantity="other">+%1$d dalších stop</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d stopa</item>
-        <item quantity="few">%1$d stopy</item>
-        <item quantity="many">%1$d stopy</item>
-        <item quantity="other">%1$d stop</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d stopa</item>
-        <item quantity="few">%1$d stopy</item>
-        <item quantity="many">%1$d stopy</item>
-        <item quantity="other">%1$d stop</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Nahrávám obal a zveřejňuji. Bude pokračovat, i když opustíte obrazovku.</string>
-    <string name="music_track_audio_upload_cta">Nahrát zvukový soubor</string>
-    <string name="music_track_audio_upload_hint">Vyberte MP3, WAV nebo FLAC. Při uložení bude nahrán na váš mediální server.</string>
-    <string name="music_track_cover_upload_cta">Nahrát obrázek obalu</string>
-    <string name="music_track_cover_upload_hint">Vyberte čtvercový obrázek, který bude obalem této stopy.</string>
-    <string name="music_track_uploading_banner">Nahrávání obalu a zvuku a publikování. Bude pokračovat, i když opustíte obrazovku.</string>
     <string name="mute_button">Zvuk zapnutý. Klikněte pro ztlumení</string>
     <string name="mute_notifications">Ztlumit oznámení</string>
     <string name="muted_button">Ztlumené. Klikněte pro odztlumení</string>
@@ -4631,8 +4572,6 @@
     <string name="new_highlight_note_placeholder">Přidejte své myšlenky…</string>
     <string name="new_highlight_title">Nové zvýraznění</string>
     <string name="new_long_form_post">Nový článek</string>
-    <string name="new_music_playlist">Nový playlist</string>
-    <string name="new_music_track">Nová hudební stopa</string>
     <string name="new_requests">Nové žádosti</string>
     <string name="new_threads">Nové vlákna</string>
     <string name="nip46_signer_allow_always_for">Vždy povolit pro %1$s</string>
@@ -8523,9 +8462,6 @@
     <string name="podcast_trailer_no_url">Pro upoutávku nebyla k dispozici žádná URL.</string>
     <string name="podcast_trailer_publish_failed_title">Upoutávku se nepodařilo zveřejnit</string>
     <string name="podcast_show_save_failed_title">Podcast se nepodařilo uložit</string>
-    <string name="music_playlist_send_failed_title">Playlist se nepodařilo odeslat</string>
-    <string name="music_track_no_audio_url">Pro zveřejněnou stopu nakonec není k dispozici žádná URL zvuku.</string>
-    <string name="music_track_send_failed_title">Hudební stopu se nepodařilo odeslat</string>
     <string name="onchain_transactions_load_failed">Transakce se nepodařilo načíst</string>
     <string name="onchain_transactions_load_more_failed">Další transakce se nepodařilo načíst</string>
     <string name="signing_timed_out">Podepisovateli vypršel čas</string>
@@ -9458,7 +9394,6 @@
     <string name="search_emojis_header">Emoji</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Udělit</string>
-    <string name="edit_music_track">Upravit stopu</string>
     <string name="publish">Zveřejnit</string>
     <string name="post_not_sent_title">Příspěvek nebyl odeslán</string>
     <string name="post_not_sent_signer_timed_out">Váš podepisovač neodpověděl včas. Zkontrolujte, že je váš podepisovač nebo bunker online, a zkuste to znovu.</string>

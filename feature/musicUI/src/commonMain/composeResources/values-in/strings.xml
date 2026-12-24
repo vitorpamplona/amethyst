@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Anda belum memiliki playlist. Gunakan kolom di atas untuk membuat satu.</string>
+    <string name="add_to_music_playlist_manage_all">Kelola semua playlist</string>
+    <string name="add_to_music_playlist_title">Tambah ke playlist</string>
+    <string name="edit_music_playlist">Edit playlist</string>
+    <string name="music_playlist_collaborative">Kolaboratif</string>
+    <string name="music_playlist_collaborative_hint">Biarkan orang lain menambahkan lagu ke playlist ini.</string>
+    <string name="music_playlist_cover_upload_cta">Unggah gambar sampul</string>
+    <string name="music_playlist_cover_upload_hint">Pilih gambar persegi sebagai karya seni untuk playlist ini.</string>
+    <string name="music_playlist_create_action">Buat</string>
+    <string name="music_playlist_delete">Hapus playlist ini</string>
+    <string name="music_playlist_delete_confirm">Terbitkan penghapusan NIP-09 untuk playlist ini?</string>
+    <string name="music_playlist_description_label">Deskripsi (opsional)</string>
+    <string name="music_playlist_edit_action">Edit playlist</string>
+    <string name="music_playlist_loading_track">Memuat lagu…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="other">+%1$d lagu lainnya</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Pindahkan lagu ke bawah</string>
+    <string name="music_playlist_move_track_up">Pindahkan lagu ke atas</string>
+    <string name="music_playlist_new_title_placeholder">Nama playlist</string>
+    <string name="music_playlist_no_tracks_hint">Belum ada lagu. Tambahkan lagu dari menu lagu menggunakan "Tambahkan ke playlist".</string>
+    <string name="music_playlist_notes_label">Catatan (opsional)</string>
+    <string name="music_playlist_private">Privat</string>
+    <string name="music_playlist_private_hint">Sembunyikan playlist ini dari profil publik Anda.</string>
+    <string name="music_playlist_remove_track">Hapus lagu dari playlist</string>
+    <string name="music_playlist_title_label">Judul</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="other">%1$d lagu</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="other">%1$d trek</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Lagu tidak diketahui</string>
+    <string name="music_playlist_untitled">(playlist tanpa judul)</string>
+    <string name="music_playlist_uploading_banner">Mengunggah sampul dan menerbitkan. Proses ini akan terus berjalan meskipun Anda meninggalkan layar.</string>
+    <string name="music_track_album_label">Album (opsional)</string>
+    <string name="music_track_artist_label">Artis</string>
+    <string name="music_track_artist_placeholder">Nama artis</string>
+    <string name="music_track_audio_picked">File audio siap diunggah</string>
+    <string name="music_track_audio_upload_cta">Unggah file audio</string>
+    <string name="music_track_audio_upload_hint">Pilih MP3, WAV, atau FLAC. File akan diunggah ke server media Anda saat Simpan.</string>
+    <string name="music_track_cover_upload_cta">Unggah gambar sampul</string>
+    <string name="music_track_cover_upload_hint">Pilih gambar persegi sebagai karya seni untuk lagu ini.</string>
+    <string name="music_track_delete">Hapus trek ini</string>
+    <string name="music_track_delete_confirm">Publikasikan penghapusan NIP-09 untuk trek musik ini?</string>
+    <string name="music_track_description_label">Lirik atau kredit (opsional)</string>
+    <string name="music_track_duration_label">Durasi dalam detik (opsional)</string>
+    <string name="music_track_title_label">Judul</string>
+    <string name="music_track_title_placeholder">Judul trek</string>
+    <string name="music_track_uploading_banner">Mengunggah sampul + audio dan menerbitkan. Proses ini akan terus berjalan meskipun Anda meninggalkan layar.</string>
+    <string name="new_music_playlist">Playlist baru</string>
+    <string name="new_music_track">Trek musik baru</string>
+</resources>

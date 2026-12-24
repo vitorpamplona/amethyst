@@ -72,6 +72,8 @@ TASKS=(
     :feature:marketplaceUI:verifyKmpPurity
     :feature:git:verifyKmpPurity
     :feature:gitUI:verifyKmpPurity
+    :feature:music:verifyKmpPurity
+    :feature:musicUI:verifyKmpPurity
     :commons:jvmTest
     :commonsUI:jvmTest
     # The modules split out of :commons and :commonsUI: the leaves below the core and the feature
@@ -89,6 +91,8 @@ TASKS=(
     :feature:marketplaceUI:jvmTest
     :feature:git:jvmTest
     :feature:gitUI:jvmTest
+    :feature:music:jvmTest
+    :feature:musicUI:jvmTest
     # The desktop's coding agents and devices, moved out of :commons and :commonsUI.
     :codingAgents:test
     :codingAgentsUI:test
@@ -138,6 +142,8 @@ if [ "${PREPUSH_KMP_METADATA:-}" = "1" ]; then
         :feature:marketplaceUI:compileCommonMainKotlinMetadata
         :feature:git:compileCommonMainKotlinMetadata
         :feature:gitUI:compileCommonMainKotlinMetadata
+        :feature:music:compileCommonMainKotlinMetadata
+        :feature:musicUI:compileCommonMainKotlinMetadata
         :feature:geocachesUI:compileSkikoMainKotlinMetadata
     )
 fi

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_playlist_cover_upload_cta">Een omslagafbeelding uploaden</string>
+    <string name="music_playlist_notes_label">Notities (optioneel)</string>
+    <string name="music_playlist_private_hint">Deze afspeellijst verbergen voor uw openbaar profiel.</string>
+    <string name="music_playlist_uploading_banner">Omslag uploaden en publiceren. Dit gaat door, ook als u het scherm verlaat.</string>
+    <string name="music_track_audio_upload_cta">Een audiobestand uploaden</string>
+    <string name="music_track_audio_upload_hint">Kies een MP3, WAV of FLAC. Het wordt bij Opslaan geüpload naar uw mediaserver.</string>
+    <string name="music_track_cover_upload_cta">Een omslagafbeelding uploaden</string>
+    <string name="music_track_uploading_banner">Omslag + audio uploaden en publiceren. Dit gaat door, ook als u het scherm verlaat.</string>
+</resources>

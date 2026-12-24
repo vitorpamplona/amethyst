@@ -1090,22 +1090,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33 bájtos hex)</string>
     <string name="podcast_value_weight">Súly</string>
     <string name="podcast_value_fee">Díj</string>
-    <string name="music_track_title_label">Cím</string>
-    <string name="music_track_title_placeholder">Szám címe</string>
-    <string name="music_track_artist_label">Előadó</string>
-    <string name="music_track_artist_placeholder">Előadó neve</string>
-    <string name="music_track_album_label">Album (nem kötelező)</string>
-    <string name="music_track_duration_label">Időtartam másodpercben (nem kötelező)</string>
-    <string name="music_track_description_label">Dalszöveg vagy stáblista (nem kötelező)</string>
-    <string name="music_track_delete">Szám törlése</string>
-    <string name="music_track_delete_confirm">Közzétesz egy NIP-09 törlést ehhez a zeneszámhoz?</string>
     <string name="add_to_music_playlist">Hozzáadás a lejátszási listához</string>
-    <string name="add_to_music_playlist_title">Hozzáadás a lejátszási listához</string>
-    <string name="add_to_music_playlist_empty">Önnek még nincs lejátszási listája. A fenti mező segítségével hozhat létre egyet.</string>
-    <string name="add_to_music_playlist_manage_all">Összes lejátszási lista kezelése</string>
-    <string name="music_playlist_new_title_placeholder">Lejátszási lista neve</string>
-    <string name="music_playlist_create_action">Létrehozás</string>
-    <string name="music_playlist_untitled">(cím nélküli lejátszási lista)</string>
     <string name="private_bookmarks">Privát könyvjelzők</string>
     <string name="public_bookmarks">Nyilvános könyvjelzők</string>
     <string name="repository_bookmarks">Tárolók</string>
@@ -1534,23 +1519,6 @@
         <item quantity="one">további %1$d szakasz</item>
         <item quantity="other">további %1$d szakasz</item>
     </plurals>
-    <string name="music_playlist_collaborative">Közreműködési</string>
-    <string name="music_playlist_private">Privát</string>
-    <string name="music_playlist_unknown_track">Ismeretlen szám</string>
-    <string name="music_playlist_loading_track">Szám betöltése…</string>
-    <string name="music_track_audio_picked">A hangfájl készen áll a feltöltésre</string>
-    <string name="music_playlist_edit_action">Lejátszási lista szerkesztése</string>
-    <string name="music_playlist_title_label">Cím</string>
-    <string name="music_playlist_description_label">Leírás (nem kötelező)</string>
-    <string name="music_playlist_notes_label">Megjegyzés (nem kötelező)</string>
-    <string name="music_playlist_private_hint">Rejtse el ezt a lejátszási listát a nyilvános profiljáról.</string>
-    <string name="music_playlist_collaborative_hint">Engedélyezze, hogy mások is hozzáadhassanak számokat ehhez a lejátszási listához.</string>
-    <string name="music_playlist_delete">Lejátszási lista törlése</string>
-    <string name="music_playlist_delete_confirm">Közzéteszi a NIP-09 szerinti törlést ehhez a lejátszási listához?</string>
-    <string name="music_playlist_no_tracks_hint">Még nincsenek számok. Adjon hozzá számokat egy dal menüjéből a „Hozzáadás a lejátszási listához” gombbal.</string>
-    <string name="music_playlist_move_track_up">Szám mozgatása felfelé</string>
-    <string name="music_playlist_move_track_down">Szám mozgatása lefel</string>
-    <string name="music_playlist_remove_track">Szám eltávolítása a lejátszási listáról</string>
     <string name="loading_location">Helyszín betöltése…</string>
     <string name="lack_location_permissions">A helyszín-meghatározás nincs engedélyezve</string>
     <string name="add_sensitive_content_explainer">Hozzáadja az érzékeny tartalomra vonatkozó figyelmeztetést a tartalom megjelenítése előtt. Ez ideális bármilyen NSFW tartalom vagy olyan tartalom esetén, amelyet egyesek sértőnek vagy zavarónak találhatnak</string>
@@ -3599,7 +3567,6 @@
     <string name="edit_community">Közösség szerkesztése</string>
     <string name="edit_emoji_pack">Emodzsicsomag szerkesztése</string>
     <string name="edit_message">Szerkesztés</string>
-    <string name="edit_music_playlist">Lejátszási lista szerkesztése</string>
     <string name="edit_post">Bejegyzés szerkesztése</string>
     <string name="emoji_private_explainer">A privát emodzsik titkosítva kerülnek tárolásra az átjátszókon, és csak Önnek láthatók. Ugyanúgy megjelennek a reakciómenüben és a „:” automatikus kiegészítésben, mint a nyilvánosak.</string>
     <string name="emoji_public_explainer">A nyilvános emodzsik mindenki számára láthatók, és megjelennek a reakciómenüben, valamint a „:” automatikus kiegészítő listájában, ha ez a csomag szerepel az emodzsilistában.</string>
@@ -4171,26 +4138,6 @@
     <string name="more_options">További beállítások</string>
     <string name="move_bookmark_to_private_label">Áthelyezés a privát könyvjelzőkbe</string>
     <string name="move_bookmark_to_public_label">Áthelyezés a nyilvános könyvjelzőkbe</string>
-    <string name="music_playlist_cover_upload_cta">Egy borítókép feltöltése</string>
-    <string name="music_playlist_cover_upload_hint">Válasszon egy négyzet alakú képet a lejátszási lista borítóképének.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d szám</item>
-        <item quantity="other">+%1$d szám</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d szám</item>
-        <item quantity="other">%1$d szám</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d szám</item>
-        <item quantity="other">%1$d szám</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Borítókép feltöltése és közzététele. Ez a folyamat akkor is folytatódik, ha elhagyja ezt a képernyőt.</string>
-    <string name="music_track_audio_upload_cta">Egy hangfájl feltöltése</string>
-    <string name="music_track_audio_upload_hint">Válasszon ki egy MP3-, WAV- vagy FLAC-fájlt. A „Mentés” gombra koppintva a fájl feltöltődik a médiakiszolgálóra.</string>
-    <string name="music_track_cover_upload_cta">Egy borítókép feltöltése</string>
-    <string name="music_track_cover_upload_hint">Válasszon ki egy négyzet alakú képet, amely a szám borítójaként fog szolgálni.</string>
-    <string name="music_track_uploading_banner">Borító és hangfájl feltöltése, majd közzététel. Ez akkor is folytatódik, ha elhagyja a képernyőt.</string>
     <string name="mute_button">Hang bekapcsolva. Koppintson a némításhoz</string>
     <string name="mute_notifications">Értesítések némítása</string>
     <string name="muted_button">Némítva. Koppintson a némitás megszüntetéséhez</string>
@@ -4458,8 +4405,6 @@
     <string name="new_highlight_note_placeholder">Adja hozzá a gondolatait…</string>
     <string name="new_highlight_title">Új kiemelés</string>
     <string name="new_long_form_post">Új cikk</string>
-    <string name="new_music_playlist">Új lejátszási lista</string>
-    <string name="new_music_track">Új zeneszám</string>
     <string name="new_requests">Új felkérések</string>
     <string name="new_threads">Új bejegyzések</string>
     <string name="nip46_signer_allow_always_for">Mindig engedélyezze a következőnek: %1$s</string>
@@ -7901,9 +7846,6 @@
     <string name="podcast_trailer_no_url">Nem érhető el webcím az előzeteshez.</string>
     <string name="podcast_trailer_publish_failed_title">Nem sikerült közzétenni az előzetest</string>
     <string name="podcast_show_save_failed_title">Nem sikerült menteni a podcastot</string>
-    <string name="music_playlist_send_failed_title">Nem sikerült elküldeni a lejátszási listát</string>
-    <string name="music_track_no_audio_url">Nem érhető el hang-webcím a közzétett számhoz.</string>
-    <string name="music_track_send_failed_title">Nem sikerült elküldeni a zeneszámot</string>
     <string name="onchain_transactions_load_failed">Nem sikerült betölteni a tranzakciókat</string>
     <string name="onchain_transactions_load_more_failed">Nem sikerült betölteni a további tranzakciókat</string>
     <string name="signing_timed_out">Az aláíró időtúllépés miatt lejárt</string>
@@ -8046,7 +7988,6 @@
     <string name="automatically_download_translation_models">Fordítási modellek</string>
     <string name="automatically_download_translation_models_description">A bejegyzéseket lefordító nyelvi modellek letöltése</string>
     <string name="award_badge_action">Odaítélés</string>
-    <string name="edit_music_track">Zeneszám szerkesztése</string>
     <string name="home_content_type_calendar_events">Naptáresemények</string>
     <string name="home_content_type_code_snippets">Kódrészletek</string>
     <string name="home_content_type_git">Git-hibajegyek és beolvasztási kérések</string>

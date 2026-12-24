@@ -358,8 +358,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderModelTorrent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderMostroDevFee
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderMostroDispute
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderMostroUserRating
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderMusicPlaylist
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderMusicTrack
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderNNS
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderNappletSnapshot
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderNestsAdminCommand
@@ -657,8 +655,6 @@ import com.vitorpamplona.quartz.experimental.library.BlossomPieceIndexEvent
 import com.vitorpamplona.quartz.experimental.library.BookshelfDirectoryEvent
 import com.vitorpamplona.quartz.experimental.library.LearningResourceEvent
 import com.vitorpamplona.quartz.experimental.medical.FhirResourceEvent
-import com.vitorpamplona.quartz.experimental.music.playlist.MusicPlaylistEvent
-import com.vitorpamplona.quartz.experimental.music.track.MusicTrackEvent
 import com.vitorpamplona.quartz.experimental.nests.admin.AdminCommandEvent
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.application.SoftwareApplicationEvent
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.asset.SoftwareAssetEvent
@@ -1757,14 +1753,6 @@ internal fun RenderNoteRow(
 
             is AudioHeaderEvent -> {
                 RenderAudioHeader(baseNote, canPreview && !makeItShort, quotesLeft, ContentScale.FillWidth, accountViewModel, nav)
-            }
-
-            is MusicTrackEvent -> {
-                RenderMusicTrack(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is MusicPlaylistEvent -> {
-                RenderMusicPlaylist(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             is PodcastEpisodeEvent -> {

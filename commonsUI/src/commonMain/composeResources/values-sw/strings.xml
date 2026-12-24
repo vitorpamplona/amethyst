@@ -521,22 +521,7 @@
     <string name="nests_servers_empty">Bado hakuna seva za nest. Ongeza moja hapa chini au chagua seva inayopendekezwa.</string>
     <string name="podcast_view_episodes">Angalia vipindi</string>
     <string name="podcast_no_episodes">Bado hakuna vipindi vilivyopatikana</string>
-    <string name="music_track_title_label">Kichwa</string>
-    <string name="music_track_title_placeholder">Kichwa cha wimbo</string>
-    <string name="music_track_artist_label">Msanii</string>
-    <string name="music_track_artist_placeholder">Jina la msanii</string>
-    <string name="music_track_album_label">Albamu (si lazima)</string>
-    <string name="music_track_duration_label">Muda kwa sekunde (si lazima)</string>
-    <string name="music_track_description_label">Maneno au mikopo (si lazima)</string>
-    <string name="music_track_delete">Futa wimbo huu</string>
-    <string name="music_track_delete_confirm">Chapisha ufutaji wa NIP-09 kwa wimbo huu wa muziki?</string>
     <string name="add_to_music_playlist">Ongeza kwenye orodha ya kucheza</string>
-    <string name="add_to_music_playlist_title">Ongeza kwenye orodha ya kucheza</string>
-    <string name="add_to_music_playlist_empty">Bado huna orodha za kucheza unazomiliki. Tumia sehemu hapo juu kuunda moja.</string>
-    <string name="add_to_music_playlist_manage_all">Simamia orodha zote za kucheza</string>
-    <string name="music_playlist_new_title_placeholder">Jina la orodha ya kucheza</string>
-    <string name="music_playlist_create_action">Unda</string>
-    <string name="music_playlist_untitled">(orodha ya kucheza bila jina)</string>
     <string name="private_bookmarks">Vialamisho Binafsi</string>
     <string name="public_bookmarks">Vialamisho vya Umma</string>
     <string name="add_to_private_bookmarks">Ongeza kwenye Vialamisho Binafsi</string>
@@ -845,23 +830,6 @@
     <string name="external_url_scope">Toa maoni kwenye tovuti</string>
     <string name="external_id_scope">Toa maoni kwenye rasilimali ya nje</string>
     <string name="long_form_reading_minutes">Dakika %1$d za kusoma</string>
-    <string name="music_playlist_collaborative">Shirikishi</string>
-    <string name="music_playlist_private">Binafsi</string>
-    <string name="music_playlist_unknown_track">Wimbo usiojulikana</string>
-    <string name="music_playlist_loading_track">Inapakia wimbo…</string>
-    <string name="music_track_audio_picked">Faili la sauti liko tayari kupakiwa</string>
-    <string name="music_playlist_edit_action">Hariri orodha ya nyimbo</string>
-    <string name="music_playlist_title_label">Kichwa</string>
-    <string name="music_playlist_description_label">Maelezo (si lazima)</string>
-    <string name="music_playlist_notes_label">Maelezo ya ziada (si lazima)</string>
-    <string name="music_playlist_private_hint">Ficha orodha hii ya nyimbo kutoka kwenye wasifu wako wa umma.</string>
-    <string name="music_playlist_collaborative_hint">Ruhusu wengine kuongeza nyimbo kwenye orodha hii.</string>
-    <string name="music_playlist_delete">Futa orodha hii ya nyimbo</string>
-    <string name="music_playlist_delete_confirm">Chapisha ufutaji wa NIP-09 kwa orodha hii ya nyimbo?</string>
-    <string name="music_playlist_no_tracks_hint">Hakuna nyimbo bado. Ongeza nyimbo kutoka kwenye menyu ya wimbo ukitumia "Ongeza kwenye orodha".</string>
-    <string name="music_playlist_move_track_up">Hamisha wimbo juu</string>
-    <string name="music_playlist_move_track_down">Hamisha wimbo chini</string>
-    <string name="music_playlist_remove_track">Ondoa wimbo kutoka kwenye orodha</string>
     <string name="loading_location">Inapakia eneo</string>
     <string name="lack_location_permissions">Hakuna Ruhusa za Eneo</string>
     <string name="add_sensitive_content_explainer">Inaongeza onyo la yaliyomo nyeti kabla ya kuonyesha yaliyomo yako. Hii ni nzuri kwa yaliyomo yoyote ya NSFW au yaliyomo ambayo baadhi ya watu wanaweza kuona kama ya kuchukiza au kusumbua</string>
@@ -1960,7 +1928,6 @@
     </plurals>
     <string name="edit_community">Hariri Jumuiya</string>
     <string name="edit_emoji_pack">Hariri pakiti ya emoji</string>
-    <string name="edit_music_playlist">Hariri orodha ya nyimbo</string>
     <string name="edit_post">Hariri Chapisho</string>
     <string name="emoji_private_explainer">Emoji za siri zimehifadhiwa zimesimbwa kwenye relay na zinaonekana kwako peke yako. Zinaonekana kwenye menyu yako ya majibu na kukamilisha ":" kama zile za umma.</string>
     <string name="emoji_public_explainer">Emoji za umma zinaonekana kwa kila mtu na zinaonekana kwenye menyu yako ya majibu na kichaguo cha kukamilisha ":" wakati pakiti hii ipo kwenye orodha yako ya emoji.</string>
@@ -2289,26 +2256,6 @@
     <string name="more_options">Chaguo Zaidi</string>
     <string name="move_bookmark_to_private_label">Hamia kwa Faragha</string>
     <string name="move_bookmark_to_public_label">Hamia kwa Umma</string>
-    <string name="music_playlist_cover_upload_cta">Pakia picha ya jalada</string>
-    <string name="music_playlist_cover_upload_hint">Chagua picha ya mraba kuwa sanaa ya orodha hii ya nyimbo.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d wimbo zaidi</item>
-        <item quantity="other">+%1$d nyimbo zaidi</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">wimbo %1$d</item>
-        <item quantity="other">nyimbo %1$d</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">wimbo %1$d</item>
-        <item quantity="other">nyimbo %1$d</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Inapakia jalada na kuchapisha. Hii itaendelea hata ukiacha skrini.</string>
-    <string name="music_track_audio_upload_cta">Pakia faili la sauti</string>
-    <string name="music_track_audio_upload_hint">Chagua MP3, WAV, au FLAC. Itapakiwa kwenye seva yako ya media ukihifadhi.</string>
-    <string name="music_track_cover_upload_cta">Pakia picha ya jalada</string>
-    <string name="music_track_cover_upload_hint">Chagua picha ya mraba kuwa sanaa ya wimbo huu.</string>
-    <string name="music_track_uploading_banner">Inapakia jalada na sauti na kuchapisha. Hii itaendelea hata ukiacha skrini.</string>
     <string name="mute_button">Sauti imewashwa. Bonyeza kulegeza</string>
     <string name="muted_button">Walemavu. Bonyeza kuwasha sauti</string>
     <string name="my_lists">Orodha Zangu</string>
@@ -2395,8 +2342,6 @@
     <string name="new_emoji_pack">Pakiti mpya ya emoji</string>
     <string name="new_goal">Lengo Jipya</string>
     <string name="new_long_form_post">Makala Mpya</string>
-    <string name="new_music_playlist">Orodha mpya ya kucheza</string>
-    <string name="new_music_track">Wimbo mpya wa muziki</string>
     <string name="new_requests">Maombi Mapya</string>
     <string name="new_threads">Nyuzi Mpya</string>
     <string name="no_blossom_apps_found_description">Programu za Blossom hazikupatikana. Tafadhali sakinisha programu ya Blossom ya ndani kuona faili hili</string>

@@ -78,6 +78,13 @@ abstract class FeatureFeeds {
     /** The feeds kept current instead of rebuilt when their screen comes back. */
     open val keptCurrent: List<FeedsKeptCurrent> = emptyList()
 
+    /**
+     * The feeds that hide reported authors (`Account.isAcceptable`, as Video and the media feeds
+     * do): a report is not one of their items, so a new one refilters what they show. Such a
+     * feed is kept current on [AccountFeedContentStates.acceptableInputs] too.
+     */
+    open val hideReported: List<FeedContentState> = emptyList()
+
     open fun destroy() {}
 }
 

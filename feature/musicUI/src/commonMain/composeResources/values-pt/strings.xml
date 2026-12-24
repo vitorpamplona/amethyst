@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Você ainda não tem playlists. Use o campo acima para criar uma.</string>
+    <string name="add_to_music_playlist_manage_all">Gerenciar todas as playlists</string>
+    <string name="add_to_music_playlist_title">Adicionar à playlist</string>
+    <string name="edit_music_playlist">Editar playlist</string>
+    <string name="edit_music_track">Editar faixa</string>
+    <string name="music_playlist_collaborative">Colaborativa</string>
+    <string name="music_playlist_collaborative_hint">Permitir que outros adicionem faixas a esta playlist.</string>
+    <string name="music_playlist_cover_upload_cta">Enviar uma imagem de capa</string>
+    <string name="music_playlist_cover_upload_hint">Escolha uma imagem quadrada para ser a arte desta playlist.</string>
+    <string name="music_playlist_create_action">Criar</string>
+    <string name="music_playlist_delete">Excluir esta playlist</string>
+    <string name="music_playlist_delete_confirm">Publicar uma exclusão NIP-09 para esta playlist?</string>
+    <string name="music_playlist_description_label">Descrição (opcional)</string>
+    <string name="music_playlist_edit_action">Editar playlist</string>
+    <string name="music_playlist_loading_track">Carregando faixa…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="one">+%1$d faixa a mais</item>
+        <item quantity="other">+%1$d faixas a mais</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Mover faixa para baixo</string>
+    <string name="music_playlist_move_track_up">Mover faixa para cima</string>
+    <string name="music_playlist_new_title_placeholder">Nome da playlist</string>
+    <string name="music_playlist_no_tracks_hint">Nenhuma faixa ainda. Adicione faixas pelo menu de uma música usando "Adicionar à playlist".</string>
+    <string name="music_playlist_notes_label">Notas (opcional)</string>
+    <string name="music_playlist_private">Privada</string>
+    <string name="music_playlist_private_hint">Ocultar esta playlist do seu perfil público.</string>
+    <string name="music_playlist_remove_track">Remover faixa da playlist</string>
+    <string name="music_playlist_send_failed_title">Falha ao enviar a playlist</string>
+    <string name="music_playlist_title_label">Título</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="one">%1$d faixa</item>
+        <item quantity="other">%1$d faixas</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="one">%1$d faixa</item>
+        <item quantity="other">%1$d faixas</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Faixa desconhecida</string>
+    <string name="music_playlist_untitled">(playlist sem título)</string>
+    <string name="music_playlist_uploading_banner">Enviando capa e publicando. Isso continuará mesmo se você sair da tela.</string>
+    <string name="music_track_album_label">Álbum (opcional)</string>
+    <string name="music_track_artist_label">Artista</string>
+    <string name="music_track_artist_placeholder">Nome do artista</string>
+    <string name="music_track_audio_picked">Arquivo de áudio pronto para envio</string>
+    <string name="music_track_audio_upload_cta">Enviar um arquivo de áudio</string>
+    <string name="music_track_audio_upload_hint">Escolha um MP3, WAV ou FLAC. Ele será enviado ao seu servidor de mídia ao salvar.</string>
+    <string name="music_track_cover_upload_cta">Enviar uma imagem de capa</string>
+    <string name="music_track_cover_upload_hint">Escolha uma imagem quadrada para ser a arte desta faixa.</string>
+    <string name="music_track_delete">Excluir esta faixa</string>
+    <string name="music_track_delete_confirm">Publicar uma exclusão NIP-09 para esta faixa de música?</string>
+    <string name="music_track_description_label">Letra ou créditos (opcional)</string>
+    <string name="music_track_duration_label">Duração em segundos (opcional)</string>
+    <string name="music_track_no_audio_url">Nenhuma URL de áudio ficou disponível para a faixa publicada.</string>
+    <string name="music_track_send_failed_title">Falha ao enviar a faixa de música</string>
+    <string name="music_track_title_label">Título</string>
+    <string name="music_track_title_placeholder">Título da faixa</string>
+    <string name="music_track_uploading_banner">Enviando capa + áudio e publicando. Isso continuará mesmo se você sair da tela.</string>
+    <string name="new_music_playlist">Nova playlist</string>
+    <string name="new_music_track">Nova faixa de música</string>
+</resources>

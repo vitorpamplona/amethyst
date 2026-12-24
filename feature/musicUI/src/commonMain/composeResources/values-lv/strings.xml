@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_to_music_playlist_empty">Jums vēl nav neviena atskaņošanas saraksta. Izmantojiet lauku iepriekš, lai izveidotu vienu.</string>
+    <string name="add_to_music_playlist_manage_all">Pārvaldīt visus atskaņošanas sarakstus</string>
+    <string name="add_to_music_playlist_title">Pievienot atskaņošanas sarakstam</string>
+    <string name="edit_music_playlist">Rediģēt atskaņošanas sarakstu</string>
+    <string name="music_playlist_collaborative">Sadarbīga</string>
+    <string name="music_playlist_collaborative_hint">Ļaut citiem pievienot ierakstus šim atskaņošanas sarakstam.</string>
+    <string name="music_playlist_cover_upload_cta">Augšupielādēt vāka attēlu</string>
+    <string name="music_playlist_cover_upload_hint">Izvēlieties kvadrātveida attēlu kā šī atskaņošanas saraksta ilustrāciju.</string>
+    <string name="music_playlist_create_action">Izveidot</string>
+    <string name="music_playlist_delete">Dzēst šo atskaņošanas sarakstu</string>
+    <string name="music_playlist_delete_confirm">Publicēt NIP-09 dzēšanu šim atskaņošanas sarakstam?</string>
+    <string name="music_playlist_description_label">Apraksts (neobligāts)</string>
+    <string name="music_playlist_edit_action">Rediģēt atskaņošanas sarakstu</string>
+    <string name="music_playlist_loading_track">Ielādē ierakstu…</string>
+    <plurals name="music_playlist_more_tracks">
+        <item quantity="zero">+%1$d vairāk ierakstu</item>
+        <item quantity="one">+%1$d vairāk ieraksts</item>
+        <item quantity="other">+%1$d vairāk ieraksti</item>
+    </plurals>
+    <string name="music_playlist_move_track_down">Pārvietot ierakstu lejup</string>
+    <string name="music_playlist_move_track_up">Pārvietot ierakstu augšup</string>
+    <string name="music_playlist_new_title_placeholder">Atskaņošanas saraksta nosaukums</string>
+    <string name="music_playlist_no_tracks_hint">Vēl nav ierakstu. Pievienojiet ierakstus no dziesmas izvēlnes, izmantojot "Pievienot atskaņošanas sarakstam".</string>
+    <string name="music_playlist_notes_label">Piezīmes (neobligātas)</string>
+    <string name="music_playlist_private">Privāta</string>
+    <string name="music_playlist_private_hint">Slēpt šo atskaņošanas sarakstu no publiskā profila.</string>
+    <string name="music_playlist_remove_track">Noņemt ierakstu no atskaņošanas saraksta</string>
+    <string name="music_playlist_title_label">Nosaukums</string>
+    <plurals name="music_playlist_track_count">
+        <item quantity="zero">%1$d ieraksti</item>
+        <item quantity="one">%1$d ieraksts</item>
+        <item quantity="other">%1$d ieraksti</item>
+    </plurals>
+    <plurals name="music_playlist_track_count_short">
+        <item quantity="zero">%1$d ieraksti</item>
+        <item quantity="one">%1$d ieraksts</item>
+        <item quantity="other">%1$d ieraksti</item>
+    </plurals>
+    <string name="music_playlist_unknown_track">Nezināms ieraksts</string>
+    <string name="music_playlist_untitled">(nenosaukts atskaņošanas saraksts)</string>
+    <string name="music_playlist_uploading_banner">Augšupielādē vāku un publicē. Tas turpināsies pat tad, ja aiziesiet no šī ekrāna.</string>
+    <string name="music_track_album_label">Albums (neobligāti)</string>
+    <string name="music_track_artist_label">Mākslinieks</string>
+    <string name="music_track_artist_placeholder">Mākslinieka vārds</string>
+    <string name="music_track_audio_picked">Audio fails gatavs augšupielādei</string>
+    <string name="music_track_audio_upload_cta">Augšupielādēt audio failu</string>
+    <string name="music_track_audio_upload_hint">Atlasiet MP3, WAV vai FLAC datni. Tā tiks augšupielādēta jūsu multimediju serverī saglabāšanas brīdī.</string>
+    <string name="music_track_cover_upload_cta">Augšupielādēt vāka attēlu</string>
+    <string name="music_track_cover_upload_hint">Izvēlieties kvadrātveida attēlu kā šī ieraksta ilustrāciju.</string>
+    <string name="music_track_delete">Dzēst šo dziesmu</string>
+    <string name="music_track_delete_confirm">Publicēt NIP-09 dzēšanu šai mūzikas dziesmai?</string>
+    <string name="music_track_description_label">Teksti vai kredīti (neobligāti)</string>
+    <string name="music_track_duration_label">Ilgums sekundēs (neobligāti)</string>
+    <string name="music_track_title_label">Virsraksts</string>
+    <string name="music_track_title_placeholder">Ieraksta virsraksts</string>
+    <string name="music_track_uploading_banner">Augšupielādē vāku un audio un publicē. Tas turpināsies pat tad, ja aiziesiet no šī ekrāna.</string>
+    <string name="new_music_playlist">Jauns atskaņošanas saraksts</string>
+    <string name="new_music_track">Jauns mūzikas ieraksts</string>
+</resources>

@@ -43,7 +43,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.highlights.datasour
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.datasource.HomeFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.livestreams.datasource.LiveStreamsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.longs.datasource.LongsFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.datasource.MusicTracksFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.datasource.NestsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.pictures.datasource.PicturesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.datasource.PodcastEpisodesFilterAssemblerSubscription
@@ -174,13 +173,8 @@ private fun PreloadFor(
             ShortsFilterAssemblerSubscription(accountViewModel)
         }
 
-        NavBarItem.MUSIC_TRACKS,
-        NavBarItem.MUSIC_PLAYLISTS,
-        // Same REQ fetches both kinds 36787 + 34139, so one subscription serves both
-        // tabs no matter which one the user pinned.
-        -> {
-            MusicTracksFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's items: handled above.
+        NavBarItem.MUSIC_TRACKS, NavBarItem.MUSIC_PLAYLISTS -> {}
 
         NavBarItem.PODCAST_EPISODES -> {
             PodcastEpisodesFilterAssemblerSubscription(accountViewModel)
@@ -345,10 +339,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.SHORTS -> {
             listOf(shortsFeed)
-        }
-
-        NavBarItem.MUSIC_TRACKS, NavBarItem.MUSIC_PLAYLISTS -> {
-            listOf(musicTracksFeed, musicPlaylistsFeed)
         }
 
         NavBarItem.PODCAST_EPISODES -> {

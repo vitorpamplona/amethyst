@@ -525,22 +525,7 @@
     <string name="nests_servers_empty">Henüz nest sunucusu yok. Aşağıya bir tane ekleyin veya önerilen sunuculardan seçin.</string>
     <string name="podcast_view_episodes">Bölümleri görüntüle</string>
     <string name="podcast_no_episodes">Henüz bölüm bulunamadı</string>
-    <string name="music_track_title_label">Başlık</string>
-    <string name="music_track_title_placeholder">Parça başlığı</string>
-    <string name="music_track_artist_label">Sanatçı</string>
-    <string name="music_track_artist_placeholder">Sanatçı adı</string>
-    <string name="music_track_album_label">Albüm (isteğe bağlı)</string>
-    <string name="music_track_duration_label">Süre (saniye cinsinden, isteğe bağlı)</string>
-    <string name="music_track_description_label">Sözler veya krediler (isteğe bağlı)</string>
-    <string name="music_track_delete">Bu parçayı sil</string>
-    <string name="music_track_delete_confirm">Bu müzik parçası için NIP-09 silme isteği yayımlanacak?</string>
     <string name="add_to_music_playlist">Çalma listesine ekle</string>
-    <string name="add_to_music_playlist_title">Çalma listesine ekle</string>
-    <string name="add_to_music_playlist_empty">Henüz bir çalma listeniz yok. Yukarıdaki alanı kullanarak bir tane oluşturun.</string>
-    <string name="add_to_music_playlist_manage_all">Tüm çalma listelerini yönet</string>
-    <string name="music_playlist_new_title_placeholder">Çalma listesi adı</string>
-    <string name="music_playlist_create_action">Oluştur</string>
-    <string name="music_playlist_untitled">(isimsiz çalma listesi)</string>
     <string name="private_bookmarks">Özel Yer İşaretleri</string>
     <string name="public_bookmarks">Herkese Açık Yer İşaretleri</string>
     <string name="add_to_private_bookmarks">Özel Yer İşaretlerine Ekle</string>
@@ -852,23 +837,6 @@
     <string name="external_url_scope">Bir web sitesine yorum yap</string>
     <string name="external_id_scope">Harici bir kaynağa yorum yap</string>
     <string name="long_form_reading_minutes">%1$d dk okuma</string>
-    <string name="music_playlist_collaborative">İşbirlikçi</string>
-    <string name="music_playlist_private">Gizli</string>
-    <string name="music_playlist_unknown_track">Bilinmeyen parça</string>
-    <string name="music_playlist_loading_track">Parça yükleniyor…</string>
-    <string name="music_track_audio_picked">Ses dosyası yüklenmeye hazır</string>
-    <string name="music_playlist_edit_action">Çalma listesini düzenle</string>
-    <string name="music_playlist_title_label">Başlık</string>
-    <string name="music_playlist_description_label">Açıklama (isteğe bağlı)</string>
-    <string name="music_playlist_notes_label">Notlar (isteğe bağlı)</string>
-    <string name="music_playlist_private_hint">Bu çalma listesini herkese açık profilinden gizle.</string>
-    <string name="music_playlist_collaborative_hint">Başkalarının bu çalma listesine parça eklemesine izin ver.</string>
-    <string name="music_playlist_delete">Bu çalma listesini sil</string>
-    <string name="music_playlist_delete_confirm">Bu çalma listesi için NIP-09 silme isteği yayınlansın mı?</string>
-    <string name="music_playlist_no_tracks_hint">Henüz parça yok. Bir şarkının menüsünden "Çalma listesine ekle" seçeneğini kullanarak parça ekleyin.</string>
-    <string name="music_playlist_move_track_up">Parçayı yukarı taşı</string>
-    <string name="music_playlist_move_track_down">Parçayı aşağı taşı</string>
-    <string name="music_playlist_remove_track">Parçayı çalma listesinden kaldır</string>
     <string name="loading_location">Konum yükleniyor</string>
     <string name="lack_location_permissions">Konum İzni Yok</string>
     <string name="add_sensitive_content_explainer">İçeriğinizi göstermeden önce hassas içerik uyarısı ekler. Bu, herhangi bir NSFW içerik veya bazı kişilerin rahatsız edici ya da sarsıcı bulabileceği içerikler için idealdir</string>
@@ -1972,7 +1940,6 @@
     </plurals>
     <string name="edit_community">Topluluğu Düzenle</string>
     <string name="edit_emoji_pack">Emoji paketini düzenle</string>
-    <string name="edit_music_playlist">Çalma listesini düzenle</string>
     <string name="edit_post">Gönderiyi Düzenle</string>
     <string name="emoji_private_explainer">Özel emojiler relay'lerde şifrelenmiş olarak saklanır ve yalnızca size görünür. Genel emojiler gibi tepki menünüzde ve ":" otomatik tamamlamada görünürler.</string>
     <string name="emoji_public_explainer">Genel emojiler herkese görünür ve bu paket emoji listenizde olduğunda tepki menünüzde ve ":" otomatik tamamlama seçicisinde görünür.</string>
@@ -2293,26 +2260,6 @@
     <string name="more_options">Daha Fazla Seçenek</string>
     <string name="move_bookmark_to_private_label">Özele Taşı</string>
     <string name="move_bookmark_to_public_label">Herkese Açığa Taşı</string>
-    <string name="music_playlist_cover_upload_cta">Kapak görseli yükle</string>
-    <string name="music_playlist_cover_upload_hint">Bu çalma listesi için kapak resmi olarak kare bir görsel seçin.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d daha fazla parça</item>
-        <item quantity="other">+%1$d daha fazla parça</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d parça</item>
-        <item quantity="other">%1$d parça</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d parça</item>
-        <item quantity="other">%1$d parça</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Kapak yükleniyor ve yayınlanıyor. Ekrandan ayrılsanız bile bu işlem devam edecektir.</string>
-    <string name="music_track_audio_upload_cta">Ses dosyası yükle</string>
-    <string name="music_track_audio_upload_hint">MP3, WAV veya FLAC seçin. Kaydettiğinizde medya sunucunuza yüklenecektir.</string>
-    <string name="music_track_cover_upload_cta">Kapak görseli yükle</string>
-    <string name="music_track_cover_upload_hint">Bu parça için kapak resmi olarak kare bir görsel seçin.</string>
-    <string name="music_track_uploading_banner">Kapak ve ses yükleniyor, yayınlanıyor. Ekrandan ayrılsanız bile bu işlem devam edecektir.</string>
     <string name="mute_button">Ses açık. Sessize almak için tıklayın</string>
     <string name="muted_button">Sessize alındı. Sesi açmak için tıklayın</string>
     <string name="my_lists">Listelerim</string>
@@ -2400,8 +2347,6 @@
     <string name="new_emoji_pack">Yeni emoji paketi</string>
     <string name="new_goal">Yeni Hedef</string>
     <string name="new_long_form_post">Yeni Makale</string>
-    <string name="new_music_playlist">Yeni çalma listesi</string>
-    <string name="new_music_track">Yeni müzik parçası</string>
     <string name="new_requests">Yeni İstekler</string>
     <string name="new_threads">Yeni Threadler</string>
     <string name="no_blossom_apps_found_description">Blossom uygulamaları bulunamadı. Lütfen bu dosyayı görüntülemek için yerel bir Blossom uygulaması yükleyin</string>

@@ -521,22 +521,7 @@
     <string name="nests_servers_empty">এখনো কোনো নেস্ট সার্ভার নেই। নিচে একটি যোগ করুন বা প্রস্তাবিত সার্ভার বেছে নিন।</string>
     <string name="podcast_view_episodes">এপিসোড দেখুন</string>
     <string name="podcast_no_episodes">এখনো কোনো এপিসোড পাওয়া যায়নি</string>
-    <string name="music_track_title_label">শিরোনাম</string>
-    <string name="music_track_title_placeholder">ট্র্যাকের শিরোনাম</string>
-    <string name="music_track_artist_label">শিল্পী</string>
-    <string name="music_track_artist_placeholder">শিল্পীর নাম</string>
-    <string name="music_track_album_label">অ্যালবাম (ঐচ্ছিক)</string>
-    <string name="music_track_duration_label">সেকেন্ডে সময়কাল (ঐচ্ছিক)</string>
-    <string name="music_track_description_label">গানের কথা বা ক্রেডিট (ঐচ্ছিক)</string>
-    <string name="music_track_delete">এই ট্র্যাক মুছুন</string>
-    <string name="music_track_delete_confirm">এই মিউজিক ট্র্যাকের জন্য NIP-09 মুছে ফেলার অনুরোধ প্রকাশ করবেন?</string>
     <string name="add_to_music_playlist">প্লেলিস্টে যোগ করুন</string>
-    <string name="add_to_music_playlist_title">প্লেলিস্টে যোগ করুন</string>
-    <string name="add_to_music_playlist_empty">আপনার এখনো কোনো প্লেলিস্ট নেই। একটি তৈরি করতে উপরের ক্ষেত্র ব্যবহার করুন।</string>
-    <string name="add_to_music_playlist_manage_all">সব প্লেলিস্ট পরিচালনা করুন</string>
-    <string name="music_playlist_new_title_placeholder">প্লেলিস্টের নাম</string>
-    <string name="music_playlist_create_action">তৈরি করুন</string>
-    <string name="music_playlist_untitled">(শিরোনামহীন প্লেলিস্ট)</string>
     <string name="private_bookmarks">ব্যক্তিগত বুকমার্ক</string>
     <string name="public_bookmarks">সর্বজনীন বুকমার্ক</string>
     <string name="add_to_private_bookmarks">ব্যক্তিগত বুকমার্কে যুক্ত করুন</string>
@@ -849,23 +834,6 @@
     <string name="external_url_scope">একটি ওয়েবসাইটে মন্তব্য করুন</string>
     <string name="external_id_scope">একটি বাহ্যিক রিসোর্সে মন্তব্য করুন</string>
     <string name="long_form_reading_minutes">%1$d মিনিটের পড়া</string>
-    <string name="music_playlist_collaborative">সহযোগিতামূলক</string>
-    <string name="music_playlist_private">প্রাইভেট</string>
-    <string name="music_playlist_unknown_track">অজানা ট্র্যাক</string>
-    <string name="music_playlist_loading_track">ট্র্যাক লোড হচ্ছে…</string>
-    <string name="music_track_audio_picked">অডিও ফাইল আপলোডের জন্য প্রস্তুত</string>
-    <string name="music_playlist_edit_action">প্লেলিস্ট সম্পাদনা করুন</string>
-    <string name="music_playlist_title_label">শিরোনাম</string>
-    <string name="music_playlist_description_label">বিবরণ (ঐচ্ছিক)</string>
-    <string name="music_playlist_notes_label">নোট (ঐচ্ছিক)</string>
-    <string name="music_playlist_private_hint">এই প্লেলিস্টটি আপনার পাবলিক প্রোফাইল থেকে লুকান।</string>
-    <string name="music_playlist_collaborative_hint">অন্যদের এই প্লেলিস্টে ট্র্যাক যোগ করতে দিন।</string>
-    <string name="music_playlist_delete">এই প্লেলিস্ট মুছে দিন</string>
-    <string name="music_playlist_delete_confirm">এই প্লেলিস্টের জন্য NIP-09 ডিলিশন প্রকাশ করবেন?</string>
-    <string name="music_playlist_no_tracks_hint">এখনো কোনো ট্র্যাক নেই। "প্লেলিস্টে যোগ করুন" ব্যবহার করে গানের মেনু থেকে ট্র্যাক যোগ করুন।</string>
-    <string name="music_playlist_move_track_up">ট্র্যাক উপরে সরান</string>
-    <string name="music_playlist_move_track_down">ট্র্যাক নিচে সরান</string>
-    <string name="music_playlist_remove_track">প্লেলিস্ট থেকে ট্র্যাক সরান</string>
     <string name="loading_location">লোকেশন লোড হচ্ছে</string>
     <string name="lack_location_permissions">লোকেশন অনুমতি নেই</string>
     <string name="add_sensitive_content_explainer">আপনার পেশকৃত আধেয় দেখানোর আগে সংবেদনশীল আধেয়-সতর্কতা জারি করে। এটি সেসকল আধেয়র জন্য আদর্শ যেখানে NSFW উপাদান কিংবা এমনকিছু থাকতে পারে যা কারো কারো জন্য আপত্তিকর কিংবা সমস্যাজনক মনে হতে পারে।</string>
@@ -1968,7 +1936,6 @@
     </plurals>
     <string name="edit_community">কমিউনিটি সম্পাদনা করুন</string>
     <string name="edit_emoji_pack">ইমোজি প্যাক সম্পাদনা করুন</string>
-    <string name="edit_music_playlist">প্লেলিস্ট সম্পাদনা করুন</string>
     <string name="edit_post">পোস্ট সম্পাদনা করুন</string>
     <string name="emoji_private_explainer">ব্যক্তিগত ইমোজি relay-গুলোতে এনক্রিপ্টেড অবস্থায় সংরক্ষিত এবং শুধুমাত্র আপনার কাছে দৃশ্যমান। এগুলো পাবলিক ইমোজির মতোই আপনার রিঅ্যাকশন মেনু এবং ":" অটোকমপ্লিটে দেখা যায়।</string>
     <string name="emoji_public_explainer">পাবলিক ইমোজি সবার কাছে দৃশ্যমান এবং এই প্যাকটি আপনার ইমোজি তালিকায় থাকলে আপনার রিঅ্যাকশন মেনু এবং ":" অটোকমপ্লিট পিকারে প্রদর্শিত হয়।</string>
@@ -2301,26 +2268,6 @@
     <string name="more_options">আরও বিকল্প</string>
     <string name="move_bookmark_to_private_label">প্রাইভেটে সরান</string>
     <string name="move_bookmark_to_public_label">পাবলিকে সরান</string>
-    <string name="music_playlist_cover_upload_cta">একটি কভার ছবি আপলোড করুন</string>
-    <string name="music_playlist_cover_upload_hint">এই প্লেলিস্টের আর্টওয়ার্কের জন্য একটি বর্গাকার ছবি বেছে নিন।</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d টি আরও ট্র্যাক</item>
-        <item quantity="other">+%1$d টি আরও ট্র্যাক</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d টি ট্র্যাক</item>
-        <item quantity="other">%1$d টি ট্র্যাক</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d টি ট্র্যাক</item>
-        <item quantity="other">%1$d টি ট্র্যাক</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">কভার আপলোড করা হচ্ছে এবং প্রকাশিত হচ্ছে। আপনি স্ক্রিন ছেড়ে গেলেও এটি চলতে থাকবে।</string>
-    <string name="music_track_audio_upload_cta">একটি অডিও ফাইল আপলোড করুন</string>
-    <string name="music_track_audio_upload_hint">একটি MP3, WAV, বা FLAC বেছে নিন। সেভ করলে এটি আপনার মিডিয়া সার্ভারে আপলোড হবে।</string>
-    <string name="music_track_cover_upload_cta">একটি কভার ছবি আপলোড করুন</string>
-    <string name="music_track_cover_upload_hint">এই ট্র্যাকের আর্টওয়ার্কের জন্য একটি বর্গাকার ছবি বেছে নিন।</string>
-    <string name="music_track_uploading_banner">কভার + অডিও আপলোড করা হচ্ছে এবং প্রকাশিত হচ্ছে। আপনি স্ক্রিন ছেড়ে গেলেও এটি চলতে থাকবে।</string>
     <string name="mute_button">শব্দ চালু আছে। মৌন করতে ক্লিক করুন</string>
     <string name="muted_button">মৌন করে রাখা। এটি তুলে নিতে ক্লিক করুন</string>
     <string name="my_lists">আমার তালিকা</string>
@@ -2408,8 +2355,6 @@
     <string name="new_emoji_pack">নতুন ইমোজি প্যাক</string>
     <string name="new_goal">নতুন লক্ষ্য</string>
     <string name="new_long_form_post">নতুন নিবন্ধ</string>
-    <string name="new_music_playlist">নতুন প্লেলিস্ট</string>
-    <string name="new_music_track">নতুন মিউজিক ট্র্যাক</string>
     <string name="new_requests">নয়া অনুরোধসমূহ</string>
     <string name="new_threads">নতুন থ্রেড</string>
     <string name="no_blossom_apps_found_description">Blossom অ্যাপ পাওয়া যায়নি। এই ফাইলটি দেখতে একটি স্থানীয় Blossom অ্যাপ ইনস্টল করুন</string>

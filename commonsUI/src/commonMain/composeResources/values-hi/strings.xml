@@ -1090,22 +1090,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (३३ अष्टक षोडशांक)</string>
     <string name="podcast_value_weight">भार</string>
     <string name="podcast_value_fee">शुल्क</string>
-    <string name="music_track_title_label">शीर्षक</string>
-    <string name="music_track_title_placeholder">अभिलेख शीर्षक</string>
-    <string name="music_track_artist_label">कलाकार</string>
-    <string name="music_track_artist_placeholder">कलाकार नाम</string>
-    <string name="music_track_album_label">संगीतसंग्रह (विकल्पात्मक)</string>
-    <string name="music_track_duration_label">अवधि सेकण्डों में (विकल्पात्मक)</string>
-    <string name="music_track_description_label">पद्य अथवा अभारसूची (विकल्पात्मक)</string>
-    <string name="music_track_delete">इस अभिलेख को मिटाएँ</string>
-    <string name="music_track_delete_confirm">क्या इस संगीत अभिलेख के लिए एक निप॰नौ विलोपन प्रकाशित करें।</string>
     <string name="add_to_music_playlist">संगीतसूची में जोडें</string>
-    <string name="add_to_music_playlist_title">संगीतसूची में जोडें</string>
-    <string name="add_to_music_playlist_empty">आपकी कोई संगीतसूची नहीं है अब तक। ऊपर के क्षेत्र का प्रयोग करें एक बनाने के लिए।</string>
-    <string name="add_to_music_playlist_manage_all">सभी संगीतसूचियों का प्रबन्धन करें</string>
-    <string name="music_playlist_new_title_placeholder">संगीतसूची नाम</string>
-    <string name="music_playlist_create_action">बनाएँ</string>
-    <string name="music_playlist_untitled">(शीर्षक रहित संगीतसूची)</string>
     <string name="private_bookmarks">निजी स्मर्तव्य</string>
     <string name="public_bookmarks">सार्वजनिक स्मर्तव्य</string>
     <string name="repository_bookmarks">क्रमलेखकोश</string>
@@ -1534,23 +1519,6 @@
         <item quantity="one">%1$d विभाग अधिक</item>
         <item quantity="other">%1$d विभाग अधिक</item>
     </plurals>
-    <string name="music_playlist_collaborative">सहयोगात्मक</string>
-    <string name="music_playlist_private">निजी</string>
-    <string name="music_playlist_unknown_track">अज्ञात अभिलेख</string>
-    <string name="music_playlist_loading_track">अभिलेख आवहन…</string>
-    <string name="music_track_audio_picked">श्रव्य अभिलेख आरोहण के लिए तत्पर</string>
-    <string name="music_playlist_edit_action">संगीतसूची सम्पादन</string>
-    <string name="music_playlist_title_label">शीर्षक</string>
-    <string name="music_playlist_description_label">विवरण (विकल्पात्मक)</string>
-    <string name="music_playlist_notes_label">टीकाएँ (विकल्पात्मक)</string>
-    <string name="music_playlist_private_hint">आपके सार्वजनिक परिचय से इस संगीतसूची को छिपाएँ।</string>
-    <string name="music_playlist_collaborative_hint">अन्यों को इस संगीतसूची में अभिलेखों को जोडने की अनुमति दें।</string>
-    <string name="music_playlist_delete">इस संगीतसूची को मिटाएँ</string>
-    <string name="music_playlist_delete_confirm">क्या इस संगीतसूची के लिए एक निप॰नौ विलोपन प्रकाशित करें।</string>
-    <string name="music_playlist_no_tracks_hint">कोई अभिलेख नहीं अब तक। अभिलेखों को जोडें गाने के विकल्पसूची में "संगीतसूची में जोडें' का उपयोग करके।</string>
-    <string name="music_playlist_move_track_up">अभिलेख को ऊपर करें</string>
-    <string name="music_playlist_move_track_down">अभिलेख को नीचे करें</string>
-    <string name="music_playlist_remove_track">संगीतसूची से अभिलेख हटाएँ</string>
     <string name="loading_location">स्थान प्राप्त किया जा रहा है</string>
     <string name="lack_location_permissions">स्थान प्राप्त करने की अनुमति नहीं</string>
     <string name="add_sensitive_content_explainer">आपके विषयवस्तु दिखाने से पूर्व संवेदनशील विषयवस्तु चेतावनी जोडता है। यह आदर्श है किसी कार्यालय अनुचित विषयवस्तु के लिए अथवा जो कुछ लोगों के लिए आपत्तिजनक अथवा व्याकुल करनेवाला लग सकता है</string>
@@ -3597,7 +3565,6 @@
     <string name="edit_community">समुदाय सम्पादन</string>
     <string name="edit_emoji_pack">भावचिह्न पोटली सम्पादन</string>
     <string name="edit_message">सम्पादन</string>
-    <string name="edit_music_playlist">संगीतसूची सम्पादन</string>
     <string name="edit_post">पत्र का सम्पादन करें</string>
     <string name="emoji_private_explainer">निजी भावचिह्न रहस्यीकृत रूप में रखे जाते हैं पुनःप्रसारकों में तथा केवल आप के लिए दृश्य हैं। आपके प्रतिक्रिया विकल्पसूची में उपस्थित होते हैं तथा ":" स्वतःसम्पन्न सुविधा में सार्वजनिक भावचिह्नों के जैसे ही।</string>
     <string name="emoji_public_explainer">सार्वजनिक भावचिह्न सब के लिए दृश्य हैं तथा आपके प्रतिक्रिया विकल्पसूची में उपस्थित होते हैं तथा ":" स्वतःसम्पन्न चयनकर्ता में जब यह पोटली आपकी भावचिह्न सूची में है।</string>
@@ -4169,26 +4136,6 @@
     <string name="more_options">अधिक विकल्प</string>
     <string name="move_bookmark_to_private_label">निजी बनाएँ</string>
     <string name="move_bookmark_to_public_label">सार्वजनिक करें</string>
-    <string name="music_playlist_cover_upload_cta">बाहरी चित्र आरोहण करें</string>
-    <string name="music_playlist_cover_upload_hint">एक वर्गाकार चित्र का चयन करें इस संगीतसूची की कलाकृती के रूप में।</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">%1$d अधिक अभिलेख</item>
-        <item quantity="other">%1$d अधिक अभिलेख</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d अभिलेख</item>
-        <item quantity="other">%1$d अभिलेख</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d अभिलेख</item>
-        <item quantity="other">%1$d अभिलेख</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">बाहरी चित्र का आरोहण तथा प्रकाशन चालू। यह चलता रहेगा आप पटल से विगमन करें तो भी।</string>
-    <string name="music_track_audio_upload_cta">श्रव्य अभिलेख आरोहण</string>
-    <string name="music_track_audio_upload_hint">एक एमपीतीन अथवा वेव अथवा फ्लाक का चयन करें। इसका आरोहण किया जाएगा आपके श्रव्यदृश्याभिलेख सेवासंगणक पर अभिलेखन करने पर।</string>
-    <string name="music_track_cover_upload_cta">बाहरी चित्र आरोहण करें</string>
-    <string name="music_track_cover_upload_hint">एक वर्गाकार चित्र का चयन करें इस अभिलेख की कलाकृती के रूप में।</string>
-    <string name="music_track_uploading_banner">बाहरी चित्र तथा ध्वनि अभिलेख का आरोहण तथा प्रकाशन चालू। यह चलता रहेगा आप पटल से विगमन करें तो भी।</string>
     <string name="mute_button">ध्वनि सक्रिय। मौन करने के लिए टाँकें</string>
     <string name="mute_notifications">सूचनाएँ मौन करें</string>
     <string name="muted_button">मौन किया गया। अमौन करने के लिए टाँकें</string>
@@ -4456,8 +4403,6 @@
     <string name="new_highlight_note_placeholder">आपके विचार जोडें…</string>
     <string name="new_highlight_title">नया उद्दीप्तव्य</string>
     <string name="new_long_form_post">नया लेख</string>
-    <string name="new_music_playlist">नयी संगीतसूची</string>
-    <string name="new_music_track">नया संगीत अभिलेख</string>
     <string name="new_requests">नये अनुरोध</string>
     <string name="new_threads">नये सूत्र</string>
     <string name="nip46_signer_allow_always_for">सर्वदा अनुमत %1$s के लिए</string>
@@ -7942,7 +7887,6 @@
     <string name="automatically_download_translation_models">अनुवाद प्रतिरूप</string>
     <string name="automatically_download_translation_models_description">टीकाओं का अनुवाद करने वाले भाषा प्रतिरूपों का अवरोहण करें</string>
     <string name="award_badge_action">पुरस्कृत करें</string>
-    <string name="edit_music_track">गीत सम्पादन</string>
     <string name="home_content_type_calendar_events">पञ्चाङ्ग घटनाएँ</string>
     <string name="home_content_type_code_snippets">क्रमलेखाम्श</string>
     <string name="home_content_type_git">git समस्याएँ तथा पीआर॰</string>
@@ -8131,9 +8075,6 @@
     <string name="podcast_trailer_no_url">पूर्वावलोकन के लिए कोई जालपता उपलब्ध नहीं था।</string>
     <string name="podcast_trailer_publish_failed_title">पूर्वावलोकन प्रकाशन असफल</string>
     <string name="podcast_show_save_failed_title">ध्वनिप्रसारण अभिलेखन असफल</string>
-    <string name="music_playlist_send_failed_title">संगीतसूची भेजना असफल</string>
-    <string name="music_track_no_audio_url">प्रकाशित गीत के लिए कोई ध्वनि जालपता उपलब्ध नहीं हुआ।</string>
-    <string name="music_track_send_failed_title">गीत भेजना असफल</string>
     <string name="onchain_transactions_load_failed">व्यापारों का आवहन असफल</string>
     <string name="onchain_transactions_load_more_failed">अधिक व्यापारों का आवहन असफल</string>
     <string name="signing_timed_out">हस्ताक्षरकर्ता का समयान्त हुआ</string>

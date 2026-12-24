@@ -514,22 +514,7 @@
     <string name="nests_servers_empty">Nessun server nest ancora. Aggiungine uno qui sotto o scegli un server consigliato.</string>
     <string name="podcast_view_episodes">Visualizza episodi</string>
     <string name="podcast_no_episodes">Nessun episodio trovato ancora</string>
-    <string name="music_track_title_label">Titolo</string>
-    <string name="music_track_title_placeholder">Titolo della traccia</string>
-    <string name="music_track_artist_label">Artista</string>
-    <string name="music_track_artist_placeholder">Nome artista</string>
-    <string name="music_track_album_label">Album (opzionale)</string>
-    <string name="music_track_duration_label">Durata in secondi (opzionale)</string>
-    <string name="music_track_description_label">Testo o crediti (opzionale)</string>
-    <string name="music_track_delete">Elimina questa traccia</string>
-    <string name="music_track_delete_confirm">Pubblicare una cancellazione NIP-09 per questa traccia musicale?</string>
     <string name="add_to_music_playlist">Aggiungi alla playlist</string>
-    <string name="add_to_music_playlist_title">Aggiungi alla playlist</string>
-    <string name="add_to_music_playlist_empty">Non possiedi ancora nessuna playlist. Usa il campo qui sopra per crearne una.</string>
-    <string name="add_to_music_playlist_manage_all">Gestisci tutte le playlist</string>
-    <string name="music_playlist_new_title_placeholder">Nome della playlist</string>
-    <string name="music_playlist_create_action">Crea</string>
-    <string name="music_playlist_untitled">(playlist senza titolo)</string>
     <string name="private_bookmarks">Segnalibri privati</string>
     <string name="public_bookmarks">Segnalibri pubblici</string>
     <string name="add_to_private_bookmarks">Aggiungi ai segnalibri privati</string>
@@ -837,23 +822,6 @@
     <string name="external_url_scope">Commenta su un sito web</string>
     <string name="external_id_scope">Commenta su una risorsa esterna</string>
     <string name="long_form_reading_minutes">%1$d min di lettura</string>
-    <string name="music_playlist_collaborative">Collaborativa</string>
-    <string name="music_playlist_private">Privata</string>
-    <string name="music_playlist_unknown_track">Traccia sconosciuta</string>
-    <string name="music_playlist_loading_track">Caricamento traccia…</string>
-    <string name="music_track_audio_picked">File audio pronto per il caricamento</string>
-    <string name="music_playlist_edit_action">Modifica playlist</string>
-    <string name="music_playlist_title_label">Titolo</string>
-    <string name="music_playlist_description_label">Descrizione (opzionale)</string>
-    <string name="music_playlist_notes_label">Note (opzionale)</string>
-    <string name="music_playlist_private_hint">Nascondi questa playlist dal tuo profilo pubblico.</string>
-    <string name="music_playlist_collaborative_hint">Consenti ad altri di aggiungere tracce a questa playlist.</string>
-    <string name="music_playlist_delete">Elimina questa playlist</string>
-    <string name="music_playlist_delete_confirm">Pubblicare una cancellazione NIP-09 per questa playlist?</string>
-    <string name="music_playlist_no_tracks_hint">Nessuna traccia ancora. Aggiungi tracce dal menu di un brano usando "Aggiungi alla playlist".</string>
-    <string name="music_playlist_move_track_up">Sposta traccia su</string>
-    <string name="music_playlist_move_track_down">Sposta traccia giù</string>
-    <string name="music_playlist_remove_track">Rimuovi traccia dalla playlist</string>
     <string name="loading_location">Caricamento posizione</string>
     <string name="lack_location_permissions">Nessun permesso di localizzazione</string>
     <string name="add_sensitive_content_explainer">Aggiunge un avviso di contenuto sensibile prima di mostrare il tuo contenuto. Questo è ideale per qualsiasi contenuto NSFW o che alcune persone potrebbero trovare offensivo o disturbante</string>
@@ -1943,7 +1911,6 @@
     </plurals>
     <string name="edit_community">Modifica comunità</string>
     <string name="edit_emoji_pack">Modifica pacchetto emoji</string>
-    <string name="edit_music_playlist">Modifica playlist</string>
     <string name="edit_post">Modifica post</string>
     <string name="emoji_private_explainer">Le emoji private sono archiviate in modo cifrato sui relay e visibili solo a te. Appaiono nel tuo menu reazioni e nel completamento automatico ":" proprio come quelle pubbliche.</string>
     <string name="emoji_public_explainer">Le emoji pubbliche sono visibili a tutti e appaiono nel tuo menu reazioni e nel selettore di completamento automatico ":" quando questo pacchetto è nella tua lista emoji.</string>
@@ -2270,26 +2237,6 @@
     <string name="more_options">Più Opzioni</string>
     <string name="move_bookmark_to_private_label">Sposta in privato</string>
     <string name="move_bookmark_to_public_label">Sposta in pubblico</string>
-    <string name="music_playlist_cover_upload_cta">Carica un'immagine di copertina</string>
-    <string name="music_playlist_cover_upload_hint">Scegli un'immagine quadrata come artwork per questa playlist.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d altra traccia</item>
-        <item quantity="other">+%1$d altre tracce</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d traccia</item>
-        <item quantity="other">%1$d tracce</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d traccia</item>
-        <item quantity="other">%1$d tracce</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Caricamento copertina e pubblicazione in corso. Continuerà anche se esci dalla schermata.</string>
-    <string name="music_track_audio_upload_cta">Carica un file audio</string>
-    <string name="music_track_audio_upload_hint">Scegli un MP3, WAV o FLAC. Verrà caricato sul tuo server multimediale al salvataggio.</string>
-    <string name="music_track_cover_upload_cta">Carica un'immagine di copertina</string>
-    <string name="music_track_cover_upload_hint">Scegli un'immagine quadrata come artwork per questa traccia.</string>
-    <string name="music_track_uploading_banner">Caricamento copertina + audio e pubblicazione in corso. Continuerà anche se esci dalla schermata.</string>
     <string name="mute_button">Audio acceso. Clicca per disattivarlo</string>
     <string name="muted_button">Mutato. Clicca per riattivare l'audio</string>
     <string name="my_lists">Le mie liste</string>
@@ -2377,8 +2324,6 @@
     <string name="new_emoji_pack">Nuovo pacchetto emoji</string>
     <string name="new_goal">Nuovo Obiettivo</string>
     <string name="new_long_form_post">Nuovo articolo</string>
-    <string name="new_music_playlist">Nuova playlist</string>
-    <string name="new_music_track">Nuova traccia musicale</string>
     <string name="new_requests">Nuove richieste</string>
     <string name="new_threads">Nuove Discussioni</string>
     <string name="no_blossom_apps_found_description">App Blossom non trovate. Installa un'app Blossom locale per visualizzare questo file</string>

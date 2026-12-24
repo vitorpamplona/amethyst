@@ -517,22 +517,7 @@
     <string name="nests_servers_empty">Ei nest-palvelimia vielä. Lisää yksi alla tai valitse suositeltu palvelin.</string>
     <string name="podcast_view_episodes">Näytä jaksot</string>
     <string name="podcast_no_episodes">Jaksoja ei löytynyt vielä</string>
-    <string name="music_track_title_label">Otsikko</string>
-    <string name="music_track_title_placeholder">Kappaleen otsikko</string>
-    <string name="music_track_artist_label">Artisti</string>
-    <string name="music_track_artist_placeholder">Artistin nimi</string>
-    <string name="music_track_album_label">Albumi (valinnainen)</string>
-    <string name="music_track_duration_label">Kesto sekunteina (valinnainen)</string>
-    <string name="music_track_description_label">Sanoitukset tai tekijätiedot (valinnainen)</string>
-    <string name="music_track_delete">Poista tämä kappale</string>
-    <string name="music_track_delete_confirm">Julkaistanko NIP-09-poisto tälle musiikkikappaleelle?</string>
     <string name="add_to_music_playlist">Lisää soittolistalle</string>
-    <string name="add_to_music_playlist_title">Lisää soittolistalle</string>
-    <string name="add_to_music_playlist_empty">Sinulla ei ole vielä omia soittolistoja. Käytä yllä olevaa kenttää luodaksesi sellaisen.</string>
-    <string name="add_to_music_playlist_manage_all">Hallitse kaikkia soittolistoja</string>
-    <string name="music_playlist_new_title_placeholder">Soittolistan nimi</string>
-    <string name="music_playlist_create_action">Luo</string>
-    <string name="music_playlist_untitled">(nimetön soittolista)</string>
     <string name="private_bookmarks">Yksityiset kirjanmerkit</string>
     <string name="public_bookmarks">Julkiset kirjanmerkit</string>
     <string name="add_to_private_bookmarks">Lisää yksityisiin kirjanmerkkeihin</string>
@@ -845,23 +830,6 @@
     <string name="external_url_scope">Kommentoi verkkosivustoa</string>
     <string name="external_id_scope">Kommentoi ulkoista resurssia</string>
     <string name="long_form_reading_minutes">%1$d min luettavaa</string>
-    <string name="music_playlist_collaborative">Yhteistyö</string>
-    <string name="music_playlist_private">Yksityinen</string>
-    <string name="music_playlist_unknown_track">Tuntematon kappale</string>
-    <string name="music_playlist_loading_track">Ladataan kappaletta…</string>
-    <string name="music_track_audio_picked">Äänitiedosto valmis ladattavaksi</string>
-    <string name="music_playlist_edit_action">Muokkaa soittolistaa</string>
-    <string name="music_playlist_title_label">Otsikko</string>
-    <string name="music_playlist_description_label">Kuvaus (valinnainen)</string>
-    <string name="music_playlist_notes_label">Muistiinpanot (valinnainen)</string>
-    <string name="music_playlist_private_hint">Piilota tämä soittolista julkisesta profiilista.</string>
-    <string name="music_playlist_collaborative_hint">Anna muiden lisätä kappaleita tähän soittolistaan.</string>
-    <string name="music_playlist_delete">Poista tämä soittolista</string>
-    <string name="music_playlist_delete_confirm">Julkaistaanko NIP-09-poisto tälle soittolistalle?</string>
-    <string name="music_playlist_no_tracks_hint">Ei kappaleita vielä. Lisää kappaleita kappaleen valikosta valitsemalla "Lisää soittolistalle".</string>
-    <string name="music_playlist_move_track_up">Siirrä kappale ylöspäin</string>
-    <string name="music_playlist_move_track_down">Siirrä kappale alaspäin</string>
-    <string name="music_playlist_remove_track">Poista kappale soittolistalta</string>
     <string name="loading_location">Ladataan sijaintia</string>
     <string name="lack_location_permissions">Ei sijaintioikeuksia</string>
     <string name="add_sensitive_content_explainer">Lisää herkkä sisältö -varoitus ennen sisällön näyttämistä. Tämä on suositeltua kaikelle aikuissisällölle tai sisällölle, jota jotkut saattavat pitää loukkaavana tai häiritsevänä</string>
@@ -1964,7 +1932,6 @@
     </plurals>
     <string name="edit_community">Muokkaa yhteisöä</string>
     <string name="edit_emoji_pack">Muokkaa emoji-pakettia</string>
-    <string name="edit_music_playlist">Muokkaa soittolistaa</string>
     <string name="edit_post">Muokkaa julkaisua</string>
     <string name="emoji_private_explainer">Yksityiset emojit tallennetaan salattuina relayihin ja ovat vain sinun nähtävissäsi. Ne näkyvät reaktiovalikossasi ja ":"-automaattitäydennyksessä aivan kuten julkisetkin.</string>
     <string name="emoji_public_explainer">Julkiset emojit näkyvät kaikille ja näkyvät reaktiovalikossasi sekä ":"-automaattitäydennyksessä, kun tämä paketti on emoji-listassasi.</string>
@@ -2290,26 +2257,6 @@
     <string name="more_options">Lisää vaihtoehtoja</string>
     <string name="move_bookmark_to_private_label">Siirrä yksityiseksi</string>
     <string name="move_bookmark_to_public_label">Siirrä julkiseksi</string>
-    <string name="music_playlist_cover_upload_cta">Lataa kansikuva</string>
-    <string name="music_playlist_cover_upload_hint">Valitse neliönmuotoinen kuva tämän soittolistan kansitaiteeksi.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d kappale lisää</item>
-        <item quantity="other">+%1$d kappaletta lisää</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d kappale</item>
-        <item quantity="other">%1$d kappaletta</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d kappale</item>
-        <item quantity="other">%1$d kappaletta</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Ladataan kansikuvaa ja julkaistaan. Tämä jatkuu, vaikka poistuisit näytöltä.</string>
-    <string name="music_track_audio_upload_cta">Lataa äänitiedosto</string>
-    <string name="music_track_audio_upload_hint">Valitse MP3, WAV tai FLAC. Se ladataan mediapalvelimellesi tallennuksen yhteydessä.</string>
-    <string name="music_track_cover_upload_cta">Lataa kansikuva</string>
-    <string name="music_track_cover_upload_hint">Valitse neliönmuotoinen kuva tämän kappaleen kansitaiteeksi.</string>
-    <string name="music_track_uploading_banner">Ladataan kansikuvaa ja ääntä sekä julkaistaan. Tämä jatkuu, vaikka poistuisit näytöltä.</string>
     <string name="mute_button">Ääni päällä. Napsauta vaimentaaksesi</string>
     <string name="muted_button">Ääni pois päältä. Napsauta palauttaaksesi äänet</string>
     <string name="my_lists">Omat listani</string>
@@ -2397,8 +2344,6 @@
     <string name="new_emoji_pack">Uusi emoji-paketti</string>
     <string name="new_goal">Uusi tavoite</string>
     <string name="new_long_form_post">Uusi artikkeli</string>
-    <string name="new_music_playlist">Uusi soittolista</string>
-    <string name="new_music_track">Uusi musiikkikappale</string>
     <string name="new_requests">Uudet pyynnöt</string>
     <string name="new_threads">Uudet keskustelut</string>
     <string name="no_blossom_apps_found_description">Blossom-sovelluksia ei löydetty. Asenna paikallinen Blossom-sovellus nähdäksesi tämän tiedoston</string>

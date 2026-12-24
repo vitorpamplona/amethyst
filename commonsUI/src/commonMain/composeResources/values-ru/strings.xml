@@ -526,22 +526,7 @@
     <string name="nests_servers_empty">Nest-серверов пока нет. Добавьте один ниже или выберите рекомендуемый сервер.</string>
     <string name="podcast_view_episodes">Смотреть эпизоды</string>
     <string name="podcast_no_episodes">Эпизоды пока не найдены</string>
-    <string name="music_track_title_label">Название</string>
-    <string name="music_track_title_placeholder">Название трека</string>
-    <string name="music_track_artist_label">Исполнитель</string>
-    <string name="music_track_artist_placeholder">Имя исполнителя</string>
-    <string name="music_track_album_label">Альбом (необязательно)</string>
-    <string name="music_track_duration_label">Продолжительность в секундах (необязательно)</string>
-    <string name="music_track_description_label">Текст или благодарности (необязательно)</string>
-    <string name="music_track_delete">Удалить этот трек</string>
-    <string name="music_track_delete_confirm">Опубликовать удаление NIP-09 для этого музыкального трека?</string>
     <string name="add_to_music_playlist">Добавить в плейлист</string>
-    <string name="add_to_music_playlist_title">Добавить в плейлист</string>
-    <string name="add_to_music_playlist_empty">У вас пока нет плейлистов. Используйте поле выше, чтобы создать один.</string>
-    <string name="add_to_music_playlist_manage_all">Управлять всеми плейлистами</string>
-    <string name="music_playlist_new_title_placeholder">Название плейлиста</string>
-    <string name="music_playlist_create_action">Создать</string>
-    <string name="music_playlist_untitled">(плейлист без названия)</string>
     <string name="private_bookmarks">Личные закладки</string>
     <string name="public_bookmarks">Публичные закладки</string>
     <string name="add_to_private_bookmarks">Добавить в Личные закладки</string>
@@ -863,23 +848,6 @@
     <string name="external_url_scope">Комментарий к веб-сайту</string>
     <string name="external_id_scope">Комментарий к внешнему ресурсу</string>
     <string name="long_form_reading_minutes">%1$d мин. чтения</string>
-    <string name="music_playlist_collaborative">Совместный</string>
-    <string name="music_playlist_private">Приватный</string>
-    <string name="music_playlist_unknown_track">Неизвестный трек</string>
-    <string name="music_playlist_loading_track">Загрузка трека…</string>
-    <string name="music_track_audio_picked">Аудиофайл готов к загрузке</string>
-    <string name="music_playlist_edit_action">Редактировать плейлист</string>
-    <string name="music_playlist_title_label">Название</string>
-    <string name="music_playlist_description_label">Описание (необязательно)</string>
-    <string name="music_playlist_notes_label">Заметки (необязательно)</string>
-    <string name="music_playlist_private_hint">Скрыть этот плейлист из вашего публичного профиля.</string>
-    <string name="music_playlist_collaborative_hint">Разрешить другим добавлять треки в этот плейлист.</string>
-    <string name="music_playlist_delete">Удалить этот плейлист</string>
-    <string name="music_playlist_delete_confirm">Опубликовать удаление этого плейлиста через NIP-09?</string>
-    <string name="music_playlist_no_tracks_hint">Треков пока нет. Добавляйте треки через меню песни, используя «Добавить в плейлист».</string>
-    <string name="music_playlist_move_track_up">Переместить трек вверх</string>
-    <string name="music_playlist_move_track_down">Переместить трек вниз</string>
-    <string name="music_playlist_remove_track">Удалить трек из плейлиста</string>
     <string name="loading_location">Загрузка местоположения</string>
     <string name="lack_location_permissions">Нет разрешения на доступ к местоположению</string>
     <string name="add_sensitive_content_explainer">Добавляет предупреждение о чувствительном контенте перед показом вашего контента. Идеально подходит для любого NSFW-контента или контента, который некоторые могут счесть оскорбительным или тревожащим</string>
@@ -2050,7 +2018,6 @@
     </plurals>
     <string name="edit_community">Редактировать сообщество</string>
     <string name="edit_emoji_pack">Изменить набор эмодзи</string>
-    <string name="edit_music_playlist">Редактировать плейлист</string>
     <string name="edit_post">Редактировать пост</string>
     <string name="emoji_private_explainer">Приватные эмодзи хранятся в зашифрованном виде на relay и видны только вам. Они отображаются в вашем меню реакций и автодополнении «:» так же, как и публичные.</string>
     <string name="emoji_public_explainer">Публичные эмодзи видны всем и отображаются в вашем меню реакций и автодополнении «:», когда этот набор добавлен в ваш список.</string>
@@ -2361,32 +2328,6 @@
     <string name="more_options">Больше опций</string>
     <string name="move_bookmark_to_private_label">Переместить в личные</string>
     <string name="move_bookmark_to_public_label">Переместить в публчный</string>
-    <string name="music_playlist_cover_upload_cta">Загрузить обложку</string>
-    <string name="music_playlist_cover_upload_hint">Выберите квадратное изображение в качестве обложки для этого плейлиста.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d трек ещё</item>
-        <item quantity="few">+%1$d трека ещё</item>
-        <item quantity="many">+%1$d треков ещё</item>
-        <item quantity="other">+%1$d трека ещё</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d трек</item>
-        <item quantity="few">%1$d трека</item>
-        <item quantity="many">%1$d треков</item>
-        <item quantity="other">%1$d трека</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d трек</item>
-        <item quantity="few">%1$d трека</item>
-        <item quantity="many">%1$d треков</item>
-        <item quantity="other">%1$d трека</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Загрузка обложки и публикация. Процесс продолжится, даже если вы покинете экран.</string>
-    <string name="music_track_audio_upload_cta">Загрузить аудиофайл</string>
-    <string name="music_track_audio_upload_hint">Выберите файл MP3, WAV или FLAC. Он будет загружен на ваш медиасервер при сохранении.</string>
-    <string name="music_track_cover_upload_cta">Загрузить обложку</string>
-    <string name="music_track_cover_upload_hint">Выберите квадратное изображение в качестве обложки для этого трека.</string>
-    <string name="music_track_uploading_banner">Загрузка обложки и аудио, публикация. Процесс продолжится, даже если вы покинете экран.</string>
     <string name="mute_button">Звук включён. Нажмите для отключения</string>
     <string name="muted_button">Без звука. Нажмите для включения</string>
     <string name="my_lists">Мои списки</string>
@@ -2479,8 +2420,6 @@
     <string name="new_emoji_pack">Новый набор эмодзи</string>
     <string name="new_goal">Новая цель</string>
     <string name="new_long_form_post">Новая статья</string>
-    <string name="new_music_playlist">Новый плейлист</string>
-    <string name="new_music_track">Новый музыкальный трек</string>
     <string name="new_requests">Новые запросы</string>
     <string name="new_threads">Новые треды</string>
     <string name="no_blossom_apps_found_description">Blossom-приложения не найдены. Установите локальное Blossom-приложение для просмотра этого файла</string>
@@ -4801,7 +4740,6 @@
         <item quantity="other">%1$d секунды</item>
     </plurals>
     <string name="edit_message">Изменить</string>
-    <string name="edit_music_track">Изменить трек</string>
     <string name="expiration_info_description">Автор попросил relay удалить эту запись через %1$s. После истечения срока она исчезнет из лент.</string>
     <string name="follow_geohash">Подписаться на это место</string>
     <string name="follow_list_algo_feed_summary">Лента, создаваемая по запросу этим алгоритмом ленты (DVM).</string>
@@ -8755,9 +8693,6 @@
     <string name="podcast_trailer_no_url">Для трейлера нет доступного URL.</string>
     <string name="podcast_trailer_publish_failed_title">Не удалось опубликовать трейлер</string>
     <string name="podcast_show_save_failed_title">Не удалось сохранить подкаст</string>
-    <string name="music_playlist_send_failed_title">Не удалось отправить плейлист</string>
-    <string name="music_track_no_audio_url">Для опубликованного трека не оказалось доступного URL аудио.</string>
-    <string name="music_track_send_failed_title">Не удалось отправить трек</string>
     <string name="onchain_transactions_load_failed">Не удалось загрузить транзакции</string>
     <string name="onchain_transactions_load_more_failed">Не удалось загрузить больше транзакций</string>
     <string name="signing_timed_out">Время ожидания подписанта истекло</string>

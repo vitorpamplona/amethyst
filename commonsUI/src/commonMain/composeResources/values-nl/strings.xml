@@ -1090,22 +1090,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33-byte hex)</string>
     <string name="podcast_value_weight">Gewicht</string>
     <string name="podcast_value_fee">Kosten</string>
-    <string name="music_track_title_label">Titel</string>
-    <string name="music_track_title_placeholder">Titel van het nummer</string>
-    <string name="music_track_artist_label">Artiest</string>
-    <string name="music_track_artist_placeholder">Naam artiest</string>
-    <string name="music_track_album_label">Album (optioneel)</string>
-    <string name="music_track_duration_label">Duur in seconden (optioneel)</string>
-    <string name="music_track_description_label">Songteksten of credits (optioneel)</string>
-    <string name="music_track_delete">Dit nummer verwijderen</string>
-    <string name="music_track_delete_confirm">Een NIP-09-verwijdering publiceren voor dit muziekstuk?</string>
     <string name="add_to_music_playlist">Toevoegen aan afspeellijst</string>
-    <string name="add_to_music_playlist_title">Toevoegen aan afspeellijst</string>
-    <string name="add_to_music_playlist_empty">Je hebt nog geen afspeellijsten. Gebruik het veld hierboven om er een aan te maken.</string>
-    <string name="add_to_music_playlist_manage_all">Alle afspeellijsten beheren</string>
-    <string name="music_playlist_new_title_placeholder">Naam van de afspeellijst</string>
-    <string name="music_playlist_create_action">Aanmaken</string>
-    <string name="music_playlist_untitled">(naamloze afspeellijst)</string>
     <string name="private_bookmarks">Privé-bladwijzers</string>
     <string name="public_bookmarks">Publieke bladwijzers</string>
     <string name="repository_bookmarks">Repositories</string>
@@ -1534,23 +1519,6 @@
         <item quantity="one">Nog %1$d sectie</item>
         <item quantity="other">Nog %1$d secties</item>
     </plurals>
-    <string name="music_playlist_collaborative">Gezamenlijk</string>
-    <string name="music_playlist_private">Privé</string>
-    <string name="music_playlist_unknown_track">Onbekend nummer</string>
-    <string name="music_playlist_loading_track">Nummer laden…</string>
-    <string name="music_track_audio_picked">Audiobestand klaar om te uploaden</string>
-    <string name="music_playlist_edit_action">Afspeellijst bewerken</string>
-    <string name="music_playlist_title_label">Titel</string>
-    <string name="music_playlist_description_label">Beschrijving (optioneel)</string>
-    <string name="music_playlist_notes_label">Notes (optioneel)</string>
-    <string name="music_playlist_private_hint">Deze afspeellijst verbergen voor je openbare profiel.</string>
-    <string name="music_playlist_collaborative_hint">Anderen nummers laten toevoegen aan deze afspeellijst.</string>
-    <string name="music_playlist_delete">Deze afspeellijst verwijderen</string>
-    <string name="music_playlist_delete_confirm">Een NIP-09 verwijdering publiceren voor deze afspeellijst?</string>
-    <string name="music_playlist_no_tracks_hint">Nog geen nummers. Voeg nummers toe via het menu van een nummer met "Toevoegen aan afspeellijst".</string>
-    <string name="music_playlist_move_track_up">Nummer omhoog verplaatsen</string>
-    <string name="music_playlist_move_track_down">Nummer omlaag verplaatsen</string>
-    <string name="music_playlist_remove_track">Nummer verwijderen uit afspeellijst</string>
     <string name="loading_location">Locatie laden…</string>
     <string name="lack_location_permissions">Geen locatiemachtigingen</string>
     <string name="add_sensitive_content_explainer">Voegt een waarschuwing toe voor gevoelige of NSFW-inhoud.</string>
@@ -3599,7 +3567,6 @@
     <string name="edit_community">Community bewerken</string>
     <string name="edit_emoji_pack">Emoji-pakket bewerken</string>
     <string name="edit_message">Bewerken</string>
-    <string name="edit_music_playlist">Afspeellijst bewerken</string>
     <string name="edit_post">Bericht bewerken</string>
     <string name="emoji_private_explainer">Privé-emoji's worden versleuteld opgeslagen op relays en zijn alleen zichtbaar voor jou. Ze verschijnen in je reactiemenu en ":" autocomplete net als openbare emoji's.</string>
     <string name="emoji_public_explainer">Openbare emoji's zijn zichtbaar voor iedereen en verschijnen in je reactiemenu en ":" autocomplete-picker wanneer dit pakket in je emoji-lijst staat.</string>
@@ -4171,26 +4138,6 @@
     <string name="more_options">Meer opties</string>
     <string name="move_bookmark_to_private_label">Verplaatsen naar privé</string>
     <string name="move_bookmark_to_public_label">Verplaatsen naar publiek</string>
-    <string name="music_playlist_cover_upload_cta">Omslag uploaden</string>
-    <string name="music_playlist_cover_upload_hint">Kies een vierkante afbeelding als artwork voor deze afspeellijst.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d meer nummer</item>
-        <item quantity="other">+%1$d meer nummers</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d nummer</item>
-        <item quantity="other">%1$d nummers</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d nummer</item>
-        <item quantity="other">%1$d nummers</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Omslag uploaden en publiceren. Dit gaat door, ook als je het scherm verlaat.</string>
-    <string name="music_track_audio_upload_cta">Audio uploaden</string>
-    <string name="music_track_audio_upload_hint">Kies een MP3, WAV of FLAC. Het wordt bij Opslaan geüpload naar je mediaserver.</string>
-    <string name="music_track_cover_upload_cta">Omslag uploaden</string>
-    <string name="music_track_cover_upload_hint">Kies een vierkante afbeelding als artwork voor dit nummer.</string>
-    <string name="music_track_uploading_banner">Omslag + audio uploaden en publiceren. Dit gaat door, ook als je het scherm verlaat.</string>
     <string name="mute_button">Geluid aan. Tik voor dempen</string>
     <string name="mute_notifications">Meldingen dempen</string>
     <string name="muted_button">Gedempt. Tik voor geluid</string>
@@ -4458,8 +4405,6 @@
     <string name="new_highlight_note_placeholder">Voeg je gedachten toe…</string>
     <string name="new_highlight_title">Nieuwe Highlight</string>
     <string name="new_long_form_post">Nieuw artikel</string>
-    <string name="new_music_playlist">Nieuwe afspeellijst</string>
-    <string name="new_music_track">Nieuw muziekstuk</string>
     <string name="new_requests">Nieuwe verzoeken</string>
     <string name="new_threads">Nieuwe discussies</string>
     <string name="nip46_signer_allow_always_for">Altijd toestaan voor %1$s</string>
@@ -7901,9 +7846,6 @@
     <string name="podcast_trailer_no_url">Er was geen URL beschikbaar voor de trailer.</string>
     <string name="podcast_trailer_publish_failed_title">Publiceren van trailer mislukt</string>
     <string name="podcast_show_save_failed_title">Opslaan van podcast mislukt</string>
-    <string name="music_playlist_send_failed_title">Versturen van afspeellijst mislukt</string>
-    <string name="music_track_no_audio_url">Er was geen audio-URL beschikbaar voor het gepubliceerde nummer.</string>
-    <string name="music_track_send_failed_title">Versturen van muzieknummer mislukt</string>
     <string name="onchain_transactions_load_failed">Laden van transacties mislukt</string>
     <string name="onchain_transactions_load_more_failed">Laden van meer transacties mislukt</string>
     <string name="signing_timed_out">Time-out van signer</string>
@@ -8046,7 +7988,6 @@
     <string name="automatically_download_translation_models">Vertaalmodellen</string>
     <string name="automatically_download_translation_models_description">De taalmodellen downloaden die berichten vertalen</string>
     <string name="award_badge_action">Toekennen</string>
-    <string name="edit_music_track">Track bewerken</string>
     <string name="home_content_type_calendar_events">Agenda-evenementen</string>
     <string name="home_content_type_code_snippets">Codefragmenten</string>
     <string name="home_content_type_git">Git-issues en PR's</string>

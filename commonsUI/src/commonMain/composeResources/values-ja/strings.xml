@@ -524,22 +524,7 @@
     <string name="nests_servers_empty">まだネストサーバーがありません。下に追加するか、おすすめのサーバーを選んでください。</string>
     <string name="podcast_view_episodes">エピソードを見る</string>
     <string name="podcast_no_episodes">まだエピソードが見つかりません</string>
-    <string name="music_track_title_label">タイトル</string>
-    <string name="music_track_title_placeholder">トラックのタイトル</string>
-    <string name="music_track_artist_label">アーティスト</string>
-    <string name="music_track_artist_placeholder">アーティスト名</string>
-    <string name="music_track_album_label">アルバム（任意）</string>
-    <string name="music_track_duration_label">再生時間（秒）（任意）</string>
-    <string name="music_track_description_label">歌詞またはクレジット（任意）</string>
-    <string name="music_track_delete">このトラックを削除</string>
-    <string name="music_track_delete_confirm">この音楽トラックのNIP-09削除を公開しますか？</string>
     <string name="add_to_music_playlist">プレイリストに追加</string>
-    <string name="add_to_music_playlist_title">プレイリストに追加</string>
-    <string name="add_to_music_playlist_empty">まだプレイリストを所有していません。上のフィールドを使って作成してください。</string>
-    <string name="add_to_music_playlist_manage_all">すべてのプレイリストを管理</string>
-    <string name="music_playlist_new_title_placeholder">プレイリスト名</string>
-    <string name="music_playlist_create_action">作成</string>
-    <string name="music_playlist_untitled">（無題のプレイリスト）</string>
     <string name="private_bookmarks">非公開ブックマーク</string>
     <string name="public_bookmarks">公開ブックマーク</string>
     <string name="add_to_private_bookmarks">非公開ブックマークに追加</string>
@@ -848,23 +833,6 @@
     <string name="external_url_scope">ウェブサイトにコメント</string>
     <string name="external_id_scope">外部リソースにコメント</string>
     <string name="long_form_reading_minutes">%1$d 分で読める</string>
-    <string name="music_playlist_collaborative">コラボレーティブ</string>
-    <string name="music_playlist_private">プライベート</string>
-    <string name="music_playlist_unknown_track">不明なトラック</string>
-    <string name="music_playlist_loading_track">トラックを読み込み中…</string>
-    <string name="music_track_audio_picked">音声ファイルのアップロード準備完了</string>
-    <string name="music_playlist_edit_action">プレイリストを編集</string>
-    <string name="music_playlist_title_label">タイトル</string>
-    <string name="music_playlist_description_label">説明（任意）</string>
-    <string name="music_playlist_notes_label">メモ（任意）</string>
-    <string name="music_playlist_private_hint">このプレイリストを公開プロフィールから非表示にします。</string>
-    <string name="music_playlist_collaborative_hint">他のユーザーがこのプレイリストにトラックを追加できるようにします。</string>
-    <string name="music_playlist_delete">このプレイリストを削除</string>
-    <string name="music_playlist_delete_confirm">このプレイリストの NIP-09 削除を公開しますか？</string>
-    <string name="music_playlist_no_tracks_hint">まだトラックがありません。曲のメニューから「プレイリストに追加」でトラックを追加してください。</string>
-    <string name="music_playlist_move_track_up">トラックを上へ移動</string>
-    <string name="music_playlist_move_track_down">トラックを下へ移動</string>
-    <string name="music_playlist_remove_track">プレイリストからトラックを削除</string>
     <string name="loading_location">位置情報を読み込み中</string>
     <string name="lack_location_permissions">位置情報の権限がありません</string>
     <string name="add_sensitive_content_explainer">コンテンツを表示する前にセンシティブコンテンツの警告を追加します。NSFW コンテンツや一部のユーザーが不快または不穏と感じる可能性のあるコンテンツに最適です</string>
@@ -1933,7 +1901,6 @@
     </plurals>
     <string name="edit_community">コミュニティを編集</string>
     <string name="edit_emoji_pack">絵文字パックを編集する</string>
-    <string name="edit_music_playlist">プレイリストを編集</string>
     <string name="edit_post">投稿を編集</string>
     <string name="emoji_private_explainer">プライベート絵文字はrelayに暗号化されて保存され、あなただけに見えます。パブリック絵文字と同様に、リアクションメニューと「:」オートコンプリートに表示されます。</string>
     <string name="emoji_public_explainer">パブリック絵文字は全員に表示され、このパックが絵文字リストに含まれている場合、リアクションメニューと「:」オートコンプリートピッカーに表示されます。</string>
@@ -2259,23 +2226,6 @@
     <string name="more_options">詳細なオプション</string>
     <string name="move_bookmark_to_private_label">プライベートに移動</string>
     <string name="move_bookmark_to_public_label">公開に移動</string>
-    <string name="music_playlist_cover_upload_cta">カバー画像をアップロード</string>
-    <string name="music_playlist_cover_upload_hint">このプレイリストのアートワークとして正方形の画像を選んでください。</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="other">+%1$d トラック</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="other">%1$d トラック</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="other">%1$d トラック</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">カバーをアップロードして公開中です。画面を離れても処理は続きます。</string>
-    <string name="music_track_audio_upload_cta">音声ファイルをアップロード</string>
-    <string name="music_track_audio_upload_hint">MP3、WAV、または FLAC を選んでください。保存時にメディアサーバーにアップロードされます。</string>
-    <string name="music_track_cover_upload_cta">カバー画像をアップロード</string>
-    <string name="music_track_cover_upload_hint">このトラックのアートワークとして正方形の画像を選んでください。</string>
-    <string name="music_track_uploading_banner">カバーと音声をアップロードして公開中です。画面を離れても処理は続きます。</string>
     <string name="mute_button">音声オン。クリックしてミュート</string>
     <string name="muted_button">ミュート中。クリックしてミュート解除</string>
     <string name="my_lists">マイリスト</string>
@@ -2361,8 +2311,6 @@
     <string name="new_emoji_pack">新しい絵文字パック</string>
     <string name="new_goal">新しいゴール</string>
     <string name="new_long_form_post">新規記事</string>
-    <string name="new_music_playlist">新しいプレイリスト</string>
-    <string name="new_music_track">新しい音楽トラック</string>
     <string name="new_requests">新しいリクエスト</string>
     <string name="new_threads">新規スレッド</string>
     <string name="no_blossom_apps_found_description">Blossom アプリが見つかりませんでした。このファイルを表示するにはローカルの Blossom アプリをインストールしてください</string>
@@ -4492,7 +4440,6 @@
         <item quantity="other">%1$d 秒</item>
     </plurals>
     <string name="edit_message">編集</string>
-    <string name="edit_music_track">トラックを編集</string>
     <string name="expiration_info_description">作成者は %1$s 後にこの投稿を削除するよう relay に依頼しました。期限が切れるとフィードから消えます。</string>
     <string name="follow_geohash">この場所をフォロー</string>
     <string name="follow_list_algo_feed_summary">このフィードアルゴリズム (DVM) がオンデマンドで生成するフィード。</string>
@@ -7867,9 +7814,6 @@
     <string name="podcast_trailer_no_url">予告編に使える URL がありませんでした。</string>
     <string name="podcast_trailer_publish_failed_title">予告編の公開に失敗しました</string>
     <string name="podcast_show_save_failed_title">ポッドキャストの保存に失敗しました</string>
-    <string name="music_playlist_send_failed_title">プレイリストの送信に失敗しました</string>
-    <string name="music_track_no_audio_url">公開したトラックに使える音声 URL がありませんでした。</string>
-    <string name="music_track_send_failed_title">音楽トラックの送信に失敗しました</string>
     <string name="onchain_transactions_load_failed">取引の読み込みに失敗しました</string>
     <string name="onchain_transactions_load_more_failed">さらに取引を読み込めませんでした</string>
     <string name="signing_timed_out">署名アプリがタイムアウトしました</string>

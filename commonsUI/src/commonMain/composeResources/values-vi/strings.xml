@@ -519,22 +519,7 @@
     <string name="nests_servers_empty">Chưa có máy chủ nest. Thêm một cái bên dưới hoặc chọn máy chủ được đề xuất.</string>
     <string name="podcast_view_episodes">Xem các tập</string>
     <string name="podcast_no_episodes">Chưa tìm thấy tập nào</string>
-    <string name="music_track_title_label">Tiêu đề</string>
-    <string name="music_track_title_placeholder">Tiêu đề bài nhạc</string>
-    <string name="music_track_artist_label">Nghệ sĩ</string>
-    <string name="music_track_artist_placeholder">Tên nghệ sĩ</string>
-    <string name="music_track_album_label">Album (tùy chọn)</string>
-    <string name="music_track_duration_label">Thời lượng tính bằng giây (tùy chọn)</string>
-    <string name="music_track_description_label">Lời bài hát hoặc ghi chú (tùy chọn)</string>
-    <string name="music_track_delete">Xóa bản nhạc này</string>
-    <string name="music_track_delete_confirm">Xuất bản yêu cầu xóa NIP-09 cho bản nhạc này?</string>
     <string name="add_to_music_playlist">Thêm vào danh sách phát</string>
-    <string name="add_to_music_playlist_title">Thêm vào danh sách phát</string>
-    <string name="add_to_music_playlist_empty">Bạn chưa có danh sách phát nào. Dùng trường bên trên để tạo một danh sách.</string>
-    <string name="add_to_music_playlist_manage_all">Quản lý tất cả danh sách phát</string>
-    <string name="music_playlist_new_title_placeholder">Tên danh sách phát</string>
-    <string name="music_playlist_create_action">Tạo</string>
-    <string name="music_playlist_untitled">(danh sách phát chưa đặt tên)</string>
     <string name="private_bookmarks">Dấu trang Riêng tư</string>
     <string name="public_bookmarks">Dấu trang Công khai</string>
     <string name="add_to_private_bookmarks">Thêm vào Dấu trang Riêng tư</string>
@@ -837,23 +822,6 @@
     <string name="external_url_scope">Bình luận về một trang web</string>
     <string name="external_id_scope">Bình luận về một tài nguyên bên ngoài</string>
     <string name="long_form_reading_minutes">%1$d phút đọc</string>
-    <string name="music_playlist_collaborative">Cộng tác</string>
-    <string name="music_playlist_private">Riêng tư</string>
-    <string name="music_playlist_unknown_track">Bài hát không xác định</string>
-    <string name="music_playlist_loading_track">Đang tải bài hát…</string>
-    <string name="music_track_audio_picked">Tệp âm thanh sẵn sàng để tải lên</string>
-    <string name="music_playlist_edit_action">Chỉnh sửa danh sách phát</string>
-    <string name="music_playlist_title_label">Tiêu đề</string>
-    <string name="music_playlist_description_label">Mô tả (tùy chọn)</string>
-    <string name="music_playlist_notes_label">Ghi chú (tùy chọn)</string>
-    <string name="music_playlist_private_hint">Ẩn danh sách phát này khỏi hồ sơ công khai của bạn.</string>
-    <string name="music_playlist_collaborative_hint">Cho phép người khác thêm bài hát vào danh sách phát này.</string>
-    <string name="music_playlist_delete">Xóa danh sách phát này</string>
-    <string name="music_playlist_delete_confirm">Xuất bản yêu cầu xóa NIP-09 cho danh sách phát này?</string>
-    <string name="music_playlist_no_tracks_hint">Chưa có bài hát nào. Thêm bài hát từ menu của bài hát bằng cách chọn "Thêm vào danh sách phát".</string>
-    <string name="music_playlist_move_track_up">Di chuyển bài hát lên</string>
-    <string name="music_playlist_move_track_down">Di chuyển bài hát xuống</string>
-    <string name="music_playlist_remove_track">Xóa bài hát khỏi danh sách phát</string>
     <string name="loading_location">Đang tải vị trí</string>
     <string name="lack_location_permissions">Không có quyền truy cập vị trí</string>
     <string name="add_sensitive_content_explainer">Thêm cảnh báo nội dung nhạy cảm trước khi hiển thị nội dung của bạn. Tính năng này lý tưởng cho mọi nội dung NSFW hoặc nội dung mà một số người có thể thấy phản cảm hoặc gây khó chịu</string>
@@ -1920,7 +1888,6 @@
     </plurals>
     <string name="edit_community">Chỉnh sửa cộng đồng</string>
     <string name="edit_emoji_pack">Chỉnh sửa gói emoji</string>
-    <string name="edit_music_playlist">Chỉnh sửa danh sách phát</string>
     <string name="edit_post">Chỉnh sửa Bài đăng</string>
     <string name="emoji_private_explainer">Emoji riêng tư được lưu trữ mã hóa trên các relay và chỉ hiển thị với bạn. Chúng xuất hiện trong menu phản ứng và tự động hoàn thành ":" giống như emoji công khai.</string>
     <string name="emoji_public_explainer">Emoji công khai hiển thị với mọi người và xuất hiện trong menu phản ứng và bộ chọn tự động hoàn thành ":" khi gói này có trong danh sách emoji của bạn.</string>
@@ -2241,23 +2208,6 @@
     <string name="more_options">Thêm tùy chọn</string>
     <string name="move_bookmark_to_private_label">Chuyển sang Riêng tư</string>
     <string name="move_bookmark_to_public_label">Chuyển sang Công khai</string>
-    <string name="music_playlist_cover_upload_cta">Tải lên ảnh bìa</string>
-    <string name="music_playlist_cover_upload_hint">Chọn ảnh vuông làm artwork cho danh sách phát này.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="other">+%1$d bài hát nữa</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="other">%1$d bài hát</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="other">%1$d bản nhạc</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Đang tải lên ảnh bìa và xuất bản. Quá trình này sẽ tiếp tục ngay cả khi bạn rời khỏi màn hình.</string>
-    <string name="music_track_audio_upload_cta">Tải lên tệp âm thanh</string>
-    <string name="music_track_audio_upload_hint">Chọn tệp MP3, WAV hoặc FLAC. Tệp sẽ được tải lên máy chủ media của bạn khi lưu.</string>
-    <string name="music_track_cover_upload_cta">Tải lên ảnh bìa</string>
-    <string name="music_track_cover_upload_hint">Chọn ảnh vuông làm artwork cho bài hát này.</string>
-    <string name="music_track_uploading_banner">Đang tải lên ảnh bìa + âm thanh và xuất bản. Quá trình này sẽ tiếp tục ngay cả khi bạn rời khỏi màn hình.</string>
     <string name="mute_button">Đang bật tiếng. Nhấn để tắt tiếng</string>
     <string name="muted_button">Đã tắt tiếng. Nhấn để bật tiếng</string>
     <string name="my_lists">Danh sách của tôi</string>
@@ -2343,8 +2293,6 @@
     <string name="new_emoji_pack">Gói emoji mới</string>
     <string name="new_goal">Mục tiêu mới</string>
     <string name="new_long_form_post">Bài viết mới</string>
-    <string name="new_music_playlist">Danh sách phát mới</string>
-    <string name="new_music_track">Bài nhạc mới</string>
     <string name="new_requests">Yêu cầu mới</string>
     <string name="new_threads">Chủ đề mới</string>
     <string name="no_blossom_apps_found_description">Không tìm thấy ứng dụng Blossom. Vui lòng cài đặt ứng dụng Blossom cục bộ để xem tệp này</string>

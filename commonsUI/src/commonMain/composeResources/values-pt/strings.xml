@@ -1087,22 +1087,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33 bytes em hex)</string>
     <string name="podcast_value_weight">Peso</string>
     <string name="podcast_value_fee">Taxa</string>
-    <string name="music_track_title_label">Título</string>
-    <string name="music_track_title_placeholder">Título da faixa</string>
-    <string name="music_track_artist_label">Artista</string>
-    <string name="music_track_artist_placeholder">Nome do artista</string>
-    <string name="music_track_album_label">Álbum (opcional)</string>
-    <string name="music_track_duration_label">Duração em segundos (opcional)</string>
-    <string name="music_track_description_label">Letra ou créditos (opcional)</string>
-    <string name="music_track_delete">Excluir esta faixa</string>
-    <string name="music_track_delete_confirm">Publicar uma exclusão NIP-09 para esta faixa de música?</string>
     <string name="add_to_music_playlist">Adicionar à playlist</string>
-    <string name="add_to_music_playlist_title">Adicionar à playlist</string>
-    <string name="add_to_music_playlist_empty">Você ainda não tem playlists. Use o campo acima para criar uma.</string>
-    <string name="add_to_music_playlist_manage_all">Gerenciar todas as playlists</string>
-    <string name="music_playlist_new_title_placeholder">Nome da playlist</string>
-    <string name="music_playlist_create_action">Criar</string>
-    <string name="music_playlist_untitled">(playlist sem título)</string>
     <string name="private_bookmarks">Itens Salvos Privados</string>
     <string name="public_bookmarks">Itens Salvos Públicos</string>
     <string name="repository_bookmarks">Repositórios</string>
@@ -1531,23 +1516,6 @@
         <item quantity="one">mais %1$d seção</item>
         <item quantity="other">mais %1$d seções</item>
     </plurals>
-    <string name="music_playlist_collaborative">Colaborativa</string>
-    <string name="music_playlist_private">Privada</string>
-    <string name="music_playlist_unknown_track">Faixa desconhecida</string>
-    <string name="music_playlist_loading_track">Carregando faixa…</string>
-    <string name="music_track_audio_picked">Arquivo de áudio pronto para envio</string>
-    <string name="music_playlist_edit_action">Editar playlist</string>
-    <string name="music_playlist_title_label">Título</string>
-    <string name="music_playlist_description_label">Descrição (opcional)</string>
-    <string name="music_playlist_notes_label">Notas (opcional)</string>
-    <string name="music_playlist_private_hint">Ocultar esta playlist do seu perfil público.</string>
-    <string name="music_playlist_collaborative_hint">Permitir que outros adicionem faixas a esta playlist.</string>
-    <string name="music_playlist_delete">Excluir esta playlist</string>
-    <string name="music_playlist_delete_confirm">Publicar uma exclusão NIP-09 para esta playlist?</string>
-    <string name="music_playlist_no_tracks_hint">Nenhuma faixa ainda. Adicione faixas pelo menu de uma música usando "Adicionar à playlist".</string>
-    <string name="music_playlist_move_track_up">Mover faixa para cima</string>
-    <string name="music_playlist_move_track_down">Mover faixa para baixo</string>
-    <string name="music_playlist_remove_track">Remover faixa da playlist</string>
     <string name="loading_location">Carregando localização</string>
     <string name="lack_location_permissions">Sem permissões para localização</string>
     <string name="add_sensitive_content_explainer">Adiciona aviso de conteúdo sensível antes de mostrar seu conteúdo. Isso é ideal para qualquer conteúdo NSFW ou conteúdo que algumas pessoas possam considerar ofensivo ou perturbador</string>
@@ -3576,7 +3544,6 @@
     <string name="edit_community">Editar comunidade</string>
     <string name="edit_emoji_pack">Editar pacote de emoji</string>
     <string name="edit_message">Editar</string>
-    <string name="edit_music_playlist">Editar playlist</string>
     <string name="edit_post">Editar postagem</string>
     <string name="emoji_private_explainer">Emojis privados são armazenados criptografados em relays e visíveis apenas para você. Eles aparecem no seu menu de reações e no autocompletar ":" assim como os públicos.</string>
     <string name="emoji_public_explainer">Emojis públicos são visíveis para todos e aparecem no seu menu de reações e no seletor de autocompletar ":" quando este pacote está na sua lista de emojis.</string>
@@ -4143,26 +4110,6 @@
     <string name="more_options">Mais opções</string>
     <string name="move_bookmark_to_private_label">Mover para privado</string>
     <string name="move_bookmark_to_public_label">Mover para público</string>
-    <string name="music_playlist_cover_upload_cta">Enviar uma imagem de capa</string>
-    <string name="music_playlist_cover_upload_hint">Escolha uma imagem quadrada para ser a arte desta playlist.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d faixa a mais</item>
-        <item quantity="other">+%1$d faixas a mais</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d faixa</item>
-        <item quantity="other">%1$d faixas</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d faixa</item>
-        <item quantity="other">%1$d faixas</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Enviando capa e publicando. Isso continuará mesmo se você sair da tela.</string>
-    <string name="music_track_audio_upload_cta">Enviar um arquivo de áudio</string>
-    <string name="music_track_audio_upload_hint">Escolha um MP3, WAV ou FLAC. Ele será enviado ao seu servidor de mídia ao salvar.</string>
-    <string name="music_track_cover_upload_cta">Enviar uma imagem de capa</string>
-    <string name="music_track_cover_upload_hint">Escolha uma imagem quadrada para ser a arte desta faixa.</string>
-    <string name="music_track_uploading_banner">Enviando capa + áudio e publicando. Isso continuará mesmo se você sair da tela.</string>
     <string name="mute_button">Som ligado. Clique para silenciar</string>
     <string name="mute_notifications">Silenciar notificações</string>
     <string name="muted_button">Silenciado. Clique para ativar o som</string>
@@ -4430,8 +4377,6 @@
     <string name="new_highlight_note_placeholder">Adicione seus comentários…</string>
     <string name="new_highlight_title">Novo destaque</string>
     <string name="new_long_form_post">Novo artigo</string>
-    <string name="new_music_playlist">Nova playlist</string>
-    <string name="new_music_track">Nova faixa de música</string>
     <string name="new_requests">Novas Solicitações</string>
     <string name="new_threads">Novos Tópicos</string>
     <string name="nip46_signer_allow_always_for">Sempre permitir para %1$s</string>
@@ -7942,9 +7887,6 @@
     <string name="podcast_trailer_no_url">Nenhuma URL estava disponível para o trailer.</string>
     <string name="podcast_trailer_publish_failed_title">Falha ao publicar o trailer</string>
     <string name="podcast_show_save_failed_title">Falha ao salvar o podcast</string>
-    <string name="music_playlist_send_failed_title">Falha ao enviar a playlist</string>
-    <string name="music_track_no_audio_url">Nenhuma URL de áudio ficou disponível para a faixa publicada.</string>
-    <string name="music_track_send_failed_title">Falha ao enviar a faixa de música</string>
     <string name="onchain_transactions_load_failed">Falha ao carregar as transações</string>
     <string name="onchain_transactions_load_more_failed">Falha ao carregar mais transações</string>
     <string name="signing_timed_out">O tempo do assinador esgotou</string>
@@ -8813,7 +8755,6 @@
     <string name="search_emojis_header">Emojis</string>
     <string name="app_notification_conversation_for_account">%1$s · %2$s</string>
     <string name="award_badge_action">Conceder</string>
-    <string name="edit_music_track">Editar faixa</string>
     <string name="publish">Publicar</string>
     <string name="post_not_sent_title">Postagem não enviada</string>
     <string name="post_not_sent_signer_timed_out">Seu assinador não respondeu a tempo. Verifique se o seu assinador ou bunker está online e tente novamente.</string>

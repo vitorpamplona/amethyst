@@ -1,6 +1,6 @@
 {
   "commons": {
-    "lines": 293435,
+    "lines": 292201,
     "members": [
       "account",
       "actions",
@@ -34,7 +34,6 @@
       "marmot",
       "model",
       "moderation",
-      "music",
       "napplet",
       "nests",
       "nip34Git",
@@ -66,10 +65,10 @@
       "wiki",
       "wot"
     ],
-    "packages": 63
+    "packages": 62
   },
   "commonsUI": {
-    "lines": 419921,
+    "lines": 415690,
     "members": [
       "account",
       "appupdate",
@@ -86,7 +85,6 @@
       "llamagarden",
       "mediaServers",
       "model",
-      "music",
       "napplet",
       "nests",
       "nip15Marketplace",
@@ -165,7 +163,6 @@
       "ui.screen.loggedIn.lists",
       "ui.screen.loggedIn.livestreams",
       "ui.screen.loggedIn.longs",
-      "ui.screen.loggedIn.music",
       "ui.screen.loggedIn.muteSets",
       "ui.screen.loggedIn.napplets",
       "ui.screen.loggedIn.nests",
@@ -210,6 +207,6 @@
       "walletScrutiny",
       "wiki"
     ],
-    "packages": 138
+    "packages": 136
   }
 }

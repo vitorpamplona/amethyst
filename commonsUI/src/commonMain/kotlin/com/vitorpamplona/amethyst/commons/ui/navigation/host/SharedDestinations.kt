@@ -178,11 +178,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.memberEdit.Fo
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.quietFollows.QuietFollowsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.livestreams.LiveStreamsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.longs.LongsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.AddToMusicPlaylistSheet
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.MusicPlaylistsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.MusicTracksScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.NewMusicPlaylistScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.NewMusicTrackScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetEditorScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetMetadataScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.MuteSetViewScreen
@@ -322,7 +317,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.Nests> { NestsScreen(accountViewModel, nav) }
     composableFromEnd<Route.AccountBackup> { AccountBackupScreen(accountViewModel, nav) }
     composableFromEnd<Route.CordnBackup> { CordnBackupScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.AddToMusicPlaylist> { AddToMusicPlaylistSheet(trackAddress = it.trackAddress, accountViewModel = accountViewModel, nav = nav) }
     composableFromEnd<Route.DrssLists> { DrssListsScreen(accountViewModel, nav) }
     composableFromEnd<Route.DrssListen> { DrssListenScreen(accountViewModel, nav) }
     composableFromEnd<Route.DrssHistory> { DrssHistoryScreen(accountViewModel, nav) }
@@ -366,8 +360,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.NestLobby> { NestLobbyScreen(it.addressValue, accountViewModel, nav) }
     composableFromEnd<Route.Longs> { LongsScreen(accountViewModel, nav) }
     composableFromEnd<Route.Articles> { ArticlesScreen(accountViewModel, nav) }
-    composableFromEnd<Route.MusicTracks> { MusicTracksScreen(accountViewModel, nav) }
-    composableFromEnd<Route.MusicPlaylists> { MusicPlaylistsScreen(accountViewModel, nav) }
     composableFromEnd<Route.PodcastEpisodes> { PodcastEpisodesScreen(accountViewModel, nav) }
     composableFromEnd<Route.Podcasts> { PodcastsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.Podcast> { PodcastScreen(it.pubkey, accountViewModel, nav) }
@@ -375,8 +367,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composer<Route.EditPodcastShow>(ComposerSize.FORM, NavFamily.END) { EditPodcastShowScreen(accountViewModel, nav) }
     composerArgs<Route.NewPodcastEpisode>(ComposerSize.FORM, NavFamily.END) { NewPodcastEpisodeScreen(editDTag = it.dTag, accountViewModel = accountViewModel, nav = nav) }
     composer<Route.NewPodcastTrailer>(ComposerSize.FORM, NavFamily.END) { NewPodcastTrailerScreen(accountViewModel, nav) }
-    composerArgs<Route.NewMusicTrack>(ComposerSize.FORM, NavFamily.END) { NewMusicTrackScreen(editDTag = it.dTag, accountViewModel = accountViewModel, nav = nav) }
-    composerArgs<Route.NewMusicPlaylist>(ComposerSize.FORM, NavFamily.END) { NewMusicPlaylistScreen(editDTag = it.dTag, accountViewModel = accountViewModel, nav = nav) }
     composableFromEnd<Route.Wallet> { WalletScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletSend> { WalletSendScreen(it.walletId, accountViewModel, nav) }
     composableFromEndArgs<Route.WalletReceive> { WalletReceiveScreen(it.walletId, accountViewModel, nav) }

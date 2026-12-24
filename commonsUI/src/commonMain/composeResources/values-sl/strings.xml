@@ -1108,22 +1108,7 @@
     <string name="podcast_value_node_pubkey_hint">02abc… (33-byte hex)</string>
     <string name="podcast_value_weight">Teža</string>
     <string name="podcast_value_fee">Provizija</string>
-    <string name="music_track_title_label">Naslov</string>
-    <string name="music_track_title_placeholder">Naslov skladbe</string>
-    <string name="music_track_artist_label">Izvajalec</string>
-    <string name="music_track_artist_placeholder">Ime izvajalca</string>
-    <string name="music_track_album_label">Album (neobvezno)</string>
-    <string name="music_track_duration_label">Trajanje v sekundah (neobvezno)</string>
-    <string name="music_track_description_label">Besedilo ali zasluge (neobvezno)</string>
-    <string name="music_track_delete">Izbriši skladbo</string>
-    <string name="music_track_delete_confirm">Objavim izbris (NIP-09) za to skladbo?</string>
     <string name="add_to_music_playlist">Dodaj na seznam predvajanja</string>
-    <string name="add_to_music_playlist_title">Dodaj na seznam predvajanja</string>
-    <string name="add_to_music_playlist_empty">Nimaš še nobenega seznama predvajanja. Uporabi zgornje polje in ga ustvari.</string>
-    <string name="add_to_music_playlist_manage_all">Uredi vse sezname predvajanja</string>
-    <string name="music_playlist_new_title_placeholder">Ime seznama predvajanja</string>
-    <string name="music_playlist_create_action">Ustvari</string>
-    <string name="music_playlist_untitled">(neimenovan seznam predvajanja)</string>
     <string name="private_bookmarks">Privatni zaznamki</string>
     <string name="public_bookmarks">Javni zaznamki</string>
     <string name="repository_bookmarks">Repozitoriji</string>
@@ -1566,23 +1551,6 @@
         <item quantity="few">%1$d razdelki več</item>
         <item quantity="other">%1$d razdelkov več</item>
     </plurals>
-    <string name="music_playlist_collaborative">Skupen</string>
-    <string name="music_playlist_private">Zaseben</string>
-    <string name="music_playlist_unknown_track">Neznana skladba</string>
-    <string name="music_playlist_loading_track">Nalagam skladbo…</string>
-    <string name="music_track_audio_picked">Zvočna datoteka je pripravljena za nalaganje.</string>
-    <string name="music_playlist_edit_action">Uredi seznam predvajanja</string>
-    <string name="music_playlist_title_label">Naslov</string>
-    <string name="music_playlist_description_label">Opis (neobvezno)</string>
-    <string name="music_playlist_notes_label">Zapiski (neobvezno)</string>
-    <string name="music_playlist_private_hint">Skrij seznam predvajanja iz vašega javnega profila.</string>
-    <string name="music_playlist_collaborative_hint">Dovoli drugim, da dodajo skladbe v ta seznam predvajanja.</string>
-    <string name="music_playlist_delete">Izbriši ta seznam predvajanja</string>
-    <string name="music_playlist_delete_confirm">Objavi zahtevo za izbris NIP-09 za ta seznam predvajanja?</string>
-    <string name="music_playlist_no_tracks_hint">Seznam je prazen. Dodaj skladbe iz menija posamezne pesmi z možnostjo "Dodaj na seznam predvajanja".</string>
-    <string name="music_playlist_move_track_up">Premakni skladbo navzgor</string>
-    <string name="music_playlist_move_track_down">Premakni skladbo na dol</string>
-    <string name="music_playlist_remove_track">Odstrani skladbo iz seznama predvajanja</string>
     <string name="loading_location">Nalaganje lokacije</string>
     <string name="lack_location_permissions">Brez dovoljenj za lokacijo</string>
     <string name="add_sensitive_content_explainer">Doda opozorilo o občutljivi vsebini pred prikazom vaše vsebine. To je primerno za vsebino NSFW ali vsebino, ki jo nekateri lahko smatrajo za žaljivo ali vznemirjajočo</string>
@@ -3759,7 +3727,6 @@
     <string name="edit_community">Uredi Skupnost</string>
     <string name="edit_emoji_pack">Uredi emoji paket</string>
     <string name="edit_message">Uredi</string>
-    <string name="edit_music_playlist">Uredi seznam predvajanja</string>
     <string name="edit_post">Uredi objavo</string>
     <string name="emoji_private_explainer">Zasebni emojiji so šifrirano shranjeni na relejih in vidni le vam. V meniju za odzive in pri samodejnem dokončanju z »:« se pojavijo enako kot javni.</string>
     <string name="emoji_public_explainer">Javni emojiji so vidni vsem. Ko dodate ta paket, se bodo pojavili v meniju za odzive in v izbirniku ob vpisu dvopičja (":").</string>
@@ -4341,32 +4308,6 @@
     <string name="more_options">Več možnosti</string>
     <string name="move_bookmark_to_private_label">Premakni v zasebno</string>
     <string name="move_bookmark_to_public_label">Premakni v javno</string>
-    <string name="music_playlist_cover_upload_cta">Naloži prikazno sliko</string>
-    <string name="music_playlist_cover_upload_hint">Izberi kvadratno sliko za naslovnico tega seznama predvajanja.</string>
-    <plurals name="music_playlist_more_tracks">
-        <item quantity="one">+%1$d dodatna skladba</item>
-        <item quantity="two">+%1$d dodatni skladbi</item>
-        <item quantity="few">+%1$d dodatne skladbe</item>
-        <item quantity="other">+%1$d dodatnih skladb</item>
-    </plurals>
-    <plurals name="music_playlist_track_count">
-        <item quantity="one">%1$d skladba</item>
-        <item quantity="two">%1$d skladbi</item>
-        <item quantity="few">%1$d skladbe</item>
-        <item quantity="other">%1$d skladb</item>
-    </plurals>
-    <plurals name="music_playlist_track_count_short">
-        <item quantity="one">%1$d skladba</item>
-        <item quantity="two">%1$d skladbi</item>
-        <item quantity="few">%1$d skladbe</item>
-        <item quantity="other">%1$d skladb</item>
-    </plurals>
-    <string name="music_playlist_uploading_banner">Nalaganje in objava naslovnice. Ta postopek se bo nadaljeval, tudi če zapustite zaslon.</string>
-    <string name="music_track_audio_upload_cta">Naloži zvočno datoteko</string>
-    <string name="music_track_audio_upload_hint">Izberi MP3, WAV ali FLAC. Ob shranjevanju bo naložen na vaš medijski strežnik.</string>
-    <string name="music_track_cover_upload_cta">Dodaj naslovno sliko</string>
-    <string name="music_track_cover_upload_hint">Izberi kvadratno sliko za naslovnico te skladbe.</string>
-    <string name="music_track_uploading_banner">Nalaganje naslovnice in zvoka ter objavljanje. Postopek se bo nadaljeval, tudi če zapustiš ta zaslon.</string>
     <string name="mute_button">Zvok je prižgan. Klikni da ga utišaš</string>
     <string name="mute_notifications">Utišaj obvestila</string>
     <string name="muted_button">Utišano. Klikni za vklop zvoka</string>
@@ -4664,8 +4605,6 @@
     <string name="new_highlight_note_placeholder">Dodajte svoje misli…</string>
     <string name="new_highlight_title">Nov poudarek</string>
     <string name="new_long_form_post">Nov članek</string>
-    <string name="new_music_playlist">Nov seznam predvajanja</string>
-    <string name="new_music_track">Nova skladba</string>
     <string name="new_requests">Nova prošnja</string>
     <string name="new_threads">Novi nizi objav</string>
     <string name="nip46_signer_allow_always_for">Vedno dovoli za %1$s</string>
@@ -8481,9 +8420,6 @@
     <string name="podcast_trailer_no_url">Za napovednik ni bila na voljo nobena povezava URL.</string>
     <string name="podcast_trailer_publish_failed_title">Objavljanje napovednika ni uspelo</string>
     <string name="podcast_show_save_failed_title">Shranjevanje podcasta ni uspelo</string>
-    <string name="music_playlist_send_failed_title">Seznama predvajanja ni bilo mogoče poslati</string>
-    <string name="music_track_no_audio_url">Za objavljeno skladbo ni bila na voljo nobena zvočna povezava URL.</string>
-    <string name="music_track_send_failed_title">Skladbe ni bilo mogoče poslati</string>
     <string name="onchain_transactions_load_failed">Transakcij ni bilo mogoče naložiti</string>
     <string name="onchain_transactions_load_more_failed">Dodatnih transakcij ni bilo mogoče naložiti</string>
     <string name="signing_timed_out">Podpisniku je potekel čas</string>
@@ -8634,7 +8570,6 @@
     <string name="automatically_download_translation_models">Modeli za prevajanje</string>
     <string name="automatically_download_translation_models_description">Prenesi jezikovne modele, ki prevajajo zapiske</string>
     <string name="award_badge_action">Podeli</string>
-    <string name="edit_music_track">Uredi skladbo</string>
     <string name="home_content_type_calendar_events">Koledarski dogodki</string>
     <string name="home_content_type_code_snippets">Odlomki kode</string>
     <string name="home_content_type_git">Težave in PR-ji Git</string>

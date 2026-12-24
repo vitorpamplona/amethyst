@@ -60,8 +60,6 @@ import com.vitorpamplona.amethyst.commons.model.observables.RelaySeenObserver
 import com.vitorpamplona.amethyst.commons.model.privateChats.DM_CHAT_FEED_TYPES
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
-import com.vitorpamplona.amethyst.commons.music.dal.MusicPlaylistsFeedFilter
-import com.vitorpamplona.amethyst.commons.music.dal.MusicTracksFeedFilter
 import com.vitorpamplona.amethyst.commons.nests.dal.NestsFeedFilter
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.dal.NipsFeedFilter
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
@@ -153,8 +151,9 @@ class AccountFeedContentStates(
      */
     fun <F : OwnedUniverseFeedFilter> F.withCandidates(set: CandidateSet = CandidateSet(LocalCache, scope, universe, weak = true)): F = apply { candidates = set }
 
-    // What Account.isAcceptable reads besides the note and the mutes.
-    private val acceptableInputs =
+    // What Account.isAcceptable reads besides the note and the mutes: a feed of a feature that hides
+    // reported authors keeps current on these too (FeatureFeeds.hideReported).
+    val acceptableInputs =
         arrayOf(
             account.kind3FollowList.flow,
             account.settings.syncedSettings.security.warnAboutPostsWithReports,
@@ -209,8 +208,6 @@ class AccountFeedContentStates(
     val nestsFeed = FeedContentState(NestsFeedFilter(account), scope, LocalCache, lazy = true)
     val longsFeed = FeedContentState(LongsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val articlesFeed = FeedContentState(ArticlesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val musicTracksFeed = FeedContentState(MusicTracksFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val musicPlaylistsFeed = FeedContentState(MusicPlaylistsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val podcastEpisodesFeed = FeedContentState(PodcastEpisodesFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val podcastsFeed = FeedContentState(PodcastsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val softwareAppsFeed = FeedContentState(SoftwareAppsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -246,8 +243,6 @@ class AccountFeedContentStates(
                 keptCurrent(shortsFeed, account.liveShortsFollowLists, *acceptableInputs),
                 keptCurrent(longsFeed, account.liveLongsFollowLists, *acceptableInputs),
                 keptCurrent(podcastEpisodesFeed, account.livePodcastEpisodesFollowLists, *acceptableInputs),
-                keptCurrent(musicTracksFeed, account.liveMusicTracksFollowLists, *acceptableInputs),
-                keptCurrent(musicPlaylistsFeed, account.liveMusicPlaylistsFollowLists, *acceptableInputs),
                 keptCurrent(podcastsFeed, account.livePodcastsFollowLists, *acceptableInputs),
                 keptCurrent(softwareAppsFeed, account.liveSoftwareAppsFollowLists, *acceptableInputs),
             )
@@ -255,7 +250,8 @@ class AccountFeedContentStates(
     // Account.isAcceptable hides reported authors, and a report is not an item of these feeds:
     // see updateFeedsWith.
     private val hideReported =
-        listOf(videoFeed, shortsFeed, longsFeed, podcastEpisodesFeed, musicTracksFeed, musicPlaylistsFeed, podcastsFeed, softwareAppsFeed)
+        features.flatMap { it.hideReported } +
+            listOf(videoFeed, shortsFeed, longsFeed, podcastEpisodesFeed, podcastsFeed, softwareAppsFeed)
 
     // A relay picked as a group's list (Home on one relay…) takes in the notes seen on it, and a
     // cached note seen there again is no new event: the cache tells this observer, which hands the
@@ -742,8 +738,6 @@ class AccountFeedContentStates(
             nestsFeed,
             longsFeed,
             articlesFeed,
-            musicTracksFeed,
-            musicPlaylistsFeed,
             podcastEpisodesFeed,
             podcastsFeed,
             softwareAppsFeed,
@@ -822,8 +816,6 @@ class AccountFeedContentStates(
         nestsFeed.updateFeedWith(newNotes)
         longsFeed.updateFeedWith(newNotes)
         articlesFeed.updateFeedWith(newNotes)
-        musicTracksFeed.updateFeedWith(newNotes)
-        musicPlaylistsFeed.updateFeedWith(newNotes)
         podcastEpisodesFeed.updateFeedWith(newNotes)
         podcastsFeed.updateFeedWith(newNotes)
         softwareAppsFeed.updateFeedWith(newNotes)
@@ -883,8 +875,6 @@ class AccountFeedContentStates(
         nestsFeed.deleteFromFeed(newNotes)
         longsFeed.deleteFromFeed(newNotes)
         articlesFeed.deleteFromFeed(newNotes)
-        musicTracksFeed.deleteFromFeed(newNotes)
-        musicPlaylistsFeed.deleteFromFeed(newNotes)
         podcastEpisodesFeed.deleteFromFeed(newNotes)
         podcastsFeed.deleteFromFeed(newNotes)
         softwareAppsFeed.deleteFromFeed(newNotes)
@@ -940,8 +930,6 @@ class AccountFeedContentStates(
         nestsFeed.trimToSize(maxItems)
         longsFeed.trimToSize(maxItems)
         articlesFeed.trimToSize(maxItems)
-        musicTracksFeed.trimToSize(maxItems)
-        musicPlaylistsFeed.trimToSize(maxItems)
         podcastEpisodesFeed.trimToSize(maxItems)
         podcastsFeed.trimToSize(maxItems)
         softwareAppsFeed.trimToSize(maxItems)
