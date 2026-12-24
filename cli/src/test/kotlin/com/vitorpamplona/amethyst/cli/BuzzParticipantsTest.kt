@@ -64,4 +64,18 @@ class BuzzParticipantsTest {
         // The regression the old `arr.toString().split(",")` parse produced.
         assertEquals(listOf("$a,$b"), BuzzCommands.participantsOf("""{"participants":["$a,$b"]}"""))
     }
+
+    @Test
+    fun foldsJoinsAndLeavesAfterTheDmWasCreated() {
+        val c = "c".repeat(64)
+        val changes =
+            listOf(
+                20L to """{"actor":"$b","target":"$a","type":"member_left"}""",
+                10L to """{"actor":"$a","target":"$c","type":"member_joined"}""",
+                30L to """{"type":"dm_created","participants":["$a","$b"]}""",
+                40L to "not json",
+            )
+        // Oldest first: C joins (10), then A leaves (20); the rest changes nothing.
+        assertEquals(listOf(b, c), BuzzCommands.foldDmParticipants(listOf(a, b), changes))
+    }
 }

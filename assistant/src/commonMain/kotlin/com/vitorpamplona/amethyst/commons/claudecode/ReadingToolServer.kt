@@ -351,6 +351,7 @@ class ReadingToolServer(
                 scope.cancel()
             }
         if (notes.isEmpty()) return HostToolResult("Nothing in $label over the last $hours hours, on the relays or in what the app holds.")
+        account.loadNamesOf(notes)
         return HostToolResult("$label, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) })
     }
 
@@ -386,6 +387,7 @@ class ReadingToolServer(
             }
         val header = "${feed.title} (showing: ${selectionLabel(feed.selection(account))})"
         if (notes.isEmpty()) return HostToolResult("$header: nothing found" + (hours?.let { " in the last $it hours" } ?: "") + ".")
+        account.loadNamesOf(notes)
         return HostToolResult("$header:\n\n" + notes.joinToString("\n\n") { line(it) })
     }
 
@@ -405,6 +407,7 @@ class ReadingToolServer(
                     .take(limit)
             }
         if (notes.isEmpty()) return HostToolResult("No stream is live now on the relays the app reads.")
+        account.loadNamesOf(notes)
         return HostToolResult("Live now, from everyone:\n\n" + notes.joinToString("\n\n") { line(it) })
     }
 
@@ -714,6 +717,7 @@ class ReadingToolServer(
             }
         val what = if (replies) "replies" else "posts"
         if (notes.isEmpty()) return HostToolResult("No $what by the user in the last $hours hours.")
+        account.loadNamesOf(notes)
         return HostToolResult("The user's $what, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) })
     }
 
@@ -743,6 +747,7 @@ class ReadingToolServer(
         val kind = if (private) "Private notes" else "Notes"
         val hint = if (private) "" else privateHint(privateNotes.size, "private note", PrivateWhat.MENTIONS)
         if (notes.isEmpty()) return HostToolResult("No ${kind.lowercase()} mentioned or replied to the user in the last $hours hours.$hint")
+        account.loadNamesOf(notes)
         return HostToolResult("$kind that mention or reply to the user, newest first, last $hours hours:\n\n" + notes.joinToString("\n\n") { line(it) } + hint)
     }
 

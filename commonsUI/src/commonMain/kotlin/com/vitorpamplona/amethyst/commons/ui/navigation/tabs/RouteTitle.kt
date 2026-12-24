@@ -52,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_existing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_new
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_title
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
 import com.vitorpamplona.amethyst.commons.resources.nip_catalog_title
 import com.vitorpamplona.amethyst.commons.resources.nip_number
@@ -226,6 +227,10 @@ fun routeTitle(
         // The screen's own title; spelled out, it read "Personal server".
         is Route.PersonalServer -> {
             return stringRes(Res.string.hosting_title)
+        }
+
+        is Route.MarmotPqIdentitySettings -> {
+            return stringRes(Res.string.marmot_pq_title)
         }
 
         is Route.MarmotDeviceLink -> {

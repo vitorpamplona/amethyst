@@ -3,10 +3,17 @@
 # setup.sh — preflight + daemon lifecycle + identity bootstrap.
 # Sourced from marmot-interop-headless.sh.
 
+# MDK #4310: post-quantum on by default in every build. A checkout that contains it runs 0x0020
+# without a feature flag (see preflight).
+MDK_PQ_DEFAULT_SHA=95e961d1059252aa61901ba801d110763f88a607
+
 # --- preflight ---------------------------------------------------------------
 preflight() {
   banner "Preflight"
-  for cmd in jq git curl cargo protoc; do
+  # cargo and protoc build wn/wnd; --no-build runs the binaries already there.
+  local tools=(jq git curl)
+  [[ "$NO_BUILD" -eq 1 ]] || tools+=(cargo protoc)
+  for cmd in "${tools[@]}"; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       fail_msg "missing required tool: $cmd"
       case "$cmd" in
@@ -63,7 +70,7 @@ preflight() {
   # marmot-protocol/mdk as the `wn-cli` package. Pointing the harness at the
   # dead repo tested us against a frozen MIP-era client, which is exactly the
   # blind spot that let our implementation drift off the adopted spec.
-  if [[ ! -d "$WN_REPO/.git" ]]; then
+  if [[ ! -e "$WN_REPO/.git" ]]; then  # a directory, or a file in a git worktree
     if [[ "$NO_BUILD" -eq 1 ]]; then
       fail_msg "mdk checkout missing at $WN_REPO and --no-build set"; exit 1
     fi
@@ -80,9 +87,51 @@ preflight() {
   # compatible with tip"; testing against this answers "are we compatible with
   # what users are running", which is the question the harness exists to answer.
   #
-  # As of 2026-12-05 this pins the MDK v0.21.0 release (marmotkit-v0.21.0,
-  # `abf100f1`), the version both apps ship: whitenoise-android master and
-  # whitenoise-ios master name `mdk-sha=abf100f1`. 0.20 and 0.21 bind a linked
+  # As of 2026-12-21 this pins the MDK v0.24.0 release (marmotkit-v0.24.0,
+  # `17ed8861`), and the lockfiles agree: whitenoise-android `v2026.12.21`
+  # (build 32) and whitenoise-ios `v2026.12.18` both name `mdk-sha: 17ed8861`.
+  #
+  # What changed on the wire since v0.23.0 (`64d29df9`), 0.24:
+  # - post-quantum on by default: KeyPackages in `0x0001` and `0x0020`, and new
+  #   chats founded on `0x0020` when every invitee offers it (setup applies the
+  #   local patch, which sets wn's ciphersuites, so tests 120-141 run);
+  # - the v3 account proof `0x8011` in every KeyPackage and leaf, the account's
+  #   post-quantum key moved between its devices (kind 478), and peers' keys
+  #   pinned; classical chats still founded on `{0x8009}` while push v1 lives
+  #   (`MarmotAppConfig::require_push_v2_only`, off in both apps);
+  # - push v2 (`0xf2e3`) and `0x8013` on every leaf, so existing groups make one
+  #   leaf-refresh SelfUpdate after the upgrade;
+  # - the automatic ReInit upgrade to the strongest suite (kinds 462/463/461):
+  #   it waits for `0x8010` on every leaf, which amy does not advertise, so it
+  #   never starts in a group with amy.
+  #
+  # Before that, as of 2026-12-13, the MDK v0.23.0 release (marmotkit-v0.23.0,
+  # `64d29df9`). The lockfiles disagreed: whitenoise-ios master (its 2026.12.09
+  # release) names `mdk-sha: 64d29df9` (v0.23.0), whitenoise-android master (its
+  # 2026.12.7 release) still names v0.22.0 (`6ef5a348`), and both apps' develop
+  # branches name 0.23.0-rc.2 (`f30da894`), which v0.23.0 promotes unchanged (the
+  # release commit only bumps versions and folds the changelog). The newer wins.
+  #
+  # What changed on the wire since the last pin, v0.21.0 (`abf100f1`):
+  # - 0.22: every Welcome carries only its recipient's EncryptedGroupSecrets;
+  #   large invites become a durable plan of sequential Add Commits; malformed
+  #   group events fail per group instead of tearing the account down; OpenMLS
+  #   now rejects an AppDataUpdate `remove` of a component the GroupContext does
+  #   not hold; KeyPackages and own leaves list every supported ciphersuite
+  #   (multi-suite slots and PQ suites stay behind a default-off feature, so a
+  #   default build still speaks only 0x0001).
+  # - 0.23: a kind 444 Welcome may carry its ratchet tree by reference
+  #   (`0xf2e1`, a Blossom blob), but only when every invitee advertises
+  #   `0xf2e1`, which Amethyst does not, so we still get inline trees;
+  #   gift-wrapped Welcomes are mined to a relay's NIP-13 `min_pow_difficulty`
+  #   (or after a `pow:` rejection); group ReInit (`0x8010`, kind 462/463
+  #   KeyPackage request/offer) and kind 459 v2 / kind 460 hand-offs, for device
+  #   groups and the PQ transition; Recovery Key v2; a re-added reaction moves
+  #   its created_at past the retracted one; a replacement KeyPackage goes out
+  #   between back-to-back invites. All 51 headless tests passed against it on
+  #   2026-12-13 with no Amethyst change.
+  #
+  # Before that, v0.21.0 (`abf100f1`). 0.20 and 0.21 bind a linked
   # device's leaf key in the Add that links it (spec marmot#521): the new device
   # makes its own first Commit to tag its leaf, which is when the link counts as
   # made, and receivers refuse a Commit that changes or drops a bound key. They
@@ -98,8 +147,12 @@ preflight() {
   # Bump it deliberately, by reading those lockfiles again — not by drifting.
   # If they agree, that is the value; if they disagree, take the newer and say
   # so here.
-  MDK_PIN="${MDK_PIN:-abf100f10bcea1a1766210cfd85b2af559478682}"
+  MDK_PIN="${MDK_PIN:-17ed88612429cab69d16886fd2660a4572bbfd75}"
   if [[ "$(git -C "$WN_REPO" rev-parse HEAD 2>/dev/null)" != "$MDK_PIN" ]]; then
+    # The PQ patch of an earlier WN_PQ_SUITES run would block the checkout: take it out first.
+    if [[ "$NO_BUILD" -ne 1 ]] && git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null; then
+      git -C "$WN_REPO" apply --reverse "$WN_PQ_PATCH" 2>&1 | tee -a "$LOG_FILE"
+    fi
     if [[ "$NO_BUILD" -eq 1 ]]; then
       info "mdk is not at the pinned $MDK_PIN and --no-build set — testing whatever is checked out"
     else
@@ -113,7 +166,47 @@ preflight() {
     fi
   fi
 
-  # No source patches. The harness used to carry two against whitenoise-rs:
+  # The one local patch, which lets wn/wnd read WN_SUPPORTED_CIPHERSUITES and
+  # WN_REINIT_AUTO_UPGRADE (wn-cli has no switch for either), goes in whenever wn runs the
+  # post-quantum suite 0x0020: always on an MDK from #4310 (95e961d1, PQ on by default in
+  # every build), where it also keeps wn from upgrading groups by ReInit, which marmot-kmp does
+  # not follow; on an older MDK only with WN_PQ_SUITES=1, which adds MDK's PQ feature too.
+  # Otherwise a patch left from an earlier run is taken out again.
+  local wn_features=() wn_flavor="" wn_pq=0 pq_default=0
+  git -C "$WN_REPO" merge-base --is-ancestor "$MDK_PQ_DEFAULT_SHA" HEAD 2>/dev/null && pq_default=1
+  if [[ "$pq_default" -eq 1 ]]; then
+    wn_pq=1
+  elif [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
+    wn_pq=1
+    wn_features=(--features marmot-app/pq-ciphersuites-experimental)
+  fi
+  local pq_patched=0
+  git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null && pq_patched=1
+  if [[ "$wn_pq" -eq 1 ]]; then
+    wn_flavor="+pq"
+    if [[ "$pq_patched" -eq 0 ]]; then
+      if [[ "$NO_BUILD" -eq 1 ]]; then
+        warn "wn runs 0x0020 but $WN_REPO lacks the PQ patch — --no-build keeps the binaries as they are"
+      else
+        step "applying $(basename "$WN_PQ_PATCH") to mdk"
+        git -C "$WN_REPO" apply "$WN_PQ_PATCH" 2>&1 | tee -a "$LOG_FILE"
+        git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null || {
+          fail_msg "the PQ patch does not apply to mdk $(git -C "$WN_REPO" rev-parse --short HEAD)"; exit 1
+        }
+      fi
+    fi
+    # wn and amy both run 0x0020 beside 0x0001 (amy by default): tests 120-141 and ui_40-ui_46
+    # run. marmot-kmp does not follow a ReInit yet, so wn starts none here (matrix cell H runs it
+    # as shipped, WN_REINIT_AUTO_UPGRADE=1: it never starts with amy, whose leaves lack 0x8010).
+    export WN_SUPPORTED_CIPHERSUITES="${WN_SUPPORTED_CIPHERSUITES:-0x0001,0x0020}"
+    export WN_REINIT_AUTO_UPGRADE="${WN_REINIT_AUTO_UPGRADE:-0}"
+    info "wn runs 0x0020 ($([[ "$pq_default" -eq 1 ]] && echo "MDK's default" || echo "WN_PQ_SUITES=1, PQ feature"))"
+  elif [[ "$pq_patched" -eq 1 && "$NO_BUILD" -ne 1 ]]; then
+    step "taking the PQ patch out of mdk"
+    git -C "$WN_REPO" apply --reverse "$WN_PQ_PATCH" 2>&1 | tee -a "$LOG_FILE"
+  fi
+
+  # No other source patches. The harness used to carry two against whitenoise-rs:
   #
   #   1. mock-keyring, so wnd could run where the kernel keyring is blocked.
   #      MDK replaces this with a native flag: `--secret-store file` keeps
@@ -135,6 +228,7 @@ preflight() {
   local built_marker="$WN_REPO/target/release/.harness-built-sha"
   local want_sha
   want_sha=$(git -C "$WN_REPO" rev-parse HEAD 2>/dev/null || echo "")
+  [[ -n "$want_sha" ]] && want_sha="$want_sha$wn_flavor"
   local built_sha=""
   [[ -f "$built_marker" ]] && built_sha=$(cat "$built_marker" 2>/dev/null || echo "")
   if [[ -x "$WN_BIN" && -x "$WND_BIN" && -n "$want_sha" && "$built_sha" != "$want_sha" ]]; then
@@ -154,7 +248,7 @@ preflight() {
     for attempt in $(seq 1 $max); do
       step "building wn + wnd (attempt $attempt/$max, ~5 min first run)"
       ( cd "$WN_REPO" && \
-          cargo build --release -p wn-cli --bin wn --bin wnd ) \
+          cargo build --release -p wn-cli --bin wn --bin wnd "${wn_features[@]}" ) \
         2>&1 | tee -a "$LOG_FILE"
       [[ -x "$WN_BIN" && -x "$WND_BIN" ]] && break
       [[ "$attempt" -lt "$max" ]] && warn "wn/wnd build failed (likely transient 503 from rustup or crates.io) — retrying"
@@ -224,7 +318,9 @@ start_daemon() {
   # bails before it can even create the socket. The identities here are
   # disposable, so wiping is always the right move. Logs and the pid file are
   # preserved for post-mortem.
-  if [[ -d "$data_dir" ]]; then
+  # WN_KEEP_DATA=1 restarts a daemon on the state it had (an app coming back
+  # online), which the offline catch-up test needs.
+  if [[ -d "$data_dir" && "${WN_KEEP_DATA:-0}" != 1 ]]; then
     find "$data_dir" -mindepth 1 -maxdepth 1 \
       ! -name 'logs' ! -name 'pid' \
       -exec rm -rf {} + 2>/dev/null || true

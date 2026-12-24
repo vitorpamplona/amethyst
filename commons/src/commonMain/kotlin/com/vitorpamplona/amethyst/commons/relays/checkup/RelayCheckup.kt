@@ -95,10 +95,11 @@ interface RelayChecker {
 class RelayCheckup(
     private val subject: RelayCheckupSubject,
     private val scope: CoroutineScope,
+    timeouts: RelayCheckupTimeouts = RelayCheckupTimeouts.DEFAULT,
 ) : RelayChecker {
     constructor(deps: RelayToolsDeps) : this(AccountCheckupSubject(deps), deps.scope)
 
-    private val engine = RelayCheckupEngine(subject)
+    private val engine = RelayCheckupEngine(subject, timeouts)
     private val lock = KmpLock()
     private var job: Job? = null
     private val rechecks = HashMap<NormalizedRelayUrl, Job>()

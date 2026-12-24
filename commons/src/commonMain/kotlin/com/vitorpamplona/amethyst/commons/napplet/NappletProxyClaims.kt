@@ -97,5 +97,22 @@ class NappletProxyClaims {
         /** A Tor claim whose port isn't known yet. */
         const val TOR_NOT_READY = 0
         val DIRECT = Route(NO_PROXY)
+
+        /**
+         * The SOCKS port for a fetch a surface makes itself, outside the WebView (a download). [wanted] is the
+         * surface's own pick, a Tor port (> 0) or [NO_PROXY]; [routes] are the process routes in play (the
+         * applied one, one being applied, the one the claims now ask for). If any of them uses Tor, so does the
+         * fetch, even when [wanted] is the open web: the page came over Tor, so a fetch carrying its cookies
+         * must not show the site this device's IP. Null when Tor is wanted and its port isn't known: the fetch
+         * must not go out at all.
+         */
+        fun fetchProxyPort(
+            wanted: Int,
+            routes: List<Route>,
+        ): Int? {
+            routes.firstOrNull { it.usesTor }?.let { return it.torPort }
+            if (wanted == TOR_NOT_READY || routes.any { it.blocked }) return null
+            return wanted
+        }
     }
 }

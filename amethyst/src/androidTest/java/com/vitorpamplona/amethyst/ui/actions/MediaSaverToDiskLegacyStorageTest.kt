@@ -82,7 +82,7 @@ class MediaSaverToDiskLegacyStorageTest {
                 .executeShellCommand(
                     "pm grant ${context.packageName} android.permission.WRITE_EXTERNAL_STORAGE",
                 )
-        ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
+        val _ = ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
 
         assertEquals(
             "WRITE_EXTERNAL_STORAGE was not granted; the legacy writer cannot be exercised",

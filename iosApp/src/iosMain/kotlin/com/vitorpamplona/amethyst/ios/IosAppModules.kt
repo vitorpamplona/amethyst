@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.domain.nip46.RemoteSignerAuthPrompts
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteAppsRegistry
 import com.vitorpamplona.amethyst.commons.hosting.HostingSecrets
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
+import com.vitorpamplona.amethyst.commons.keystorage.SecureAccountPqSeedStore
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
@@ -761,7 +762,10 @@ class IosAppModules(
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             marmotHistoryBlobs = null,
             canDownloadLargeFiles = { !connectivity.isMeteredOrMobileNow() },
+            // The Marmot post-quantum identity seed, beside the account keys in the Keychain.
+            marmotPqSeedStore = SecureAccountPqSeedStore.over(keyStorage),
             accountSettingsStore = sharedSettingsStore,
+            moneyOpRelays = torRelayState,
         )
 
     val sessionManager =

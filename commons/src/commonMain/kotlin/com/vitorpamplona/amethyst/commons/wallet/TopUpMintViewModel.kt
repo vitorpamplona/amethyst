@@ -255,13 +255,13 @@ class TopUpMintViewModel : ViewModel() {
 
     private fun walletUriFor(walletId: String) = nwcWallets().firstOrNull { it.id == walletId }?.uri
 
-    /** The configured default NWC wallet's source, else the first Lightning source. */
+    /** The source of the NWC wallet that pays first in the payment order, else the first Lightning source. */
     private fun defaultLightningSource(lightning: List<ReloadSource>): ReloadSource? {
         val defaultId =
             accountViewModel
                 ?.account
                 ?.settings
-                ?.defaultNwcWallet()
+                ?.editableNwcWallet()
                 ?.id
         return lightning.firstOrNull { it is ReloadSource.LightningWallet && it.walletId == defaultId }
             ?: lightning.firstOrNull()

@@ -34,8 +34,10 @@ import com.vitorpamplona.quartz.nip47WalletConnect.rpc.NwcErrorCode
  * attempts a payment qualify — the offer could not be resolved or has expired, the
  * request was rejected as malformed, or our wallet does not handle `lno` at all.
  * Those are the "recipient's configuration is stale" cases the fallback exists for.
- * Refusals about our own wallet (balance, quota, permissions) are out too: BOLT11
- * through the same wallet would fail identically and only add a second error.
+ * Refusals about our own wallet (balance, quota, permissions), also raised before any
+ * payment, qualify only when another payer in the payment order can take the BOLT11
+ * zap: through the same wallet alone it would fail identically and only add a second
+ * error. The retry then skips the wallet that refused ([isAboutOurWallet]).
  */
 object Bolt12LightningFallback {
     /** Refusals raised before any payment attempt, about the offer or the instruction. */
@@ -49,6 +51,27 @@ object Bolt12LightningFallback {
             NwcErrorCode.UNSUPPORTED_NETWORK,
         )
 
-    /** True when a refusal with [code] (null when the wallet sent none) should be retried over BOLT11. */
-    fun shouldRetry(code: NwcErrorCode?): Boolean = code in offerSideCodes
+    /** Refusals raised before any payment attempt, about our own wallet rather than the offer. */
+    private val walletSideCodes =
+        setOf(
+            NwcErrorCode.INSUFFICIENT_BALANCE,
+            NwcErrorCode.QUOTA_EXCEEDED,
+            NwcErrorCode.RESTRICTED,
+            NwcErrorCode.UNAUTHORIZED,
+            NwcErrorCode.RATE_LIMITED,
+            NwcErrorCode.UNSUPPORTED_ENCRYPTION,
+        )
+
+    /**
+     * True when a refusal with [code] (null when the wallet sent none) should be retried
+     * over another route. [anotherPayer]: the payment order holds a payer other than the
+     * wallet that refused, so a refusal about that wallet can still be paid.
+     */
+    fun shouldRetry(
+        code: NwcErrorCode?,
+        anotherPayer: Boolean = false,
+    ): Boolean = code in offerSideCodes || (anotherPayer && code in walletSideCodes)
+
+    /** True when the refusal is about our own wallet, so a retry must not ask that wallet again. */
+    fun isAboutOurWallet(code: NwcErrorCode?): Boolean = code in walletSideCodes
 }

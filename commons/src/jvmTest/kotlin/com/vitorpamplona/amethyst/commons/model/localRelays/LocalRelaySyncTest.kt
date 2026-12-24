@@ -37,6 +37,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.store.sqlite.EventStore
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip77Negentropy.NegentropySettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -185,7 +186,7 @@ class LocalRelaySyncTest {
             // The local relay already has two: the paged relay sends them anyway.
             mine.take(2).forEach { stores.getValue(local).insert(it) }
 
-            // The relay answers NEG-OPEN with a NOTICE, so each run first waits out the NIP-77
+            // The relay answers NEG-OPEN with a NOTICE, so the run first waits out the NIP-77
             // idle timeout (LocalRelaySync.SOURCE_TIMEOUT_MS) before it pages.
             val sync = sync(outboxRelays = setOf(pagedOutbox), inboxRelays = emptySet(), dmRelays = emptySet())
             withTimeout(PAGED_DEADLINE_MS) { sync.syncIfStale(maxAgeSecs = 0) }
@@ -194,10 +195,8 @@ class LocalRelaySyncTest {
             assertEquals(LocalRelaySync.RelayStatus.Done(paged = true), finished.relays.single().status)
             assertEquals(2, finished.downloaded, "only the two the local relay lacked")
             assertEquals(mine.map { it.id }.toSet(), idsOn(local))
-
-            // Paged again, everything arrives again, and none of it counts.
-            withTimeout(PAGED_DEADLINE_MS) { sync.syncIfStale(maxAgeSecs = 0) }
-            assertEquals(0, assertIs<LocalRelaySync.State.Finished>(sync.state.value).downloaded)
+            // A second paged run (all four sent again, none counted) is the same check as the two
+            // already-local ones above, and would wait out the 30 s NIP-77 timeout once more.
         }
 
     @Test
@@ -330,5 +329,53 @@ class LocalRelaySyncTest {
             delay(300)
             assertTrue(post.id !in idsOn(local))
             client.close()
+        }
+
+    /**
+     * A run is swapped in before it starts: a caller between the two once saw "none running" and
+     * started a second run, about one round in a hundred here. [concurrentStartsRunOneSync] hit it in
+     * CI only now and then, so this asks many rounds.
+     */
+    @Test
+    fun aRunAboutToStartIsNotStartedAgain() =
+        runBlocking {
+            var twice = 0
+            repeat(200) {
+                var built = 0
+                val allAsked = CountDownLatch(16)
+                val sync =
+                    LocalRelaySync(
+                        pubKey = me.pubKey,
+                        localRelays = { setOf(local) },
+                        outboxRelays = { setOf(outbox) },
+                        inboxRelays = { emptySet() },
+                        dmRelays = { emptySet() },
+                        blockedRelays = { emptySet() },
+                        clientBuilder = {
+                            synchronized(this@LocalRelaySyncTest) { built++ }
+                            // Held until every caller has asked, then stopped: no relay work. A
+                            // cancellation ends the run quietly; any other throw would escape the
+                            // sync's job and fail whichever test runs next.
+                            allAsked.await(10, TimeUnit.SECONDS)
+                            throw CancellationException("stopped before connecting")
+                        },
+                        authenticate = null,
+                        scope = scope,
+                    )
+                val start = CompletableDeferred<Unit>()
+                val callers =
+                    (1..16).map {
+                        scope.launch {
+                            start.await()
+                            sync.syncNow()
+                            allAsked.countDown()
+                        }
+                    }
+                start.complete(Unit)
+                callers.joinAll()
+                withTimeout(5_000) { while (sync.isRunning) delay(5) }
+                if (synchronized(this@LocalRelaySyncTest) { built } > 1) twice++
+            }
+            assertEquals(0, twice, "rounds that started a second sync")
         }
 }

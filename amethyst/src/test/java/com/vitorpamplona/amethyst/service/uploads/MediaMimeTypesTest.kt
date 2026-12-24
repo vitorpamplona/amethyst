@@ -20,8 +20,6 @@
  */
 package com.vitorpamplona.amethyst.service.uploads
 
-import com.vitorpamplona.amethyst.commons.service.uploads.AVIF_EXTENSION
-import com.vitorpamplona.amethyst.commons.service.uploads.AVIF_MIME
 import com.vitorpamplona.amethyst.commons.service.uploads.extensionFromMimeType
 import com.vitorpamplona.amethyst.commons.service.uploads.isAvif
 import org.junit.Assert.assertEquals
@@ -32,65 +30,28 @@ import org.junit.Test
 
 class MediaMimeTypesTest {
     @Test
-    fun `isAvif matches image avif exactly`() {
+    fun `isAvif matches image avif in any case`() {
         assertTrue(isAvif("image/avif"))
-    }
-
-    @Test
-    fun `isAvif is case insensitive`() {
         assertTrue(isAvif("IMAGE/AVIF"))
         assertTrue(isAvif("Image/Avif"))
     }
 
     @Test
-    fun `isAvif rejects null`() {
+    fun `isAvif rejects null, empty, other types and substring containment`() {
         assertFalse(isAvif(null))
-    }
-
-    @Test
-    fun `isAvif rejects empty string`() {
         assertFalse(isAvif(""))
-    }
-
-    @Test
-    fun `isAvif rejects image avif-sequence`() {
-        // image/avif-sequence is intentionally not handled (not IANA-registered).
-        assertFalse(isAvif("image/avif-sequence"))
-    }
-
-    @Test
-    fun `isAvif rejects unrelated image types`() {
         assertFalse(isAvif("image/jpeg"))
-        assertFalse(isAvif("image/png"))
         assertFalse(isAvif("image/webp"))
-        assertFalse(isAvif("image/gif"))
-    }
-
-    @Test
-    fun `isAvif rejects substring containment`() {
-        // Defensively guard against future code that might accept partial matches.
+        // image/avif-sequence is intentionally not handled (not IANA-registered).
         assertFalse(isAvif("image/avif-sequence"))
         assertFalse(isAvif("application/x-image-avif"))
     }
 
     @Test
-    fun `extensionFromMimeType returns avif for image avif`() {
+    fun `extensionFromMimeType returns avif for image avif and null otherwise`() {
         assertEquals("avif", extensionFromMimeType("image/avif"))
-    }
-
-    @Test
-    fun `extensionFromMimeType returns null for unknown types`() {
         assertNull(extensionFromMimeType("image/jpeg"))
+        assertNull(extensionFromMimeType("video/mp4"))
         assertNull(extensionFromMimeType(null))
-    }
-
-    @Test
-    fun `AVIF_MIME constant value`() {
-        assertEquals("image/avif", AVIF_MIME)
-    }
-
-    @Test
-    fun `AVIF_EXTENSION constant value`() {
-        assertEquals("avif", AVIF_EXTENSION)
     }
 }

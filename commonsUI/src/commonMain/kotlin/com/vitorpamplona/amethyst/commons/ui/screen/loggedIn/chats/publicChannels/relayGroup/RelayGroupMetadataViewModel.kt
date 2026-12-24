@@ -55,6 +55,7 @@ import com.vitorpamplona.quartz.buzz.workspace.canonicalBuzzChannelName
 import com.vitorpamplona.quartz.buzz.workspace.isValidBuzzChannelName
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.buzzUnlisted
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
@@ -113,6 +114,9 @@ class RelayGroupMetadataViewModel : ViewModel() {
     var isPrivate by mutableStateOf(false)
     var isClosed by mutableStateOf(false)
     var isHidden by mutableStateOf(false)
+
+    /** Buzz only: left out of non-members' channel lists (`["unlisted", "true"]`); a private channel already is. */
+    var isBuzzUnlisted by mutableStateOf(false)
     var isRestricted by mutableStateOf(false)
 
     /**
@@ -180,6 +184,7 @@ class RelayGroupMetadataViewModel : ViewModel() {
         isPrivate = channel.isPrivate()
         isClosed = channel.isClosed()
         isHidden = event?.isHidden() ?: false
+        isBuzzUnlisted = event?.buzzUnlisted() ?: false
         isRestricted = event?.isRestricted() ?: false
         topics.value = TextFieldValue(event?.hashtags()?.distinct()?.joinToString(" ") ?: "")
         // Stored geohashes are mip-mapped into every prefix; the last (longest) is the real one.
@@ -348,6 +353,7 @@ class RelayGroupMetadataViewModel : ViewModel() {
                     geohashes = geohashes,
                     parent = parentGroupId,
                     channelType = channelType,
+                    buzzUnlisted = isBuzzRelay && !isPrivate && isBuzzUnlisted,
                 )
             return when (result) {
                 is RelayGroupCreateResult.Refused -> {
@@ -390,6 +396,9 @@ class RelayGroupMetadataViewModel : ViewModel() {
                     // children likewise defaults to the live child list, so a concurrently-added
                     // subgroup isn't dropped by this metadata edit.
                     parent = if (parentTouched) parentGroupId else existing.parentGroupId(),
+                    buzzUnlisted =
+                        (isBuzzRelay && !isPrivate && isBuzzUnlisted)
+                            .takeIf { isBuzzRelay && it != (existing.event?.buzzUnlisted() == true) },
                 )
             return if (refusal != null) PublishOutcome.Refused(creating = false, reason = refusal) else PublishOutcome.Done()
         }

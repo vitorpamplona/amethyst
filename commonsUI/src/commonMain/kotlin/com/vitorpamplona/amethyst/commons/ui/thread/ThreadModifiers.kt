@@ -26,69 +26,75 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.ui.theme.ReplyLevelStyle
+import kotlinx.collections.immutable.ImmutableList
+
+// shortcut: caps total indent width at 72dp so deep threads keep reading width; revisit if horizontal scroll is added.
+private const val MAX_REPLY_INDENT_DP = 72
+private const val REPLY_BAR_LEADING_DP = 2
+private const val REPLY_BAR_STROKE_DP = 2
 
 /**
- * Creates a zebra pattern where each bar represents a reply level in a thread.
- * Used to visually indicate nesting depth in thread conversations.
- *
- * @param level The current nesting level (0 = root, 1 = first reply, etc.)
- * @param color The color used for non-selected level bars
- * @param selected The color used for the current/selected level bar
+ * Draws one vertical bar per nesting depth using [style].
  */
 fun Modifier.drawReplyLevel(
     level: State<Int>,
-    color: Color,
-    selected: Color,
-): Modifier =
-    this
-        .drawBehind {
-            val paddingDp = 2
-            val strokeWidthDp = 2
-            val levelWidthDp = strokeWidthDp + 1
-
-            val padding = paddingDp.dp.toPx()
-            val strokeWidth = strokeWidthDp.dp.toPx()
-            val levelWidth = levelWidthDp.dp.toPx()
-
-            repeat(level.value) {
-                this.drawLine(
-                    if (it == level.value - 1) selected else color,
-                    Offset(padding + it * levelWidth, 0f),
-                    Offset(padding + it * levelWidth, size.height),
-                    strokeWidth = strokeWidth,
-                )
-            }
-
-            return@drawBehind
-        }.padding(start = (2 + (level.value * 3)).dp)
+    style: ReplyLevelStyle,
+    isFocused: Boolean = false,
+): Modifier = drawReplyLevel(level.value, style.colors, style.gapDp, isFocused, style.focusedColor)
 
 /**
- * Overload for non-State level value.
+ * Overload for non-State level value using [style].
  */
 fun Modifier.drawReplyLevel(
     level: Int,
-    color: Color,
-    selected: Color,
-): Modifier =
-    this
+    style: ReplyLevelStyle,
+    isFocused: Boolean = false,
+): Modifier = drawReplyLevel(level, style.colors, style.gapDp, isFocused, style.focusedColor)
+
+/**
+ * Draws one vertical bar per nesting depth using [colors] modulo its size, repeating after a full
+ * cycle. Focused rows highlight their innermost bar with [focusedColor] or dim ancestor bars in
+ * colored mode so the focused bar stands out at every gap width.
+ */
+private fun Modifier.drawReplyLevel(
+    level: Int,
+    colors: ImmutableList<Color>,
+    gapDp: Int,
+    isFocused: Boolean,
+    focusedColor: Color?,
+): Modifier {
+    val stepDp = REPLY_BAR_STROKE_DP + gapDp.coerceAtLeast(0)
+    val maxBars = ((MAX_REPLY_INDENT_DP - REPLY_BAR_LEADING_DP) / stepDp).coerceAtLeast(1)
+    val count = level.coerceIn(0, maxBars)
+    if (count == 0 || colors.isEmpty()) return this.padding(start = REPLY_BAR_LEADING_DP.dp)
+
+    return this
         .drawBehind {
-            val paddingDp = 2
-            val strokeWidthDp = 2
-            val levelWidthDp = strokeWidthDp + 1
+            val padding = REPLY_BAR_LEADING_DP.dp.toPx()
+            val strokeWidth = REPLY_BAR_STROKE_DP.dp.toPx()
+            val levelWidth = stepDp.dp.toPx()
+            val isRtl = layoutDirection == LayoutDirection.Rtl
 
-            val padding = paddingDp.dp.toPx()
-            val strokeWidth = strokeWidthDp.dp.toPx()
-            val levelWidth = levelWidthDp.dp.toPx()
-
-            repeat(level) {
-                this.drawLine(
-                    if (it == level - 1) selected else color,
-                    Offset(padding + it * levelWidth, 0f),
-                    Offset(padding + it * levelWidth, size.height),
+            repeat(count) { index ->
+                val baseColor = colors[index % colors.size]
+                val barColor =
+                    when {
+                        !isFocused -> baseColor
+                        index == count - 1 -> focusedColor ?: baseColor.copy(alpha = 1f)
+                        focusedColor == null -> baseColor.copy(alpha = baseColor.alpha * 0.45f)
+                        else -> baseColor
+                    }
+                val offset = padding + index * levelWidth
+                val x = if (isRtl) size.width - offset else offset
+                drawLine(
+                    color = barColor,
+                    start = Offset(x, 0f),
+                    end = Offset(x, size.height),
                     strokeWidth = strokeWidth,
                 )
             }
-
-            return@drawBehind
-        }.padding(start = (2 + (level * 3)).dp)
+        }.padding(start = (REPLY_BAR_LEADING_DP + (count * stepDp)).dp)
+}

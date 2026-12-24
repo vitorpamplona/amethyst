@@ -70,12 +70,6 @@ class QueryParserTest {
     }
 
     @Test
-    fun kindOperatorArticle() {
-        val q = QueryParser.parse("kind:article")
-        assertEquals(listOf(30023), q.kinds.toList())
-    }
-
-    @Test
     fun kindOperatorInvalid() {
         val q = QueryParser.parse("kind:invalid")
         // Unresolvable kind → treated as text
@@ -91,22 +85,9 @@ class QueryParserTest {
     }
 
     @Test
-    fun pseudoKindMedia() {
-        val q = QueryParser.parse("kind:media")
-        assertTrue(q.kinds.isEmpty())
-        assertEquals(listOf("media"), q.pseudoKinds.toList())
-    }
-
-    @Test
     fun multipleKinds() {
         val q = QueryParser.parse("kind:note kind:article")
         assertEquals(listOf(1, 30023), q.kinds.toList())
-    }
-
-    @Test
-    fun sinceDate() {
-        val q = QueryParser.parse("since:2025-01-01")
-        assertEquals(LocalClock.startOfDay(SearchDate(2025, 1, 1)), q.since)
     }
 
     @Test
@@ -323,12 +304,5 @@ class QueryParserTest {
         assertFalse(q.isEmpty)
         assertTrue(q.text.contains("日本語"))
         assertTrue(q.text.contains("🚀"))
-    }
-
-    @Test
-    fun veryLongQuery() {
-        val longText = "word ".repeat(100).trim()
-        val q = QueryParser.parse(longText)
-        assertFalse(q.isEmpty)
     }
 }

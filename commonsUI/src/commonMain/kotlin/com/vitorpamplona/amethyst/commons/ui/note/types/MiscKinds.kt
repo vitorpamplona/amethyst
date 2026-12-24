@@ -41,9 +41,11 @@ import com.vitorpamplona.amethyst.commons.nip64Chess.ChessEngine
 import com.vitorpamplona.amethyst.commons.nip64Chess.ChessOutcome
 import com.vitorpamplona.amethyst.commons.nip64Chess.ChessReplay
 import com.vitorpamplona.amethyst.commons.nip64Chess.ending
+import com.vitorpamplona.amethyst.commons.nip64Chess.gameId
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.CardPlayer
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.ChessBoard
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.ChessGameCard
+import com.vitorpamplona.amethyst.commons.nip64Chess.ui.OpensChessGame
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.outcomeChip
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.outcomeTitle
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.scoreOf
@@ -719,37 +721,41 @@ fun RenderJesterChess(
             }
         }
 
-    KindCard(
-        icon = MaterialSymbols.ChessKnight,
-        title =
-            if (san != null) {
-                stringRes(if (authorColor == ChessColor.WHITE) Res.string.chess_move_by_white else Res.string.chess_move_by_black, (ply + 1) / 2, san)
-            } else {
-                // An ending without a move, such as a resignation, is named by its result.
-                outcome?.let { outcomeTitle(it.copy(perspective = ChessOutcome.Perspective.SPECTATOR)) } ?: return
-            },
-        subtitle = terminationText(outcome?.termination),
-        status = chip?.first,
-        statusTone = chip?.second,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (replayed) {
-                ChessBoard(
-                    position = replay.last.position,
-                    boardSize = 128.dp,
-                    showCoordinates = false,
-                    flipped = authorColor == ChessColor.BLACK,
-                    lastMove = replay.last.lastMove,
-                    checkSquare = replay.last.checkSquare,
-                )
-            } else {
-                FenBoard(event.fen())
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val white = if (authorColor == ChessColor.WHITE) event.pubKey else opponent
-                val black = if (authorColor == ChessColor.BLACK) event.pubKey else opponent
-                CardPlayer(ChessColor.WHITE, white, outcome?.scoreOf(ChessColor.WHITE), false, accountViewModel, nav)
-                CardPlayer(ChessColor.BLACK, black, outcome?.scoreOf(ChessColor.BLACK), false, accountViewModel, nav)
+    val title =
+        if (san != null) {
+            stringRes(if (authorColor == ChessColor.WHITE) Res.string.chess_move_by_white else Res.string.chess_move_by_black, (ply + 1) / 2, san)
+        } else {
+            // An ending without a move, such as a resignation, is named by its result.
+            outcome?.let { outcomeTitle(it.copy(perspective = ChessOutcome.Perspective.SPECTATOR)) } ?: return
+        }
+
+    OpensChessGame(event.gameId() ?: event.id, nav) {
+        KindCard(
+            icon = MaterialSymbols.ChessKnight,
+            title = title,
+            subtitle = terminationText(outcome?.termination),
+            status = chip?.first,
+            statusTone = chip?.second,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (replayed) {
+                    ChessBoard(
+                        position = replay.last.position,
+                        boardSize = 128.dp,
+                        showCoordinates = false,
+                        flipped = authorColor == ChessColor.BLACK,
+                        lastMove = replay.last.lastMove,
+                        checkSquare = replay.last.checkSquare,
+                    )
+                } else {
+                    FenBoard(event.fen())
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val white = if (authorColor == ChessColor.WHITE) event.pubKey else opponent
+                    val black = if (authorColor == ChessColor.BLACK) event.pubKey else opponent
+                    CardPlayer(ChessColor.WHITE, white, outcome?.scoreOf(ChessColor.WHITE), false, accountViewModel, nav)
+                    CardPlayer(ChessColor.BLACK, black, outcome?.scoreOf(ChessColor.BLACK), false, accountViewModel, nav)
+                }
             }
         }
     }

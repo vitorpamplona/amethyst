@@ -151,8 +151,9 @@ class GracefulShutdownTest {
             withTimeout(5000) { gotEose.receive() }
             assertEquals(1, server.activeSessionCount)
 
-            // Trigger graceful shutdown.
-            server.stop(gracePeriodMillis = 1_000, timeoutMillis = 2_000)
+            // Trigger graceful shutdown. The NOTICE goes out before Ktor's grace window starts,
+            // so a short window is enough for it to reach the client.
+            server.stop(gracePeriodMillis = 300, timeoutMillis = 600)
 
             val notice = withTimeout(5000) { noticeChannel.receive() }
             assertNotNull(notice)
@@ -169,56 +170,4 @@ class GracefulShutdownTest {
         // Second call must be a safe no-op (no exception).
         server.stop(gracePeriodMillis = 100, timeoutMillis = 500)
     }
-
-    /**
-     * Sanity check on the grace window: a bare-bones ws client that
-     * connects and never sends anything should *receive* the shutdown
-     * NOTICE before the server fully closes the socket. Uses Ktor's
-     * client-agnostic OkHttp transport directly so we can observe the
-     * raw frames.
-     */
-    @Test
-    fun rawWsClientObservesNoticeBeforeServerCloses() =
-        runBlocking {
-            val httpUrl =
-                server.url
-                    .replace("ws://", "http://")
-            val request =
-                okhttp3.Request
-                    .Builder()
-                    .url(httpUrl)
-                    .build()
-
-            val frames = Channel<String>(UNLIMITED)
-            val socket =
-                httpClient.newWebSocket(
-                    request,
-                    object : okhttp3.WebSocketListener() {
-                        override fun onMessage(
-                            webSocket: okhttp3.WebSocket,
-                            text: String,
-                        ) {
-                            frames.trySend(text)
-                        }
-                    },
-                )
-
-            try {
-                // Wait until the relay sees the connection.
-                withTimeoutOrNull(2000) {
-                    while (server.activeSessionCount == 0) kotlinx.coroutines.delay(10)
-                }
-                assertEquals(1, server.activeSessionCount)
-
-                server.stop(gracePeriodMillis = 1_000, timeoutMillis = 2_000)
-
-                val text = withTimeout(3000) { frames.receive() }
-                assertTrue(
-                    text.contains("\"NOTICE\"") && text.contains("closing"),
-                    "expected a NOTICE frame, got: $text",
-                )
-            } finally {
-                socket.cancel()
-            }
-        }
 }

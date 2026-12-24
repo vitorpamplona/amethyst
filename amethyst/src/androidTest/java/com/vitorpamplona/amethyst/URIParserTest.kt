@@ -29,34 +29,14 @@ class URIParserTest {
     @Test
     fun testNEventWithAccount() {
         val test = "nevent1qqsp9wg5r3vkuv5al0459h3h44yxh6r0y7chgvu3pkdxhcj99t3msrgpzdmhxue69uhhwmm59e6hg7r09ehkuef0qgsdhcrqt2w8x9et446j8ge8kgmd2h4ykc6wsrnc4yqnmdu3lr74ktqrqsqqqqqp578kku?account=npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
-        val testUri = URI(test)
 
-        // assertEquals("nostr", testUri.scheme)
-        assertEquals(null, testUri.authority)
-        assertEquals(null, testUri.host)
-        assertEquals(-1, testUri.port)
-        assertEquals(null, testUri.userInfo)
-        assertEquals("nevent1qqsp9wg5r3vkuv5al0459h3h44yxh6r0y7chgvu3pkdxhcj99t3msrgpzdmhxue69uhhwmm59e6hg7r09ehkuef0qgsdhcrqt2w8x9et446j8ge8kgmd2h4ykc6wsrnc4yqnmdu3lr74ktqrqsqqqqqp578kku", testUri.path)
-        assertEquals(null, testUri.fragment)
-        assertEquals("account=npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z", testUri.rawQuery)
-
-        assertEquals("npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z", testUri.findParameterValue("account"))
+        assertEquals("npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z", URI(test).findParameterValue("account"))
     }
 
     @Test
     fun testNotificationsWithAccount() {
         val test = "notifications?account=npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
-        val testUri = URI(test)
 
-        // assertEquals("nostr", testUri.scheme)
-        assertEquals(null, testUri.authority)
-        assertEquals(null, testUri.host)
-        assertEquals(-1, testUri.port)
-        assertEquals(null, testUri.userInfo)
-        assertEquals("notifications", testUri.path)
-        assertEquals(null, testUri.fragment)
-        assertEquals("account=npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z", testUri.rawQuery)
-
-        assertEquals("npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z", testUri.findParameterValue("account"))
+        assertEquals("npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z", URI(test).findParameterValue("account"))
     }
 }

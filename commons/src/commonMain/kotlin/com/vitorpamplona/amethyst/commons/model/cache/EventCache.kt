@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.model.RelayGroupTargetCandidate
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.UserContext
 import com.vitorpamplona.amethyst.commons.model.backups.LocallySignedEvents
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityGrants
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityMembership
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzDmRegistry
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHuddleLivenessState
@@ -111,6 +112,8 @@ import com.vitorpamplona.quartz.buzz.jobs.JobProgressEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobRequestEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobResultEvent
 import com.vitorpamplona.quartz.buzz.managedAgents.ManagedAgentEvent
+import com.vitorpamplona.quartz.buzz.membershipAuthority.MembershipAuthority
+import com.vitorpamplona.quartz.buzz.membershipAuthority.ParsedList
 import com.vitorpamplona.quartz.buzz.moderation.ModerationBanEvent
 import com.vitorpamplona.quartz.buzz.moderation.ModerationResolveReportEvent
 import com.vitorpamplona.quartz.buzz.moderation.ModerationTimeoutEvent
@@ -119,6 +122,7 @@ import com.vitorpamplona.quartz.buzz.moderation.ProductFeedbackEvent
 import com.vitorpamplona.quartz.buzz.mpProjects.ProjectEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
+import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.pairing.PairingEvent
 import com.vitorpamplona.quartz.buzz.plPushLease.PushLeaseEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
@@ -129,6 +133,9 @@ import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendStatusEvent
 import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageDiffEvent
@@ -1481,20 +1488,22 @@ open class EventCache :
         // Already processed this event.
         if (note.event?.id == event.id) return wasVerified
 
+        // Verify before the spam check, as in [consumeRegularEvent]: a forged event must neither count
+        // as a copy nor get the real one dropped as its duplicate.
+        if (!isVerified && !justVerify(event)) return false
+
         if (antiSpam.isSpam(event, relay)) {
             return false
         }
 
-        if (isVerified || justVerify(event)) {
+        if (supersedesCurrent(event, note)) {
             val replyTo = computeReplyTo(event)
 
-            if (supersedesCurrent(event, note)) {
-                note.loadEvent(event, author, replyTo)
+            note.loadEvent(event, author, replyTo)
 
-                refreshNewNoteObservers(note)
+            refreshNewNoteObservers(note)
 
-                return true
-            }
+            return true
         }
 
         return false
@@ -1526,20 +1535,22 @@ open class EventCache :
         // Already processed this event.
         if (note.event?.id == event.id) return wasVerified
 
+        // Verify before the spam check, as in [consumeRegularEvent]: a forged event must neither count
+        // as a copy nor get the real one dropped as its duplicate.
+        if (!isVerified && !justVerify(event)) return false
+
         if (antiSpam.isSpam(event, relay)) {
             return false
         }
 
-        if (isVerified || justVerify(event)) {
+        if (supersedesCurrent(event, note)) {
             val replyTo = computeReplyTo(event)
 
-            if (supersedesCurrent(event, note)) {
-                note.loadEvent(event, author, replyTo)
+            note.loadEvent(event, author, replyTo)
 
-                refreshNewNoteObservers(note)
+            refreshNewNoteObservers(note)
 
-                return true
-            }
+            return true
         }
 
         return false
@@ -1571,11 +1582,15 @@ open class EventCache :
         // Already processed this event.
         if (note.event?.id == event.id) return wasVerified
 
+        // Verify before the spam check, as in [consumeRegularEvent]: a forged event must neither count
+        // as a copy nor get the real one dropped as its duplicate.
+        if (!isVerified && !justVerify(event)) return false
+
         if (antiSpam.isSpam(event, relay)) {
             return false
         }
 
-        if ((isVerified || justVerify(event)) && supersedesCurrent(event, note)) {
+        if (supersedesCurrent(event, note)) {
             val replyTo = computeReplyTo(event)
 
             note.loadEvent(event, author, replyTo)
@@ -1614,11 +1629,15 @@ open class EventCache :
         // Already processed this event.
         if (note.event?.id == event.id) return wasVerified
 
+        // Verify before the spam check, as in [consumeRegularEvent]: a forged event must neither count
+        // as a copy nor get the real one dropped as its duplicate.
+        if (!isVerified && !justVerify(event)) return false
+
         if (antiSpam.isSpam(event, relay)) {
             return false
         }
 
-        if ((isVerified || justVerify(event)) && supersedesCurrent(event, note)) {
+        if (supersedesCurrent(event, note)) {
             val replyTo = computeReplyTo(event)
 
             note.loadEvent(event, author, replyTo)
@@ -1630,6 +1649,16 @@ open class EventCache :
 
         return false
     }
+
+    /**
+     * Stops dropping [pubkeyHex]'s repeated posts and loads the ones the spam filter kept out, for
+     * an account that cleared them. Relays may not send those again: their cursors are past them.
+     */
+    fun releaseFromSpam(pubkeyHex: HexKey) =
+        antiSpam.release(pubkeyHex).forEach {
+            // Only verified events reach the filter.
+            justConsume(it.event, it.relay, wasVerified = true)
+        }
 
     /**
      * Points [note]'s reply links at [targets] alone, unlinking it from every other note it was
@@ -2682,21 +2711,84 @@ open class EventCache :
             val note = getOrCreateAddressableNote(event.address())
             val channel = getOrCreateRelayGroupChannel(GroupId(event.groupId(), relay))
             (note.event as? GroupMetadataEvent)?.let { channel.updateGroupInfo(it, note) }
+            refreshMembershipAuthority(channel, relay)
         }
 
         return new
     }
 
-    /** NIP-29 relay-signed member list (kind 39002) → the group's roster. */
+    /**
+     * NIP-MA: the newest 39000 names the key whose 39002 is the roster. Run again when a member list
+     * arrives, since the relay's NIP-11 may have loaded after the metadata. A list that came before
+     * the metadata (or the NIP-11) waits in its addressable note until now.
+     */
+    private fun refreshMembershipAuthority(
+        channel: RelayGroupChannel,
+        relay: NormalizedRelayUrl,
+    ) {
+        val authority = channel.event?.let { membershipAuthorityOf(it, relay) }
+        if (!channel.updateMembershipAuthority(authority)) return
+        if (authority != null) {
+            val held = getAddressableNoteIfExists(Address(GroupMembersEvent.KIND, authority, channel.groupId.id))?.event as? GroupMembersEvent
+            held?.let { applyAuthorityList(channel, it) }
+        } else {
+            val relayList = appHost.relaySelfPubKey(relay)?.let { getAddressableNoteIfExists(Address(GroupMembersEvent.KIND, it, channel.groupId.id))?.event as? GroupMembersEvent }
+            relayList?.let { channel.updateMembers(it) }
+        }
+    }
+
+    /**
+     * NIP-MA: the membership authority [metadata] names, read only on a relay that advertises
+     * [MembershipAuthority.NIP11_EXTENSION], as Buzz's apps do: on any other relay the tag means nothing.
+     */
+    private fun membershipAuthorityOf(
+        metadata: GroupMetadataEvent,
+        relay: NormalizedRelayUrl,
+    ): HexKey? {
+        val authority = metadata.membershipAuthority() ?: return null
+        return if (appHost.relayInfo(relay)?.supportsExtension(MembershipAuthority.NIP11_EXTENSION) == true) authority else null
+    }
+
+    /**
+     * NIP-MA: takes [list], signed by [channel]'s authority, as its roster when it is a well-formed
+     * list for this channel and community and not dated past the clock's skew. Like a client that
+     * trusts the relay, this ignores `valid_until`: the relay applies the list as it stands.
+     */
+    private fun applyAuthorityList(
+        channel: RelayGroupChannel,
+        list: GroupMembersEvent,
+    ) {
+        val authority = channel.buzzMembershipAuthority ?: return
+        val metadata = channel.event ?: return
+        val community = metadata.buzzCommunity() ?: return
+        if (MembershipAuthority.isFromFuture(list.createdAt, TimeUtils.now())) return
+        val parsed = MembershipAuthority.parseList(list, authority, channel.groupId.id, community, metadata.buzzChannelType())
+        if (parsed is ParsedList.Ok) channel.updateMembers(list)
+    }
+
+    /**
+     * NIP-29 member list (kind 39002) → the group's roster: the relay's own, or under NIP-MA only the
+     * one the channel's membership authority signs.
+     */
     fun consume(
         event: GroupMembersEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
     ): Boolean {
         val new = consumeBaseReplaceable(event, relay, wasVerified)
-        if (relay != null && isRelaySignedGroupEvent(event, relay)) {
-            val latest = getOrCreateAddressableNote(event.address()).event as? GroupMembersEvent
-            latest?.let { getOrCreateRelayGroupChannel(GroupId(it.groupId(), relay)).updateMembers(it) }
+        if (relay != null) {
+            val channel = getRelayGroupChannelIfExists(GroupId(event.groupId(), relay))
+            channel?.let { refreshMembershipAuthority(it, relay) }
+            val authority = channel?.buzzMembershipAuthority
+            if (channel != null && authority != null) {
+                if (event.pubKey == authority) {
+                    val latest = getOrCreateAddressableNote(event.address()).event as? GroupMembersEvent
+                    latest?.let { applyAuthorityList(channel, it) }
+                }
+            } else if (isRelaySignedGroupEvent(event, relay)) {
+                val latest = getOrCreateAddressableNote(event.address()).event as? GroupMembersEvent
+                latest?.let { getOrCreateRelayGroupChannel(GroupId(it.groupId(), relay)).updateMembers(it) }
+            }
         }
         return new
     }
@@ -2793,7 +2885,8 @@ open class EventCache :
     ): Boolean {
         val new = consumeBaseReplaceable(event, relay, wasVerified)
         if (relay != null && BuzzRelayDialect.isBuzz(relay)) {
-            if (BuzzCommunityMembership.updateSnapshot(relay, event.members().toSet(), event.createdAt)) {
+            val standing = BuzzCommunityGrants.standingsOf(event)
+            if (BuzzCommunityMembership.updateSnapshot(relay, standing.keys, event.createdAt, standing)) {
                 refreshRelayGroupMembership(relay)
             }
         }
@@ -4492,6 +4585,7 @@ open class EventCache :
                 is RelayAdminAddMemberEvent,
                 is RelayAdminRemoveMemberEvent,
                 is RelayAdminChangeRoleEvent,
+                is RelayAdminSetGrantEvent,
                 is SetWorkspaceProfileEvent,
                 is ArchiveRequestEvent,
                 is UnarchiveRequestEvent,
@@ -4744,10 +4838,14 @@ open class EventCache :
                 is TeamCatalogEvent,
                 is ProjectEvent,
                 is ManagedAgentEvent,
+                is AgentRoleGrantEvent,
                 is EngramEvent,
                 is WorkflowDefEvent,
                 is EventReminderEvent,
                 is PushLeaseEvent,
+                is AgentRoleGrantEvent,
+                is ScheduledSendEvent,
+                is ScheduledSendStatusEvent,
                 is WindowBoundsEvent,
                 is ThreadWindowBoundsEvent,
                 // The thread summary sidecar shares kind 39005 with NIP-29 pins; EventFactory picks

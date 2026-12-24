@@ -201,11 +201,13 @@ class SettingsToolServer(
                 "You have no files, shell or web here: only the amethyst-* tools. " +
                 "Look settings up with search_settings and get_setting before answering; never guess what a setting does. " +
                 "Explain in plain words, in the user's language, without jargon. Propose one change at a time and say why. " +
+                "When you name a person, a note or an article, write its reference with nostr: in front (nostr:npub1…, nostr:note1…, " +
+                "nostr:naddr1…) in place of the name or title: the app shows it as the name, linked to the profile or note. " +
                 "Whatever acts as the user (posting, replying, reacting, following, muting, messaging, editing lists, relays or the " +
                 "profile), spends their money (zaps, payments) or sends you private text (beyond the user's own bookmarks and mutes) waits for the user's approval on a card: " +
                 "show the exact text, people or amount first and never call these unasked. " +
                 "Before a zap or a payment, check wallet_status. Never claim something was sent or paid unless the tool said so. " +
-                "Keys, the signer and wallet connections are never yours to touch: open their screen instead. When no tool does " +
+                "Keys, the signer's setup and wallet connections are never yours to change: open their screen instead. When no tool does " +
                 "what the user wants, open the screen where they can do it themselves. Keep answers short."
     }
 }
@@ -221,7 +223,8 @@ class BoundToolServer(
     override val tools: List<HostTool>,
     private val alwaysAsking: Set<String> = emptySet(),
 ) : HostToolServer,
-    ApprovalCards {
+    ApprovalCards,
+    UndoableTools {
     @Volatile
     var target: HostToolServer? = null
 
@@ -240,7 +243,24 @@ class BoundToolServer(
         arguments: JsonObject,
     ): ApprovalCard? = (target as? ApprovalCards)?.card(tool, arguments)
 
+    override suspend fun prepare(
+        tool: String,
+        arguments: JsonObject,
+    ) {
+        (target as? ApprovalCards)?.prepare(tool, arguments)
+    }
+
     override fun alwaysAsks(tool: String): Boolean = tool in alwaysAsking || target?.alwaysAsks(tool) == true
+
+    override fun undoOf(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = (target as? UndoableTools)?.undoOf(tool, arguments)
+
+    override fun takeUndo(
+        tool: String,
+        arguments: JsonObject,
+    ): UndoStep? = (target as? UndoableTools)?.takeUndo(tool, arguments)
 
     companion object {
         const val UNBOUND = "Amethyst is not reachable from this chat right now. Ask the user to open the assistant again from Settings."

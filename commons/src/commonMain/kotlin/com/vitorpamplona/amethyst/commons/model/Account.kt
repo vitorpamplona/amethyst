@@ -71,8 +71,13 @@ import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelaySync
 import com.vitorpamplona.amethyst.commons.model.localRelays.cachedUserInfo
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
+import com.vitorpamplona.amethyst.commons.model.marmot.PostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountMarmotDevicesTransport
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobs
@@ -127,6 +132,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenUsersState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.OldBookmarkListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.PinListState
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.SpamFlagsState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.blockPeopleList.BlockPeopleListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.blockedRelays.BlockedRelayListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.blockedRelays.BlockedRelayListState
@@ -234,6 +240,7 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthCustomToggles
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
+import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.pow.PersistedPoWJob
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
@@ -241,6 +248,7 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.FileHeader
+import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
 import com.vitorpamplona.amethyst.commons.util.logTime
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent.Companion.onlyHidesMoreThan
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
@@ -252,9 +260,14 @@ import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.crypto.aes.AESGCM
 import com.vitorpamplona.crypto.aes.AES_GCM_NAME
 import com.vitorpamplona.crypto.random.RandomInstance
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotPushCoordinator
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobs
 import com.vitorpamplona.marmot.groups.MlsGroupStateStore
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
 import com.vitorpamplona.quartz.buzz.threading.buzzThread
@@ -479,6 +492,9 @@ private const val DIRECT_INVITE_SWEEP_START_MS = 20_000L
 /** How often the Marmot device-group duties (heartbeats, private KeyPackages, gap fills, pairing expiry) run. */
 private const val MARMOT_DEVICE_GROUP_TICK_MS = 60_000L
 
+/** How often the ratchet tree blobs this device uploaded are checked, re-uploaded or deleted. */
+private const val MARMOT_TREE_BLOB_MAINTENANCE_MS = 6 * 60 * 60 * 1000L
+
 /** How often to sweep the stock relays for Direct Invites while the account is loaded. */
 private const val DIRECT_INVITE_SWEEP_EVERY_MS = 15 * 60_000L
 
@@ -574,6 +590,26 @@ class Account(
      * were theirs. Encrypted at rest by the app; null keeps them in memory only.
      */
     val marmotLocalBlobs: DeviceGroupBlobs? = null,
+    /**
+     * Where this account's post-quantum (ML-DSA-44) seed lives: the platform's secure key storage
+     * (`SecureAccountPqSeedStore`). Set, the post-quantum identity is on: every KeyPackage and leaf
+     * carries a `0x8011` proof, and peers' keys are pinned in [marmotLocalBlobs]. Null turns it off.
+     */
+    val marmotPqSeedStore: AccountPqSeedStore? = null,
+    /**
+     * The MLS ciphersuites Marmot runs (`MarmotManager.supportedCiphersuites`), set before the first
+     * KeyPackage: `0x0001` and the post-quantum `0x0020` by default ([MarmotCiphersuites]), which
+     * publishes a `0x0020` KeyPackage too, founds the device group (and chats started with linked
+     * devices) on it, and turns on the account key transfer (kind 478).
+     * [MarmotCiphersuites.CLASSICAL_ONLY] opts out. This is what the account starts on; the user's
+     * setting ([marmotPostQuantumSwitch]) can change what the manager runs later.
+     */
+    val marmotCiphersuites: List<Int> = MarmotCiphersuites.DEFAULT,
+    /**
+     * The account's post-quantum suite setting, or null where there is none to change (a test's
+     * override). `AccountMarmotActions.setMarmotPostQuantumSuite` changes it and the running manager.
+     */
+    val marmotPostQuantumSwitch: PostQuantumSuiteSwitch? = null,
     /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
     val marmotDevicePlatform: String = "",
     /**
@@ -598,6 +634,8 @@ class Account(
     canDownloadLargeFiles: () -> Boolean = { true },
     relayAuthPermissionStore: RelayAuthPermissionStore = InMemoryRelayAuthPermissionStore(),
     signerPermissionStore: NostrSignerPermissionStore = InMemoryNostrSignerPermissionStore(),
+    /** Puts the relays a payment talks to under the money-operations Tor preference. */
+    val moneyOpRelays: MoneyOpRelayRouting = MoneyOpRelayRouting.None,
     nip46ClientStore: Nip46ClientStore = InMemoryNip46ClientStore(),
 ) : IAccount,
     UserFinderAccount,
@@ -1133,6 +1171,8 @@ class Account(
     val userAssertionDecryptionCache = UserAssertionDecryptionCache(signer)
     val userAssertions = UserAssertionsState(signer, cache, userAssertionDecryptionCache, emoji)
 
+    private val spamFlags = SpamFlagsState(signer.pubKey, cache, hiddenUsers, userAssertions, kind3FollowList.flow.map { it.authors }, ::followingKeySet, scope)
+
     val vanish = VanishRequestsState(signer, cache, client, scope)
 
     val appSpecific = AppSpecificState(signer, cache, scope, settings)
@@ -1338,6 +1378,9 @@ class Account(
     /** Zap/payment orchestration (NIP-57, NWC, BOLT12, onchain). */
     val zaps = AccountZapActions(this)
 
+    /** Pays a Lightning invoice through the user's payment order; every invoice screen uses it. */
+    val invoicePayments by lazy { InvoicePayments(this) }
+
     /**
      * Relay routing + sign-and-publish choke point: computes which relays an event
      * should go to (outbox model, hints, channels, broadcast lists) and owns every
@@ -1368,6 +1411,9 @@ class Account(
                 cipher = cipher(),
             )
         }
+
+    /** The Blossom side of Marmot: long device-group histories and ratchet trees sent by reference. */
+    private val marmotBlobs: MarmotHistoryBlobs? = marmotHistoryBlobs?.invoke(this)
 
     val marmotManager: MarmotManager? =
         mlsGroupStateStore?.let {
@@ -1403,7 +1449,28 @@ class Account(
                         client = AMETHYST_CLIENT_TAG_NAME,
                         platform = marmotDevicePlatform,
                     ),
-            )
+            ).also { manager ->
+                // Before anything mints a KeyPackage: a suite the engine cannot run is refused (logged).
+                try {
+                    manager.supportedCiphersuites = marmotCiphersuites
+                } catch (e: IllegalArgumentException) {
+                    Log.w("Account", "Marmot ciphersuites $marmotCiphersuites refused; running 0x0001 only", e)
+                }
+                // Joins Welcomes whose tree is a blob (and advertises that it can), and sends a large
+                // group's tree that way; null where there is no Blossom client.
+                manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs
+                // The trees it uploads are kept available and then deleted with their own keys.
+                marmotLocalBlobs?.let { manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(it)) }
+                // The account's post-quantum identity (`account-identity-proof-v3.md`), on for every
+                // account that can sign: the seed in secure storage, peers' keys pinned beside the
+                // chat settings. Pins and held invites are restored by restoreAll.
+                marmotPqSeedStore?.takeIf { signer.isWriteable() }?.let { seeds ->
+                    manager.pqIdentity = AccountPqIdentity(seeds, signer.pubKey)
+                    manager.peerPqKeyPins = PeerPqKeyPins(marmotLocalBlobs?.let { MarmotPqPinBlobStore(it) }, signer.pubKey)
+                    // Invites held for a key confirmation outlive a restart (the relay cursor moves on).
+                    manager.heldWelcomeStore = marmotLocalBlobs?.let { MarmotHeldWelcomeBlobStore(it) }
+                }
+            }
         }
 
     /**
@@ -1444,7 +1511,7 @@ class Account(
                 onHistoryImported = { imports -> marmot.indexImportedMarmotHistory(imports) },
                 onChatsJoined = { chats -> marmot.onMarmotChatsJoinedBySibling(chats) },
                 importedReads = marmotImportedHistoryReads,
-                historyBlobs = marmotHistoryBlobs?.invoke(this),
+                historyBlobs = marmotBlobs,
             )
         }
 
@@ -4602,6 +4669,27 @@ class Account(
         }
     }
 
+    /** [hideUser] for several people, in one edit of the mute list: all of them are muted, or none. */
+    suspend fun hideUsers(pubkeys: List<HexKey>) {
+        if (pubkeys.isEmpty()) return
+        pubkeys.forEach {
+            hiddenUsers.endShow(it)
+            hiddenUsers.beginHide(it)
+        }
+        try {
+            editList(muteList) { muteList.hideUsers(pubkeys) }
+        } catch (e: Throwable) {
+            pubkeys.forEach { hiddenUsers.endHide(it) }
+            throw e
+        }
+        pubkeys.forEach { pubkeyHex ->
+            scope.launch {
+                withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitMuted(pubkeyHex) }
+                hiddenUsers.endHide(pubkeyHex)
+            }
+        }
+    }
+
     /**
      * Nicknames a user by publishing the account's kind:30382 contact card about
      * them, with the petname, summary and their custom emoji mappings NIP-44
@@ -4612,7 +4700,13 @@ class Account(
         pubkeyHex: HexKey,
         petName: String?,
         summary: String?,
-    ) = sendMyPublicAndPrivateOutbox(userAssertions.updatePetNameAndSummary(pubkeyHex, petName, summary))
+    ) = editContactCard(pubkeyHex) { userAssertions.updatePetNameAndSummary(pubkeyHex, petName, summary) }
+
+    /** A nickname and a spam mark share one card, so their edits take turns like a list's. */
+    private suspend fun editContactCard(
+        pubkeyHex: HexKey,
+        build: suspend () -> Event?,
+    ) = editList(userAssertions.createCardAddress(pubkeyHex), build)
 
     suspend fun showUser(pubkeyHex: HexKey) {
         // Optimistic: shown now, not after both lists are decrypted, edited, encrypted and signed.
@@ -4620,7 +4714,7 @@ class Account(
         hiddenUsers.endHide(pubkeyHex)
         hiddenUsers.beginShow(pubkeyHex)
         val wasFlaggedAsSpam = hiddenUsers.isHidden(pubkeyHex)
-        hiddenUsers.showUser(pubkeyHex)
+        if (wasFlaggedAsSpam) spamFlags.clear(pubkeyHex)
         try {
             coroutineScope {
                 launch { editList(blockPeopleList) { blockPeopleList.showUser(pubkeyHex) } }
@@ -4628,20 +4722,46 @@ class Account(
             }
         } catch (e: Throwable) {
             hiddenUsers.endShow(pubkeyHex)
-            if (wasFlaggedAsSpam) hiddenUsers.hideUser(pubkeyHex)
             throw e
         }
         scope.launch {
             withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitShown(pubkeyHex) }
             hiddenUsers.endShow(pubkeyHex)
         }
+        if (wasFlaggedAsSpam) publishNotSpam(pubkeyHex)
+    }
+
+    /**
+     * Saves that the user cleared [pubkeyHex] of spam on their contact card, encrypted, so the
+     * filter skips them after a restart and on other devices. Without a key to sign it, or if this
+     * fails, they stay cleared for this session.
+     */
+    private suspend fun publishNotSpam(pubkeyHex: HexKey) {
+        if (!isWriteable()) return
+        editContactCard(pubkeyHex) { userAssertions.markNotSpam(pubkeyHex) }
     }
 
     suspend fun showUsers(pubkeys: List<HexKey>) {
         if (pubkeys.isEmpty()) return
+        // Before the lists, as in [showUser]: clearing a flag needs no key, so an account that
+        // can't sign the lists still clears it for this session.
+        val flagged = pubkeys.filter { hiddenUsers.isHidden(it) }
+        flagged.forEach { spamFlags.clear(it) }
+
         editList(blockPeopleList) { blockPeopleList.showUsers(pubkeys) }
         editList(muteList) { muteList.showUsers(pubkeys) }
-        pubkeys.forEach { hiddenUsers.showUser(it) }
+
+        // One refused signature doesn't cost the others their mark.
+        var failure: Exception? = null
+        flagged.forEach {
+            try {
+                publishNotSpam(it)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                failure = failure ?: e
+            }
+        }
+        failure?.let { throw it }
     }
 
     suspend fun showWords(words: List<String>) {
@@ -5328,6 +5448,18 @@ class Account(
                     }
                 }
 
+                // The ratchet tree blobs this device uploaded: stored again where a host lost them,
+                // and deleted with their own keys once their 30 days are over.
+                if (marmotManager.ratchetTreeBlobLedger != null) {
+                    scope.launch(Dispatchers.IO) {
+                        while (isActive) {
+                            runCatchingCancellable { marmotManager.maintainRatchetTreeBlobs() }
+                                .onFailure { Log.w("Account", "Marmot tree blob maintenance failed", it) }
+                            delay(MARMOT_TREE_BLOB_MAINTENANCE_MS)
+                        }
+                    }
+                }
+
                 // Ensure the local user has a KeyPackage published to relays
                 // so other users can invite them to groups. Without this,
                 // freshly installed accounts (and accounts that never opened
@@ -5515,19 +5647,7 @@ class Account(
             }
         }
 
-        scope.launch {
-            cache.antiSpam.flowSpam.collect {
-                it.cache.spamMessages.snapshot().values.forEach { spammer ->
-                    if (!hiddenUsers.isHidden(spammer.pubkeyHex) &&
-                        spammer.shouldHide() &&
-                        spammer.pubkeyHex != userProfile().pubkeyHex &&
-                        spammer.pubkeyHex !in followingKeySet()
-                    ) {
-                        hiddenUsers.hideUser(spammer.pubkeyHex)
-                    }
-                }
-            }
-        }
+        spamFlags.start()
 
         chatFeedToggles.start(scope)
 

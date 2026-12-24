@@ -24,7 +24,6 @@ import com.vitorpamplona.nestsclient.moq.MoqCodecException
 import com.vitorpamplona.nestsclient.moq.MoqReader
 import com.vitorpamplona.quic.Varint
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -424,13 +423,5 @@ class MoqLiteCodecTest {
             "size prefix must equal payload length",
         )
         return payload
-    }
-
-    @Suppress("unused")
-    private fun byteHex(bytes: ByteArray): String = bytes.joinToString(" ") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
-
-    @Test
-    fun checks_byteHex_helper_compiles() {
-        assertContentEquals(byteArrayOf(0x10, 0x20), byteArrayOf(0x10, 0x20))
     }
 }

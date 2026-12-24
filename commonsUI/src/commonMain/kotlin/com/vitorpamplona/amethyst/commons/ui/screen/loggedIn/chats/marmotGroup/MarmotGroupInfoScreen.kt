@@ -66,6 +66,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.marmot.pq.PqMemberRow
+import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionChoice
+import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionPicker
+import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksChatSuiteException
+import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksPqIdentityException
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -87,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_enable_encrypted_medi
 import com.vitorpamplona.amethyst.commons.resources.marmot_enable_encrypted_media_needs_server
 import com.vitorpamplona.amethyst.commons.resources.marmot_encrypted_media_enabled_toast
 import com.vitorpamplona.amethyst.commons.resources.marmot_failed_to_add_user
+import com.vitorpamplona.amethyst.commons.resources.marmot_failed_to_change_retention
 import com.vitorpamplona.amethyst.commons.resources.marmot_failed_to_disband
 import com.vitorpamplona.amethyst.commons.resources.marmot_failed_to_enable_encrypted_media
 import com.vitorpamplona.amethyst.commons.resources.marmot_failed_to_grant_admin
@@ -100,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_grant_admin_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_disbanded_toast
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_disbanding_toast
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_info_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_invitee_lacks_pq_suite
 import com.vitorpamplona.amethyst.commons.resources.marmot_keypackage_required
 import com.vitorpamplona.amethyst.commons.resources.marmot_leave_group
 import com.vitorpamplona.amethyst.commons.resources.marmot_leave_group_confirm
@@ -114,6 +121,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_relays_header
 import com.vitorpamplona.amethyst.commons.resources.marmot_remove_member
 import com.vitorpamplona.amethyst.commons.resources.marmot_remove_member_confirm
 import com.vitorpamplona.amethyst.commons.resources.marmot_retention_active
+import com.vitorpamplona.amethyst.commons.resources.marmot_retention_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_revoke
 import com.vitorpamplona.amethyst.commons.resources.marmot_revoke_admin_confirm
 import com.vitorpamplona.amethyst.commons.resources.marmot_revoke_admin_privileges
@@ -124,6 +132,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_user_fallback_name
 import com.vitorpamplona.amethyst.commons.resources.members
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
@@ -183,11 +192,15 @@ fun MarmotGroupInfoScreen(
     val members by chatroom.members.collectAsStateWithLifecycle()
     val isCurrentProfile by chatroom.isCurrentProfile.collectAsStateWithLifecycle()
     val hasEncryptedMedia by chatroom.hasEncryptedMediaPolicy.collectAsStateWithLifecycle()
+    val pqState by rememberGroupPqViewModel(nostrGroupId, accountViewModel).state.collectAsStateWithLifecycle()
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showDisbandDialog by remember { mutableStateOf(false) }
     var isLeaving by remember { mutableStateOf(false) }
     var isDisbanding by remember { mutableStateOf(false) }
     var isEnablingMedia by remember { mutableStateOf(false) }
+    var retention by remember(nostrGroupId) { mutableStateOf(accountViewModel.marmotRetentionSeconds(nostrGroupId)) }
+    var showRetentionDialog by remember { mutableStateOf(false) }
+    var isChangingRetention by remember { mutableStateOf(false) }
     var memberToRemove by remember { mutableStateOf<GroupMemberInfo?>(null) }
     var memberToPromote by remember { mutableStateOf<GroupMemberInfo?>(null) }
     var memberToDemote by remember { mutableStateOf<GroupMemberInfo?>(null) }
@@ -322,11 +335,10 @@ fun MarmotGroupInfoScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
                         )
-                        // Disappearing messages, when the group has them. Shown
-                        // rather than editable: the setting is fixed at epoch 0,
-                        // and a member who cannot change it still needs to know
-                        // their messages are on a clock.
-                        val retention = remember(nostrGroupId) { accountViewModel.marmotRetentionSeconds(nostrGroupId) }
+                        // Disappearing messages, when the group has them: a member
+                        // who cannot change it still needs to know their messages
+                        // are on a clock. An admin of a group that requires 0x8005
+                        // can change it, as in White Noise; one commit does it.
                         if (retention > 0L) {
                             Text(
                                 text = stringRes(Res.string.marmot_retention_active, formatRetention(retention)),
@@ -334,6 +346,16 @@ fun MarmotGroupInfoScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
+                        }
+                        val retentionChangeable =
+                            remember(nostrGroupId, adminPubkeys) { myPubkey in adminPubkeys && accountViewModel.marmotRetentionChangeable(nostrGroupId) }
+                        if (retentionChangeable) {
+                            TextButton(
+                                onClick = { showRetentionDialog = true },
+                                enabled = !isChangingRetention && !isLeaving && !isDisbanding,
+                            ) {
+                                Text(stringRes(Res.string.marmot_retention_title))
+                            }
                         }
                     }
                     if (groupRelays.isNotEmpty()) {
@@ -426,6 +448,13 @@ fun MarmotGroupInfoScreen(
                     }
                 }
 
+                if (isCurrentProfile) {
+                    item {
+                        MarmotGroupPqSection(nostrGroupId, accountViewModel)
+                        HorizontalDivider()
+                    }
+                }
+
                 item {
                     Text(
                         text = stringRes(Res.string.members),
@@ -436,6 +465,7 @@ fun MarmotGroupInfoScreen(
                 }
 
                 val memberPubkeys = members.map { it.pubkey }
+                val pqRows = pqState?.members?.associateBy { it.account }.orEmpty()
                 items(members, key = { it.leafIndex }) { member ->
                     val isMe = member.pubkey == myPubkey
                     val isAdmin = member.pubkey in adminPubkeys
@@ -456,6 +486,7 @@ fun MarmotGroupInfoScreen(
                         onRemoveClick = { memberToRemove = member },
                         onPromoteClick = { memberToPromote = member },
                         onDemoteClick = { memberToDemote = member },
+                        pqRow = pqRows[member.pubkey],
                     )
                     HorizontalDivider()
                 }
@@ -499,6 +530,12 @@ fun MarmotGroupInfoScreen(
                                 addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, result.removePrefix("Error: "))
                                 isAddError = true
                             }
+                        } catch (e: MarmotInviteeLacksChatSuiteException) {
+                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
+                            isAddError = true
+                        } catch (e: MarmotInviteeLacksPqIdentityException) {
+                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
+                            isAddError = true
                         } catch (e: Exception) {
                             currentCoroutineContext().ensureActive()
                             addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, e.message ?: loadStringRes(Res.string.marmot_unknown_error))
@@ -510,6 +547,30 @@ fun MarmotGroupInfoScreen(
                 },
             )
         }
+    }
+
+    if (showRetentionDialog) {
+        ChangeRetentionDialog(
+            current = retention,
+            onConfirm = { seconds ->
+                showRetentionDialog = false
+                isChangingRetention = true
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        accountViewModel.setMarmotRetentionSeconds(nostrGroupId, seconds)
+                        retention = accountViewModel.marmotRetentionSeconds(nostrGroupId)
+                    } catch (e: Exception) {
+                        currentCoroutineContext().ensureActive()
+                        launch(Dispatchers.Main) {
+                            longNotice.show(loadStringRes(Res.string.marmot_failed_to_change_retention, e.message))
+                        }
+                    } finally {
+                        isChangingRetention = false
+                    }
+                }
+            },
+            onDismiss = { showRetentionDialog = false },
+        )
     }
 
     if (showLeaveDialog) {
@@ -733,6 +794,7 @@ fun MemberRow(
     onRemoveClick: () -> Unit,
     onPromoteClick: () -> Unit,
     onDemoteClick: () -> Unit,
+    pqRow: PqMemberRow? = null,
 ) {
     Row(
         modifier =
@@ -767,6 +829,7 @@ fun MemberRow(
                     fontWeight = if (isMe || isAdmin) FontWeight.Bold else FontWeight.Normal,
                 )
             }
+            pqRow?.let { PqMemberLine(it) }
         }
         if (canPromote) {
             IconButton(onClick = onPromoteClick) {
@@ -795,6 +858,32 @@ fun MemberRow(
             }
         }
     }
+}
+
+/** The admin's disappearing-messages choice for a group that already requires `0x8005`. */
+@Composable
+private fun ChangeRetentionDialog(
+    current: Long,
+    onConfirm: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var choice by remember(current) {
+        mutableStateOf(MarmotRetentionChoice.entries.firstOrNull { (it.seconds?.toLong() ?: 0L) == current } ?: MarmotRetentionChoice.OFF)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { MarmotRetentionPicker(selected = choice, onSelect = { choice = it }, enabled = true) },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(choice.seconds?.toLong() ?: 0L) }) {
+                Text(stringRes(Res.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringRes(Res.string.cancel))
+            }
+        },
+    )
 }
 
 @Composable

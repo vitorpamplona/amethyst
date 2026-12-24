@@ -20,8 +20,19 @@
  */
 package com.vitorpamplona.amethyst.commons.assistant
 
+import com.vitorpamplona.agents.HostTool
+import com.vitorpamplona.agents.HostToolResult
+import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ChatCompletionsApi
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
+import com.vitorpamplona.amethyst.commons.claudecode.OnlineSessionStore
+import com.vitorpamplona.amethyst.commons.claudecode.ReadingToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.UndoLog
+import com.vitorpamplona.amethyst.commons.claudecode.UndoableTools
+import com.vitorpamplona.amethyst.commons.claudecode.markChanged
+import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +41,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
@@ -39,6 +53,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The assistant as a phone runs it: no agent program, the user's own AI key, a scripted provider. */
@@ -156,5 +172,153 @@ class AssistantChatTest {
             val items = second.state.value.items
             assertEquals("hello", (items.first() as AssistantItem.Prompt).text)
             assertEquals("Done.", (items.last() as AssistantItem.Reply).text)
+        }
+
+    @Test
+    fun aReadKeepsTheNotesItNamesOnItsRow() =
+        runBlocking {
+            val id = "c".repeat(64)
+            val held = Note(id)
+            val reader =
+                object : HostToolServer {
+                    override val name = ReadingToolServer.NAME
+                    override val tools = listOf(HostTool(ReadingToolServer.READ_FEED, "Reads the feed", JsonObject(emptyMap())))
+
+                    override suspend fun call(
+                        tool: String,
+                        arguments: JsonObject,
+                    ) = HostToolResult("Latest notes:\n\n${NNote.create(id)} · Bob · 2m · kind 1\ngm")
+                }
+            val readCall =
+                """{"choices":[{"message":{"role":"assistant","content":"","tool_calls":[{"id":"r1","type":"function","function":{"name":"${reader.qualifiedName(ReadingToolServer.READ_FEED)}","arguments":"{}"}}]}}]}"""
+            val online = OnlineAgentBackend(OnlineSessionStore(File(root, "online").toOkioPath()))
+            online.access = OnlineAgentBackend.Access({ key }, ScriptedProvider(readCall, done))
+            val asked = CopyOnWriteArrayList<Pair<String, String>>()
+            val chat =
+                AssistantChat(
+                    folder = File(root, "assistant"),
+                    agent = { online },
+                    tools = listOf(reader),
+                    preApproved = listOf(reader.qualifiedName(ReadingToolServer.READ_FEED)),
+                    instructions = "",
+                    scope = scope,
+                    notesOf = { tool, result ->
+                        asked.add(tool to result)
+                        listOf(held)
+                    },
+                )
+            chat.open()
+            waitFor { chat.state.value.status == AssistantStatus.IDLE }
+
+            chat.send("show my feed")
+            waitFor {
+                chat.state.value.status == AssistantStatus.IDLE &&
+                    chat.state.value.items
+                        .lastOrNull() is AssistantItem.Reply
+            }
+            val call =
+                chat.state.value.items
+                    .filterIsInstance<AssistantItem.ToolCall>()
+                    .single()
+            // The row holds the very note, so the cache can't forget it while the chat shows it.
+            assertSame(held, call.notes.single())
+            assertEquals(ReadingToolServer.READ_FEED, asked.single().first)
+            assertTrue(asked.single().second.contains(NNote.create(id)))
+        }
+
+    /** A follow tool that finds A already followed and follows B; unfollow notes what it was given. */
+    private class FollowServer :
+        HostToolServer,
+        UndoableTools {
+        private val log = UndoLog(SocialToolServer.NAME)
+        val unfollowed = CopyOnWriteArrayList<JsonObject>()
+        override val name = SocialToolServer.NAME
+        override val tools =
+            listOf(
+                HostTool(SocialToolServer.FOLLOW, "Follows", JsonObject(emptyMap())),
+                HostTool(SocialToolServer.UNFOLLOW, "Unfollows", JsonObject(emptyMap())),
+            )
+
+        override suspend fun call(
+            tool: String,
+            arguments: JsonObject,
+        ) = log.record(tool, arguments) {
+            if (tool == SocialToolServer.UNFOLLOW) {
+                unfollowed.add(arguments)
+                // Two taps on Undo would show here as a second unfollow.
+                delay(200)
+                HostToolResult("Unfollowed B.")
+            } else {
+                markChanged(JsonObject(mapOf("users" to JsonArray(listOf(JsonPrimitive("B"))))))
+                HostToolResult("Followed B. Already followed: A.")
+            }
+        }
+
+        override fun undoOf(
+            tool: String,
+            arguments: JsonObject,
+        ) = log.undoOf(tool, arguments)
+
+        override fun takeUndo(
+            tool: String,
+            arguments: JsonObject,
+        ) = log.takeUndo(tool, arguments)
+    }
+
+    @Test
+    fun undoTakesBackOnlyWhoTheCallFollowedAndOnlyOnce() =
+        runBlocking {
+            val server = FollowServer()
+            val followCall =
+                """{"choices":[{"message":{"role":"assistant","content":"","tool_calls":[{"id":"f1","type":"function","function":{"name":"${server.qualifiedName(SocialToolServer.FOLLOW)}","arguments":"{\"users\":[\"A\",\"B\"]}"}}]}}]}"""
+            val online = OnlineAgentBackend(OnlineSessionStore(File(root, "online").toOkioPath()))
+            val provider = ScriptedProvider(followCall, done, done)
+            online.access = OnlineAgentBackend.Access({ key }, provider)
+            val chat =
+                AssistantChat(
+                    folder = File(root, "assistant"),
+                    agent = { online },
+                    tools = listOf(server),
+                    preApproved = listOf(server.qualifiedName(SocialToolServer.FOLLOW)),
+                    instructions = "",
+                    scope = scope,
+                )
+            chat.open()
+            waitFor { chat.state.value.status == AssistantStatus.IDLE }
+            chat.send("follow A and B")
+            waitFor {
+                chat.state.value.status == AssistantStatus.IDLE &&
+                    chat.state.value.items
+                        .lastOrNull() is AssistantItem.Reply
+            }
+            val call =
+                chat.state.value.items
+                    .filterIsInstance<AssistantItem.ToolCall>()
+                    .single()
+            assertTrue(chat.canUndo(call))
+
+            chat.undo(call)
+            chat.undo(call)
+            waitFor {
+                chat.state.value.items
+                    .filterIsInstance<AssistantItem.ToolCall>()
+                    .single()
+                    .undone
+            }
+            delay(400)
+            // B only: A was followed before the call, and stays followed.
+            assertEquals(listOf("""{"users":["B"]}"""), server.unfollowed.map { it.toString() })
+            assertFalse(
+                chat.canUndo(
+                    chat.state.value.items
+                        .filterIsInstance<AssistantItem.ToolCall>()
+                        .single(),
+                ),
+            )
+
+            // The agent hears of it with the next message.
+            chat.send("thanks")
+            waitFor { provider.sent.size == 3 }
+            assertTrue(provider.sent.last().contains("the user undid"))
         }
 }

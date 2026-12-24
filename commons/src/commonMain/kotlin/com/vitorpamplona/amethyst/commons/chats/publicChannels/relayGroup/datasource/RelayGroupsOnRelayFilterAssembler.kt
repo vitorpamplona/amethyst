@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.datas
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.relayClient.AccountScopedQuery
+import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildBuzzGroupDirectoryFilter
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.buildRelayGroupDirectoryFilter
 import com.vitorpamplona.amethyst.commons.relayClient.composeSubscriptionManagers.ComposeSubscriptionManager
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.PerUniqueIdEoseManager
@@ -66,7 +67,11 @@ class RelayGroupsOnRelaySubAssembler(
     override fun updateFilter(
         key: RelayGroupsOnRelayQueryState,
         since: SincePerRelayMap?,
-    ): List<RelayBasedFilter> = listOf(buildRelayGroupDirectoryFilter(key.relay, since?.get(key.relay)?.time))
+    ): List<RelayBasedFilter> =
+        listOf(
+            buildRelayGroupDirectoryFilter(key.relay, since?.get(key.relay)?.time),
+            buildBuzzGroupDirectoryFilter(key.relay, since?.get(key.relay)?.time),
+        )
 
     override fun id(key: RelayGroupsOnRelayQueryState) = key.relay
 

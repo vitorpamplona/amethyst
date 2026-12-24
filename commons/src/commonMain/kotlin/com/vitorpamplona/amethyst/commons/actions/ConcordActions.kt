@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteDraft
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteSendResult
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
+import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.crypto.sha2.sha256
 import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityFactory
@@ -42,8 +43,12 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelAccess
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeys
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHistoryPlane
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWritersLedger
+import com.vitorpamplona.quartz.concord.cord03Channels.tags.MsTag
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
+import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord05Invites.CommunityInvite
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordDirectInvite
@@ -64,6 +69,7 @@ import com.vitorpamplona.quartz.concord.crypto.ConcordKeyDerivation
 import com.vitorpamplona.quartz.concord.crypto.ControlPlaneKeys
 import com.vitorpamplona.quartz.concord.crypto.GroupKey
 import com.vitorpamplona.quartz.concord.envelope.ConcordStreamEnvelope
+import com.vitorpamplona.quartz.concord.envelope.ConcordWrapOwner
 import com.vitorpamplona.quartz.concord.envelope.StreamWrapOpener
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -73,6 +79,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
@@ -277,6 +284,85 @@ object ConcordActions {
         }
 
     /**
+     * True when [channelIdHex] of [state] is restricted (CORD-03 §1: its posts go to a writer
+     * address) and [me] neither owns the Community nor manages Channels. Amethyst doesn't write as a
+     * writer yet, and a post at the read address stands there only from a manager, so nothing [me]
+     * wrote would be seen: the composer and `amy concord send` refuse rather than publish it.
+     */
+    fun writersOnly(
+        state: ConcordCommunityState,
+        channelIdHex: HexKey,
+        me: HexKey,
+    ): Boolean =
+        state.writers[channelIdHex.lowercase()]?.isRestricted == true &&
+            !state.authority.isOwner(me) &&
+            !state.authority.hasPermission(me, ConcordPermissions.MANAGE_CHANNELS)
+
+    /**
+     * Whether [rumor], opened on [plane] of [channelIdHex], stands (CORD-03 §1, quartz's
+     * [ConcordWritersLedger.stands]): judged on the folded Writers ledger when the Channel is
+     * restricted, a writer address's post standing on nothing else, and a reaction only from an
+     * author who may react there (CORD-04 §8). [verify] checks a writer certificate; a caller that
+     * judges many posts caches it.
+     */
+    fun writeStands(
+        state: ConcordCommunityState,
+        communityId: ByteArray,
+        channelIdHex: HexKey,
+        plane: ChannelPlane,
+        rumor: Event,
+        verify: (ConcordWritersLedger.CertificateClaim) -> Boolean = { it.verify() },
+    ): Boolean {
+        val author = rumor.pubKey
+        if (rumor is ReactionEvent && !state.reactionCounts(author, channelIdHex)) return false
+        val ledger = state.writers[channelIdHex] ?: return plane.writerEpoch == null
+        val window =
+            if (plane.writerEpoch != null) {
+                ledger.windowAt(plane.key.publicKeyHex) ?: return false
+            } else {
+                null
+            }
+        val authority = state.authority
+        val banned = authority.isBanned(author)
+        val perms = state.channelPermissions(author, channelIdHex)
+        val bit = ConcordWritersLedger.writerBit(rumor.kind)
+        // A deletion needs no bit of its own: anyone who may write there at all may delete (Armada `maySendKind`).
+        val maySend =
+            if (bit != null) {
+                perms.has(bit)
+            } else {
+                perms.has(ConcordPermissions.SEND_MESSAGES) || perms.has(ConcordPermissions.MANAGE_MESSAGES) || perms.hasAny(ConcordWritersLedger.SCOPED_BITS)
+            }
+        return ledger.stands(
+            communityId = communityId,
+            rumor = rumor,
+            window = window,
+            isOwner = authority.isOwner(author),
+            isBanned = banned,
+            manages = !banned && authority.hasPermission(author, ConcordPermissions.MANAGE_CHANNELS),
+            maySendKind = maySend,
+            verify = verify,
+        )
+    }
+
+    /**
+     * The rumors of a restricted Channel's read address that stand (CORD-03 §1): a wrap dated in a
+     * quiet span is dropped unopened, and each opened rumor must pass [writeStands]. A Channel with no
+     * Writers ledger passes everything but a reaction from someone who may not react there.
+     */
+    fun standingAtReadAddress(
+        state: ConcordCommunityState,
+        communityId: ByteArray,
+        plane: ChannelPlane,
+        wraps: List<Event>,
+        rumors: (List<Event>) -> List<Event>,
+    ): List<Event> {
+        val ledger = state.writers[plane.channelIdHex]
+        val live = if (ledger == null) wraps else wraps.filterNot { ledger.readAddressQuiet(it.createdAt * 1000) }
+        return rumors(live).filter { writeStands(state, communityId, plane.channelIdHex, plane, it) }
+    }
+
+    /**
      * The older read keys a writer window of [channelIdHex] may have been posted under: a Public
      * Channel's planes under each held prior root, a Private Channel's under each older channel key
      * the entry carries. Never a public channel's private-era key, nor the root-derived plane for a
@@ -335,6 +421,7 @@ object ConcordActions {
         entry: ConcordCommunityListEntry,
         channelIdHex: HexKey,
         isPrivate: Boolean,
+        published: List<ConcordHistoryPlane> = emptyList(),
     ): List<ChannelPlane> {
         val channelId = channelIdHex.hexToByteArray()
         val olderKeys =
@@ -347,7 +434,47 @@ object ConcordActions {
             heldPrivateChannelKey(entry, channelIdHex)?.let { held ->
                 ChannelPlane(channelIdHex, held.epoch, privateChannel(held.key.hexToByteArray(), channelId, held.epoch))
             }
-        return rootEras + listOfNotNull(privateEra) + olderKeys
+        val held = rootEras + listOfNotNull(privateEra) + olderKeys
+        // The earlier planes the Channel's metadata publishes (CORD-03 §2 `history`), last, so a held
+        // plane of the same address wins; never the current plane.
+        val current = currentChannelPlane(entry, channelIdHex, false)?.key?.publicKeyHex
+        val known = held.mapTo(HashSet()) { it.key.publicKeyHex } + listOfNotNull(current)
+        val fromHistory = published.filter { it.key.publicKeyHex !in known }.map { ChannelPlane(channelIdHex, it.epoch, it.key) }
+        return held + fromHistory
+    }
+
+    /**
+     * The planes a Channel was written on while Private that this account holds a key for, as
+     * `history` entries (CORD-03 §2): what making it public publishes so every member, whenever
+     * they joined, reads what was said while it was private. Never a plane keyed by the root.
+     */
+    fun privateEraHistory(
+        entry: ConcordCommunityListEntry,
+        channelIdHex: HexKey,
+    ): List<ConcordHistoryPlane> {
+        val channelId = channelIdHex.hexToByteArray()
+        val keys = listOfNotNull(heldPrivateChannelKey(entry, channelIdHex)?.let { it.key to it.epoch }) + ConcordChannelKeyring.historicalKeys(entry, channelIdHex).map { it.key to it.epoch }
+        return keys
+            .filter { (key, _) -> !key.equals(entry.root, ignoreCase = true) }
+            .map { (key, epoch) -> ConcordHistoryPlane(epoch, privateChannel(key.hexToByteArray(), channelId, epoch)) }
+            .distinctBy { it.key.publicKeyHex }
+    }
+
+    /**
+     * A Public Channel's plane under each past root this account holds (CORD-03 §2), oldest first:
+     * what a manager publishes in `history` after a Refounding, so a member who joins later reads
+     * what was said before it.
+     */
+    fun pastRootHistory(
+        entry: ConcordCommunityListEntry,
+        channelIdHex: HexKey,
+    ): List<ConcordHistoryPlane> {
+        val channelId = channelIdHex.hexToByteArray()
+        return entry.heldRoots
+            .filter { it.epoch < entry.rootEpoch }
+            .sortedBy { it.epoch }
+            .map { ConcordHistoryPlane(it.epoch, publicChannel(it.key.hexToByteArray(), channelId, it.epoch)) }
+            .distinctBy { it.key.publicKeyHex }
     }
 
     /**
@@ -501,6 +628,15 @@ object ConcordActions {
         ownerPubKey: HexKey,
     ): ConcordCommunityState = ConcordCommunityState.fold(controlEditions(wraps, controlPlane), communityId, ownerPubKey)
 
+    /** [foldCommunity], opening each sealed Private Channel whose key [channelConversationKey] returns (see [channelConversationKeys]). */
+    fun foldCommunity(
+        wraps: List<Event>,
+        controlPlane: ControlPlaneKeys,
+        communityId: ByteArray,
+        ownerPubKey: HexKey,
+        channelConversationKey: (HexKey, Long) -> ByteArray?,
+    ): ConcordCommunityState = ConcordCommunityState.fold(controlEditions(wraps, controlPlane), communityId, ownerPubKey, emptyMap(), channelConversationKey)
+
     // ---- channel chat ---------------------------------------------------------
 
     /**
@@ -523,7 +659,68 @@ object ConcordActions {
         rumor: Event,
         channel: GroupKey,
         authorSigner: NostrSigner,
-    ): Event = ConcordStreamEnvelope.wrap(rumor, channel, authorSigner, encrypted = true, outerTags = ConcordDisappearing.wrapTagsFor(rumor))
+    ): Event =
+        // The wrap's `p` is the author's derived wrap owner (CORD-01 "Deletions"), so any of the
+        // author's clients can later find and delete every copy without having saved anything.
+        ConcordStreamEnvelope.wrapOwned(rumor, channel, authorSigner, wrapOwnerSecretOf(authorSigner), encrypted = true, outerTags = ConcordDisappearing.wrapTagsFor(rumor))
+
+    /**
+     * The secret that derives this author's wrap owners (CORD-01 "Deletions"): a local key's, or null
+     * for a remote or external signer, whose wraps then carry a fresh `p` nobody can re-derive.
+     */
+    fun wrapOwnerSecretOf(signer: NostrSigner): ByteArray? = (signer as? NostrSignerInternal)?.keyPair?.privKey
+
+    /** What [scrubOwnWraps] reached: the owner deletions every CORD-01 relay honors, and the stream key's for the rest. */
+    data class WrapScrub(
+        val byOwner: Boolean,
+        val byPlane: Boolean,
+        val wrapsFound: Int,
+    )
+
+    /**
+     * Deletes this author's own giftwraps of [rumorIds] from the relays (CORD-01 "Deletions", Armada
+     * `scrubOwnWraps`): the wraps at any of [planes] whose `p` is the owner [authorSecret] derives for
+     * that rumor are found with [query], then each gets one deletion signed by its owner key (so none
+     * ties two wraps together), and each plane whose secret is held one deletion signed by the stream
+     * key for relays that judge by author. Nothing happens without the secret.
+     */
+    suspend fun scrubOwnWraps(
+        authorSecret: ByteArray?,
+        planes: List<GroupKey>,
+        rumorIds: List<HexKey>,
+        now: Long,
+        query: suspend (Filter) -> List<Event>,
+        publish: suspend (Event) -> Boolean,
+    ): WrapScrub {
+        if (authorSecret == null || planes.isEmpty() || rumorIds.isEmpty()) return WrapScrub(false, false, 0)
+        val owners = HashMap<HexKey, Pair<GroupKey, HexKey>>()
+        for (plane in planes) {
+            for (id in rumorIds) {
+                val owner = ConcordWrapOwner.key(authorSecret, plane.publicKey, id)
+                owners[owner.publicKeyHex] = owner to plane.publicKeyHex
+            }
+        }
+        val filter = Filter(kinds = listOf(ConcordStreamEnvelope.KIND_WRAP), authors = planes.map { it.publicKeyHex }.distinct(), tags = mapOf("p" to owners.keys.toList()))
+        val found =
+            query(filter).distinctBy { it.id }.mapNotNull { wrap ->
+                val p =
+                    wrap.tags
+                        .firstOrNull { it.size >= 2 && it[0] == "p" }
+                        ?.get(1)
+                        ?.lowercase()
+                val owner = p?.let { owners[it] }
+                if (owner != null && owner.second.equals(wrap.pubKey, ignoreCase = true)) wrap to owner.first else null
+            }
+        if (found.isEmpty()) return WrapScrub(false, false, 0)
+        val byOwner = found.map { (wrap, owner) -> publish(ConcordWrapOwner.deletion(listOf(wrap.id), owner, now)) }.all { it }
+        var byPlane = false
+        for (plane in planes) {
+            val ids = found.filter { it.first.pubKey.equals(plane.publicKeyHex, ignoreCase = true) }.map { it.first.id }
+            if (ids.isEmpty() || plane.secretKey.isEmpty()) continue
+            if (publish(ConcordWrapOwner.deletion(ids, plane, now))) byPlane = true
+        }
+        return WrapScrub(byOwner, byPlane, found.size)
+    }
 
     /**
      * Builds a CORD-08 §4 timer-notice wrap (kind 1740) announcing [timerSecs] (`0` = off) on the
@@ -683,8 +880,11 @@ object ConcordActions {
         epoch: Long,
         targets: List<Event>,
         createdAt: Long,
+        expiration: Long? = null,
     ): Event {
-        val rumor = ChannelChat.delete(authorSigner.pubKey, channelId, epoch, targets, createdAt)
+        // [expiration]: once the targets' own giftwraps left the relays, the delete may leave too
+        // (CORD-01 "Deletions", [ConcordWrapOwner.scrubbedDeleteExpiry]).
+        val rumor = ChannelChat.delete(authorSigner.pubKey, channelId, epoch, targets, createdAt, expiration)
         return wrapChat(rumor, channel, authorSigner)
     }
 
@@ -1106,8 +1306,9 @@ object ConcordActions {
         target: HexKey,
         citation: AuthorityCitation?,
         createdAt: Long,
+        subMs: Int = MsTag.remainderFor(createdAt),
     ): Event {
-        val rumor = Guestbook.kick(actorSigner.pubKey, target.lowercase(), createdAt, citation = citation)
+        val rumor = Guestbook.kick(actorSigner.pubKey, target.lowercase(), createdAt, subMs, citation)
         return ConcordStreamEnvelope.wrap(rumor, guestbook, actorSigner, encrypted = true, createdAt = createdAt)
     }
 
@@ -1119,7 +1320,7 @@ object ConcordActions {
         wraps: List<Event>,
         guestbook: GroupKey,
         authority: AuthorityResolver? = null,
-    ): Set<HexKey> = projectGuestbook(wraps.mapNotNull { guestbookEntry(it, guestbook) }, authority)
+    ): Set<HexKey> = projectGuestbook(wraps.flatMap { guestbookEntries(it, guestbook) }, authority)
 
     /**
      * Opens a single guestbook [wrap] into its entry, or null when it doesn't belong to
@@ -1141,6 +1342,38 @@ object ConcordActions {
             ?.takeIf { it.sealKind == ConcordStreamEnvelope.KIND_SEAL_ENCRYPTED }
             ?.rumor
             ?.let { Guestbook.parse(it) }
+
+    /**
+     * [guestbookEntry] for every rumor a Guestbook wrap can carry: a Join, Leave or Kick is one entry,
+     * and a Refounding's snapshot chunk (kind 3312, CORD-06) one Join per member it lists, each
+     * marked with its snapshot id so the coalesce honors only the snapshot a rotator published.
+     */
+    fun guestbookEntries(
+        wrap: Event,
+        guestbook: GroupKey,
+    ): List<GuestbookEntry> =
+        ConcordStreamEnvelope
+            .openOrNull(wrap, guestbook)
+            ?.takeIf { it.sealKind == ConcordStreamEnvelope.KIND_SEAL_ENCRYPTED }
+            ?.rumor
+            ?.let { Guestbook.parseAll(it) }
+            ?: emptyList()
+
+    /**
+     * The snapshot chunks (kind 3312, CORD-06) a Refounding by [refounder] publishes on the new
+     * epoch's [guestbook]: the [members] the old Guestbook held, minus those it removes, so a member
+     * who never posts again still shows as present to everyone who joins the new epoch.
+     */
+    suspend fun buildGuestbookSnapshot(
+        refounder: NostrSigner,
+        guestbook: GroupKey,
+        members: Collection<HexKey>,
+        createdAt: Long,
+        snapshotId: String = RandomInstance.bytes(16).toHexKey(),
+    ): List<Event> =
+        Guestbook.snapshot(refounder.pubKey, members, snapshotId, createdAt).map { rumor ->
+            ConcordStreamEnvelope.wrap(rumor, guestbook, refounder, encrypted = true, createdAt = createdAt)
+        }
 
     /**
      * The honored Kick naming [me] in a [coalesced] Guestbook (CORD-04 §6), or null. Only a Kick

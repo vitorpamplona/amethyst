@@ -24,12 +24,19 @@ import { useInviteActions } from "@/concord/hooks/useInvites";
 import { useModeration } from "@/concord/hooks/useModeration";
 import { usePins } from "@/concord/hooks/usePins";
 import { useRankedRoles } from "@/concord/hooks/useRankedRoles";
-import { useChannelRekeyWatch, useRekeyWatch } from "@/concord/hooks/useRekey";
+import { useChannelRekeyWatch, useRefound, useRekeyWatch } from "@/concord/hooks/useRekey";
 import { useMetadataActions, useRoles, useStaffKeyWatch } from "@/concord/hooks/useRoles";
-import { publishTimerNotices, messageExpirationOf } from "@/concord/lib/disappearing";
+import { expirationOf, publishTimerNotices, messageExpirationOf } from "@/concord/lib/disappearing";
+import { customEmojiReactionTags } from "@/hooks/useReactions";
+import { LOCK_BITS } from "@/concord/components/channelEditor/editorDraft";
 import { parseInviteLink } from "@/concord/lib/invite";
-import { controlGroups, openControlWraps } from "@/concord/lib/control";
-import { KIND_EDIT, KIND_REACTION } from "@/concord/lib/kinds";
+import { decryptBytes, encryptFileForUpload, verifyPlaintextHash } from "@/lib/encryptedMedia";
+import { parseImetaMap } from "@/lib/imeta";
+import { uploadToServers } from "@/hooks/useUploadFile";
+import { File as NodeFile } from "node:buffer";
+import { canWriteControl, controlGroups, openControlWraps } from "@/concord/lib/control";
+import { currentGuestbookGroup } from "@/concord/lib/guestbook";
+import { KIND_COMMENT, KIND_DELETE, KIND_EDIT, KIND_REACTION } from "@/concord/lib/kinds";
 import { effectivePermissions, highestPosition, isAuthorized, isStaff, Permissions } from "@/concord/lib/roles";
 import { EventStoreContext } from "@/contexts/EventStoreContext";
 import { appEventStore } from "@/lib/db/mainEventStore";
@@ -45,6 +52,8 @@ import { DirectInviteNotifier } from "@/concord/components/DirectInviteNotifier"
 import { MemoryRouter } from "react-router-dom";
 import { ReadStateProvider } from "@/components/ReadStateProvider";
 import { MutedPubkeysProvider } from "@/components/MutedPubkeysProvider";
+import { useDm17Thread } from "@/hooks/useDm17";
+import { dmConvKey } from "@/lib/nip17/conversation";
 
 type Props = { cid?: string; chid?: string };
 
@@ -66,13 +75,17 @@ function Resume() {
   return null;
 }
 let serviceLog: (m: string) => void = () => undefined;
+/** Every service that crashed: the harness fails the run on any (`health`). */
+const crashes: string[] = [];
 class Boundary extends Component<{ name: string; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(e: unknown) {
-    serviceLog(`service ${this.props.name} crashed: ${e instanceof Error ? e.message : String(e)}`);
+    const why = `service ${this.props.name} crashed: ${e instanceof Error ? e.message : String(e)}`;
+    crashes.push(why);
+    serviceLog(why);
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -110,6 +123,8 @@ function useArmada({ cid, chid }: Props) {
   const { members } = useMembers(community, NO_OBSERVED);
   const memberList = useMemo(() => [...members], [members]);
   const moderation = useModeration(community, memberList);
+  // The Refounding the ban and "Rotate keys" paths call; `refound-without` drives it directly.
+  const refound = useRefound(community);
   // The background watchers a member's community page keeps running: follow a
   // Refounding we were re-keyed for, and a private channel's rotations.
   const rekey = useRekeyWatch(community);
@@ -125,7 +140,7 @@ function useArmada({ cid, chid }: Props) {
   const pins = usePins(community, channel, openedById);
   const manage = useCommunityManagement(community);
   const dissolved = useDissolved(community);
-  return { manage, dissolved, list, actions, inbox, accept, community, fold, channels, channel, invites, roles, ranked, meta, members, moderation, rekey, timeline, send, messageActions, pins, openedById };
+  return { manage, dissolved, list, actions, inbox, accept, community, fold, channels, channel, invites, roles, ranked, meta, members, moderation, refound, rekey, timeline, send, messageActions, pins, openedById };
 }
 
 export interface Ctx {
@@ -210,14 +225,86 @@ export async function makeCommands(ctx: Ctx) {
 
   const publish = async (e: NostrEvent) => ctx.pool.event(e, { signal: AbortSignal.timeout(8000) });
 
+  // NIP-17 DMs: one DM screen's hook (useDm17Thread, as DMsPage mounts it for the open
+  // conversation), mounted on first use under the same QueryClient and event store, without a
+  // second copy of the services.
+  type Dm = ReturnType<typeof useDm17Thread>;
+  let dmView: { result: { current: Dm }; rerender: (p: { conv?: string }) => void } | undefined;
+  let dmConv: string | undefined;
+  const dmWrapper = ({ children }: { children: ReactNode }) =>
+    createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      createElement(EventStoreContext.Provider, { value: store }, createElement(ReadStateProvider, null, createElement(MutedPubkeysProvider, null, children))),
+    );
+  const openDm = (peer: string): (() => Dm) => {
+    const conv = dmConvKey([peer]);
+    if (!dmView) dmView = renderHook((p: { conv?: string }) => useDm17Thread(p.conv), { wrapper: dmWrapper, initialProps: { conv } });
+    else if (dmConv !== conv) dmView.rerender({ conv });
+    dmConv = conv;
+    return () => dmView!.result.current;
+  };
+  /** `until` for the DM screen: it re-reads the thread (the store read tops up the inbox) instead. */
+  async function dmUntil<T>(what: string, pred: () => T | undefined | false | null, ms = 45_000): Promise<T> {
+    const end = Date.now() + ms;
+    let lastRefresh = Date.now();
+    for (;;) {
+      let v: T | undefined | false | null;
+      try {
+        v = pred();
+      } catch {
+        v = undefined;
+      }
+      if (v) return v;
+      if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+      if (Date.now() - lastRefresh > 4000) {
+        lastRefresh = Date.now();
+        await queryClient.invalidateQueries({ queryKey: ["dm17"] });
+      }
+      await sleep(250);
+    }
+  }
+  const dmRows = (t: Dm) => t.messages.map((m) => ({ id: m.rumorId, author: m.author, kind: m.kind, content: m.content }));
+  /** The row's "didn't reach their inbox" notice (inboxMissFor), as DMsPage shows it under a message. */
+  const dmMiss = (t: Dm, id: string) => {
+    const miss = t.inboxMissFor(id);
+    if (!miss) return null;
+    return {
+      retrying: miss.retrying,
+      recipients: miss.recipients.map((r) => ({
+        pubkey: r.pubkey,
+        cause: r.cause,
+        refusals: r.cause === "refused" ? r.refusals.map((x) => ({ url: x.url, reason: x.reason ?? null })) : [],
+      })),
+    };
+  };
+  const dmView1 = (t: Dm, ids: string[]) => ({
+    messages: dmRows(t),
+    // The note above the composer: recipients with no inbox found (who haven't answered us, since 6eb2cd1d).
+    without_inbox: [...t.withoutInbox],
+    misses: Object.fromEntries(ids.map((id) => [id, dmMiss(t, id)])),
+  });
+
+  const tagOf = (tags: string[][], name: string) => tags.find((t) => t[0] === name)?.[1];
   const timelineRows = () => H().timeline.folded.messages.map((m) => {
-    const reactions = H().timeline.folded.reactions.get(m.rumorId);
+    const f = H().timeline.folded;
+    const reactions = f.reactions.get(m.rumorId);
+    const exp = tagOf(m.tags, "expiration");
     return {
       id: m.rumorId,
       author: m.author,
       kind: m.kind,
       content: m.content,
       edited: m.editedMs !== undefined,
+      // NIP-C7 inline reply / NIP-22 thread root, as the timeline nests them (useTransport).
+      quote: tagOf(m.tags, "q") ?? null,
+      root: m.kind === KIND_COMMENT ? (tagOf(m.tags, "E") ?? null) : null,
+      expiration: exp ? Number(exp) : null,
+      // Rows the fold collapses: a pause or the Roster (CORD-04 §8), or flood quarantine.
+      silenced: f.ruled.has(m.rumorId) || f.paused.has(m.rumorId),
+      quarantined: f.quarantined.has(m.rumorId),
+      // NIP-92 attachments as the message's media renders them (parseImetaMap).
+      attachments: [...parseImetaMap(m.tags).values()].map((a) => ({ url: a.url, m: a.mime ?? null, algo: a.encryption?.algorithm ?? null, ox: a.encryption?.ox ?? null })),
       reactions: reactions ? Object.fromEntries([...reactions.entries()].map(([emoji, e]) => [emoji, (e as { count?: number; pubkeys?: string[] }).count ?? (e as { pubkeys?: string[] }).pubkeys?.length ?? 1])) : {},
     };
   });
@@ -245,15 +332,18 @@ export async function makeCommands(ctx: Ctx) {
   return {
     whoami: async () => ({ pubkey: ctx.pubkey }),
 
-    /** Account setup, not Concord: a kind 10002 + 10050 naming only $RELAY, so Direct Invites find us. */
-    "publish-relay-lists": async () => {
+    /**
+     * Account setup, not Concord: a kind 10002 + 10050 naming only $RELAY, so Direct Invites find us.
+     * `dm` names other DM inbox relays for the kind 10050 (still published on $RELAY).
+     */
+    "publish-relay-lists": async ({ dm }: { dm?: string[] } = {}) => {
       const now = Math.floor(Date.now() / 1000);
       await publish(finalizeEvent({ kind: 10002, content: "", tags: [["r", ctx.relay]], created_at: now }, ctx.sk));
-      await publish(finalizeEvent({ kind: 10050, content: "", tags: [["relay", ctx.relay]], created_at: now }, ctx.sk));
+      await publish(finalizeEvent({ kind: 10050, content: "", tags: (dm ?? [ctx.relay]).map((r) => ["relay", r]), created_at: now }, ctx.sk));
       return {};
     },
 
-    create: async ({ name }: { name: string }) => H().actions.create({ name, relays: [ctx.relay], messageExpirationSecs: 0 }),
+    create: async ({ name, relays }: { name: string; relays?: string[] }) => H().actions.create({ name, relays: relays ?? [ctx.relay], messageExpirationSecs: 0 }),
 
     list: async () => {
       await refresh();
@@ -270,7 +360,8 @@ export async function makeCommands(ctx: Ctx) {
         epoch: H().community!.rootEpoch,
         metadata: { name: f.metadata?.name, description: f.metadata?.description ?? null, relays: f.metadata?.relays, message_expiration: messageExpirationOf(f.metadata) },
         ranked: f.rankedRoster ?? false,
-        channels: H().channels.map((c) => ({ id: c.idHex, name: c.name, private: c.isPrivate, epoch: c.current.epoch })),
+        channels: H().channels.map((c) => ({ id: c.idHex, name: c.name, private: c.isPrivate, epoch: c.current.epoch, category: c.categoryId ?? null, category_name: c.category ?? null, topic: c.topic ?? null })),
+        categories: [...(f.categories?.values() ?? [])].filter((c) => !c.deleted).map((c) => ({ id: c.idHex, name: c.name, position: c.position ?? null })),
       };
     },
 
@@ -311,21 +402,62 @@ export async function makeCommands(ctx: Ctx) {
 
     send: async ({ cid, ch, text }: { cid: string; ch: string; text: string }) => {
       await open(cid, ch);
-      const rumor = await H().send.mutateAsync({ content: text });
+      // In a restricted Channel the writer key lands from a background duty (useWriterAccess):
+      // until then Armada refuses with "Only this channel's writers can post here", as the UI does.
+      const end = Date.now() + 30_000;
+      for (;;) {
+        try {
+          const rumor = await H().send.mutateAsync({ content: text });
+          const id = (rumor as { id?: string } | undefined)?.id;
+          if (id) return { id };
+          // A send that resolves without the rumor: its id is read off the timeline, as it renders.
+          const row = await until(`own message ${text.slice(0, 20)}`, () => timelineRows().find((m) => m.author === ctx.pubkey && m.content === text), 20_000).catch(() => undefined);
+          return { id: row?.id };
+        } catch (e) {
+          if (Date.now() > end || !/writers can post/.test(String(e))) throw e;
+          await refresh();
+          await sleep(1000);
+        }
+      }
+    },
+
+    /**
+     * The composer's reply: inline (kind 9 with NIP-C7 `q` + `p`, ChatComposer) or, with
+     * `thread`, the thread panel's reply (kind 1111, useTransport.sendThreadReply).
+     */
+    reply: async ({ cid, ch, target, text, thread }: { cid: string; ch: string; target: string; text: string; thread?: boolean }) => {
+      await open(cid, ch);
+      const t = await until(`message ${target.slice(0, 8)}`, () => H().openedById.get(target));
+      const rumor = thread
+        ? await H().send.mutateAsync({ content: text, replyTo: { id: t.rumorId, kind: t.kind, pubkey: t.author, tags: t.tags } })
+        : await H().send.mutateAsync({ content: text, extraTags: [["q", t.rumorId, "", t.author], ...(t.author !== ctx.pubkey ? [["p", t.author]] : [])] });
       return { id: (rumor as { id?: string } | undefined)?.id };
     },
 
     react: async ({ cid, ch, target, emoji }: { cid: string; ch: string; target: string; emoji: string }) => {
       await open(cid, ch);
       const t = await until(`message ${target.slice(0, 8)}`, () => H().openedById.get(target));
-      await H().send.mutateAsync({ content: emoji, kind: KIND_REACTION, target, targetKind: t.kind, targetPubkey: t.author });
+      // As the message's react button (useTransport concordReactFn): emoji tags, author `p`.
+      await H().send.mutateAsync({ content: emoji, kind: KIND_REACTION, target, targetKind: t.kind, targetPubkey: t.author, extraTags: customEmojiReactionTags(emoji) });
       return {};
+    },
+
+    /** Clicking my own reaction again (useTransport concordReactFn, `mineEventId`): its kind 5. */
+    unreact: async ({ cid, ch, target, emoji }: { cid: string; ch: string; target: string; emoji: string }) => {
+      await open(cid, ch);
+      const mine = await until(`my ${emoji} on ${target.slice(0, 8)}`, () => {
+        const entry = H().timeline.folded.reactions.get(target)?.get(emoji) as { reactors?: Map<string, string> } | undefined;
+        return entry?.reactors?.get(ctx.pubkey);
+      });
+      await H().send.mutateAsync({ content: "", kind: KIND_DELETE, target: mine, targetKind: KIND_REACTION });
+      return { deleted: mine };
     },
 
     edit: async ({ cid, ch, target, text }: { cid: string; ch: string; target: string; text: string }) => {
       await open(cid, ch);
       const t = await until(`message ${target.slice(0, 8)}`, () => H().openedById.get(target));
-      await H().send.mutateAsync({ content: text, kind: KIND_EDIT, target, targetKind: t.kind, expiration: null });
+      // CORD-08 §2, as useTransport.editMessage: keep the original's deadline verbatim.
+      await H().send.mutateAsync({ content: text, kind: KIND_EDIT, target, targetKind: t.kind, expiration: expirationOf(t.tags) ?? null });
       return {};
     },
 
@@ -342,8 +474,27 @@ export async function makeCommands(ctx: Ctx) {
     /** The channel as its screen renders it. `wait`: contents that must appear; `absent`: must not. */
     read: async ({ cid, ch, wait, absent, settleMs }: { cid: string; ch: string; wait?: string[]; absent?: string[]; settleMs?: number }) => {
       await open(cid, ch);
-      if (wait?.length) await until(`messages ${JSON.stringify(wait)}`, () => wait.every((w) => timelineRows().some((m) => m.content.includes(w))));
-      else {
+      let reopened = false;
+      if (wait?.length) {
+        const shows = () => wait.every((w) => timelineRows().some((m) => m.content.includes(w)));
+        try {
+          await until(`messages ${JSON.stringify(wait)}`, shows, 25_000);
+        } catch {
+          // Armada sometimes adopts a channel rotation without sweeping the new plane until the
+          // channel is opened again: do what a reader would, once, and say so in the result.
+          reopened = true;
+          focus({ cid, chid: undefined });
+          await sleep(500);
+          await open(cid, ch);
+          await until(`messages ${JSON.stringify(wait)}`, shows, 25_000);
+        }
+        // Both: the read is whole once `wait` shows; give `absent` the settle time to go.
+        const end = Date.now() + (absent?.length ? (settleMs ?? 8000) : 0);
+        while (Date.now() < end && (absent ?? []).some((a) => timelineRows().some((m) => m.content.includes(a)))) {
+          await refresh();
+          await sleep(1000);
+        }
+      } else {
         // Nothing to wait for: give the sync rounds the same time a reader would.
         const end = Date.now() + (settleMs ?? 8000);
         while (Date.now() < end) {
@@ -353,7 +504,7 @@ export async function makeCommands(ctx: Ctx) {
       }
       const rows = timelineRows();
       const leaked = (absent ?? []).filter((a) => rows.some((m) => m.content.includes(a)));
-      return { messages: rows, leaked, epoch: H().channel?.current.epoch, streams: H().channel?.streams.map((s) => s.epoch) };
+      return { messages: rows, leaked, reopened, epoch: H().channel?.current.epoch, streams: H().channel?.streams.map((s) => s.epoch) };
     },
 
     roles: async ({ cid, waitRole, waitGrant, waitBanned, waitUnbanned }: { cid: string; waitRole?: string; waitGrant?: string; waitBanned?: string; waitUnbanned?: string }) => {
@@ -430,9 +581,10 @@ export async function makeCommands(ctx: Ctx) {
       return { epoch: H().community!.rootEpoch, stranded: H().rekey.stranded };
     },
 
-    pins: async ({ cid, ch, wait }: { cid: string; ch: string; wait?: string }) => {
+    pins: async ({ cid, ch, wait, gone }: { cid: string; ch: string; wait?: string; gone?: string }) => {
       await open(cid, ch);
       if (wait) await until(`pin ${wait.slice(0, 8)}`, () => H().pins.pins.some((p) => p.rumorId === wait));
+      if (gone) await until(`pin ${gone.slice(0, 8)} gone`, () => !H().pins.pins.some((p) => p.rumorId === gone));
       return { pins: H().pins.pins.map((p) => ({ id: p.rumorId, author: p.author, content: p.content })), dark: H().pins.dark };
     },
 
@@ -440,6 +592,14 @@ export async function makeCommands(ctx: Ctx) {
       await open(cid, ch);
       const opened = await until(`message ${target.slice(0, 8)}`, () => H().openedById.get(target));
       await H().pins.pin({ opened });
+      return {};
+    },
+
+    /** The pin's "Unpin" (usePins.unpin). */
+    unpin: async ({ cid, ch, target }: { cid: string; ch: string; target: string }) => {
+      await open(cid, ch);
+      await until(`pin ${target.slice(0, 8)}`, () => H().pins.pins.some((p) => p.rumorId === target));
+      await (H().pins.unpin as (a: unknown) => Promise<unknown>)({ rumorId: target });
       return {};
     },
 
@@ -455,6 +615,10 @@ export async function makeCommands(ctx: Ctx) {
     /** "New channel" (CORD-03 §2); private on the vsk-13 Roster opens to the owner alone. */
     "create-channel": async ({ cid, name, private: isPrivate }: { cid: string; name: string; private?: boolean }) => {
       await open(cid);
+      // A staff Grant's control_wrap reaches the held community after the Grant folds, so a
+      // `roles waitGrant` can return before the write key is in: give it a moment, then write
+      // either way (a member who is not staff still gets Armada's own refusal).
+      await until("the control write key", () => canWriteControl(H().community!), 20_000).catch(() => undefined);
       const out = await H().manage.createChannel({ name, isPrivate: Boolean(isPrivate) });
       return { channel_id: out.channelIdHex };
     },
@@ -463,8 +627,86 @@ export async function makeCommands(ctx: Ctx) {
     overwrite: async ({ cid, ch, role, allow, deny }: { cid: string; ch: string; role: string; allow: string[]; deny?: string[] }) => {
       await open(cid);
       const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
-      await H().ranked.setOverwrite({ scope: chan.idHex, target: { kind: "role", id: role }, allow: permsOf(allow), deny: permsOf(deny ?? []) });
+      const target = role === "@everyone" ? { kind: "everyone" as const } : { kind: "role" as const, id: role };
+      await H().ranked.setOverwrite({ scope: chan.idHex, target, allow: permsOf(allow), deny: permsOf(deny ?? []) });
       return {};
+    },
+
+    /** Channel settings' "Lock channel" (useChannelEditor.setLocked): @everyone denied LOCK_BITS. */
+    lock: async ({ cid, ch }: { cid: string; ch: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().ranked.setOverwrite({ scope: chan.idHex, target: { kind: "everyone" }, allow: 0n, deny: LOCK_BITS.reduce((a, b) => a | b, 0n) });
+      return { channel_id: chan.idHex };
+    },
+
+    /** The community menu's "Leave" (ConcordPage handleLeave). */
+    leave: async ({ cid }: { cid: string }) => {
+      await open(cid);
+      // The Leave is published in the background (useGuestbookPublisher, via the outbox): report
+      // whether a new wrap reached the Guestbook address, so a reader's miss can be told apart.
+      const gb = currentGuestbookGroup(H().community!).pk;
+      const count = async () => (await ctx.pool.query([{ kinds: [1059], authors: [gb] }], { signal: AbortSignal.timeout(8000) })).length;
+      const before = await count();
+      await H().manage.leave();
+      let published = false;
+      for (let i = 0; i < 20 && !published; i++) {
+        await sleep(1000);
+        published = (await count()) > before;
+      }
+      return { published };
+    },
+
+    /** The Invites panel's "Revoke" on one of my links. */
+    "revoke-link": async ({ cid, url }: { cid: string; url: string }) => {
+      await open(cid);
+      // The Invite List the mint just wrote is read back before the secret is found, as the
+      // Invites panel's row only appears once it is: wait for it the same way.
+      const signer = parseInviteLink(url)?.linkSigner;
+      await until(`my link ${url.slice(-12)}`, () => (H().invites.myLinks ?? []).some((l: { url: string }) => parseInviteLink(l.url)?.linkSigner === signer), 30_000)
+        .catch(async () => { await queryClient.invalidateQueries(); await sleep(3000); });
+      await H().invites.revokeLink({ url });
+      return {};
+    },
+
+    /** Moderation's "Rotate keys": a Refounding that removes nobody; my links follow it. */
+    "rotate-keys": async ({ cid }: { cid: string }) => {
+      await open(cid);
+      await H().moderation.rotateKeys();
+      return { epoch: H().community?.rootEpoch };
+    },
+
+    /**
+     * A Refounding that removes nobody but leaves `omit` without a blob: what "Rotate keys"
+     * does when the Guestbook has not yet shown a link joiner (useRefound with that keep-list).
+     * Strands `omit` on the old epoch while the refreshed links vend the new one (CORD-06 §2).
+     */
+    "refound-without": async ({ cid, omit }: { cid: string; omit: string }) => {
+      await open(cid);
+      const banned = H().fold.data!.banned;
+      const keep = [...H().members].filter((pk) => pk !== omit && !banned.has(pk));
+      await H().refound.refound({ keep, exclude: [] });
+      return { epoch: H().community?.rootEpoch, keep: keep.length };
+    },
+
+    /**
+     * Channel settings' "Private channel" switch (CORD-03 §2): Public → Private mints the next
+     * channel epoch committing to the community root, Private → Public flips the flag and keeps
+     * the key. Waits for the fold to show the new state, as the switch re-renders on it.
+     */
+    privatise: async ({ cid, ch }: { cid: string; ch: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      const out = await H().manage.privatiseChannel({ channelIdHex: chan.idHex });
+      await until(`${ch} private`, () => H().channels.find((c) => c.idHex === chan.idHex)?.isPrivate === true);
+      return { channel_id: chan.idHex, epoch: out.minted?.epoch };
+    },
+    publicise: async ({ cid, ch }: { cid: string; ch: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.publiciseChannel({ channelIdHex: chan.idHex });
+      await until(`${ch} public`, () => H().channels.find((c) => c.idHex === chan.idHex)?.isPrivate === false);
+      return { channel_id: chan.idHex };
     },
 
     dissolve: async ({ cid }: { cid: string }) => {
@@ -488,6 +730,168 @@ export async function makeCommands(ctx: Ctx) {
       return { editions: eds.filter((e) => !vsk || e.vsk === vsk).map((e) => ({ vsk: e.vsk, version: e.version, author: e.author, marked: Boolean(e.binding), content: e.content })) };
     },
 
+    /** Settings › Overview: the community name and description (vsk 0 metadata, CORD-02 §6). */
+    metadata: async ({ cid, name, description, av_brokers }: { cid: string; name?: string; description?: string; av_brokers?: string[] }) => {
+      await open(cid);
+      await H().meta.updateMetadata({ name, description, av_brokers });
+      return {};
+    },
+
+    /** Channel settings' name field (useCommunityManagement.renameChannel). */
+    "rename-channel": async ({ cid, ch, name }: { cid: string; ch: string; name: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.renameChannel({ channelIdHex: chan.idHex, name });
+      return { channel_id: chan.idHex };
+    },
+
+    /** Channel settings' topic field (useCommunityManagement.setChannelTopic). */
+    topic: async ({ cid, ch, topic }: { cid: string; ch: string; topic: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.setChannelTopic({ channelIdHex: chan.idHex, topic });
+      return { channel_id: chan.idHex };
+    },
+
+    /** Channel settings' "Delete channel" (useCommunityManagement.deleteChannel). */
+    "delete-channel": async ({ cid, ch }: { cid: string; ch: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.deleteChannel({ channelIdHex: chan.idHex });
+      return { channel_id: chan.idHex };
+    },
+
+    /** The sidebar's "Create category" (vsk 15, CORD-03 §4). */
+    "create-category": async ({ cid, name }: { cid: string; name: string }) => {
+      await open(cid);
+      const id = await H().ranked.createCategory({ name });
+      return { category_id: id };
+    },
+    "rename-category": async ({ cid, id, name }: { cid: string; id: string; name: string }) => {
+      await open(cid);
+      await H().ranked.renameCategory({ idHex: id, name });
+      return {};
+    },
+    "delete-category": async ({ cid, id }: { cid: string; id: string }) => {
+      await open(cid);
+      await H().ranked.deleteCategory({ idHex: id });
+      return {};
+    },
+
+    /** Dragging a channel into a category (setChannelCategory; `category` an id or a name, null = none). */
+    "file-channel": async ({ cid, ch, category }: { cid: string; ch: string; category: string | null }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.setChannelCategory({ channelIdHex: chan.idHex, category: category ?? undefined });
+      return { channel_id: chan.idHex };
+    },
+
+    /** Role settings' Save (ranked.editRole): seals the holders' Tenure first when it reduces. */
+    "edit-role": async ({ cid, role, name, perms }: { cid: string; role: string; name?: string; perms?: string[] }) => {
+      await open(cid);
+      const cur = await until(`role ${role}`, () => H().fold.data!.roster.roles.find((r) => r.roleId === role || r.name === role));
+      const c = cur as unknown as { roleId: string; name: string; color?: number; display?: boolean; mentionable?: boolean; permissions: bigint };
+      await H().ranked.editRole({ roleId: c.roleId, fields: { name: name ?? c.name, color: c.color ?? 0, permissions: perms ? permsOf(perms) : c.permissions, display: c.display ?? false, mentionable: c.mentionable ?? false } });
+      return { role_id: c.roleId };
+    },
+    "delete-role": async ({ cid, role }: { cid: string; role: string }) => {
+      await open(cid);
+      const cur = await until(`role ${role}`, () => H().fold.data!.roster.roles.find((r) => r.roleId === role || r.name === role));
+      await H().ranked.deleteRole({ roleId: cur.roleId });
+      return { role_id: cur.roleId };
+    },
+
+    /**
+     * The composer's attach + send in a Concord channel: the blob encrypted (encryptFileForUpload),
+     * uploaded to `server` (uploadToServers), and the message carries its imeta with the
+     * decryption params, as ChatComposer assembles them.
+     */
+    "send-file": async ({ cid, ch, b64, name, mime, server, text }: { cid: string; ch: string; b64: string; name: string; mime: string; server: string; text?: string }) => {
+      await open(cid, ch);
+      // jsdom's File has no arrayBuffer() and Node's fetch can't send it as a body: the blob
+      // steps run on Node's File, as a browser's own File would serve them.
+      const jsdomFile = globalThis.File;
+      (globalThis as { File: unknown }).File = NodeFile;
+      let enc: Awaited<ReturnType<typeof encryptFileForUpload>>;
+      let tags: Awaited<ReturnType<typeof uploadToServers>>;
+      try {
+        const plain = new NodeFile([Buffer.from(b64, "base64")], name, { type: mime }) as unknown as File;
+        enc = await encryptFileForUpload(plain);
+        tags = await uploadToServers(enc.file, [server], ctx.env.user.signer as never);
+      } finally {
+        (globalThis as { File: unknown }).File = jsdomFile;
+      }
+      const url = tags[0][1];
+      const fields = tags.map((t) => `${t[0]} ${t[1]}`);
+      fields.push("encryption-algorithm aes-gcm", `decryption-key ${enc.key}`, `decryption-nonce ${enc.nonce}`, `ox ${enc.originalHash}`);
+      const content = text ? `${text}\n${url}` : url;
+      await H().send.mutateAsync({ content, extraTags: [["imeta", ...fields]] });
+      // The send resolves before the timeline holds the row; its id is read off the timeline.
+      const row = await until(`own attachment ${url.slice(-12)}`, () => timelineRows().find((m) => m.content.includes(url)));
+      return { id: row.id, url, ox: enc.originalHash };
+    },
+
+    /** Opening an attachment: fetch the blob, decrypt with the imeta's params, check `ox`. */
+    "fetch-media": async ({ cid, ch, target }: { cid: string; ch: string; target: string }) => {
+      await open(cid, ch);
+      const t = await until(`message ${target.slice(0, 8)}`, () => H().openedById.get(target));
+      const a = [...parseImetaMap(t.tags).values()][0];
+      if (!a?.encryption) throw new Error("no encrypted attachment");
+      const res = await fetch(a.url);
+      if (!res.ok) throw new Error(`blob ${res.status}`);
+      const plain = await decryptBytes(new Uint8Array(await res.arrayBuffer()), a.encryption.key, a.encryption.nonce);
+      await verifyPlaintextHash(plain, a.encryption.ox);
+      return { url: a.url, m: a.mime ?? null, b64: Buffer.from(plain).toString("base64"), ox: a.encryption.ox ?? null };
+    },
+
+    /** Evidence: the kind 1059 wraps on the relay by these ids (a scrub's kind 5 retires them). */
+    wraps: async ({ ids }: { ids: string[] }) => {
+      const got = await ctx.pool.query([{ ids }], { signal: AbortSignal.timeout(8000) });
+      const deletions = await ctx.pool.query([{ kinds: [5], "#e": ids }], { signal: AbortSignal.timeout(8000) });
+      return { present: got.map((e) => e.id).sort(), deleted: [...new Set(deletions.flatMap((d) => d.tags.filter((x) => x[0] === "e").map((x) => x[1])))].sort() };
+    },
+
+    /** Evidence: the wraps one relay of the community holds at a channel's current read address. */
+    "relay-wraps": async ({ cid, ch, relay }: { cid: string; ch: string; relay: string }) => {
+      const chan = await open(cid, ch);
+      const pk = (H().channel ?? chan)!.streams.find((st) => !st.writer)?.group.pk;
+      if (!pk) throw new Error("no read address");
+      const got = await ctx.pool.relay(relay).query([{ kinds: [1059], authors: [pk] }], { signal: AbortSignal.timeout(8000) });
+      return { relay, address: pk, wraps: got.map((e) => e.id).sort() };
+    },
+
+    /** The DM composer's Send (useDm17Thread.send) in the conversation with `peer`; the id is read off the thread. */
+    "dm-send": async ({ peer, text }: { peer: string; text: string }) => {
+      const T = openDm(peer);
+      await dmUntil("DM composer ready", () => T().canSend && T().firstPaintReady);
+      await T().send(text);
+      const row = await dmUntil(`own DM ${text.slice(0, 20)}`, () => dmRows(T()).find((m) => m.author === ctx.pubkey && m.content === text));
+      return { id: row.id, ...dmView1(T(), [row.id]) };
+    },
+
+    /**
+     * The DM screen with `peer`: its messages, the no-inbox note and each `ids` row's inbox-miss
+     * notice. `wait` holds until: `text` shows; `without` lists `peer` (true) or not (false); the
+     * notice on `miss` is shown (true) or gone (false).
+     */
+    "dm-read": async ({ peer, ids, wait, ms }: { peer: string; ids?: string[]; wait?: { text?: string; without?: boolean; miss?: string; missShown?: boolean }; ms?: number }) => {
+      const T = openDm(peer);
+      const watch = [...(ids ?? []), ...(wait?.miss ? [wait.miss] : [])];
+      if (wait) {
+        await dmUntil(`DM view ${JSON.stringify(wait)}`, () => {
+          const t = T();
+          if (wait.text !== undefined && !dmRows(t).some((m) => m.content === wait.text)) return false;
+          if (wait.without !== undefined && t.withoutInbox.includes(peer) !== wait.without) return false;
+          if (wait.miss && (dmMiss(t, wait.miss) !== null) !== (wait.missShown ?? true)) return false;
+          return true;
+        }, ms ?? 45_000);
+      }
+      return dmView1(T(), watch);
+    },
+
     toasts: async () => ({ toasts: ctx.env.toasts.map((t) => JSON.stringify(t)) }),
+
+    /** The services' health: the harness fails the run when any crashed. */
+    health: async () => ({ crashes: [...crashes] }),
   } as Record<string, (a: never) => Promise<unknown>>;
 }

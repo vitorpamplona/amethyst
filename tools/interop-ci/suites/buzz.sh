@@ -12,7 +12,7 @@
 #
 # pinned  BUZZ_PIN. latest  Buzz's default branch.
 BUZZ_URL="https://github.com/block/buzz.git"
-BUZZ_PIN="52cbc611313a51d620901c0ef16663fe44d8e218"   # 2026-11-20
+BUZZ_PIN="68eef03c16741e4581936273b1f2a553b7c5461e"   # 2026-12-18, groups people join, group handles and mentionable groups
 BUZZ_DIR="$SUITE_CACHE/buzz"
 
 suite_resolve() {
@@ -26,16 +26,19 @@ suite_resolve() {
 suite_prepare() {
   git_checkout "$BUZZ_URL" "$BUZZ_DIR" "$REF" || return 1
   local bin="$SUITE_CACHE/bin/$REF"
-  if [[ ! -x "$bin/buzz-relay" ]]; then
-    # The profile upstream's own isolated test relay uses.
-    ( cd "$BUZZ_DIR" && cargo build --profile ci -p buzz-relay ) || return 1
+  if [[ ! -x "$bin/buzz-relay" || ! -x "$bin/buzz" ]]; then
+    # The profile upstream's own isolated test relay uses; `buzz` is Buzz's own CLI client,
+    # which the harness drives against amy in both directions.
+    ( cd "$BUZZ_DIR" && cargo build --profile ci -p buzz-relay -p buzz-cli ) || return 1
     rm -rf "${SUITE_CACHE:?}/bin"
-    mkdir -p "$bin" && cp "$BUZZ_DIR/target/ci/buzz-relay" "$bin/"
+    mkdir -p "$bin" && cp "$BUZZ_DIR/target/ci/buzz-relay" "$BUZZ_DIR/target/ci/buzz" "$bin/"
   fi
   docker compose -f "$REPO_ROOT/cli/tests/buzz/buzz-relay-compose.yml" pull --quiet
 }
 
 suite_run() {
-  "$REPO_ROOT/cli/tests/buzz/buzz-relay-interop.sh" \
-    --buzz-src "$BUZZ_DIR" --relay-bin "$SUITE_CACHE/bin/$REF/buzz-relay"
+  # BUZZ_PIN already serves every feature the harness gates on NIP-11, so on either channel a
+  # missing extension (an upstream rename, a default flipped off) fails instead of skipping.
+  BUZZ_EXPECT_HEAD_FEATURES=1 "$REPO_ROOT/cli/tests/buzz/buzz-relay-interop.sh" \
+    --buzz-src "$BUZZ_DIR" --relay-bin "$SUITE_CACHE/bin/$REF/buzz-relay" --cli-bin "$SUITE_CACHE/bin/$REF/buzz"
 }

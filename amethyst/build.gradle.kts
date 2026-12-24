@@ -549,6 +549,9 @@ dependencies {
     debugImplementation(libs.androidx.tracing.perfetto.binary)
 
     implementation(libs.quartz)
+    // The secp256k1 JNI binding this app ships, declared here rather than taken from quartz so a
+    // fix in its native libraries ships without a quartz release (gradle/libs.versions.toml).
+    runtimeOnly(libs.secp256k1.kmp.jni.android)
     implementation(libs.marmot)
     implementation(libs.cordn)
     implementation(project(":commons"))
@@ -703,6 +706,18 @@ dependencies {
     // PushNotifications(FDroid)
     "fdroidImplementation"(libs.unifiedpush)
 
+    // On-device translation (FDroid): OPUS-MT models on ONNX Runtime, offline language ID.
+    // No Google libraries and no translation server; models download per language pair.
+    "fdroidImplementation"(libs.onnxruntime.android)
+    "fdroidImplementation"(libs.optimaize.language.detector) {
+        // Its old com.intellij:annotations clashes with org.jetbrains:annotations already on the
+        // classpath. slf4j-api stays: LanguageDetectorImpl creates its logger in a static
+        // initializer, so without it the first detection throws NoClassDefFoundError.
+        exclude(group = "com.intellij", module = "annotations")
+    }
+    // The detector's log lines go nowhere.
+    "fdroidImplementation"(libs.slf4j.nop)
+
     // Google Cast SDK — Chromecast support. Play flavor only because the
     // framework hard-depends on Google Play services, which is unavailable
     // on de-Googled / GrapheneOS devices that ship the F-Droid build.
@@ -743,6 +758,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    "testFdroidImplementation"(libs.okhttp.mockwebserver)
     testImplementation(libs.secp256k1.kmp.jni.jvm)
 
     // In-process Nostr relay (geode) so unit tests that drive a real

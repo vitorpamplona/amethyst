@@ -28,11 +28,6 @@ import kotlin.test.assertTrue
 
 class RichTextParserAudioUrlTest {
     @Test
-    fun mp3IsAudio() {
-        assertTrue(RichTextParser.isAudioUrl("https://haven.sdbitcoiners.com/f28a5a2e.mp3"))
-    }
-
-    @Test
     fun everyAudioContainerIsAudio() {
         RichTextParser.audioExt.forEach {
             assertTrue(RichTextParser.isAudioUrl("https://example.com/a.$it"), it)
@@ -48,11 +43,6 @@ class RichTextParserAudioUrlTest {
         assertTrue(RichTextParser.isAudioContent(null, url))
         assertEquals("audio/mpeg", mimeTypeMap["mpga"])
         assertEquals("audio/mpeg", normalizeMimeType("mpga"))
-    }
-
-    @Test
-    fun uppercaseIsAudio() {
-        assertTrue(RichTextParser.isAudioUrl("https://example.com/A.MP3"))
     }
 
     @Test

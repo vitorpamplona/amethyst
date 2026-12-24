@@ -27,7 +27,10 @@ import kotlin.test.assertEquals
 class Base83Test {
     @Test
     fun testEncodeDecode() {
-        for (i in 0..820000) {
+        // Every value past the two-to-three digit boundary (83^2), a sample of the rest up to 820000,
+        // and around the three-to-four digit boundary (83^3), where encode's log() picks the length.
+        val values = (0..7_000) + (7_000..820_000 step 97) + listOf(571_786, 571_787, 571_788, 47_458_320)
+        for (i in values) {
             assertEquals(i, Base83.decode(Base83.encode(i.toLong())), "$i encode decode")
         }
     }
@@ -41,42 +44,14 @@ class Base83Test {
     }
 
     @Test
-    fun test0000() {
+    fun testFixedLengthEncoding() {
         assertEquals("0000", Base83.encode(0, 4))
-    }
-
-    @Test
-    fun test0001() {
         assertEquals("0001", Base83.encode(1, 4))
-    }
-
-    @Test
-    fun test0010() {
         assertEquals("0010", Base83.encode(83, 4))
-    }
-
-    @Test
-    fun test0011() {
         assertEquals("0011", Base83.encode(83 + 1, 4))
-    }
-
-    @Test
-    fun test00X0() {
         assertEquals("00~0", Base83.encode(83 * 82, 4))
-    }
-
-    @Test
-    fun test0100() {
         assertEquals("0100", Base83.encode(83 * 83, 4))
-    }
-
-    @Test
-    fun test00XXEncode() {
         assertEquals("00~~", Base83.encode(83 * 82 + 82, 4))
-    }
-
-    @Test
-    fun test0XXXDecode() {
         assertEquals(82 + 82 * 83 + 82 * 83 * 83, Base83.decode("0~~~"))
     }
 }

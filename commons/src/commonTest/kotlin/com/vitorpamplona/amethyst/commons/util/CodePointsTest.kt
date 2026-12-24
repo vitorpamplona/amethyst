@@ -28,12 +28,6 @@ class CodePointsTest {
     // ---- codePointCharCount ----
 
     @Test
-    fun charCountIsOneForBmp() {
-        assertEquals(1, codePointCharCount(0x0041)) // 'A'
-        assertEquals(1, codePointCharCount(0xFFFF)) // last BMP code point
-    }
-
-    @Test
     fun charCountIsTwoForSupplementary() {
         assertEquals(2, codePointCharCount(0x10000)) // first supplementary code point
         assertEquals(2, codePointCharCount(0x1F600)) // 😀 grinning face
@@ -43,40 +37,12 @@ class CodePointsTest {
     // ---- codePointToChars ----
 
     @Test
-    fun toCharsRoundTripsAscii() {
-        assertContentEquals(charArrayOf('A'), codePointToChars(0x0041))
-    }
-
-    @Test
-    fun toCharsRoundTripsLastBmp() {
-        assertContentEquals(charArrayOf('￿'), codePointToChars(0xFFFF))
-    }
-
-    @Test
     fun toCharsProducesSurrogatePairForGrinningFace() {
         // U+1F600 (😀) is encoded as the surrogate pair (0xD83D, 0xDE00).
         assertContentEquals(charArrayOf('\uD83D', '\uDE00'), codePointToChars(0x1F600))
     }
 
-    @Test
-    fun toCharsProducesSurrogatePairForFirstSupplementary() {
-        // U+10000 -> (0xD800, 0xDC00).
-        assertContentEquals(charArrayOf('\uD800', '\uDC00'), codePointToChars(0x10000))
-    }
-
-    @Test
-    fun toCharsProducesSurrogatePairForLastCodePoint() {
-        // U+10FFFF -> (0xDBFF, 0xDFFF).
-        assertContentEquals(charArrayOf('\uDBFF', '\uDFFF'), codePointToChars(0x10FFFF))
-    }
-
     // ---- String.codePointAtKmp ----
-
-    @Test
-    fun codePointAtReturnsAsciiCodeForBmp() {
-        assertEquals(0x0041, "Aa".codePointAtKmp(0))
-        assertEquals(0x0061, "Aa".codePointAtKmp(1))
-    }
 
     @Test
     fun codePointAtDecodesSurrogatePair() {

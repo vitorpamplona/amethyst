@@ -165,9 +165,9 @@ test_37_admin_deletion_wn_to_amy() {
 
   local del
   del=$(wn_b --json messages delete "$mls_gid" "$target" 2>>"$LOG_FILE") || {
-    # MDK removes another account's content only with an admin moderation
-    # grant; if it refuses here, the gap is on the wn side of this test.
-    record_result "$id" skip "wn refused to delete another account's message: $(tail -n 1 "$LOG_FILE")"; return
+    # wn is an admin of this group by now (checked above), and MDK lets an admin
+    # delete another account's message: a refusal is a failure of this interop.
+    record_result "$id" fail "wn, an admin, refused to delete amy's message: $(tail -n 1 "$LOG_FILE")"; return
   }
   printf 'wn admin delete %s -> %s\n' "$target" "$del" >>"$LOG_FILE"
 

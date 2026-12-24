@@ -54,6 +54,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
@@ -148,9 +149,10 @@ class RemoteSignerSessionTest {
             }
         }
 
+    /** Virtual time: the request waits on a channel, so LOGOUT_TIMEOUT_MS (15 s) passes without being sat out. */
     @Test
     fun aLogoutNoSignerHearsDoesNotHang() =
-        runBlocking(Dispatchers.Default) {
+        runTest {
             val net = relays()
             try {
                 val acked =

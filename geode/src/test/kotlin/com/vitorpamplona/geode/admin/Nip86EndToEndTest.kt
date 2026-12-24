@@ -97,7 +97,7 @@ class Nip86EndToEndTest {
     fun teardown() {
         nostrClient.disconnect()
         scope.cancel()
-        server.stop(gracePeriodMillis = 200, timeoutMillis = 500)
+        server.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
         relay.close()
     }
 
@@ -262,7 +262,7 @@ class Nip86EndToEndTest {
                         assertEquals(403, it.code)
                     }
             } finally {
-                openServer.stop(gracePeriodMillis = 100, timeoutMillis = 500)
+                openServer.stop(gracePeriodMillis = 0, timeoutMillis = 1_000)
                 openRelay.close()
             }
         }

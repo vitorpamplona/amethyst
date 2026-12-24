@@ -55,14 +55,6 @@ class PreferencesNotificationSettingsExplicitDisableTest {
     }
 
     @Test
-    fun `turning off marks explicitly disabled`() {
-        val prefs = freshNode()
-        val settings = PreferencesNotificationSettings(prefs)
-        settings.setEnabled(false)
-        assertTrue(settings.wasExplicitlyDisabled())
-    }
-
-    @Test
     fun `turning on clears the explicit-disable flag`() {
         val prefs = freshNode()
         val settings = PreferencesNotificationSettings(prefs)

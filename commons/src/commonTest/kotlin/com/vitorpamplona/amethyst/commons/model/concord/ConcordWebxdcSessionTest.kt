@@ -118,14 +118,15 @@ class ConcordWebxdcSessionTest {
             // A wrap carries at most NIP-44's 64 KiB, so a flood is many signals near that size.
             val payload = "x".repeat(40_000)
 
-            repeat(150) { i ->
+            // 120 x 40 KB = 4.8 MB, past the 4 MiB cap.
+            repeat(120) { i ->
                 val update = ConcordWebxdc.stateUpdate(alice.pubKey, general, plane.epoch, "uuid-$i", payload, createdAt = 10L + i)
                 session.ingest(ConcordStreamEnvelope.wrap(update, plane.key, alice, encrypted = true, createdAt = update.createdAt))
             }
 
             val held = session.webxdcSignals(general)
             assertTrue(held.sumOf { ConcordCommunitySession.webxdcWeight(it) } <= ConcordCommunitySession.MAX_WEBXDC_BYTES_PER_CHANNEL)
-            assertTrue(held.size < 150, "the oldest were let go: ${held.size}")
-            assertEquals("uuid-149", ConcordWebxdc.sessionOf(held.last()))
+            assertTrue(held.size < 120, "the oldest were let go: ${held.size}")
+            assertEquals("uuid-119", ConcordWebxdc.sessionOf(held.last()))
         }
 }

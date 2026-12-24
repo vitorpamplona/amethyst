@@ -38,11 +38,13 @@ import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcApp
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.front_page_can_leave
 import com.vitorpamplona.amethyst.commons.service.spellcheck.SpellCheckService
+import com.vitorpamplona.amethyst.commons.speech.SpeechEngine
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerDialogSizes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.payments.PayToAppProbe
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
+import com.vitorpamplona.amethyst.commons.ui.wallet.WalletAppProbe
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.ImagePointer
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -104,6 +106,9 @@ interface AppPlatform {
 
     /** Which installed apps can take a `payto` hand-off from the zap picker. */
     val payToApps: PayToAppProbe get() = PayToAppProbe.None
+
+    /** Which installed wallet app, if any, a `lightning:` hand-off would open. */
+    val walletApps: WalletAppProbe get() = WalletAppProbe.None
 
     /** The note announcing this release, which the notifications tab's donation card links to; null shows no card. */
     val releaseNotesId: String? get() = null
@@ -271,6 +276,9 @@ interface AppPlatform {
     /** A button that reads [name] aloud with the platform's text-to-speech; nothing where there is none. */
     @Composable
     fun SpeakNameButton(name: String) {}
+
+    /** Reads text aloud with the device's own voice (The Observer's Listen button); null where there is none to ask, and the button isn't shown. */
+    val speech: SpeechEngine? get() = null
 
     /**
      * A dialog to pick a place (map, search, "use my location"), as a geohash. The reader picks how

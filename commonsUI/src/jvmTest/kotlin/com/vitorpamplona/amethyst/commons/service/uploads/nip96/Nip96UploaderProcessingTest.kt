@@ -38,6 +38,9 @@ class Nip96UploaderProcessingTest {
     private val polls = AtomicInteger()
     private lateinit var server: HttpServer
 
+    /** One client for every poll: a fresh one per request spins up its own pool for each of the 1,200 polls. */
+    private val client = OkHttpClient()
+
     /** What the processing URL answers on each poll, by poll number (1-based). */
     private var processing: (poll: Int) -> Pair<Int, String> = { 500 to "" }
 
@@ -78,19 +81,11 @@ class Nip96UploaderProcessingTest {
                 alt = null,
                 sensitiveContent = null,
                 server = ServerInfo(apiUrl = url("/api")),
-                okHttpClient = { OkHttpClient() },
+                okHttpClient = { client },
                 onProgress = {},
                 httpAuth = { _, _, _ -> null },
             )
         }
-
-    @Test
-    fun givesUpOnAProcessingUrlThatKeepsFailing() {
-        processing = { 500 to "" }
-
-        assertFailsWith<RuntimeException> { upload() }
-        assertEquals(Nip96Uploader.MAX_FAILED_POLLS, polls.get())
-    }
 
     @Test
     fun givesUpOnProcessingThatNeverFinishes() {

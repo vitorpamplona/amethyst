@@ -68,6 +68,11 @@ TASKS=(
     :commonsUI:testAndroidHostTest
     :nestsClient:jvmTest
     :amethyst:testPlayDebugUnitTest
+    # The instrumented tests' and the benchmarks' sources: compiled, never run, so no device. No
+    # other task here compiles them, and warnings are errors, so they once broke unnoticed. CI's
+    # test-and-build-android job compiles them too, fdroid included.
+    :amethyst:compilePlayDebugAndroidTestKotlin
+    :benchmark:compileBenchmarkAndroidTestKotlin
     :cli:test
 )
 
@@ -100,9 +105,10 @@ if [ "${PREPUSH_KMP_METADATA:-}" = "1" ]; then
     )
 fi
 
-# --no-parallel: run in parallel, commonsUI's Android and metadata compiles share one Kotlin daemon
-# at once and together pass its 10 GB heap (kotlin.daemon.jvmargs), failing with OutOfMemoryError;
-# each alone fits. Builds outside the hook stay parallel.
+# --no-parallel: in October 2026 (Kotlin 2.4.21, a 6 GB Kotlin daemon heap) commonsUI's Android and
+# metadata compiles ran at once in one daemon and failed with OutOfMemoryError; each alone fit. The
+# limiter in commonsUI/build.gradle.kts now keeps those two apart, but the hook has not been measured
+# without this flag at 10 GB. Builds outside the hook stay parallel.
 # Gradle's output is also kept, so a failure below can say what kind it is (a stale cache, a heap).
 GRADLE_LOG=$(mktemp -t amethyst-prepush.XXXXXX)
 trap 'rm -f "$GRADLE_LOG"' EXIT

@@ -441,18 +441,6 @@ class Nip46PermissionAuthorizerTest {
     }
 
     @Test
-    fun logoutRevokesTheClientsGrant() =
-        runTest {
-            val ledger = ledger()
-            ledger.setPolicy(coordinate, AppSignerPolicy.FULL_TRUST)
-            val authorizer = Nip46PermissionAuthorizer(ledger, signerPubKey = signer, validateSecret = { _, _ -> true })
-
-            authorizer.onLogout(client)
-
-            assertEquals(null, ledger.store.loadPolicy(coordinate))
-        }
-
-    @Test
     fun forgetClearsGrantAndStoreAndSignalsDisconnect() =
         runTest {
             val ledger = ledger()

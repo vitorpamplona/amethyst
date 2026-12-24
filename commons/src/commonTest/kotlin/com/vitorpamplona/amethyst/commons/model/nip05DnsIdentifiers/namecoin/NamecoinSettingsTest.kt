@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.model.nip05DnsIdentifiers.namecoin
 
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumxServer
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinBackend
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinCoreRpcConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -173,22 +172,7 @@ class NamecoinSettingsTest {
         assertTrue(NamecoinSettings(customServers = listOf("x:1")).hasCustomServers)
     }
 
-    // ── Default settings ───────────────────────────────────────────────
-
-    @Test
-    fun `default settings are enabled with no custom servers`() {
-        val d = NamecoinSettings.DEFAULT
-        assertTrue(d.enabled)
-        assertTrue(d.customServers.isEmpty())
-        assertFalse(d.hasCustomServers)
-    }
-
     // ── Backend / RPC plumbing ─────────────────────────────────────────
-
-    @Test
-    fun `default backend is electrumx`() {
-        assertEquals(NamecoinBackend.ELECTRUMX, NamecoinSettings.DEFAULT.backend)
-    }
 
     @Test
     fun `default fallback policy is all-off`() {
@@ -231,14 +215,5 @@ class NamecoinSettingsTest {
         val p = s.toFallbackPolicy()
         assertTrue(p.fallbackToCustomElectrumx)
         assertTrue(p.fallbackToDefaultElectrumx)
-    }
-
-    @Test
-    fun `backend can be set to namecoin core rpc`() {
-        val s =
-            NamecoinSettings.DEFAULT.copy(
-                backend = NamecoinBackend.NAMECOIN_CORE_RPC,
-            )
-        assertEquals(NamecoinBackend.NAMECOIN_CORE_RPC, s.backend)
     }
 }

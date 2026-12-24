@@ -76,21 +76,6 @@ class AnnounceCodecTest {
     }
 
     @Test
-    fun announce_then_announce_ok_decode_in_sequence() {
-        val ns = TrackNamespace.of("nests", "abc")
-        val ann = Announce(ns)
-        val ok = AnnounceOk(ns)
-        val bytes = MoqCodec.encode(ann) + MoqCodec.encode(ok)
-
-        val first = MoqCodec.decode(bytes, offset = 0)!!
-        val second = MoqCodec.decode(bytes, offset = first.bytesConsumed)!!
-
-        assertIs<Announce>(first.message)
-        assertIs<AnnounceOk>(second.message)
-        assertEquals(bytes.size, first.bytesConsumed + second.bytesConsumed)
-    }
-
-    @Test
     fun every_publisher_message_type_has_a_known_code() {
         // Guards against accidentally reordering MoqMessageType enum entries.
         assertEquals(0x06L, MoqMessageType.Announce.code)

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.claudecode
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.User
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -56,6 +57,34 @@ sealed interface CardText {
         val text: String,
     ) : CardText
 
+    /**
+     * A person, by name: the UI watches [user] and asks the relays for their profile, so the name
+     * shows once it is known and the npub only until then. Holding [user] keeps it in the cache,
+     * which forgets a user nothing points to.
+     */
+    data class Person(
+        val user: User,
+        /** Also shows the npub, as `name (npub1…)`, where telling two people apart matters. */
+        val withNpub: Boolean = false,
+    ) : CardText
+
+    /**
+     * A note, by its author and the start of its text ([resolved]): the UI watches [note] and asks
+     * the relays for it, so a note the cache doesn't hold yet fills in when it arrives. Holding
+     * [note] keeps it in the cache.
+     */
+    data class Post(
+        val note: Note,
+    ) : CardText {
+        /** The note as it stands now: by its author with a snippet, or its id while it isn't loaded. */
+        fun resolved(): CardText {
+            val event = note.event ?: return phrase(CardKey.NOTE_ID, verbatim(noteIdOf(note)))
+            val snippet = verbatim(snippetOf(event.content))
+            val author = note.author
+            return if (author != null) phrase(CardKey.NOTE_BY, Person(author), snippet) else phrase(CardKey.NOTE_QUOTED, snippet)
+        }
+    }
+
     /** Several pieces in a row, comma-separated; [CardKey.NONE] when empty. */
     data class Items(
         val items: List<CardText>,
@@ -72,6 +101,21 @@ interface ApprovalCards {
         tool: String,
         arguments: JsonObject,
     ): ApprovalCard?
+
+    /**
+     * Loads what [card] needs to say what calling [tool] with [arguments] would do (a recipient's
+     * relays, to warn that a message may not reach them), before the card is shown. The chat waits
+     * for it a short while at most ([PREPARE_TIMEOUT_MS]), then shows the card with what it has.
+     */
+    suspend fun prepare(
+        tool: String,
+        arguments: JsonObject,
+    ) {}
+
+    companion object {
+        /** How long a card waits for [prepare] before it shows. */
+        const val PREPARE_TIMEOUT_MS = 3_000L
+    }
 }
 
 /** A card of [lines], the null ones (an optional line that doesn't apply) left out. */
@@ -120,16 +164,53 @@ fun nameOr(
  * A note the card is about: "Alice's note “gm”" when it's loaded, its id when only the id is
  * known, "a note" when nothing is.
  */
-fun noteCard(note: Note?): CardText {
-    if (note == null) return phrase(CardKey.A_NOTE)
-    val event = note.event ?: return phrase(CardKey.NOTE_ID, verbatim(noteIdOf(note)))
-    val snippet = verbatim(snippetOf(event.content))
-    val author = note.author?.toBestDisplayName()
-    return if (author != null) phrase(CardKey.NOTE_BY, verbatim(author), snippet) else phrase(CardKey.NOTE_QUOTED, snippet)
-}
+fun noteCard(note: Note?): CardText = if (note == null) phrase(CardKey.A_NOTE) else CardText.Post(note)
+
+/** [user] by name, watched: see [CardText.Person]. */
+fun personCard(
+    user: User,
+    withNpub: Boolean = false,
+): CardText = CardText.Person(user, withNpub)
+
+/** Each of [users] by name, comma-separated. */
+fun peopleCard(users: List<User>): CardText = CardText.Items(users.map { personCard(it) })
 
 /** "Comment: …" for a zap's `comment` argument, or null when there is none. */
 fun commentLine(arguments: JsonObject): CardText? = arguments.string("comment")?.takeIf { it.isNotBlank() }?.let { phrase(CardKey.COMMENT, verbatim(it)) }
 
 /** "Marked sensitive", with the reason when [reason] gives one. */
 fun sensitiveLine(reason: String): CardText = if (reason.isBlank()) phrase(CardKey.MARKED_SENSITIVE) else phrase(CardKey.MARKED_SENSITIVE_BECAUSE, verbatim(reason))
+
+/** The people the card names outside its notes, each once, in the order they come. */
+fun ApprovalCard.people(): List<User> {
+    val out = LinkedHashSet<User>()
+
+    fun walk(text: CardText) {
+        when (text) {
+            is CardText.Person -> out.add(text.user)
+            is CardText.Text -> text.args.forEach(::walk)
+            is CardText.Count -> text.args.forEach(::walk)
+            is CardText.Items -> text.items.forEach(::walk)
+            is CardText.Post, is CardText.Verbatim -> Unit
+        }
+    }
+    lines.forEach(::walk)
+    return out.toList()
+}
+
+/** The notes the card names, each once, in the order they come. */
+fun ApprovalCard.notes(): List<Note> {
+    val out = LinkedHashSet<Note>()
+
+    fun walk(text: CardText) {
+        when (text) {
+            is CardText.Post -> out.add(text.note)
+            is CardText.Text -> text.args.forEach(::walk)
+            is CardText.Count -> text.args.forEach(::walk)
+            is CardText.Items -> text.items.forEach(::walk)
+            is CardText.Person, is CardText.Verbatim -> Unit
+        }
+    }
+    lines.forEach(::walk)
+    return out.toList()
+}

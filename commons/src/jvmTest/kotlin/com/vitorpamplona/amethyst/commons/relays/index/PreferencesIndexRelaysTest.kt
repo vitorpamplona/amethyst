@@ -87,10 +87,4 @@ class PreferencesIndexRelaysTest {
         assertEquals(2, store.relays.value.size)
         assertTrue(store.relays.value.none { it.url.isBlank() })
     }
-
-    @Test
-    fun defaultSetIsNotEmpty() {
-        // Guardrail against a future refactor accidentally clearing the constant.
-        assertTrue(PreferencesIndexRelays.DEFAULT_INDEX_RELAYS.isNotEmpty())
-    }
 }

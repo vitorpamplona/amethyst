@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli.commands
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
+import com.vitorpamplona.marmot.protocolCore.GroupLifecycleState
 
 /**
  * Read-only queries. None of these publish; they all sync-then-report.
@@ -60,7 +61,25 @@ object GroupReadCommands {
             ctx.prepare()
             val gid = ctx.resolveGroupId(rest[0])
             ctx.syncIncoming()
-            if (!ctx.marmot.isMember(gid)) return Output.error("not_member", gid)
+            if (!ctx.marmot.isMember(gid)) {
+                // A disband removes every leaf but the committer's, so a member who received
+                // one is no longer in the tree, yet keeps the group as a read-only tombstone
+                // (`group-lifecycle-v1.md`). Say that instead of "not a member".
+                val lifecycle = ctx.marmot.lifecycle(gid)
+                val disbanded = ctx.marmot.groupState(gid)?.isDisbanded == true || lifecycle == GroupLifecycleState.DISBANDED
+                if (!disbanded) return Output.error("not_member", gid)
+                Output.emit(
+                    mapOf(
+                        "group_id" to gid,
+                        "name" to (ctx.marmot.groupView(gid)?.name ?: ""),
+                        "epoch" to ctx.marmot.groupEpoch(gid),
+                        "member" to false,
+                        "disbanded" to true,
+                        "lifecycle" to lifecycle.name,
+                    ),
+                )
+                return 0
+            }
             val meta = ctx.marmot.groupView(gid)
             val members =
                 ctx.marmot.memberAccounts(gid).map {
@@ -71,10 +90,30 @@ object GroupReadCommands {
                 mapOf(
                     "group_id" to gid,
                     "mls_group_id" to ctx.marmot.mlsGroupIdHex(gid),
+                    // The group's MLS ciphersuite, fixed for its lifetime: "0x0001" or "0x0020".
+                    "ciphersuite" to
+                        ctx.marmot.groupManager
+                            .getGroup(gid)
+                            ?.let {
+                                "0x" +
+                                    it.cipherSuite.id
+                                        .toString(16)
+                                        .padStart(4, '0')
+                            },
                     "name" to (meta?.name ?: ""),
                     "description" to (meta?.description ?: ""),
                     "epoch" to ctx.marmot.groupEpoch(gid),
                     "admins" to (meta?.adminPubkeys ?: emptyList()),
+                    "requires_0x8009" to
+                        ctx.marmot
+                            .pqGroupStatus(gid)
+                            ?.required
+                            ?.v2,
+                    "requires_0x8011" to
+                        ctx.marmot
+                            .pqGroupStatus(gid)
+                            ?.required
+                            ?.v3,
                     "relays" to (meta?.relays ?: emptyList()),
                     "avatar_url" to meta?.avatarUrl?.url,
                     // Hints are opaque bytes by contract; render them as text

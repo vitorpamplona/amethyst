@@ -25,11 +25,13 @@ import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46ClientStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.InMemoryNostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.Command
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.ReqCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.NostrServer
 import com.vitorpamplona.quartz.nip01Core.relay.server.inprocess.InProcessWebSocket
@@ -42,7 +44,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withTimeout
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 
@@ -100,6 +104,19 @@ internal class Nip46SignerTestNet(
 
     /** Every command the client sent [relay] so far, in order; failed sends are left out. */
     fun sentTo(relay: NormalizedRelayUrl): List<Command> = sent[relay]?.toList().orEmpty()
+
+    /**
+     * Waits until the client has sent [relay] a REQ for events p-tagging [pubKey], as a
+     * `nostrconnect://` app's subscription to its code. The app and the signer share [client] and
+     * so one connection per relay, whose relay reads it in order: whatever the signer sends there
+     * afterwards reaches the relay after that REQ.
+     */
+    suspend fun awaitSubscribed(
+        relay: NormalizedRelayUrl,
+        pubKey: HexKey,
+    ) = withTimeout(10_000) {
+        while (sentTo(relay).none { cmd -> cmd is ReqCmd && cmd.filters.any { pubKey in it.tags?.get("p").orEmpty() } }) delay(10)
+    }
 
     fun signerState(
         inbox: Set<NormalizedRelayUrl>,

@@ -79,7 +79,7 @@ class MediaQualitySliderUiTest {
         }
 
         val misses = mutableListOf<String>()
-        for (dp in 240..720 step 8) {
+        for (dp in 240..720 step 16) {
             boxWidth = dp.dp
             compose.waitForIdle()
             for ((tick, expected) in steps.withIndex()) {

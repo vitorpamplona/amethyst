@@ -38,6 +38,17 @@ class EditorialBriefTest {
     }
 
     @Test
+    fun theWriterIsAskedWhatHappenedNotForAThreadOrWhyAStoryMatters() {
+        listOf(Regex("""the\s+thread\s+between"""), Regex("""why\s+it\s+is\s+(on\s+this\s+page|worth)""")).forEach {
+            assertFalse(EDITORIAL_BRIEF.contains(it), it.pattern)
+        }
+        assertFalse(PLAN_INSTRUCTION.contains("why it leads"))
+        listOf(EDITORIAL_BRIEF, PLAN_INSTRUCTION).forEach {
+            assertTrue(it.replace(Regex("""\s+"""), " ").contains("Two posts that only share a subject are two stories."))
+        }
+    }
+
+    @Test
     fun theBriefCarriesNoCorrectionsThatContradictIt() {
         // Folded into the body: no stacked corrections, no promise the app does not keep.
         listOf("Corrections for this harness", "Step 5", "both light and dark themes", "og:title", "twitter:", "UTC", "NO CONTINUITY", "thrown away", "second refusal", "jumble", "njump", "zap.stream", "shopstr").forEach {
@@ -49,6 +60,6 @@ class EditorialBriefTest {
     }
 
     companion object {
-        const val BRIEF_SHA256 = "f3b16ee788ba8d859dfeb349c94c7facbf7158eaa02d5151ee94618972b24792"
+        const val BRIEF_SHA256 = "631773cfad9026eae551b333fde1e2217d6666a42b710176b77df2b7f570e820"
     }
 }

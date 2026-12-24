@@ -130,7 +130,7 @@ class FetchRelayErrorsTest {
     @Test
     fun aRelaySilentThroughAPaginatedWalkIsReportedAsNoRelayServed() {
         SilentRelay().use { silent ->
-            val r = amy("--json", "fetch", "--kind", "1", "--paginate", "--limit", "0", "--relay", silent.url, "--timeout", "2")
+            val r = amy("--json", "fetch", "--kind", "1", "--paginate", "--limit", "0", "--relay", silent.url, "--timeout", "1")
 
             assertEquals(1, r.exit, "silence is not an empty success: ${r.stdout} ${r.stderr}")
             val error = jsonErrorOf(r)
@@ -143,7 +143,7 @@ class FetchRelayErrorsTest {
     @Test
     fun aRelaySilentThroughAPlainFetchIsReportedAsNoRelayServed() {
         SilentRelay().use { silent ->
-            val r = amy("--json", "fetch", "--kind", "1", "--relay", silent.url, "--timeout", "2")
+            val r = amy("--json", "fetch", "--kind", "1", "--relay", silent.url, "--timeout", "1")
 
             assertEquals(1, r.exit, "silence is not an empty success: ${r.stdout} ${r.stderr}")
             val error = jsonErrorOf(r)
@@ -155,7 +155,7 @@ class FetchRelayErrorsTest {
     @Test
     fun aServingRelayStillSucceedsAndListsTheOneThatStayedSilent() {
         SilentRelay().use { silent ->
-            val r = amy("--json", "fetch", "--kind", "1", "--relay", "${silent.url},${serving.url}", "--timeout", "2")
+            val r = amy("--json", "fetch", "--kind", "1", "--relay", "${silent.url},${serving.url}", "--timeout", "1")
 
             assertEquals(0, r.exit, r.stderr)
             val result = JsonNode.parse(r.stdoutLines.single())

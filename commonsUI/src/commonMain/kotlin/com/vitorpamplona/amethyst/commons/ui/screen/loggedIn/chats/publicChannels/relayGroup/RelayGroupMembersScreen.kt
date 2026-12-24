@@ -64,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.buzz.ui.PresenceDot
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzAgentActivityState
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzDmAgents
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -76,6 +77,8 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_add_people_hint
 import com.vitorpamplona.amethyst.commons.resources.buzz_agent_working
 import com.vitorpamplona.amethyst.commons.resources.buzz_import_added
+import com.vitorpamplona.amethyst.commons.resources.buzz_members_managed_by
+import com.vitorpamplona.amethyst.commons.resources.buzz_members_managed_by_detail
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.relay_group_add_member
@@ -99,6 +102,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.LoadRelayGroupChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.datasource.RelayGroupCardWarmupSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -183,11 +187,11 @@ private fun RelayGroupMembers(
     // Admins/moderators first, then plain members; alphabetical only inside a rank
     // is overkill here — rely on relay order but push elevated roles to the top.
     val roster =
-        remember(channel.admins, channel.members) {
+        remember(channel.admins, channel.members, channel.guests, channel.writers) {
             val rolesByPubkey = channel.admins.associate { it.pubKey to it.roles }
             val everyone = (channel.admins.map { it.pubKey } + channel.members).distinct()
             everyone
-                .map { RosterEntry(it, channel.membershipOf(it), rolesByPubkey[it] ?: emptyList()) }
+                .map { RosterEntry(it, channel.membershipOf(it), rolesByPubkey[it] ?: listOfNotNull(channel.buzzMemberRole(it))) }
                 .sortedBy { it.membership.rank() }
         }
 
@@ -213,13 +217,14 @@ private fun RelayGroupMembers(
                 nav = nav,
             )
         },
-        // Only a moderator can add a member (the relay rejects a kind-9000 from anyone else).
+        // Only those the relay lets add people see the add bar: moderators on NIP-29; on Buzz anyone
+        // in the channel but a guest or writer, unless only owners and admins add (see canAddMembers).
         // The search sits at the bottom of the screen rather than behind a button: adding people is
         // usually adding *several*, and a dialog made that "open, search, pick, dialog closes,
         // reopen" per person. Inline, each pick lands in the roster above while the field keeps
         // focus for the next name.
         bottomBar = {
-            if (iCanModerate) {
+            if (channel.canAddMembers(myPubkey)) {
                 AddMemberBar(
                     isAlreadyIn = { channel.membershipOf(it) != RelayGroupMembership.NONE },
                     onAdd = { accountViewModel.addRelayGroupUser(channel, it) },
@@ -236,6 +241,12 @@ private fun RelayGroupMembers(
             }
         } else {
             LazyColumn(modifier = Modifier.padding(padding)) {
+                channel.buzzMembershipAuthority?.let { authority ->
+                    item(key = "membership-authority") {
+                        MembershipAuthorityRow(authority, accountViewModel, nav)
+                        HorizontalDivider(thickness = 0.25.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
                 itemsIndexed(roster, key = { _, entry -> entry.pubkey }) { index, entry ->
                     if (index > 0) {
                         HorizontalDivider(thickness = 0.25.dp, color = MaterialTheme.colorScheme.outlineVariant)
@@ -334,6 +345,45 @@ private fun AddMemberBar(
     }
 }
 
+/**
+ * NIP-MA (buzz #10398): the key that signs this channel's member list, shown above the roster the way
+ * Buzz's apps show it ("Members managed by …"), with a line saying that joins, leaves and member
+ * changes are requests it decides. Tapping it opens that key's profile.
+ */
+@Composable
+private fun MembershipAuthorityRow(
+    authority: HexKey,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val name = observeUserNameByHex(authority, accountViewModel)
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { nav.nav(Route.Profile(authority)) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        UserPicture(authority, Size35dp, accountViewModel = accountViewModel, nav = nav)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringRes(Res.string.buzz_members_managed_by, name),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringRes(Res.string.buzz_members_managed_by_detail),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 /** Sort key so admins float above moderators above plain members. */
 private fun RelayGroupMembership.rank(): Int =
     when (this) {
@@ -394,10 +444,17 @@ private fun RelayGroupMemberRow(
 
         // Moderators can act on others (not themselves); the relay is the final
         // authority, but hide obviously-useless menus (a moderator can't touch an admin).
+        // In a Buzz DM (buzz `2196a157e`) any person in it may remove any agent, whoever owns it, and
+        // nobody removes a person (people leave on their own); roles do not apply there.
+        val isBuzzDm = isBuzzRelay && channel.event?.isBuzzDmChannel() == true
         val canActOnTarget =
-            viewerCanModerate &&
-                !isSelf &&
-                (viewerIsAdmin || entry.membership != RelayGroupMembership.ADMIN)
+            if (isBuzzDm) {
+                !isSelf && BuzzDmAgents.isLikelyAgent(entry.pubkey) && !BuzzDmAgents.isLikelyAgent(accountViewModel.userProfile().pubkeyHex)
+            } else {
+                viewerCanModerate &&
+                    !isSelf &&
+                    (viewerIsAdmin || entry.membership != RelayGroupMembership.ADMIN)
+            }
 
         if (canActOnTarget) {
             // Button and menu share one Box: an expanded DropdownMenu still emits a node into its
@@ -414,7 +471,8 @@ private fun RelayGroupMemberRow(
                 RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     RoundedMenuSection {
                         val declaredRoles = channel.groupRoles
-                        if (declaredRoles.isNotEmpty()) {
+                        // A DM has no roles to change: only Remove (below).
+                        if (!isBuzzDm && declaredRoles.isNotEmpty()) {
                             // The relay declares its own role set (kind 39003) — offer exactly those
                             // instead of the built-in admin/moderator pair. Roles are privilege grants,
                             // so only admins assign them; the relay is the final authority.
@@ -448,7 +506,7 @@ private fun RelayGroupMemberRow(
                                     }
                                 }
                             }
-                        } else {
+                        } else if (!isBuzzDm) {
                             // No 39003 role set advertised: fall back to the built-in admin/moderator shortcuts.
                             if (viewerIsAdmin && entry.membership != RelayGroupMembership.ADMIN) {
                                 DropdownMenuItem(
@@ -474,7 +532,7 @@ private fun RelayGroupMemberRow(
                                 )
                             }
                         }
-                        if (entry.membership == RelayGroupMembership.MODERATOR || entry.membership == RelayGroupMembership.ADMIN) {
+                        if (!isBuzzDm && (entry.membership == RelayGroupMembership.MODERATOR || entry.membership == RelayGroupMembership.ADMIN)) {
                             DropdownMenuItem(
                                 text = { Text(stringRes(Res.string.relay_group_demote_member)) },
                                 onClick = {

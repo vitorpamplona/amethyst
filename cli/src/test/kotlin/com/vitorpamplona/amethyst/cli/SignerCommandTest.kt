@@ -68,7 +68,7 @@ class SignerCommandTest {
             var pubKey = ""
 
             val first =
-                withSigner(socket, 4, "--perms", "sign_event:1") { connect ->
+                withSigner(socket, 2, "--perms", "sign_event:1") { connect ->
                     val client = connect(null)
                     pubKey = client.getPublicKey(listOf(Nip5fPermission("sign_event", 1)))
                     val event = client.signEvent(1_700_000_000, 1, emptyArray(), "hi", pubKey)
@@ -83,7 +83,7 @@ class SignerCommandTest {
             val secret = saved!!
 
             val second =
-                withSigner(socket, 3) { connect ->
+                withSigner(socket, 2) { connect ->
                     val client = connect(secret)
                     assertTrue(client.ping(pubKey), "a known secret stays logged in after a restart")
                     assertTrue(client.disconnect(pubKey))

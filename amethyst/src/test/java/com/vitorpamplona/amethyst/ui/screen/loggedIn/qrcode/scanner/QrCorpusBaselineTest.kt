@@ -58,8 +58,14 @@ class QrCorpusBaselineTest {
         }
     }
 
+    /**
+     * Decodes the whole corpus and prints the per-category table. Recorded, not asserted, so it
+     * only runs with the export property, where it also writes the baseline.
+     */
     @Test
     fun reportsTheBaselinePerCategory() {
+        assumeTrue("pass -Pamethyst.qr.corpus.export=true to measure and record the baseline", System.getProperty(EXPORT_PROPERTY) == "true")
+
         val byCategory = QrCorpus.all().groupBy { it.category }
 
         val rows =
@@ -72,9 +78,7 @@ class QrCorpusBaselineTest {
 
         // Recorded, not asserted: these numbers are the yardstick, and pinning them here would
         // just mean a ZXing bump breaks the build instead of informing it.
-        if (System.getProperty(EXPORT_PROPERTY) == "true") {
-            writeBaseline(rows)
-        }
+        writeBaseline(rows)
     }
 
     /**

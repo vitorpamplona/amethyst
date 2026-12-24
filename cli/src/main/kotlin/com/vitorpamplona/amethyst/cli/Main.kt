@@ -59,7 +59,10 @@ import com.vitorpamplona.amethyst.cli.commands.LoginCommand
 import com.vitorpamplona.amethyst.cli.commands.LogoffCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotDevicesCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotMediaCommands
+import com.vitorpamplona.amethyst.cli.commands.MarmotPqCommands
+import com.vitorpamplona.amethyst.cli.commands.MarmotPqSuiteCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotResetCommand
+import com.vitorpamplona.amethyst.cli.commands.MarmotTreeBlobCommands
 import com.vitorpamplona.amethyst.cli.commands.MessageCommands
 import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
 import com.vitorpamplona.amethyst.cli.commands.NamecoinCommand
@@ -582,13 +585,16 @@ private suspend fun marmotDispatch(
     route(
         name = "marmot",
         tail = tail,
-        usage = "marmot <key-package|group|message|media|devices|await|reset>",
+        usage = "marmot <key-package|pq-key|pq-suite|group|message|media|tree-blobs|devices|await|reset>",
         routes =
             mapOf(
                 "key-package" to { rest -> KeyPackageCommands.dispatch(dataDir, rest) },
+                "pq-key" to { rest -> MarmotPqCommands.dispatch(dataDir, rest) },
+                "pq-suite" to { rest -> MarmotPqSuiteCommand.dispatch(dataDir, rest) },
                 "group" to { rest -> GroupCommands.dispatch(dataDir, rest) },
                 "message" to { rest -> MessageCommands.dispatch(dataDir, rest) },
                 "media" to { rest -> MarmotMediaCommands.dispatch(dataDir, rest) },
+                "tree-blobs" to { rest -> MarmotTreeBlobCommands.dispatch(dataDir, rest) },
                 "devices" to { rest -> MarmotDevicesCommands.dispatch(dataDir, rest) },
                 "await" to { rest -> AwaitCommands.dispatch(dataDir, rest) },
                 "reset" to { rest -> MarmotResetCommand.run(dataDir, rest) },
@@ -1147,6 +1153,12 @@ private fun printUsage() {
         |Marmot (MLS group messaging):
         |  marmot key-package publish                 publish a fresh KeyPackage
         |  marmot key-package check NPUB              fetch NPUB's KeyPackage from relays
+        |  marmot tree-blobs list|maintain [--now T]  ratchet tree blobs kept for Welcomes by reference
+        |  marmot pq-key show|pins|alerts             this account's post-quantum key, peers' pinned keys
+        |  marmot pq-suite show|on|off                this account's post-quantum suite (0x0020), on by default
+        |  marmot pq-key confirm NPUB HASH            trust a peer's new post-quantum key
+        |  marmot group pq-status GID                 the group's identity proofs and members' keys
+        |  marmot group require-pq GID [--drop-v2]    require the post-quantum proof 0x8011 (admin)
         |
         |  marmot group create [--name NAME]          create an empty group (self-only)
         |  marmot group list                          list joined groups
@@ -1155,6 +1167,7 @@ private fun printUsage() {
         |  marmot group admins GID                    print admins
         |  marmot group add GID NPUB [NPUB...]        fetch KPs and invite
         |  marmot group rename GID NAME               commit a rename
+        |  marmot group set-description GID TEXT      commit a new description (name kept; alias: describe)
         |  marmot group promote GID NPUB              add admin
         |  marmot group demote GID NPUB               remove admin
         |  marmot group set-retention GID SECS        set disappearing messages (0 disables)

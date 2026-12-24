@@ -98,9 +98,11 @@ import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
 import com.vitorpamplona.amethyst.desktop.platform.ProvideTitleBarInsets
 import com.vitorpamplona.amethyst.desktop.platform.SavedWindowBounds
 import com.vitorpamplona.amethyst.desktop.platform.TakeOverTitleBar
+import com.vitorpamplona.amethyst.desktop.platform.TouchEventQueue
 import com.vitorpamplona.amethyst.desktop.platform.TrayGlyph
 import com.vitorpamplona.amethyst.desktop.platform.TrayIconFiles
 import com.vitorpamplona.amethyst.desktop.platform.WaylandDisplay
+import com.vitorpamplona.amethyst.desktop.platform.WaylandTouch
 import com.vitorpamplona.amethyst.desktop.platform.applyNativeWindowChrome
 import com.vitorpamplona.amethyst.desktop.platform.boundsToSave
 import com.vitorpamplona.amethyst.desktop.platform.clickToActivate
@@ -115,6 +117,7 @@ import com.vitorpamplona.amethyst.desktop.service.media.DesktopAnimatedImageFetc
 import com.vitorpamplona.amethyst.desktop.service.media.GlobalMediaPlayer
 import com.vitorpamplona.amethyst.desktop.service.media.MediaHttp
 import com.vitorpamplona.amethyst.desktop.service.scheduledposts.runHeadlessPublish
+import com.vitorpamplona.amethyst.desktop.service.speech.DesktopSpeech
 import com.vitorpamplona.amethyst.desktop.spellcheck.DesktopSpellCheck
 import com.vitorpamplona.amethyst.desktop.ui.media.GlobalFullscreenOverlay
 import com.vitorpamplona.amethyst.desktop.ui.media.LocalAwtWindow
@@ -191,6 +194,10 @@ fun main(args: Array<String>) {
     WaylandDisplay.configure(filesDir)
     // X11: the desktop's scale (Xft.dpi), read while nothing else talks to the X server yet.
     DesktopUiScale.readXResources()
+    // X11 with a touchscreen: taps and swipes as Compose expects them.
+    TouchEventQueue.installIfNeeded()
+    // Wayland with a touchscreen: reads it for the runtime, which doesn't.
+    WaylandTouch.installIfNeeded()
 
     // macOS: the menu bar goes to the top of the screen, under the app's own name. Both must be set
     // before AWT starts.
@@ -307,6 +314,7 @@ fun main(args: Array<String>) {
             val _ = runCatching { modules.flushMarmotReceivedState() }
             // Releases the native video and audio engines before the JVM goes.
             GlobalMediaPlayer.shutdown()
+            val _ = runCatching { DesktopSpeech.shutdown() }
             val _ = runCatching { nappletHost.shutdown() }
         },
     )

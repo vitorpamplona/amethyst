@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.ActivitiesToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.AssistantTools
 import com.vitorpamplona.amethyst.commons.claudecode.BlossomToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.ConfigToolServer
@@ -199,6 +200,7 @@ object AssistantToolBridge {
                 ),
                 AccountToolServer(accountViewModel),
                 SocialToolServer(accountViewModel),
+                ActivitiesToolServer(accountViewModel),
                 ConfigToolServer(accountViewModel),
                 PostingToolServer(accountViewModel),
                 WalletToolServer(accountViewModel),

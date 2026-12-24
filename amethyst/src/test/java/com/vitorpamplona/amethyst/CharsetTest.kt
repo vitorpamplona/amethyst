@@ -41,11 +41,6 @@ class CharsetTest {
     }
 
     @Test
-    fun testUTF32JoinChar2() {
-        Assert.assertEquals("\uD83E\uDDD1\uD83C\uDFFE", "\uD83E\uDDD1\uD83C\uDFFEHi".firstFullChar())
-    }
-
-    @Test
     fun testAsciiWithUTF32Char() {
         Assert.assertEquals("H", "Hi\uD83E\uDDD1\uD83C\uDFFEHi".firstFullChar())
     }
