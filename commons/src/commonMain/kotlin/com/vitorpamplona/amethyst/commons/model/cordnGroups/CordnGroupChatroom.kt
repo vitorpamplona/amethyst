@@ -39,6 +39,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlin.concurrent.Volatile
 
 /**
@@ -189,27 +190,33 @@ class CordnGroupChatroom(
         // reshuffle itself under the user on an unrelated delivery.
         val members = CordnCredential.memberIdentities(group).toList()
 
-        if (refreshed) {
-            // A change with no cursor of its own (our own invite, removal or rename, made
-            // through a call rather than read off the stream) is the newest thing in the room.
-            val cursor = atCursor ?: ((lock.withLock { byId.values.maxOfOrNull { it.cursor } } ?: 0L) + 1)
-            val events =
-                CordnSystemEvent.between(
-                    before = CordnSystemEvent.Snapshot(_name.value, _members.value),
-                    after = CordnSystemEvent.Snapshot(metadata?.name, members),
-                    cursor = cursor,
-                )
-            if (events.isNotEmpty()) _systemEvents.value = _systemEvents.value + events
-        }
+        // Compared and published under the lock: the sync loop and a call of ours (invite, remove,
+        // rename) refresh concurrently, and two reads of one change both diffing against the old
+        // members recorded "X is now in the group" twice.
+        lock.withLock {
+            if (refreshed) {
+                // A change with no cursor of its own (our own invite, removal or rename, made
+                // through a call rather than read off the stream) is the newest thing in the room.
+                val cursor = atCursor ?: ((byId.values.maxOfOrNull { it.cursor } ?: 0L) + 1)
+                val events =
+                    CordnSystemEvent.between(
+                        before = CordnSystemEvent.Snapshot(_name.value, _members.value),
+                        after = CordnSystemEvent.Snapshot(metadata?.name, members),
+                        cursor = cursor,
+                    )
+                if (events.isNotEmpty()) _systemEvents.update { it + events }
+            }
 
-        refreshed = true
-        _name.value = metadata?.name
-        _description.value = metadata?.description
-        _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
-        _members.value = members
-        _epoch.value = group.epoch
+            refreshed = true
+            _name.value = metadata?.name
+            _description.value = metadata?.description
+            _adminPubkeys.value = metadata?.adminPubkeys.orEmpty()
+            _members.value = members
+            _epoch.value = group.epoch
+        }
     }
 
+    @Volatile
     private var refreshed = false
 
     /**
