@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.invoiceResolver
 import com.vitorpamplona.amethyst.cli.zapContext
 import com.vitorpamplona.amethyst.commons.actions.Bolt12ZapActions
+import com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner
 import com.vitorpamplona.amethyst.commons.model.NwcReply
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcWalletEntryNorm
 import com.vitorpamplona.amethyst.commons.notices.InvoiceNotice
@@ -39,7 +40,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
 import com.vitorpamplona.amethyst.commons.service.Bolt12LightningFallback
 import com.vitorpamplona.amethyst.commons.service.lnurl.LightningInvoiceResolver
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcNotSentException
-import com.vitorpamplona.amethyst.commons.service.nwc.NwcTransport
 import com.vitorpamplona.amethyst.commons.service.nwc.NwcWalletService
 import com.vitorpamplona.amethyst.commons.service.zaps.Bolt12ZapSender
 import com.vitorpamplona.amethyst.commons.service.zaps.OneShotZapContext
@@ -291,6 +291,7 @@ object ZapCommand {
     private class NwcSession(
         val wallet: NwcWalletEntryNorm,
         val transport: CliNwcTransport,
+        val zaps: Bolt12ZapPublisher,
     ) {
         val service = NwcWalletService(transport)
         private var paysOffers: Boolean? = null
@@ -302,7 +303,7 @@ object ZapCommand {
     private fun nwcSession(
         ctx: Context,
         opts: Options,
-    ): NwcSession? = (opts.payer as? Payer.Nwc)?.let { NwcSession(it.wallet, CliNwcTransport(ctx, NWC_TIMEOUT_MS)) }
+    ): NwcSession? = (opts.payer as? Payer.Nwc)?.let { NwcSession(it.wallet, CliNwcTransport(ctx, NWC_TIMEOUT_MS), Bolt12ZapPublisher(ctx, opts.timeoutMs)) }
 
     /**
      * Zaps one recipient [amountMillisats]: over BOLT12 first when an NWC wallet pays offers and
@@ -321,7 +322,7 @@ object ZapCommand {
         val offer = recipient.bolt12Offer
         val pubKey = recipient.pubKey
         if (nwc != null && offer != null && pubKey != null && nwc.paysOffers()) {
-            val bolt12 = payBolt12(ctx, nwc.transport, nwc.wallet, pubKey, zappedEvent, offer, amountMillisats, opts)
+            val bolt12 = payBolt12(ctx, nwc, pubKey, zappedEvent, offer, amountMillisats, opts)
             // Only a refusal raised before any payment attempt goes on to BOLT11; amy has one
             // payer, so a refusal about that wallet would only fail again.
             val fallback = recipient.lnAddress
@@ -341,8 +342,7 @@ object ZapCommand {
 
     private suspend fun payBolt12(
         ctx: Context,
-        transport: NwcTransport,
-        wallet: NwcWalletEntryNorm,
+        nwc: NwcSession,
         recipient: HexKey,
         zappedEvent: Event?,
         offer: String,
@@ -350,10 +350,10 @@ object ZapCommand {
         opts: Options,
     ): Bolt12Result {
         val prepared = Bolt12ZapSender.prepare(ctx.signer, recipient, zappedEvent, offer, amountMillisats, opts.comment, opts.zapType)
-        val base = mapOf("rail" to "bolt12", "offer" to offer, "intent_id" to prepared.intent?.id, "paid_with" to wallet.name)
+        val base = mapOf("rail" to "bolt12", "offer" to offer, "intent_id" to prepared.intent?.id, "paid_with" to nwc.wallet.name)
         val reply =
             try {
-                transport.send(wallet.uri, prepared.request)
+                nwc.transport.send(nwc.wallet.uri, prepared.request)
             } catch (e: NwcNotSentException) {
                 // Nothing reached a relay: not paid. BOLT11 would go to the same relay, so no fallback.
                 return Bolt12Result(base + mapOf("paid" to false, "pay_error" to (e.message ?: "the request reached no relay")), false)
@@ -365,7 +365,7 @@ object ZapCommand {
             }
         val outcome = Bolt12ZapSender.complete(prepared, response) { Bolt12ZapActions.validate(it) is Bolt12ZapValidation.Valid }
         if (outcome is Bolt12ZapSender.Outcome.Zapped) {
-            val published = publishBolt12Zap(ctx, outcome.zap, opts.timeoutMs)
+            val published = nwc.zaps.publish(outcome.zap)
             return Bolt12Result(base + mapOf("paid" to true, "bolt12_zap_id" to outcome.zap.id) + published, false)
         }
         return bolt12Result(outcome, base)
@@ -406,21 +406,32 @@ object ZapCommand {
             }
         }
 
-    /** Publishes [zap] where the app would ([com.vitorpamplona.amethyst.commons.model.BroadcastRelayPlanner]). */
+    /** Publishes one [zap] where the app would; see [Bolt12ZapPublisher]. */
     internal suspend fun publishBolt12Zap(
         ctx: Context,
         zap: Bolt12ZapEvent,
         timeoutMs: Long,
-    ): Map<String, Any?> {
-        val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs)
-        notes.addUsers(zap.taggedUserIds(), fetchMissing = true)
-        val planner = NoteSupport.planner(ctx, notes)
-        notes.addMine(zap)
-        val ack = ctx.publish(zap, planner.computeRelayListToBroadcast(zap))
-        return mapOf(
-            "published_to" to ack.keys.map { it.url },
-            "accepted_by" to ack.filterValues { it.accepted }.keys.map { it.url },
-        )
+    ): Map<String, Any?> = Bolt12ZapPublisher(ctx, timeoutMs).publish(zap)
+
+    /**
+     * Publishes BOLT12 zaps where the app would ([BroadcastRelayPlanner]), reporting the relays'
+     * answers as every publish does ([RawEventSupport.ackFields]). One per command: a split pays
+     * many recipients, and the planner (which settles every follow's relay list) and its note
+     * cache are built once for all of them.
+     */
+    internal class Bolt12ZapPublisher(
+        private val ctx: Context,
+        timeoutMs: Long,
+    ) {
+        private val notes = OneShotNoteCache(NoteSupport.access(ctx), timeoutMs)
+        private var planner: BroadcastRelayPlanner? = null
+
+        suspend fun publish(zap: Bolt12ZapEvent): Map<String, Any?> {
+            notes.addUsers(zap.taggedUserIds(), fetchMissing = true)
+            val planner = planner ?: NoteSupport.planner(ctx, notes).also { planner = it }
+            notes.addMine(zap)
+            return RawEventSupport.ackFields(ctx.publish(zap, planner.computeRelayListToBroadcast(zap)))
+        }
     }
 
     private suspend fun payBolt11(
