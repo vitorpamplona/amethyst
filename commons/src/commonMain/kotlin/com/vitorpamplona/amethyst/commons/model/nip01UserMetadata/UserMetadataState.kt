@@ -139,14 +139,15 @@ class UserMetadataState(
         val current = latest?.identityClaims() ?: emptyList()
 
         // The proof as it was loaded keeps its claim, even one another client wrote in a form the
-        // url parsers don't take.
+        // url parsers don't take. So does a proof nobody can read (a typo): only a blank one removes.
         fun claim(
             platform: String,
             proofUrl: String,
             parse: (String) -> IdentityClaimTag?,
         ): IdentityClaimTag? {
             if (proofUrl.isBlank()) return null
-            return parse(proofUrl) ?: current.firstOrNull { it.platform() == platform && it.toProofUrl() == proofUrl }
+            val held = current.filter { it.platform() == platform }
+            return parse(proofUrl) ?: held.firstOrNull { it.toProofUrl() == proofUrl } ?: held.firstOrNull()
         }
 
         val replaced =
