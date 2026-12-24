@@ -1169,22 +1169,25 @@ fun msiSource(
 }
 
 // The .msi, when the same build trains: packaged from the trained copy, with the step above.
+// After Compose has configured the task: it sets the task's image itself, and would undo ours.
 if (isWindowsHost && gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "trainReleaseAotCache" }) {
-    tasks.withType<AbstractJPackageTask>().matching { it.name == "packageReleaseMsi" }.configureEach {
-        dependsOn(trainReleaseAotCache)
-        appImage.set(trainedAppsDir)
-        val resources = layout.buildDirectory.dir("compose/tmp/packageReleaseMsi-aot-resources")
-        val appName = packageName
-        val packagingJdk = javaHome
-        val jarMillis = trainedJarMillis
-        freeArgs.addAll(resources.map { listOf("--resource-dir", "\"${it.asFile.absolutePath.replace('\\', '/')}\"") })
-        doFirst {
-            val template =
-                FileSystems.newFileSystem(URI.create("jrt:/"), mapOf("java.home" to packagingJdk.get())).use { jrt ->
-                    Files.readString(jrt.getPath("/modules/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs"))
-                }
-            val dir = resources.get().asFile.apply { deleteRecursively(); mkdirs() }
-            File(dir, "main.wxs").writeText(msiSource(template, "${appName.get()}.exe", jarMillis))
+    afterEvaluate {
+        tasks.named<AbstractJPackageTask>("packageReleaseMsi") {
+            dependsOn(trainReleaseAotCache)
+            appImage.set(trainedAppsDir)
+            val resources = layout.buildDirectory.dir("compose/tmp/packageReleaseMsi-aot-resources")
+            val appName = packageName
+            val packagingJdk = javaHome
+            val jarMillis = trainedJarMillis
+            freeArgs.addAll(resources.map { listOf("--resource-dir", "\"${it.asFile.absolutePath.replace('\\', '/')}\"") })
+            doFirst {
+                val template =
+                    FileSystems.newFileSystem(URI.create("jrt:/"), mapOf("java.home" to packagingJdk.get())).use { jrt ->
+                        Files.readString(jrt.getPath("/modules/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs"))
+                    }
+                val dir = resources.get().asFile.apply { deleteRecursively(); mkdirs() }
+                File(dir, "main.wxs").writeText(msiSource(template, "${appName.get()}.exe", jarMillis))
+            }
         }
     }
 }

@@ -13,10 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, tasks: "trainReleaseAotCache packageReleaseDmg" }
           - { os: windows-latest, tasks: "trainReleaseAotCache packageReleaseMsi createReleaseDistributable" }
-          - { os: ubuntu-latest, tasks: "packageReleaseDeb trainReleaseAotCache packageReleaseRpm" }
-          - { os: ubuntu-24.04-arm, tasks: "packageReleaseDeb trainReleaseAotCache packageReleaseRpm" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     defaults:
