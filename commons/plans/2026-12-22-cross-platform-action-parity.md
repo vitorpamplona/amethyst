@@ -179,6 +179,26 @@ platforms keep compress, strip and URI I/O.
 - "Everywhere" publishes: `AccountSync.awaitRoutingLists` fetches the follows' kind:10002 that
   amy's store lacks from the index relays before planning.
 
+### Fifth round: the audit
+
+A read-only audit of this branch, then fixes:
+- Relays: stored-event hints keep only relays others can dial; our own kind:10050 counts as ours.
+- amy's account: blocked relays are known before the first publish; Marmot and settings saves on
+  exit are logged and given time; the catch-up finish can't be cancelled; the account load reads
+  only the kinds its states use; follows with no relay list are remembered for 24 h; amy opts out
+  of the account's eager background work (`PlatformFactories.eagerAccountBackgroundWork`), and
+  Marmot restores on first use. `amy status` never decrypts the Marmot history:
+  `marmot_messages` is null for the app's encrypted groups.
+- DMs: routing waits on follows' relays only when it goes everywhere; wraps publish at once;
+  `OneShotNoteCache` keeps what it loads alive (a GC dropped relay lists mid-command).
+- Payments: a cross-process Cashu spend lock; a named nutzap mint is kept or refused; an
+  unreadable BOLT12 reply is unconfirmed, not paid; an NWC request every relay refused is "not
+  sent". A wallet relay that is down still reads as unconfirmed: quartz reports a closed port as
+  `disconnected before OK`, the same as a socket that dropped after the send.
+- Uploads: HLS trusts the NIP-96 descriptor; an optimized image is downloaded once; Android
+  hashes a file only when a Blossom token needs it; removing a git label keeps the others as
+  written.
+
 ## Unverified
 
 - Per-command cost of a headless `Account` in amy.
