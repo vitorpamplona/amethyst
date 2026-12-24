@@ -102,11 +102,17 @@ object ActionSupport {
         users: Collection<HexKey>,
     ): Set<NormalizedRelayUrl> {
         if (users.isEmpty()) return emptySet()
-        val wanted = users.distinct()
-        val filter = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = wanted)
-        val stored = ctx.store.query<AdvertisedRelayListEvent>(filter)
-        val missing = wanted - stored.mapTo(HashSet()) { it.pubKey }
-        val lists = if (missing.isEmpty()) stored else stored + collect<AdvertisedRelayListEvent>(ctx, args, filter.copy(authors = missing))
+        // Chunked as every kind:10002 lookup is: a relay caps a filter's authors.
+        val stored = AccountSync.relayListFilters(users.toSet()).flatMap { ctx.store.query<AdvertisedRelayListEvent>(it) }
+        val missing = users.toSet() - stored.mapTo(HashSet()) { it.pubKey }
+        val lists =
+            if (missing.isEmpty()) {
+                stored
+            } else {
+                val fetch = AccountSync.relayListFilters(missing)
+                ctx.drain(RawEventSupport.queryTargets(ctx, args).associateWith { fetch })
+                stored + fetch.flatMap { ctx.store.query<AdvertisedRelayListEvent>(it) }
+            }
         val mine = ctx.outboxRelays() + ctx.inboxRelays()
         return lists
             .groupBy { it.pubKey }
