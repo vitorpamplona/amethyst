@@ -1087,7 +1087,7 @@ class CordnRuntime(
         // A change goes where its epoch starts, not at the batch's start: a batch flushed by the
         // Commit's own delivery holds only older messages, so the change lands after them.
         sessionOrNull(coordinatorPubKey)?.manager?.group(gid)?.let {
-            if (room.isStale(it)) room.refreshFrom(it, CordnDeliveryBatcher.changeCursorIn(messages, it.epoch))
+            if (room.isStale(it)) keepSystemEvents(coordinatorPubKey, gid, room.refreshFrom(it, CordnDeliveryBatcher.changeCursorIn(messages, it.epoch)))
         }
     }
 
