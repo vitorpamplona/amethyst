@@ -46,6 +46,7 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
+import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
 import com.vitorpamplona.quartz.nipCDSlashCommands.definition.tags.ScopeTag
 import kotlinx.coroutines.test.runTest
@@ -439,5 +440,55 @@ class BroadcastRelayPlannerTest {
             val relays = planner(cache, listOf(ban)).computeRelayListToBroadcast(inGroup)
 
             assertFalse(relay("bot-host") in relays || bobInbox in relays, "sent to $relays")
+        }
+
+    private val groupHost = relay("group-host")
+    private val groupIdHex = "99adeb10-8c2f-449e-bdfd-71c4db5bf1c5"
+
+    /** A cache that knows Bob, his group message in [groupIdHex] hosted on [groupHost], and that group's channel. */
+    private suspend fun cacheWithGroupMessage(): Pair<EventCache, Note> {
+        val (cache, _) = cacheWithBob()
+        cache.getOrCreateRelayGroupChannel(GroupId(groupIdHex, groupHost))
+        val message = bob.sign(ChatEvent.build("in the room") { add(arrayOf("h", groupIdHex)) })
+        cache.justConsume(message, groupHost, true)
+        return cache to cache.getNoteIfExists(message.id)!!
+    }
+
+    @Test
+    fun aGroupMessageGoesOnlyToTheGroupsHost() =
+        runTest {
+            val (cache, _) = cacheWithGroupMessage()
+            val mine = me.sign(ChatEvent.build("hi") { add(arrayOf("h", groupIdHex)) })
+            cache.justConsumeMyOwnEvent(mine)
+            assertEquals(setOf(groupHost), planner(cache).computeRelayListToBroadcast(mine))
+        }
+
+    @Test
+    fun aReactionToAGroupMessageGoesOnlyToTheGroupsHost() =
+        runTest {
+            val (cache, groupNote) = cacheWithGroupMessage()
+            val like = me.sign(ReactionEvent.build("+", EventHintBundle<Event>(groupNote.event!!)) { add(arrayOf("h", groupIdHex)) })
+            cache.justConsumeMyOwnEvent(like)
+            assertEquals(setOf(groupHost), planner(cache).computeRelayListToBroadcast(like))
+        }
+
+    @Test
+    fun aRepostOfAGroupMessageGoesOnlyToTheGroupsHost() =
+        runTest {
+            val (cache, groupNote) = cacheWithGroupMessage()
+            val repost = me.sign(RepostEvent.build(EventHintBundle<Event>(groupNote.event!!)))
+            assertEquals(setOf(groupHost), planner(cache).computeMyReactionToNote(groupNote, repost))
+        }
+
+    @Test
+    fun deletingAGroupMessageGoesOnlyToTheGroupsHost() =
+        runTest {
+            val (cache, _) = cacheWithGroupMessage()
+            val mine = me.sign(ChatEvent.build("oops") { add(arrayOf("h", groupIdHex)) })
+            cache.justConsume(mine, groupHost, true)
+            val note = cache.getNoteIfExists(mine.id)!!
+            // A copy seen elsewhere (a leaked one, say) does not widen where the deletion goes.
+            note.addRelay(seenOn)
+            assertEquals(setOf(groupHost), planner(cache).computeDeletionRelays(listOf(note)))
         }
 }
