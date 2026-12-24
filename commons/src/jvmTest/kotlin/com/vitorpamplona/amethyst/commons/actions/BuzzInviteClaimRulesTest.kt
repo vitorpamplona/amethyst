@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.actions
 import com.vitorpamplona.quartz.buzz.invite.BuzzInviteClaim
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -32,6 +33,22 @@ class BuzzInviteClaimRulesTest {
     fun aWorkspaceWithNoPolicyAsksForNothing() {
         assertNull(BuzzInviteClaimRules.parsePolicy("{}"))
         assertNull(BuzzInviteClaimRules.parsePolicy("not json"))
+    }
+
+    @Test
+    fun onlyA404OrAnEmptyAnswerMeansNoPolicy() {
+        assertNull(BuzzInviteClaimRules.policyFromResponse(404, "not found"))
+        assertNull(BuzzInviteClaimRules.policyFromResponse(200, "{}"))
+        assertEquals("v1", BuzzInviteClaimRules.policyFromResponse(200, """{"policy":{"version":"v1","age_attestation_required":false}}""")?.version)
+    }
+
+    @Test
+    fun aFailedPolicyReadIsAnErrorNotAMissingPolicy() {
+        // A 503 used to read as "no policy", so the claim went out without the receipt it needed and
+        // every retry skipped the policy and failed again.
+        assertFailsWith<IllegalStateException> { BuzzInviteClaimRules.policyFromResponse(503, "upstream down") }
+        assertFailsWith<IllegalStateException> { BuzzInviteClaimRules.policyFromResponse(200, "<html>proxy</html>") }
+        assertFailsWith<IllegalStateException> { BuzzInviteClaimRules.policyFromResponse(200, """{"policy":{}}""") }
     }
 
     @Test

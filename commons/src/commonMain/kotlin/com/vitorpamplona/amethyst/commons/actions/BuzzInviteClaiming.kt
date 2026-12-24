@@ -70,6 +70,23 @@ object BuzzInviteClaimRules {
         )
     }
 
+    /**
+     * The policy from `GET /api/join-policy`'s HTTP [code] and [body]. Only a 404 (a relay without
+     * the endpoint) or a 200 without a `policy` (`{}`) means the workspace has none; any other answer
+     * (a 5xx, a proxy's error page, a policy that doesn't parse) throws, so the caller reads it again
+     * instead of claiming as if there were nothing to accept.
+     */
+    fun policyFromResponse(
+        code: Int,
+        body: String,
+    ): BuzzJoinPolicy? {
+        if (code == 404) return null
+        if (code !in 200..299) throw IllegalStateException("join policy: HTTP $code")
+        val answer = objectOf(body) ?: throw IllegalStateException("join policy: unreadable answer")
+        if (answer["policy"] == null) return null
+        return parsePolicy(body) ?: throw IllegalStateException("join policy: unreadable policy")
+    }
+
     /** `POST /api/invites/accept-policy`'s body: the invite, the version shown, the age answer. */
     fun acceptBody(
         code: String,
