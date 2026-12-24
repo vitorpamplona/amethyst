@@ -63,7 +63,6 @@ import com.vitorpamplona.cordn.spec00Coordinator.CoordinatorServerInfo
 import com.vitorpamplona.cordn.spec00Coordinator.CordnCoordinatorDiscovery
 import com.vitorpamplona.cordn.spec00Coordinator.JoinRequest
 import com.vitorpamplona.cordn.spec01GroupMetadata.CordnGroupMetadata
-import com.vitorpamplona.cordn.spec02Envelopes.CordnDeliveredMessage
 import com.vitorpamplona.quartz.contextvm.core.CvmKinds
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -1069,10 +1068,15 @@ class CordnRuntime(
     private fun fileMessages(
         coordinatorPubKey: HexKey,
         gid: String,
-        messages: List<CordnDeliveredMessage>,
+        messages: List<CordnGroupManager.Delivery.Message>,
     ) {
-        groups.getOrCreate(coordinatorPubKey, gid).addAll(messages)
-        sessionOrNull(coordinatorPubKey)?.let { refreshIfStale(it, gid, messages.minOfOrNull { m -> m.cursor }) }
+        val room = groups.getOrCreate(coordinatorPubKey, gid)
+        room.addAll(messages.map { it.delivered })
+        // A change goes where its epoch starts, not at the batch's start: a batch flushed by the
+        // Commit's own delivery holds only older messages, so the change lands after them.
+        sessionOrNull(coordinatorPubKey)?.manager?.group(gid)?.let {
+            if (room.isStale(it)) room.refreshFrom(it, CordnDeliveryBatcher.changeCursorIn(messages, it.epoch))
+        }
     }
 
     /** One coordinator's encrypted stores on disk, for [CordnLocalState]. */

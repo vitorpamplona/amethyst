@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.model.cordn
 
 import com.vitorpamplona.cordn.client.CordnGroupManager
 import com.vitorpamplona.cordn.client.CordnSyncSource
-import com.vitorpamplona.cordn.spec02Envelopes.CordnDeliveredMessage
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -41,16 +40,16 @@ import kotlinx.coroutines.flow.StateFlow
  * Not thread-safe: one catch-up feeds one batcher, sequentially.
  */
 class CordnDeliveryBatcher(
-    private val fileMessages: (gid: String, messages: List<CordnDeliveredMessage>) -> Unit,
+    private val fileMessages: (gid: String, messages: List<CordnGroupManager.Delivery.Message>) -> Unit,
     private val fileOther: (CordnGroupManager.Delivery) -> Unit,
     private val batchSize: Int = DEFAULT_BATCH_SIZE,
 ) {
-    private val waiting = LinkedHashMap<String, MutableList<CordnDeliveredMessage>>()
+    private val waiting = LinkedHashMap<String, MutableList<CordnGroupManager.Delivery.Message>>()
 
     fun offer(delivery: CordnGroupManager.Delivery) {
         if (delivery is CordnGroupManager.Delivery.Message) {
             val list = waiting.getOrPut(delivery.gid) { ArrayList() }
-            list.add(delivery.delivered)
+            list.add(delivery)
             if (list.size >= batchSize) flush(delivery.gid)
         } else {
             flush(delivery.gid)
@@ -69,6 +68,18 @@ class CordnDeliveryBatcher(
     }
 
     companion object {
+        /**
+         * Where in the timeline a group change found while filing [messages] goes, when the room
+         * read the group last at an older epoch than the group's [epoch]: the first message read
+         * at that epoch, which the Commit preceded. Null when every message is older: the batch
+         * was flushed by the delivery that moved the epoch, so the change comes after all of
+         * them, not at the batch's start.
+         */
+        fun changeCursorIn(
+            messages: List<CordnGroupManager.Delivery.Message>,
+            epoch: Long,
+        ): Long? = messages.firstOrNull { it.received.epoch >= epoch }?.cursor
+
         /** About a coordinator page: enough to make a catch-up linear, few enough to keep the room moving. */
         const val DEFAULT_BATCH_SIZE = 100
     }
@@ -81,7 +92,7 @@ class CordnDeliveryBatcher(
  */
 class BatchingCordnSyncSource(
     private val delegate: CordnSyncSource,
-    private val fileMessages: (gid: String, messages: List<CordnDeliveredMessage>) -> Unit,
+    private val fileMessages: (gid: String, messages: List<CordnGroupManager.Delivery.Message>) -> Unit,
     private val batchSize: Int = CordnDeliveryBatcher.DEFAULT_BATCH_SIZE,
 ) : CordnSyncSource {
     override val gids: StateFlow<Set<String>> get() = delegate.gids

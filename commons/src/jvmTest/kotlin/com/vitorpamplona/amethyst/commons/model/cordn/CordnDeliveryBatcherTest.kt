@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.model.cordn
 
 import com.vitorpamplona.cordn.client.CordnGroupManager
 import com.vitorpamplona.cordn.client.CordnSyncSource
-import com.vitorpamplona.cordn.spec02Envelopes.CordnDeliveredMessage
 import com.vitorpamplona.cordn.spec02Envelopes.CordnEnvelope
 import com.vitorpamplona.cordn.spec02Envelopes.CordnMessageKinds
 import com.vitorpamplona.cordn.spec02Envelopes.ReceivedMessage
@@ -31,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -44,10 +44,11 @@ class CordnDeliveryBatcherTest {
     private fun message(
         gid: String,
         cursor: Long,
+        epoch: Long = 1,
     ): CordnGroupManager.Delivery.Message {
         val envelope =
             CordnEnvelope(id = "$gid-$cursor".padEnd(64, '0'), pubKey = alice, createdAt = cursor, kind = CordnMessageKinds.TEXT, tags = emptyArray(), content = "m$cursor")
-        return CordnGroupManager.Delivery.Message(gid, cursor, ReceivedMessage(sender = alice, senderLeafIndex = 0, epoch = 1, envelope = envelope))
+        return CordnGroupManager.Delivery.Message(gid, cursor, ReceivedMessage(sender = alice, senderLeafIndex = 0, epoch = epoch, envelope = envelope))
     }
 
     private class Recorder {
@@ -57,7 +58,7 @@ class CordnDeliveryBatcherTest {
 
         fun messages(
             gid: String,
-            list: List<CordnDeliveredMessage>,
+            list: List<CordnGroupManager.Delivery.Message>,
         ) {
             batches += gid to list.map { it.cursor }
             order += "batch:$gid:${list.size}"
@@ -147,4 +148,16 @@ class CordnDeliveryBatcherTest {
             assertTrue(recorder.batches.isEmpty())
             assertEquals(2, recorder.others.size)
         }
+
+    @Test
+    fun aChangeFoundWhileFilingGoesWhereItsEpochStarts() {
+        val batch = listOf(message("g", 1), message("g", 2), message("g", 3, epoch = 2), message("g", 4, epoch = 2))
+        assertEquals(3L, CordnDeliveryBatcher.changeCursorIn(batch, epoch = 2))
+    }
+
+    @Test
+    fun aBatchOlderThanTheGroupPlacesNoChangeAtItsStart() {
+        // The Commit's own delivery flushed this batch: the change comes after every message in it.
+        assertNull(CordnDeliveryBatcher.changeCursorIn(listOf(message("g", 1), message("g", 2)), epoch = 2))
+    }
 }
