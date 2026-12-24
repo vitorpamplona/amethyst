@@ -105,7 +105,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -120,6 +122,7 @@ import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -922,9 +925,16 @@ class Context(
         return filters.filterKeys { it in keep }
     }
 
-    /** The stored kind 10006 [storedBlockedRelays] last read, by id, and its relays. */
+    /**
+     * The stored kind 10006's relays as [storedBlockedRelays] last read them, tagged with the
+     * [blockedGeneration] they were read at. Kept in memory: every dial and publish asks
+     * [blockedRelays] (each wrap of a DM fan-out does), and the list only changes when this run
+     * stores a newer one, which [verifyAndStore] marks by bumping [blockedGeneration].
+     */
     @Volatile
-    private var blockedCache: Pair<HexKey, Set<NormalizedRelayUrl>>? = null
+    private var storedBlocked: Pair<Long, Set<NormalizedRelayUrl>>? = null
+    private val blockedGeneration = AtomicLong()
+    private val storedBlockedLock = Mutex()
 
     /**
      * The relays the account blocked (kind 10006), which no funnel dials, as the apps'
@@ -939,21 +949,28 @@ class Context(
     }
 
     /**
-     * The newest kind 10006 the store holds, read again when a newer one arrives: its private
-     * entries too when the key is local (a bunker would be asked on every run, so a bunker
-     * account counts only the public ones here; its loaded account decrypts the rest).
+     * The newest kind 10006 the store holds, read once and again only after this run stored a newer
+     * one: its private entries too when the key is local (a bunker would be asked on every run, so
+     * a bunker account counts only the public ones here; its loaded account decrypts the rest).
      */
     private suspend fun storedBlockedRelays(): Set<NormalizedRelayUrl> {
         if (anonymous) return emptySet()
+        storedBlocked?.let { (generation, relays) -> if (generation == blockedGeneration.get()) return relays }
+        return storedBlockedLock.withLock {
+            val generation = blockedGeneration.get()
+            storedBlocked?.let { (cached, relays) -> if (cached == generation) return@withLock relays }
+            // Tagged with the generation read before the query: a list stored meanwhile bumps it,
+            // so this read counts as stale and the next call reads again.
+            readStoredBlockedRelays().also { storedBlocked = generation to it }
+        }
+    }
+
+    private suspend fun readStoredBlockedRelays(): Set<NormalizedRelayUrl> {
         val list = latestReplaceable(identity.pubKeyHex, BlockedRelayListEvent.KIND) as? BlockedRelayListEvent ?: return emptySet()
-        blockedCache?.let { (id, relays) -> if (id == list.id) return relays }
-        val relays =
-            when {
-                localSigner != null -> runCatchingCancellable { list.relays(signer) }.getOrElse { list.publicRelays() }
-                else -> list.publicRelays()
-            }.toSet()
-        blockedCache = list.id to relays
-        return relays
+        return when {
+            localSigner != null -> runCatchingCancellable { list.relays(signer) }.getOrElse { list.publicRelays() }
+            else -> list.publicRelays()
+        }.toSet()
     }
 
     /**
@@ -1182,6 +1199,8 @@ class Context(
      */
     suspend fun verifyAndStore(event: Event): Boolean =
         store.verifyAndInsert(event).also { stored ->
+            // A newer own blocked-relay list: [blockedRelays] reads it before the next dial.
+            if (stored && event.kind == BlockedRelayListEvent.KIND && event.pubKey == identity.pubKeyHex) blockedGeneration.incrementAndGet()
             // The loaded account reads its lists from the cache: the next edit in this run builds on this one.
             if (stored && accountValue != null && event.pubKey == identity.pubKeyHex) graph.cache.justConsumeMyOwnEvent(event)
         }
@@ -1410,9 +1429,22 @@ class Context(
         } finally {
             drainedGroupEvents = null
             // Even when the sync was cancelled: the held-back kind:445s must still be applied and
-            // the gate reopened, or the run ends with them unapplied and the cursors unmerged.
+            // the gate reopened, or the run ends with them unapplied and the cursors unmerged. A
+            // cancelled run is on its way out, so that gets [FINISH_CATCH_UP_ON_CANCEL_MS] and no
+            // more: past it the cursors stay where they were and the next run fetches the rest.
+            val cancelled = !currentCoroutineContext().isActive
             withContext(NonCancellable) {
-                state.groupSince.putAll(groupEvents.finishCatchUp(drained) { state.groupSince[it] })
+                val merged =
+                    if (cancelled) {
+                        withTimeoutOrNull(FINISH_CATCH_UP_ON_CANCEL_MS) { groupEvents.finishCatchUp(drained) { state.groupSince[it] } }
+                    } else {
+                        groupEvents.finishCatchUp(drained) { state.groupSince[it] }
+                    }
+                if (merged != null) {
+                    state.groupSince.putAll(merged)
+                } else {
+                    Log.w("Context") { "cancelled run: applying ${drained.size} held-back group events took over $FINISH_CATCH_UP_ON_CANCEL_MS ms; the next run fetches them again" }
+                }
             }
         }
         // What the device group queued while ingesting (hand-offs, small state) leaves before the run ends.
@@ -1466,45 +1498,51 @@ class Context(
         }
     }
 
-    override fun close() {
-        // Nothing to persist for an anonymous run (no account dir to write into).
-        if (!anonymous) dataDir.saveRunState(state)
-        // The account's settings are saved after a debounce: write them now, then stop its work.
-        accountValue?.let { account ->
-            // Marmot's receive ratchets are written after a burst; write them now, before the scope
-            // goes. A lost write means re-deriving keys a peer already moved past, so it gets longer.
-            writeOnClose("the Marmot receive state", MARMOT_FLUSH_TIMEOUT_MS) { account.flushMarmotReceivedState() }
-            writeOnClose("the account settings", ACCOUNT_SETTLE_TIMEOUT_MS) { graph.platform.saveAccountSettings(account.settings) }
-            val tag = account.settings.syncedSettings.security.addClientTag.value
-            if (tag != clientTagMirror) {
-                runCatching { AmyLocalSettings(dataDir).set(AmyLocalSettings.CLIENT_TAG_MIRROR, tag.toString()) }
-                    .onFailure { Log.w("Context", "could not save the client-tag setting", it) }
-            }
-            graph.authCoordinator.destroy()
-            graph.accountsCache.removeAccount(account.pubKey)
-        }
-        graphScope.cancel()
-        // Persist the DNS cache (shared dir, account-independent) so the next run's
-        // connection storm starts with every known host pre-resolved. Best-effort:
-        // a failed save must never break the run it is summarizing.
-        val _ = runCatching { dnsStore.save() }
-        remoteSigner?.let {
-            try {
-                it.closeSubscription()
-            } catch (_: Exception) {
-            }
-        }
+    /** One step of [close]: a failure is logged and the next step still runs. */
+    private inline fun closeStep(
+        what: String,
+        step: () -> Unit,
+    ) {
         try {
-            client.close()
-        } catch (_: Exception) {
+            step()
+        } catch (e: Exception) {
+            Log.w("Context", "while closing, could not $what", e)
         }
-        // Only close the store if it was actually opened — by-lazy
-        // otherwise allocates the lock channel just to release it.
-        if (storeDelegate.isInitialized()) {
-            try {
-                storeDelegate.value.close()
-            } catch (_: Exception) {
+    }
+
+    /**
+     * Saves what the run changed and lets go of the account, the relay client and the store. Every
+     * step is independent: one that fails (a full disk, a read-only account dir) is logged and the
+     * rest still run, and nothing is thrown, since the verb has already printed its result and a
+     * save failure must not turn that into exit 1. The client and the store close whatever happens.
+     */
+    override fun close() {
+        try {
+            // Nothing to persist for an anonymous run (no account dir to write into).
+            if (!anonymous) closeStep("save the run state to ${dataDir.stateFile}") { dataDir.saveRunState(state) }
+            // The account's settings are saved after a debounce: write them now, then stop its work.
+            accountValue?.let { account ->
+                // Marmot's receive ratchets are written after a burst; write them now, before the scope
+                // goes. A lost write means re-deriving keys a peer already moved past, so it gets longer.
+                writeOnClose("the Marmot receive state", MARMOT_FLUSH_TIMEOUT_MS) { account.flushMarmotReceivedState() }
+                writeOnClose("the account settings", ACCOUNT_SETTLE_TIMEOUT_MS) { graph.platform.saveAccountSettings(account.settings) }
+                closeStep("save the client-tag setting") {
+                    val tag = account.settings.syncedSettings.security.addClientTag.value
+                    if (tag != clientTagMirror) AmyLocalSettings(dataDir).set(AmyLocalSettings.CLIENT_TAG_MIRROR, tag.toString())
+                }
+                closeStep("stop the relay-auth coordinator") { graph.authCoordinator.destroy() }
+                closeStep("unload the account") { graph.accountsCache.removeAccount(account.pubKey) }
             }
+            closeStep("cancel the background work") { graphScope.cancel() }
+            // Persist the DNS cache (shared dir, account-independent) so the next run's
+            // connection storm starts with every known host pre-resolved.
+            closeStep("save the DNS cache") { dnsStore.save() }
+            remoteSigner?.let { closeStep("close the remote signer's subscription") { it.closeSubscription() } }
+        } finally {
+            closeStep("close the relay client") { client.close() }
+            // Only close the store if it was actually opened — by-lazy
+            // otherwise allocates the lock channel just to release it.
+            if (storeDelegate.isInitialized()) closeStep("close the event store") { storeDelegate.value.close() }
         }
     }
 
@@ -1535,6 +1573,9 @@ class Context(
 
         /** How long [account] waits for a bunker to decrypt the blocked relay list. */
         private const val REMOTE_BLOCKED_LIST_TIMEOUT_MS = 10_000L
+
+        /** How long a cancelled [syncIncoming] may spend applying the group events it held back. */
+        private const val FINISH_CATCH_UP_ON_CANCEL_MS = 5_000L
 
         /** How long [close] waits for Marmot's receive state to reach the disk. */
         private const val MARMOT_FLUSH_TIMEOUT_MS = 15_000L
