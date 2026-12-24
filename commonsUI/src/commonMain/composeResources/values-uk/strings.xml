@@ -13823,6 +13823,8 @@
     <string name="marmot_system_timer_set_passive">Зникаючі повідомлення: %1$s</string>
     <string name="marmot_system_timer_off_passive">Зникаючі повідомлення вимкнено</string>
     <string name="marmot_sticker">Стікер</string>
+    <string name="marmot_system_group_name_removed">%1$s видалив(ла) назву групи</string>
+    <string name="marmot_system_group_name_removed_passive">Назву групи видалено</string>
     <string name="cordn_link_shared_name">Назва в посиланні</string>
     <string name="cordn_system_admins_changed">Адміністратори групи змінилися</string>
     <string name="cordn_system_admins_changed_by">%1$s змінив(ла) адміністраторів групи</string>

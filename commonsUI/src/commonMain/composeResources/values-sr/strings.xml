@@ -13299,6 +13299,8 @@
     <string name="marmot_system_timer_set_passive">Nestajuće poruke podešene na %1$s</string>
     <string name="marmot_system_timer_off_passive">Nestajuće poruke isključene</string>
     <string name="marmot_sticker">Nalepnica</string>
+    <string name="marmot_system_group_name_removed">%1$s je uklonio/la naziv grupe</string>
+    <string name="marmot_system_group_name_removed_passive">Naziv grupe je uklonjen</string>
     <string name="cordn_link_shared_name">Назив у линку</string>
     <string name="cordn_system_admins_changed">Администратори групе су се променили</string>
     <string name="cordn_system_admins_changed_by">%1$s је променио/ла администраторе групе</string>

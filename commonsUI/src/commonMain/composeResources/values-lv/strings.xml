@@ -13296,6 +13296,8 @@
     <string name="marmot_system_timer_set_passive">Gaistošās ziņas iestatītas uz %1$s</string>
     <string name="marmot_system_timer_off_passive">Gaistošās ziņas izslēgtas</string>
     <string name="marmot_sticker">Uzlīme</string>
+    <string name="marmot_system_group_name_removed">%1$s noņēma grupas nosaukumu</string>
+    <string name="marmot_system_group_name_removed_passive">Grupas nosaukums tika noņemts</string>
     <string name="cordn_link_shared_name">Nosaukums saitē</string>
     <string name="cordn_system_admins_changed">Grupas administratori mainījās</string>
     <string name="cordn_system_admins_changed_by">%1$s mainīja grupas administratorus</string>

@@ -12775,6 +12775,8 @@
     <string name="marmot_system_timer_set_passive">Malaperantaj mesaĝoj agorditaj al %1$s</string>
     <string name="marmot_system_timer_off_passive">Malaperantaj mesaĝoj malŝaltitaj</string>
     <string name="marmot_sticker">Glumarko</string>
+    <string name="marmot_system_group_name_removed">%1$s forigis la nomon de la grupo</string>
+    <string name="marmot_system_group_name_removed_passive">La nomo de la grupo estis forigita</string>
     <string name="cordn_link_shared_name">Nomo en la ligilo</string>
     <string name="cordn_system_admins_changed">La administrantoj de la grupo ŝanĝiĝis</string>
     <string name="cordn_system_admins_changed_by">%1$s ŝanĝis la grupajn administrantojn</string>

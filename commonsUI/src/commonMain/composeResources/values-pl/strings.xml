@@ -3379,6 +3379,8 @@
     <string name="marmot_system_admin_removed_passive">%1$s nie jest już administratorem</string>
     <string name="marmot_system_group_renamed">%1$s zmienił nazwę grupy na %2$s</string>
     <string name="marmot_system_group_renamed_passive">Nazwa grupy została zmieniona na %1$s</string>
+    <string name="marmot_system_group_name_removed">%1$s usunął nazwę grupy</string>
+    <string name="marmot_system_group_name_removed_passive">Nazwa grupy została usunięta</string>
     <string name="marmot_system_avatar_changed">%1$s zmienił(a) awatar grupy</string>
     <string name="marmot_system_avatar_changed_passive">Zmieniono awatar grupy</string>
     <string name="marmot_system_group_disbanded">%1$s rozwiązał(a) grupę</string>

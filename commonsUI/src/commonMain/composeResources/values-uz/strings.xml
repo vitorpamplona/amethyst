@@ -12775,6 +12775,8 @@
     <string name="marmot_system_timer_set_passive">Yo'qoladigan xabarlar %1$s ga o'rnatildi</string>
     <string name="marmot_system_timer_off_passive">Yo'qoladigan xabarlar o'chirildi</string>
     <string name="marmot_sticker">Stiker</string>
+    <string name="marmot_system_group_name_removed">%1$s guruh nomini olib tashladi</string>
+    <string name="marmot_system_group_name_removed_passive">Guruh nomi olib tashlandi</string>
     <string name="cordn_link_shared_name">Havoladagi nom</string>
     <string name="cordn_system_admins_changed">Guruh adminlari o‘zgardi</string>
     <string name="cordn_system_admins_changed_by">%1$s guruh adminlarini o‘zgartirdi</string>

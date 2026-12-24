@@ -3405,6 +3405,8 @@
     <string name="marmot_system_admin_removed_passive">%1$s ni več skrbnik</string>
     <string name="marmot_system_group_renamed">%1$s je preimenoval/a skupino v %2$s</string>
     <string name="marmot_system_group_renamed_passive">Skupina je bila preimenovana v %1$s</string>
+    <string name="marmot_system_group_name_removed">%1$s je odstranil/a ime skupine</string>
+    <string name="marmot_system_group_name_removed_passive">Ime skupine je bilo odstranjeno</string>
     <string name="marmot_system_avatar_changed">%1$s je spremenil/a sliko skupine</string>
     <string name="marmot_system_avatar_changed_passive">Slika skupine se je spremenila</string>
     <string name="marmot_system_group_disbanded">%1$s je razpustil/a skupino</string>

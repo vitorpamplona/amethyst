@@ -12251,6 +12251,8 @@
     <string name="marmot_system_timer_set_passive">限時訊息已設為 %1$s</string>
     <string name="marmot_system_timer_off_passive">限時訊息已關閉</string>
     <string name="marmot_sticker">貼圖</string>
+    <string name="marmot_system_group_name_removed">%1$s 移除了群組名稱</string>
+    <string name="marmot_system_group_name_removed_passive">群組名稱已移除</string>
     <string name="cordn_link_shared_name">連結中的名稱</string>
     <string name="cordn_system_admins_changed">群組管理員已變更</string>
     <string name="cordn_system_admins_changed_by">%1$s 變更了群組管理員</string>

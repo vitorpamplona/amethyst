@@ -12775,6 +12775,8 @@
     <string name="marmot_system_timer_set_passive">மறையும் செய்திகள் %1$s என அமைக்கப்பட்டன</string>
     <string name="marmot_system_timer_off_passive">மறையும் செய்திகள் முடக்கப்பட்டன</string>
     <string name="marmot_sticker">ஸ்டிக்கர்</string>
+    <string name="marmot_system_group_name_removed">%1$s குழுவின் பெயரை நீக்கினார்</string>
+    <string name="marmot_system_group_name_removed_passive">குழுவின் பெயர் நீக்கப்பட்டது</string>
     <string name="cordn_link_shared_name">இணைப்பில் உள்ள பெயர்</string>
     <string name="cordn_system_admins_changed">குழுவின் நிர்வாகிகள் மாறினர்</string>
     <string name="cordn_system_admins_changed_by">%1$s குழு நிர்வாகிகளை மாற்றினார்</string>

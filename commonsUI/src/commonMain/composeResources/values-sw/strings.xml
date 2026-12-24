@@ -12775,6 +12775,8 @@
     <string name="marmot_system_timer_set_passive">Ujumbe unaopotea umewekwa kuwa %1$s</string>
     <string name="marmot_system_timer_off_passive">Ujumbe unaopotea umezimwa</string>
     <string name="marmot_sticker">Stika</string>
+    <string name="marmot_system_group_name_removed">%1$s aliondoa jina la kikundi</string>
+    <string name="marmot_system_group_name_removed_passive">Jina la kikundi liliondolewa</string>
     <string name="cordn_link_shared_name">Jina kwenye kiungo</string>
     <string name="cordn_system_admins_changed">Wasimamizi wa kikundi wamebadilika</string>
     <string name="cordn_system_admins_changed_by">%1$s alibadilisha wasimamizi wa kikundi</string>

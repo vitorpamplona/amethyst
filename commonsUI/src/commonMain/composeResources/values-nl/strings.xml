@@ -3299,6 +3299,8 @@
     <string name="marmot_system_admin_removed_passive">%1$s is geen admin meer</string>
     <string name="marmot_system_group_renamed">%1$s heeft de groep hernoemd naar %2$s</string>
     <string name="marmot_system_group_renamed_passive">De groep is hernoemd naar %1$s</string>
+    <string name="marmot_system_group_name_removed">%1$s heeft de groepsnaam verwijderd</string>
+    <string name="marmot_system_group_name_removed_passive">De groepsnaam is verwijderd</string>
     <string name="marmot_system_avatar_changed">%1$s heeft de groepsavatar gewijzigd</string>
     <string name="marmot_system_avatar_changed_passive">De groepsavatar is gewijzigd</string>
     <string name="marmot_system_group_disbanded">%1$s heeft de groep opgeheven</string>

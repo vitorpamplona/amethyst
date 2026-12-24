@@ -5174,6 +5174,8 @@
     <string name="marmot_system_admin_removed_passive">%1$s 不再是管理员</string>
     <string name="marmot_system_group_renamed">%1$s 将群组重命名为 %2$s</string>
     <string name="marmot_system_group_renamed_passive">群组已重命名为 %1$s</string>
+    <string name="marmot_system_group_name_removed">%1$s 移除了群组名称</string>
+    <string name="marmot_system_group_name_removed_passive">群组名称已移除</string>
     <string name="marmot_system_avatar_changed">%1$s 更改了群组头像</string>
     <string name="marmot_system_avatar_changed_passive">群组头像已更改</string>
     <string name="marmot_system_group_disbanded">%1$s 解散了群组</string>

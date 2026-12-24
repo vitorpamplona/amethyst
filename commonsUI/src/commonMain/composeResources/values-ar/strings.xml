@@ -14871,6 +14871,8 @@
     <string name="marmot_system_timer_set_passive">تم ضبط الرسائل المؤقتة على %1$s</string>
     <string name="marmot_system_timer_off_passive">تم إيقاف الرسائل المؤقتة</string>
     <string name="marmot_sticker">ملصق</string>
+    <string name="marmot_system_group_name_removed">أزال %1$s اسم المجموعة</string>
+    <string name="marmot_system_group_name_removed_passive">أُزيل اسم المجموعة</string>
     <string name="cordn_link_shared_name">الاسم في الرابط</string>
     <string name="cordn_system_admins_changed">تغيّر مشرفو المجموعة</string>
     <string name="cordn_system_admins_changed_by">غيّر %1$s مشرفي المجموعة</string>

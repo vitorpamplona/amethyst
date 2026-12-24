@@ -3299,6 +3299,8 @@
     <string name="marmot_system_admin_removed_passive">%1$s mostantól nem adminisztrátor</string>
     <string name="marmot_system_group_renamed">%1$s átnevezte a csoportot erre: %2$s</string>
     <string name="marmot_system_group_renamed_passive">A csoport át lett nevezve erre: %1$s</string>
+    <string name="marmot_system_group_name_removed">%1$s eltávolította a csoport nevét</string>
+    <string name="marmot_system_group_name_removed_passive">A csoport neve el lett távolítva</string>
     <string name="marmot_system_avatar_changed">%1$s megváltoztatta a csoport profilképét</string>
     <string name="marmot_system_avatar_changed_passive">A csoport profilképe megváltozott</string>
     <string name="marmot_system_group_disbanded">%1$s feloszlatta a csoportot</string>
