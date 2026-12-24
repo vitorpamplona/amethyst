@@ -43,6 +43,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -119,6 +121,45 @@ fun verdictColor(verdict: GitReviewEvent.Verdict): Color =
         GitReviewEvent.Verdict.CHANGES_REQUIRED -> gitPalette().pending
     }
 
+/** Whether the review dialog is open, and whether it starts from an agent's draft. */
+@Stable
+class GitReviewComposer internal constructor(
+    private val openState: MutableState<Boolean>,
+    private val fromDraftState: MutableState<Boolean>,
+) {
+    val isOpen: Boolean get() = openState.value
+    val fromDraft: Boolean get() = fromDraftState.value
+
+    fun open(fromDraft: Boolean) {
+        fromDraftState.value = fromDraft
+        openState.value = true
+    }
+
+    fun close() {
+        openState.value = false
+    }
+}
+
+@Composable
+fun rememberGitReviewComposer(): GitReviewComposer {
+    val open = rememberSaveable { mutableStateOf(false) }
+    val fromDraft = rememberSaveable { mutableStateOf(false) }
+    return remember(open, fromDraft) { GitReviewComposer(open, fromDraft) }
+}
+
+/** Opens the review dialog, for the item's action row; [GitReviewPanel] draws the dialog. */
+@Composable
+fun GitReviewButton(
+    accountViewModel: AccountViewModel,
+    composer: GitReviewComposer,
+) {
+    if (!accountViewModel.account.isWriteable()) return
+    OutlinedButton(onClick = { composer.open(fromDraft = false) }, shape = GitShape, modifier = GitCardButtonHeight, contentPadding = GitCardButtonPadding) {
+        Icon(MaterialSymbols.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
+        Text(stringRes(Res.string.git_review_action), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
 /**
  * The reviews of [item] (a pull request or patch): each reviewer's latest verdict, newest first,
  * and a Review button that records the user's own, gathering the inline comments they left.
@@ -133,6 +174,8 @@ fun GitReviewPanel(
     onReviewAgain: (() -> Unit)? = null,
     /** Opens the agent session that drafted a review, to send its fixes; null where none opens. */
     nav: INav? = null,
+    /** The review dialog, shared with the item's action row ([GitReviewButton]). */
+    composer: GitReviewComposer = rememberGitReviewComposer(),
 ) {
     val replies by observeNoteReplies(item)
     val reviews =
@@ -151,50 +194,41 @@ fun GitReviewPanel(
         }
     val drafts by GitAgentReviews.reviews.collectAsStateWithLifecycle()
     val draft = drafts[item.idHex]?.takeIf { !it.isFindings }
-    var open by rememberSaveable { mutableStateOf(false) }
-    var fromDraft by rememberSaveable { mutableStateOf(false) }
-
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (latest.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                latest.forEach { review ->
-                    val verdict = review.verdict() ?: return@forEach
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val user = remember(review.pubKey) { LocalCache.getOrCreateUser(review.pubKey) }
-                        UsernameDisplay(user, fontWeight = FontWeight.Medium, accountViewModel = accountViewModel)
-                        Text(verdictLabel(verdict), style = MaterialTheme.typography.labelMedium, color = verdictColor(verdict))
+    val shownDraft = draft?.takeIf { accountViewModel.account.isWriteable() }
+    if (latest.isNotEmpty() || shownDraft != null) {
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (latest.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    latest.forEach { review ->
+                        val verdict = review.verdict() ?: return@forEach
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val user = remember(review.pubKey) { LocalCache.getOrCreateUser(review.pubKey) }
+                            UsernameDisplay(user, fontWeight = FontWeight.Medium, accountViewModel = accountViewModel)
+                            Text(verdictLabel(verdict), style = MaterialTheme.typography.labelMedium, color = verdictColor(verdict))
+                        }
                     }
                 }
             }
-        }
-        if (draft != null && accountViewModel.account.isWriteable()) {
-            GitAgentReviewDraftCard(
-                draft = draft,
-                stale = draft.isStaleAt(currentCommit),
-                onUse = {
-                    fromDraft = true
-                    open = true
-                },
-                onDiscard = { GitAgentReviews.discard(item.idHex) },
-                onReviewAgain = onReviewAgain,
-                nav = nav,
-            )
-        }
-        if (accountViewModel.account.isWriteable()) {
-            OutlinedButton(onClick = {
-                fromDraft = false
-                open = true
-            }) { Text(stringRes(Res.string.git_review_action)) }
+            if (shownDraft != null) {
+                GitAgentReviewDraftCard(
+                    draft = shownDraft,
+                    stale = shownDraft.isStaleAt(currentCommit),
+                    onUse = { composer.open(fromDraft = true) },
+                    onDiscard = { GitAgentReviews.discard(item.idHex) },
+                    onReviewAgain = onReviewAgain,
+                    nav = nav,
+                )
+            }
         }
     }
 
-    if (open) {
-        val initial = draft?.takeIf { fromDraft }
+    if (composer.isOpen) {
+        val initial = draft?.takeIf { composer.fromDraft }
         ReviewDialog(
             initial = initial,
-            onDismiss = { open = false },
+            onDismiss = { composer.close() },
             onSubmit = { verdict, summary, comments ->
-                open = false
+                composer.close()
                 accountViewModel.launchSigner {
                     accountViewModel.account.publishGitReview(item, verdict, summary, comments, initial?.commit ?: currentCommit)
                     if (initial != null) GitAgentReviews.discard(item.idHex)

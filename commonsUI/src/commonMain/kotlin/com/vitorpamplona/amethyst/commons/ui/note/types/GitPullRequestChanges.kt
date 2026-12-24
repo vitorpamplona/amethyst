@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,9 +29,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -49,7 +50,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestDiffs
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonHeight
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonPadding
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitReviewHooks
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitCard
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_pr_changes_retry
 import com.vitorpamplona.amethyst.commons.resources.git_pr_loading_changes
@@ -57,13 +58,13 @@ import com.vitorpamplona.amethyst.commons.resources.git_pr_no_changes
 import com.vitorpamplona.amethyst.commons.resources.git_pr_view_changes
 import com.vitorpamplona.amethyst.commons.ui.note.GitDiffView
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip34Git.patch.ParsedPatch
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-private sealed interface ChangesState {
+internal sealed interface ChangesState {
     object Idle : ChangesState
 
     object Loading : ChangesState
@@ -76,38 +77,31 @@ private sealed interface ChangesState {
 }
 
 /**
- * "View changes" section of a pull-request card. A NIP-34 PR references a clone
- * URL + commit instead of embedding a patch, so the actual diff is computed on
- * demand over the git smart-HTTP client (base = merge base, head = current
- * commit) and rendered with the shared [GitDiffView].
+ * The changes of a pull request. A NIP-34 PR references a clone URL + commit instead of embedding a
+ * patch, so the diff is computed on demand over the git smart-HTTP client (base = merge base, head =
+ * current commit): [GitViewChangesButton] on the item's action row asks for it, and
+ * [GitPullRequestChanges] draws it once it loads, with the shared [GitDiffView].
  */
-@Composable
-fun GitPullRequestChanges(
-    cloneUrls: List<String>,
-    headCommit: String?,
-    mergeBase: String?,
-    accountViewModel: AccountViewModel,
-    review: GitReviewHooks? = null,
+@Stable
+class GitPullRequestChangesState internal constructor(
+    private val requested: MutableState<Boolean>,
+    initial: ChangesState,
+    private val fetch: suspend () -> ParsedPatch,
+    private val scope: CoroutineScope,
 ) {
-    val candidates = remember(cloneUrls) { GitPullRequestDiffs.candidateUrls(cloneUrls) }
-    if (candidates.isEmpty() || headCommit.isNullOrBlank()) return
+    internal var state by mutableStateOf(initial)
+        private set
 
-    // Whether the user asked for the diff survives leaving the screen; the diff itself is kept by
-    // commit, so coming back shows it again without a fetch.
-    var requested by rememberSaveable(headCommit, mergeBase) { mutableStateOf(false) }
-    var state by remember(headCommit, mergeBase) {
-        mutableStateOf<ChangesState>(GitPullRequestDiffs.get(headCommit, mergeBase)?.let { ChangesState.Loaded(it) } ?: ChangesState.Idle)
-    }
-    val scope = rememberCoroutineScope()
+    /** Not asked for yet: the row offers "View changes". */
+    val isIdle: Boolean get() = state == ChangesState.Idle
 
     fun load() {
-        requested = true
+        requested.value = true
         state = ChangesState.Loading
         scope.launch {
             state =
                 try {
-                    val patch = GitPullRequestDiffs.load(accountViewModel.httpClientBuilder, accountViewModel.account, cloneUrls, headCommit, mergeBase)
-                    ChangesState.Loaded(patch)
+                    ChangesState.Loaded(fetch())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -115,34 +109,57 @@ fun GitPullRequestChanges(
                 }
         }
     }
-    // Asked for before, but no longer in memory: fetch it again rather than show the bar.
-    LaunchedEffect(headCommit, mergeBase) { if (requested && state == ChangesState.Idle) load() }
 
-    when (val s = state) {
-        ChangesState.Idle -> {
-            // A bordered "Files changed" bar, the shape the diff takes once it loads, rather than
-            // a button: the diff is fetched on demand, so its stats aren't known until then.
-            Row(
-                modifier =
-                    Modifier
-                        .padding(top = 12.dp)
-                        .fillMaxWidth()
-                        .gitCard()
-                        .clickable { load() }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(MaterialSymbols.Code, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.grayText)
-                Text(
-                    text = stringRes(Res.string.git_pr_view_changes),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(MaterialSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.grayText)
-            }
+    internal val wasRequested: Boolean get() = requested.value
+}
+
+/** The changes of a pull request at [headCommit]; null where none can be fetched. */
+@Composable
+fun rememberGitPullRequestChanges(
+    cloneUrls: List<String>,
+    headCommit: String?,
+    mergeBase: String?,
+    accountViewModel: AccountViewModel,
+): GitPullRequestChangesState? {
+    val candidates = remember(cloneUrls) { GitPullRequestDiffs.candidateUrls(cloneUrls) }
+    if (candidates.isEmpty() || headCommit.isNullOrBlank()) return null
+
+    // Whether the user asked for the diff survives leaving the screen; the diff itself is kept by
+    // commit, so coming back shows it again without a fetch.
+    val requested = rememberSaveable(headCommit, mergeBase) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val changes =
+        remember(headCommit, mergeBase, cloneUrls) {
+            GitPullRequestChangesState(
+                requested = requested,
+                initial = GitPullRequestDiffs.get(headCommit, mergeBase)?.let { ChangesState.Loaded(it) } ?: ChangesState.Idle,
+                fetch = { GitPullRequestDiffs.load(accountViewModel.httpClientBuilder, accountViewModel.account, cloneUrls, headCommit, mergeBase) },
+                scope = scope,
+            )
         }
+    // Asked for before, but no longer in memory: fetch it again rather than offer the button.
+    LaunchedEffect(changes) { if (changes.wasRequested && changes.isIdle) changes.load() }
+    return changes
+}
+
+/** "View changes", for the item's action row, until the changes are asked for. */
+@Composable
+fun GitViewChangesButton(changes: GitPullRequestChangesState?) {
+    if (changes == null || !changes.isIdle) return
+    OutlinedButton(onClick = { changes.load() }, shape = GitShape, modifier = GitCardButtonHeight, contentPadding = GitCardButtonPadding) {
+        Icon(MaterialSymbols.Code, contentDescription = null, modifier = Modifier.size(16.dp))
+        Text(stringRes(Res.string.git_pr_view_changes), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+/** The changes once asked for: loading, the diff, or a retry. */
+@Composable
+fun GitPullRequestChanges(
+    changes: GitPullRequestChangesState?,
+    review: GitReviewHooks? = null,
+) {
+    when (val s = changes?.state ?: return) {
+        ChangesState.Idle -> {}
 
         ChangesState.Loading -> {
             Row(
@@ -172,7 +189,7 @@ fun GitPullRequestChanges(
 
         ChangesState.Failed -> {
             FilledTonalButton(
-                onClick = { load() },
+                onClick = { changes.load() },
                 modifier = Modifier.padding(top = 8.dp).then(GitCardButtonHeight),
                 contentPadding = GitCardButtonPadding,
             ) {

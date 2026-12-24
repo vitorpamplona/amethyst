@@ -22,16 +22,19 @@ package com.vitorpamplona.amethyst.commons.nip34Git.ui.agents
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -39,7 +42,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +62,10 @@ import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAiKeyReviews
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAiReviewDiff
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItems
 import com.vitorpamplona.amethyst.commons.nip34Git.agents.of
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonHeight
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonPadding
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardMenuButtonWidth
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_agent_automated
 import com.vitorpamplona.amethyst.commons.resources.git_agent_continue
@@ -69,6 +78,9 @@ import com.vitorpamplona.amethyst.commons.resources.git_agent_review_kind_ai
 import com.vitorpamplona.amethyst.commons.resources.git_agent_reviewing_ai
 import com.vitorpamplona.amethyst.commons.resources.git_agent_start_work
 import com.vitorpamplona.amethyst.commons.resources.git_agent_triage
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.canOpen
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -76,33 +88,31 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.jetbrains.compose.resources.StringResource
 
-/**
- * Where an issue or pull request meets the agents: the sessions working on it, with their state
- * and a way into each chat, and buttons to start one. An issue offers work and a triage; someone
- * else's pull request a review, the user's own more work. Where no coding agent runs (a phone),
- * a pull request offers a review on the user's AI key instead ([GitAiKeyReviewButton]).
- */
+/** What an item offers its agents here: sessions to start, and a review on the user's AI key. */
+private class GitAgentOffer(
+    val isIssue: Boolean,
+    val defaultRole: GitAgentRole,
+    /** Coding agents run here and can open a session on the item. */
+    val agents: Boolean,
+    /** No agent program here: the AI key reviews the diff instead. */
+    val aiKey: Boolean,
+    val route: (GitAgentRole) -> Route,
+)
+
 @Composable
-fun GitAgentStrip(
+private fun rememberGitAgentOffer(
     item: Note,
     repository: Address,
     accountViewModel: AccountViewModel,
-    nav: INav,
-    /** What a review on the AI key reads; null where it has nothing to read (an issue). */
-    diff: GitAiReviewDiff? = null,
-) {
-    val event = item.event ?: return
+    diff: GitAiReviewDiff?,
+): GitAgentOffer? {
+    val event = item.event ?: return null
     val activity = LocalGitAgentActivity.current
-    val all by (activity?.sessions ?: noSessions).collectAsStateWithLifecycle()
-    val sessions = remember(all, item.idHex) { all.of(item.idHex) }
     val isIssue = event.kind == GitIssueEvent.KIND
     val me = accountViewModel.account.signer.pubKey
     val defaultRole = remember(event, me) { GitWorkItems.defaultRole(item, me) }
-
-    fun routeFor(role: GitAgentRole) =
+    val route = { role: GitAgentRole ->
         Route.ClaudeCodeStart(
             repository.kind,
             repository.pubKeyHex,
@@ -111,49 +121,184 @@ fun GitAgentStrip(
             proposalId = item.idHex.takeIf { !isIssue },
             role = role.name,
         )
-    val agents = activity != null && canOpen(routeFor(defaultRole))
+    }
+    val keys by accountViewModel.account.agentKeys.flow
+        .collectAsStateWithLifecycle()
+    val agents = activity != null && canOpen(route(defaultRole))
+    val aiKey = diff != null && (activity == null || !activity.canStart()) && keys.isNotEmpty() && accountViewModel.account.isWriteable()
+    return GitAgentOffer(isIssue, defaultRole, agents, aiKey, route)
+}
 
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+/** The agent sessions working on an issue or pull request, each with its state and a way into its chat. */
+@Composable
+fun GitAgentSessions(
+    item: Note,
+    nav: INav,
+) {
+    val activity = LocalGitAgentActivity.current ?: return
+    val all by activity.sessions.collectAsStateWithLifecycle()
+    val sessions = remember(all, item.idHex) { all.of(item.idHex) }
+    if (sessions.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         sessions.forEach { session -> GitAgentSessionLine(session) { nav.nav(Route.ClaudeCodeChat(session.key)) } }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (agents) {
-                if (isIssue) {
-                    AgentButton(MaterialSymbols.SmartToy, stringRes(Res.string.git_agent_start_work)) { nav.nav(routeFor(GitAgentRole.WORK)) }
-                    AgentButton(MaterialSymbols.Checklist, stringRes(Res.string.git_agent_triage)) { nav.nav(routeFor(GitAgentRole.TRIAGE)) }
-                } else if (defaultRole == GitAgentRole.REVIEW) {
-                    AgentButton(MaterialSymbols.Checklist, stringRes(Res.string.git_agent_review)) { nav.nav(routeFor(GitAgentRole.REVIEW)) }
-                } else {
-                    AgentButton(MaterialSymbols.SmartToy, stringRes(Res.string.git_agent_continue)) { nav.nav(routeFor(GitAgentRole.WORK)) }
-                    AgentButton(MaterialSymbols.Checklist, stringRes(Res.string.git_agent_review)) { nav.nav(routeFor(GitAgentRole.REVIEW)) }
-                }
-            }
-            // Without an agent program here, the AI key reviews from the diff alone.
-            if (diff != null && (activity == null || !activity.canStart())) {
-                GitAiKeyReviewButton(item, repository, diff, accountViewModel)
-            }
-        }
-        // What an agent's review can do that the AI key's can't, said where the review is chosen.
-        if (agents && !isIssue) GitReviewKindCaption(Res.string.git_agent_review_kind_agent)
     }
 }
 
+/**
+ * The buttons that start an agent on an item, for its action row: an issue offers work and a
+ * triage; someone else's pull request a review, the user's own more work. Where no coding agent
+ * runs (a phone), a pull request offers a review on the user's AI key instead.
+ */
 @Composable
-private fun GitReviewKindCaption(text: StringResource) {
-    Text(stringRes(text), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText)
+fun GitAgentButtons(
+    item: Note,
+    repository: Address,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    /** What a review on the AI key reads; null where it has nothing to read (an issue). */
+    diff: GitAiReviewDiff? = null,
+) {
+    val offer = rememberGitAgentOffer(item, repository, accountViewModel, diff) ?: return
+    if (offer.agents) {
+        val actions =
+            when {
+                offer.isIssue -> {
+                    listOf(
+                        AgentAction(GitAgentRole.WORK, MaterialSymbols.SmartToy, stringRes(Res.string.git_agent_start_work)),
+                        AgentAction(GitAgentRole.TRIAGE, MaterialSymbols.Checklist, stringRes(Res.string.git_agent_triage)),
+                    )
+                }
+
+                offer.defaultRole == GitAgentRole.REVIEW -> {
+                    listOf(AgentAction(GitAgentRole.REVIEW, MaterialSymbols.Checklist, stringRes(Res.string.git_agent_review)))
+                }
+
+                else -> {
+                    listOf(
+                        AgentAction(GitAgentRole.WORK, MaterialSymbols.SmartToy, stringRes(Res.string.git_agent_continue)),
+                        AgentAction(GitAgentRole.REVIEW, MaterialSymbols.Checklist, stringRes(Res.string.git_agent_review)),
+                    )
+                }
+            }
+        AgentSplitButton(actions) { nav.nav(offer.route(it)) }
+    }
+    if (offer.aiKey && diff != null) {
+        val runs by GitAiKeyReviews.runs.collectAsStateWithLifecycle()
+        val running = runs[item.idHex] is GitAiKeyReviews.Run.Running
+        OutlinedButton(
+            enabled = !running,
+            onClick = { GitAiKeyReviews.start(item, repository, diff, accountViewModel.account, accountViewModel.httpClientBuilder) },
+            shape = GitShape,
+            modifier = GitCardButtonHeight,
+            contentPadding = GitCardButtonPadding,
+        ) {
+            if (running) {
+                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(MaterialSymbols.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+            Text(
+                stringRes(if (running) Res.string.git_agent_reviewing_ai else Res.string.git_agent_review_ai),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+    }
 }
 
-private val noSessions = MutableStateFlow<List<GitAgentSession>>(emptyList())
-
+/**
+ * Under a pull request's action row: what its review button does (an agent here builds and runs
+ * the change; the AI key reads only the diff), and why a review on the AI key failed.
+ */
 @Composable
-private fun AgentButton(
-    icon: MaterialSymbol,
-    label: String,
-    onClick: () -> Unit,
+fun GitAgentReviewCaption(
+    item: Note,
+    repository: Address,
+    accountViewModel: AccountViewModel,
+    diff: GitAiReviewDiff? = null,
 ) {
-    OutlinedButton(onClick = onClick) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(label)
+    val offer = rememberGitAgentOffer(item, repository, accountViewModel, diff) ?: return
+    if (offer.isIssue) return
+    val caption =
+        when {
+            offer.agents -> Res.string.git_agent_review_kind_agent
+            offer.aiKey -> Res.string.git_agent_review_kind_ai
+            else -> return
+        }
+    val runs by GitAiKeyReviews.runs.collectAsStateWithLifecycle()
+    val failed = runs[item.idHex] as? GitAiKeyReviews.Run.Failed
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringRes(caption), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.grayText)
+        if (offer.aiKey && failed != null) {
+            Text(stringRes(Res.string.git_agent_review_ai_failed, failed.reason), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+private class AgentAction(
+    val role: GitAgentRole,
+    val icon: MaterialSymbol,
+    val label: String,
+)
+
+private val SplitStartShape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 0.dp, bottomEnd = 0.dp)
+private val SplitEndShape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+
+/**
+ * The first of [actions] as the button, the others in its menu, each with what that role does:
+ * drawn like the status button beside it, outlined, so the row reads as one toolbar.
+ */
+@Composable
+private fun AgentSplitButton(
+    actions: List<AgentAction>,
+    onPick: (GitAgentRole) -> Unit,
+) {
+    val primary = actions.first()
+    val rest = actions.drop(1)
+    // Overlapping by the border's width, the two halves share one line between them.
+    Row(horizontalArrangement = Arrangement.spacedBy((-1).dp)) {
+        OutlinedButton(
+            onClick = { onPick(primary.role) },
+            shape = if (rest.isEmpty()) GitShape else SplitStartShape,
+            modifier = GitCardButtonHeight,
+            contentPadding = GitCardButtonPadding,
+        ) {
+            Icon(primary.icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(primary.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+        }
+        if (rest.isNotEmpty()) {
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                OutlinedButton(
+                    onClick = { expanded = true },
+                    shape = SplitEndShape,
+                    modifier = GitCardButtonHeight.then(GitCardMenuButtonWidth),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Icon(MaterialSymbols.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+                RoundedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    RoundedMenuSection {
+                        rest.forEach { action ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column(Modifier.widthIn(max = 280.dp)) {
+                                        Text(action.label)
+                                        Text(gitRoleDescription(action.role), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+                                    }
+                                },
+                                leadingIcon = { Icon(action.icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                onClick = {
+                                    expanded = false
+                                    onPick(action.role)
+                                },
+                                modifier = RoundedMenuItemModifier,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -181,38 +326,6 @@ fun GitAgentSessionLine(
                 }
             }
             TextButton(onClick = onOpen) { Text(stringRes(Res.string.git_agent_open_chat)) }
-        }
-    }
-}
-
-/** Reviews [item] on the user's AI key; shows the run while it goes, and why it failed. */
-@Composable
-private fun GitAiKeyReviewButton(
-    item: Note,
-    repository: Address,
-    diff: GitAiReviewDiff,
-    accountViewModel: AccountViewModel,
-) {
-    val keys by accountViewModel.account.agentKeys.flow
-        .collectAsStateWithLifecycle()
-    if (keys.isEmpty() || !accountViewModel.account.isWriteable()) return
-    val runs by GitAiKeyReviews.runs.collectAsStateWithLifecycle()
-    val run = runs[item.idHex]
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedButton(enabled = run !is GitAiKeyReviews.Run.Running, onClick = { GitAiKeyReviews.start(item, repository, diff, accountViewModel.account, accountViewModel.httpClientBuilder) }) {
-            if (run is GitAiKeyReviews.Run.Running) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(stringRes(Res.string.git_agent_reviewing_ai))
-            } else {
-                Icon(MaterialSymbols.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringRes(Res.string.git_agent_review_ai))
-            }
-        }
-        GitReviewKindCaption(Res.string.git_agent_review_kind_ai)
-        if (run is GitAiKeyReviews.Run.Failed) {
-            Text(stringRes(Res.string.git_agent_review_ai_failed, run.reason), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
 }
