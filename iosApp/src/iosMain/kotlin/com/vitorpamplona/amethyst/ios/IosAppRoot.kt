@@ -59,6 +59,9 @@ class IosAppRoot(
 ) : AppRoot {
     private val host by lazy { IosAccountViewModelHost(modules) }
 
+    // iOS's left-edge swipe is back: on a pushed screen it pops it instead of opening the drawer.
+    override val edgeSwipePopsScreens: Boolean get() = true
+
     override val privacyLockSettings: PrivacyLockSettings get() = modules.privacyLockSettings
 
     override fun createAccountViewModel(account: Account): AccountViewModel =

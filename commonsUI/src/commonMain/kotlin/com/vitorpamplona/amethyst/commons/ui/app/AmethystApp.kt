@@ -434,6 +434,7 @@ private fun AppNavigation(
                 },
                 hasMultipleAccounts = hasMultipleAccounts,
                 suspendEdgeSwipe = root::suspendEdgeSwipe,
+                edgeSwipePopsScreens = root.edgeSwipePopsScreens,
                 chrome = chrome,
             ) {
                 // Inside the providers, so the panel reads the window's layout (its hover tooltips are
