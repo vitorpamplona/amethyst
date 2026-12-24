@@ -142,6 +142,35 @@ class MarmotPollTallyTest {
         assertEquals(listOf(0, 1, 0), tallyInGroup(p, listOf(valid) + noise.drop(1)).counts())
     }
 
+    @Test
+    fun countingOneArrivalAtATimeMatchesARecount() {
+        // Each arrival recounts only its voter; the result must be the whole recount's.
+        val p = poll(MarmotPolls.PollType.MULTIPLE_CHOICE)
+        val tally =
+            tallyInGroup(
+                p,
+                listOf(
+                    vote('2', bob, 110, p.id, "0"),
+                    vote('3', carol, 111, p.id, "1", "2"),
+                    vote('4', bob, 120, p.id, "2"),
+                    // Older than bob's 120 vote, arriving after it: bob's 120 vote stands.
+                    vote('5', bob, 115, p.id, "1"),
+                    withdrawal('6', carol, 130, p.id),
+                    vote('7', alice, 140, p.id, "0", "9"),
+                    vote('8', alice, 150, p.id, "1"),
+                    vote('9', bob, 250, p.id, "0"),
+                ),
+            )
+        val state = tally.responses.value
+        val recount = state.rebuild()
+        assertEquals(listOf(0, 1, 1), tally.counts())
+        assertEquals(recount.tally, state.tally)
+        assertEquals(recount.votes, state.votes)
+        assertEquals(recount.countedVoters, state.countedVoters)
+        assertEquals(recount.lateVotes, state.lateVotes)
+        assertEquals(recount.backdatedVotes, state.backdatedVotes)
+    }
+
     private fun withdrawal(
         id: Char,
         voter: String,
