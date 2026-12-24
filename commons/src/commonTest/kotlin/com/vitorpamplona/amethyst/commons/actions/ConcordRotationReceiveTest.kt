@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordSessionRegistry
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityFactory
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntry
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
@@ -241,6 +242,36 @@ class ConcordRotationReceiveTest {
             assertEquals(wraps.map { it.id }.toSet(), session.pendingSiblingRekeyWraps().map { it.id }.toSet())
 
             assertTrue(ConcordSubscriptionPlanner.auxiliaryPlaneSubs(listOf(entry)).any { it.pubKeyHex == sibling.publicKeyHex })
+        }
+
+    /**
+     * Two authorized rotations race into the next epoch and both land in the old session's
+     * base-rekey buffer. The drain adopts one, and the registry rebuilds the session at the new
+     * epoch, whose sibling address is the old session's next base-rekey address. The live
+     * subscription's `since` is already past the racing wraps, so a rebuild that drops them leaves
+     * the same-epoch heal (CORD-06 §3) nothing to converge on: the member stays on a fork.
+     */
+    @Test
+    fun racingRotationsBufferedBeforeTheRebuildStayForTheHeal() =
+        runTest {
+            val community = ConcordCommunityFactory.create(owner, "Nostrichs", createdAt = 1L)
+            val registry = ConcordSessionRegistry()
+            registry.sync(listOf(entryFor(community)), member.pubKey)
+
+            val adoptedFork = rotate(community, owner, ByteArray(32) { 0x70 }, null)
+            val racingFork = rotate(community, owner, ByteArray(32) { 0x05 }, null)
+            (adoptedFork + racingFork).forEach { assertTrue(registry.ingest(it).claimed) }
+
+            // The drain adopts the first fork; the registry rebuilds the session at the next epoch.
+            val prior = HeldRoot(community.rootEpoch, community.communityRoot.toHexKey(), community.controlPkHex)
+            val adopted = entryFor(community, root = "70".repeat(32), epoch = community.rootEpoch + 1, heldRoots = listOf(prior))
+            assertEquals(setOf(community.communityIdHex), registry.sync(listOf(adopted), member.pubKey))
+            val session = assertNotNull(registry.sessionFor(community.communityIdHex))
+            assertEquals(community.rootEpoch + 1, session.entry.rootEpoch)
+
+            // Both forks wait at the new session's sibling address for the heal drain.
+            assertEquals((adoptedFork + racingFork).map { it.id }.toSet(), session.pendingSiblingRekeyWraps().map { it.id }.toSet())
+            assertTrue(session.pendingBaseRekeyWraps().isEmpty(), "none of them is a rotation out of the new epoch")
         }
 
     @Test
