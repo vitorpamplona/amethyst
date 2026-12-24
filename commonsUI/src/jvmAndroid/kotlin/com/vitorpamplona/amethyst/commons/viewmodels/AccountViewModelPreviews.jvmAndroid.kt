@@ -61,6 +61,7 @@ import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
 import com.vitorpamplona.quartz.utils.Hex
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -75,20 +76,32 @@ private var mockedCache: AccountViewModel? = null
 actual fun mockAccountViewModel(): AccountViewModel {
     mockedCache?.let { return it }
 
-    val scope = rememberCoroutineScope()
-
-    val uiState =
-        UiSettingsState(
-            uiSettingsFlow = UiSettingsFlow(),
-            isMobileOrMeteredConnection = MutableStateFlow(false),
-            scope = scope,
-        )
-
     val keyPair =
         KeyPair(
             privKey = Hex.decode("0f761f8a5a481e26f06605a1d9b3e9eba7a107d351f43c43a57469b788274499"),
             pubKey = Hex.decode("989c3734c46abac7ce3ce229971581a5a6ee39cdd6aa7261a55823fa7f8c4799"),
             forceReplacePubkey = false,
+        )
+
+    return previewAccountViewModel(keyPair, rememberCoroutineScope()).also {
+        mockedCache = it
+    }
+}
+
+/**
+ * An [AccountViewModel] over [keyPair] on [scope], with no relays, network or platform behind it:
+ * the previews' model, and the model of tests that need their own keys (the preview key
+ * cannot encrypt to itself, so it saves no draft) or a scope that outlives a composition.
+ */
+internal fun previewAccountViewModel(
+    keyPair: KeyPair,
+    scope: CoroutineScope,
+): AccountViewModel {
+    val uiState =
+        UiSettingsState(
+            uiSettingsFlow = UiSettingsFlow(),
+            isMobileOrMeteredConnection = MutableStateFlow(false),
+            scope = scope,
         )
 
     val client = EmptyNostrClient()
@@ -125,9 +138,7 @@ actual fun mockAccountViewModel(): AccountViewModel {
         dataSources = RelaySubscriptionsCoordinator(LocalCache, client, authenticator, failureTracker, scope),
         nip05ClientBuilder = { EmptyNip05Client() },
         host = PreviewAccountViewModelHost,
-    ).also {
-        mockedCache = it
-    }
+    )
 }
 
 private var vitorCache: AccountViewModel? = null
