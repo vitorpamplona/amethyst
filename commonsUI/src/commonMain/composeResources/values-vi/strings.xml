@@ -3966,6 +3966,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, thanh toán từ số dư bạn nạp trước, bằng thẻ hoặc bitcoin. LunaNode tính phí.</string>
     <string name="hosting_step_account_lunanode_desc">Mở LunaNode trong trình duyệt của bạn. Trang này yêu cầu email; bạn thanh toán bằng cách nạp số dư, qua thẻ hoặc bitcoin. Đã có tài khoản? Bỏ qua bước này.</string>
     <string name="hosting_step_token_lunanode_desc">Mở trang API của LunaNode trong trình duyệt của bạn. Trước tiên hãy nạp tiền trong Billing, rồi tạo một khóa API và sao chép cả API ID lẫn khóa.</string>
+    <string name="hosting_provider_shc_desc">Texas và Kansas, thanh toán bằng bitcoin on-chain hoặc qua Lightning, không cần xác minh danh tính. Sovereign Hybrid Compute lập hóa đơn.</string>
+    <string name="hosting_step_account_shc_desc">Mở Sovereign Hybrid Compute trong trình duyệt. Chỉ cần email, không cần thẻ hay giấy tờ tùy thân. Đã có tài khoản? Bỏ qua bước này.</string>
+    <string name="hosting_step_token_shc_desc">Mở khu vực khách hàng trong trình duyệt. Đăng nhập, tạo khóa API trong cài đặt tài khoản với phạm vi Full, có thể đặt hàng và thanh toán, thời hạn 730 ngày, rồi sao chép.</string>
+    <string name="hosting_creating_payment">Nhà cung cấp khởi động máy khi hóa đơn được thanh toán bằng bitcoin hoặc Lightning. Sau khi bạn thanh toán, màn hình này tự tiếp tục.</string>
+    <string name="hosting_pay_invoice">Thanh toán hóa đơn</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">Khóa API</string>
     <string name="hosting_sign_in_here">Đăng nhập %1$s</string>

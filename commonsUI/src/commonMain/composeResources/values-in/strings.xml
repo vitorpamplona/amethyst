@@ -4011,6 +4011,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, dibayar dari saldo yang Anda isi terlebih dahulu, dengan kartu atau bitcoin. Ditagih oleh LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Membuka LunaNode di browser Anda. Situs ini meminta email; Anda membayar dengan mengisi saldo, dengan kartu atau bitcoin. Sudah punya akun? Lewati langkah ini.</string>
     <string name="hosting_step_token_lunanode_desc">Membuka halaman API LunaNode di browser Anda. Isi saldo di Billing terlebih dahulu, lalu buat kunci API dan salin API ID-nya beserta kuncinya.</string>
+    <string name="hosting_provider_shc_desc">Texas dan Kansas, dibayar dengan bitcoin, on-chain atau Lightning, tanpa pemeriksaan identitas. Ditagih oleh Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Membuka Sovereign Hybrid Compute di browser Anda. Hanya meminta email, tanpa kartu dan tanpa identitas. Sudah punya akun? Lewati ini.</string>
+    <string name="hosting_step_token_shc_desc">Membuka area kliennya di browser Anda. Masuk, buat kunci API di pengaturan akun dengan cakupan Full, yang bisa memesan dan membayar, selama 730 hari, lalu salin.</string>
+    <string name="hosting_creating_payment">Penyedia menyalakan mesin setelah tagihannya dibayar dengan bitcoin atau Lightning. Layar ini berlanjut sendiri setelah Anda membayar.</string>
+    <string name="hosting_pay_invoice">Bayar tagihan</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">Kunci API</string>
     <string name="hosting_sign_in_here">Masuk ke %1$s</string>

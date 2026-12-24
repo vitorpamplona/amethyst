@@ -107,6 +107,7 @@ prices before the guide quotes them.
 | **DigitalOcean** (first) | OAuth with PKCE for public clients, scoped tokens | $6, 25 GB, 1 TB traffic | Best sign-in, worldwide regions |
 | **Hetzner** (second) | One pasted token per project | €5.49, 20 GB, 20 TB; arm64 4 GB €6.49 | Cheapest real capacity; may ask for ID; was out of stock in some regions |
 | **LunaNode** (bitcoin, built) | Pasted API ID and key | $3.50, 1 GB, 15 GB | Prepaid credit by card or bitcoin, added in its panel; Toronto only |
+| **Sovereign Hybrid Compute** (bitcoin, built) | Pasted Full-scope API key, up to 730 days | $7.32, 4 GB, 8 GB | Bitcoin and Lightning only, no ID; Texas and Kansas; each order is an invoice; its status page showed poor uptime in Dec 2026 |
 | **LNVPS** (Lightning, later) | NIP-98, the user's Nostr key | Custom plans, priced by a call | Takes no setup script (it writes its own cloud-init): needs the SSH path |
 | **Linode**, **Vultr** (later) | Linode: scoped pasted token (its public OAuth gives 2-hour tokens with no refresh). Vultr: one unscoped key | $5 | Linode's hostname works; Vultr has 33 regions and BitPay |
 | **Bring your own server** | SSH key the app makes | The user's | For any host without a create API: the app runs the same setup script over SSH |
@@ -348,6 +349,36 @@ Added 2026-12-22:
   stubbed. Not checked: a real account; that LunaNode's metadata service answers `public-ipv4`;
   the status names beyond `active` (we read OpenStack's: `build`, `shutoff`); whether its resize
   turns the VM off (we start it if it is); the script size limit; the nonce window.
+
+- **Sovereign Hybrid Compute** (added 2026-12-23, `SovereignHybridProvider`), from its OpenAPI
+  (`user-api/openapi.json`, v2.5.0; the REST is marked a legacy transport beside its MCP server,
+  and its responses carry `Sunset`). A Wyoming LLC on Blesta and Proxmox; KVM in Texas and Kansas;
+  bitcoin on-chain and Lightning through BTCPay; no ID. Different from the others in four ways:
+  - **An order is an invoice.** `POST /ordering/submit` makes the order and its invoice; the VM is
+    provisioned once it is paid. The app opens a BTCPay checkout (`/payment/{invoice}/checkout`,
+    paid at once from account credit when there is enough) and the creating screen shows "Pay
+    invoice" until the host provisions (`Machine.Status.AWAITING_PAYMENT`, `paymentUrl`).
+  - **No startup script with the order.** The setup goes on after, as `#cloud-config`
+    (`SetupScript.cloudConfig`: the bash script in `write_files`, run by `runcmd`), through
+    `/virtual-machines/{id}/cloud-init` (validate, then apply), then a stop and a reinstall so it
+    runs as the first boot of a clean disk. `HostingProvider.installsAfterCreate` and `install`
+    carry it; `Deployment.installPending` holds the address back until it's on, so a stop halfway
+    installs again. The cap is 12,288 bytes, ASCII, after a lint; ours is just under, with a
+    three-space indent (`SovereignHybridTest` pins it).
+  - **A confirmation gate.** Every spend and destructive call answers 409 `confirmation_required`
+    with a single-use id; the same request again with `X-User-Api-Confirm` runs it. The app sends
+    it right after the button that names the action (create with its price, destroy, delete a
+    snapshot, resize), which is the user's yes.
+  - **A resize is an invoice too**, applied by the host's cron once paid; from credit the app
+    waits for it, otherwise it stops with the checkout to pay.
+  The key must have the Full scope (an Operate key can't order or pay) and is made in the client
+  area; keys last at most 730 days. Checked: `SovereignHybridTest` on a fake of the API that
+  enforces the gate (an order through payment, the seed and the reinstall, to the server
+  answering and its destroy; the lint's refusal; snapshots). Not checked, needing a real account:
+  whether the reinstall keeps the applied seed (if not, a restart may be what runs it); the
+  catalog's `config_options` shape (the spec describes it but has no schema; the parser also
+  takes the `template` name); whether its lint passes our setup (ufw, the image pulls); which
+  site a plan's module groups name; whether the provisioning watcher minds SSH closed.
 
 Open:
 

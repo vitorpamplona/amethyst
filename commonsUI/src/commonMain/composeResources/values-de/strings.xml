@@ -12543,6 +12543,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, bezahlt aus Guthaben, das du vorab per Karte oder in Bitcoin auflädst. Abrechnung durch LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Öffnet LunaNode in deinem Browser. Dort wird eine E-Mail-Adresse verlangt; du bezahlst, indem du per Karte oder in Bitcoin Guthaben auflädst. Du hast schon ein Konto? Überspringe diesen Schritt.</string>
     <string name="hosting_step_token_lunanode_desc">Öffnet die API-Seite von LunaNode in deinem Browser. Lade zuerst unter Billing Guthaben auf, erstelle dann einen API-Schlüssel und kopiere sowohl seine API-ID als auch den Schlüssel.</string>
+    <string name="hosting_provider_shc_desc">Texas und Kansas, bezahlt in Bitcoin, on-chain oder per Lightning, ohne Ausweisprüfung. Abgerechnet von Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Öffnet Sovereign Hybrid Compute in deinem Browser. Es fragt nur nach einer E-Mail, ohne Karte und ohne Ausweis. Schon ein Konto? Überspringe das.</string>
+    <string name="hosting_step_token_shc_desc">Öffnet den Kundenbereich in deinem Browser. Melde dich an, erstelle in den Kontoeinstellungen einen API-Schlüssel mit dem Bereich Full, der bestellen und bezahlen darf, für 730 Tage, und kopiere ihn.</string>
+    <string name="hosting_creating_payment">Der Anbieter startet die Maschine, sobald die Rechnung bezahlt ist, in Bitcoin oder per Lightning. Nach der Zahlung geht es hier von selbst weiter.</string>
+    <string name="hosting_pay_invoice">Rechnung bezahlen</string>
     <string name="hosting_api_id_label">API-ID</string>
     <string name="hosting_api_key_label">API-Schlüssel</string>
     <string name="hosting_sign_in_here">Bei %1$s anmelden</string>

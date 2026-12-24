@@ -4197,6 +4197,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, apmaksa no kredīta, ko vispirms papildināt ar karti vai bitcoin. Rēķinu izraksta LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Atver LunaNode jūsu pārlūkā. Tiek prasīts e-pasts; maksājat, papildinot kredītu ar karti vai bitcoin. Jau ir konts? Izlaidiet šo soli.</string>
     <string name="hosting_step_token_lunanode_desc">Atver LunaNode API lapu jūsu pārlūkā. Vispirms papildiniet kredītu sadaļā Billing, tad izveidojiet API atslēgu un nokopējiet gan tās API ID, gan atslēgu.</string>
+    <string name="hosting_provider_shc_desc">Teksasa un Kanzasa, maksājums bitkoinos ķēdē vai ar Lightning, bez identitātes pārbaudes. Rēķinus izraksta Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Atver Sovereign Hybrid Compute tavā pārlūkā. Tas prasa tikai e-pastu, bez kartes un bez personas apliecības. Jau ir konts? Izlaid šo.</string>
+    <string name="hosting_step_token_shc_desc">Atver tā klientu zonu tavā pārlūkā. Pieraksties, konta iestatījumos izveido API atslēgu ar Full tvērumu, kas var pasūtīt un maksāt, uz 730 dienām, un nokopē to.</string>
+    <string name="hosting_creating_payment">Pakalpojuma sniedzējs palaiž mašīnu, kad rēķins ir apmaksāts bitkoinos vai ar Lightning. Pēc maksājuma šis ekrāns turpina pats.</string>
+    <string name="hosting_pay_invoice">Apmaksāt rēķinu</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API atslēga</string>
     <string name="hosting_sign_in_here">Pierakstīties pakalpojumā %1$s</string>

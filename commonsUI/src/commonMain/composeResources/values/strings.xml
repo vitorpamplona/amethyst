@@ -12637,6 +12637,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, paid from credit you add first, by card or in bitcoin. Billed by LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Opens LunaNode in your browser. It asks for an email; you pay by adding credit, by card or in bitcoin. Already have one? Skip this.</string>
     <string name="hosting_step_token_lunanode_desc">Opens LunaNode's API page in your browser. Add credit in Billing first, then create an API key and copy both its API ID and the key.</string>
+    <string name="hosting_provider_shc_desc">Texas and Kansas, paid in bitcoin, on-chain or Lightning, with no ID check. Billed by Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Opens Sovereign Hybrid Compute in your browser. It asks for an email, no card and no ID. Already have one? Skip this.</string>
+    <string name="hosting_step_token_shc_desc">Opens its client area in your browser. Sign in, create an API key in your account settings with the Full scope, which can order and pay, for 730 days, then copy it.</string>
+    <string name="hosting_creating_payment">The host starts the machine once its invoice is paid, in bitcoin or Lightning. This screen goes on by itself after you pay.</string>
+    <string name="hosting_pay_invoice">Pay invoice</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API key</string>
     <string name="hosting_sign_in_here">Sign in to %1$s</string>

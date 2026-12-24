@@ -4599,6 +4599,11 @@
     <string name="hosting_provider_lunanode_desc">تورونتو، الدفع من رصيد تضيفه أولًا، بالبطاقة أو بالبيتكوين. بفوترة من LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">يفتح LunaNode في متصفحك. يطلب بريدًا إلكترونيًا، وتدفع بإضافة رصيد، بالبطاقة أو بالبيتكوين. لديك حساب بالفعل؟ تخطَّ هذه الخطوة.</string>
     <string name="hosting_step_token_lunanode_desc">يفتح صفحة API في LunaNode في متصفحك. أضف رصيدًا من Billing أولًا، ثم أنشئ مفتاح API وانسخ كلًّا من API ID الخاص به والمفتاح.</string>
+    <string name="hosting_provider_shc_desc">تكساس وكانساس، الدفع بالبيتكوين على السلسلة أو عبر Lightning، دون التحقق من الهوية. تصدر الفواتير Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">يفتح Sovereign Hybrid Compute في متصفحك. يطلب بريدًا إلكترونيًا فقط، دون بطاقة ودون هوية. لديك حساب؟ تخطَّ هذه الخطوة.</string>
+    <string name="hosting_step_token_shc_desc">يفتح منطقة العملاء في متصفحك. سجّل الدخول، وأنشئ مفتاح API في إعدادات حسابك بنطاق Full، الذي يمكنه الطلب والدفع، لمدة 730 يومًا، ثم انسخه.</string>
+    <string name="hosting_creating_payment">يشغّل المزوّد الجهاز بعد دفع فاتورته بالبيتكوين أو عبر Lightning. تتابع هذه الشاشة تلقائيًا بعد الدفع.</string>
+    <string name="hosting_pay_invoice">ادفع الفاتورة</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">مفتاح API</string>
     <string name="hosting_sign_in_here">سجّل الدخول إلى %1$s</string>

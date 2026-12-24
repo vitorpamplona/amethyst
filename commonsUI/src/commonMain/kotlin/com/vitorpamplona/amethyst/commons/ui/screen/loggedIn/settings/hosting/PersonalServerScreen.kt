@@ -84,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.hosting.lunanode.LunaNodeProvider
 import com.vitorpamplona.amethyst.commons.hosting.personalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.personalServerLists
 import com.vitorpamplona.amethyst.commons.hosting.personalServerMaintenance
+import com.vitorpamplona.amethyst.commons.hosting.sovereignhybrid.SovereignHybridProvider
 import com.vitorpamplona.amethyst.commons.hosting.worthOffering
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
@@ -123,6 +124,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_copy_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_create
 import com.vitorpamplona.amethyst.commons.resources.hosting_create_warning
 import com.vitorpamplona.amethyst.commons.resources.hosting_creating_machine
+import com.vitorpamplona.amethyst.commons.resources.hosting_creating_payment
 import com.vitorpamplona.amethyst.commons.resources.hosting_creating_server
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_leave_lists
@@ -146,11 +148,13 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_lists_adding
 import com.vitorpamplona.amethyst.commons.resources.hosting_lists_done
 import com.vitorpamplona.amethyst.commons.resources.hosting_lists_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_no_secure_storage
+import com.vitorpamplona.amethyst.commons.resources.hosting_pay_invoice
 import com.vitorpamplona.amethyst.commons.resources.hosting_pick_plan
 import com.vitorpamplona.amethyst.commons.resources.hosting_pick_provider
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_digitalocean_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_hetzner_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_lunanode_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_provider_shc_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_recommended
 import com.vitorpamplona.amethyst.commons.resources.hosting_region
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_at
@@ -167,11 +171,13 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_status_stored
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_account
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_account_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_account_lunanode_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_step_account_shc_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_paste
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_hetzner_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_lunanode_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_step_token_shc_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_token_label
 import com.vitorpamplona.amethyst.commons.resources.hosting_token_stays
@@ -415,11 +421,17 @@ internal fun SignIn(
         Text(provider.name, style = MaterialTheme.typography.titleLarge)
     }
 
-    val accountSteps = if (provider.id == LunaNodeProvider.ID) stringRes(Res.string.hosting_step_account_lunanode_desc) else stringRes(Res.string.hosting_step_account_desc, provider.name)
+    val accountSteps =
+        when (provider.id) {
+            LunaNodeProvider.ID -> stringRes(Res.string.hosting_step_account_lunanode_desc)
+            SovereignHybridProvider.ID -> stringRes(Res.string.hosting_step_account_shc_desc)
+            else -> stringRes(Res.string.hosting_step_account_desc, provider.name)
+        }
     val tokenSteps =
         when (provider.id) {
             HetznerProvider.ID -> stringRes(Res.string.hosting_step_token_hetzner_desc)
             LunaNodeProvider.ID -> stringRes(Res.string.hosting_step_token_lunanode_desc)
+            SovereignHybridProvider.ID -> stringRes(Res.string.hosting_step_token_shc_desc)
             else -> stringRes(Res.string.hosting_step_token_desc, provider.name)
         }
     HostingCard {
@@ -556,6 +568,12 @@ private fun SectionTitle(title: StringResource) {
 internal fun Creating(step: Step.Creating) {
     val machine = step.phase == PersonalServerHosting.Phase.MACHINE
     val stage = step.setup?.stage
+    val uri = LocalUriHandler.current
+    step.paymentUrl?.let { url ->
+        HostingBanner(stringRes(Res.string.hosting_creating_payment), BannerTone.WARN, icon = MaterialSymbols.Payment) {
+            Button(onClick = { uri.openUri(url) }) { Text(stringRes(Res.string.hosting_pay_invoice)) }
+        }
+    }
     HostingCard {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
@@ -888,6 +906,7 @@ private fun HostingProvider.description(): StringResource =
     when (id) {
         HetznerProvider.ID -> Res.string.hosting_provider_hetzner_desc
         LunaNodeProvider.ID -> Res.string.hosting_provider_lunanode_desc
+        SovereignHybridProvider.ID -> Res.string.hosting_provider_shc_desc
         else -> Res.string.hosting_provider_digitalocean_desc
     }
 

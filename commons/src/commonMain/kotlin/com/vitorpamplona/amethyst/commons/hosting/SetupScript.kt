@@ -72,6 +72,29 @@ object SetupScript {
             .replace("@REPORT_UNITS@", REPORT_UNITS)
             .replace('§', '$')
 
+    /**
+     * [script] as `#cloud-config`, for a host that takes only that (Sovereign Hybrid Compute): the
+     * script is written to [CLOUD_CONFIG_PATH] and run once by `runcmd`, the same first boot as a
+     * shell user_data. A literal block keeps it byte for byte; YAML's three-space indent is the
+     * whole overhead.
+     */
+    fun cloudConfig(script: String): String =
+        buildString {
+            appendLine("#cloud-config")
+            appendLine("write_files:")
+            // The least indent YAML allows: the script is most of the host's 12 KB.
+            appendLine("- path: $CLOUD_CONFIG_PATH")
+            appendLine("  permissions: '0700'")
+            appendLine("  content: |")
+            script.trimEnd('\n').lines().forEach { line ->
+                if (line.isEmpty()) appendLine() else appendLine("   $line")
+            }
+            appendLine("runcmd:")
+            appendLine("- [bash, $CLOUD_CONFIG_PATH]")
+        }
+
+    const val CLOUD_CONFIG_PATH = "/opt/amethyst-setup.sh"
+
     /** geode's config for [settings], with [ADDRESS] for the address. */
     fun geodeToml(settings: PersonalServerSettings): String =
         buildString {

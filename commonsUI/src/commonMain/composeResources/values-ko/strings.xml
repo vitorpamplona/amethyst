@@ -3920,6 +3920,11 @@
     <string name="hosting_provider_lunanode_desc">토론토. 카드나 비트코인으로 먼저 충전한 크레딧에서 결제되며, LunaNode에서 청구합니다.</string>
     <string name="hosting_step_account_lunanode_desc">브라우저에서 LunaNode를 엽니다. 이메일을 요청하며, 카드나 비트코인으로 크레딧을 충전해 결제합니다. 이미 계정이 있다면 이 단계를 건너뛰세요.</string>
     <string name="hosting_step_token_lunanode_desc">브라우저에서 LunaNode의 API 페이지를 엽니다. 먼저 Billing에서 크레딧을 충전한 다음, API 키를 만들고 API ID와 키를 모두 복사하세요.</string>
+    <string name="hosting_provider_shc_desc">텍사스와 캔자스, 비트코인 온체인 또는 Lightning으로 결제, 신원 확인 없음. 청구: Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">브라우저에서 Sovereign Hybrid Compute를 엽니다. 이메일만 요구하며 카드나 신분증은 필요 없습니다. 이미 계정이 있나요? 건너뛰세요.</string>
+    <string name="hosting_step_token_shc_desc">브라우저에서 고객 영역을 엽니다. 로그인한 뒤 계정 설정에서 주문과 결제가 가능한 Full 범위의 API 키를 730일 기한으로 만들고 복사하세요.</string>
+    <string name="hosting_creating_payment">청구서가 비트코인이나 Lightning으로 결제되면 호스트가 머신을 시작합니다. 결제 후 이 화면은 자동으로 진행됩니다.</string>
+    <string name="hosting_pay_invoice">청구서 결제</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API 키</string>
     <string name="hosting_sign_in_here">%1$s에 로그인</string>

@@ -4011,6 +4011,11 @@
     <string name="hosting_provider_lunanode_desc">โตรอนโต ชำระจากเครดิตที่เติมไว้ก่อน ด้วยบัตรหรือ bitcoin เรียกเก็บเงินโดย LunaNode</string>
     <string name="hosting_step_account_lunanode_desc">เปิด LunaNode ในเบราว์เซอร์ของคุณ ระบบจะขออีเมล และคุณชำระเงินด้วยการเติมเครดิตผ่านบัตรหรือ bitcoin มีบัญชีอยู่แล้ว? ข้ามขั้นตอนนี้ได้</string>
     <string name="hosting_step_token_lunanode_desc">เปิดหน้า API ของ LunaNode ในเบราว์เซอร์ เติมเครดิตใน Billing ก่อน แล้วสร้างคีย์ API และคัดลอกทั้ง API ID และคีย์</string>
+    <string name="hosting_provider_shc_desc">เท็กซัสและแคนซัส จ่ายด้วยบิตคอยน์แบบออนเชนหรือผ่าน Lightning ไม่ต้องยืนยันตัวตน เรียกเก็บเงินโดย Sovereign Hybrid Compute</string>
+    <string name="hosting_step_account_shc_desc">เปิด Sovereign Hybrid Compute ในเบราว์เซอร์ ขอแค่อีเมล ไม่ต้องใช้บัตรหรือบัตรประจำตัว มีบัญชีอยู่แล้ว? ข้ามขั้นตอนนี้</string>
+    <string name="hosting_step_token_shc_desc">เปิดพื้นที่ลูกค้าในเบราว์เซอร์ ลงชื่อเข้าใช้ แล้วสร้างคีย์ API ในการตั้งค่าบัญชีด้วยขอบเขต Full ซึ่งสั่งซื้อและชำระเงินได้ อายุ 730 วัน แล้วคัดลอกไว้</string>
+    <string name="hosting_creating_payment">ผู้ให้บริการจะเปิดเครื่องเมื่อชำระใบแจ้งหนี้ด้วยบิตคอยน์หรือ Lightning แล้ว หลังชำระเงิน หน้านี้จะไปต่อเอง</string>
+    <string name="hosting_pay_invoice">ชำระใบแจ้งหนี้</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">คีย์ API</string>
     <string name="hosting_sign_in_here">ลงชื่อเข้าใช้ %1$s</string>

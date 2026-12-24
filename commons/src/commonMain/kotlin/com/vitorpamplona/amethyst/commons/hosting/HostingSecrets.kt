@@ -49,6 +49,11 @@ data class Deployment(
      * address, or made before this existed, is never joined on its own.
      */
     val joinOnFirstAnswer: Boolean = false,
+    /**
+     * Set while the setup still has to go on the machine, for a host that takes it only once the
+     * machine is up ([HostingProvider.installsAfterCreate]).
+     */
+    val installPending: Boolean = false,
 ) {
     val addresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
 

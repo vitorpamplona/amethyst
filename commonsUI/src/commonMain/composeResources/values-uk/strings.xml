@@ -4416,6 +4416,11 @@
     <string name="hosting_provider_lunanode_desc">Торонто, оплата з балансу, який ви спершу поповнюєте карткою або біткоїнами. Рахунок виставляє LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Відкриває LunaNode у вашому браузері. Там попросять електронну пошту; ви платите, поповнюючи баланс карткою або біткоїнами. Уже маєте обліковий запис? Пропустіть цей крок.</string>
     <string name="hosting_step_token_lunanode_desc">Відкриває сторінку API LunaNode у вашому браузері. Спершу поповніть баланс у розділі Billing, потім створіть ключ API і скопіюйте і його API ID, і сам ключ.</string>
+    <string name="hosting_provider_shc_desc">Техас і Канзас, оплата біткоїном у мережі або через Lightning, без перевірки особи. Рахунки виставляє Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Відкриває Sovereign Hybrid Compute у браузері. Потрібна лише пошта, без картки та документів. Уже маєте акаунт? Пропустіть цей крок.</string>
+    <string name="hosting_step_token_shc_desc">Відкриває кабінет клієнта в браузері. Увійдіть, у налаштуваннях акаунта створіть API-ключ з областю Full, який може замовляти й платити, на 730 днів, і скопіюйте його.</string>
+    <string name="hosting_creating_payment">Хостинг запустить машину, щойно рахунок буде оплачено біткоїном або через Lightning. Після оплати екран продовжить сам.</string>
+    <string name="hosting_pay_invoice">Оплатити рахунок</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">Ключ API</string>
     <string name="hosting_sign_in_here">Увійти в %1$s</string>

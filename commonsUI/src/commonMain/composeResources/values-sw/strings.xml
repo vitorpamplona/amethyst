@@ -4051,6 +4051,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, hulipwa kutoka salio unaloongeza kwanza, kwa kadi au kwa bitcoin. Hutozwa na LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Inafungua LunaNode kwenye kivinjari chako. Inaomba barua pepe; unalipa kwa kuongeza salio, kwa kadi au kwa bitcoin. Tayari una akaunti? Ruka hatua hii.</string>
     <string name="hosting_step_token_lunanode_desc">Inafungua ukurasa wa API wa LunaNode kwenye kivinjari chako. Ongeza salio kwenye Billing kwanza, kisha unda ufunguo wa API na unakili API ID yake pamoja na ufunguo wenyewe.</string>
+    <string name="hosting_provider_shc_desc">Texas na Kansas, malipo kwa bitcoin kwenye mnyororo au kwa Lightning, bila ukaguzi wa kitambulisho. Hutozwa na Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Hufungua Sovereign Hybrid Compute kwenye kivinjari chako. Huomba barua pepe tu, bila kadi wala kitambulisho. Una akaunti tayari? Ruka hatua hii.</string>
+    <string name="hosting_step_token_shc_desc">Hufungua eneo la wateja kwenye kivinjari chako. Ingia, unda ufunguo wa API katika mipangilio ya akaunti wenye upeo wa Full, unaoweza kuagiza na kulipa, kwa siku 730, kisha unakili.</string>
+    <string name="hosting_creating_payment">Mwenyeji huwasha mashine ankara yake ikishalipwa kwa bitcoin au Lightning. Skrini hii huendelea yenyewe baada ya kulipa.</string>
+    <string name="hosting_pay_invoice">Lipa ankara</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">Ufunguo wa API</string>
     <string name="hosting_sign_in_here">Ingia kwenye %1$s</string>

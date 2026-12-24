@@ -97,6 +97,8 @@ class PersonalServerHosting(
             val phase: Phase,
             /** What the machine says of its setup, once it says anything. */
             val setup: SetupReport? = null,
+            /** Where to pay the host's invoice, while the host waits for it to start the machine. */
+            val paymentUrl: String? = null,
         ) : Step
 
         data class Running(
@@ -337,8 +339,9 @@ class PersonalServerHosting(
                 monthlyPriceCents = plan.monthlyPriceCents,
                 currency = plan.currency,
                 createdAt = TimeUtils.now(),
-                host = machine.ipv4,
+                host = machine.ipv4.takeUnless { provider.installsAfterCreate },
                 joinOnFirstAnswer = true,
+                installPending = provider.installsAfterCreate,
             )
         keep(deployment)
         resume(deployment)
@@ -355,10 +358,20 @@ class PersonalServerHosting(
             _step.value = Step.Creating(current, Phase.MACHINE)
             while (current.host == null) {
                 val machine = provider.machine(token, current.machineId) ?: return gone(current)
-                if (machine.ipv4 != null && machine.status == Machine.Status.RUNNING) {
-                    current = current.copy(host = machine.ipv4)
+                val ip = machine.ipv4
+                if (ip != null && machine.status == Machine.Status.RUNNING) {
+                    if (current.installPending) {
+                        // The host took no startup script with the order: it goes on now, and
+                        // the address is kept only once it has, so a stop halfway installs again.
+                        _step.value = Step.Creating(current, Phase.MACHINE)
+                        provider.install(token, current.machineId, SetupScript.render(recipe, settings()))
+                    }
+                    current = current.copy(host = ip, installPending = false)
                     keep(current)
                 } else {
+                    val paymentUrl = machine.paymentUrl.takeIf { machine.status == Machine.Status.AWAITING_PAYMENT }
+                    val waiting = Step.Creating(current, Phase.MACHINE, paymentUrl = paymentUrl)
+                    if (_step.value != waiting) _step.value = waiting
                     delay(pollMs)
                 }
             }

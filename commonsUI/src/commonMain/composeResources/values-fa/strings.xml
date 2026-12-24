@@ -4146,6 +4146,11 @@
     <string name="hosting_provider_lunanode_desc">تورنتو، پرداخت از اعتباری که اول اضافه می‌کنید، با کارت یا بیت‌کوین. صورت‌حساب از LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">LunaNode را در مرورگر شما باز می‌کند. یک ایمیل می‌خواهد؛ با افزودن اعتبار پرداخت می‌کنید، با کارت یا بیت‌کوین. از قبل حساب دارید؟ این مرحله را رد کنید.</string>
     <string name="hosting_step_token_lunanode_desc">صفحهٔ API در LunaNode را در مرورگر شما باز می‌کند. اول در Billing اعتبار اضافه کنید، سپس یک کلید API بسازید و هم API ID آن و هم خود کلید را کپی کنید.</string>
+    <string name="hosting_provider_shc_desc">تگزاس و کانزاس، پرداخت با بیت‌کوین روی زنجیره یا Lightning، بدون احراز هویت. صورت‌حساب از Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Sovereign Hybrid Compute را در مرورگر باز می‌کند. فقط ایمیل می‌خواهد، بدون کارت و بدون مدرک هویتی. حساب دارید؟ این را رد کنید.</string>
+    <string name="hosting_step_token_shc_desc">بخش مشتریان آن را در مرورگر باز می‌کند. وارد شوید، در تنظیمات حساب یک کلید API با دامنهٔ Full که می‌تواند سفارش دهد و پرداخت کند، برای ۷۳۰ روز بسازید و آن را کپی کنید.</string>
+    <string name="hosting_creating_payment">میزبان پس از پرداخت صورت‌حساب با بیت‌کوین یا Lightning دستگاه را روشن می‌کند. پس از پرداخت، این صفحه خودش ادامه می‌دهد.</string>
+    <string name="hosting_pay_invoice">پرداخت صورت‌حساب</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">کلید API</string>
     <string name="hosting_sign_in_here">ورود به %1$s</string>

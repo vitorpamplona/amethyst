@@ -11380,6 +11380,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, előre feltöltött egyenlegből fizetve, kártyával vagy bitcoinnal. A számlázást a LunaNode végzi.</string>
     <string name="hosting_step_account_lunanode_desc">Megnyitja a LunaNode oldalt a böngészőben. E-mail-címet kér; egyenleg feltöltésével fizet, kártyával vagy bitcoinnal. Már van fiókja? Hagyja ki ezt a lépést.</string>
     <string name="hosting_step_token_lunanode_desc">Megnyitja a LunaNode API oldalát a böngészőben. Először töltsön fel egyenleget a Billing oldalon, majd hozzon létre egy API-kulcsot, és másolja ki az API ID-t és a kulcsot is.</string>
+    <string name="hosting_provider_shc_desc">Texas és Kansas, fizetés bitcoinban, láncon vagy Lightningon, személyazonosság-ellenőrzés nélkül. Számláz: Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Megnyitja a Sovereign Hybrid Compute oldalát a böngésződben. Csak e-mail-címet kér, kártyát és igazolványt nem. Van már fiókod? Hagyd ki.</string>
+    <string name="hosting_step_token_shc_desc">Megnyitja az ügyfélterületét a böngésződben. Jelentkezz be, a fiókbeállításokban hozz létre egy Full hatókörű, rendelni és fizetni is tudó API-kulcsot 730 napra, és másold ki.</string>
+    <string name="hosting_creating_payment">A szolgáltató akkor indítja el a gépet, amikor a számlát kifizetted bitcoinban vagy Lightningon. Fizetés után ez a képernyő magától továbblép.</string>
+    <string name="hosting_pay_invoice">Számla kifizetése</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API-kulcs</string>
     <string name="hosting_sign_in_here">Bejelentkezés ide: %1$s</string>

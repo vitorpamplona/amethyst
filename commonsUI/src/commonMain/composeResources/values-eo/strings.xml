@@ -4146,6 +4146,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, pagata el kredito, kiun vi unue aldonas, per karto aŭ per bitcoin. Fakturata de LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Malfermas LunaNode en via retumilo. Ĝi petas retpoŝtadreson; vi pagas aldonante krediton, per karto aŭ per bitcoin. Ĉu vi jam havas konton? Preterlasu ĉi tion.</string>
     <string name="hosting_step_token_lunanode_desc">Malfermas la API-paĝon de LunaNode en via retumilo. Unue aldonu krediton en Billing, poste kreu API-ŝlosilon kaj kopiu kaj ĝian API ID kaj la ŝlosilon.</string>
+    <string name="hosting_provider_shc_desc">Teksaso kaj Kansaso, pagata per bitmono, en la ĉeno aŭ per Lightning, sen kontrolo de identeco. Fakturas Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Malfermas Sovereign Hybrid Compute en via retumilo. Ĝi petas nur retpoŝtadreson, sen karto kaj sen identigilo. Ĉu vi jam havas konton? Preterlasu ĉi tion.</string>
+    <string name="hosting_step_token_shc_desc">Malfermas ĝian klientan areon en via retumilo. Ensalutu, kreu API-ŝlosilon en viaj kontaj agordoj kun la amplekso Full, kiu povas mendi kaj pagi, por 730 tagoj, kaj kopiu ĝin.</string>
+    <string name="hosting_creating_payment">La gastiganto startigas la maŝinon post kiam ĝia fakturo estas pagita, per bitmono aŭ Lightning. Ĉi tiu ekrano daŭrigas memstare post via pago.</string>
+    <string name="hosting_pay_invoice">Pagi fakturon</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API-ŝlosilo</string>
     <string name="hosting_sign_in_here">Ensaluti al %1$s</string>

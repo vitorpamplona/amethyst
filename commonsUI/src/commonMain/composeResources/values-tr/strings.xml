@@ -4146,6 +4146,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, önceden yüklediğiniz bakiyeden kartla veya bitcoin ile ödenir. LunaNode tarafından faturalandırılır.</string>
     <string name="hosting_step_account_lunanode_desc">LunaNode sitesini tarayıcınızda açar. Bir e-posta adresi ister; ödemeyi kartla veya bitcoin ile bakiye yükleyerek yaparsınız. Zaten hesabınız var mı? Bu adımı atlayın.</string>
     <string name="hosting_step_token_lunanode_desc">LunaNode'un API sayfasını tarayıcınızda açar. Önce Billing bölümünden bakiye yükleyin, ardından bir API anahtarı oluşturun ve hem API ID'sini hem de anahtarı kopyalayın.</string>
+    <string name="hosting_provider_shc_desc">Teksas ve Kansas, bitcoin ile zincir üstünde ya da Lightning ile ödeme, kimlik kontrolü yok. Faturalayan: Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Tarayıcında Sovereign Hybrid Compute'u açar. Yalnızca e-posta ister, kart ve kimlik istemez. Zaten hesabın var mı? Bunu atla.</string>
+    <string name="hosting_step_token_shc_desc">Tarayıcında müşteri alanını açar. Giriş yap, hesap ayarlarında sipariş verip ödeme yapabilen Full kapsamlı bir API anahtarını 730 günlüğüne oluştur ve kopyala.</string>
+    <string name="hosting_creating_payment">Sağlayıcı, fatura bitcoin ya da Lightning ile ödenince makineyi başlatır. Ödeme yaptıktan sonra bu ekran kendiliğinden devam eder.</string>
+    <string name="hosting_pay_invoice">Faturayı öde</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API anahtarı</string>
     <string name="hosting_sign_in_here">%1$s hesabına giriş yap</string>

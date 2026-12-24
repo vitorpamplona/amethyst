@@ -4069,6 +4069,11 @@
     <string name="hosting_provider_lunanode_desc">টরন্টো, আগে যোগ করা ক্রেডিট থেকে পরিশোধ, কার্ড বা bitcoin-এ। LunaNode বিল করে।</string>
     <string name="hosting_step_account_lunanode_desc">আপনার ব্রাউজারে LunaNode খোলে। এটি একটি ইমেল চায়; আপনি ক্রেডিট যোগ করে পরিশোধ করেন, কার্ড বা bitcoin-এ। আগে থেকেই অ্যাকাউন্ট আছে? এই ধাপটি বাদ দিন।</string>
     <string name="hosting_step_token_lunanode_desc">আপনার ব্রাউজারে LunaNode-এর API পেজ খোলে। প্রথমে Billing-এ ক্রেডিট যোগ করুন, তারপর একটি API কী তৈরি করুন এবং তার API ID ও কী দুটোই কপি করুন।</string>
+    <string name="hosting_provider_shc_desc">টেক্সাস ও ক্যানসাস, বিটকয়েনে অন-চেইন বা Lightning-এ পরিশোধ, পরিচয় যাচাই ছাড়া। বিল করে Sovereign Hybrid Compute।</string>
+    <string name="hosting_step_account_shc_desc">আপনার ব্রাউজারে Sovereign Hybrid Compute খোলে। শুধু একটি ইমেল চায়, কার্ড বা পরিচয়পত্র লাগে না। আগে থেকেই আছে? এটি বাদ দিন।</string>
+    <string name="hosting_step_token_shc_desc">আপনার ব্রাউজারে এর ক্লায়েন্ট এলাকা খোলে। সাইন ইন করুন, অ্যাকাউন্ট সেটিংসে Full স্কোপসহ ৭৩০ দিনের একটি API কী তৈরি করুন, যা অর্ডার ও পেমেন্ট করতে পারে, তারপর কপি করুন।</string>
+    <string name="hosting_creating_payment">ইনভয়েস বিটকয়েন বা Lightning-এ পরিশোধ হলে হোস্ট মেশিনটি চালু করে। পরিশোধের পর এই স্ক্রিন নিজে থেকেই এগোবে।</string>
+    <string name="hosting_pay_invoice">ইনভয়েস পরিশোধ করুন</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API কী</string>
     <string name="hosting_sign_in_here">%1$s-এ সাইন ইন করুন</string>

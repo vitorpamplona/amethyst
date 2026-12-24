@@ -3939,6 +3939,11 @@
     <string name="hosting_provider_lunanode_desc">多倫多，從你預先儲值的餘額中支付，可用付款卡或比特幣儲值。由 LunaNode 計費。</string>
     <string name="hosting_step_account_lunanode_desc">在瀏覽器中開啟 LunaNode。它會要求提供電子郵件；你透過儲值餘額付款，可用付款卡或比特幣。已經有帳戶了？略過此步驟。</string>
     <string name="hosting_step_token_lunanode_desc">在瀏覽器中開啟 LunaNode 的 API 頁面。先在 Billing 中儲值，然後建立一組 API 金鑰，並同時複製它的 API ID 和金鑰。</string>
+    <string name="hosting_provider_shc_desc">德州與堪薩斯州，以比特幣鏈上或 Lightning 付款，無需身分驗證。由 Sovereign Hybrid Compute 計費。</string>
+    <string name="hosting_step_account_shc_desc">在瀏覽器中開啟 Sovereign Hybrid Compute。只需要電子郵件，不需要信用卡或證件。已有帳戶？略過這一步。</string>
+    <string name="hosting_step_token_shc_desc">在瀏覽器中開啟其客戶區。登入後，在帳戶設定建立一個 Full 範圍、可下單與付款、有效期 730 天的 API 金鑰，然後複製。</string>
+    <string name="hosting_creating_payment">帳單以比特幣或 Lightning 付清後，服務商才會啟動這台機器。付款後此畫面會自動繼續。</string>
+    <string name="hosting_pay_invoice">支付帳單</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API 金鑰</string>
     <string name="hosting_sign_in_here">登入 %1$s</string>

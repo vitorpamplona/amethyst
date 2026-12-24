@@ -169,6 +169,7 @@ class PersonalServerRenderTest {
                 )
             },
             "creating-machine" to { Creating(Step.Creating(deployment.copy(host = null), Phase.MACHINE)) },
+            "creating-payment" to { Creating(Step.Creating(deployment.copy(host = null), Phase.MACHINE, paymentUrl = "https://pay.example/i/abc")) },
             "creating-images" to { Creating(Step.Creating(deployment, Phase.SERVER, SetupReport(SetupReport.Stage.IMAGES, failed = false))) },
             "failed-setup" to { Failed(Step.Failed("", deployment, SetupReport(SetupReport.Stage.CERTIFICATE, failed = true, log = log)), destroying = false, listed = true, {}, {}) },
             "failed-destroying" to { Failed(Step.Failed("Unable to reach the host", deployment), destroying = true, listed = true, {}, {}) },

@@ -48,7 +48,11 @@ interface HostingProvider {
         minMemoryMb: Int,
     ): List<HostingPlan>
 
-    /** Rents a machine that runs [userData] at first boot. Returns at once; [machine] follows it. */
+    /**
+     * Rents a machine that runs [userData] at first boot. Returns at once; [machine] follows it.
+     * A host that can't take a startup script with the order ([installsAfterCreate]) ignores
+     * [MachineRequest.userData] here and gets it through [install] instead.
+     */
     suspend fun create(
         token: String,
         request: MachineRequest,
@@ -105,6 +109,23 @@ interface HostingProvider {
         machineId: String,
         planId: String,
     )
+
+    /**
+     * True when the host takes no startup script with the order: the app hands the setup to
+     * [install] once the machine is up and has its address, before following the server.
+     */
+    val installsAfterCreate: Boolean get() = false
+
+    /**
+     * Puts [userData] on a running machine and runs it as a first boot would, returning once the
+     * machine is up again with it. Only called when [installsAfterCreate]; it may run twice when
+     * the app stops halfway, so it starts over cleanly.
+     */
+    suspend fun install(
+        token: String,
+        machineId: String,
+        userData: String,
+    ) {}
 
     /** What a snapshot costs a month for each GB it holds, as the host prices it, or null when not known. */
     val snapshotPricePerGbMonth: String?
@@ -216,8 +237,18 @@ data class Machine(
     val id: String,
     val status: Status,
     val ipv4: String?,
+    /** Where the user pays the host's invoice, while [Status.AWAITING_PAYMENT]. */
+    val paymentUrl: String? = null,
 ) {
-    enum class Status { CREATING, RUNNING, STOPPED, OTHER }
+    enum class Status {
+        CREATING,
+        RUNNING,
+        STOPPED,
+
+        /** Ordered, but the host starts it only once its invoice is paid ([paymentUrl]). */
+        AWAITING_PAYMENT,
+        OTHER,
+    }
 }
 
 /** A monthly price as the host bills it: `$4.00`, or `4.00 EUR` for other currencies. */

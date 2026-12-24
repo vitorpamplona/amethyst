@@ -4051,6 +4051,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, maksetaan etukäteen lisättävästä saldosta kortilla tai bitcoinilla. LunaNode laskuttaa.</string>
     <string name="hosting_step_account_lunanode_desc">Avaa LunaNoden selaimessasi. Se pyytää sähköpostiosoitetta; maksat lisäämällä saldoa kortilla tai bitcoinilla. Onko sinulla jo tili? Ohita tämä.</string>
     <string name="hosting_step_token_lunanode_desc">Avaa LunaNoden API-sivun selaimessasi. Lisää ensin saldoa Billing-sivulla, luo sitten API-avain ja kopioi sekä sen API ID että avain.</string>
+    <string name="hosting_provider_shc_desc">Texas ja Kansas, maksu bitcoineina ketjussa tai Lightningilla, ilman henkilöllisyyden tarkistusta. Laskuttaja Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Avaa Sovereign Hybrid Computen selaimessa. Se pyytää vain sähköpostin, ei korttia eikä henkilöllisyystodistusta. Onko sinulla jo tili? Ohita tämä.</string>
+    <string name="hosting_step_token_shc_desc">Avaa sen asiakasalueen selaimessa. Kirjaudu sisään, luo tilin asetuksissa API-avain laajuudella Full, joka voi tilata ja maksaa, 730 päiväksi, ja kopioi se.</string>
+    <string name="hosting_creating_payment">Palveluntarjoaja käynnistää koneen, kun lasku on maksettu bitcoineina tai Lightningilla. Tämä näkymä jatkaa itsestään maksun jälkeen.</string>
+    <string name="hosting_pay_invoice">Maksa lasku</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API-avain</string>
     <string name="hosting_sign_in_here">Kirjaudu palveluun %1$s</string>

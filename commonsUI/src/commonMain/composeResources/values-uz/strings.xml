@@ -4058,6 +4058,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, avval karta yoki bitcoin orqali to'ldiradigan balansingizdan to'lanadi. Hisob-kitobni LunaNode qiladi.</string>
     <string name="hosting_step_account_lunanode_desc">LunaNode saytini brauzeringizda ochadi. U elektron pochtani so'raydi; to'lov karta yoki bitcoin orqali balansni to'ldirish bilan amalga oshiriladi. Hisobingiz bormi? Bu qadamni o'tkazib yuboring.</string>
     <string name="hosting_step_token_lunanode_desc">LunaNode'ning API sahifasini brauzeringizda ochadi. Avval Billing bo'limida balansni to'ldiring, so'ng API kalitini yarating va uning API ID'si hamda kalitning o'zini nusxalang.</string>
+    <string name="hosting_provider_shc_desc">Texas va Kanzas, bitkoinda zanjirda yoki Lightning orqali toʻlanadi, shaxsni tekshirishsiz. Hisobni Sovereign Hybrid Compute chiqaradi.</string>
+    <string name="hosting_step_account_shc_desc">Brauzeringizda Sovereign Hybrid Compute’ni ochadi. Faqat elektron pochta soʻraydi, karta va hujjat kerak emas. Hisobingiz bormi? Buni oʻtkazib yuboring.</string>
+    <string name="hosting_step_token_shc_desc">Brauzeringizda mijozlar boʻlimini ochadi. Kiring, hisob sozlamalarida buyurtma bera oladigan va toʻlay oladigan Full doirali API kalitini 730 kunga yarating va nusxalang.</string>
+    <string name="hosting_creating_payment">Hisob-faktura bitkoin yoki Lightning orqali toʻlangach, provayder mashinani ishga tushiradi. Toʻlovdan keyin bu ekran oʻzi davom etadi.</string>
+    <string name="hosting_pay_invoice">Hisobni toʻlash</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API kaliti</string>
     <string name="hosting_sign_in_here">%1$s hisobiga kirish</string>

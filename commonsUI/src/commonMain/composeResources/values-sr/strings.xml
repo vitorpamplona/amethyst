@@ -4177,6 +4177,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, plaćanje iz kredita koji prvo dodate, karticom ili u bitcoinu. Naplatu vrši LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Otvara LunaNode u vašem pregledaču. Traži email; plaćate dodavanjem kredita, karticom ili u bitcoinu. Već imate nalog? Preskočite ovo.</string>
     <string name="hosting_step_token_lunanode_desc">Otvara LunaNode API stranicu u vašem pregledaču. Prvo dodajte kredit u Billing, zatim napravite API ključ i kopirajte i njegov API ID i ključ.</string>
+    <string name="hosting_provider_shc_desc">Тексас и Канзас, плаћање у биткоину на ланцу или преко Lightning-а, без провере идентитета. Наплаћује Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Отвара Sovereign Hybrid Compute у прегледачу. Тражи само имејл, без картице и без личног документа. Већ имате налог? Прескочите ово.</string>
+    <string name="hosting_step_token_shc_desc">Отвара клијентску зону у прегледачу. Пријавите се, у подешавањима налога направите API кључ са опсегом Full, који може да наручује и плаћа, на 730 дана, и копирајте га.</string>
+    <string name="hosting_creating_payment">Хостинг покреће машину кад се рачун плати у биткоину или преко Lightning-а. После уплате овај екран наставља сам.</string>
+    <string name="hosting_pay_invoice">Плати рачун</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API ključ</string>
     <string name="hosting_sign_in_here">Prijavi se na %1$s</string>

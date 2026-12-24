@@ -11380,6 +11380,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, payé à partir d'un crédit ajouté au préalable, par carte ou en bitcoin. Facturé par LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Ouvre LunaNode dans votre navigateur. Il demande une adresse e-mail ; vous payez en ajoutant du crédit, par carte ou en bitcoin. Vous en avez déjà un ? Passez cette étape.</string>
     <string name="hosting_step_token_lunanode_desc">Ouvre la page API de LunaNode dans votre navigateur. Ajoutez d'abord du crédit dans Billing, puis créez une clé API et copiez à la fois son API ID et la clé.</string>
+    <string name="hosting_provider_shc_desc">Texas et Kansas, payé en bitcoin, on-chain ou par Lightning, sans vérification d'identité. Facturé par Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Ouvre Sovereign Hybrid Compute dans votre navigateur. Il ne demande qu'une adresse e-mail, sans carte ni pièce d'identité. Vous avez déjà un compte ? Passez cette étape.</string>
+    <string name="hosting_step_token_shc_desc">Ouvre son espace client dans votre navigateur. Connectez-vous, créez dans les paramètres du compte une clé d'API avec la portée Full, qui peut commander et payer, pour 730 jours, puis copiez-la.</string>
+    <string name="hosting_creating_payment">L'hébergeur démarre la machine une fois sa facture payée, en bitcoin ou par Lightning. Cet écran continue tout seul après votre paiement.</string>
+    <string name="hosting_pay_invoice">Payer la facture</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">Clé API</string>
     <string name="hosting_sign_in_here">Se connecter à %1$s</string>

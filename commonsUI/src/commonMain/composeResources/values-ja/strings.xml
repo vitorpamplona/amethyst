@@ -10918,6 +10918,11 @@
     <string name="hosting_provider_lunanode_desc">トロント。カードまたはビットコインで事前にチャージしたクレジットから支払います。LunaNode から請求されます。</string>
     <string name="hosting_step_account_lunanode_desc">ブラウザで LunaNode を開きます。メールアドレスが求められ、支払いはカードまたはビットコインでクレジットをチャージして行います。すでにお持ちの場合はスキップしてください。</string>
     <string name="hosting_step_token_lunanode_desc">ブラウザで LunaNode の API ページを開きます。まず Billing でクレジットを追加し、API キーを作成して、その API ID とキーの両方をコピーしてください。</string>
+    <string name="hosting_provider_shc_desc">テキサスとカンザス。ビットコイン（オンチェーンまたは Lightning）で支払い、本人確認なし。請求元は Sovereign Hybrid Compute。</string>
+    <string name="hosting_step_account_shc_desc">ブラウザで Sovereign Hybrid Compute を開きます。必要なのはメールアドレスだけで、カードも身分証もいりません。アカウントがあれば、この手順は飛ばしてください。</string>
+    <string name="hosting_step_token_shc_desc">ブラウザでクライアントエリアを開きます。サインインし、アカウント設定で注文と支払いができる Full スコープの API キーを 730 日の期限で作成して、コピーしてください。</string>
+    <string name="hosting_creating_payment">請求書がビットコインか Lightning で支払われると、ホストがマシンを起動します。支払い後、この画面は自動で先に進みます。</string>
+    <string name="hosting_pay_invoice">請求書を支払う</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API キー</string>
     <string name="hosting_sign_in_here">%1$s にサインイン</string>

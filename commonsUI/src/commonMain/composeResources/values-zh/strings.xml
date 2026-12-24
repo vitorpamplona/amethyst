@@ -10955,6 +10955,11 @@
     <string name="hosting_provider_lunanode_desc">多伦多，从你预先充值的余额中支付，可用支付卡或比特币充值。由 LunaNode 计费。</string>
     <string name="hosting_step_account_lunanode_desc">在浏览器中打开 LunaNode。它会要求提供电子邮箱；你通过充值余额付款，可用支付卡或比特币。已有帐户？跳过此步。</string>
     <string name="hosting_step_token_lunanode_desc">在浏览器中打开 LunaNode 的 API 页面。先在 Billing 中充值，然后创建一个 API 密钥，并同时复制它的 API ID 和密钥。</string>
+    <string name="hosting_provider_shc_desc">德克萨斯州和堪萨斯州，用比特币链上或 Lightning 支付，无需身份验证。由 Sovereign Hybrid Compute 计费。</string>
+    <string name="hosting_step_account_shc_desc">在浏览器中打开 Sovereign Hybrid Compute。只需要电子邮箱，不需要银行卡或证件。已有账户？跳过这一步。</string>
+    <string name="hosting_step_token_shc_desc">在浏览器中打开其客户区。登录后，在账户设置里创建一个 Full 范围、可下单和付款、有效期 730 天的 API 密钥，然后复制。</string>
+    <string name="hosting_creating_payment">账单用比特币或 Lightning 付清后，服务商才会启动这台机器。付款后此页面会自动继续。</string>
+    <string name="hosting_pay_invoice">支付账单</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API 密钥</string>
     <string name="hosting_sign_in_here">登录 %1$s</string>

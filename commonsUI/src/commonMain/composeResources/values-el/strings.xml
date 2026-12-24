@@ -4012,6 +4012,11 @@
     <string name="hosting_provider_lunanode_desc">Τορόντο, με πληρωμή από υπόλοιπο που προσθέτεις πρώτα, με κάρτα ή σε bitcoin. Χρέωση από τη LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Ανοίγει τη LunaNode στο πρόγραμμα περιήγησής σου. Ζητά ένα email. Πληρώνεις προσθέτοντας υπόλοιπο, με κάρτα ή σε bitcoin. Έχεις ήδη λογαριασμό; Παράλειψε αυτό το βήμα.</string>
     <string name="hosting_step_token_lunanode_desc">Ανοίγει τη σελίδα API της LunaNode στο πρόγραμμα περιήγησής σου. Πρόσθεσε πρώτα υπόλοιπο στο Billing, μετά δημιούργησε ένα κλειδί API και αντίγραψε και το API ID του και το κλειδί.</string>
+    <string name="hosting_provider_shc_desc">Τέξας και Κάνσας, πληρωμή σε bitcoin on-chain ή μέσω Lightning, χωρίς έλεγχο ταυτότητας. Χρεώνει η Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Ανοίγει το Sovereign Hybrid Compute στο πρόγραμμα περιήγησης. Ζητά μόνο email, χωρίς κάρτα και χωρίς ταυτότητα. Έχετε ήδη λογαριασμό; Παραλείψτε το.</string>
+    <string name="hosting_step_token_shc_desc">Ανοίγει την περιοχή πελατών στο πρόγραμμα περιήγησης. Συνδεθείτε, δημιουργήστε στις ρυθμίσεις λογαριασμού ένα κλειδί API με εύρος Full, που μπορεί να παραγγέλνει και να πληρώνει, για 730 ημέρες, και αντιγράψτε το.</string>
+    <string name="hosting_creating_payment">Ο πάροχος ξεκινά το μηχάνημα μόλις πληρωθεί το τιμολόγιο σε bitcoin ή μέσω Lightning. Μετά την πληρωμή, η οθόνη συνεχίζει μόνη της.</string>
+    <string name="hosting_pay_invoice">Πληρωμή τιμολογίου</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">Κλειδί API</string>
     <string name="hosting_sign_in_here">Σύνδεση στο %1$s</string>

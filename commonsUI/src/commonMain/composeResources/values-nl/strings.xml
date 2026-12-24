@@ -11380,6 +11380,11 @@
     <string name="hosting_provider_lunanode_desc">Toronto, betaald uit tegoed dat je eerst toevoegt, per kaart of in bitcoin. Gefactureerd door LunaNode.</string>
     <string name="hosting_step_account_lunanode_desc">Opent LunaNode in je browser. Er wordt om een e-mailadres gevraagd; je betaalt door tegoed toe te voegen, per kaart of in bitcoin. Heb je er al een? Sla dit over.</string>
     <string name="hosting_step_token_lunanode_desc">Opent de API-pagina van LunaNode in je browser. Voeg eerst tegoed toe bij Billing, maak dan een API-sleutel en kopieer zowel de API ID als de sleutel.</string>
+    <string name="hosting_provider_shc_desc">Texas en Kansas, betaald in bitcoin, on-chain of via Lightning, zonder identiteitscontrole. Gefactureerd door Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">Opent Sovereign Hybrid Compute in je browser. Het vraagt alleen een e-mailadres, geen kaart en geen identiteitsbewijs. Heb je al een account? Sla dit over.</string>
+    <string name="hosting_step_token_shc_desc">Opent de klantomgeving in je browser. Meld je aan, maak in je accountinstellingen een API-sleutel met de scope Full, die kan bestellen en betalen, voor 730 dagen, en kopieer hem.</string>
+    <string name="hosting_creating_payment">De host start de machine zodra de factuur is betaald, in bitcoin of via Lightning. Na je betaling gaat dit scherm vanzelf verder.</string>
+    <string name="hosting_pay_invoice">Factuur betalen</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API-sleutel</string>
     <string name="hosting_sign_in_here">Aanmelden bij %1$s</string>

@@ -4146,6 +4146,11 @@
     <string name="hosting_provider_lunanode_desc">டொராண்டோ, முதலில் நீங்கள் சேர்க்கும் கிரெடிட்டிலிருந்து, அட்டை அல்லது பிட்காயின் மூலம் செலுத்தப்படுகிறது. LunaNode கட்டணம் வசூலிக்கிறது.</string>
     <string name="hosting_step_account_lunanode_desc">உங்கள் உலாவியில் LunaNode ஐத் திறக்கிறது. அது ஒரு மின்னஞ்சலைக் கேட்கும்; அட்டை அல்லது பிட்காயின் மூலம் கிரெடிட் சேர்த்து நீங்கள் செலுத்துவீர்கள். ஏற்கனவே கணக்கு உள்ளதா? இதைத் தவிர்க்கவும்.</string>
     <string name="hosting_step_token_lunanode_desc">உங்கள் உலாவியில் LunaNode இன் API பக்கத்தைத் திறக்கிறது. முதலில் Billing இல் கிரெடிட் சேர்த்து, பின்னர் ஒரு API சாவியை உருவாக்கி, அதன் API ID மற்றும் சாவி இரண்டையும் நகலெடுக்கவும்.</string>
+    <string name="hosting_provider_shc_desc">டெக்சாஸ் மற்றும் கன்சாஸ், பிட்காயினில் ஆன்-செயின் அல்லது Lightning மூலம் செலுத்தலாம், அடையாளச் சரிபார்ப்பு இல்லை. கட்டணம் விதிப்பது Sovereign Hybrid Compute.</string>
+    <string name="hosting_step_account_shc_desc">உங்கள் உலாவியில் Sovereign Hybrid Compute-ஐத் திறக்கிறது. மின்னஞ்சல் மட்டும் கேட்கும், அட்டையோ அடையாளச் சான்றோ தேவையில்லை. ஏற்கனவே கணக்கு உள்ளதா? இதைத் தவிர்க்கவும்.</string>
+    <string name="hosting_step_token_shc_desc">உங்கள் உலாவியில் அதன் வாடிக்கையாளர் பகுதியைத் திறக்கிறது. உள்நுழைந்து, கணக்கு அமைப்புகளில் ஆர்டர் செய்யவும் பணம் செலுத்தவும் முடிந்த Full வரம்புடைய API விசையை 730 நாட்களுக்கு உருவாக்கி, நகலெடுக்கவும்.</string>
+    <string name="hosting_creating_payment">விலைப்பட்டியல் பிட்காயின் அல்லது Lightning மூலம் செலுத்தப்பட்டதும் வழங்குநர் இயந்திரத்தைத் தொடங்குவார். செலுத்திய பின் இந்தத் திரை தானாகத் தொடரும்.</string>
+    <string name="hosting_pay_invoice">விலைப்பட்டியலைச் செலுத்து</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API சாவி</string>
     <string name="hosting_sign_in_here">%1$s இல் உள்நுழை</string>

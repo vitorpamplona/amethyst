@@ -11380,6 +11380,11 @@
     <string name="hosting_provider_lunanode_desc">टोरंटो, पहले जोड़ी गई जमा राशि से भुगतान, पत्रक या bitcoin द्वारा। LunaNode द्वारा देयक।</string>
     <string name="hosting_step_account_lunanode_desc">आपके जालवीक्षक में LunaNode खोलता है। यह एक ईमेल माँगता है; आप जमा राशि जोड़कर भुगतान करते हैं, पत्रक या bitcoin द्वारा। पहले से लेखा है? यह चरण छोड दें।</string>
     <string name="hosting_step_token_lunanode_desc">आपके जालवीक्षक में LunaNode का API पृष्ठ खोलता है। पहले Billing में जमा राशि जोड़ें, फिर एक API कुंजी बनाएँ और उसकी API ID तथा कुंजी दोनों की प्रतिलिपि बनाएँ।</string>
+    <string name="hosting_provider_shc_desc">टेक्सस और कैनसस, बिटकॉइन में ऑन-चेन या Lightning से भुगतान, पहचान जाँच के बिना। बिल Sovereign Hybrid Compute भेजता है।</string>
+    <string name="hosting_step_account_shc_desc">आपके ब्राउज़र में Sovereign Hybrid Compute खोलता है। यह केवल ईमेल माँगता है, कोई कार्ड या पहचान पत्र नहीं। पहले से खाता है? इसे छोड़ दें।</string>
+    <string name="hosting_step_token_shc_desc">आपके ब्राउज़र में इसका क्लाइंट क्षेत्र खोलता है। साइन इन करें, खाता सेटिंग में Full स्कोप वाली 730 दिनों की API कुंजी बनाएँ, जो ऑर्डर और भुगतान कर सकती है, फिर उसे कॉपी करें।</string>
+    <string name="hosting_creating_payment">इनवॉइस का भुगतान बिटकॉइन या Lightning में होते ही होस्ट मशीन चालू करता है। भुगतान के बाद यह स्क्रीन अपने आप आगे बढ़ेगी।</string>
+    <string name="hosting_pay_invoice">इनवॉइस का भुगतान करें</string>
     <string name="hosting_api_id_label">API ID</string>
     <string name="hosting_api_key_label">API कुंजी</string>
     <string name="hosting_sign_in_here">%1$s में प्रवेश करें</string>
