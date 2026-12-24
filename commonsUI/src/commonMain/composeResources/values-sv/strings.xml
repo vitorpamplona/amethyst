@@ -720,7 +720,7 @@
     <string name="report_dialog_blocking_a_user">Blockering av en användare kommer att dölja deras innehåll i din app. Dina anteckningar är fortfarande offentliga, inklusive för personer du blockerar. Blockerade användare listas på skärmen Säkerhetsfilter.</string>
     <string name="report_dialog_report_btn">Rapportera missbruk</string>
     <string name="report_dialog_reminder_public">Alla rapporter som publiceras kommer att vara offentliga.</string>
-    <string name="report_dialog_reminder_group">Alla i den här gruppen ser rapporten och att du skickade den. Administratörer kan granska den.</string>
+    <string name="report_dialog_reminder_group">Din rapport går till alla i den här gruppen, med ditt namn. Medlemmar ser meddelandet flaggat och administratörer kan granska den.</string>
     <string name="report_dialog_additional_reason_placeholder">Ge eventuellt ytterligare sammanhang om din rapport…</string>
     <string name="report_dialog_additional_reason_label">Ytterligare sammanhang</string>
     <string name="report_dialog_select_reason_label">Anledning</string>

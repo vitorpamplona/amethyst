@@ -723,7 +723,7 @@
     <string name="report_dialog_blocking_a_user">Als je een gebruiker blokkeert, wordt zijn inhoud in jouw app verborgen. Jouw berichten blijven zichtbaar voor iedereen, inclusief geblokkeerde gebruikers.</string>
     <string name="report_dialog_report_btn">Misbruik melden</string>
     <string name="report_dialog_reminder_public">Alle rapportages zijn openbaar.</string>
-    <string name="report_dialog_reminder_group">Iedereen in deze groep ziet deze melding en dat jij hem hebt verstuurd. Admins kunnen hem beoordelen.</string>
+    <string name="report_dialog_reminder_group">Je melding gaat met jouw naam naar iedereen in deze groep. Leden zien het bericht gemarkeerd en admins kunnen hem beoordelen.</string>
     <string name="report_dialog_additional_reason_placeholder">Optioneel extra context…</string>
     <string name="report_dialog_additional_reason_label">Extra context</string>
     <string name="report_dialog_select_reason_label">Reden</string>
