@@ -70,6 +70,7 @@ import com.vitorpamplona.amethyst.ui.call.rememberCallWithPermission
 import com.vitorpamplona.amethyst.ui.components.SelectNotificationProvider
 import com.vitorpamplona.amethyst.ui.note.DrawPlayName
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.embed.InlineNappletView
+import com.vitorpamplona.amethyst.ui.screen.loggedIn.embed.WarmNappletHost
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.nests.room.activity.NestActivity
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.settings.AndroidNotificationCategorySettings
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.settings.AndroidNotificationDeliverySettings
@@ -317,6 +318,11 @@ object AndroidAppPlatform : AppPlatform {
                 NappletLauncher.buildInlinePaperParams(context, html, title, instanceId)
             }
         }
+    }
+
+    @Composable
+    override fun WarmPaperSurface() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) WarmNappletHost()
     }
 
     @Composable

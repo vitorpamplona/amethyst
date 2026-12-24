@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.napplethost
 
 import android.app.Service
+import android.content.ComponentCallbacks2
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -48,7 +49,10 @@ import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import androidx.privacysandbox.ui.provider.toCoreLibInfo
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.vitorpamplona.amethyst.commons.browser.BrowserChrome
+import com.vitorpamplona.amethyst.commons.napplet.HostProfile
 import com.vitorpamplona.amethyst.commons.napplet.NappletDownloadProgress
 import com.vitorpamplona.amethyst.commons.napplet.session.NappletFailure
 import com.vitorpamplona.amethyst.commons.napplet.session.NappletSessionState
@@ -79,7 +83,8 @@ class NappletHostService : Service() {
      * pushes come back to the right one (the broker echoes replyTo).
      */
     private inner class NappletTab(
-        val sessionId: String,
+        // The client's id for this tab: a parked paper takes the id of the client that opens it again.
+        var sessionId: String,
         var clientMessenger: Messenger?,
         val config: NappletSandboxLaunch,
         // Tor's port, re-read by the client on a retry: it may have come up (or moved) since the tab was made.
@@ -115,6 +120,9 @@ class NappletHostService : Service() {
         // The user's text size, re-applied when a retry builds a fresh WebView.
         var textZoom = BrowserChrome.DEFAULT_TEXT_ZOOM
 
+        // Taken back from the park by a new client: its next surface gets the drawn page, not a new WebView.
+        var reopened = false
+
         fun liveWebView(): WebView? = session?.engine?.takeIf { !it.isGone }?.webView
 
         /**
@@ -130,6 +138,48 @@ class NappletHostService : Service() {
     }
 
     private val tabs = mutableMapOf<String, NappletTab>()
+
+    private val main = Handler(Looper.getMainLooper())
+
+    // The paper the reader last left, still drawn: its WebView detached and paused, so opening the same
+    // page again shows it at once instead of building a WebView and loading it from scratch. One at most,
+    // for PARK_MS. The service keeps itself started meanwhile, or it would end with the last unbind.
+    private var parked: NappletTab? = null
+    private val dropParked =
+        Runnable {
+            unpark()?.let(::closeTab)
+            keepForPapers()
+        }
+
+    // Started while a paper is open or parked, so a paper can still be parked when its client unbinds
+    // before its close arrives. Stopped once neither is left; the clients' bindings keep it otherwise.
+    private var started = false
+    private var destroying = false
+
+    private fun keepForPapers() {
+        if (destroying) return
+        val wanted = parked != null || tabs.values.any { it.config.profile == HostProfile.PAPER }
+        if (wanted == started) return
+        if (wanted) {
+            // Refused while the app is in the background: that paper then just ends with its client.
+            started =
+                try {
+                    startService(Intent(this, NappletHostService::class.java))
+                    true
+                } catch (e: IllegalStateException) {
+                    Log.d(TAG) { "Could not keep the paper's service: ${e.message}" }
+                    false
+                }
+        } else {
+            started = false
+            stopSelf()
+        }
+    }
+
+    // A WebView built as the service starts, so the engine and its renderer are up before the first page
+    // needs them: what leads to a paper binds this service ahead of the tap. Dropped once a page has its own.
+    private var spare: WebView? = null
+    private val dropSpareLater = Runnable { dropSpare() }
 
     // ---- broker bridge: ONE binding shared by all tabs; per-message replyTo scopes the routing ----
     private var brokerMessenger: Messenger? = null
@@ -154,9 +204,52 @@ class NappletHostService : Service() {
             }
         }
 
+    override fun onCreate() {
+        super.onCreate()
+        main.post(::warmUp)
+    }
+
+    private fun warmUp() {
+        if (spare != null || tabs.isNotEmpty()) return
+        spare =
+            try {
+                WebView(this).apply { loadUrl("about:blank") }
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not warm the WebView up", e)
+                null
+            }
+    }
+
+    private fun dropSpare() {
+        // Detached, so destroying it can't disturb the WebViews that share its renderer.
+        spare?.destroy()
+        spare = null
+    }
+
     override fun onBind(intent: Intent?): IBinder = incoming.binder
 
+    // Not restarted after the process dies: a parked page is a convenience, and so is the warm-up.
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int = START_NOT_STICKY
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            unpark()?.let(::closeTab)
+            dropSpare()
+            keepForPapers()
+        }
+    }
+
     override fun onDestroy() {
+        destroying = true
+        main.removeCallbacks(dropParked)
+        main.removeCallbacks(dropSpareLater)
+        unpark()?.let(::closeTab)
+        dropSpare()
         // Release before unbinding, while the broker can still hear it.
         tabs.values.toList().forEach(::closeTab)
         tabs.clear()
@@ -172,11 +265,13 @@ class NappletHostService : Service() {
     private fun onClientMessage(msg: Message): Boolean {
         when (msg.what) {
             NappletEmbedContract.MSG_CREATE_SESSION -> {
-                val tab = buildTab(msg) ?: return true
+                val built = buildTab(msg) ?: return true
+                val tab = reopen(built) ?: built
                 // A re-sent create for an id that is still live must not strand the old tab's WebView, files
                 // and broker state with nothing left to close them.
-                tabs[tab.sessionId]?.let(::closeTab)
+                tabs[tab.sessionId]?.takeIf { it !== tab }?.let(::closeTab)
                 tabs[tab.sessionId] = tab
+                keepForPapers()
                 // Bind the broker once; a re-sent MSG_CREATE_SESSION must not leak a second binding.
                 if (!brokerBound) {
                     brokerBound = bindService(Intent().setClassName(this, NappletHostContract.BROKER_SERVICE_CLASS), brokerConnection, BIND_AUTO_CREATE)
@@ -210,7 +305,7 @@ class NappletHostService : Service() {
             // pauseTimers()/resumeTimers(): they are process-global and would freeze/thaw every WebView in
             // `:napplet` (the browser embed + other napplets), whose lifecycles are independent of this one.
             NappletEmbedContract.MSG_CLOSE_SESSION -> {
-                tabFor(msg)?.let(::closeTab)
+                tabFor(msg)?.let(::leave)
             }
 
             NappletEmbedContract.MSG_PAUSE -> {
@@ -351,6 +446,7 @@ class NappletHostService : Service() {
         // The session may have been closed between MSG_CREATE_SESSION and this posted call — fail rather
         // than build a WebView that no tab tracks (it would leak).
         val tab = tabs[sessionId] ?: error("No napplet tab for session $sessionId")
+        reattach(tab, container)?.let { return it }
         // A session re-opened on this tab (the client's view detached and re-attached) before the old one's
         // close landed, or a retry: the old launch goes first (its close will be ignored, see onSessionClosed).
         tab.session?.let { closeSession(tab, it) }
@@ -379,6 +475,34 @@ class NappletHostService : Service() {
         if (tab.paused) wv.onPause()
         session.setAttended(tab.mayAct)
         session.start()
+        // Once the page's own WebView holds the renderer, so it isn't let go in between.
+        if (spare != null) {
+            main.removeCallbacks(dropSpareLater)
+            main.postDelayed(dropSpareLater, SPARE_OVERLAP_MS)
+        }
+        return wv
+    }
+
+    /** A parked paper's drawn WebView for its new surface [container], told to the client as showing; else null. */
+    private fun reattach(
+        tab: NappletTab,
+        container: FrameLayout,
+    ): WebView? {
+        if (!tab.reopened) return null
+        tab.reopened = false
+        val session = tab.session?.takeIf { !it.isFailed && !it.engine.isGone } ?: return null
+        val wv = session.webView
+        if (wv.parent != null) return null
+        tab.container = container
+        if (tab.paused) wv.onPause() else wv.onResume()
+        session.setAttended(tab.mayAct)
+        // After the surface is handed over, so the client hears it on the view it now shows.
+        main.post {
+            if (tabs[tab.sessionId] !== tab) return@post
+            tab.toClient(Message.obtain(null, NappletEmbedContract.MSG_SESSION_STATE).apply { data = Bundle().also { NappletEmbedContract.putSessionState(it, NappletSessionState.Showing) } })
+            pushState(tab, wv)
+            pushLoadState(tab, isLoading = false)
+        }
         return wv
     }
 
@@ -462,8 +586,70 @@ class NappletHostService : Service() {
         // Only the session that currently owns the tab may close it. A late close from a session that was
         // already replaced by a re-open would otherwise reap the live one — its WebView destroyed under a
         // client that had just been told the session opened, leaving the surface black for good.
-        tabs[sessionId]?.takeIf { it.container === container }?.let(::closeTab)
+        tabs[sessionId]?.takeIf { it.container === container }?.let(::leave)
     }
+
+    /** The client is done with [tab]: a paper that showed is parked for its next open, anything else ends. */
+    private fun leave(tab: NappletTab) {
+        if (!park(tab)) closeTab(tab)
+        keepForPapers()
+    }
+
+    private fun park(tab: NappletTab): Boolean {
+        val session = tab.session ?: return false
+        if (tab.config.profile != HostProfile.PAPER || session.isFailed || session.engine.isGone || tab.loadFailed) return false
+        // Only a started service outlives the client's unbind, which can land before its close does.
+        if (!started) return false
+        unpark()?.let(::closeTab)
+        tabs.remove(tab.sessionId, tab)
+        tab.fileChooser.cancel()
+        (session.webView.parent as? ViewGroup)?.removeView(session.webView)
+        tab.container = null
+        tab.clientMessenger = null
+        tab.paused = true
+        tab.attended = false
+        session.webView.onPause()
+        session.setAttended(false)
+        parked = tab
+        main.postDelayed(dropParked, PARK_MS)
+        return true
+    }
+
+    private fun unpark(): NappletTab? {
+        main.removeCallbacks(dropParked)
+        return parked.also { parked = null }
+    }
+
+    /**
+     * The parked paper, handed to [tab]'s client when it opens the same page the same way; else null.
+     * Matched by the launch, not the session id: every client connection gets a new one.
+     */
+    private fun reopen(tab: NappletTab): NappletTab? {
+        val old = parked?.takeIf { sameLaunch(it, tab) } ?: return null
+        unpark()
+        old.sessionId = tab.sessionId
+        old.clientMessenger = tab.clientMessenger
+        // As a new session starts: running, and unattended until the client says otherwise.
+        old.paused = false
+        old.attended = false
+        old.reopened = true
+        return old
+    }
+
+    /** Whether [a] and [b] show the same page, as the same instance, under the same theme, storage and route. */
+    private fun sameLaunch(
+        a: NappletTab,
+        b: NappletTab,
+    ): Boolean =
+        a.config.profile == b.config.profile &&
+            a.config.launch.identity == b.config.launch.identity &&
+            a.config.launch.paper
+                .contentEquals(b.config.launch.paper) &&
+            a.config.themeType == b.config.themeType &&
+            a.config.webViewProfile == b.config.webViewProfile &&
+            a.config.useTor == b.config.useTor &&
+            a.proxyPort == b.proxyPort &&
+            a.bgColor == b.bgColor
 
     /** Drops [tab] and everything it holds (its session: WebView, files, broker state, proxy claim). */
     private fun closeTab(tab: NappletTab) {
@@ -587,6 +773,16 @@ class NappletHostService : Service() {
             // A new main-frame navigation cleared any prior error.
             tab.loadFailed = false
             pushLoadState(tab, isLoading = true)
+        }
+
+        // The paper shows once its text is drawn, not once every picture has arrived: they fill in.
+        override fun onPaperArt(view: WebView) {
+            main.post {
+                if (tab.loadFailed || !WebViewFeature.isFeatureSupported(WebViewFeature.VISUAL_STATE_CALLBACK)) return@post
+                WebViewCompat.postVisualStateCallback(view, PAPER_TEXT_DRAWN) {
+                    if (tabs[tab.sessionId] === tab && !tab.loadFailed) pushLoadState(tab, isLoading = false)
+                }
+            }
         }
 
         override fun doUpdateVisitedHistory(
@@ -748,5 +944,14 @@ class NappletHostService : Service() {
 
     private companion object {
         private const val TAG = "NappletHostService"
+
+        /** The visual-state request that tells a paper's text is on screen. */
+        private const val PAPER_TEXT_DRAWN = 1L
+
+        /** How long the paper the reader left stays drawn for them to come back to. */
+        private const val PARK_MS = 3 * 60 * 1000L
+
+        /** How long the spare outlives the first page's WebView, which reaches the renderer once it loads. */
+        private const val SPARE_OVERLAP_MS = 10_000L
     }
 }

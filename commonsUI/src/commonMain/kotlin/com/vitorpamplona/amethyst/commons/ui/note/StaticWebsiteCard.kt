@@ -80,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.resources.nsite_source
 import com.vitorpamplona.amethyst.commons.resources.nsite_website_kind
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppLauncher
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.platform.PrefetchNappletFiles
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberAppLauncher
@@ -272,6 +273,8 @@ fun ObserverPaperCard(
     LaunchedEffect(printers, accountViewModel.account, day) {
         printers?.of(accountViewModel.account)?.warm(day)
     }
+    // The page is ready by now; the web engine that draws it takes longer to start than it does to load.
+    LocalAppPlatform.current.WarmPaperSurface()
     StaticWebsiteCard(
         title = stringResource(Res.string.front_page_title),
         description = stringResource(Res.string.front_page_printed_by_assistant),

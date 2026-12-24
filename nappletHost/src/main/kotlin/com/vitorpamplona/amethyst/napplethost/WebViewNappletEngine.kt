@@ -76,6 +76,12 @@ class WebViewNappletEngine(
     /** A context forced to the app theme, so the WebView's content follows it (see nightThemedContext). */
     themedContext: Context,
     webViewProfile: String?,
+    /**
+     * Whether the page's web requests may use the HTTP cache. Only a paper's do: its pictures are
+     * content-addressed Blossom files, the same on every open, and a page that runs no script can't
+     * time the cache to learn what else was loaded. Every other launch fetches from the network.
+     */
+    httpCache: Boolean,
     /** What the host draws around the page; its callbacks run on the main thread. */
     private val client: NappletWebViewClient,
     private val chrome: NappletWebChromeClient,
@@ -99,7 +105,7 @@ class WebViewNappletEngine(
         // FIRST touch after construction: setProfile throws once the WebView has loaded content (or its
         // profile has otherwise been used), so the storage partition must be chosen before anything else.
         NappletWebViewProfile.apply(themedContext, webView, webViewProfile)
-        harden(webView)
+        harden(webView, httpCache)
         webView.webViewClient = client
         webView.webChromeClient = chrome
         // Origin-restricted bridge: only the trusted shell page (main frame) can reach native.
@@ -180,7 +186,10 @@ class WebViewNappletEngine(
         }
 
         @SuppressLint("SetJavaScriptEnabled")
-        private fun harden(webView: WebView) {
+        private fun harden(
+            webView: WebView,
+            httpCache: Boolean,
+        ) {
             webView.settings.apply {
                 javaScriptEnabled = true // the applet needs JS; isolation comes from process + CSP + sandbox
                 // DOM storage (localStorage/sessionStorage) is on because the applet runs on its OWN real,
@@ -199,7 +208,7 @@ class WebViewNappletEngine(
                 setSupportMultipleWindows(false)
                 setGeolocationEnabled(false)
                 mediaPlaybackRequiresUserGesture = true
-                cacheMode = WebSettings.LOAD_NO_CACHE
+                cacheMode = if (httpCache) WebSettings.LOAD_DEFAULT else WebSettings.LOAD_NO_CACHE
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
                     safeBrowsingEnabled = true
@@ -239,13 +248,23 @@ open class NappletWebViewClient : WebViewClient() {
     internal lateinit var core: NappletSessionCore
     internal lateinit var engine: WebViewNappletEngine
 
+    @Volatile private var askedForArt = false
+
+    /**
+     * A paper asked for its first picture, on a WebView worker thread: its text is parsed, and the
+     * pictures, which the page's load waits on, are on their way. Once per WebView.
+     */
+    open fun onPaperArt(view: WebView) {}
+
     /** Serves the trusted shell and the launch's verified files; a launch with no network gets nothing else. */
     final override fun shouldInterceptRequest(
         view: WebView,
         request: WebResourceRequest,
     ): WebResourceResponse? {
         val url = request.url.toString()
-        return when (core.classifyRequest(url, isImage = false)) {
+        // WebView names no resource type; a picture's request asks for images first.
+        val isImage = !request.isForMainFrame && request.requestHeaders["Accept"]?.startsWith("image/") == true
+        return when (core.classifyRequest(url, isImage)) {
             NappletRequestKind.SERVE -> {
                 // A document navigation accepts text/html; a sub-resource (js/css/img) does not.
                 val acceptsHtml = request.requestHeaders["Accept"]?.contains(NappletSiteServer.MIME_HTML, ignoreCase = true) == true
@@ -259,8 +278,17 @@ open class NappletWebViewClient : WebViewClient() {
                 WebViewNappletEngine.notFound()
             }
 
+            // A paper's first picture: the parser is past the text above it. The browser fetches it.
+            NappletRequestKind.PAPER_ART -> {
+                if (!askedForArt) {
+                    askedForArt = true
+                    onPaperArt(view)
+                }
+                null
+            }
+
             // A page's own documents, and a site's traffic through the claimed route.
-            NappletRequestKind.LOCAL, NappletRequestKind.NETWORK, NappletRequestKind.PAPER_ART -> {
+            NappletRequestKind.LOCAL, NappletRequestKind.NETWORK -> {
                 null
             }
         }

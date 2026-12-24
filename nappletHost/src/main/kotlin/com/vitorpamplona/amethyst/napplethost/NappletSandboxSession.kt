@@ -30,6 +30,7 @@ import android.os.Messenger
 import android.webkit.WebView
 import androidx.core.net.toUri
 import androidx.webkit.JavaScriptReplyProxy
+import com.vitorpamplona.amethyst.commons.napplet.HostProfile
 import com.vitorpamplona.amethyst.commons.napplet.NappletDownloadProgress
 import com.vitorpamplona.amethyst.commons.napplet.NappletWebResources
 import com.vitorpamplona.amethyst.commons.napplet.session.NappletLinkOpener
@@ -138,6 +139,7 @@ class NappletSandboxSession(
         WebViewNappletEngine(
             themedContext = themedContext,
             webViewProfile = config.webViewProfile,
+            httpCache = config.profile == HostProfile.PAPER,
             client = client,
             chrome = chrome,
             onBridgeMessage = ::onShellMessage,
