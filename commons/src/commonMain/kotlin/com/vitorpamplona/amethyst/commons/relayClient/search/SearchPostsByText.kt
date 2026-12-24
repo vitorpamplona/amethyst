@@ -21,9 +21,12 @@
 package com.vitorpamplona.amethyst.commons.relayClient.search
 
 import com.vitorpamplona.amethyst.commons.actions.SearchActions
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
+import com.vitorpamplona.amethyst.commons.search.QueryParser
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /**
@@ -47,7 +50,7 @@ fun searchPostsByText(
     relay: NormalizedRelayUrl,
 ): List<RelayBasedFilter> {
     // The one note-search filter builder: amy's `search note` and AppFunctions ask the same REQs.
-    return SearchActions.searchNotesFilters(searchString, limit = 100).map { filter ->
+    return forRelay(SearchActions.searchNotesFilters(searchString, limit = 100), relay).map { filter ->
         RelayBasedFilter(
             relay = relay,
             filter =
@@ -63,6 +66,20 @@ fun searchPostsByText(
                 ),
         )
     }
+}
+
+/**
+ * Buzz refuses a REQ that mixes NIP-50 filters with plain ones, and a filter with no `#h` makes
+ * the whole subscription global, which never sees a channel's events. So when the search has
+ * text, a Buzz relay gets only its searching filters: the bare room-metadata arm is what the
+ * channel already has, and it was taking the channel's messages down with it.
+ */
+private fun forRelay(
+    filters: List<Filter>,
+    relay: NormalizedRelayUrl,
+): List<Filter> {
+    if (!BuzzRelayDialect.isBuzz(relay) || filters.none { it.search != null }) return filters
+    return filters.filter { it.search != null }
 }
 
 /**

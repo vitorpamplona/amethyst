@@ -117,7 +117,15 @@ object SearchFilterBuilder {
         }
 
         if (query.groups.isNotEmpty()) {
-            filters.add(arm(kinds, "h" to query.groups.toList()))
+            val groupIds = query.groups.toList()
+            filters.add(arm(kinds, "h" to groupIds))
+            // A room's own conversation is kind-9 chat, which no feed window holds, so the window
+            // alone never asked a channel for its messages. Its own arm, so it is the same filter
+            // whichever window the caller is splitting, and only when no `kind:` named the window.
+            if (kinds != null && query.kinds.isEmpty()) {
+                val chat = RenderableKinds.GROUP_MESSAGES.filterNot { it in kinds }
+                if (chat.isNotEmpty()) filters.add(arm(chat, "h" to groupIds))
+            }
             // Plus the group's own metadata, so a result set can name the room it came from.
             // Deliberately bare: a kind-39000 event is written by the host relay, not by the
             // author being searched for, and carries the room's name rather than the query's
