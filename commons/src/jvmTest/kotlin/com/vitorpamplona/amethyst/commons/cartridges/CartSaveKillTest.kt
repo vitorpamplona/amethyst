@@ -60,7 +60,8 @@ class CartSaveKillTest {
 
     @Test
     fun aCheckpointSurvivesAKillRightAfterIt() {
-        for (life in 0 until 3) {
+        // Two lives: the second saves over a save the first left behind a kill. Each life is a JVM.
+        for (life in 0 until 2) {
             val game = play("checkpoint")
             assertEquals("loaded $life", game.waitFor { it.startsWith("loaded") })
             // A player who swipes the app away as soon as the checkpoint is on disk.
@@ -68,7 +69,7 @@ class CartSaveKillTest {
             game.kill()
         }
         val last = play("checkpoint")
-        assertEquals("loaded 3", last.waitFor { it.startsWith("loaded") })
+        assertEquals("loaded 2", last.waitFor { it.startsWith("loaded") })
         last.kill()
     }
 
@@ -76,14 +77,14 @@ class CartSaveKillTest {
     fun aGameThatSavesEveryFrameKeepsAWholeSave() {
         val game = play("everyframe")
         assertEquals("loaded 0", game.waitFor { it.startsWith("loaded") })
-        game.waitFor { it == "frame 90" }
+        game.waitFor { it == "frame 30" }
         game.kill()
 
         val next = play("everyframe")
         val loaded = next.waitFor { it.startsWith("loaded") }.removePrefix("loaded ").toInt()
         next.kill()
         // Some frame's save, whole: a kill in the middle of a write leaves the previous one. The game
-        // keeps playing while the kill lands, so that frame can be a few past 90 (93 on a CI runner).
+        // keeps playing while the kill lands, so that frame can be a few past 30 (three past it on a CI runner).
         assertTrue("reloaded $loaded", loaded >= 1)
     }
 

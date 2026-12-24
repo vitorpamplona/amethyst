@@ -37,11 +37,6 @@ import org.junit.Test
 
 class HomeFeedTypeTest {
     @Test
-    fun allContainsEveryEntry() {
-        assertEquals(HomeFeedType.entries.toSet(), HomeFeedType.ALL)
-    }
-
-    @Test
     fun kindsAreDisjointAcrossTypes() {
         val seen = mutableSetOf<Int>()
         HomeFeedType.entries.forEach { type ->

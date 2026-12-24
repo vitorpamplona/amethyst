@@ -188,37 +188,4 @@ class GalleryParserTest {
         // Fourth paragraph is hashtags
         assertTrue(state.paragraphs[3] !is ImageGalleryParagraph)
     }
-
-    @Test
-    fun testDesperadoExample() {
-        // Test the exact example provided by the user
-        val text =
-            "Desperado (1995)\n" +
-                "https://media.themoviedb.org/t/p/w440_and_h660_face/e3gwpBeXpvGZsxUya9zNym5QXrw.jpg\n" +
-                "https://archive.org/download/desperado.-1995.1080p.-blu-ray.x-264.-yify/Desperado.1995.1080p.BluRay.x264.YIFY.mp4\n" +
-                "#action #crime #film #movies #kinostr"
-        val state = RichTextParser().parseText(text, EmptyTagList, null)
-
-        // Should have 4 paragraphs (text, image, video, hashtags)
-        assertEquals(4, state.paragraphs.size)
-
-        // First paragraph is text
-        assertTrue(state.paragraphs[0] !is ImageGalleryParagraph)
-        assertEquals("Desperado (1995)", state.paragraphs[0].words[0].segmentText)
-
-        // Second paragraph is image (rendered individually, not as gallery)
-        assertTrue(state.paragraphs[1] !is ImageGalleryParagraph)
-        assertEquals(1, state.paragraphs[1].words.size)
-        assertTrue(state.paragraphs[1].words[0] is ImageSegment)
-        assertEquals("https://media.themoviedb.org/t/p/w440_and_h660_face/e3gwpBeXpvGZsxUya9zNym5QXrw.jpg", state.paragraphs[1].words[0].segmentText)
-
-        // Third paragraph is video (rendered individually)
-        assertTrue(state.paragraphs[2] !is ImageGalleryParagraph)
-        assertEquals(1, state.paragraphs[2].words.size)
-        assertTrue(state.paragraphs[2].words[0] is VideoSegment)
-        assertEquals("https://archive.org/download/desperado.-1995.1080p.-blu-ray.x-264.-yify/Desperado.1995.1080p.BluRay.x264.YIFY.mp4", state.paragraphs[2].words[0].segmentText)
-
-        // Fourth paragraph is hashtags
-        assertTrue(state.paragraphs[3] !is ImageGalleryParagraph)
-    }
 }

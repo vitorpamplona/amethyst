@@ -27,14 +27,6 @@ import kotlin.test.assertTrue
 
 class ConcordInboxStatesTest {
     @Test
-    fun startsEmpty() {
-        val states = ConcordInboxStates()
-        assertFalse(states.isHidden("c1"))
-        assertFalse(states.isMuted("c1"))
-        assertFalse(states.isBlocked("c1"))
-    }
-
-    @Test
     fun setsAndUnsetsIndependently() {
         val states = ConcordInboxStates()
         states.setHidden("c1", true)

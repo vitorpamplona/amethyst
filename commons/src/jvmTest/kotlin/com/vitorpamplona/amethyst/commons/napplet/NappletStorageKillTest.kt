@@ -43,8 +43,9 @@ class NappletStorageKillTest {
 
     @Test
     fun everyAnsweredSaveSurvivesTheAppBeingKilled() {
-        // Kill at different points of the stream: early, while the file is being rewritten, later.
-        for (killAfter in listOf(1, 7, 23)) {
+        // Kill at two points of the stream: right after the first save, and well into the rewrites.
+        // Each point costs two JVM launches, so a third point in between adds seconds, not coverage.
+        for (killAfter in listOf(1, 23)) {
             val writer = Writer(start(folder.root, "write"))
             val acknowledged = writer.awaitSaves(killAfter)
             writer.process.destroyForcibly()

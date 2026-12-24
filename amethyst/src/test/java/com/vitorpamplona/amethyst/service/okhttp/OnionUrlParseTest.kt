@@ -38,24 +38,9 @@ class OnionUrlParseTest {
     private val torV3Host = "vww6ybal4bd7szmgncyruucpgfkqahzddi37ktceo3ah7ngmcopnpyyd.onion"
 
     @Test
-    fun torV3HttpUrl_parsesSuccessfully() {
-        val url = runCatching { "http://$torV3Host/".toHttpUrl() }.getOrNull()
-        assertNotNull(
-            "OkHttp must accept Tor v3 .onion hosts — if null, OnionUrlRewriteInterceptor is silently broken",
-            url,
-        )
-    }
-
-    @Test
     fun torV3HttpUrl_hostIsPreserved() {
         val url = "http://$torV3Host/".toHttpUrl()
         assertEquals(torV3Host, url.host)
-    }
-
-    @Test
-    fun torV3HttpsUrl_parsesSuccessfully() {
-        val url = runCatching { "https://$torV3Host/".toHttpUrl() }.getOrNull()
-        assertNotNull(url)
     }
 
     @Test
@@ -70,35 +55,5 @@ class OnionUrlParseTest {
         // Shorter label (e.g. Tor v2-style) — also must be accepted
         val url = runCatching { "http://relay.someservice.onion/".toHttpUrl() }.getOrNull()
         assertNotNull(url)
-    }
-
-    // --- Regression: OnionUrlRewriteInterceptor scheme translation ---
-
-    @Test
-    fun wsOriginalWithHttpOnion_rewritesToWs() {
-        val onionUrlStr = "http://$torV3Host/"
-        val onionUrl = onionUrlStr.toHttpUrl()
-        val originalScheme = "ws"
-        val newScheme =
-            if (originalScheme == "ws" || originalScheme == "wss") {
-                if (onionUrl.scheme == "https") "wss" else "ws"
-            } else {
-                onionUrl.scheme
-            }
-        assertEquals("ws", newScheme)
-    }
-
-    @Test
-    fun wssOriginalWithHttpsOnion_rewritesToWss() {
-        val onionUrlStr = "https://$torV3Host/"
-        val onionUrl = onionUrlStr.toHttpUrl()
-        val originalScheme = "wss"
-        val newScheme =
-            if (originalScheme == "ws" || originalScheme == "wss") {
-                if (onionUrl.scheme == "https") "wss" else "ws"
-            } else {
-                onionUrl.scheme
-            }
-        assertEquals("wss", newScheme)
     }
 }

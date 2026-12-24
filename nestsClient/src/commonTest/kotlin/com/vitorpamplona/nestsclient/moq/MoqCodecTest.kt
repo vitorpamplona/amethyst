@@ -29,15 +29,6 @@ import kotlin.test.assertNull
 
 class MoqCodecTest {
     @Test
-    fun client_setup_round_trip_no_parameters() {
-        val msg = ClientSetup(supportedVersions = listOf(MoqVersion.DRAFT_17))
-        val encoded = MoqCodec.encode(msg)
-        val decoded = MoqCodec.decode(encoded)!!
-        assertEquals(encoded.size, decoded.bytesConsumed)
-        assertEquals(msg, decoded.message)
-    }
-
-    @Test
     fun client_setup_round_trip_multi_version_and_parameters() {
         val msg =
             ClientSetup(

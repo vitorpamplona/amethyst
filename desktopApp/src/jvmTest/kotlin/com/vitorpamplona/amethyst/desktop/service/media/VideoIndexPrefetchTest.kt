@@ -76,7 +76,7 @@ class VideoIndexPrefetchTest {
                     exchange.responseHeaders.add("Accept-Ranges", "bytes")
                     val from = range?.removePrefix("bytes=")?.substringBefore('-')?.toInt() ?: 0
                     // A host slow to answer for the media past the index.
-                    if (exchange.requestURI.path == "/slow.mp4" && from >= moovEnd) Thread.sleep(3_000)
+                    if (exchange.requestURI.path == "/slow.mp4" && from >= moovEnd) Thread.sleep(1_500)
                     val to =
                         range
                             ?.substringAfter('-')
@@ -194,8 +194,8 @@ class VideoIndexPrefetchTest {
             val index = input.readNBytes(moovEnd.toInt())
             val took = System.currentTimeMillis() - started
             assertContentEquals(file.copyOf(moovEnd.toInt()), index)
-            // The host takes 3 s to answer for what follows the index.
-            assertTrue(took < 1_500, "the index on disk waited $took ms for the host")
+            // The host takes 1.5 s to answer for what follows the index.
+            assertTrue(took < 750, "the index on disk waited $took ms for the host")
             assertContentEquals(file.copyOfRange(moovEnd.toInt(), file.size), input.readAllBytes())
         } finally {
             connection.disconnect()

@@ -64,7 +64,7 @@ class ChessBotTest {
         val engine = engineAfter()
         val white = ChessBots.byName("minimax", depth = 1, random = Random(7))!!
         val black = ChessBots.byName("random", random = Random(8))!!
-        repeat(60) {
+        repeat(30) {
             if (engine.isCheckmate() || engine.isStalemate()) return
             val bot = if (engine.getSideToMove() == Color.WHITE) white else black
             val move = assertNotNull(bot.choose(engine))

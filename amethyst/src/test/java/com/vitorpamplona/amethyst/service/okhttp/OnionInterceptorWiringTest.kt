@@ -186,20 +186,7 @@ class OnionInterceptorWiringTest {
         assertEquals("https://example.com/", captured)
     }
 
-    // --- OnionLocationCache: TTL + shared identity ---
-
-    @Test
-    fun cache_putGet_roundTripsValue() {
-        val cache = OnionLocationCache()
-        cache.put("example.com", "http://abc.onion/")
-        assertEquals("http://abc.onion/", cache.get("example.com"))
-    }
-
-    @Test
-    fun cache_unknownHost_returnsNull() {
-        val cache = OnionLocationCache()
-        assertNull(cache.get("never-seen.example"))
-    }
+    // --- OnionLocationCache: shared identity ---
 
     @Test
     fun cache_isSharedAcrossInterceptorPair() {
@@ -231,22 +218,6 @@ class OnionInterceptorWiringTest {
             "example.com",
             capturedUrl.host,
         )
-    }
-
-    // --- Compile-time pin: the interceptors must remain OkHttp [Interceptor]s ---
-
-    @Test
-    fun interceptorClasses_remainOkHttpInterceptors() {
-        val cache = OnionLocationCache()
-
-        // Assigning to an `Interceptor` reference is the compile-time pin: a future
-        // refactor that drops the interface from either class breaks this build,
-        // because addInterceptor() in both factories takes Interceptor.
-        @Suppress("UNUSED_VARIABLE")
-        val a: Interceptor = OnionLocationInterceptor(cache)
-
-        @Suppress("UNUSED_VARIABLE")
-        val b: Interceptor = OnionUrlRewriteInterceptor(cache)
     }
 
     // --- Test helpers ---

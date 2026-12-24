@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.NewConcordCommunity
 import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHeldDelete
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitations
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
@@ -327,10 +328,14 @@ class ConcordModerationHideTest {
             val spam = message(c, "spam", 10L)
             session.ingest(hide(c, owner, listOf(spam.id), 20L))
             // Any member can post kind 5s: past the per-channel cap, they must not push the owner's
-            // hide out, or the spam comes back on the next delivery.
-            repeat(ConcordCommunitySession.MAX_MODERATION_HIDES_PER_CHANNEL + 1) { i ->
-                session.ingest(hide(c, member, listOf(i.toString().padStart(64, '0')), 30L + i))
-            }
+            // hide out, or the spam comes back on the next delivery. The flood goes straight into the
+            // session's bounded store (the ingest path to it is covered above): wrapping 2001 kind 5s
+            // only cost seconds of encryption and signing.
+            val flood =
+                (0..ConcordCommunitySession.MAX_MODERATION_HIDES_PER_CHANNEL).map { i ->
+                    ConcordHeldDelete(c.generalChannelIdHex, i.toString().padStart(64, 'a'), member.pubKey, null, setOf(i.toString().padStart(64, '0')))
+                }
+            session.carryModerationHides(flood)
             session.ingest(wrap(spam, general(c), member))
             assertNull(cache.getNoteIfExists(spam.id)?.event, "the owner's hide still holds")
             assertTrue(session.heldModerationHides().size <= ConcordCommunitySession.MAX_MODERATION_HIDES_PER_CHANNEL)

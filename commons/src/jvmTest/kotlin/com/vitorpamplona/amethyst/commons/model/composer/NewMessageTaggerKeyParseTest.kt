@@ -33,11 +33,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Example local unit test, which will execute on the development machine (host).
- *
- * See [testing documentation](http://d.android.com/tools/testing).
- */
 class NewMessageTaggerKeyParseTest {
     val dao: Dao =
         object : Dao {
@@ -48,142 +43,40 @@ class NewMessageTaggerKeyParseTest {
             override fun getOrCreateAddressableNote(address: Address) = AddressableNote(address)
         }
 
-    @Test
-    fun keyParseTestNote() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey("note1z5e2m0smx6d7e2d0zaq8d3rnd7httm6j0uf8tf90yqqjrs842czshwtkmn")
-        assertTrue(result?.key?.entity is NNote)
-        assertEquals(
-            "1532adbe1b369beca9af174076c4736faeb5ef527f1275a4af200121c0f55605",
-            (result?.key?.entity as? NNote)?.hex,
-        )
-        assertEquals(null, result?.restOfWord)
-    }
+    private val noteBech = "note1z5e2m0smx6d7e2d0zaq8d3rnd7httm6j0uf8tf90yqqjrs842czshwtkmn"
+    private val noteHex = "1532adbe1b369beca9af174076c4736faeb5ef527f1275a4af200121c0f55605"
+    private val npubBech = "npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
+    private val npubHex = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
 
+    /** A bare key, then trailing punctuation, an `@`, a `nostr:` prefix in any case. */
     @Test
-    fun keyParseTestPub() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey("npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z")
-        assertTrue(result?.key?.entity is NPub)
-        assertEquals(
-            "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c",
-            (result?.key?.entity as? NPub)?.hex,
-        )
-        assertEquals(null, result?.restOfWord)
-    }
-
-    @Test
-    fun keyParseTestNoteWithExtraChars() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey("note1z5e2m0smx6d7e2d0zaq8d3rnd7httm6j0uf8tf90yqqjrs842czshwtkmn,")
-        assertTrue(result?.key?.entity is NNote)
-        assertEquals(
-            "1532adbe1b369beca9af174076c4736faeb5ef527f1275a4af200121c0f55605",
-            (result?.key?.entity as? NNote)?.hex,
-        )
-        assertEquals(",", result?.restOfWord)
-    }
-
-    @Test
-    fun keyParseTestPubWithExtraChars() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey("npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z,")
-        assertTrue(result?.key?.entity is NPub)
-        assertEquals(
-            "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c",
-            (result?.key?.entity as? NPub)?.hex,
-        )
-        assertEquals(",", result?.restOfWord)
-    }
-
-    @Test
-    fun keyParseTestNoteWithExtraCharsAndAt() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey("@note1z5e2m0smx6d7e2d0zaq8d3rnd7httm6j0uf8tf90yqqjrs842czshwtkmn,")
-        assertTrue(result?.key?.entity is NNote)
-        assertEquals(
-            "1532adbe1b369beca9af174076c4736faeb5ef527f1275a4af200121c0f55605",
-            (result?.key?.entity as? NNote)?.hex,
-        )
-        assertEquals(",", result?.restOfWord)
-    }
-
-    @Test
-    fun keyParseTestPubWithExtraCharsAndAt() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey("@npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z,")
-        assertTrue(result?.key?.entity is NPub)
-        assertEquals(
-            "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c",
-            (result?.key?.entity as? NPub)?.hex,
-        )
-        assertEquals(",", result?.restOfWord)
-    }
-
-    @Test
-    fun keyParseTestNoteWithExtraCharsAndNostrPrefix() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey(
-                    "nostr:note1z5e2m0smx6d7e2d0zaq8d3rnd7httm6j0uf8tf90yqqjrs842czshwtkmn,",
-                )
-        assertTrue(result?.key?.entity is NNote)
-        assertEquals(
-            "1532adbe1b369beca9af174076c4736faeb5ef527f1275a4af200121c0f55605",
-            (result?.key?.entity as? NNote)?.hex,
-        )
-        assertEquals(",", result?.restOfWord)
-    }
-
-    @Test
-    fun keyParseTestPubWithExtraCharsAndNostrPrefix() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey(
-                    "nostr:npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z,",
-                )
-        assertTrue(result?.key?.entity is NPub)
-        assertEquals(
-            "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c",
-            (result?.key?.entity as? NPub)?.hex,
-        )
-        assertEquals(",", result?.restOfWord)
-    }
-
-    @Test
-    fun keyParseTestUppercaseNoteWithExtraCharsAndNostrPrefix() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey(
-                    "Nostr:note1z5e2m0smx6d7e2d0zaq8d3rnd7httm6j0uf8tf90yqqjrs842czshwtkmn,",
-                )
-        assertTrue(result?.key?.entity is NNote)
-        assertEquals(
-            "1532adbe1b369beca9af174076c4736faeb5ef527f1275a4af200121c0f55605",
-            (result?.key?.entity as? NNote)?.hex,
-        )
-        assertEquals(",", result?.restOfWord)
-    }
-
-    @Test
-    fun keyParseTestUppercasePubWithExtraCharsAndNostrPrefix() {
-        val result =
-            NewMessageTagger(message = "", dao = dao)
-                .parseDirtyWordForKey(
-                    "nOstr:npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z,",
-                )
-        assertTrue(result?.key?.entity is NPub)
-        assertEquals(
-            "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c",
-            (result?.key?.entity as? NPub)?.hex,
-        )
-        assertEquals(",", result?.restOfWord)
+    fun keyParseDirtyWords() {
+        val cases =
+            listOf(
+                Triple(noteBech, noteHex, null),
+                Triple(npubBech, npubHex, null),
+                Triple("$noteBech,", noteHex, ","),
+                Triple("$npubBech,", npubHex, ","),
+                Triple("@$noteBech,", noteHex, ","),
+                Triple("@$npubBech,", npubHex, ","),
+                Triple("nostr:$noteBech,", noteHex, ","),
+                Triple("nostr:$npubBech,", npubHex, ","),
+                Triple("Nostr:$noteBech,", noteHex, ","),
+                Triple("nOstr:$npubBech,", npubHex, ","),
+            )
+        cases.forEach { (word, hex, rest) ->
+            val result = NewMessageTagger(message = "", dao = dao).parseDirtyWordForKey(word)
+            val entity = result?.key?.entity
+            val parsedHex =
+                when (entity) {
+                    is NNote -> entity.hex
+                    is NPub -> entity.hex
+                    else -> null
+                }
+            assertTrue(word, if (hex == noteHex) entity is NNote else entity is NPub)
+            assertEquals(word, hex, parsedHex)
+            assertEquals(word, rest, result?.restOfWord)
+        }
     }
 
     @Test
@@ -199,16 +92,6 @@ class NewMessageTaggerKeyParseTest {
             assertTrue(tagger.message.startsWith("hi nostr:nprofile1"))
             assertTrue(tagger.message.endsWith(", there"))
             assertEquals(listOf(hex), tagger.pTags?.map { it.pubkeyHex })
-        }
-
-    @Test
-    fun defaultStillWritesNostrUri() =
-        runBlocking {
-            val npub = "npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
-            val tagger = NewMessageTagger(message = "hi @$npub", dao = dao)
-            tagger.run()
-
-            assertTrue(tagger.message.startsWith("hi nostr:nprofile1"))
         }
 
     @Test

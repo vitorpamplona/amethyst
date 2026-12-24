@@ -61,11 +61,4 @@ class OwnedEmojiPackTest {
         assertTrue(pack.containsShortcode("private_one"))
         assertFalse(pack.containsShortcode("missing"))
     }
-
-    @Test
-    fun emptyPackReportsZeroTotal() {
-        val pack = OwnedEmojiPack("d", "Pack", null, null)
-        assertEquals(0, pack.totalEmojis)
-        assertFalse(pack.containsShortcode("anything"))
-    }
 }

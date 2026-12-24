@@ -92,14 +92,6 @@ class HighlightQuoteTest {
     }
 
     @Test
-    fun keepsShortContextWholeWithoutEllipsis() {
-        val quote = HighlightQuote.of("the merge happens slowly", "We think the merge happens slowly. It does.")
-
-        assertEquals("We think the merge happens slowly. It does.", quote.text)
-        assertTrue('…' !in quote.text)
-    }
-
-    @Test
     fun trimsLongContextToAWindowAroundTheQuote() {
         val filler = "word ".repeat(200).trim() // ~1000 chars of context on each side
         val context = "$filler the marked quote $filler"

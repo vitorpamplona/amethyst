@@ -59,32 +59,19 @@ class AgentWorkspacesTest {
     private fun git(
         dir: File,
         vararg args: String,
-    ): String {
-        val result = GitWorkspace.run(dir, listOf("git", "-c", "user.email=t@t", "-c", "user.name=T") + args)
-        assertEquals(0, result.code, result.output)
-        return result.output
-    }
+    ): String = runGit(dir, *args)
 
     /** A "remote" with a commit on main, as a bare repository reached by file:// URL. */
-    private fun remote(name: String): String {
-        val bare = File(tmp, "remotes/$name.git").apply { mkdirs() }
-        git(bare, "init", "--quiet", "--bare", "-b", "main")
-        val seed = File(tmp, "seed-$name").apply { mkdirs() }
-        git(seed, "init", "--quiet", "-b", "main")
-        File(seed, "README.md").writeText("# $name\n")
-        git(seed, "add", ".")
-        git(seed, "commit", "--quiet", "-m", "init")
-        // Fetched into, not pushed: a push is what an agent workstream blocks, and these run in one too.
-        git(bare, "fetch", "--quiet", seed.absolutePath, "main:main")
-        return fileUrl(bare)
-    }
+    private fun remote(name: String): String = seedRemote(tmp, name)
 
     @BeforeTest
     fun setUp() {
         tmp = Files.createTempDirectory("agent-workspaces").toFile()
         workspaces = AgentWorkspaces(File(tmp, "agents"))
-        appUrl = remote("app")
-        libUrl = remote("lib")
+        // A copy of the two remotes made once: a dozen git calls per test otherwise.
+        check(template.copyRecursively(tmp, overwrite = true)) { "could not copy the remotes" }
+        appUrl = fileUrl(File(tmp, "remotes/app.git"))
+        libUrl = fileUrl(File(tmp, "remotes/lib.git"))
     }
 
     @AfterTest
@@ -809,12 +796,12 @@ class AgentWorkspacesTest {
         val marker = File(tmp, "still-running")
         val started = System.currentTimeMillis()
         runBlocking {
-            val search = launch(Dispatchers.IO) { runInterruptible { GitWorkspace.run(tmp, listOf("sh", "-c", "sleep 3; touch ${marker.absolutePath}")) } }
+            val search = launch(Dispatchers.IO) { runInterruptible { GitWorkspace.run(tmp, listOf("sh", "-c", "sleep 2; touch ${marker.absolutePath}")) } }
             delay(300)
             search.cancelAndJoin()
         }
-        assertTrue(System.currentTimeMillis() - started < 2_000, "the cancel waited for the command")
-        Thread.sleep(3_500)
+        assertTrue(System.currentTimeMillis() - started < 1_500, "the cancel waited for the command")
+        Thread.sleep(2_500)
         assertFalse(marker.exists(), "the command kept running after its caller gave up")
     }
 
@@ -1013,4 +1000,41 @@ class AgentWorkspacesTest {
             assertEquals(listOf(appUrl), workspaces.get(ws.id)?.repos?.map { it.url })
             assertEquals(listOf("app"), File(ws.dir).list()?.filter { !it.startsWith(".") })
         }
+
+    companion object {
+        private fun runGit(
+            dir: File,
+            vararg args: String,
+        ): String {
+            val result = GitWorkspace.run(dir, listOf("git", "-c", "user.email=t@t", "-c", "user.name=T") + args)
+            assertEquals(0, result.code, result.output)
+            return result.output
+        }
+
+        /** A bare repository in [root]'s `remotes/` with a commit on main, seeded from `seed-[name]`. */
+        private fun seedRemote(
+            root: File,
+            name: String,
+        ): String {
+            val bare = File(root, "remotes/$name.git").apply { mkdirs() }
+            runGit(bare, "init", "--quiet", "--bare", "-b", "main")
+            val seed = File(root, "seed-$name").apply { mkdirs() }
+            runGit(seed, "init", "--quiet", "-b", "main")
+            File(seed, "README.md").writeText("# $name\n")
+            runGit(seed, "add", ".")
+            runGit(seed, "commit", "--quiet", "-m", "init")
+            // Fetched into, not pushed: a push is what an agent workstream blocks, and these run in one too.
+            runGit(bare, "fetch", "--quiet", seed.absolutePath, "main:main")
+            return fileUrl(bare)
+        }
+
+        /** The `app` and `lib` remotes and their seeds, made once and copied into each test's directory. */
+        private val template: File by lazy {
+            Files.createTempDirectory("agent-workspaces-remotes").toFile().also { dir ->
+                seedRemote(dir, "app")
+                seedRemote(dir, "lib")
+                Runtime.getRuntime().addShutdownHook(Thread { dir.deleteRecursively() })
+            }
+        }
+    }
 }

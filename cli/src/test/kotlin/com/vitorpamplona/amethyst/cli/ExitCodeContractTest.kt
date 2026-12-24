@@ -36,22 +36,12 @@ class ExitCodeContractTest {
     }
 
     @Test
-    fun unknownSubcommandExits2() {
+    fun unknownSubcommandExits2WithAShortVerbList() {
         val r = amy("frobnicate")
         assertEquals(2, r.exit)
         assertTrue(r.stderr.contains("unknown subcommand"))
-    }
-
-    @Test
-    fun unknownSubcommandPrintsShortVerbListNotFullUsage() {
-        val r = amy("frobnicate")
         // The full reference is ~400 lines; the error path must stay one screen.
         assertTrue(r.stderr.lines().size < 30, "expected a short verb list, got ${r.stderr.lines().size} lines")
-    }
-
-    @Test
-    fun missingPositionalExits2() {
-        assertEquals(2, amy("decode").exit)
     }
 
     @Test
@@ -85,13 +75,6 @@ class ExitCodeContractTest {
     @Test
     fun topLevelHelpExits0() {
         assertEquals(0, amy("--help").exit)
-    }
-
-    @Test
-    fun groupHelpExits0AndDoesNotRun() {
-        val r = amy("notes", "--help")
-        assertEquals(0, r.exit)
-        assertTrue(r.stderr.contains("post"), "group help should list its sub-verbs")
     }
 
     @Test

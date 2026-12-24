@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.agents
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -91,7 +90,6 @@ class OpenRouterOAuthTest {
         assertEquals("sk-or-v1-x", OpenRouterOAuth.parseKey("""{"key":"sk-or-v1-x","user_id":"u"}"""))
         assertNull(OpenRouterOAuth.parseKey("""{"error":{"code":400}}"""))
         assertNull(OpenRouterOAuth.parseKey("<html>"))
-        assertIs<OpenRouterConnectResult.Connected>(OpenRouterConnectResult.Connected("k"))
         assertTrue("sk-secret" !in OpenRouterConnectResult.Connected("sk-secret").toString())
     }
 }

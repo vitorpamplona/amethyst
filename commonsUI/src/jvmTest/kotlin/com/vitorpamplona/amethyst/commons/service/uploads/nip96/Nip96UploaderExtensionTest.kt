@@ -28,24 +28,12 @@ class Nip96UploaderExtensionTest {
     private val uploader = Nip96Uploader()
 
     @Test
-    fun `fallback returns avif for image avif`() {
+    fun `fallback maps the media types the JVM has no map for`() {
         assertEquals("avif", uploader.fallbackExtensionForMimeType("image/avif"))
-    }
-
-    @Test
-    fun `fallback returns avif for image avif case insensitive`() {
         assertEquals("avif", uploader.fallbackExtensionForMimeType("IMAGE/AVIF"))
-    }
-
-    @Test
-    fun `fallback returns existing HLS mappings`() {
         assertEquals("m3u8", uploader.fallbackExtensionForMimeType("application/vnd.apple.mpegurl"))
         assertEquals("ts", uploader.fallbackExtensionForMimeType("video/mp2t"))
         assertEquals("mp4", uploader.fallbackExtensionForMimeType("video/mp4"))
-    }
-
-    @Test
-    fun `fallback covers the common media types the JVM has no map for`() {
         assertEquals("jpg", uploader.fallbackExtensionForMimeType("image/jpeg"))
         assertEquals("png", uploader.fallbackExtensionForMimeType("image/png"))
         assertEquals("webm", uploader.fallbackExtensionForMimeType("video/webm"))

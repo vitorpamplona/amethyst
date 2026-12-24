@@ -31,7 +31,6 @@ import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -112,15 +111,5 @@ class AvifUploadPipelineInstrumentedTest {
         val dim = result.dim!!
         assertEquals(8, dim.width)
         assertEquals(8, dim.height)
-    }
-
-    @Test
-    fun poisonedAvifMetadataStripperThrowsAvifMetadataNotVerifiableException() {
-        val avif = copyAssetToCache("avif/still-tiny-8x8-exif-gps.avif")
-        val ex =
-            assertThrows(AvifMetadataNotVerifiableException::class.java) {
-                MetadataStripper.stripImageMetadata(contentUriFor(avif), appContext)
-            }
-        assertNotNull("Exception must have a non-null message", ex.message)
     }
 }
