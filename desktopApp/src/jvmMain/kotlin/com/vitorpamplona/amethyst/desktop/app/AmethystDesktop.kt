@@ -103,6 +103,7 @@ import com.vitorpamplona.amethyst.desktop.platform.TrayGlyph
 import com.vitorpamplona.amethyst.desktop.platform.TrayIconFiles
 import com.vitorpamplona.amethyst.desktop.platform.WaylandDisplay
 import com.vitorpamplona.amethyst.desktop.platform.WaylandTouch
+import com.vitorpamplona.amethyst.desktop.platform.X11LockKeys
 import com.vitorpamplona.amethyst.desktop.platform.applyNativeWindowChrome
 import com.vitorpamplona.amethyst.desktop.platform.boundsToSave
 import com.vitorpamplona.amethyst.desktop.platform.clickToActivate
@@ -212,6 +213,7 @@ fun main(args: Array<String>) {
     }
     setDockIcon()
     setX11WindowClass()
+    X11LockKeys.stopAskingTheServer()
     // Read ahead of the first frame, off the UI thread: the OS fonts (an enumeration of every
     // installed family) alongside the OS theme (a shell-out), which the first frame needs.
     thread(isDaemon = true, name = "font-warmup") { PlatformFonts.ui }

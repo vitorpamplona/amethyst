@@ -325,6 +325,11 @@ val syncAppResources =
         into(layout.buildDirectory.dir("appResources"))
     }
 
+// X11LockKeysTest reads the same JDK package the app does.
+if (System.getProperty("os.name") == "Linux") {
+    tasks.withType<Test>().configureEach { jvmArgs("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED") }
+}
+
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(syncAppResources) }
 
 compose.desktop {
