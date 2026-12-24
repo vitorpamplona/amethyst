@@ -71,7 +71,7 @@ dbus-java's ServiceLoader transport, and drop the signatures of jars it rewrites
 ./gradlew :desktopApp:run                                   # on the JDK Gradle runs on (21+; packages: 25)
 ./gradlew :desktopApp:run -Damethyst.dataDir=/tmp/amy-test  # separate profile; -Damethyst.debug=true for DEBUG logs
 ./gradlew :desktopApp:packageDmg    # macOS; packageMsi (Windows), packageDeb / packageRpm (Linux)
-xvfb-run ./gradlew :desktopApp:trainReleaseAotCache        # AOT cache into the release image (Linux portable builds, .deb)
+xvfb-run ./gradlew :desktopApp:trainReleaseAotCache        # AOT cache for the release packages (one per OS and CPU)
 ```
 
 - Startup class archives (runtime `classes.jsa`, per-user `AutoCreateSharedArchive`, trained AOT

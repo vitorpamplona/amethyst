@@ -166,6 +166,9 @@ private const val RAISE_SETTLE_MS = 150L
  */
 @OptIn(ExperimentalComposeUiApi::class, FlowPreview::class)
 fun main(args: Array<String>) {
+    // The .msi runs this as it installs, as the system's account: nothing else of the app may start.
+    StartupArchive.stampJars(args)?.let { exitProcess(it) }
+
     // The folder the JVM writes this start's class archive to at exit, in every mode below.
     StartupArchive.prepare()
 

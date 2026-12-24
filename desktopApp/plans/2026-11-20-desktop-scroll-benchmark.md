@@ -669,10 +669,8 @@ it compile a third as much.
    would remove that noise.
 3. **A GPU run.** Run it on a real Linux, macOS and Windows desktop (the property works on the dev
    `run` anywhere) for the absolute numbers, and native Wayland against XWayland with OpenGL.
-4. **Train the installers too.** The `.deb` now is (`scripts/add-deb-aot-cache.sh`, in release CI).
-   The `.rpm`, `.dmg` and `.msi` carry the per-user archive
-   (classes only, no profiles), so they keep the slow first scroll the "no AOT cache" row shows.
-   Training them needs their packaging rebuilt around a trained image (startup plan, "Next").
+4. **Measure the trained `.dmg` and `.msi`.** All four installers now carry the cache (BUILDING.md,
+   "Startup archives"); only the `.deb` has scroll numbers.
 5. **The Wayland present path upstream.** Skiko's `SoftwareSwingPainter` copies each frame twice
    before Java2D blends it (see "HiDPI"); a path that draws into the window's buffer would remove
    the 39% at scale 2. That is a Skiko/JBR change, worth an issue there with these profiles.

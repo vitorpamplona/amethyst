@@ -13,7 +13,7 @@
 # would silently skip the cache on every user's machine.
 #
 # It leaves the payload uncompressed: fix-deb-desktop-entry.sh, which must run after it, gives the
-# .deb its final compression and checksums. check-deb-aot-cache.sh proves the result.
+# .deb its final compression and checksums. check-package-aot-cache.sh proves the result.
 #
 # Usage: add-deb-aot-cache.sh <trained image dir> <path-to-deb>
 set -euo pipefail
@@ -47,13 +47,7 @@ if [[ -n "$differences" ]]; then
     exit 1
 fi
 
-# With no archive to write, the app still uses this property to delete the ~140 MB ones that
-# earlier versions of the .deb left in the user's cache folder (StartupArchive).
-old_archives="$(grep '^java-options=-Damethyst\.startupArchive=' "$cfg" || true)"
 cp "$trained/Amethyst.cfg" "$cfg"
-if [[ -n "$old_archives" ]] && ! grep -qF -- "$old_archives" "$cfg"; then
-    echo "$old_archives" >> "$cfg"
-fi
 install -m 644 "$trained/amethyst.aot" "$app/amethyst.aot"
 find "$app" -maxdepth 1 -name '*.jar' -exec touch -d @0 {} +
 

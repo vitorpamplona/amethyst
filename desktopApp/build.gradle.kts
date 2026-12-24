@@ -781,6 +781,8 @@ fun rpmSpec(
             for entry in %{buildroot}APPLICATION_DIRECTORY/lib/*.desktop; do
               install -p -D -m 644 "$entry" "%{buildroot}%{_datadir}/applications/$name"
             done
+            # `cp -r` gave the jars new times; the trained AOT cache is only valid with these.
+            find %{buildroot}APPLICATION_DIRECTORY/lib/app -maxdepth 1 -name '*.jar' -exec touch -d @0 {} +
             """.trimIndent()
         }.edit("^DESKTOP_COMMANDS_INSTALL\n") { "" }
         .edit("^DESKTOP_COMMANDS_UNINSTALL\n") { "" }
@@ -910,17 +912,24 @@ listOf("packageRpm" to "main", "packageReleaseRpm" to "main-release").forEach { 
     }
 }
 
-// --- The trained AOT cache of the Linux builds (BUILDING.md, "Startup archives") ---
+// --- The trained AOT cache (BUILDING.md, "Startup archives") ---
 //
 // An AOT cache made from a training run holds the classes a start loads, already linked, and the
 // JIT's profiles of it: measured on a packaged build, the logged-in window showed in ~1.8 s against
-// ~2.4 s with the per-user archive and ~8.2 s with neither. It is valid where it was made and
-// wherever the app is copied, as long as each jar keeps its size and modification time; jpackage's
-// installers (.deb, .rpm, .dmg, .msi) rewrite those, so they are built with the per-user archive;
-// release CI then puts this image's cache into the .deb (scripts/add-deb-aot-cache.sh). The
-// tarball, the AppImage and the Flatpak bundle carry the release distributable's own files, so this
-// trains that image in place. Its jars are stamped to time 0 first: OSTree (the Flatpak) stores every
-// file that way, and the AppImage step stamps its copy to match.
+// ~2.4 s with the per-user archive and ~8.2 s with neither. It is valid with the runtime and the jars
+// it was trained on, so each OS and CPU needs its own, and wherever the app is copied as long as each
+// jar keeps its size and modification time. Its jars are stamped to a fixed time first, and each
+// package gives its installed jars that same time:
+//  - The tarball, the AppImage and the Flatpak bundle carry the trained image's own files (OSTree
+//    stores every file at time 0, and the AppImage step stamps its copy).
+//  - .deb: packaged before the training; scripts/add-deb-aot-cache.sh adds the cache in release CI.
+//  - .rpm: packaged from the trained image; the spec stamps the jars (rpmSpec).
+//  - .dmg: packaged from the trained image, signed again; jpackage's post-image script stamps the jars.
+//  - .msi: packaged from a trained copy of the image, so the portable .zip, whose unpacked times
+//    depend on the tool, keeps the per-user archive. A cabinet stores local times without a zone, so
+//    the installed jars would only match on a PC in the build machine's zone: the installer
+//    runs the app with --stamp-jars to set them.
+// scripts/check-package-aot-cache.sh proves each finished package in release CI.
 //
 // The cache holds no machine code. With an AOT cache, JDK 25 also stores the adapters it generated
 // (AOTAdapterCaching, on by default) and loads them on any CPU without checking its features: a cache
@@ -930,20 +939,33 @@ listOf("packageRpm" to "main", "packageReleaseRpm" to "main-release").forEach { 
 // step then stores no code, and the shipped launcher loads none from any cache. The classes and the
 // JIT profiles, the part that speeds up the start, stay.
 //
-// Release CI runs it under xvfb-run, logged in read-only with -Pamethyst.aotTrainingLogin (an npub;
+// Release CI runs it (under xvfb-run on Linux), logged in read-only with -Pamethyst.aotTrainingLogin (an npub;
 // a default key otherwise) so the start goes through the home feed, and the run then scrolls the feed
 // (ScrollBenchmark, without its measuring) and exits. -Pamethyst.aotTrainingSeconds sets how long
 // the feed loads before the scroll; -Pamethyst.aotTrainingScroll=false trains the start alone, for
 // -Pamethyst.aotTrainingSeconds and then an exit.
+val isWindowsHost = System.getProperty("os.name").startsWith("Windows")
+
+/** The jars' time in a trained image. A cabinet can't store a time before 1980: 2000-01-01T12:00Z. */
+val trainedJarMillis = if (isWindowsHost) 946_728_000_000L else 0L
+
+/** Where the image is trained: Compose's own app folder, or a copy of it on Windows (see above). */
+val trainedAppsDir = layout.buildDirectory.dir(if (isWindowsHost) "aot-image" else "compose/binaries/main-release/app")
+
 val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
     group = "compose desktop"
-    description = "Train an AOT cache into createReleaseDistributable's image (Linux, needs a display)."
+    description = "Train an AOT cache into createReleaseDistributable's image (on Linux, needs a display)."
     dependsOn("createReleaseDistributable")
-    // The installers copy this image: packaged after the training, the .rpm would carry a ~200 MB
-    // cache its rewritten jar times make useless.
-    mustRunAfter("packageReleaseDeb", "packageReleaseRpm")
+    // The .deb gets the cache from scripts/add-deb-aot-cache.sh.
+    mustRunAfter("packageReleaseDeb")
 
-    val distDir = layout.buildDirectory.dir("compose/binaries/main-release/app/Amethyst")
+    val composeAppsDir = layout.buildDirectory.dir("compose/binaries/main-release/app")
+    val trainedDir = trainedAppsDir
+    val jarMillis = trainedJarMillis
+    val onMac = isMacHost
+    val onWindows = isWindowsHost
+    val macIdentity = providers.environmentVariable("AMETHYST_MAC_SIGN_IDENTITY")
+    val macKeychain = providers.environmentVariable("AMETHYST_MAC_SIGN_KEYCHAIN")
     val workDir = layout.buildDirectory.dir("aot-training")
     val login =
         providers.gradleProperty("amethyst.aotTrainingLogin")
@@ -957,11 +979,17 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
     val noAotCode = listOf("-XX:+UnlockDiagnosticVMOptions", "-XX:-AOTAdapterCaching", "-XX:-AOTStubCaching")
 
     doLast {
-        check(System.getProperty("os.name").startsWith("Linux")) { "trainReleaseAotCache trains the Linux builds only" }
-        check(!System.getenv("DISPLAY").isNullOrBlank()) { "trainReleaseAotCache starts the app: run it under xvfb-run" }
-        val app = distDir.get().asFile
-        val appDir = File(app, "lib/app")
-        val launcher = File(app, "bin/Amethyst")
+        val onLinux = !onMac && !onWindows
+        check(!onLinux || !System.getenv("DISPLAY").isNullOrBlank()) { "trainReleaseAotCache starts the app: run it under xvfb-run" }
+        val app = File(trainedDir.get().asFile, if (onMac) "Amethyst.app" else "Amethyst")
+        if (onWindows) {
+            check(!app.exists() || app.deleteRecursively()) { "Could not delete $app" }
+            File(composeAppsDir.get().asFile, "Amethyst").copyRecursively(app)
+        }
+        val appDir = File(app, if (onMac) "Contents/app" else if (onWindows) "app" else "lib/app")
+        val launcher = File(app, if (onMac) "Contents/MacOS/Amethyst" else if (onWindows) "Amethyst.exe" else "bin/Amethyst")
+        // Under Xvfb there is only software rendering; elsewhere the app picks what users get.
+        val rendering = if (onLinux) mapOf("SKIKO_RENDER_API" to "SOFTWARE") else emptyMap()
         val cfg = File(appDir, "Amethyst.cfg")
         val cache = File(appDir, "amethyst.aot")
         val config = File(appDir, "amethyst.aotconf")
@@ -969,7 +997,7 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
         check((!work.exists() || work.deleteRecursively()) && work.mkdirs()) { "Could not make an empty $work" }
 
         appDir.listFiles { f -> f.name.endsWith(".jar") }.orEmpty().forEach {
-            check(it.setLastModified(0)) { "Could not stamp $it" }
+            check(it.setLastModified(jarMillis)) { "Could not stamp $it" }
         }
         listOf(cache, config).forEach { check(!it.exists() || it.delete()) { "Could not delete $it" } }
 
@@ -992,6 +1020,8 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
                     .also { it.environment().putAll(env) }
                     .start()
             if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+                // On Windows the launcher runs the app in a child process.
+                process.descendants().forEach { it.destroyForcibly() }
                 process.destroyForcibly()
                 error("AOT $step did not exit in $timeoutSeconds s; see $log")
             }
@@ -1022,7 +1052,7 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
                 "-Damethyst.dataDir=${File(work, "profile").absolutePath}",
                 *recordOptions.toTypedArray(),
             )
-            launch("record", mapOf("AMETHYST_LOGIN" to login.get(), "SKIKO_RENDER_API" to "SOFTWARE"), seconds.get() + 300)
+            launch("record", mapOf("AMETHYST_LOGIN" to login.get()) + rendering, seconds.get() + 300)
             check(config.isFile) { "The training run recorded nothing: no $config" }
             if (scroll.get()) {
                 // A scroll that failed still leaves a valid cache of the start: worth a warning, not a
@@ -1042,9 +1072,35 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
             launch("create", emptyMap(), 600)
             check(cache.isFile) { "No AOT cache at $cache" }
         } finally {
-            // The cache, or on a failed run the launcher as it was.
-            if (cache.isFile) writeCfg("-XX:AOTCache=\$APPDIR/amethyst.aot") else cfg.writeText(original)
+            // The cache, or on a failed run the launcher as it was. With no archive to write, the app
+            // uses the archive's property to delete the ~140 MB ones earlier versions left in the
+            // user's cache folder (StartupArchive).
+            if (cache.isFile) {
+                writeCfg("-XX:AOTCache=\$APPDIR/amethyst.aot", *dropped.filter { it.startsWith("-Damethyst.startupArchive=") }.toTypedArray())
+            } else {
+                cfg.writeText(original)
+            }
             check(!config.exists() || config.delete()) { "Could not delete $config" }
+        }
+
+        if (onMac) {
+            // The cache and the launcher's options are resources the bundle's signature covers: sign it
+            // again, with the release's identity or ad hoc as jpackage does for an unsigned build.
+            // Everything nested in it is unchanged and keeps its own signature.
+            val identity = macIdentity.orNull?.takeIf(String::isNotBlank)
+            val keychain = macKeychain.orNull?.takeIf(String::isNotBlank)
+            val command =
+                buildList {
+                    addAll(listOf("/usr/bin/codesign", "--force", "--preserve-metadata=identifier,entitlements,flags,runtime"))
+                    if (identity != null) add("--timestamp")
+                    if (identity != null && keychain != null) addAll(listOf("--keychain", keychain))
+                    addAll(listOf("--sign", identity ?: "-", app.absolutePath))
+                }
+            listOf(command, listOf("/usr/bin/codesign", "--verify", "--deep", "--strict", app.absolutePath)).forEach {
+                val process = ProcessBuilder(it).redirectErrorStream(true).start()
+                val output = process.inputStream.bufferedReader().readText()
+                check(process.waitFor() == 0) { "${it.take(2)} failed on the trained $app:\n$output" }
+            }
         }
 
         // 3. Check: a start that must map the cache (AOTMode=on fails the JVM otherwise) and loads no
@@ -1055,8 +1111,7 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
                 "_JAVA_OPTIONS" to
                     "-XX:AOTMode=on -Xlog:aot+codecache+init=info " +
                     "-Damethyst.exitAfterSeconds=5 -Damethyst.dataDir=${File(work, "check").absolutePath}",
-                "SKIKO_RENDER_API" to "SOFTWARE",
-            ),
+            ) + rendering,
             120,
         )
         val loadedCode = Regex("Loaded ([1-9][0-9]*) AOT code entries").find(File(work, "check.log").readText())
@@ -1065,6 +1120,72 @@ val trainReleaseAotCache = tasks.register("trainReleaseAotCache") {
         }
         logger.lifecycle("AOT cache: $cache (${cache.length() / 1024 / 1024} MB)")
         if (!work.deleteRecursively()) logger.warn("w: could not delete $work")
+    }
+}
+
+listOf("packageReleaseRpm", "packageReleaseDmg", "packageReleaseMsi").forEach { task ->
+    tasks.matching { it.name == task }.configureEach { mustRunAfter(trainReleaseAotCache) }
+}
+
+// The .dmg: jpackage copies the image, then runs <app name>-post-image.sh from the resource dir on the
+// copy. The Compose task passes no --resource-dir for an app-image package, so a free arg adds it.
+tasks.withType<AbstractJPackageTask>().matching { it.name == "packageReleaseDmg" }.configureEach {
+    val resources = layout.buildDirectory.dir("compose/tmp/packageReleaseDmg-aot-resources")
+    val appName = packageName
+    freeArgs.addAll(resources.map { listOf("--resource-dir", "\"${it.asFile.absolutePath}\"") })
+    doFirst {
+        val dir = resources.get().asFile.apply { deleteRecursively(); mkdirs() }
+        File(dir, "${appName.get()}-post-image.sh").writeText(
+            """
+            #!/bin/bash
+            # The AOT cache is only valid with the jar times it was trained on; the copy changed them.
+            set -euo pipefail
+            export TZ=UTC
+            find "${'$'}JpAppImageDir" -path '*/Contents/app/*.jar' -exec touch -t 197001010000 {} +
+            """.trimIndent() + "\n",
+        )
+    }
+}
+
+/** jpackage's main.wxs, plus the step that gives the installed jars the time the AOT cache expects. */
+fun msiSource(
+    template: String,
+    launcher: String,
+    jarMillis: Long,
+): String {
+    val sequence = Regex("^[ \\t]*<InstallExecuteSequence>", RegexOption.MULTILINE)
+    check(sequence.findAll(template).count() == 1) { "jpackage's main.wxs no longer has one <InstallExecuteSequence>; update msiSource()" }
+    // As the installer's own account, which may write to Program Files; also on a repair, which
+    // writes the files again. Without it the app still runs, just starts slower: never fail an install.
+    val action =
+        """
+            <CustomAction Id="AmethystStampJars" Directory="INSTALLDIR" Execute="deferred" Impersonate="no" Return="ignore"
+              ExeCommand="&quot;[INSTALLDIR]$launcher&quot; --stamp-jars=$jarMillis" />
+
+            <InstallExecuteSequence>
+              <Custom Action="AmethystStampJars" After="InstallFiles">NOT (REMOVE="ALL")</Custom>
+        """.trimIndent().prependIndent("    ")
+    return template.replace(sequence, Regex.escapeReplacement(action))
+}
+
+// The .msi, when the same build trains: packaged from the trained copy, with the step above.
+if (isWindowsHost && gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "trainReleaseAotCache" }) {
+    tasks.withType<AbstractJPackageTask>().matching { it.name == "packageReleaseMsi" }.configureEach {
+        dependsOn(trainReleaseAotCache)
+        appImage.set(trainedAppsDir)
+        val resources = layout.buildDirectory.dir("compose/tmp/packageReleaseMsi-aot-resources")
+        val appName = packageName
+        val packagingJdk = javaHome
+        val jarMillis = trainedJarMillis
+        freeArgs.addAll(resources.map { listOf("--resource-dir", "\"${it.asFile.absolutePath.replace('\\', '/')}\"") })
+        doFirst {
+            val template =
+                FileSystems.newFileSystem(URI.create("jrt:/"), mapOf("java.home" to packagingJdk.get())).use { jrt ->
+                    Files.readString(jrt.getPath("/modules/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs"))
+                }
+            val dir = resources.get().asFile.apply { deleteRecursively(); mkdirs() }
+            File(dir, "main.wxs").writeText(msiSource(template, "${appName.get()}.exe", jarMillis))
+        }
     }
 }
 

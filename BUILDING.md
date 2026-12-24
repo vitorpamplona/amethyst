@@ -884,8 +884,8 @@ Every package has the first, and each has one of the other two:
   so a step after jlink dumps it (`desktopApp/build.gradle.kts`, "The runtime's
   own class archive"), with the app's `--add-opens`/`--add-exports`: a mismatch
   costs the archived module graph and an error line at every start.
-- **The per-user archive**, in the `.rpm`, `.dmg`, `.msi` and the Windows
-  `.zip`. The launcher passes `-XX:+AutoCreateSharedArchive` with a file in the
+- **The per-user archive**, in the Windows `.zip` and in any installer built without
+  `trainReleaseAotCache`. The launcher passes `-XX:+AutoCreateSharedArchive` with a file in the
   user's cache folder (`~/.cache/amethyst-desktop/startup-<version>.jsa`,
   `~/Library/Caches/Amethyst/…`, `%LOCALAPPDATA%\Amethyst\…`): the JVM writes it
   as the first start exits (~140 MB; that exit takes a few seconds) and maps it
@@ -897,22 +897,28 @@ Every package has the first, and each has one of the other two:
   `--publish-scheduled` runs read it but don't write it (`_JAVA_OPTIONS` in
   `OsScheduler`), so a short headless run can't leave an archive of its few
   classes behind.
-- **The trained AOT cache**, in the tarball, the AppImage, the Flatpak bundle
-  and the `.deb`
-  (`lib/app/amethyst.aot`). `trainReleaseAotCache` starts the release image logged
+- **The trained AOT cache** (`amethyst.aot`, beside the jars), in the released
+  `.deb`, `.rpm`, `.dmg` and `.msi`, the tarball, the AppImage and the Flatpak bundle.
+  `trainReleaseAotCache` starts the release image logged
   in read-only, lets it load the home feed, scrolls the feed down, back up and down
   again (`ScrollBenchmark`), and builds the cache from that run: the classes it
   loaded and the method profiles of both the start and the scroll, so the first
   scroll of a start doesn't wait on the JIT (37.0 fps on the first pass against 32.8
   for a cache trained on the start alone; `desktopApp/plans/2026-11-20-desktop-scroll-benchmark.md`).
+  A cache only fits the runtime and the jars it was trained on, so every OS and CPU
+  trains its own, once per release job: a job's `.deb` and `.rpm` share one, whatever
+  the distribution.
   It is valid wherever the image is copied as long as every jar keeps its size and
   modification time, so its jars are stamped to time 0 (as OSTree stores them), and
-  the AppImage step stamps its copy again. jpackage's installers rewrite those
-  times, which is why the others carry the per-user archive instead. For the `.deb`,
-  release CI trains the same build's image and `scripts/add-deb-aot-cache.sh` puts the
-  cache and stamped jars into the package; `scripts/check-deb-aot-cache.sh` then starts
-  the finished package with `-XX:AOTMode=on`, which fails without the cache. A `.deb`
-  straight from `packageReleaseDeb` still has the per-user archive. It holds no machine
+  the AppImage step stamps its copy again. Installers rewrite those times, so each
+  puts them back: `scripts/add-deb-aot-cache.sh` for the `.deb` (a `.deb` straight from
+  `packageReleaseDeb` has the per-user archive), the spec's `%install` for the `.rpm`,
+  jpackage's post-image script for the `.dmg` (the trained bundle is also signed again),
+  and for the `.msi`, whose cabinet stores local times without their zone, an install
+  step that runs `Amethyst.exe --stamp-jars=<time>`. The `.zip` gets no cache because
+  Windows' own unzip shifts the times too. `scripts/check-package-aot-cache.sh` then
+  starts each finished installer with `-XX:AOTMode=on`, which fails without the cache. The
+  cache holds no machine
   code: JDK 25 would also store the adapters it generated on the build machine and
   run them on any CPU unchecked, which crashed 1.22.1 with SIGILL on CPUs without
   the CI runner's instructions (#5069). The training runs and the shipped launcher
@@ -920,7 +926,9 @@ Every package has the first, and each has one of the other two:
   fails if the cache loads any code.
 
 A stale or missing archive never stops a start: the JVM says so on stderr and
-loads the classes from the jars. To train locally (Linux, JDK 25):
+loads the classes from the jars. To train locally (JDK 25; drop `xvfb-run` on macOS
+and Windows). To get an installer with the cache, add `packageReleaseRpm`,
+`packageReleaseDmg` or `packageReleaseMsi` to the same command:
 
 ```bash
 xvfb-run ./gradlew :desktopApp:trainReleaseAotCache -Pamethyst.aotTrainingLogin=npub1...
