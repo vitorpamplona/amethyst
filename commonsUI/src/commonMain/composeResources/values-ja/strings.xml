@@ -4412,7 +4412,6 @@
     <string name="git_review_resolve">解決</string>
     <string name="git_review_resolved">解決済み</string>
     <string name="git_review_unresolve">再オープン</string>
-    <string name="git_review_action">レビュー</string>
     <string name="git_review_dialog_title">この変更をレビュー</string>
     <string name="git_review_summary">概要 (任意)</string>
     <string name="git_review_hint">この変更へのインラインコメントが添付されます。レビューはあなたの意見であり、マージの判断はメンテナーが行います。</string>
@@ -11030,4 +11029,5 @@
     <string name="git_agent_findings_post">コメントとして投稿</string>
     <string name="git_agent_findings_dialog_title">イシューにコメント</string>
     <string name="git_agent_findings_comment">コメント</string>
+    <string name="git_review_action">レビューを書く</string>
 </resources>

@@ -8827,7 +8827,6 @@
     <string name="git_review_resolve">Oplossen</string>
     <string name="git_review_resolved">Opgelost</string>
     <string name="git_review_unresolve">Heropenen</string>
-    <string name="git_review_action">Review</string>
     <string name="git_review_dialog_title">Deze wijziging reviewen</string>
     <string name="git_review_summary">Samenvatting (optioneel)</string>
     <string name="git_review_hint">Je inline-opmerkingen erop worden bijgevoegd. Een review is je mening: samenvoegen blijft aan de maintainers.</string>
@@ -11499,4 +11498,5 @@
     <string name="git_agent_findings_post">Als opmerking plaatsen</string>
     <string name="git_agent_findings_dialog_title">Reageren op het issue</string>
     <string name="git_agent_findings_comment">Opmerking</string>
+    <string name="git_review_action">Review schrijven</string>
 </resources>

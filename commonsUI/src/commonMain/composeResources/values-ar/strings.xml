@@ -4761,4 +4761,5 @@
     <string name="git_agent_findings_post">النشر كتعليق</string>
     <string name="git_agent_findings_dialog_title">التعليق على المشكلة</string>
     <string name="git_agent_findings_comment">تعليق</string>
+    <string name="git_review_action">اكتب مراجعة</string>
 </resources>

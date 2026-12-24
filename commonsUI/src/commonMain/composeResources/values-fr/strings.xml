@@ -4567,7 +4567,6 @@
     <string name="git_review_resolve">Résoudre</string>
     <string name="git_review_resolved">Résolu</string>
     <string name="git_review_unresolve">Rouvrir</string>
-    <string name="git_review_action">Revue</string>
     <string name="git_review_dialog_title">Relire cette modification</string>
     <string name="git_review_summary">Résumé (optionnel)</string>
     <string name="git_review_hint">Vos commentaires en ligne y sont joints. Une revue est votre avis : la fusion reste du ressort des mainteneurs.</string>
@@ -11502,4 +11501,5 @@
     <string name="git_agent_findings_post">Publier en commentaire</string>
     <string name="git_agent_findings_dialog_title">Commenter le ticket</string>
     <string name="git_agent_findings_comment">Commentaire</string>
+    <string name="git_review_action">Rédiger une relecture</string>
 </resources>

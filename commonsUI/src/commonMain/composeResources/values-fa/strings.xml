@@ -4280,4 +4280,5 @@
     <string name="git_agent_findings_post">ارسال به‌عنوان نظر</string>
     <string name="git_agent_findings_dialog_title">نظر دربارهٔ مشکل</string>
     <string name="git_agent_findings_comment">نظر</string>
+    <string name="git_review_action">نوشتن بازبینی</string>
 </resources>

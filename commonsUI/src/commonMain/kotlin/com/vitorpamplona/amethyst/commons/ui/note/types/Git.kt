@@ -70,7 +70,6 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitItemMoreMenu
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitItemReference
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitLabelTag
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitRefTag
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitReviewButton
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitReviewPanel
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitStatusPill
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTriageLabels
@@ -78,8 +77,9 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitVersionedSummary
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.MarkGitItemRead
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentButtons
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentFindingsPanel
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentReviewCaption
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentSessions
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAiKeyReviewStatus
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitReviewButtons
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.rememberGitReviewAgain
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitPullRequestPushText
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.isGitThreadRoot
@@ -570,7 +570,7 @@ private fun RenderGitPatchEvent(
                 accountViewModel,
                 nav,
                 checkout = { onDismiss -> GitLocalCheckoutDialog(note, null, emptyList(), null, patch = noteEvent.content, onDismiss = onDismiss) },
-            ) { GitReviewButton(accountViewModel, composer) }
+            ) { GitReviewButtons(note, repository, accountViewModel, nav, diff, composer) }
         }
     }
 }
@@ -759,7 +759,7 @@ private fun RenderGitPullRequestEvent(
             ) {
                 GitViewChangesButton(changes)
                 GitPullRequestUpdateButton(note, repositoryNote, currentCommit, cloneUrls, accountViewModel, nav)
-                GitReviewButton(accountViewModel, composer)
+                GitReviewButtons(note, repository, accountViewModel, nav, diff, composer)
             }
         }
     }
@@ -936,7 +936,7 @@ private fun RenderGitRepositoryEvent(
  * What the user can do to an issue, patch or PR, as one row at the bottom of its thread root: its
  * status (the split button), what [more] adds (a PR's changes, update and review), the agents to
  * start on it, and "more" (check it out locally, add a label, rename). Above the row, its labels and the agent sessions already
- * on it; under it, what the review button does. Every button in the row has the same height and
+ * on it; under it, how a review on the AI key is going. Every button in the row has the same height and
  * shape, so it reads as one toolbar.
  */
 @Composable
@@ -961,9 +961,9 @@ private fun GitItemActions(
     ) {
         GitStatusActionsWithMerge(note, accountViewModel)
         more()
-        repository?.let { GitAgentButtons(note, it, accountViewModel, nav, diff) }
+        repository?.let { GitAgentButtons(note, it, accountViewModel, nav) }
         GitItemMoreMenu(note, accountViewModel, onCheckout = checkout?.let { { checkingOut = true } })
     }
-    repository?.let { GitAgentReviewCaption(note, it, accountViewModel, diff) }
+    if (diff != null) GitAiKeyReviewStatus(note)
     if (checkingOut) checkout?.invoke { checkingOut = false }
 }

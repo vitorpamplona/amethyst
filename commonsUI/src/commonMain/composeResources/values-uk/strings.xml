@@ -4564,4 +4564,5 @@
     <string name="git_agent_findings_post">Опублікувати як коментар</string>
     <string name="git_agent_findings_dialog_title">Коментар до завдання</string>
     <string name="git_agent_findings_comment">Коментар</string>
+    <string name="git_review_action">Написати рецензію</string>
 </resources>

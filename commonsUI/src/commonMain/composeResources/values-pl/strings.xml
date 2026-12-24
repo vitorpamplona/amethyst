@@ -9039,7 +9039,6 @@
     <string name="git_review_resolve">Rozwiąż</string>
     <string name="git_review_resolved">Rozwiązane</string>
     <string name="git_review_unresolve">Otwórz ponownie</string>
-    <string name="git_review_action">Recenzja</string>
     <string name="git_review_dialog_title">Zrecenzuj tę zmianę</string>
     <string name="git_review_summary">Podsumowanie (opcjonalne)</string>
     <string name="git_review_hint">Twoje komentarze w kodzie zostaną dołączone. Recenzja to Twoja opinia: decyzja o scaleniu należy do opiekunów.</string>
@@ -12439,4 +12438,5 @@
     <string name="git_agent_findings_post">Opublikuj jako komentarz</string>
     <string name="git_agent_findings_dialog_title">Skomentuj problem</string>
     <string name="git_agent_findings_comment">Komentarz</string>
+    <string name="git_review_action">Napisz recenzję</string>
 </resources>

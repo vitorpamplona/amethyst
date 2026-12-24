@@ -3362,7 +3362,7 @@
     <string name="git_review_resolve">Resolve</string>
     <string name="git_review_resolved">Resolved</string>
     <string name="git_review_unresolve">Reopen</string>
-    <string name="git_review_action">Review</string>
+    <string name="git_review_action">Write a review</string>
     <string name="git_review_dialog_title">Review this change</string>
     <string name="git_review_summary">Summary (optional)</string>
     <string name="git_review_hint">Your inline comments on it are attached. A review is your opinion: merging stays with the maintainers.</string>

@@ -4318,4 +4318,5 @@
     <string name="git_agent_findings_post">Objavi kao komentar</string>
     <string name="git_agent_findings_dialog_title">Komentariši problem</string>
     <string name="git_agent_findings_comment">Komentar</string>
+    <string name="git_review_action">Napiši pregled</string>
 </resources>

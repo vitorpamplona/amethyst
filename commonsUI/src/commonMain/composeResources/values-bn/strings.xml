@@ -4203,4 +4203,5 @@
     <string name="git_agent_findings_post">মন্তব্য হিসেবে পোস্ট করুন</string>
     <string name="git_agent_findings_dialog_title">ইস্যুতে মন্তব্য করুন</string>
     <string name="git_agent_findings_comment">মন্তব্য</string>
+    <string name="git_review_action">পর্যালোচনা লিখুন</string>
 </resources>

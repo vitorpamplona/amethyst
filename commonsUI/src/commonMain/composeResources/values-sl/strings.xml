@@ -9465,7 +9465,6 @@
     <string name="git_review_resolve">Reši</string>
     <string name="git_review_resolved">Rešeno</string>
     <string name="git_review_unresolve">Znova odpri</string>
-    <string name="git_review_action">Pregled</string>
     <string name="git_review_dialog_title">Preglej to spremembo</string>
     <string name="git_review_summary">Povzetek (neobvezno)</string>
     <string name="git_review_hint">Priloženi so tvoji vrstični komentarji. Pregled je tvoje mnenje: o združitvi odločajo vzdrževalci.</string>
@@ -12439,4 +12438,5 @@
     <string name="git_agent_findings_post">Objavi kot komentar</string>
     <string name="git_agent_findings_dialog_title">Komentiraj težavo</string>
     <string name="git_agent_findings_comment">Komentar</string>
+    <string name="git_review_action">Napiši pregled</string>
 </resources>

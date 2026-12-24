@@ -4917,7 +4917,6 @@
     <string name="git_review_resolve">解决</string>
     <string name="git_review_resolved">已解决</string>
     <string name="git_review_unresolve">重新打开</string>
-    <string name="git_review_action">审查</string>
     <string name="git_review_dialog_title">审查此更改</string>
     <string name="git_review_summary">摘要（可选）</string>
     <string name="git_review_hint">您对其的行内评论会被附上。审查只是您的意见：是否合并仍由维护者决定。</string>
@@ -11067,4 +11066,5 @@
     <string name="git_agent_findings_post">作为评论发布</string>
     <string name="git_agent_findings_dialog_title">评论此议题</string>
     <string name="git_agent_findings_comment">评论</string>
+    <string name="git_review_action">撰写审查</string>
 </resources>

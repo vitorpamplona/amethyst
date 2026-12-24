@@ -4146,4 +4146,5 @@
     <string name="git_agent_findings_post">Δημοσίευση ως σχόλιο</string>
     <string name="git_agent_findings_dialog_title">Σχόλιο στο ζήτημα</string>
     <string name="git_agent_findings_comment">Σχόλιο</string>
+    <string name="git_review_action">Γράψτε αξιολόγηση</string>
 </resources>

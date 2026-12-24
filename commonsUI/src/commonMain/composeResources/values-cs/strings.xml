@@ -9785,7 +9785,6 @@
     <string name="git_review_resolve">Vyřešit</string>
     <string name="git_review_resolved">Vyřešeno</string>
     <string name="git_review_unresolve">Znovu otevřít</string>
-    <string name="git_review_action">Zkontrolovat</string>
     <string name="git_review_dialog_title">Zkontrolovat tuto změnu</string>
     <string name="git_review_summary">Shrnutí (nepovinné)</string>
     <string name="git_review_hint">Vaše komentáře k řádkům se připojí. Revize je váš názor: o sloučení rozhodují správci.</string>
@@ -13649,4 +13648,5 @@
     <string name="git_agent_findings_post">Zveřejnit jako komentář</string>
     <string name="git_agent_findings_dialog_title">Komentář k problému</string>
     <string name="git_agent_findings_comment">Komentář</string>
+    <string name="git_review_action">Napsat posudek</string>
 </resources>

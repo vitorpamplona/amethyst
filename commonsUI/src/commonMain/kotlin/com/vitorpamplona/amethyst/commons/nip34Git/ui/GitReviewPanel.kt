@@ -80,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.resources.git_agent_review_ready
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_stale
 import com.vitorpamplona.amethyst.commons.resources.git_agent_review_use
 import com.vitorpamplona.amethyst.commons.resources.git_merge_cancel
-import com.vitorpamplona.amethyst.commons.resources.git_review_action
 import com.vitorpamplona.amethyst.commons.resources.git_review_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.git_review_hint
 import com.vitorpamplona.amethyst.commons.resources.git_review_inline_comments
@@ -147,19 +146,6 @@ fun rememberGitReviewComposer(): GitReviewComposer {
     return remember(open, fromDraft) { GitReviewComposer(open, fromDraft) }
 }
 
-/** Opens the review dialog, for the item's action row; [GitReviewPanel] draws the dialog. */
-@Composable
-fun GitReviewButton(
-    accountViewModel: AccountViewModel,
-    composer: GitReviewComposer,
-) {
-    if (!accountViewModel.account.isWriteable()) return
-    OutlinedButton(onClick = { composer.open(fromDraft = false) }, shape = GitShape, modifier = GitCardButtonHeight, contentPadding = GitCardButtonPadding) {
-        Icon(MaterialSymbols.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
-        Text(stringRes(Res.string.git_review_action), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
-    }
-}
-
 /**
  * The reviews of [item] (a pull request or patch): each reviewer's latest verdict, newest first,
  * and a Review button that records the user's own, gathering the inline comments they left.
@@ -174,7 +160,7 @@ fun GitReviewPanel(
     onReviewAgain: (() -> Unit)? = null,
     /** Opens the agent session that drafted a review, to send its fixes; null where none opens. */
     nav: INav? = null,
-    /** The review dialog, shared with the item's action row ([GitReviewButton]). */
+    /** The review dialog, shared with the item's action row ([GitReviewButtons]). */
     composer: GitReviewComposer = rememberGitReviewComposer(),
 ) {
     val replies by observeNoteReplies(item)

@@ -4185,4 +4185,5 @@
     <string name="git_agent_findings_post">Julkaise kommenttina</string>
     <string name="git_agent_findings_dialog_title">Kommentoi ongelmaa</string>
     <string name="git_agent_findings_comment">Kommentti</string>
+    <string name="git_review_action">Kirjoita arvio</string>
 </resources>

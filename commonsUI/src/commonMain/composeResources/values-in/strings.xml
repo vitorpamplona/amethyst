@@ -4138,4 +4138,5 @@
     <string name="git_agent_findings_post">Posting sebagai komentar</string>
     <string name="git_agent_findings_dialog_title">Komentari isu</string>
     <string name="git_agent_findings_comment">Komentar</string>
+    <string name="git_review_action">Tulis tinjauan</string>
 </resources>

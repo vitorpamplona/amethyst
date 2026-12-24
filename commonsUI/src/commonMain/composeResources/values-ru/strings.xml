@@ -4680,7 +4680,6 @@
     <string name="git_review_resolve">Решить</string>
     <string name="git_review_resolved">Решено</string>
     <string name="git_review_unresolve">Открыть заново</string>
-    <string name="git_review_action">Ревью</string>
     <string name="git_review_dialog_title">Ревью изменения</string>
     <string name="git_review_summary">Итог (необязательно)</string>
     <string name="git_review_hint">Ваши построчные комментарии будут приложены. Ревью — это ваше мнение: решение о слиянии остаётся за сопровождающими.</string>
@@ -12439,4 +12438,5 @@
     <string name="git_agent_findings_post">Опубликовать как комментарий</string>
     <string name="git_agent_findings_dialog_title">Комментарий к задаче</string>
     <string name="git_agent_findings_comment">Комментарий</string>
+    <string name="git_review_action">Написать ревью</string>
 </resources>

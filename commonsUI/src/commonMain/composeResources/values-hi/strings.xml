@@ -8721,7 +8721,6 @@
     <string name="git_review_resolve">सुलझाएँ</string>
     <string name="git_review_resolved">सुलझाया गया</string>
     <string name="git_review_unresolve">पुनःखोलें</string>
-    <string name="git_review_action">समीक्षा</string>
     <string name="git_review_dialog_title">इस परिवर्तन की समीक्षा करें</string>
     <string name="git_review_summary">सारांश (विकल्पात्मक)</string>
     <string name="git_review_hint">इस पर आपकी पंक्तिगत टिप्पणियाँ संलग्न हैं। समीक्षा आपका मत है। विलय का निर्णय अनुरक्षकों का रहता है।</string>
@@ -11499,4 +11498,5 @@
     <string name="git_agent_findings_post">टिप्पणी के रूप में प्रकाशित करें</string>
     <string name="git_agent_findings_dialog_title">समस्या पर टिप्पणी करें</string>
     <string name="git_agent_findings_comment">टिप्पणी</string>
+    <string name="git_review_action">समीक्षा लिखें</string>
 </resources>

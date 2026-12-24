@@ -9129,7 +9129,6 @@
     <string name="git_review_resolve">Lös</string>
     <string name="git_review_resolved">Löst</string>
     <string name="git_review_unresolve">Öppna igen</string>
-    <string name="git_review_action">Granska</string>
     <string name="git_review_dialog_title">Granska den här ändringen</string>
     <string name="git_review_summary">Sammanfattning (valfri)</string>
     <string name="git_review_hint">Dina radkommentarer bifogas. En granskning är din åsikt: sammanfogningen avgörs av underhållarna.</string>
@@ -12623,4 +12622,5 @@
     <string name="git_agent_findings_post">Publicera som kommentar</string>
     <string name="git_agent_findings_dialog_title">Kommentera ärendet</string>
     <string name="git_agent_findings_comment">Kommentar</string>
+    <string name="git_review_action">Skriv en granskning</string>
 </resources>

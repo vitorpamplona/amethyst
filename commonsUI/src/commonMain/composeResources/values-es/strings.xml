@@ -4504,7 +4504,6 @@
     <string name="git_review_resolve">Resolver</string>
     <string name="git_review_resolved">Resuelto</string>
     <string name="git_review_unresolve">Reabrir</string>
-    <string name="git_review_action">Revisar</string>
     <string name="git_review_dialog_title">Revisar este cambio</string>
     <string name="git_review_summary">Resumen (opcional)</string>
     <string name="git_review_hint">Se adjuntan tus comentarios en línea. Una revisión es tu opinión: fusionar sigue en manos de los mantenedores.</string>
@@ -11720,4 +11719,5 @@
     <string name="git_agent_findings_post">Publicar como comentario</string>
     <string name="git_agent_findings_dialog_title">Comentar en la incidencia</string>
     <string name="git_agent_findings_comment">Comentario</string>
+    <string name="git_review_action">Escribir una revisión</string>
 </resources>

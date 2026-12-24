@@ -4192,4 +4192,5 @@
     <string name="git_agent_findings_post">Izoh sifatida e'lon qilish</string>
     <string name="git_agent_findings_dialog_title">Muammoga izoh</string>
     <string name="git_agent_findings_comment">Izoh</string>
+    <string name="git_review_action">Sharh yozish</string>
 </resources>

@@ -9130,7 +9130,6 @@
     <string name="git_review_resolve">Resolver</string>
     <string name="git_review_resolved">Resolvido</string>
     <string name="git_review_unresolve">Reabrir</string>
-    <string name="git_review_action">Revisar</string>
     <string name="git_review_dialog_title">Revisar esta alteração</string>
     <string name="git_review_summary">Resumo (opcional)</string>
     <string name="git_review_hint">Seus comentários nas linhas são anexados. Uma revisão é a sua opinião: a mesclagem fica com os mantenedores.</string>
@@ -12624,4 +12623,5 @@
     <string name="git_agent_findings_post">Publicar como comentário</string>
     <string name="git_agent_findings_dialog_title">Comentar na issue</string>
     <string name="git_agent_findings_comment">Comentário</string>
+    <string name="git_review_action">Escrever uma revisão</string>
 </resources>

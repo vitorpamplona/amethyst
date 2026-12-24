@@ -8827,7 +8827,6 @@
     <string name="git_review_resolve">Megoldás</string>
     <string name="git_review_resolved">Megoldva</string>
     <string name="git_review_unresolve">Újranyitás</string>
-    <string name="git_review_action">Felülvizsgálat</string>
     <string name="git_review_dialog_title">A módosítás felülvizsgálata</string>
     <string name="git_review_summary">Összegzés (nem kötelező)</string>
     <string name="git_review_hint">A sorokhoz fűzött megjegyzései csatolva lesznek. A felülvizsgálat az Ön véleménye: a beolvasztásról a karbantartók döntenek.</string>
@@ -11499,4 +11498,5 @@
     <string name="git_agent_findings_post">Közzététel megjegyzésként</string>
     <string name="git_agent_findings_dialog_title">Megjegyzés a hibajegyhez</string>
     <string name="git_agent_findings_comment">Megjegyzés</string>
+    <string name="git_review_action">Felülvizsgálat írása</string>
 </resources>
