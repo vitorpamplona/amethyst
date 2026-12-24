@@ -134,4 +134,62 @@ class HetznerProviderTest {
         assertEquals(1000L, HetznerProvider.cents("10"))
         assertNull(HetznerProvider.cents("n/a"))
     }
+
+    @Test
+    fun aVolumeIsMadeInTheMachinesLocationAndPricedPerGb() =
+        runTest {
+            var sent: String? = null
+            val http =
+                ScriptedHttp { method, url, body ->
+                    when {
+                        method == "POST" && url.endsWith("/volumes") -> {
+                            sent = body
+                            HostingHttpResponse(201, """{"volume":{"id":77,"size":10,"linux_device":"/dev/disk/by-id/scsi-0HC_Volume_77","server":null}}""")
+                        }
+
+                        url.endsWith("/pricing") -> {
+                            HostingHttpResponse(200, """{"pricing":{"currency":"EUR","volume":{"price_per_gb_month":{"net":"0.0440000000","gross":"0.0523600000"}}}}""")
+                        }
+
+                        else -> {
+                            HostingHttpResponse(404, "")
+                        }
+                    }
+                }
+            val hetzner = HetznerProvider(http, pollMs = 1)
+            // Hetzner's smallest volume is 10 GB.
+            val volume = hetzner.createVolume("tok", "nbg1", 5, "amethyst-data-1")
+            val body = Json.parseToJsonElement(sent!!).jsonObject
+            assertEquals("nbg1", body["location"]!!.jsonPrimitive.content)
+            assertEquals("10", body["size"]!!.jsonPrimitive.content)
+            assertEquals(HostingVolume("77", 10, "/dev/disk/by-id/scsi-0HC_Volume_77"), volume)
+            assertEquals(44L, hetzner.volumePriceCents("tok", "nbg1", 10))
+        }
+
+    @Test
+    fun aVolumeIsDeletedOnceItsServerLetGo() =
+        runTest {
+            var looks = 0
+            var deleted = false
+            val http =
+                ScriptedHttp { method, url, _ ->
+                    when {
+                        method == "GET" && url.endsWith("/volumes/77") -> {
+                            HostingHttpResponse(200, """{"volume":{"id":77,"server":${if (++looks < 3) "42" else "null"}}}""")
+                        }
+
+                        method == "DELETE" && url.endsWith("/volumes/77") -> {
+                            assertEquals(3, looks, "not while it is still attached")
+                            deleted = true
+                            HostingHttpResponse(204, "")
+                        }
+
+                        else -> {
+                            HostingHttpResponse(404, "")
+                        }
+                    }
+                }
+            HetznerProvider(http, pollMs = 1).deleteVolume("tok", "77")
+            assertEquals(true, deleted)
+        }
 }

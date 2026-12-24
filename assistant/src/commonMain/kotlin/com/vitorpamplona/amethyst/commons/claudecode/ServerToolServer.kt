@@ -174,6 +174,8 @@ class ServerToolServer(
             Problem.NO_UPDATE -> "The server already runs the newest release the app knows."
             Problem.BAD_PLAN -> "That isn't a size this server can move to. Use server_sizes for the ones it can."
             Problem.NOT_ITS_SNAPSHOT -> "That isn't one of this server's snapshots. Use server_snapshots for their ids."
+            Problem.NO_VOLUME -> "This server keeps its data on the machine's own disk, not on a storage volume. To get more room, the user moves it to a new server on its screen."
+            Problem.BAD_SIZE -> "Storage only grows, up to 1000 GB: ask for more than it has now."
         }
 
     private suspend fun status(maintenance: PersonalServerMaintenance): HostToolResult {
@@ -185,6 +187,9 @@ class ServerToolServer(
                 val provider = maintenance.provider(deployment)
                 if (deployment.isManaged) {
                     appendLine("Host: ${provider?.name ?: deployment.providerId}, size ${deployment.planId} in ${deployment.regionId}, ${formatPrice(deployment.monthlyPriceCents, deployment.currency)} a month")
+                    deployment.volumeGb?.let { gb ->
+                        appendLine("Data on a $gb GB storage volume${deployment.volumeMonthlyCents?.let { ", ${formatPrice(it, deployment.currency)} a month more" }.orEmpty()}: the user adds storage on the server's screen, without a restart.")
+                    }
                     appendLine(if (maintenance.signedInHere(deployment)) "This device is signed in to the host: restart, snapshots and sizes work here." else "This device has no host token: restart, snapshots and sizes need a sign-in to the host here first.")
                 } else {
                     appendLine("Connected by address: its host is managed outside the app.")

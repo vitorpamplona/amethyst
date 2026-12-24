@@ -170,7 +170,7 @@ database was migrated. Security updates are flagged.
 ### Moving and leaving
 
 Changing provider changes the address, unless the user has a domain. Create the new server, copy with NIP-77, swap the lists
-with the existing relay Move tool, then destroy the old one. Destroy asks twice, names what is
+with the existing relay Move tool, then destroy the old one (built: see "A move to a new server" below). Destroy asks twice, names what is
 lost and offers an export. A custom domain, optional, makes a move invisible.
 
 ### The assistant
@@ -379,6 +379,30 @@ Added 2026-12-22:
   catalog's `config_options` shape (the spec describes it but has no schema; the parser also
   takes the `template` name); whether its lint passes our setup (ufw, the image pulls); which
   site a plan's module groups name; whether the provisioning watcher minds SSH closed.
+
+- **Room to grow (2026-12-23).** On DigitalOcean and Hetzner the data lives on its own volume
+  (`HostingProvider.volumes`, 10 GB to start, made in the machine's region before it and attached
+  at create; DigitalOcean formats it with the label `amethyst-data`, the setup formats Hetzner's
+  only when `blkid` finds no file system). The setup mounts it at `/mnt/amethyst-data` and binds
+  geode's docker volume there; the report timer runs `resize2fs` every 5 minutes, so "Add storage"
+  (`PersonalServerMaintenance.growStorage`, grow only, up to 1000 GB) needs no restart. The
+  volume is deleted with its machine (Hetzner: once detached). The update's backup goes on the
+  volume and first checks there is room for it, or stops with "not enough disk". The disk-low
+  banner names the way out: add storage, a bigger size where the disk grows with the size
+  (`resizeKeepsDisk == false`), or a move. Not checked live: DigitalOcean's docs say to unmount
+  before `resize2fs`; ext4 grows online, but a real resize is still to see.
+- **A move to a new server (2026-12-23).** The copy is geode's, so any two geodes can use it: the
+  server has its own key (`relay.key`, NIP-11 `self`); the old one lets that key read for 7 days
+  (`grantread`), and the new one copies inbox, DMs, private notes and files signed in as itself
+  (`importfrom`, NIP-77 down with a paged fallback, then each blob by hash from a BUD-11 list;
+  `importstatus` and `stats.import` report it). The app (`PersonalServerMove`) grants, copies the
+  bans, starts the copy and follows it; then switches the account's lists and default file
+  server (`movePersonalServer`), copies again what arrived meanwhile, and leaves the old server
+  running, billed, until the user destroys or keeps it. `Deployment.movingFrom`/`moveStage` keep
+  the move across restarts; cancel destroys the new machine and goes back. An old server whose
+  geode has no `grantread` is updated first from the move screen. Checked: geode's
+  `PersonalTransferTest` (two real servers in-process), `PersonalServerMoveTest` on a fake
+  DigitalOcean. Not checked live: it needs a geode release with the transfer.
 
 Open:
 

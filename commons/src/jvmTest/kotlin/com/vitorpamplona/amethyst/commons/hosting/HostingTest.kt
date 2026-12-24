@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.keystorage.PrivateKeyVault
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
@@ -121,6 +122,20 @@ class HostingTest {
     }
 
     @Test
+    fun theDataGoesOnTheVolumeWhenThereIsOne() {
+        val plain = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings)
+        assertTrue("mkfs.ext4" !in plain, "no volume, no formatting")
+        val script = SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings, "/dev/disk/by-id/scsi-0HC_Volume_77")
+        assertTrue("DEV=/dev/disk/by-id/scsi-0HC_Volume_77" in script)
+        assertTrue("mkfs.ext4 -q -L ${SetupScript.DATA_LABEL}" in script)
+        assertTrue(SetupScript.DATA_MOUNT in script)
+        assertTrue("@DEVICE@" !in script && "@DATA_DISK@" !in script)
+        // The backup before an update checks the room it needs first.
+        assertTrue("not enough disk to back up the databases first" in script)
+        assertFailsWith<IllegalArgumentException> { SetupScript.render(ServerRecipes.GEODE_PERSONAL, settings, "/dev/sdb; reboot") }
+    }
+
+    @Test
     fun settingsThatCouldEscapeTheConfigAreRefused() {
         assertFailsWith<IllegalArgumentException> { PersonalServerSettings("npub1x") }
         assertFailsWith<IllegalArgumentException> { PersonalServerSettings(owner, provider, "wss://x\"\n[network]") }
@@ -185,6 +200,7 @@ class HostingTest {
         runTest {
             var polls = 0
             var destroyed = false
+            var volumeDeleted = false
             val lists = FakeLists()
             val http =
                 ScriptedHttp { method, url, body ->
@@ -201,9 +217,19 @@ class HostingTest {
                             HostingHttpResponse(200, """{"sizes":[{"slug":"s-1vcpu-1gb","memory":1024,"vcpus":1,"disk":25,"transfer":1.0,"price_monthly":6.0,"regions":["fra1"],"available":true}]}""")
                         }
 
+                        method == "POST" && url.endsWith("/volumes") -> {
+                            HostingHttpResponse(201, """{"volume":{"id":"vol-1","size_gigabytes":10}}""")
+                        }
+
+                        method == "DELETE" && url.endsWith("/volumes/vol-1") -> {
+                            volumeDeleted = true
+                            HostingHttpResponse(204, "")
+                        }
+
                         method == "POST" && url.endsWith("/droplets") -> {
                             val sent = Json.parseToJsonElement(body!!).jsonObject
                             assertEquals("fra1", sent["region"]!!.jsonPrimitive.content)
+                            assertEquals("vol-1", sent["volumes"]!!.jsonArray[0].jsonPrimitive.content)
                             assertTrue(sent["user_data"]!!.jsonPrimitive.content.startsWith("#!/bin/bash"))
                             HostingHttpResponse(202, """{"droplet":{"id":42,"status":"new","networks":{"v4":[]}}}""")
                         }
@@ -286,6 +312,7 @@ class HostingTest {
             lists.held = setOf(PersonalServerList.HOME, PersonalServerList.DM)
             again.destroy(leaveLists = true)
             assertTrue(destroyed)
+            assertTrue(volumeDeleted, "the data's disk goes with its machine")
             assertEquals("203.0.113.7" to setOf(PersonalServerList.HOME, PersonalServerList.DM), lists.leaves.last())
             assertIs<PersonalServerHosting.Step.PickProvider>(again.step.value)
             assertNull(HostingSecrets(vault).deployment(owner))
@@ -436,4 +463,9 @@ private class FakeLists : PersonalServerAccountLists {
     ) {
         leaves += addresses.host to lists
     }
+
+    override suspend fun move(
+        from: PersonalServerAddresses,
+        to: PersonalServerAddresses,
+    ) = emptySet<PersonalServerList>()
 }

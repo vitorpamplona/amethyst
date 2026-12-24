@@ -132,7 +132,52 @@ interface HostingProvider {
 
     /** Whether [resize] leaves the disk as it is, so the machine can move back down; false when the disk grows with the plan. */
     val resizeKeepsDisk: Boolean get() = true
+
+    /**
+     * Whether the host rents storage volumes: a disk apart from the machine that the server keeps
+     * its data on ([SetupScript.render]'s `dataDevice`), which grows without a restart and outlives
+     * the machine. The app makes one with every server here, attached at [create].
+     */
+    val volumes: Boolean get() = false
+
+    /** What a [sizeGb] volume costs a month in [regionId], in the plans' currency's cents; null when the host doesn't say. */
+    suspend fun volumePriceCents(
+        token: String,
+        regionId: String,
+        sizeGb: Int,
+    ): Long? = null
+
+    /** Makes an empty volume in [regionId], for [MachineRequest.volumeId]. */
+    suspend fun createVolume(
+        token: String,
+        regionId: String,
+        sizeGb: Int,
+        name: String,
+    ): HostingVolume = throw HostingException(0, "$name has no volumes")
+
+    /** Grows the volume to [sizeGb] while the server runs; the setup's report timer grows its file system after. Never shrinks. */
+    suspend fun resizeVolume(
+        token: String,
+        volumeId: String,
+        sizeGb: Int,
+    ): Unit = throw HostingException(0, "$name has no volumes")
+
+    /** Deletes the volume and its data, once the machine it was attached to is gone. Gone already counts as done. */
+    suspend fun deleteVolume(
+        token: String,
+        volumeId: String,
+    ) {}
 }
+
+/** A disk the host rents apart from the machine, and the block device it appears as inside it. */
+data class HostingVolume(
+    val id: String,
+    val sizeGb: Int,
+    val device: String,
+)
+
+/** The size of the volume a new server's data gets, in GB: Hetzner's smallest. It grows later. */
+const val DEFAULT_VOLUME_GB = 10
 
 /** A copy of a machine's disk kept by the host. */
 data class MachineSnapshot(
@@ -231,6 +276,8 @@ data class MachineRequest(
     val regionId: String,
     val userData: String,
     val tags: List<String> = listOf("amethyst"),
+    /** A volume made in the same region ([HostingProvider.createVolume]) to attach as it starts. */
+    val volumeId: String? = null,
 )
 
 data class Machine(

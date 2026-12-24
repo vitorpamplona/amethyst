@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.hosting.ImageUpdate
 import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
+import com.vitorpamplona.amethyst.commons.hosting.MoveStage
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Phase
@@ -48,9 +49,11 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerJoin
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerListState
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMove
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerStatus
 import com.vitorpamplona.amethyst.commons.hosting.PlanRecommendation
 import com.vitorpamplona.amethyst.commons.hosting.ServerLogs
+import com.vitorpamplona.amethyst.commons.hosting.ServerTransfer
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
 import com.vitorpamplona.amethyst.commons.hosting.worthOffering
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
@@ -197,6 +200,36 @@ class PersonalServerRenderTest {
                 )
             },
             "resize" to { ResizeContent(plans.drop(3), null, "s-2vcpu-2gb", keepsDisk = true, enabled = true) {} },
+            "running-low-disk-storage" to {
+                runningScreen(
+                    Step.Running(onVolume, status.copy(diskFree = 1L * 1024 * 1024 * 1024)),
+                    PersonalServerListState(PersonalServerList.entries.toSet()),
+                    canUpdate = false,
+                    diskAdvice = DiskAdvice.ADD_STORAGE,
+                )
+            },
+            "running-low-disk-move" to {
+                runningScreen(Step.Running(deployment, status.copy(diskFree = 1L * 1024 * 1024 * 1024)), PersonalServerListState(PersonalServerList.entries.toSet()), canUpdate = false, diskAdvice = DiskAdvice.MOVE)
+            },
+            "running-moved" to {
+                runningScreen(Step.Running(moved.copy(moveStage = MoveStage.DONE), status), PersonalServerListState(PersonalServerList.entries.toSet()), canUpdate = false)
+            },
+            "moving-copying" to { Moving(Step.Moving(moved, transfer), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
+            "moving-catching-up" to { Moving(Step.Moving(moved.copy(moveStage = MoveStage.SWITCHED), null), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
+            "moving-old-too-old" to { Moving(Step.Moving(moved, null, problem = PersonalServerMove.Problem.OLD_SERVER_TOO_OLD), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
+            "moving-failed" to { Moving(Step.Moving(moved, transfer, error = "inbox: the source refused"), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
+            "storage" to { StorageContent(10, mapOf(20 to 200L, 60 to 600L, 110 to 1100L), "USD", null, picked = 60) {} },
+        )
+
+    private val onVolume get() = deployment.copy(volumeId = "vol-9", volumeGb = 10, volumeMonthlyCents = 100)
+    private val moved get() = onVolume.copy(host = "203.0.113.8", movingFrom = deployment, moveStage = MoveStage.COPYING)
+    private val transfer =
+        ServerTransfer(
+            state = "running",
+            startedAt = 1,
+            finishedAt = null,
+            relays = listOf(ServerTransfer.Relay("inbox", "done", 18_204, null), ServerTransfer.Relay("dm", "running", 2_311, null)),
+            files = ServerTransfer.Files("running", 412, 120, 3, 0, 1_000_000, null),
         )
 
     @Composable
@@ -206,9 +239,15 @@ class PersonalServerRenderTest {
         canUpdate: Boolean,
         signedInHere: Boolean = true,
         joined: PersonalServerJoin? = null,
+        diskAdvice: DiskAdvice = DiskAdvice.BIGGER_SIZE,
     ) {
         Running(
             step,
+            diskAdvice = diskAdvice,
+            onAddStorage = {},
+            onMove = {},
+            onDestroyOld = {},
+            onKeepOld = {},
             billingUrl = FakeProvider.billingUrl,
             canUpdate = canUpdate,
             destroying = false,
@@ -231,6 +270,10 @@ class PersonalServerRenderTest {
                     snapshotJob = Job.Idle,
                     snapshotCount = 2,
                     resizeJob = Job.Idle,
+                    volumeGb = step.deployment.volumeGb,
+                    storageJob = Job.Idle,
+                    onStorage = {},
+                    onMove = {},
                     onLogs = {},
                     onRestart = {},
                     onSnapshots = {},

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -183,7 +184,10 @@ internal fun SmallSpinner() {
 
 internal enum class BannerTone { INFO, WARN, ERROR }
 
-/** A short line that stands out: a problem, a warning, or something to act on ([action]). */
+/**
+ * A short line that stands out: a problem, a warning, or something to act on ([action], beside
+ * the text; [actions], a row under it, for a choice of two that would squeeze the text).
+ */
 @Composable
 internal fun HostingBanner(
     text: String,
@@ -194,6 +198,7 @@ internal fun HostingBanner(
             BannerTone.WARN -> MaterialSymbols.Warning
             BannerTone.ERROR -> MaterialSymbols.Error
         },
+    actions: (@Composable RowScope.() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     val container =
@@ -210,14 +215,15 @@ internal fun HostingBanner(
         }
     val iconTint = if (tone == BannerTone.WARN) MaterialTheme.colorScheme.warningStatusText else content
     Surface(shape = RoundedCornerShape(16.dp), color = container, contentColor = content, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = iconTint)
-            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            action?.invoke()
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = iconTint)
+                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                action?.invoke()
+            }
+            if (actions != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, content = actions)
+            }
         }
     }
 }

@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.close
+import com.vitorpamplona.amethyst.commons.resources.hosting_add_storage
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_geode
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_host
 import com.vitorpamplona.amethyst.commons.resources.hosting_logs_setup
@@ -68,6 +69,8 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_logs_updates
 import com.vitorpamplona.amethyst.commons.resources.hosting_maintenance_error
 import com.vitorpamplona.amethyst.commons.resources.hosting_maintenance_sign_in
 import com.vitorpamplona.amethyst.commons.resources.hosting_maintenance_title
+import com.vitorpamplona.amethyst.commons.resources.hosting_move
+import com.vitorpamplona.amethyst.commons.resources.hosting_move_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_reboot_pending
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize
 import com.vitorpamplona.amethyst.commons.resources.hosting_resize_desc
@@ -87,6 +90,12 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_none
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_take
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshot_taking
 import com.vitorpamplona.amethyst.commons.resources.hosting_snapshots
+import com.vitorpamplona.amethyst.commons.resources.hosting_storage
+import com.vitorpamplona.amethyst.commons.resources.hosting_storage_desc
+import com.vitorpamplona.amethyst.commons.resources.hosting_storage_growing
+import com.vitorpamplona.amethyst.commons.resources.hosting_storage_size
+import com.vitorpamplona.amethyst.commons.resources.hosting_storage_text
+import com.vitorpamplona.amethyst.commons.resources.hosting_storage_text_unpriced
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
@@ -117,6 +126,9 @@ internal fun PersonalServerMaintenanceSections(
     signedInHere: Boolean,
     onSignInHere: () -> Unit,
     onResized: () -> Unit,
+    onMove: () -> Unit,
+    /** Goes up each time the disk-low banner asks for more storage: opens the storage dialog. */
+    storageRequests: Int = 0,
 ) {
     val scope = rememberCoroutineScope()
     val host = deployment.isManaged && signedInHere
@@ -131,6 +143,9 @@ internal fun PersonalServerMaintenanceSections(
     var deleted by remember { mutableStateOf(emptySet<String>()) }
     var sizes by remember { mutableStateOf<List<HostingPlan>?>(null) }
     var resizeJob by remember { mutableStateOf<Job>(Job.Idle) }
+    var storageJob by remember { mutableStateOf<Job>(Job.Idle) }
+    var storagePrices by remember { mutableStateOf<Map<Int, Long?>?>(null) }
+    var confirmStorage by remember { mutableStateOf<Int?>(null) }
 
     var dialog by remember { mutableStateOf<MaintenanceDialog?>(null) }
     var confirmRestart by remember { mutableStateOf(false) }
@@ -148,6 +163,17 @@ internal fun PersonalServerMaintenanceSections(
     LaunchedEffect(maintenance, host) { if (host) reloadSnapshots() }
 
     val shownSnapshots = snapshots?.filter { it.id !in deleted }
+    val volumeGb = deployment.volumeGb
+
+    fun openStorage() {
+        dialog = MaintenanceDialog.STORAGE
+        if (storagePrices == null && volumeGb != null) {
+            scope.launch {
+                storagePrices = storageSteps(volumeGb).associateWith { runCatching { maintenance.storagePrice(it) }.getOrNull() }
+            }
+        }
+    }
+    LaunchedEffect(storageRequests) { if (storageRequests > 0 && host && volumeGb != null) openStorage() }
 
     MaintenanceCard(
         managed = deployment.isManaged,
@@ -158,6 +184,10 @@ internal fun PersonalServerMaintenanceSections(
         snapshotJob = snapshotJob,
         snapshotCount = shownSnapshots?.size,
         resizeJob = resizeJob,
+        volumeGb = volumeGb,
+        storageJob = storageJob,
+        onStorage = ::openStorage,
+        onMove = onMove,
         onLogs = {
             dialog = MaintenanceDialog.LOGS
             if (logs == null && logsJob != Job.Running) loadLogs()
@@ -227,6 +257,21 @@ internal fun PersonalServerMaintenanceSections(
             }
         }
 
+        MaintenanceDialog.STORAGE -> {
+            var picked by remember(volumeGb) { mutableStateOf<Int?>(null) }
+            HostingDialog(
+                stringRes(Res.string.hosting_storage),
+                onDismiss = { dialog = null },
+                action = {
+                    Button(onClick = { confirmStorage = picked }, enabled = picked != null && storageJob != Job.Running) {
+                        Text(stringRes(Res.string.hosting_add_storage))
+                    }
+                },
+            ) {
+                StorageContent(volumeGb ?: 0, storagePrices, deployment.currency, (storageJob as? Job.Failed)?.reason, picked) { picked = it }
+            }
+        }
+
         null -> {}
     }
 
@@ -249,6 +294,28 @@ internal fun PersonalServerMaintenanceSections(
             }
         }
     }
+    confirmStorage?.let { size ->
+        val price = storagePrices?.get(size)
+        Confirm(
+            text =
+                if (price != null) {
+                    stringRes(Res.string.hosting_storage_text, providerName, size, formatPrice(price, deployment.currency))
+                } else {
+                    stringRes(Res.string.hosting_storage_text_unpriced, providerName, size)
+                },
+            action = stringRes(Res.string.hosting_add_storage),
+            onDismiss = { confirmStorage = null },
+        ) {
+            confirmStorage = null
+            dialog = null
+            storageJob = Job.Running
+            storagePrices = null
+            scope.launch {
+                storageJob = attempt { maintenance.growStorage(size) }
+                if (storageJob == Job.Done) onResized()
+            }
+        }
+    }
     confirmResize?.let { plan ->
         Confirm(
             text = stringRes(Res.string.hosting_resize_text, providerName, formatPrice(plan.monthlyPriceCents, plan.currency)),
@@ -266,7 +333,10 @@ internal fun PersonalServerMaintenanceSections(
     }
 }
 
-private enum class MaintenanceDialog { LOGS, SNAPSHOTS, SIZES }
+private enum class MaintenanceDialog { LOGS, SNAPSHOTS, SIZES, STORAGE }
+
+/** The sizes the storage dialog offers: a little, more, a lot more than [current], within what the hosts allow. */
+internal fun storageSteps(current: Int): List<Int> = listOf(10, 50, 100).map { current + it }.filter { it <= PersonalServerMaintenance.MAX_VOLUME_GB }
 
 /** One maintenance job at a time per control: idle, running, done, or what went wrong. */
 internal sealed interface Job {
@@ -302,6 +372,10 @@ internal fun MaintenanceCard(
     snapshotJob: Job,
     snapshotCount: Int?,
     resizeJob: Job,
+    volumeGb: Int?,
+    storageJob: Job,
+    onStorage: () -> Unit,
+    onMove: () -> Unit,
     onLogs: () -> Unit,
     onRestart: () -> Unit,
     onSnapshots: () -> Unit,
@@ -311,6 +385,8 @@ internal fun MaintenanceCard(
     if (rebootPending) HostingBanner(stringRes(Res.string.hosting_reboot_pending), BannerTone.WARN, MaterialSymbols.RestartAlt)
     SettingsSection(Res.string.hosting_maintenance_title) {
         HostingRow(MaterialSymbols.Terminal, stringRes(Res.string.hosting_logs_title), onClick = onLogs) { Chevron() }
+        SettingsDivider()
+        HostingRow(MaterialSymbols.AutoMirrored.DriveFileMove, stringRes(Res.string.hosting_move), stringRes(Res.string.hosting_move_desc), onClick = onMove) { Chevron() }
         if (!managed) return@SettingsSection
         SettingsDivider()
         if (!signedInHere) {
@@ -327,6 +403,10 @@ internal fun MaintenanceCard(
         JobRow(MaterialSymbols.History, Res.string.hosting_snapshots, snapshotJob, Res.string.hosting_snapshot_taking, onSnapshots, count = snapshotCount, opensWhileRunning = true)
         SettingsDivider()
         JobRow(MaterialSymbols.OpenInFull, Res.string.hosting_resize, resizeJob, Res.string.hosting_resizing, onResize)
+        if (volumeGb != null) {
+            SettingsDivider()
+            JobRow(MaterialSymbols.Storage, Res.string.hosting_storage, storageJob, Res.string.hosting_storage_growing, onStorage, supportingIdle = stringRes(Res.string.hosting_storage_size, volumeGb))
+        }
     }
 }
 
@@ -341,12 +421,14 @@ private fun JobRow(
     count: Int? = null,
     /** Whether the row still opens while its job runs: the snapshots' dialog shows the job. */
     opensWhileRunning: Boolean = false,
+    /** What the row says under its title while no job runs. */
+    supportingIdle: String? = null,
 ) {
     val supporting =
         when (job) {
             Job.Running -> stringRes(running)
             is Job.Failed -> stringRes(Res.string.hosting_maintenance_error, job.reason)
-            else -> null
+            else -> supportingIdle
         }
     HostingRow(icon, stringRes(title), supporting, enabled = job != Job.Running || opensWhileRunning, onClick = onClick) {
         when (job) {
@@ -508,6 +590,44 @@ internal fun ResizeContent(
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) { SmallSpinner() }
         } else if (sizes != null) {
             PlanGrid(sizes, picked, enabled, onPick)
+        }
+    }
+}
+
+/** The storage dialog: how big the data's disk is, and the sizes it can grow to, each with its price. */
+@Composable
+internal fun StorageContent(
+    current: Int,
+    prices: Map<Int, Long?>?,
+    currency: String,
+    error: String?,
+    picked: Int?,
+    onPick: (Int) -> Unit,
+) {
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringRes(Res.string.hosting_storage_desc, current),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        error?.let { HostingBanner(stringRes(Res.string.hosting_maintenance_error, it), BannerTone.ERROR) }
+        if (prices == null) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) { SmallSpinner() }
+        } else {
+            prices.forEach { (size, price) ->
+                val selected = size == picked
+                Surface(
+                    onClick = { onPick(size) },
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringRes(Res.string.hosting_storage_size, size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        price?.let { Text(formatPrice(it, currency), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
         }
     }
 }

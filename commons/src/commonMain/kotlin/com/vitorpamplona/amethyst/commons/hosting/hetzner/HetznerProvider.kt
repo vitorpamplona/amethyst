@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingHttpResponse
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
 import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
+import com.vitorpamplona.amethyst.commons.hosting.HostingVolume
 import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
@@ -35,9 +36,11 @@ import com.vitorpamplona.amethyst.commons.hosting.waitFor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -155,6 +158,11 @@ class HetznerProvider(
                     put("enable_ipv6", true)
                 }
                 putJsonObject("labels") { request.tags.forEach { put(it, "") } }
+                request.volumeId?.let { id ->
+                    put("volumes", buildJsonArray { add(JsonPrimitive(id.toLongOrNull() ?: throw HostingException(0, "not a Hetzner volume: $id"))) })
+                    // The setup mounts it itself, by its label.
+                    put("automount", false)
+                }
             }
         return machineOf(call(token, "POST", "/servers", body.toString()).obj("server"))
     }
@@ -180,6 +188,70 @@ class HetznerProvider(
         token: String,
         machineId: String,
     ) = act(token, machineId, "reboot")
+
+    override val volumes = true
+
+    /** `pricing.volume.price_per_gb_month`, net like the plans, in the project's currency. */
+    override suspend fun volumePriceCents(
+        token: String,
+        regionId: String,
+        sizeGb: Int,
+    ): Long? {
+        val perGb =
+            call(token, "GET", "/pricing")
+                .obj("pricing")
+                .obj("volume")
+                .obj("price_per_gb_month")
+                .str("net")
+                ?.toDoubleOrNull() ?: return null
+        return (perGb * sizeGb * 100).roundToLong()
+    }
+
+    /** Unformatted: the setup formats it with its label. Hetzner says where the disk shows up (`linux_device`). */
+    override suspend fun createVolume(
+        token: String,
+        regionId: String,
+        sizeGb: Int,
+        name: String,
+    ): HostingVolume {
+        val body =
+            buildJsonObject {
+                put("name", name)
+                put("size", sizeGb.coerceAtLeast(MIN_VOLUME_GB))
+                put("location", regionId)
+                putJsonObject("labels") { put("amethyst", "") }
+            }
+        val volume = call(token, "POST", "/volumes", body.toString()).obj("volume")
+        val id = volume?.get("id")?.jsonPrimitive?.contentOrNull ?: throw HostingException(0, "Hetzner did not make the volume")
+        val device = volume.str("linux_device") ?: "/dev/disk/by-id/scsi-0HC_Volume_$id"
+        return HostingVolume(id, volume.int("size") ?: sizeGb, device)
+    }
+
+    override suspend fun resizeVolume(
+        token: String,
+        volumeId: String,
+        sizeGb: Int,
+    ) {
+        val body = buildJsonObject { put("size", sizeGb) }
+        awaitAction(token, call(token, "POST", "/volumes/$volumeId/actions/resize", body.toString()), "resize the volume", ACTION_MS)
+    }
+
+    /** A server lets go of its volumes as it is deleted, a moment after; the delete waits for that. */
+    override suspend fun deleteVolume(
+        token: String,
+        volumeId: String,
+    ) {
+        waitFor("Detaching the volume", pollMs, DETACH_MS) {
+            val response = http.request("GET", "$api/volumes/$volumeId", headers = auth(token))
+            when {
+                response.status == 404 -> return@waitFor true
+                parse(response).obj("volume")?.get("server").let { it == null || it is JsonNull } -> true
+                else -> null
+            }
+        }
+        val response = http.request("DELETE", "$api/volumes/$volumeId", headers = auth(token))
+        if (response.status != 404 && !response.isSuccessful) throw error(response)
+    }
 
     override suspend fun snapshot(
         token: String,
@@ -334,6 +406,10 @@ class HetznerProvider(
         private const val LONG_JOB_MS = 60 * 60_000L
         private const val SHUTDOWN_MS = 2 * 60_000L
         private const val GIB = 1024L * 1024 * 1024
+        private const val DETACH_MS = 5 * 60_000L
+
+        // https://docs.hetzner.cloud: "The minimum Volume size is 10GB".
+        private const val MIN_VOLUME_GB = 10
         private val JSON = Json { ignoreUnknownKeys = true }
 
         /** "4.5900000000" → 459, or null when it isn't a price. */

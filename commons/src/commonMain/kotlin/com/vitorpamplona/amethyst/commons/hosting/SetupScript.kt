@@ -27,7 +27,8 @@ package com.vitorpamplona.amethyst.commons.hosting
  *  - finds the machine's public IPv4 address, which becomes the server's address;
  *  - adds 1 GB of swap, turns on unattended OS security updates (rebooting at 04:00 UTC when one
  *    needs it), caps Docker's logs, and a firewall that lets in only 80 and 443 (SSH stays closed);
- *  - runs the recipe's image with its data on a Docker volume that outlives the container, and
+ *  - runs the recipe's image with its data on a Docker volume that outlives the container (on
+ *    the host's storage volume when it attached one, [DATA_DISK]), and
  *    the memory settings that keep geode inside 512 MB (`MALLOC_ARENA_MAX=2`,
  *    `MaxRAMPercentage=50`);
  *  - puts Caddy in front for HTTPS, with a Let's Encrypt certificate for the address itself
@@ -53,12 +54,20 @@ object SetupScript {
     /** Where the address goes in the config files; the script swaps it for the one it finds. */
     private const val ADDRESS = "@ADDRESS@"
 
+    /**
+     * The setup for [recipe] with [settings]. [dataDevice] is the block device of a storage volume
+     * the host attaches ([HostingProvider.volumeDevice]): the data goes there instead of the
+     * machine's own disk, so it can grow without a restart and outlive the machine.
+     */
     fun render(
         recipe: ServerRecipe,
         settings: PersonalServerSettings,
-    ): String =
+        dataDevice: String? = null,
+    ): String {
+        require(dataDevice == null || DEVICE.matches(dataDevice)) { "not a device path: $dataDevice" }
         // The template writes the shell's dollar sign as § so Kotlin leaves it alone.
-        TEMPLATE
+        return TEMPLATE
+            .replace("@DATA_DISK@", dataDevice?.let { DATA_DISK.replace("@DEVICE@", it) } ?: "")
             .replace("@RECIPE@", "${recipe.id} ${recipe.version}")
             .replace("@UPDATE_SH@", UPDATE_SCRIPT)
             .replace("@RUN_GEODE_SH@", RUN_GEODE)
@@ -71,6 +80,37 @@ object SetupScript {
             .replace("@REPORT_SH@", REPORT_SCRIPT)
             .replace("@REPORT_UNITS@", REPORT_UNITS)
             .replace('§', '$')
+    }
+
+    /** What a host's volume device path may look like: nothing the shell could read as more than a path. */
+    private val DEVICE = Regex("^/dev/[A-Za-z0-9_./-]+$")
+
+    /** Where a storage volume is mounted; its label, which a new machine finds it by. */
+    const val DATA_MOUNT = "/mnt/amethyst-data"
+    const val DATA_LABEL = "amethyst-data"
+
+    /**
+     * Puts geode's data on the host's volume at @DEVICE@: formats it only when it holds no file
+     * system (a volume moved from another machine keeps its data), mounts it by label at
+     * [DATA_MOUNT], and makes `geode-data` a bind of a folder there, owned by geode's user.
+     */
+    private val DATA_DISK =
+        """
+        stage storage
+        DEV=@DEVICE@
+        for _ in §(seq 1 60); do [ -b "§DEV" ] && break; sleep 2; done
+        if [ ! -b "§DEV" ]; then
+          echo "setup: failed, the storage volume §DEV never appeared"
+          exit 1
+        fi
+        blkid "§DEV" >/dev/null 2>&1 || mkfs.ext4 -q -L $DATA_LABEL "§DEV"
+        mkdir -p $DATA_MOUNT
+        grep -q " $DATA_MOUNT " /etc/fstab || echo "LABEL=$DATA_LABEL $DATA_MOUNT ext4 defaults,nofail,discard 0 2" >> /etc/fstab
+        mountpoint -q $DATA_MOUNT || mount $DATA_MOUNT
+        mkdir -p $DATA_MOUNT/geode
+        chown "§(docker run --rm --entrypoint id @IMAGE@ -u)" $DATA_MOUNT/geode
+        docker volume inspect geode-data >/dev/null 2>&1 || docker volume create geode-data --opt type=none --opt o=bind --opt device=$DATA_MOUNT/geode >/dev/null
+        """.trimIndent()
 
     /**
      * [script] as `#cloud-config`, for a host that takes only that (Sovereign Hybrid Compute): the
@@ -145,6 +185,9 @@ object SetupScript {
     /**
      * Runs when geode writes `/opt/amethyst/update/wanted`. Takes only a `sha256:` digest, of
      * [ServerRecipe.imageRepository] only. Leaves `current` and `result` for geode's `stats`.
+     * The data is the volume's bind folder or the docker volume's own; the backup goes on the
+     * storage volume when there is one, which grows, and only once there is room for the copy.
+     * (No comments in the shell: they would cost bytes of SHC's cloud-init cap.)
      */
     private val UPDATE_SCRIPT =
         """
@@ -174,7 +217,14 @@ object SetupScript {
           exit 0
         fi
         # The databases, not the files: a newer geode may migrate them, an older one can't read that.
-        DATA="§(docker volume inspect geode-data --format '{{.Mountpoint}}')"
+        DATA="§(docker volume inspect geode-data --format '{{or .Options.device .Mountpoint}}')"
+        if mountpoint -q $DATA_MOUNT; then BACKUP=$DATA_MOUNT/backup; fi
+        NEED="§(find "§DATA" -maxdepth 1 -type f -printf '%s\n' | awk '{ s += §1 } END { print s + 0 }')"
+        FREE="§(df -B1 --output=avail "§(dirname "§BACKUP")" | tail -1 | tr -d ' ')"
+        if [ "§FREE" -lt §((NEED + 268435456)) ]; then
+          result failed "§WANT" "not enough disk to back up the databases first"
+          exit 0
+        fi
         docker stop geode >/dev/null
         rm -rf "§BACKUP" && mkdir -p "§BACKUP"
         find "§DATA" -maxdepth 1 -type f -exec cp -a {} "§BACKUP"/ \;
@@ -217,7 +267,9 @@ object SetupScript {
 
     /**
      * The machine's health, for the owner: what an operator would look at first. Rewritten every
-     * five minutes (and two after boot) into the shared folder; geode only reads it.
+     * five minutes (and two after boot) into the shared folder; geode only reads it. On a storage
+     * volume it also runs `resize2fs`: a volume the owner grew is bigger than its file system
+     * until that catches up, online.
      */
     private val REPORT_SCRIPT =
         """
@@ -236,6 +288,10 @@ object SetupScript {
           echo "load §(cut -d' ' -f1-3 /proc/loadavg)"
           free -m | awk '/^Mem:/ { print "memory used " §3 " of " §2 " MB" } /^Swap:/ { print "swap used " §3 " of " §2 " MB" }'
           df -h / | awk 'NR == 2 { print "disk used " §3 " of " §2 " (" §5 ")" }'
+          if mountpoint -q $DATA_MOUNT; then
+            resize2fs /dev/disk/by-label/$DATA_LABEL >/dev/null 2>&1 || true
+            df -h $DATA_MOUNT | awk 'NR == 2 { print "data disk used " §3 " of " §2 " (" §5 ")" }'
+          fi
           echo "containers:"
           docker ps -a --format '  {{.Names}} {{.Status}} {{.Image}}'
           echo "security updates:"
@@ -411,6 +467,7 @@ object SetupScript {
         docker network inspect personal >/dev/null 2>&1 || docker network create personal
         docker pull @IMAGE@
         docker pull @PROXY_IMAGE@
+        @DATA_DISK@
         cat > /opt/amethyst/run-geode.sh <<'AMETHYST_EOF'
         @RUN_GEODE_SH@
         AMETHYST_EOF

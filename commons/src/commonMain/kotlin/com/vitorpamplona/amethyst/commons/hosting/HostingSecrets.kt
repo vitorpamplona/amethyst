@@ -54,6 +54,17 @@ data class Deployment(
      * machine is up ([HostingProvider.installsAfterCreate]).
      */
     val installPending: Boolean = false,
+    /** The storage volume the data lives on ([HostingProvider.volumes]), deleted with the machine; null on the machine's own disk. */
+    val volumeId: String? = null,
+    val volumeGb: Int? = null,
+    /** What the volume costs a month on top of [monthlyPriceCents], when the host said. */
+    val volumeMonthlyCents: Long? = null,
+    /**
+     * The server this one replaces, while the move goes on ([moveStage]) and after, until the user
+     * destroys or keeps it: it is still billed, so the record never loses it.
+     */
+    val movingFrom: Deployment? = null,
+    val moveStage: MoveStage? = null,
 ) {
     val addresses: PersonalServerAddresses? get() = host?.let(::PersonalServerAddresses)
 
@@ -64,6 +75,19 @@ data class Deployment(
         /** [providerId] of a server connected by address ([PersonalServerHosting.connect]). */
         const val EXISTING = "existing"
     }
+}
+
+/** How far a move ([Deployment.movingFrom]) got; each stage starts over cleanly when the app stops in it. */
+@Serializable
+enum class MoveStage {
+    /** The new server copies the old one. */
+    COPYING,
+
+    /** The account's lists and file server point at the new server; it copies what arrived at the old one meanwhile. */
+    SWITCHED,
+
+    /** Everything is on the new server; the old one waits for the user to destroy or keep it. */
+    DONE,
 }
 
 /**

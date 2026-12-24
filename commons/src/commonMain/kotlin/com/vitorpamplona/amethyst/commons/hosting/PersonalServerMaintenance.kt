@@ -63,6 +63,12 @@ class PersonalServerMaintenance(
 
         /** Not one of this server's snapshots. */
         NOT_ITS_SNAPSHOT,
+
+        /** The server keeps its data on the machine's own disk, not on a volume that grows. */
+        NO_VOLUME,
+
+        /** A volume only grows: the size asked for isn't bigger than the one it has. */
+        BAD_SIZE,
     }
 
     class MaintenanceException(
@@ -172,6 +178,30 @@ class PersonalServerMaintenance(
         return plan
     }
 
+    /**
+     * Grows the storage volume the server keeps its data on to [sizeGb], while it runs; the
+     * server's file system catches up within five minutes. Never shrinks. Returns the new monthly
+     * price of the volume, when the host says, and keeps both in the saved record.
+     */
+    suspend fun growStorage(sizeGb: Int): Long? {
+        val (deployment, provider, token) = host()
+        val volumeId = deployment.volumeId ?: throw MaintenanceException(Problem.NO_VOLUME)
+        if (sizeGb <= (deployment.volumeGb ?: 0) || sizeGb > MAX_VOLUME_GB) throw MaintenanceException(Problem.BAD_SIZE)
+        provider.resizeVolume(token, volumeId, sizeGb)
+        val price = runCatching { provider.volumePriceCents(token, deployment.regionId, sizeGb) }.getOrNull()
+        val grown = deployment.copy(volumeGb = sizeGb, volumeMonthlyCents = price)
+        val record = DeploymentRecord(grown, TimeUtils.nowMillis())
+        secrets.saveRecord(owner, record)
+        sync.publish(record)
+        return price
+    }
+
+    /** What [sizeGb] of storage would cost a month here, for the size picker; null when the host doesn't say. */
+    suspend fun storagePrice(sizeGb: Int): Long? {
+        val (deployment, provider, token) = host()
+        return runCatching { provider.volumePriceCents(token, deployment.regionId, sizeGb) }.getOrNull()
+    }
+
     private fun sizesFor(
         deployment: Deployment,
         plans: List<HostingPlan>,
@@ -184,5 +214,8 @@ class PersonalServerMaintenance(
 
     companion object {
         const val MAX_LOG_LINES = 500
+
+        /** The most storage the app asks for: both hosts go past it, but a personal server shouldn't need to. */
+        const val MAX_VOLUME_GB = 1000
     }
 }

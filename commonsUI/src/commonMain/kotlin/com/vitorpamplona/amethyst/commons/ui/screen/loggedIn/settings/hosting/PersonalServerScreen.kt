@@ -25,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,15 +68,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.hosting.DEFAULT_VOLUME_GB
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
 import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
+import com.vitorpamplona.amethyst.commons.hosting.MoveStage
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerAddresses
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerHosting.Step
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerJoin
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerListState
+import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMove
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
@@ -99,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.copy
 import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.resources.hosting_account_problem
+import com.vitorpamplona.amethyst.commons.resources.hosting_add_storage
 import com.vitorpamplona.amethyst.commons.resources.hosting_address_dm
 import com.vitorpamplona.amethyst.commons.resources.hosting_address_files
 import com.vitorpamplona.amethyst.commons.resources.hosting_address_inbox
@@ -128,9 +133,13 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_creating_payment
 import com.vitorpamplona.amethyst.commons.resources.hosting_creating_server
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_leave_lists
+import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_old
+import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_old_text
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_text
 import com.vitorpamplona.amethyst.commons.resources.hosting_destroy_title
 import com.vitorpamplona.amethyst.commons.resources.hosting_disk_low
+import com.vitorpamplona.amethyst.commons.resources.hosting_disk_low_move
+import com.vitorpamplona.amethyst.commons.resources.hosting_disk_low_storage
 import com.vitorpamplona.amethyst.commons.resources.hosting_explainer
 import com.vitorpamplona.amethyst.commons.resources.hosting_failed
 import com.vitorpamplona.amethyst.commons.resources.hosting_failed_billed
@@ -138,6 +147,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_forget
 import com.vitorpamplona.amethyst.commons.resources.hosting_forget_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_image_missing
 import com.vitorpamplona.amethyst.commons.resources.hosting_joined
+import com.vitorpamplona.amethyst.commons.resources.hosting_keep_old
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_blossom
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_dm
 import com.vitorpamplona.amethyst.commons.resources.hosting_list_home
@@ -147,10 +157,24 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_lists_add
 import com.vitorpamplona.amethyst.commons.resources.hosting_lists_adding
 import com.vitorpamplona.amethyst.commons.resources.hosting_lists_done
 import com.vitorpamplona.amethyst.commons.resources.hosting_lists_title
+import com.vitorpamplona.amethyst.commons.resources.hosting_move
+import com.vitorpamplona.amethyst.commons.resources.hosting_move_cancel
+import com.vitorpamplona.amethyst.commons.resources.hosting_move_cancel_text
+import com.vitorpamplona.amethyst.commons.resources.hosting_move_picking
+import com.vitorpamplona.amethyst.commons.resources.hosting_moved
+import com.vitorpamplona.amethyst.commons.resources.hosting_moving_catching_up
+import com.vitorpamplona.amethyst.commons.resources.hosting_moving_copying
+import com.vitorpamplona.amethyst.commons.resources.hosting_moving_events
+import com.vitorpamplona.amethyst.commons.resources.hosting_moving_failed
+import com.vitorpamplona.amethyst.commons.resources.hosting_moving_files
+import com.vitorpamplona.amethyst.commons.resources.hosting_moving_new_too_old
+import com.vitorpamplona.amethyst.commons.resources.hosting_moving_old_too_old
+import com.vitorpamplona.amethyst.commons.resources.hosting_moving_update_old
 import com.vitorpamplona.amethyst.commons.resources.hosting_no_secure_storage
 import com.vitorpamplona.amethyst.commons.resources.hosting_pay_invoice
 import com.vitorpamplona.amethyst.commons.resources.hosting_pick_plan
 import com.vitorpamplona.amethyst.commons.resources.hosting_pick_provider
+import com.vitorpamplona.amethyst.commons.resources.hosting_plan_storage
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_digitalocean_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_hetzner_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_lunanode_desc
@@ -187,6 +211,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_update_ready
 import com.vitorpamplona.amethyst.commons.resources.hosting_update_rolled_back
 import com.vitorpamplona.amethyst.commons.resources.hosting_updating
 import com.vitorpamplona.amethyst.commons.resources.refresh
+import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
@@ -220,6 +245,9 @@ fun PersonalServerScreen(
     val maintenance = remember(account) { account.personalServerMaintenance(services) }
     val step by hosting.step.collectAsState()
     val joined by hosting.joined.collectAsState()
+    val moving by hosting.moving.collectAsState()
+    // The disk-low banner's "Add storage" opens the maintenance section's storage dialog.
+    var storageRequests by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     // Destroying takes the host a few seconds; the step only changes once it is done.
     var destroying by remember { mutableStateOf(false) }
@@ -252,6 +280,12 @@ fun PersonalServerScreen(
                 return@Column
             }
 
+            moving?.takeIf { step is Step.PickProvider || step is Step.SignIn || step is Step.PickPlan }?.let { from ->
+                HostingBanner(stringRes(Res.string.hosting_move_picking, from.host.orEmpty()), BannerTone.INFO, MaterialSymbols.AutoMirrored.DriveFileMove) {
+                    TextButton(onClick = { scope.launch { hosting.stopPickingMove() } }) { Text(stringRes(Res.string.cancel)) }
+                }
+            }
+
             when (val s = step) {
                 Step.Loading -> {
                     CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(top = 32.dp))
@@ -277,11 +311,31 @@ fun PersonalServerScreen(
                     Creating(s)
                 }
 
+                is Step.Moving -> {
+                    Moving(
+                        s,
+                        canUpdateOld = s.from.addresses != null,
+                        onRetry = { scope.launch { hosting.retryMove() } },
+                        onUpdateOld = { scope.launch { hosting.updateOldAndRetry() } },
+                        onCancel = { scope.launch { hosting.cancelMove() } },
+                    )
+                }
+
                 is Step.Running -> {
                     val provider = hosting.provider(s.deployment.providerId)
                     val providerName = provider?.name.orEmpty()
                     Running(
                         s,
+                        diskAdvice =
+                            when {
+                                s.deployment.volumeId != null && s.signedInHere -> DiskAdvice.ADD_STORAGE
+                                s.deployment.isManaged && provider?.resizeKeepsDisk == false -> DiskAdvice.BIGGER_SIZE
+                                else -> DiskAdvice.MOVE
+                            },
+                        onAddStorage = { storageRequests++ },
+                        onMove = { hosting.startMove() },
+                        onDestroyOld = { scope.launch { hosting.destroyOld() } },
+                        onKeepOld = { scope.launch { hosting.keepOld() } },
                         billingUrl = provider?.billingUrl,
                         canUpdate = hosting.updateAvailable(s.status) != null,
                         destroying = destroying,
@@ -302,6 +356,8 @@ fun PersonalServerScreen(
                                 s.signedInHere,
                                 onSignInHere = { hosting.signInHere() },
                                 onResized = { scope.launch { hosting.load() } },
+                                onMove = { hosting.startMove() },
+                                storageRequests = storageRequests,
                             )
                         },
                     )
@@ -541,9 +597,18 @@ internal fun PickPlan(
     step.error?.let { HostingBanner(it, BannerTone.ERROR) }
     step.missingImage?.let { HostingBanner(stringRes(Res.string.hosting_image_missing, it), BannerTone.ERROR) }
 
-    plan?.let { p ->
+    if (step.provider.volumes) {
         Text(
-            stringRes(Res.string.hosting_create_warning, step.provider.name, formatPrice(p.monthlyPriceCents, p.currency)),
+            stringRes(Res.string.hosting_plan_storage, DEFAULT_VOLUME_GB),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    plan?.let { p ->
+        // The bill is the machine and its data's disk together.
+        val total = p.monthlyPriceCents + (step.volumePriceCents ?: 0)
+        Text(
+            stringRes(Res.string.hosting_create_warning, step.provider.name, formatPrice(total, p.currency)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -595,6 +660,11 @@ internal fun Creating(step: Step.Creating) {
 @Composable
 internal fun Running(
     step: Step.Running,
+    diskAdvice: DiskAdvice,
+    onAddStorage: () -> Unit,
+    onMove: () -> Unit,
+    onDestroyOld: () -> Unit,
+    onKeepOld: () -> Unit,
     billingUrl: String?,
     canUpdate: Boolean,
     destroying: Boolean,
@@ -614,7 +684,31 @@ internal fun Running(
     val uri = LocalUriHandler.current
     var confirm by remember { mutableStateOf(false) }
 
-    StatusCard(step, addresses.host, canUpdate, onUpdate, onRefresh)
+    var confirmDestroyOld by remember { mutableStateOf(false) }
+
+    StatusCard(step, addresses.host, canUpdate, diskAdvice, onUpdate, onRefresh, onAddStorage, onMove)
+
+    // After a move: the old server still runs and bills until the user says what to do with it.
+    step.deployment.movingFrom?.takeIf { step.deployment.moveStage == MoveStage.DONE }?.let { old ->
+        HostingBanner(stringRes(Res.string.hosting_moved, old.host.orEmpty()), BannerTone.INFO, MaterialSymbols.CheckCircle, actions = {
+            TextButton(onClick = onKeepOld) { Text(stringRes(Res.string.hosting_keep_old)) }
+            Button(onClick = { confirmDestroyOld = true }, contentPadding = ButtonDefaults.SmallContentPadding) { Text(stringRes(Res.string.hosting_destroy_old)) }
+        })
+        if (confirmDestroyOld) {
+            AlertDialog(
+                onDismissRequest = { confirmDestroyOld = false },
+                icon = { Icon(MaterialSymbols.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                text = { Text(stringRes(Res.string.hosting_destroy_old_text, old.host.orEmpty())) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDestroyOld = false
+                        onDestroyOld()
+                    }) { Text(stringRes(Res.string.hosting_destroy_old), color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { TextButton(onClick = { confirmDestroyOld = false }) { Text(stringRes(Res.string.cancel)) } },
+            )
+        }
+    }
 
     if (joined != null) {
         HostingBanner(stringRes(Res.string.hosting_joined), BannerTone.INFO, icon = MaterialSymbols.CheckCircle) {
@@ -676,8 +770,11 @@ private fun StatusCard(
     step: Step.Running,
     host: String,
     canUpdate: Boolean,
+    diskAdvice: DiskAdvice,
     onUpdate: () -> Unit,
     onRefresh: () -> Unit,
+    onAddStorage: () -> Unit,
+    onMove: () -> Unit,
 ) {
     val status = step.status
     val update = status?.update
@@ -725,7 +822,7 @@ private fun StatusCard(
             }
 
             step.error?.let { HostingBanner(stringRes(Res.string.hosting_status_error, it), BannerTone.ERROR) }
-            if (status?.diskLow == true) HostingBanner(stringRes(Res.string.hosting_disk_low), BannerTone.WARN)
+            if (status?.diskLow == true) DiskLowBanner(diskAdvice, onAddStorage, onMove)
             if (rolledBack) HostingBanner(stringRes(Res.string.hosting_update_rolled_back, last.reason.orEmpty()), BannerTone.WARN)
             if (step.updating) {
                 HostingBanner(stringRes(Res.string.hosting_updating), BannerTone.INFO, MaterialSymbols.Sync) { SmallSpinner() }
@@ -982,6 +1079,106 @@ internal fun Failed(
             confirm = false
             onDestroy(leaveLists)
         }
+    }
+}
+
+/** What gets a full disk more room: the data's own disk where it has one, a bigger plan where the disk grows with it, else a new server. */
+internal enum class DiskAdvice { ADD_STORAGE, BIGGER_SIZE, MOVE }
+
+@Composable
+private fun DiskLowBanner(
+    advice: DiskAdvice,
+    onAddStorage: () -> Unit,
+    onMove: () -> Unit,
+) {
+    when (advice) {
+        DiskAdvice.ADD_STORAGE -> {
+            HostingBanner(stringRes(Res.string.hosting_disk_low_storage), BannerTone.WARN) {
+                Button(onClick = onAddStorage, contentPadding = ButtonDefaults.SmallContentPadding) { Text(stringRes(Res.string.hosting_add_storage)) }
+            }
+        }
+
+        DiskAdvice.BIGGER_SIZE -> {
+            HostingBanner(stringRes(Res.string.hosting_disk_low), BannerTone.WARN)
+        }
+
+        DiskAdvice.MOVE -> {
+            HostingBanner(stringRes(Res.string.hosting_disk_low_move), BannerTone.WARN) {
+                Button(onClick = onMove, contentPadding = ButtonDefaults.SmallContentPadding) { Text(stringRes(Res.string.hosting_move)) }
+            }
+        }
+    }
+}
+
+/** A move under way: the new server copying the old one, how far it got, and what to do when it stopped. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun Moving(
+    step: Step.Moving,
+    canUpdateOld: Boolean,
+    onRetry: () -> Unit,
+    onUpdateOld: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    var confirmCancel by remember { mutableStateOf(false) }
+    val stopped = step.error != null || step.problem != null
+    HostingCard {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                stringRes(if (step.deployment.moveStage == MoveStage.SWITCHED) Res.string.hosting_moving_catching_up else Res.string.hosting_moving_copying),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                step.from.host?.let { HostPill(it) }
+                Icon(MaterialSymbols.AutoMirrored.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                step.deployment.host?.let { HostPill(it) }
+            }
+            if (!stopped) LinearProgressIndicator(Modifier.fillMaxWidth())
+            step.transfer?.let { transfer ->
+                Text(stringRes(Res.string.hosting_moving_events, formatGrouped(transfer.events)), style = MaterialTheme.typography.bodyMedium)
+                transfer.files?.let { files ->
+                    Text(
+                        stringRes(Res.string.hosting_moving_files, formatGrouped(files.copied + files.present), formatGrouped(files.total)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+    when (step.problem) {
+        PersonalServerMove.Problem.OLD_SERVER_TOO_OLD -> {
+            HostingBanner(stringRes(Res.string.hosting_moving_old_too_old), BannerTone.WARN, MaterialSymbols.Download) {
+                if (canUpdateOld) Button(onClick = onUpdateOld, contentPadding = ButtonDefaults.SmallContentPadding) { Text(stringRes(Res.string.hosting_moving_update_old)) }
+            }
+        }
+
+        PersonalServerMove.Problem.NEW_SERVER_TOO_OLD -> {
+            HostingBanner(stringRes(Res.string.hosting_moving_new_too_old), BannerTone.ERROR)
+        }
+
+        else -> {
+            step.error?.let {
+                HostingBanner(stringRes(Res.string.hosting_moving_failed, it), BannerTone.ERROR) {
+                    Button(onClick = onRetry, contentPadding = ButtonDefaults.SmallContentPadding) { Text(stringRes(Res.string.retry)) }
+                }
+            }
+        }
+    }
+    HostingCard {
+        HostingRow(MaterialSymbols.Close, stringRes(Res.string.hosting_move_cancel), isDanger = true, onClick = { confirmCancel = true })
+    }
+    if (confirmCancel) {
+        AlertDialog(
+            onDismissRequest = { confirmCancel = false },
+            text = { Text(stringRes(Res.string.hosting_move_cancel_text, step.from.host.orEmpty())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmCancel = false
+                    onCancel()
+                }) { Text(stringRes(Res.string.hosting_move_cancel), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(stringRes(Res.string.cancel)) } },
+        )
     }
 }
 

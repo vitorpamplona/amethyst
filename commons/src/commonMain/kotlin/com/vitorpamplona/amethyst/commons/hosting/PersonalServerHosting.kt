@@ -56,7 +56,11 @@ class PersonalServerHosting(
     private val zoneId: () -> String? = { LocalClock.zoneId() },
     /** The account's lists and default file server, which a new server joins on its first answer. */
     private val lists: PersonalServerAccountLists = PersonalServerAccountLists.None,
+    /** The owner-only calls a move makes on the old and the new server. */
+    rpc: PersonalServerRpc = PersonalServerRpc.None,
 ) {
+    private val mover = PersonalServerMove(rpc, fetchStatus, pollMs)
+
     sealed interface Step {
         data object Loading : Step
 
@@ -86,6 +90,8 @@ class PersonalServerHosting(
             val plans: List<HostingPlan>,
             /** The size and region to suggest, from [plans]; null when none has a region. */
             val recommendation: PlanRecommendation? = null,
+            /** What the storage volume made with the server costs a month, at [provider]s with volumes, when it says. */
+            val volumePriceCents: Long? = null,
             val error: String? = null,
             /** The image the setup would pull that its registry doesn't have: nothing was created. */
             val missingImage: String? = null,
@@ -100,6 +106,21 @@ class PersonalServerHosting(
             /** Where to pay the host's invoice, while the host waits for it to start the machine. */
             val paymentUrl: String? = null,
         ) : Step
+
+        /**
+         * The new server ([deployment]) copies the old one ([Deployment.movingFrom]), then takes its
+         * place in the account's lists and copies what arrived meanwhile. [transfer] is the new
+         * server's last report.
+         */
+        data class Moving(
+            val deployment: Deployment,
+            val transfer: ServerTransfer? = null,
+            val error: String? = null,
+            /** Why it stopped, when it did: the screen says what to do about it. */
+            val problem: PersonalServerMove.Problem? = null,
+        ) : Step {
+            val from: Deployment get() = requireNotNull(deployment.movingFrom)
+        }
 
         data class Running(
             val deployment: Deployment,
@@ -137,6 +158,11 @@ class PersonalServerHosting(
     }
 
     private val _step = MutableStateFlow<Step>(Step.Loading)
+
+    private val _moving = MutableStateFlow<Deployment?>(null)
+
+    /** The server a move is picking a new home for, before the new one exists; null otherwise. */
+    val moving: StateFlow<Deployment?> = _moving.asStateFlow()
 
     private val _joined = MutableStateFlow<PersonalServerJoin?>(null)
 
@@ -190,7 +216,12 @@ class PersonalServerHosting(
     private fun idle(): Boolean =
         when (val step = _step.value) {
             is Step.Running -> !step.updating
-            is Step.Loading, is Step.PickProvider, is Step.Creating, is Step.Failed -> true
+
+            is Step.Loading, is Step.Creating, is Step.Failed -> true
+
+            // Picking a host for a move is a step the user is in.
+            is Step.PickProvider -> _moving.value == null
+
             else -> false
         }
 
@@ -277,6 +308,24 @@ class PersonalServerHosting(
         if (saved == null) _step.value = Step.PickProvider(providers) else resume(saved)
     }
 
+    /**
+     * Starts moving the running server to a new one: the host list again, and a new server made
+     * from it copies this one before taking its place. Nothing changes until the new one exists.
+     */
+    fun startMove() {
+        val running = _step.value as? Step.Running ?: return
+        if (running.deployment.addresses == null) return
+        _moving.value = running.deployment
+        _step.value = Step.PickProvider(providers)
+    }
+
+    /** Leaves a move before the new server exists: back to the server as it is. */
+    suspend fun stopPickingMove() {
+        val from = _moving.value ?: return
+        _moving.value = null
+        resume(from)
+    }
+
     /** Checks the token with the host and, when it works, keeps it and lists the plans. */
     suspend fun signIn(
         provider: HostingProvider,
@@ -290,9 +339,27 @@ class PersonalServerHosting(
             secrets.saveToken(provider.id, owner, trimmed)
             // Signing in on a device that follows a server made elsewhere: back to it, now able to destroy it.
             val saved = secrets.deployment(owner)
-            if (saved != null && saved.providerId == provider.id) return resume(saved)
+            if (saved != null && saved.providerId == provider.id && _moving.value == null) return resume(saved)
             val plans = provider.plans(trimmed, recipe.minMemoryMb)
-            _step.value = Step.PickPlan(provider, account, plans, PlanRecommendation.of(plans.worthOffering(), zoneId()))
+            val recommendation = PlanRecommendation.of(plans.worthOffering(), zoneId())
+            val volumePrice =
+                if (provider.volumes) {
+                    runCatching {
+                        provider.volumePriceCents(
+                            trimmed,
+                            recommendation?.region?.id ?: plans
+                                .firstOrNull()
+                                ?.regions
+                                ?.firstOrNull()
+                                ?.id
+                                .orEmpty(),
+                            DEFAULT_VOLUME_GB,
+                        )
+                    }.getOrNull()
+                } else {
+                    null
+                }
+            _step.value = Step.PickPlan(provider, account, plans, recommendation, volumePriceCents = volumePrice)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -316,18 +383,24 @@ class PersonalServerHosting(
             if (current is Step.PickPlan) _step.value = current.copy(error = null, missingImage = missing)
             return
         }
+        var volume: HostingVolume? = null
         val machine =
             try {
-                val userData = SetupScript.render(recipe, settings())
-                provider.create(token, MachineRequest(name = "amethyst-${owner.take(8)}", planId = plan.id, regionId = region.id, userData = userData))
+                // The data's own disk first, in the same region, so the machine starts with it attached.
+                if (provider.volumes) volume = provider.createVolume(token, region.id, DEFAULT_VOLUME_GB, "amethyst-data-${owner.take(8)}-${TimeUtils.now()}")
+                val userData = SetupScript.render(recipe, settings(), volume?.device)
+                provider.create(token, MachineRequest(name = "amethyst-${owner.take(8)}", planId = plan.id, regionId = region.id, userData = userData, volumeId = volume?.id))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Create at ${provider.id} failed", e)
+                // No machine, no use for its volume: it would be billed for nothing.
+                volume?.let { v -> runCatching { provider.deleteVolume(token, v.id) }.onFailure { Log.w(TAG, "Could not delete volume ${v.id}", it) } }
                 val current = _step.value
                 _step.value = if (current is Step.PickPlan) current.copy(error = e.message) else Step.Failed(e.message ?: "", null)
                 return
             }
+        val movingFrom = _moving.value
         val deployment =
             Deployment(
                 providerId = provider.id,
@@ -340,9 +413,16 @@ class PersonalServerHosting(
                 currency = plan.currency,
                 createdAt = TimeUtils.now(),
                 host = machine.ipv4.takeUnless { provider.installsAfterCreate },
-                joinOnFirstAnswer = true,
+                // A move puts the new server where the old one was instead, once it holds everything.
+                joinOnFirstAnswer = movingFrom == null,
                 installPending = provider.installsAfterCreate,
+                volumeId = volume?.id,
+                volumeGb = volume?.sizeGb,
+                volumeMonthlyCents = volume?.let { v -> runCatching { provider.volumePriceCents(token, region.id, v.sizeGb) }.getOrNull() },
+                movingFrom = movingFrom,
+                moveStage = movingFrom?.let { MoveStage.COPYING },
             )
+        _moving.value = null
         keep(deployment)
         resume(deployment)
     }
@@ -401,9 +481,142 @@ class PersonalServerHosting(
             if (report != null) _step.value = Step.Creating(deployment, Phase.SERVER, report)
             delay(pollMs)
         }
+        if (deployment.movingFrom != null && deployment.moveStage != MoveStage.DONE) return move(deployment)
         val running = if (deployment.joinOnFirstAnswer) join(deployment) else deployment
         _step.value = Step.Running(running, null, signedInHere = signedInHere)
         refreshStatus()
+    }
+
+    /**
+     * The move, from wherever it stopped: the new server copies the old one, takes its place in
+     * the account's lists and file server, then copies what reached the old one meanwhile (people
+     * whose apps still had the old address). The old server keeps running throughout.
+     */
+    private suspend fun move(deployment: Deployment) {
+        val from = deployment.movingFrom?.addresses ?: return fail("The old server has no address", deployment)
+        val to = deployment.addresses ?: return
+        var current = deployment
+        try {
+            _step.value = Step.Moving(current)
+            if (current.moveStage == MoveStage.COPYING) {
+                mover.copy(from, to) { _step.value = Step.Moving(current, it) }
+                lists.move(from, to)
+                current = current.copy(moveStage = MoveStage.SWITCHED)
+                keep(current)
+            }
+            val last = mover.copy(from, to) { _step.value = Step.Moving(current, it) }
+            current = current.copy(moveStage = MoveStage.DONE)
+            keep(current)
+            Log.d(TAG) { "Moved ${from.host} to ${to.host}: ${last.events} events in the last pass" }
+            _step.value = Step.Running(current, null)
+            refreshStatus()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: PersonalServerMove.MoveException) {
+            Log.w(TAG, "Moving ${from.host} to ${to.host} stopped", e)
+            _step.value = Step.Moving(current, (_step.value as? Step.Moving)?.transfer, e.message, e.problem)
+        } catch (e: Exception) {
+            Log.w(TAG, "Moving ${from.host} to ${to.host} stopped", e)
+            _step.value = Step.Moving(current, (_step.value as? Step.Moving)?.transfer, e.message ?: e::class.simpleName)
+        }
+    }
+
+    /**
+     * For a move stopped at [PersonalServerMove.Problem.OLD_SERVER_TOO_OLD]: switches the old
+     * server to the recipe's release, waits for its host to report the switch, then goes on.
+     */
+    suspend fun updateOldAndRetry() {
+        val moving = _step.value as? Step.Moving ?: return
+        val old = moving.from.addresses ?: return
+        val digest = recipe.imageDigest ?: return
+        _step.value = moving.copy(error = null, problem = null)
+        requestUpdate(old, digest).onFailure {
+            _step.value = moving.copy(error = it.message)
+            return
+        }
+        val started = TimeUtils.nowMillis()
+        while (TimeUtils.nowMillis() - started < updateTimeoutMs) {
+            delay(pollMs)
+            val update = fetchStatus(old).getOrNull()?.update ?: continue
+            if (update.current == digest) return move(moving.deployment)
+            val result = update.result
+            if (result != null && result.digest == digest && !result.succeeded) {
+                _step.value = moving.copy(error = result.reason ?: result.state)
+                return
+            }
+        }
+        _step.value = moving.copy(error = "The old server did not report the update")
+    }
+
+    /** Tries the move again from where it stopped. */
+    suspend fun retryMove() {
+        val moving = _step.value as? Step.Moving ?: return
+        move(moving.deployment)
+    }
+
+    /**
+     * Gives up a move halfway: destroys the new server (and its volume), and the old one is the
+     * server again, in the lists it was in. After [MoveStage.SWITCHED] the lists name the new one,
+     * so they go back to the old one first.
+     */
+    suspend fun cancelMove() {
+        val moving = _step.value as? Step.Moving ?: return
+        val new = moving.deployment
+        val old = moving.from
+        val provider = provider(new.providerId) ?: return
+        val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
+        try {
+            if (new.moveStage == MoveStage.SWITCHED) {
+                val to = new.addresses
+                val from = old.addresses
+                if (to != null && from != null) lists.move(to, from)
+            }
+            destroyMachine(provider, token, new)
+            keep(old)
+            resume(old)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Cancelling the move to ${new.host} failed", e)
+            _step.value = moving.copy(error = e.message ?: e::class.simpleName)
+        }
+    }
+
+    /** After a move: destroys the old server, which still bills, and forgets it. */
+    suspend fun destroyOld() {
+        val running = _step.value as? Step.Running ?: return
+        val old = running.deployment.movingFrom ?: return
+        try {
+            if (old.isManaged) {
+                val provider = provider(old.providerId) ?: return
+                val token = secrets.token(provider.id, owner) ?: return run { _step.value = running.copy(error = "Sign in to ${provider.name} on this device to destroy the old server") }
+                destroyMachine(provider, token, old)
+            }
+            keepOld()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Destroying the old server ${old.host} failed", e)
+            _step.value = running.copy(error = e.message ?: e::class.simpleName)
+        }
+    }
+
+    /** After a move: forgets the old server here, which keeps running (and billing) at its host. */
+    suspend fun keepOld() {
+        val running = _step.value as? Step.Running ?: return
+        val kept = running.deployment.copy(movingFrom = null, moveStage = null)
+        keep(kept)
+        _step.value = running.copy(deployment = kept)
+    }
+
+    /** The machine, then its volume once the machine let go of it. */
+    private suspend fun destroyMachine(
+        provider: HostingProvider,
+        token: String,
+        deployment: Deployment,
+    ) {
+        provider.destroy(token, deployment.machineId)
+        deployment.volumeId?.let { provider.deleteVolume(token, it) }
     }
 
     /**
@@ -539,13 +752,20 @@ class PersonalServerHosting(
                 is Step.Running -> s.deployment
                 is Step.Failed -> s.deployment
                 is Step.Creating -> s.deployment
+                is Step.Moving -> s.deployment
                 else -> null
             } ?: return
         if (!deployment.isManaged) return forget()
         val provider = provider(deployment.providerId) ?: return
         val token = secrets.token(provider.id, owner) ?: return run { _step.value = Step.SignIn(provider) }
         try {
-            provider.destroy(token, deployment.machineId)
+            destroyMachine(provider, token, deployment)
+            // A move's new server that failed: the old one is the server again.
+            val old = deployment.movingFrom?.takeIf { deployment.moveStage != MoveStage.DONE }
+            if (old != null) {
+                keep(old)
+                return resume(old)
+            }
             keep(null)
             _joined.value = null
             if (leaveLists) leave(deployment)

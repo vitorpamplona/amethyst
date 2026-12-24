@@ -224,6 +224,23 @@ suspend fun Account.leavePersonalServer(
     }
 }
 
+/**
+ * Points everything that names the server at [from] to the one at [to]: each list that holds
+ * [from] gets [to] instead, and the default file server follows when it was [from]'s. Lists that
+ * don't hold [from] are left alone, so a move changes nothing the user didn't have.
+ */
+suspend fun Account.movePersonalServer(
+    from: PersonalServerAddresses,
+    to: PersonalServerAddresses,
+): Set<PersonalServerList> {
+    val lists = personalServerLists(from).present
+    val missing = lists - personalServerLists(to).present
+    if (missing.isNotEmpty()) addPersonalServerTo(to, missing)
+    if (lists.isNotEmpty()) removePersonalServerFrom(from, lists)
+    if (sameServer(settings.defaultFileServer.baseUrl, from.blossom)) settings.changeDefaultFileServer(to.fileServer)
+    return lists
+}
+
 /** The account's side of a server for [PersonalServerHosting]: its lists and default file server. */
 interface PersonalServerAccountLists {
     /** The lists that hold the server now. */
@@ -237,8 +254,19 @@ interface PersonalServerAccountLists {
         restoreFileServer: ServerName?,
     )
 
+    /** [Account.movePersonalServer]: what named [from] names [to] now. Returns the lists it changed. */
+    suspend fun move(
+        from: PersonalServerAddresses,
+        to: PersonalServerAddresses,
+    ): Set<PersonalServerList>
+
     /** No account to change: joins nothing. */
     object None : PersonalServerAccountLists {
+        override suspend fun move(
+            from: PersonalServerAddresses,
+            to: PersonalServerAddresses,
+        ) = emptySet<PersonalServerList>()
+
         override fun holding(addresses: PersonalServerAddresses) = emptySet<PersonalServerList>()
 
         override suspend fun join(addresses: PersonalServerAddresses) = PersonalServerJoin(emptySet(), null)
@@ -263,4 +291,9 @@ class AccountPersonalServerLists(
         lists: Set<PersonalServerList>,
         restoreFileServer: ServerName?,
     ) = account.leavePersonalServer(addresses, lists, restoreFileServer)
+
+    override suspend fun move(
+        from: PersonalServerAddresses,
+        to: PersonalServerAddresses,
+    ) = account.movePersonalServer(from, to)
 }

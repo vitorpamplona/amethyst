@@ -27,9 +27,11 @@ import com.vitorpamplona.amethyst.commons.hosting.HostingHttpResponse
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
 import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
 import com.vitorpamplona.amethyst.commons.hosting.HostingRegion
+import com.vitorpamplona.amethyst.commons.hosting.HostingVolume
 import com.vitorpamplona.amethyst.commons.hosting.Machine
 import com.vitorpamplona.amethyst.commons.hosting.MachineRequest
 import com.vitorpamplona.amethyst.commons.hosting.MachineSnapshot
+import com.vitorpamplona.amethyst.commons.hosting.SetupScript
 import com.vitorpamplona.amethyst.commons.hosting.waitFor
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -121,6 +123,7 @@ class DigitalOceanProvider(
                 put("ipv6", true)
                 put("monitoring", true)
                 put("tags", buildJsonArray { request.tags.forEach { add(JsonPrimitive(it)) } })
+                request.volumeId?.let { put("volumes", buildJsonArray { add(JsonPrimitive(it)) }) }
             }
         val machine = machineOf(call(token, "POST", "/droplets", body.toString()).obj("droplet"))
         inProject(token, machine.id)
@@ -185,6 +188,78 @@ class DigitalOceanProvider(
         token: String,
         machineId: String,
     ) = act(token, machineId, "reboot")
+
+    override val volumes = true
+
+    // https://www.digitalocean.com/pricing/volumes: 100 GiB for $10.00 a month, in every region.
+    override suspend fun volumePriceCents(
+        token: String,
+        regionId: String,
+        sizeGb: Int,
+    ): Long = sizeGb * VOLUME_CENTS_PER_GB
+
+    /**
+     * DigitalOcean formats the volume as it makes it, with the label the setup mounts it by, so
+     * the device is the label's link whatever the host calls the disk.
+     */
+    override suspend fun createVolume(
+        token: String,
+        regionId: String,
+        sizeGb: Int,
+        name: String,
+    ): HostingVolume {
+        val body =
+            buildJsonObject {
+                put("name", name)
+                put("region", regionId)
+                put("size_gigabytes", sizeGb)
+                put("filesystem_type", "ext4")
+                put("filesystem_label", SetupScript.DATA_LABEL)
+                put("description", "Your relays' and files' data, set up by Amethyst")
+                put("tags", buildJsonArray { add(JsonPrimitive("amethyst")) })
+            }
+        val volume = call(token, "POST", "/volumes", body.toString()).obj("volume")
+        val id = volume.str("id") ?: throw HostingException(0, "DigitalOcean did not make the volume")
+        return HostingVolume(id, volume.int("size_gigabytes") ?: sizeGb, "/dev/disk/by-label/${SetupScript.DATA_LABEL}")
+    }
+
+    override suspend fun resizeVolume(
+        token: String,
+        volumeId: String,
+        sizeGb: Int,
+    ) {
+        val body =
+            buildJsonObject {
+                put("type", "resize")
+                put("size_gigabytes", sizeGb)
+            }
+        val actionId = call(token, "POST", "/volumes/$volumeId/actions", body.toString()).obj("action")?.prim("id")?.contentOrNull ?: throw HostingException(0, "DigitalOcean did not start the resize")
+        waitFor("Growing the volume", pollMs, ACTION_MS) {
+            when (call(token, "GET", "/volumes/$volumeId/actions/$actionId").obj("action").str("status")) {
+                "completed" -> true
+                "errored" -> throw HostingException(0, "DigitalOcean could not grow the volume")
+                else -> null
+            }
+        }
+    }
+
+    /** The droplet lets go of its volume as it is destroyed, a moment after: asked again until it has. */
+    override suspend fun deleteVolume(
+        token: String,
+        volumeId: String,
+    ) {
+        waitFor("Deleting the volume", pollMs, DETACH_MS) {
+            val response = http.request("DELETE", "$api/volumes/$volumeId", headers = auth(token))
+            when {
+                response.status == 404 || response.isSuccessful -> true
+
+                // Still attached to the droplet going away: DigitalOcean refuses until it lets go.
+                response.status in 400..499 && response.status != 401 && response.status != 403 -> null
+
+                else -> throw error(response)
+            }
+        }
+    }
 
     override suspend fun snapshot(
         token: String,
@@ -328,6 +403,8 @@ class DigitalOceanProvider(
         // A snapshot or a resize copies the disk: about a minute per GB in use.
         private const val LONG_JOB_MS = 60 * 60_000L
         private const val SHUTDOWN_MS = 2 * 60_000L
+        private const val DETACH_MS = 5 * 60_000L
+        private const val VOLUME_CENTS_PER_GB = 10L
         private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

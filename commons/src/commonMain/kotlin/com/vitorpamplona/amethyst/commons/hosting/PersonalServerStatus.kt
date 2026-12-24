@@ -27,6 +27,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip86RelayManagement.Nip86Client
 import com.vitorpamplona.quartz.nip86RelayManagement.rpc.Nip86Request
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -63,6 +64,10 @@ data class PersonalServerStatus(
     val pulledRelays: Map<String, Long>?,
     /** The host's update unit, or null when the server has none (set up before it existed). */
     val update: ImageUpdate? = null,
+    /** The server's own key, which signs in to the server it copies; null on a geode from before moves. */
+    val self: String? = null,
+    /** How far its copy of another server got ([ServerTransfer]); null on a geode from before moves. */
+    val transfer: ServerTransfer? = null,
 ) {
     /** Share of the disk in use, 0 to 1, or null when the server didn't say. */
     val diskUsed: Double? get() = if (diskFree != null && diskTotal != null && diskTotal > 0) 1.0 - diskFree.toDouble() / diskTotal else null
@@ -83,6 +88,8 @@ data class PersonalServerStatus(
             val update = json["update"] as? JsonObject
             val result = update?.get("result") as? JsonObject
             return PersonalServerStatus(
+                self = json.str("self"),
+                transfer = (json["import"] as? JsonObject)?.let(ServerTransfer::parse),
                 version = json.str("version"),
                 startedAt = json.long("started_at"),
                 diskFree = disk.long("free"),
@@ -129,6 +136,21 @@ data class PersonalServerStatus(
             return if (response.error != null) Result.failure(IllegalStateException(response.error)) else Result.success(Unit)
         }
 
+        /**
+         * Calls the owner-only [method] of the relay at [relay] as [signer] and returns its
+         * result, or the server's refusal as a failure: the moves' grant, copy and ban calls.
+         */
+        suspend fun call(
+            executor: Nip86Executor,
+            relay: NormalizedRelayUrl,
+            signer: NostrSigner,
+            method: String,
+            params: JsonArray = JsonArray(emptyList()),
+        ): Result<JsonElement?> {
+            val response = executor.execute(Nip86Client(relay, signer), Nip86Request(method, params))
+            return if (response.error != null) Result.failure(IllegalStateException(response.error)) else Result.success(response.result)
+        }
+
         const val LOGS_METHOD = "logs"
 
         /** The last [lines] of each of the server's logs, read as [signer], who must be its owner. */
@@ -161,6 +183,63 @@ data class PersonalServerStatus(
                 Result.success(parse(result))
             }
         }
+    }
+}
+
+/**
+ * What a server's copy of another one did (`geode/…/transfer/RelayTransfer.kt`'s status): each
+ * relay synced over NIP-77, then the Blossom files.
+ */
+data class ServerTransfer(
+    /** `idle`, `running`, `done` or `failed`. */
+    val state: String,
+    val startedAt: Long?,
+    val finishedAt: Long?,
+    val relays: List<Relay>,
+    val files: Files?,
+) {
+    data class Relay(
+        val name: String,
+        val state: String,
+        val downloaded: Long,
+        val error: String?,
+    )
+
+    data class Files(
+        val state: String,
+        val total: Long,
+        val copied: Long,
+        val present: Long,
+        val failed: Long,
+        val bytes: Long,
+        val error: String?,
+    )
+
+    val running: Boolean get() = state == "running"
+    val done: Boolean get() = state == "done"
+    val failed: Boolean get() = state == "failed"
+
+    /** Events copied over all the relays. */
+    val events: Long get() = relays.sumOf { it.downloaded }
+
+    /** The first reason a part failed, for the screen. */
+    val error: String? get() = relays.firstNotNullOfOrNull { it.error } ?: files?.error
+
+    companion object {
+        fun parse(json: JsonObject): ServerTransfer =
+            ServerTransfer(
+                state = json.str("state") ?: "idle",
+                startedAt = json.long("started_at"),
+                finishedAt = json.long("finished_at"),
+                relays =
+                    (json["relays"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { r ->
+                        Relay(r.str("name").orEmpty(), r.str("state").orEmpty(), r.long("downloaded") ?: 0, r.str("error"))
+                    },
+                files =
+                    (json["files"] as? JsonObject)?.let { f ->
+                        Files(f.str("state").orEmpty(), f.long("total") ?: 0, f.long("copied") ?: 0, f.long("present") ?: 0, f.long("failed") ?: 0, f.long("bytes") ?: 0, f.str("error"))
+                    },
+            )
     }
 }
 
