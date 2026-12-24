@@ -844,10 +844,13 @@ fun MemberRow(
             }
         } else if (canDemote) {
             IconButton(onClick = onDemoteClick) {
+                // Solid for an admin, against the promote button's outline: `Star` and `StarBorder`
+                // are one glyph, so only the FILL axis tells them apart.
                 Icon(
                     symbol = MaterialSymbols.Star,
                     contentDescription = stringRes(Res.string.marmot_revoke_admin_privileges),
                     tint = MaterialTheme.colorScheme.primary,
+                    filled = true,
                 )
             }
         }

@@ -79,6 +79,7 @@ fun FavoriteFollowSetToggle(
                 contentDescription = stringRes(Res.string.remove_follow_set_from_favorites),
                 modifier = iconSizeModifier,
                 tint = MaterialTheme.colorScheme.primary,
+                filled = true,
             )
         } else {
             Icon(
