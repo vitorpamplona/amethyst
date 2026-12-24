@@ -39,6 +39,7 @@ import okhttp3.coroutines.executeAsync
 object BuzzInviteClaimer {
     private val JSON = "application/json".toMediaType()
 
+    /** The workspace's join policy, or null when it has none; throws when it could not be read. */
     suspend fun fetchPolicy(
         httpBase: String,
         okHttpClient: (String) -> OkHttpClient,
@@ -54,7 +55,7 @@ object BuzzInviteClaimer {
                         .build(),
                 ).executeAsync()
                 .use { response ->
-                    if (response.isSuccessful) BuzzInviteClaimRules.parsePolicy(response.body.string()) else null
+                    BuzzInviteClaimRules.policyFromResponse(response.code, response.body.string())
                 }
         }
 
