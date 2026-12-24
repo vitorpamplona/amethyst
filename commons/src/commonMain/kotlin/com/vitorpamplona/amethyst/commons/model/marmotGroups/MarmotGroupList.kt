@@ -163,7 +163,7 @@ class MarmotGroupList(
             if (gone in room.messages) return@forEach
             // Once per message: a removal replayed after a restart, or a message delivered twice.
             val placeholderId = MarmotDeletedMessageNote.idFor(gone.idHex)
-            if (room.messages.any { it.idHex == placeholderId }) return@forEach
+            if (room.hasMessageWithId(placeholderId)) return@forEach
             val createdAt = gone.event?.createdAt ?: gone.createdAt() ?: return@forEach
             if (room.addMessageSync(MarmotDeletedMessageNote(gone.idHex, gone.author, createdAt))) changed = true
         }

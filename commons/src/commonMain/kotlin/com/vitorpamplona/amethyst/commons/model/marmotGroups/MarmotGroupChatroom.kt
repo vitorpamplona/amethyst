@@ -381,6 +381,9 @@ class MarmotGroupChatroom(
         note: Note,
     ): Boolean = account.marmot.adminDeleteMarmotMessage(nostrGroupId, note)
 
+    /** Whether a message with [noteId] is in the room: a lookup, where scanning [messages] walks the whole history. */
+    fun hasMessageWithId(noteId: String): Boolean = arrival.containsKey(noteId)
+
     fun addMessageSync(msg: Note): Boolean =
         syncLock.withLock {
             if (msg !in messages) {
