@@ -4218,4 +4218,18 @@
     <string name="hosting_storage_text">%1$s دیسک را به %2$d GB بزرگ می‌کند. از آن به بعد ماهانه %3$s هزینه دارد، علاوه بر ماشین.</string>
     <string name="hosting_storage_text_unpriced">%1$s دیسک را به %2$d GB بزرگ می‌کند و هر ماه هزینهٔ بیشتری برای آن می‌گیرد، علاوه بر ماشین.</string>
     <string name="hosting_storage_growing">در حال بزرگ کردن دیسک…</string>
+    <string name="hosting_status_memory">حافظه</string>
+    <string name="hosting_alert_memory_title">حافظهٔ سرور شما کم است</string>
+    <string name="hosting_alert_memory_text">از %1$s حافظهٔ کافی برای کار روان ندارد. اندازهٔ بزرگ‌تر این مشکل را حل می‌کند.</string>
+    <string name="hosting_alert_cpu_title">سرور شما بیش از حد بار دارد</string>
+    <string name="hosting_alert_cpu_text">از %1$s بیش از توان پردازنده‌هایش کار دارد. اندازهٔ بزرگ‌تر این مشکل را حل می‌کند.</string>
+    <string name="hosting_alert_crashed_title">سرور شما از کار افتاد</string>
+    <string name="hosting_alert_crashed_text">در %1$s بدون هشدار متوقف شد و دوباره راه افتاد، که اغلب به دلیل کمبود حافظه است. اندازهٔ بزرگ‌تر معمولاً این مشکل را حل می‌کند.</string>
+    <string name="hosting_alert_disk_title">دیسک سرور شما تقریباً پر است</string>
+    <string name="hosting_alert_disk_text">وقتی پر شود، دیگر پست‌ها، DM ها و فایل‌های جدید را نمی‌پذیرد. سرور خود را باز کنید تا جا باز کنید.</string>
+    <string name="hosting_alert_unreachable_title">سرور شما پاسخ نمی‌دهد</string>
+    <string name="hosting_alert_unreachable_text">Amethyst از %1$s به آن دسترسی نداشته است، پس ممکن است پست‌ها و DM های شما نرسند. سرور خود را باز کنید تا گزارش‌هایش را ببینید یا آن را دوباره راه‌اندازی کنید.</string>
+    <string name="hosting_alert_update_title">یک به‌روزرسانی انجام نشد</string>
+    <string name="hosting_alert_update_text">در %1$s سرور شما به نسخه‌ای که قبلاً داشت برگشت. هنوز کار می‌کند.</string>
+    <string name="hosting_alert_open">باز کردن سرور شما</string>
 </resources>

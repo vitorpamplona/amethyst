@@ -80,6 +80,8 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerJoin
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerList
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerListState
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMove
+import com.vitorpamplona.amethyst.commons.hosting.ServerAlert
+import com.vitorpamplona.amethyst.commons.hosting.ServerHealthRules
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
@@ -88,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.hosting.lunanode.LunaNodeProvider
 import com.vitorpamplona.amethyst.commons.hosting.personalServerHosting
 import com.vitorpamplona.amethyst.commons.hosting.personalServerLists
 import com.vitorpamplona.amethyst.commons.hosting.personalServerMaintenance
+import com.vitorpamplona.amethyst.commons.hosting.personalServerWatch
 import com.vitorpamplona.amethyst.commons.hosting.sovereignhybrid.SovereignHybridProvider
 import com.vitorpamplona.amethyst.commons.hosting.worthOffering
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -189,6 +192,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_status_disk
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_disk_value
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_error
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_follows
+import com.vitorpamplona.amethyst.commons.resources.hosting_status_memory
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_no_trust
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_ranked
 import com.vitorpamplona.amethyst.commons.resources.hosting_status_stored
@@ -238,6 +242,8 @@ import org.jetbrains.compose.resources.StringResource
 fun PersonalServerScreen(
     accountViewModel: AccountViewModel,
     nav: INav,
+    /** Opens the sizes as soon as the server shows: an alert's "Change size". */
+    openSizes: Boolean = false,
 ) {
     val services = LocalAppServices.current
     val account = accountViewModel.account
@@ -248,6 +254,10 @@ fun PersonalServerScreen(
     val moving by hosting.moving.collectAsState()
     // The disk-low banner's "Add storage" opens the maintenance section's storage dialog.
     var storageRequests by remember { mutableStateOf(0) }
+    // The same for the sizes: an alert's "Change size", here or on the notifications.
+    var sizesRequests by remember { mutableStateOf(if (openSizes) 1 else 0) }
+    val watch = remember(account) { account.personalServerWatch(services) }
+    val alerts by watch.alerts.collectAsState()
     val scope = rememberCoroutineScope()
     // Destroying takes the host a few seconds; the step only changes once it is done.
     var destroying by remember { mutableStateOf(false) }
@@ -324,6 +334,14 @@ fun PersonalServerScreen(
                 is Step.Running -> {
                     val provider = hosting.provider(s.deployment.providerId)
                     val providerName = provider?.name.orEmpty()
+                    // What a bigger size fixes; the disk, an update and an unreachable server already show below.
+                    alerts.filter { it.kind.needsBiggerSize }.forEach { alert ->
+                        ServerAlertCard(
+                            alert = alert,
+                            onFix = { sizesRequests++ },
+                            onDismiss = { scope.launch { watch.dismiss(alert) } },
+                        )
+                    }
                     Running(
                         s,
                         diskAdvice =
@@ -356,6 +374,16 @@ fun PersonalServerScreen(
                                 s.signedInHere,
                                 onSignInHere = { hosting.signInHere() },
                                 onResized = { scope.launch { hosting.load() } },
+                                onResizedPlan = {
+                                    scope.launch {
+                                        watch.fixed(
+                                            ServerAlert.Kind.entries
+                                                .filter { it.needsBiggerSize }
+                                                .toSet(),
+                                        )
+                                    }
+                                },
+                                sizesRequests = sizesRequests,
                                 onMove = { hosting.startMove() },
                                 storageRequests = storageRequests,
                             )
@@ -810,6 +838,14 @@ private fun StatusCard(
                 val total = status.diskTotal
                 val used = status.diskUsed
                 if (free != null && total != null && used != null) DiskMeter(used.toFloat(), free, total, status.diskLow)
+                status.health?.let { h ->
+                    val memTotal = h.memTotal
+                    val memFree = h.memAvailable
+                    val memUsed = h.memoryUsed
+                    if (memTotal != null && memFree != null && memUsed != null) {
+                        DiskMeter(memUsed.toFloat(), memFree, memTotal, ServerHealthRules.memoryShort(h), Res.string.hosting_status_memory)
+                    }
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatTile(formatFileSize(status.storeBytes.values.sum() + (status.blobBytes ?: 0)), stringRes(Res.string.hosting_status_stored), Modifier.weight(1f))
@@ -841,10 +877,11 @@ private fun DiskMeter(
     free: Long,
     total: Long,
     low: Boolean,
+    label: StringResource = Res.string.hosting_status_disk,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
-            Text(stringRes(Res.string.hosting_status_disk), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+            Text(stringRes(label), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
             Text(
                 stringRes(Res.string.hosting_status_disk_value, formatFileSize(free), formatFileSize(total)),
                 style = MaterialTheme.typography.labelMedium,

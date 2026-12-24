@@ -4083,4 +4083,18 @@
     <string name="hosting_storage_text">%1$s ขยายดิสก์เป็น %2$d GB หลังจากนั้นจะมีค่าใช้จ่าย %3$s ต่อเดือน นอกเหนือจากค่าเครื่อง</string>
     <string name="hosting_storage_text_unpriced">%1$s ขยายดิสก์เป็น %2$d GB และเรียกเก็บเงินเพิ่มทุกเดือน นอกเหนือจากค่าเครื่อง</string>
     <string name="hosting_storage_growing">กำลังขยายดิสก์…</string>
+    <string name="hosting_status_memory">หน่วยความจำ</string>
+    <string name="hosting_alert_memory_title">เซิร์ฟเวอร์ของคุณหน่วยความจำไม่พอ</string>
+    <string name="hosting_alert_memory_text">ตั้งแต่ %1$s เซิร์ฟเวอร์มีหน่วยความจำไม่พอที่จะทำงานได้อย่างราบรื่น การเปลี่ยนเป็นขนาดที่ใหญ่ขึ้นจะแก้ปัญหานี้ได้</string>
+    <string name="hosting_alert_cpu_title">เซิร์ฟเวอร์ของคุณทำงานหนักเกินไป</string>
+    <string name="hosting_alert_cpu_text">ตั้งแต่ %1$s เซิร์ฟเวอร์มีงานมากกว่าที่โปรเซสเซอร์จะรับไหว การเปลี่ยนเป็นขนาดที่ใหญ่ขึ้นจะแก้ปัญหานี้ได้</string>
+    <string name="hosting_alert_crashed_title">เซิร์ฟเวอร์ของคุณขัดข้อง</string>
+    <string name="hosting_alert_crashed_text">เซิร์ฟเวอร์หยุดทำงานโดยไม่มีการเตือนเมื่อ %1$s แล้วเริ่มทำงานใหม่ ส่วนใหญ่เป็นเพราะหน่วยความจำไม่พอ การเปลี่ยนเป็นขนาดที่ใหญ่ขึ้นมักจะแก้ปัญหานี้ได้</string>
+    <string name="hosting_alert_disk_title">ดิสก์ของเซิร์ฟเวอร์ของคุณใกล้เต็มแล้ว</string>
+    <string name="hosting_alert_disk_text">เมื่อเต็มแล้ว เซิร์ฟเวอร์จะหยุดรับโพสต์ DM และไฟล์ใหม่ เปิดเซิร์ฟเวอร์ของคุณเพื่อเพิ่มพื้นที่ว่าง</string>
+    <string name="hosting_alert_unreachable_title">เซิร์ฟเวอร์ของคุณไม่ตอบสนอง</string>
+    <string name="hosting_alert_unreachable_text">Amethyst ติดต่อเซิร์ฟเวอร์ไม่ได้ตั้งแต่ %1$s โพสต์และ DM ของคุณจึงอาจส่งไม่ถึง เปิดเซิร์ฟเวอร์ของคุณเพื่อดูบันทึกหรือรีสตาร์ท</string>
+    <string name="hosting_alert_update_title">การอัปเดตไม่สำเร็จ</string>
+    <string name="hosting_alert_update_text">เมื่อ %1$s เซิร์ฟเวอร์ของคุณกลับไปใช้เวอร์ชันก่อนหน้า และยังทำงานอยู่</string>
+    <string name="hosting_alert_open">เปิดเซิร์ฟเวอร์ของคุณ</string>
 </resources>

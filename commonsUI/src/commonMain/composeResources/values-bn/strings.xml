@@ -4141,4 +4141,18 @@
     <string name="hosting_storage_text">%1$s ডিস্কটি %2$d GB পর্যন্ত বাড়ায়। এরপর থেকে মেশিনের ওপর অতিরিক্ত মাসে %3$s খরচ হয়।</string>
     <string name="hosting_storage_text_unpriced">%1$s ডিস্কটি %2$d GB পর্যন্ত বাড়ায় এবং মেশিনের ওপর অতিরিক্ত প্রতি মাসে এর জন্য বেশি বিল করে।</string>
     <string name="hosting_storage_growing">ডিস্ক বাড়ানো হচ্ছে…</string>
+    <string name="hosting_status_memory">মেমরি</string>
+    <string name="hosting_alert_memory_title">আপনার সার্ভারে মেমরি কম পড়ছে</string>
+    <string name="hosting_alert_memory_text">%1$s থেকে এটি মসৃণভাবে চলার মতো যথেষ্ট মেমরি পাচ্ছে না। বড় আকার এটি ঠিক করে।</string>
+    <string name="hosting_alert_cpu_title">আপনার সার্ভার অতিরিক্ত চাপে আছে</string>
+    <string name="hosting_alert_cpu_text">%1$s থেকে এর প্রসেসরগুলো যতটা সামলাতে পারে তার চেয়ে বেশি কাজ আসছে। বড় আকার এটি ঠিক করে।</string>
+    <string name="hosting_alert_crashed_title">আপনার সার্ভার ক্র্যাশ করেছে</string>
+    <string name="hosting_alert_crashed_text">এটি %1$s-এ কোনো সতর্কতা ছাড়াই থেমে গিয়ে আবার চালু হয়েছে, বেশিরভাগ সময় মেমরির অভাবে। বড় আকার সাধারণত এটি ঠিক করে।</string>
+    <string name="hosting_alert_disk_title">আপনার সার্ভারের ডিস্ক প্রায় পূর্ণ</string>
+    <string name="hosting_alert_disk_text">পূর্ণ হয়ে গেলে এটি নতুন পোস্ট, DM ও ফাইল নেওয়া বন্ধ করে দেয়। জায়গা খালি করতে আপনার সার্ভার খুলুন।</string>
+    <string name="hosting_alert_unreachable_title">আপনার সার্ভার সাড়া দিচ্ছে না</string>
+    <string name="hosting_alert_unreachable_text">%1$s থেকে Amethyst এটির কাছে পৌঁছাতে পারেনি, তাই আপনার পোস্ট ও DM হয়তো পৌঁছাবে না। এর লগ দেখতে বা এটি পুনরায় চালু করতে আপনার সার্ভার খুলুন।</string>
+    <string name="hosting_alert_update_title">একটি আপডেট সম্পন্ন হয়নি</string>
+    <string name="hosting_alert_update_text">%1$s-এ আপনার সার্ভার আগের সংস্করণে ফিরে গেছে। এটি এখনও চলছে।</string>
+    <string name="hosting_alert_open">আপনার সার্ভার খুলুন</string>
 </resources>

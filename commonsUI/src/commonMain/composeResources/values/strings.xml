@@ -12709,4 +12709,18 @@
     <string name="hosting_storage_text">%1$s grows the disk to %2$d GB. From then on it costs %3$s a month, on top of the machine.</string>
     <string name="hosting_storage_text_unpriced">%1$s grows the disk to %2$d GB and bills more for it each month, on top of the machine.</string>
     <string name="hosting_storage_growing">Growing the disk…</string>
+    <string name="hosting_status_memory">Memory</string>
+    <string name="hosting_alert_memory_title">Your server is short on memory</string>
+    <string name="hosting_alert_memory_text">Since %1$s it hasn't had enough memory to run smoothly. A bigger size fixes it.</string>
+    <string name="hosting_alert_cpu_title">Your server is overloaded</string>
+    <string name="hosting_alert_cpu_text">Since %1$s it has had more work than its processors keep up with. A bigger size fixes it.</string>
+    <string name="hosting_alert_crashed_title">Your server crashed</string>
+    <string name="hosting_alert_crashed_text">It stopped without warning at %1$s and started again, most often for lack of memory. A bigger size usually fixes it.</string>
+    <string name="hosting_alert_disk_title">Your server's disk is almost full</string>
+    <string name="hosting_alert_disk_text">Once it's full, it stops taking new posts, DMs and files. Open your server to make room.</string>
+    <string name="hosting_alert_unreachable_title">Your server isn't answering</string>
+    <string name="hosting_alert_unreachable_text">Amethyst hasn't reached it since %1$s, so your posts and DMs may not arrive. Open your server to see its logs or restart it.</string>
+    <string name="hosting_alert_update_title">An update didn't go through</string>
+    <string name="hosting_alert_update_text">At %1$s your server went back to the version it had before. It still runs.</string>
+    <string name="hosting_alert_open">Open your server</string>
 </resources>

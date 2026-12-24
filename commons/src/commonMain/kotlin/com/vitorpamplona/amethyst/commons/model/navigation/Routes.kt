@@ -535,8 +535,13 @@ sealed class Route {
 
     @Serializable object WebOfTrust : Route()
 
-    /** The user's own relays and Blossom server on a rented machine. */
-    @Serializable object PersonalServer : Route()
+    /**
+     * The user's own relays and Blossom server on a rented machine; [resize] opens its sizes
+     * right away, for an alert whose fix is a bigger size.
+     */
+    @Serializable data class PersonalServer(
+        val resize: Boolean = false,
+    ) : Route()
 
     @Serializable object BlockedUsers : Route()
 

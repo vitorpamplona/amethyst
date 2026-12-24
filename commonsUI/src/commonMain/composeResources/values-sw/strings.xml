@@ -4123,4 +4123,18 @@
     <string name="hosting_storage_text">%1$s inakuza diski hadi %2$d GB. Kuanzia hapo inagharimu %3$s kwa mwezi, juu ya mashine.</string>
     <string name="hosting_storage_text_unpriced">%1$s inakuza diski hadi %2$d GB na inatoza zaidi kila mwezi, juu ya mashine.</string>
     <string name="hosting_storage_growing">Inakuza diski…</string>
+    <string name="hosting_status_memory">RAM</string>
+    <string name="hosting_alert_memory_title">Seva yako haina kumbukumbu ya kutosha</string>
+    <string name="hosting_alert_memory_text">Tangu %1$s haijapata kumbukumbu ya kutosha kufanya kazi vizuri. Ukubwa mkubwa zaidi utarekebisha hili.</string>
+    <string name="hosting_alert_cpu_title">Seva yako imelemewa</string>
+    <string name="hosting_alert_cpu_text">Tangu %1$s imepata kazi nyingi kuliko vichakataji vyake vinavyoweza kumudu. Ukubwa mkubwa zaidi utarekebisha hili.</string>
+    <string name="hosting_alert_crashed_title">Seva yako ilianguka</string>
+    <string name="hosting_alert_crashed_text">Ilisimama ghafla mnamo %1$s na kuwaka tena, mara nyingi kwa kukosa kumbukumbu. Ukubwa mkubwa zaidi kwa kawaida hurekebisha hili.</string>
+    <string name="hosting_alert_disk_title">Diski ya seva yako karibu imejaa</string>
+    <string name="hosting_alert_disk_text">Ikijaa, itaacha kupokea machapisho, DM na faili mpya. Fungua seva yako ili kupata nafasi.</string>
+    <string name="hosting_alert_unreachable_title">Seva yako haijibu</string>
+    <string name="hosting_alert_unreachable_text">Amethyst haijaifikia tangu %1$s, kwa hivyo machapisho na DM zako huenda zisifike. Fungua seva yako ili kuona kumbukumbu zake au kuiwasha upya.</string>
+    <string name="hosting_alert_update_title">Sasisho halikufaulu</string>
+    <string name="hosting_alert_update_text">Mnamo %1$s seva yako ilirudi kwenye toleo ililokuwa nalo awali. Bado inafanya kazi.</string>
+    <string name="hosting_alert_open">Fungua seva yako</string>
 </resources>

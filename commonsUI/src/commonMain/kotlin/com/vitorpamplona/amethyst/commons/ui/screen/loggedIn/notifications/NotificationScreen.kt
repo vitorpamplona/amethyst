@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.platform.NotificationProviderPrompt
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.ObserveInboxRelayListAndDisplayIfNotFound
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting.PersonalServerAlertCards
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.TabRowHeight
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -309,6 +310,8 @@ fun SingleNotificationsBody(
             // NotificationFeedOrderCard.
             headerContent = {
                 Column {
+                    // Something wrong with the owner's own server comes first, above everything else.
+                    PersonalServerAlertCards(accountViewModel, nav)
                     ObserveTrustNetworkAndDisplayIfLoading(notifFeedContentState, accountViewModel, nav)
                     ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
                 }
@@ -401,6 +404,8 @@ private fun NotificationPagerPage(
             onScrolledToEvent = onScrolledToEvent,
             headerContent = {
                 Column {
+                    // Something wrong with the owner's own server comes first, above everything else.
+                    PersonalServerAlertCards(accountViewModel, nav)
                     ObserveTrustNetworkAndDisplayIfLoading(state, accountViewModel, nav)
                     ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
                 }

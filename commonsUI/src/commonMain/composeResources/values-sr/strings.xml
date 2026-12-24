@@ -4249,4 +4249,18 @@
     <string name="hosting_storage_text">%1$s povećava disk na %2$d GB. Od tada košta %3$s mesečno, pored mašine.</string>
     <string name="hosting_storage_text_unpriced">%1$s povećava disk na %2$d GB i svakog meseca naplaćuje više za njega, pored mašine.</string>
     <string name="hosting_storage_growing">Disk se povećava…</string>
+    <string name="hosting_status_memory">Memorija</string>
+    <string name="hosting_alert_memory_title">Vašem serveru nedostaje memorije</string>
+    <string name="hosting_alert_memory_text">Od %1$s nema dovoljno memorije da radi glatko. Veća veličina to rešava.</string>
+    <string name="hosting_alert_cpu_title">Vaš server je preopterećen</string>
+    <string name="hosting_alert_cpu_text">Od %1$s ima više posla nego što njegovi procesori stižu. Veća veličina to rešava.</string>
+    <string name="hosting_alert_crashed_title">Vaš server se srušio</string>
+    <string name="hosting_alert_crashed_text">Zaustavio se bez upozorenja %1$s i ponovo pokrenuo, najčešće zbog nedostatka memorije. Veća veličina to obično rešava.</string>
+    <string name="hosting_alert_disk_title">Disk vašeg servera je skoro pun</string>
+    <string name="hosting_alert_disk_text">Kada se napuni, prestaje da prima nove objave, DM-ove i fajlove. Otvorite svoj server da oslobodite prostor.</string>
+    <string name="hosting_alert_unreachable_title">Vaš server ne odgovara</string>
+    <string name="hosting_alert_unreachable_text">Amethyst ne može da ga dosegne od %1$s, pa vaše objave i DM-ovi možda neće stići. Otvorite svoj server da vidite njegove logove ili ga ponovo pokrenete.</string>
+    <string name="hosting_alert_update_title">Ažuriranje nije uspelo</string>
+    <string name="hosting_alert_update_text">%1$s vaš server se vratio na prethodnu verziju. I dalje radi.</string>
+    <string name="hosting_alert_open">Otvorite svoj server</string>
 </resources>

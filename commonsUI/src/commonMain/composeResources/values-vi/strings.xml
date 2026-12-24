@@ -4038,4 +4038,18 @@
     <string name="hosting_storage_text">%1$s mở rộng ổ đĩa lên %2$d GB. Từ đó nó có giá %3$s mỗi tháng, ngoài phí máy.</string>
     <string name="hosting_storage_text_unpriced">%1$s mở rộng ổ đĩa lên %2$d GB và tính thêm phí mỗi tháng, ngoài phí máy.</string>
     <string name="hosting_storage_growing">Đang mở rộng ổ đĩa…</string>
+    <string name="hosting_status_memory">Bộ nhớ</string>
+    <string name="hosting_alert_memory_title">Máy chủ của bạn đang thiếu bộ nhớ</string>
+    <string name="hosting_alert_memory_text">Từ %1$s, máy chủ không đủ bộ nhớ để chạy mượt mà. Kích thước lớn hơn sẽ khắc phục điều này.</string>
+    <string name="hosting_alert_cpu_title">Máy chủ của bạn đang quá tải</string>
+    <string name="hosting_alert_cpu_text">Từ %1$s, máy chủ có nhiều việc hơn mức bộ xử lý của nó theo kịp. Kích thước lớn hơn sẽ khắc phục điều này.</string>
+    <string name="hosting_alert_crashed_title">Máy chủ của bạn đã gặp sự cố</string>
+    <string name="hosting_alert_crashed_text">Máy chủ dừng đột ngột lúc %1$s rồi khởi động lại, thường là do thiếu bộ nhớ. Kích thước lớn hơn thường sẽ khắc phục điều này.</string>
+    <string name="hosting_alert_disk_title">Ổ đĩa máy chủ của bạn gần đầy</string>
+    <string name="hosting_alert_disk_text">Khi đầy, máy chủ sẽ ngừng nhận bài đăng, DM và tệp mới. Hãy mở máy chủ của bạn để giải phóng dung lượng.</string>
+    <string name="hosting_alert_unreachable_title">Máy chủ của bạn không phản hồi</string>
+    <string name="hosting_alert_unreachable_text">Amethyst không kết nối được với máy chủ từ %1$s, nên bài đăng và DM của bạn có thể không đến nơi. Hãy mở máy chủ của bạn để xem nhật ký hoặc khởi động lại.</string>
+    <string name="hosting_alert_update_title">Một bản cập nhật không thành công</string>
+    <string name="hosting_alert_update_text">Lúc %1$s máy chủ của bạn đã quay về phiên bản trước đó. Nó vẫn đang chạy.</string>
+    <string name="hosting_alert_open">Mở máy chủ của bạn</string>
 </resources>

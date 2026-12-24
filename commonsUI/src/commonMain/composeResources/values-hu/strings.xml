@@ -11452,4 +11452,18 @@
     <string name="hosting_storage_text">A(z) %1$s %2$d GB-ra bővíti a lemezt. Ettől kezdve havi %3$s a díja, a gépen felül.</string>
     <string name="hosting_storage_text_unpriced">A(z) %1$s %2$d GB-ra bővíti a lemezt, és havonta többet számláz érte, a gépen felül.</string>
     <string name="hosting_storage_growing">A lemez bővítése…</string>
+    <string name="hosting_status_memory">Memória</string>
+    <string name="hosting_alert_memory_title">A kiszolgálójának kevés a memóriája</string>
+    <string name="hosting_alert_memory_text">%1$s óta nincs elég memóriája a zavartalan működéshez. Egy nagyobb méret megoldja.</string>
+    <string name="hosting_alert_cpu_title">A kiszolgálója túlterhelt</string>
+    <string name="hosting_alert_cpu_text">%1$s óta több munkája van, mint amennyit a processzorai győznek. Egy nagyobb méret megoldja.</string>
+    <string name="hosting_alert_crashed_title">A kiszolgálója összeomlott</string>
+    <string name="hosting_alert_crashed_text">Figyelmeztetés nélkül leállt (%1$s), majd újraindult, leggyakrabban memóriahiány miatt. Egy nagyobb méret általában megoldja.</string>
+    <string name="hosting_alert_disk_title">A kiszolgálója lemeze majdnem megtelt</string>
+    <string name="hosting_alert_disk_text">Ha megtelik, nem fogad több új bejegyzést, közvetlen üzenetet és fájlt. Nyissa meg a kiszolgálóját, hogy helyet szabadítson fel.</string>
+    <string name="hosting_alert_unreachable_title">A kiszolgálója nem válaszol</string>
+    <string name="hosting_alert_unreachable_text">Az Amethyst %1$s óta nem éri el, így a bejegyzései és közvetlen üzenetei talán nem érkeznek meg. Nyissa meg a kiszolgálóját a naplói megtekintéséhez vagy az újraindításához.</string>
+    <string name="hosting_alert_update_title">Egy frissítés nem sikerült</string>
+    <string name="hosting_alert_update_text">A kiszolgálója visszaállt a korábbi verzióra (%1$s). Továbbra is fut.</string>
+    <string name="hosting_alert_open">Kiszolgáló megnyitása</string>
 </resources>

@@ -4218,4 +4218,18 @@
     <string name="hosting_storage_text">%1$s diski %2$d GB'a büyütür. Bundan sonra makineye ek olarak aylık %3$s tutar.</string>
     <string name="hosting_storage_text_unpriced">%1$s diski %2$d GB'a büyütür ve bunun için her ay makineye ek olarak daha fazla ücret alır.</string>
     <string name="hosting_storage_growing">Disk büyütülüyor…</string>
+    <string name="hosting_status_memory">Bellek</string>
+    <string name="hosting_alert_memory_title">Sunucunuzun belleği yetersiz</string>
+    <string name="hosting_alert_memory_text">%1$s tarihinden beri sorunsuz çalışmak için yeterli belleği yok. Daha büyük bir boyut bunu çözer.</string>
+    <string name="hosting_alert_cpu_title">Sunucunuz aşırı yüklü</string>
+    <string name="hosting_alert_cpu_text">%1$s tarihinden beri işlemcilerinin yetişebileceğinden fazla iş yükü var. Daha büyük bir boyut bunu çözer.</string>
+    <string name="hosting_alert_crashed_title">Sunucunuz çöktü</string>
+    <string name="hosting_alert_crashed_text">%1$s tarihinde uyarı vermeden durdu ve yeniden başladı; bunun nedeni çoğunlukla bellek yetersizliğidir. Daha büyük bir boyut genellikle bunu çözer.</string>
+    <string name="hosting_alert_disk_title">Sunucunuzun diski neredeyse dolu</string>
+    <string name="hosting_alert_disk_text">Dolduğunda yeni gönderileri, DM'leri ve dosyaları almayı bırakır. Yer açmak için sunucunuzu açın.</string>
+    <string name="hosting_alert_unreachable_title">Sunucunuz yanıt vermiyor</string>
+    <string name="hosting_alert_unreachable_text">Amethyst %1$s tarihinden beri ona ulaşamıyor, bu yüzden gönderileriniz ve DM'leriniz ulaşmayabilir. Günlüklerini görmek veya yeniden başlatmak için sunucunuzu açın.</string>
+    <string name="hosting_alert_update_title">Bir güncelleme tamamlanamadı</string>
+    <string name="hosting_alert_update_text">%1$s tarihinde sunucunuz önceki sürümüne geri döndü. Hâlâ çalışıyor.</string>
+    <string name="hosting_alert_open">Sunucunuzu açın</string>
 </resources>

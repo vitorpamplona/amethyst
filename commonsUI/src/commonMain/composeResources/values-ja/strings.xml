@@ -10990,4 +10990,18 @@
     <string name="hosting_storage_text">%1$s がディスクを %2$d GB に拡張します。以降はマシン代に加えて毎月 %3$s かかります。</string>
     <string name="hosting_storage_text_unpriced">%1$s がディスクを %2$d GB に拡張し、マシン代に加えて毎月その分が追加請求されます。</string>
     <string name="hosting_storage_growing">ディスクを拡張しています…</string>
+    <string name="hosting_status_memory">メモリ</string>
+    <string name="hosting_alert_memory_title">サーバーのメモリが不足しています</string>
+    <string name="hosting_alert_memory_text">%1$s から、スムーズに動作するのに十分なメモリがありません。より大きなサイズにすると解決します。</string>
+    <string name="hosting_alert_cpu_title">サーバーが過負荷になっています</string>
+    <string name="hosting_alert_cpu_text">%1$s から、プロセッサーが処理しきれないほどの負荷がかかっています。より大きなサイズにすると解決します。</string>
+    <string name="hosting_alert_crashed_title">サーバーがクラッシュしました</string>
+    <string name="hosting_alert_crashed_text">%1$s に予告なく停止し、再起動しました。多くの場合、メモリ不足が原因です。通常はより大きなサイズにすると解決します。</string>
+    <string name="hosting_alert_disk_title">サーバーのディスクがほぼいっぱいです</string>
+    <string name="hosting_alert_disk_text">いっぱいになると、新しい投稿、DM、ファイルを受け付けなくなります。サーバーを開いて空き容量を作ってください。</string>
+    <string name="hosting_alert_unreachable_title">サーバーが応答しません</string>
+    <string name="hosting_alert_unreachable_text">%1$s から Amethyst がサーバーに接続できていないため、投稿や DM が届かない可能性があります。サーバーを開いてログを確認するか、再起動してください。</string>
+    <string name="hosting_alert_update_title">アップデートが完了しませんでした</string>
+    <string name="hosting_alert_update_text">%1$s にサーバーは以前のバージョンに戻りました。引き続き動作しています。</string>
+    <string name="hosting_alert_open">サーバーを開く</string>
 </resources>

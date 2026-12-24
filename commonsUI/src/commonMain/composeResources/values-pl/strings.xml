@@ -12378,4 +12378,18 @@
     <string name="hosting_storage_text">%1$s powiększa dysk do %2$d GB. Od tej pory kosztuje on %3$s miesięcznie, oprócz maszyny.</string>
     <string name="hosting_storage_text_unpriced">%1$s powiększa dysk do %2$d GB i co miesiąc pobiera za to więcej, oprócz maszyny.</string>
     <string name="hosting_storage_growing">Powiększanie dysku…</string>
+    <string name="hosting_status_memory">Pamięć</string>
+    <string name="hosting_alert_memory_title">Twojemu serwerowi brakuje pamięci</string>
+    <string name="hosting_alert_memory_text">Od %1$s nie ma dość pamięci, by działać płynnie. Większy rozmiar to naprawi.</string>
+    <string name="hosting_alert_cpu_title">Twój serwer jest przeciążony</string>
+    <string name="hosting_alert_cpu_text">Od %1$s ma więcej pracy, niż jego procesory są w stanie obsłużyć. Większy rozmiar to naprawi.</string>
+    <string name="hosting_alert_crashed_title">Twój serwer uległ awarii</string>
+    <string name="hosting_alert_crashed_text">Zatrzymał się bez ostrzeżenia %1$s i uruchomił ponownie, najczęściej z braku pamięci. Większy rozmiar zwykle to naprawia.</string>
+    <string name="hosting_alert_disk_title">Dysk Twojego serwera jest prawie pełny</string>
+    <string name="hosting_alert_disk_text">Gdy się zapełni, przestanie przyjmować nowe wpisy, DM i pliki. Otwórz swój serwer, aby zrobić miejsce.</string>
+    <string name="hosting_alert_unreachable_title">Twój serwer nie odpowiada</string>
+    <string name="hosting_alert_unreachable_text">Amethyst nie może się z nim połączyć od %1$s, więc Twoje wpisy i DM mogą nie docierać. Otwórz swój serwer, aby zobaczyć dzienniki lub uruchomić go ponownie.</string>
+    <string name="hosting_alert_update_title">Aktualizacja się nie powiodła</string>
+    <string name="hosting_alert_update_text">%1$s Twój serwer wrócił do poprzedniej wersji. Nadal działa.</string>
+    <string name="hosting_alert_open">Otwórz swój serwer</string>
 </resources>

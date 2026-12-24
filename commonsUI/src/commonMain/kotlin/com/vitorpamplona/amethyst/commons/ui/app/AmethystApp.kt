@@ -117,6 +117,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.datasource.RelayGroupJoinedStatePreload
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.favorites.FavoriteAppManifestPreloader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.NotificationsDockPanel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.hosting.PersonalServerWatchHost
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.MarmotDevicesPromptHost
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelHost
@@ -462,6 +463,8 @@ private fun AppNavigation(
         // Marmot device groups: a sibling's link request, an unknown sign-in, this device unlinked.
         MarmotDevicesPromptHost(accountViewModel, nav)
         DisplayCrashMessages(accountViewModel, nav)
+        // Looks at the account's own server now and then; its alerts top the notifications.
+        PersonalServerWatchHost(accountViewModel)
         // Background work, a front page printing elsewhere included: one popup for all of it.
         DisplayBroadcastProgress(accountViewModel, nav)
         DisplayBlossomSyncProgress()

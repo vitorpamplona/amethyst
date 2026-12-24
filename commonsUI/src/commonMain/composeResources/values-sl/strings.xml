@@ -12378,4 +12378,18 @@
     <string name="hosting_storage_text">%1$s poveča disk na %2$d GB. Od takrat stane %3$s na mesec poleg stroja.</string>
     <string name="hosting_storage_text_unpriced">%1$s poveča disk na %2$d GB in vsak mesec zaračuna več zanj, poleg stroja.</string>
     <string name="hosting_storage_growing">Povečevanje diska…</string>
+    <string name="hosting_status_memory">Pomnilnik</string>
+    <string name="hosting_alert_memory_title">Vašemu strežniku primanjkuje pomnilnika</string>
+    <string name="hosting_alert_memory_text">Od %1$s nima dovolj pomnilnika za tekoče delovanje. Večja velikost to odpravi.</string>
+    <string name="hosting_alert_cpu_title">Vaš strežnik je preobremenjen</string>
+    <string name="hosting_alert_cpu_text">Od %1$s ima več dela, kot ga njegovi procesorji zmorejo. Večja velikost to odpravi.</string>
+    <string name="hosting_alert_crashed_title">Vaš strežnik se je sesul</string>
+    <string name="hosting_alert_crashed_text">Brez opozorila se je ustavil %1$s in se znova zagnal, najpogosteje zaradi pomanjkanja pomnilnika. Večja velikost to običajno odpravi.</string>
+    <string name="hosting_alert_disk_title">Disk vašega strežnika je skoraj poln</string>
+    <string name="hosting_alert_disk_text">Ko bo poln, ne bo več sprejemal novih objav, DM in datotek. Odprite svoj strežnik, da sprostite prostor.</string>
+    <string name="hosting_alert_unreachable_title">Vaš strežnik se ne odziva</string>
+    <string name="hosting_alert_unreachable_text">Amethyst ga ne doseže od %1$s, zato vaše objave in DM morda ne bodo prispeli. Odprite svoj strežnik, da si ogledate njegove dnevnike ali ga znova zaženete.</string>
+    <string name="hosting_alert_update_title">Posodobitev ni uspela</string>
+    <string name="hosting_alert_update_text">%1$s se je vaš strežnik vrnil na prejšnjo različico. Še vedno deluje.</string>
+    <string name="hosting_alert_open">Odpri svoj strežnik</string>
 </resources>

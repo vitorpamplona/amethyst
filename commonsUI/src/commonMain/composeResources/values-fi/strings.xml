@@ -4123,4 +4123,18 @@
     <string name="hosting_storage_text">%1$s kasvattaa levyn %2$d GB:hen. Siitä lähtien se maksaa %3$s kuukaudessa koneen lisäksi.</string>
     <string name="hosting_storage_text_unpriced">%1$s kasvattaa levyn %2$d GB:hen ja laskuttaa siitä joka kuukausi enemmän koneen lisäksi.</string>
     <string name="hosting_storage_growing">Kasvatetaan levyä…</string>
+    <string name="hosting_status_memory">Muisti</string>
+    <string name="hosting_alert_memory_title">Palvelimesi muisti on vähissä</string>
+    <string name="hosting_alert_memory_text">%1$s lähtien sillä ei ole ollut tarpeeksi muistia toimiakseen sujuvasti. Suurempi koko korjaa sen.</string>
+    <string name="hosting_alert_cpu_title">Palvelimesi on ylikuormittunut</string>
+    <string name="hosting_alert_cpu_text">%1$s lähtien sillä on ollut enemmän työtä kuin sen suorittimet ehtivät hoitaa. Suurempi koko korjaa sen.</string>
+    <string name="hosting_alert_crashed_title">Palvelimesi kaatui</string>
+    <string name="hosting_alert_crashed_text">Se pysähtyi varoittamatta %1$s ja käynnistyi uudelleen, useimmiten muistin puutteen vuoksi. Suurempi koko yleensä korjaa sen.</string>
+    <string name="hosting_alert_disk_title">Palvelimesi levy on melkein täynnä</string>
+    <string name="hosting_alert_disk_text">Kun se täyttyy, se lakkaa ottamasta vastaan uusia julkaisuja, DM:iä ja tiedostoja. Avaa palvelimesi tehdäksesi tilaa.</string>
+    <string name="hosting_alert_unreachable_title">Palvelimesi ei vastaa</string>
+    <string name="hosting_alert_unreachable_text">Amethyst ei ole tavoittanut sitä %1$s jälkeen, joten julkaisusi ja DM:si eivät ehkä mene perille. Avaa palvelimesi nähdäksesi sen lokit tai käynnistääksesi sen uudelleen.</string>
+    <string name="hosting_alert_update_title">Päivitys ei onnistunut</string>
+    <string name="hosting_alert_update_text">%1$s palvelimesi palasi aiempaan versioonsa. Se toimii yhä.</string>
+    <string name="hosting_alert_open">Avaa palvelimesi</string>
 </resources>

@@ -4218,4 +4218,18 @@
     <string name="hosting_storage_text">%1$s வட்டை %2$d GB ஆகப் பெரிதாக்குகிறது. அதன் பிறகு இயந்திரத்துடன் கூடுதலாக மாதத்திற்கு %3$s ஆகும்.</string>
     <string name="hosting_storage_text_unpriced">%1$s வட்டை %2$d GB ஆகப் பெரிதாக்கி, இயந்திரத்துடன் கூடுதலாக ஒவ்வொரு மாதமும் அதற்கு அதிகக் கட்டணம் வசூலிக்கும்.</string>
     <string name="hosting_storage_growing">வட்டு பெரிதாக்கப்படுகிறது…</string>
+    <string name="hosting_status_memory">நினைவகம்</string>
+    <string name="hosting_alert_memory_title">உங்கள் சேவையகத்தில் நினைவகம் குறைவாக உள்ளது</string>
+    <string name="hosting_alert_memory_text">%1$s முதல் சீராக இயங்க போதுமான நினைவகம் இல்லை. பெரிய அளவு இதைச் சரிசெய்யும்.</string>
+    <string name="hosting_alert_cpu_title">உங்கள் சேவையகம் அதிகச் சுமையில் உள்ளது</string>
+    <string name="hosting_alert_cpu_text">%1$s முதல் அதன் செயலிகள் கையாளக்கூடியதைவிட அதிக வேலை உள்ளது. பெரிய அளவு இதைச் சரிசெய்யும்.</string>
+    <string name="hosting_alert_crashed_title">உங்கள் சேவையகம் செயலிழந்தது</string>
+    <string name="hosting_alert_crashed_text">%1$s அன்று எச்சரிக்கையின்றி நின்று மீண்டும் தொடங்கியது, பெரும்பாலும் நினைவகப் பற்றாக்குறையால். பெரிய அளவு பொதுவாக இதைச் சரிசெய்யும்.</string>
+    <string name="hosting_alert_disk_title">உங்கள் சேவையகத்தின் வட்டு கிட்டத்தட்ட நிரம்பிவிட்டது</string>
+    <string name="hosting_alert_disk_text">நிரம்பியதும், புதிய இடுகைகள், DM கள் மற்றும் கோப்புகளை ஏற்பதை நிறுத்திவிடும். இடத்தை விடுவிக்க உங்கள் சேவையகத்தைத் திறக்கவும்.</string>
+    <string name="hosting_alert_unreachable_title">உங்கள் சேவையகம் பதிலளிக்கவில்லை</string>
+    <string name="hosting_alert_unreachable_text">%1$s முதல் Amethyst அதை அடையவில்லை, எனவே உங்கள் இடுகைகளும் DM களும் சென்றடையாமல் போகலாம். அதன் பதிவுகளைப் பார்க்க அல்லது மறுதொடக்கம் செய்ய உங்கள் சேவையகத்தைத் திறக்கவும்.</string>
+    <string name="hosting_alert_update_title">ஒரு புதுப்பிப்பு நிறைவடையவில்லை</string>
+    <string name="hosting_alert_update_text">%1$s அன்று உங்கள் சேவையகம் முன்பு இருந்த பதிப்புக்குத் திரும்பியது. அது இன்னும் இயங்குகிறது.</string>
+    <string name="hosting_alert_open">உங்கள் சேவையகத்தைத் திற</string>
 </resources>

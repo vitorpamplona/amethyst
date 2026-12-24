@@ -4084,4 +4084,18 @@
     <string name="hosting_storage_text">Η %1$s μεγαλώνει τον δίσκο στα %2$d GB. Από εκεί και πέρα κοστίζει %3$s τον μήνα, επιπλέον του μηχανήματος.</string>
     <string name="hosting_storage_text_unpriced">Η %1$s μεγαλώνει τον δίσκο στα %2$d GB και χρεώνει περισσότερα κάθε μήνα, επιπλέον του μηχανήματος.</string>
     <string name="hosting_storage_growing">Μεγάλωμα του δίσκου…</string>
+    <string name="hosting_status_memory">Μνήμη</string>
+    <string name="hosting_alert_memory_title">Ο διακομιστής σου έχει έλλειψη μνήμης</string>
+    <string name="hosting_alert_memory_text">Από τις %1$s δεν έχει αρκετή μνήμη για να λειτουργεί ομαλά. Ένα μεγαλύτερο μέγεθος το διορθώνει.</string>
+    <string name="hosting_alert_cpu_title">Ο διακομιστής σου είναι υπερφορτωμένος</string>
+    <string name="hosting_alert_cpu_text">Από τις %1$s έχει περισσότερη δουλειά απ' όση προλαβαίνουν οι επεξεργαστές του. Ένα μεγαλύτερο μέγεθος το διορθώνει.</string>
+    <string name="hosting_alert_crashed_title">Ο διακομιστής σου κατέρρευσε</string>
+    <string name="hosting_alert_crashed_text">Σταμάτησε χωρίς προειδοποίηση στις %1$s και ξεκίνησε ξανά, συνήθως λόγω έλλειψης μνήμης. Ένα μεγαλύτερο μέγεθος συνήθως το διορθώνει.</string>
+    <string name="hosting_alert_disk_title">Ο δίσκος του διακομιστή σου είναι σχεδόν γεμάτος</string>
+    <string name="hosting_alert_disk_text">Μόλις γεμίσει, σταματά να δέχεται νέες αναρτήσεις, DM και αρχεία. Άνοιξε τον διακομιστή σου για να ελευθερώσεις χώρο.</string>
+    <string name="hosting_alert_unreachable_title">Ο διακομιστής σου δεν απαντά</string>
+    <string name="hosting_alert_unreachable_text">Το Amethyst δεν τον έχει φτάσει από τις %1$s, οπότε οι αναρτήσεις και τα DM σου ίσως δεν φτάνουν. Άνοιξε τον διακομιστή σου για να δεις τα αρχεία καταγραφής του ή να τον επανεκκινήσεις.</string>
+    <string name="hosting_alert_update_title">Μια ενημέρωση δεν ολοκληρώθηκε</string>
+    <string name="hosting_alert_update_text">Στις %1$s ο διακομιστής σου επέστρεψε στην έκδοση που είχε πριν. Εξακολουθεί να λειτουργεί.</string>
+    <string name="hosting_alert_open">Άνοιξε τον διακομιστή σου</string>
 </resources>

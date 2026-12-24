@@ -69,3 +69,30 @@ fun Account.personalServerMaintenance(services: AppServices): PersonalServerMain
         fetchLogs = { addresses, lines -> PersonalServerStatus.fetchLogs(services.nip86Executor, addresses.inbox, signer, lines) },
         requestUpdate = { addresses, digest -> PersonalServerStatus.requestUpdate(services.nip86Executor, addresses.inbox, signer, digest) },
     )
+
+/**
+ * The account's [PersonalServerWatch], one per account for as long as the app runs, so the loop
+ * that checks ([AmethystApp]'s host), the notification card and the server screen share its alerts.
+ * Asked for on the main thread only.
+ */
+fun Account.personalServerWatch(services: AppServices): PersonalServerWatch {
+    val held = watches[signer.pubKey]
+    if (held != null && held.first === this) return held.second
+    val watch =
+        PersonalServerWatch(
+            owner = signer.pubKey,
+            secrets = services.hostingSecrets,
+            sync = AccountDeploymentSync(this),
+            fetchStatus = { addresses -> PersonalServerStatus.fetch(services.nip86Executor, addresses.inbox, signer) },
+            fetchHealth = { addresses, since -> ServerHealth.fetch(services.nip86Executor, addresses.inbox, signer, since) },
+            canCheck = { signer.isWriteable() },
+            deviceOnline = { addresses ->
+                val own = setOf(addresses.inbox, addresses.dm, addresses.private)
+                client.connectedRelaysFlow().value.any { it !in own }
+            },
+        )
+    watches[signer.pubKey] = this to watch
+    return watch
+}
+
+private val watches = HashMap<String, Pair<Account, PersonalServerWatch>>()

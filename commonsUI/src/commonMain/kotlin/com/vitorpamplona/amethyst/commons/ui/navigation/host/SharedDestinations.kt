@@ -496,7 +496,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.CustomFeeds> { CustomFeedsScreen(accountViewModel, nav) }
     composerArgs<Route.EditCustomFeed>(ComposerSize.FORM, NavFamily.END) { EditCustomFeedScreen(it.id, accountViewModel, nav) }
     composableFromEnd<Route.WebOfTrust> { WebOfTrustScreen(accountViewModel, nav) }
-    composableFromEnd<Route.PersonalServer> { PersonalServerScreen(accountViewModel, nav) }
+    composableFromEndArgs<Route.PersonalServer> { PersonalServerScreen(accountViewModel, nav, openSizes = it.resize) }
     composableFromEnd<Route.BlockedUsers> { BlockedUsersScreen(accountViewModel, nav) }
     composableFromEnd<Route.SpammingUsers> { SpammingUsersScreen(accountViewModel, nav) }
     composableFromEnd<Route.HiddenWords> { HiddenWordsScreen(accountViewModel, nav) }

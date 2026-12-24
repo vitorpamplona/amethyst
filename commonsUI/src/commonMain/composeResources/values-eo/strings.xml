@@ -4218,4 +4218,18 @@
     <string name="hosting_storage_text">%1$s pligrandigas la diskon ĝis %2$d GB. De tiam ĝi kostas %3$s monate, krom la maŝino.</string>
     <string name="hosting_storage_text_unpriced">%1$s pligrandigas la diskon ĝis %2$d GB kaj fakturas pli por ĝi ĉiumonate, krom la maŝino.</string>
     <string name="hosting_storage_growing">Pligrandigante la diskon…</string>
+    <string name="hosting_status_memory">Memoro</string>
+    <string name="hosting_alert_memory_title">Via servilo havas tro malmulte da memoro</string>
+    <string name="hosting_alert_memory_text">Ekde %1$s ĝi ne havas sufiĉe da memoro por funkcii glate. Pli granda grando solvas tion.</string>
+    <string name="hosting_alert_cpu_title">Via servilo estas troŝarĝita</string>
+    <string name="hosting_alert_cpu_text">Ekde %1$s ĝi havas pli da laboro ol ĝiaj procesoroj sukcesas trakti. Pli granda grando solvas tion.</string>
+    <string name="hosting_alert_crashed_title">Via servilo kraŝis</string>
+    <string name="hosting_alert_crashed_text">Ĝi haltis senaverte je %1$s kaj rekomencis, plej ofte pro manko de memoro. Pli granda grando kutime solvas tion.</string>
+    <string name="hosting_alert_disk_title">La disko de via servilo estas preskaŭ plena</string>
+    <string name="hosting_alert_disk_text">Kiam ĝi pleniĝas, ĝi ĉesas akcepti novajn afiŝojn, DM-ojn kaj dosierojn. Malfermu vian servilon por fari lokon.</string>
+    <string name="hosting_alert_unreachable_title">Via servilo ne respondas</string>
+    <string name="hosting_alert_unreachable_text">Amethyst ne atingis ĝin ekde %1$s, do viaj afiŝoj kaj DM-oj eble ne alvenos. Malfermu vian servilon por vidi ĝiajn protokolojn aŭ restartigi ĝin.</string>
+    <string name="hosting_alert_update_title">Ĝisdatigo ne sukcesis</string>
+    <string name="hosting_alert_update_text">Je %1$s via servilo revenis al la versio, kiun ĝi havis antaŭe. Ĝi ankoraŭ funkcias.</string>
+    <string name="hosting_alert_open">Malfermi vian servilon</string>
 </resources>

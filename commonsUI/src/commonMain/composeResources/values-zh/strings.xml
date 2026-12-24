@@ -11027,4 +11027,18 @@
     <string name="hosting_storage_text">%1$s 会将磁盘扩容到 %2$d GB。此后除机器费用外，每月另需 %3$s。</string>
     <string name="hosting_storage_text_unpriced">%1$s 会将磁盘扩容到 %2$d GB，并在机器费用之外每月为此多收费。</string>
     <string name="hosting_storage_growing">正在扩容磁盘…</string>
+    <string name="hosting_status_memory">内存</string>
+    <string name="hosting_alert_memory_title">你的服务器内存不足</string>
+    <string name="hosting_alert_memory_text">自 %1$s 起，它没有足够的内存来流畅运行。升级到更大的配置即可解决。</string>
+    <string name="hosting_alert_cpu_title">你的服务器负载过高</string>
+    <string name="hosting_alert_cpu_text">自 %1$s 起，它的工作量超出了处理器的承受能力。升级到更大的配置即可解决。</string>
+    <string name="hosting_alert_crashed_title">你的服务器崩溃了</string>
+    <string name="hosting_alert_crashed_text">它在 %1$s 毫无预警地停止并重新启动，最常见的原因是内存不足。升级到更大的配置通常可以解决。</string>
+    <string name="hosting_alert_disk_title">你的服务器磁盘快满了</string>
+    <string name="hosting_alert_disk_text">磁盘满了之后，它将不再接收新的帖子、私信和文件。打开你的服务器来腾出空间。</string>
+    <string name="hosting_alert_unreachable_title">你的服务器没有响应</string>
+    <string name="hosting_alert_unreachable_text">自 %1$s 起 Amethyst 一直无法连接到它，你的帖子和私信可能无法送达。打开你的服务器查看日志或重新启动它。</string>
+    <string name="hosting_alert_update_title">一次更新未能完成</string>
+    <string name="hosting_alert_update_text">在 %1$s，你的服务器已恢复到之前的版本。它仍在运行。</string>
+    <string name="hosting_alert_open">打开你的服务器</string>
 </resources>

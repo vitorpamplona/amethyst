@@ -4671,4 +4671,18 @@
     <string name="hosting_storage_text">توسّع %1$s القرص إلى %2$d GB. بعد ذلك يكلّف %3$s شهريًا، بالإضافة إلى الجهاز.</string>
     <string name="hosting_storage_text_unpriced">توسّع %1$s القرص إلى %2$d GB وتفرض رسومًا أكثر عليه كل شهر، بالإضافة إلى الجهاز.</string>
     <string name="hosting_storage_growing">جارٍ توسيع القرص…</string>
+    <string name="hosting_status_memory">الذاكرة</string>
+    <string name="hosting_alert_memory_title">خادمك يعاني نقصًا في الذاكرة</string>
+    <string name="hosting_alert_memory_text">منذ %1$s لا تتوفر له ذاكرة كافية ليعمل بسلاسة. الحجم الأكبر يحل المشكلة.</string>
+    <string name="hosting_alert_cpu_title">خادمك محمّل فوق طاقته</string>
+    <string name="hosting_alert_cpu_text">منذ %1$s لديه عمل أكثر مما تستطيع معالجاته مواكبته. الحجم الأكبر يحل المشكلة.</string>
+    <string name="hosting_alert_crashed_title">تعطّل خادمك</string>
+    <string name="hosting_alert_crashed_text">توقف دون سابق إنذار في %1$s ثم عاد للعمل، وغالبًا ما يكون السبب نقص الذاكرة. الحجم الأكبر يحل المشكلة عادةً.</string>
+    <string name="hosting_alert_disk_title">قرص خادمك ممتلئ تقريبًا</string>
+    <string name="hosting_alert_disk_text">عندما يمتلئ، يتوقف عن استقبال المنشورات والرسائل المباشرة والملفات الجديدة. افتح خادمك لإفساح المجال.</string>
+    <string name="hosting_alert_unreachable_title">خادمك لا يستجيب</string>
+    <string name="hosting_alert_unreachable_text">لم يتمكن Amethyst من الوصول إليه منذ %1$s، لذا قد لا تصل منشوراتك ورسائلك المباشرة. افتح خادمك لرؤية سجلاته أو إعادة تشغيله.</string>
+    <string name="hosting_alert_update_title">لم يكتمل أحد التحديثات</string>
+    <string name="hosting_alert_update_text">في %1$s عاد خادمك إلى الإصدار الذي كان عليه من قبل. لا يزال يعمل.</string>
+    <string name="hosting_alert_open">افتح خادمك</string>
 </resources>

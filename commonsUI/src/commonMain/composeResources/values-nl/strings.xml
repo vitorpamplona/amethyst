@@ -11452,4 +11452,18 @@
     <string name="hosting_storage_text">%1$s vergroot de schijf naar %2$d GB. Vanaf dan kost die %3$s per maand, bovenop de machine.</string>
     <string name="hosting_storage_text_unpriced">%1$s vergroot de schijf naar %2$d GB en rekent er elke maand meer voor, bovenop de machine.</string>
     <string name="hosting_storage_growing">Schijf wordt vergroot…</string>
+    <string name="hosting_status_memory">Geheugen</string>
+    <string name="hosting_alert_memory_title">Je server heeft te weinig geheugen</string>
+    <string name="hosting_alert_memory_text">Sinds %1$s heeft hij niet genoeg geheugen om soepel te draaien. Een grotere grootte lost dit op.</string>
+    <string name="hosting_alert_cpu_title">Je server is overbelast</string>
+    <string name="hosting_alert_cpu_text">Sinds %1$s heeft hij meer werk dan zijn processors aankunnen. Een grotere grootte lost dit op.</string>
+    <string name="hosting_alert_crashed_title">Je server is gecrasht</string>
+    <string name="hosting_alert_crashed_text">Hij stopte zonder waarschuwing op %1$s en startte opnieuw, meestal door gebrek aan geheugen. Een grotere grootte lost dit meestal op.</string>
+    <string name="hosting_alert_disk_title">De schijf van je server is bijna vol</string>
+    <string name="hosting_alert_disk_text">Zodra hij vol is, neemt hij geen nieuwe berichten, DM's en bestanden meer aan. Open je server om ruimte te maken.</string>
+    <string name="hosting_alert_unreachable_title">Je server reageert niet</string>
+    <string name="hosting_alert_unreachable_text">Amethyst bereikt hem al niet sinds %1$s, dus je berichten en DM's komen misschien niet aan. Open je server om de logboeken te bekijken of hem te herstarten.</string>
+    <string name="hosting_alert_update_title">Een update is niet gelukt</string>
+    <string name="hosting_alert_update_text">Op %1$s is je server teruggegaan naar de vorige versie. Hij draait nog.</string>
+    <string name="hosting_alert_open">Je server openen</string>
 </resources>

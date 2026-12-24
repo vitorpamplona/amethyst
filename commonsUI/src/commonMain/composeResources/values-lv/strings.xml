@@ -4269,4 +4269,18 @@
     <string name="hosting_storage_text">%1$s palielina disku līdz %2$d GB. Turpmāk tas maksā %3$s mēnesī papildus mašīnai.</string>
     <string name="hosting_storage_text_unpriced">%1$s palielina disku līdz %2$d GB un katru mēnesi par to iekasē vairāk, papildus mašīnai.</string>
     <string name="hosting_storage_growing">Palielina disku…</string>
+    <string name="hosting_status_memory">Atmiņa</string>
+    <string name="hosting_alert_memory_title">Jūsu serverim trūkst atmiņas</string>
+    <string name="hosting_alert_memory_text">Kopš %1$s tam nepietiek atmiņas, lai darbotos vienmērīgi. Lielāks izmērs to atrisina.</string>
+    <string name="hosting_alert_cpu_title">Jūsu serveris ir pārslogots</string>
+    <string name="hosting_alert_cpu_text">Kopš %1$s tam ir vairāk darba, nekā tā procesori spēj paveikt. Lielāks izmērs to atrisina.</string>
+    <string name="hosting_alert_crashed_title">Jūsu serveris avarēja</string>
+    <string name="hosting_alert_crashed_text">Tas bez brīdinājuma apstājās %1$s un atkal startēja, visbiežāk atmiņas trūkuma dēļ. Lielāks izmērs parasti to atrisina.</string>
+    <string name="hosting_alert_disk_title">Jūsu servera disks ir gandrīz pilns</string>
+    <string name="hosting_alert_disk_text">Kad tas būs pilns, tas pārstās pieņemt jaunus ierakstus, DM un failus. Atveriet savu serveri, lai atbrīvotu vietu.</string>
+    <string name="hosting_alert_unreachable_title">Jūsu serveris neatbild</string>
+    <string name="hosting_alert_unreachable_text">Amethyst to nav sasniedzis kopš %1$s, tāpēc jūsu ieraksti un DM var nenonākt galā. Atveriet savu serveri, lai skatītu tā žurnālus vai to restartētu.</string>
+    <string name="hosting_alert_update_title">Atjauninājums neizdevās</string>
+    <string name="hosting_alert_update_text">%1$s jūsu serveris atgriezās pie iepriekšējās versijas. Tas joprojām darbojas.</string>
+    <string name="hosting_alert_open">Atvērt savu serveri</string>
 </resources>

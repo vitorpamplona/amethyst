@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.hosting.Deployment
+import com.vitorpamplona.amethyst.commons.hosting.HealthSample
 import com.vitorpamplona.amethyst.commons.hosting.HostingAccount
 import com.vitorpamplona.amethyst.commons.hosting.HostingPlan
 import com.vitorpamplona.amethyst.commons.hosting.HostingProvider
@@ -52,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerListState
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMove
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerStatus
 import com.vitorpamplona.amethyst.commons.hosting.PlanRecommendation
+import com.vitorpamplona.amethyst.commons.hosting.ServerAlert
 import com.vitorpamplona.amethyst.commons.hosting.ServerLogs
 import com.vitorpamplona.amethyst.commons.hosting.ServerTransfer
 import com.vitorpamplona.amethyst.commons.hosting.SetupReport
@@ -218,6 +220,18 @@ class PersonalServerRenderTest {
             "moving-catching-up" to { Moving(Step.Moving(moved.copy(moveStage = MoveStage.SWITCHED), null), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
             "moving-old-too-old" to { Moving(Step.Moving(moved, null, problem = PersonalServerMove.Problem.OLD_SERVER_TOO_OLD), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
             "moving-failed" to { Moving(Step.Moving(moved, transfer, error = "inbox: the source refused"), canUpdateOld = true, onRetry = {}, onUpdateOld = {}, onCancel = {}) },
+            "alerts" to {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ServerAlert.Kind.entries.forEach { ServerAlertCard(ServerAlert(it, 1_766_400_000, 1_766_410_000), onFix = {}, onDismiss = {}) }
+                }
+            },
+            "running-memory" to {
+                runningScreen(
+                    Step.Running(deployment, status.copy(health = HealthSample(1, 300, 1, 2.4, 1L * 1024 * 1024 * 1024, 70L * 1024 * 1024, 0, 0, 300_000_000, 400_000_000, 52_000, null, null))),
+                    PersonalServerListState(PersonalServerList.entries.toSet()),
+                    canUpdate = false,
+                )
+            },
             "storage" to { StorageContent(10, mapOf(20 to 200L, 60 to 600L, 110 to 1100L), "USD", null, picked = 60) {} },
         )
 

@@ -3972,4 +3972,18 @@
     <string name="hosting_storage_text">%1$s 會將磁碟擴充到 %2$d GB。此後除了機器費用，每月另需 %3$s。</string>
     <string name="hosting_storage_text_unpriced">%1$s 會將磁碟擴充到 %2$d GB，並在機器費用之外每月為此多收費。</string>
     <string name="hosting_storage_growing">正在擴充磁碟…</string>
+    <string name="hosting_status_memory">記憶體</string>
+    <string name="hosting_alert_memory_title">您的伺服器記憶體不足</string>
+    <string name="hosting_alert_memory_text">自 %1$s 起，它沒有足夠的記憶體來順暢運作。升級到更大的規格即可解決。</string>
+    <string name="hosting_alert_cpu_title">您的伺服器負載過重</string>
+    <string name="hosting_alert_cpu_text">自 %1$s 起，它的工作量超出了處理器的負荷。升級到更大的規格即可解決。</string>
+    <string name="hosting_alert_crashed_title">您的伺服器當機了</string>
+    <string name="hosting_alert_crashed_text">它在 %1$s 毫無預警地停止並重新啟動，最常見的原因是記憶體不足。升級到更大的規格通常可以解決。</string>
+    <string name="hosting_alert_disk_title">您的伺服器磁碟快滿了</string>
+    <string name="hosting_alert_disk_text">磁碟滿了之後，它將不再接收新的貼文、私信和檔案。開啟您的伺服器來騰出空間。</string>
+    <string name="hosting_alert_unreachable_title">您的伺服器沒有回應</string>
+    <string name="hosting_alert_unreachable_text">自 %1$s 起 Amethyst 一直無法連線到它，您的貼文和私信可能無法送達。開啟您的伺服器查看記錄或重新啟動它。</string>
+    <string name="hosting_alert_update_title">一次更新未能完成</string>
+    <string name="hosting_alert_update_text">在 %1$s，您的伺服器已恢復到之前的版本。它仍在運作。</string>
+    <string name="hosting_alert_open">開啟您的伺服器</string>
 </resources>

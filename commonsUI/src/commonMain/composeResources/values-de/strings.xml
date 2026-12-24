@@ -12615,4 +12615,18 @@
     <string name="hosting_storage_text">%1$s vergrößert die Festplatte auf %2$d GB. Ab dann kostet sie %3$s pro Monat, zusätzlich zur Maschine.</string>
     <string name="hosting_storage_text_unpriced">%1$s vergrößert die Festplatte auf %2$d GB und berechnet dafür jeden Monat mehr, zusätzlich zur Maschine.</string>
     <string name="hosting_storage_growing">Festplatte wird vergrößert…</string>
+    <string name="hosting_status_memory">Arbeitsspeicher</string>
+    <string name="hosting_alert_memory_title">Deinem Server geht der Arbeitsspeicher aus</string>
+    <string name="hosting_alert_memory_text">Seit %1$s hat er nicht genug Arbeitsspeicher, um reibungslos zu laufen. Eine größere Größe behebt das.</string>
+    <string name="hosting_alert_cpu_title">Dein Server ist überlastet</string>
+    <string name="hosting_alert_cpu_text">Seit %1$s hat er mehr Arbeit, als seine Prozessoren bewältigen. Eine größere Größe behebt das.</string>
+    <string name="hosting_alert_crashed_title">Dein Server ist abgestürzt</string>
+    <string name="hosting_alert_crashed_text">Er hat am %1$s ohne Vorwarnung angehalten und neu gestartet, meist wegen zu wenig Arbeitsspeicher. Eine größere Größe behebt das meistens.</string>
+    <string name="hosting_alert_disk_title">Die Festplatte deines Servers ist fast voll</string>
+    <string name="hosting_alert_disk_text">Sobald sie voll ist, nimmt er keine neuen Beiträge, DMs und Dateien mehr an. Öffne deinen Server, um Platz zu schaffen.</string>
+    <string name="hosting_alert_unreachable_title">Dein Server antwortet nicht</string>
+    <string name="hosting_alert_unreachable_text">Amethyst erreicht ihn seit %1$s nicht, daher kommen deine Beiträge und DMs eventuell nicht an. Öffne deinen Server, um seine Protokolle anzusehen oder ihn neu zu starten.</string>
+    <string name="hosting_alert_update_title">Ein Update ist fehlgeschlagen</string>
+    <string name="hosting_alert_update_text">Am %1$s ist dein Server zur vorherigen Version zurückgekehrt. Er läuft weiterhin.</string>
+    <string name="hosting_alert_open">Server öffnen</string>
 </resources>

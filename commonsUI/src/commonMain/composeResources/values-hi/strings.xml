@@ -11452,4 +11452,18 @@
     <string name="hosting_storage_text">%1$s चक्रिका को %2$d GB तक बढाता है। उसके बाद इसका मूल्य यन्त्र के अतिरिक्त %3$s प्रति मास होगा।</string>
     <string name="hosting_storage_text_unpriced">%1$s चक्रिका को %2$d GB तक बढाता है और यन्त्र के अतिरिक्त हर मास इसके लिए अधिक देयक बनाता है।</string>
     <string name="hosting_storage_growing">चक्रिका बढाई जा रही है…</string>
+    <string name="hosting_status_memory">स्मृति</string>
+    <string name="hosting_alert_memory_title">आपके प्रसारसंगणक में स्मृति कम है</string>
+    <string name="hosting_alert_memory_text">%1$s से इसके पास सुचारु रूप से चलने लायक स्मृति नहीं है। बडा आकार इसे ठीक कर देता है।</string>
+    <string name="hosting_alert_cpu_title">आपका प्रसारसंगणक अतिभारित है</string>
+    <string name="hosting_alert_cpu_text">%1$s से इसके पास इसके संसाधकों की क्षमता से अधिक काम है। बडा आकार इसे ठीक कर देता है।</string>
+    <string name="hosting_alert_crashed_title">आपका प्रसारसंगणक अचानक बन्द हो गया</string>
+    <string name="hosting_alert_crashed_text">यह %1$s पर बिना चेतावनी के रुका और फिर से आरम्भ हुआ, अधिकतर स्मृति की कमी के कारण। बडा आकार प्रायः इसे ठीक कर देता है।</string>
+    <string name="hosting_alert_disk_title">आपके प्रसारसंगणक की चक्रिका लगभग भर गई है</string>
+    <string name="hosting_alert_disk_text">भर जाने पर यह नए पत्र प्रकाशन, सीधासन्देश और फ़ाइलें लेना बन्द कर देता है। स्थान बनाने के लिए अपना प्रसारसंगणक खोलें।</string>
+    <string name="hosting_alert_unreachable_title">आपका प्रसारसंगणक उत्तर नहीं दे रहा</string>
+    <string name="hosting_alert_unreachable_text">%1$s से Amethyst इस तक नहीं पहुँच पाया है, इसलिए आपके पत्र प्रकाशन और सीधासन्देश शायद न पहुँचें। इसके अभिलेख देखने या इसे पुनः आरम्भ करने के लिए अपना प्रसारसंगणक खोलें।</string>
+    <string name="hosting_alert_update_title">एक अद्यतन पूरा नहीं हुआ</string>
+    <string name="hosting_alert_update_text">%1$s पर आपका प्रसारसंगणक अपने पिछले संस्करण पर लौट गया। यह अभी भी चल रहा है।</string>
+    <string name="hosting_alert_open">अपना प्रसारसंगणक खोलें</string>
 </resources>

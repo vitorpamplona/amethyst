@@ -13588,4 +13588,18 @@
     <string name="hosting_storage_text">%1$s zvětší disk na %2$d GB. Od té doby stojí %3$s měsíčně navíc ke stroji.</string>
     <string name="hosting_storage_text_unpriced">%1$s zvětší disk na %2$d GB a každý měsíc za něj účtuje víc, navíc ke stroji.</string>
     <string name="hosting_storage_growing">Zvětšování disku…</string>
+    <string name="hosting_status_memory">Paměť</string>
+    <string name="hosting_alert_memory_title">Vašemu serveru dochází paměť</string>
+    <string name="hosting_alert_memory_text">Od %1$s nemá dost paměti, aby běžel plynule. Pomůže větší velikost.</string>
+    <string name="hosting_alert_cpu_title">Váš server je přetížený</string>
+    <string name="hosting_alert_cpu_text">Od %1$s má víc práce, než jeho procesory stíhají. Pomůže větší velikost.</string>
+    <string name="hosting_alert_crashed_title">Váš server spadl</string>
+    <string name="hosting_alert_crashed_text">%1$s se bez varování zastavil a znovu spustil, nejčastěji kvůli nedostatku paměti. Obvykle pomůže větší velikost.</string>
+    <string name="hosting_alert_disk_title">Disk vašeho serveru je téměř plný</string>
+    <string name="hosting_alert_disk_text">Jakmile se zaplní, přestane přijímat nové příspěvky, DM a soubory. Otevřete svůj server a uvolněte místo.</string>
+    <string name="hosting_alert_unreachable_title">Váš server neodpovídá</string>
+    <string name="hosting_alert_unreachable_text">Amethyst se k němu nedostal od %1$s, takže vaše příspěvky a DM nemusí dorazit. Otevřete svůj server a podívejte se do logů nebo ho restartujte.</string>
+    <string name="hosting_alert_update_title">Aktualizace se nezdařila</string>
+    <string name="hosting_alert_update_text">%1$s se váš server vrátil k předchozí verzi. Stále běží.</string>
+    <string name="hosting_alert_open">Otevřít server</string>
 </resources>

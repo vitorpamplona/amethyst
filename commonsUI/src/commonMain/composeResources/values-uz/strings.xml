@@ -4130,4 +4130,18 @@
     <string name="hosting_storage_text">%1$s diskni %2$d GB gacha kattalashtiradi. Shundan keyin u mashinadan tashqari oyiga %3$s turadi.</string>
     <string name="hosting_storage_text_unpriced">%1$s diskni %2$d GB gacha kattalashtiradi va buning uchun har oy mashinadan tashqari ko'proq to'lov oladi.</string>
     <string name="hosting_storage_growing">Disk kattalashtirilmoqda…</string>
+    <string name="hosting_status_memory">Xotira</string>
+    <string name="hosting_alert_memory_title">Serveringizda xotira yetishmayapti</string>
+    <string name="hosting_alert_memory_text">%1$s dan beri u bemalol ishlashi uchun yetarli xotiraga ega emas. Kattaroq hajm buni hal qiladi.</string>
+    <string name="hosting_alert_cpu_title">Serveringiz ortiqcha yuklangan</string>
+    <string name="hosting_alert_cpu_text">%1$s dan beri uning protsessorlari ulgurganidan ko'proq ish bor. Kattaroq hajm buni hal qiladi.</string>
+    <string name="hosting_alert_crashed_title">Serveringiz ishdan chiqdi</string>
+    <string name="hosting_alert_crashed_text">U %1$s da ogohlantirishsiz to'xtab, qayta ishga tushdi, ko'pincha xotira yetishmasligi sababli. Kattaroq hajm odatda buni hal qiladi.</string>
+    <string name="hosting_alert_disk_title">Serveringiz diski deyarli to'ldi</string>
+    <string name="hosting_alert_disk_text">To'lgach, u yangi postlar, DM'lar va fayllarni qabul qilishni to'xtatadi. Joy bo'shatish uchun serveringizni oching.</string>
+    <string name="hosting_alert_unreachable_title">Serveringiz javob bermayapti</string>
+    <string name="hosting_alert_unreachable_text">Amethyst %1$s dan beri unga ulana olmadi, shuning uchun postlaringiz va DM'laringiz yetib bormasligi mumkin. Jurnallarini ko'rish yoki qayta ishga tushirish uchun serveringizni oching.</string>
+    <string name="hosting_alert_update_title">Yangilanish amalga oshmadi</string>
+    <string name="hosting_alert_update_text">%1$s da serveringiz avvalgi versiyasiga qaytdi. U hali ham ishlayapti.</string>
+    <string name="hosting_alert_open">Serveringizni oching</string>
 </resources>

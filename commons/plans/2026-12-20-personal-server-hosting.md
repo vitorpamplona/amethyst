@@ -404,6 +404,27 @@ Added 2026-12-22:
   `PersonalTransferTest` (two real servers in-process), `PersonalServerMoveTest` on a fake
   DigitalOcean. Not checked live: it needs a geode release with the transfer.
 
+- **Health checks and alerts (2026-12-23).** geode keeps a week of health in `data_dir/health.log`
+  (`PersonalHealth`): every 5 minutes the machine's memory and swap (`/proc/meminfo`) and load
+  (`/proc/loadavg`, the host's, read from the container), geode's heap and garbage-collection
+  time, the data's disk; and the events between, `started` and `died` (a run that ended without
+  its shutdown hook, dated by its last heartbeat: the out-of-memory killer, a crash). The
+  owner-only `health [since]` returns them, a long look merged to 300 samples that keep the
+  peaks; `stats.health` is the latest sample. geode only records. The app judges
+  (`ServerHealthRules`): memory under 10% available or over 10% of the time collecting garbage
+  for 15 minutes, a load over 1.5 times the processors for 30, any death, a full disk, a failed
+  update, and two failed looks 10 minutes apart while the device reaches other relays (not
+  in the first 30 minutes of a new server). `PersonalServerWatch` looks a minute after the app
+  starts and every 30 minutes (every 5 while the server doesn't answer), reading the log since
+  its last look less an hour, so whatever happened while the app was closed shows. Alerts sit
+  on top of the notifications (`PersonalServerAlertCards`) and on the server screen until they
+  clear (disk, unreachable) or the owner dismisses them; a new incident of a dismissed kind is
+  news again, and a size change clears memory, load and crashes. Any device of the owner's
+  looks: it needs the account's key, not the host's token. Not built: a system notification
+  while the app is closed (needs Android background work and the desktop tray), and the
+  host-side signals only `docker inspect` has (a restart count, `OOMKilled`), which would grow
+  the setup past Sovereign Hybrid Compute's cloud-init cap.
+
 Open:
 
 - **OAuth.** It needs an OAuth app registered for Amethyst at DigitalOcean (the maintainer's

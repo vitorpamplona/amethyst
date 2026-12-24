@@ -4093,4 +4093,18 @@
     <string name="hosting_storage_text">%1$s ingrandisce il disco a %2$d GB. Da quel momento costa %3$s al mese, oltre alla macchina.</string>
     <string name="hosting_storage_text_unpriced">%1$s ingrandisce il disco a %2$d GB e addebita di più ogni mese, oltre alla macchina.</string>
     <string name="hosting_storage_growing">Ingrandimento del disco…</string>
+    <string name="hosting_status_memory">Memoria</string>
+    <string name="hosting_alert_memory_title">Il tuo server ha poca memoria</string>
+    <string name="hosting_alert_memory_text">Dal %1$s non ha abbastanza memoria per funzionare bene. Una dimensione più grande risolve il problema.</string>
+    <string name="hosting_alert_cpu_title">Il tuo server è sovraccarico</string>
+    <string name="hosting_alert_cpu_text">Dal %1$s ha più lavoro di quanto i suoi processori riescano a gestire. Una dimensione più grande risolve il problema.</string>
+    <string name="hosting_alert_crashed_title">Il tuo server si è bloccato</string>
+    <string name="hosting_alert_crashed_text">Si è fermato senza preavviso il %1$s ed è ripartito, il più delle volte per mancanza di memoria. Di solito una dimensione più grande risolve il problema.</string>
+    <string name="hosting_alert_disk_title">Il disco del tuo server è quasi pieno</string>
+    <string name="hosting_alert_disk_text">Una volta pieno, smette di accettare nuovi post, DM e file. Apri il tuo server per fare spazio.</string>
+    <string name="hosting_alert_unreachable_title">Il tuo server non risponde</string>
+    <string name="hosting_alert_unreachable_text">Amethyst non lo raggiunge dal %1$s, quindi i tuoi post e DM potrebbero non arrivare. Apri il tuo server per vederne i log o riavviarlo.</string>
+    <string name="hosting_alert_update_title">Un aggiornamento non è andato a buon fine</string>
+    <string name="hosting_alert_update_text">Il %1$s il tuo server è tornato alla versione precedente. Funziona ancora.</string>
+    <string name="hosting_alert_open">Apri il tuo server</string>
 </resources>

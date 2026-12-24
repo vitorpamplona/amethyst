@@ -129,6 +129,10 @@ internal fun PersonalServerMaintenanceSections(
     onMove: () -> Unit,
     /** Goes up each time the disk-low banner asks for more storage: opens the storage dialog. */
     storageRequests: Int = 0,
+    /** After a move to another size went through: what a bigger size fixes is fixed. */
+    onResizedPlan: () -> Unit = {},
+    /** Goes up each time an alert asks for a bigger size: opens the sizes. */
+    sizesRequests: Int = 0,
 ) {
     val scope = rememberCoroutineScope()
     val host = deployment.isManaged && signedInHere
@@ -175,6 +179,24 @@ internal fun PersonalServerMaintenanceSections(
     }
     LaunchedEffect(storageRequests) { if (storageRequests > 0 && host && volumeGb != null) openStorage() }
 
+    fun openSizes() {
+        dialog = MaintenanceDialog.SIZES
+        if (sizes == null && resizeJob != Job.Running) {
+            resizeJob = Job.Idle
+            scope.launch {
+                attempt {
+                    sizes =
+                        maintenance
+                            .sizes()
+                            .distinctBy { it.id }
+                            .worthOffering(keep = deployment.planId)
+                            .take(MAX_SIZES)
+                }.let { if (it is Job.Failed) resizeJob = it }
+            }
+        }
+    }
+    LaunchedEffect(sizesRequests) { if (sizesRequests > 0 && host) openSizes() }
+
     MaintenanceCard(
         managed = deployment.isManaged,
         signedInHere = signedInHere,
@@ -194,22 +216,7 @@ internal fun PersonalServerMaintenanceSections(
         },
         onRestart = { confirmRestart = true },
         onSnapshots = { dialog = MaintenanceDialog.SNAPSHOTS },
-        onResize = {
-            dialog = MaintenanceDialog.SIZES
-            if (sizes == null && resizeJob != Job.Running) {
-                resizeJob = Job.Idle
-                scope.launch {
-                    attempt {
-                        sizes =
-                            maintenance
-                                .sizes()
-                                .distinctBy { it.id }
-                                .worthOffering(keep = deployment.planId)
-                                .take(MAX_SIZES)
-                    }.let { if (it is Job.Failed) resizeJob = it }
-                }
-            }
-        },
+        onResize = ::openSizes,
         onSignInHere = onSignInHere,
     )
 
@@ -327,7 +334,10 @@ internal fun PersonalServerMaintenanceSections(
             resizeJob = Job.Running
             scope.launch {
                 resizeJob = attempt { maintenance.resize(plan.id) }
-                if (resizeJob == Job.Done) onResized()
+                if (resizeJob == Job.Done) {
+                    onResized()
+                    onResizedPlan()
+                }
             }
         }
     }

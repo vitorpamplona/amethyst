@@ -4488,4 +4488,18 @@
     <string name="hosting_storage_text">%1$s збільшить диск до %2$d GB. Відтоді він коштуватиме %3$s на місяць понад машину.</string>
     <string name="hosting_storage_text_unpriced">%1$s збільшить диск до %2$d GB і щомісяця братиме за це більше, понад машину.</string>
     <string name="hosting_storage_growing">Збільшуємо диск…</string>
+    <string name="hosting_status_memory">Пам'ять</string>
+    <string name="hosting_alert_memory_title">Вашому серверу бракує пам'яті</string>
+    <string name="hosting_alert_memory_text">З %1$s йому бракує пам'яті для стабільної роботи. Більший розмір це виправить.</string>
+    <string name="hosting_alert_cpu_title">Ваш сервер перевантажений</string>
+    <string name="hosting_alert_cpu_text">З %1$s у нього більше роботи, ніж встигають його процесори. Більший розмір це виправить.</string>
+    <string name="hosting_alert_crashed_title">Ваш сервер аварійно зупинився</string>
+    <string name="hosting_alert_crashed_text">Він раптово зупинився %1$s і запустився знову, найчастіше через нестачу пам'яті. Зазвичай це виправляє більший розмір.</string>
+    <string name="hosting_alert_disk_title">Диск вашого сервера майже заповнений</string>
+    <string name="hosting_alert_disk_text">Коли він заповниться, сервер перестане приймати нові дописи, DM і файли. Відкрийте сервер, щоб звільнити місце.</string>
+    <string name="hosting_alert_unreachable_title">Ваш сервер не відповідає</string>
+    <string name="hosting_alert_unreachable_text">Amethyst не може з'єднатися з ним з %1$s, тож ваші дописи й DM можуть не доходити. Відкрийте сервер, щоб переглянути журнали або перезапустити його.</string>
+    <string name="hosting_alert_update_title">Оновлення не вдалося</string>
+    <string name="hosting_alert_update_text">%1$s ваш сервер повернувся до попередньої версії. Він і далі працює.</string>
+    <string name="hosting_alert_open">Відкрити сервер</string>
 </resources>

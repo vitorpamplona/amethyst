@@ -68,6 +68,8 @@ data class PersonalServerStatus(
     val self: String? = null,
     /** How far its copy of another server got ([ServerTransfer]); null on a geode from before moves. */
     val transfer: ServerTransfer? = null,
+    /** The latest health sample ([ServerHealth]); null on a geode from before health. */
+    val health: HealthSample? = null,
 ) {
     /** Share of the disk in use, 0 to 1, or null when the server didn't say. */
     val diskUsed: Double? get() = if (diskFree != null && diskTotal != null && diskTotal > 0) 1.0 - diskFree.toDouble() / diskTotal else null
@@ -90,6 +92,7 @@ data class PersonalServerStatus(
             return PersonalServerStatus(
                 self = json.str("self"),
                 transfer = (json["import"] as? JsonObject)?.let(ServerTransfer::parse),
+                health = (json["health"] as? JsonObject)?.let(HealthSample::parse),
                 version = json.str("version"),
                 startedAt = json.long("started_at"),
                 diskFree = disk.long("free"),

@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMaintenance
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMaintenance.MaintenanceException
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerMaintenance.Problem
 import com.vitorpamplona.amethyst.commons.hosting.PersonalServerStatus
+import com.vitorpamplona.amethyst.commons.hosting.ServerHealthRules
 import com.vitorpamplona.amethyst.commons.hosting.ServerLogs
 import com.vitorpamplona.amethyst.commons.hosting.addPersonalServerTo
 import com.vitorpamplona.amethyst.commons.hosting.formatPrice
@@ -210,6 +211,15 @@ class ServerToolServer(
         val free = status.diskFree
         val total = status.diskTotal
         if (free != null && total != null) appendLine("Disk: ${formatFileSize(free)} free of ${formatFileSize(total)}${if (status.diskLow) " (LOW)" else ""}")
+        status.health?.let { h ->
+            val memTotal = h.memTotal
+            val memFree = h.memAvailable
+            if (memTotal != null && memFree != null) appendLine("Memory: ${formatFileSize(memFree)} available of ${formatFileSize(memTotal)}${if (ServerHealthRules.memoryShort(h)) " (SHORT)" else ""}")
+            val load = h.load5
+            val cores = h.cores
+            if (load != null && cores != null) appendLine("Load (5 min): $load on $cores processors${if (ServerHealthRules.overloaded(h)) " (OVERLOADED)" else ""}")
+            h.gcShare?.let { appendLine("Garbage collection: ${(it * 100).toInt()}% of the time") }
+        }
         status.storeBytes.forEach { (store, bytes) -> appendLine("Database $store: ${formatFileSize(bytes)}") }
         status.blobCount?.let { appendLine("Files: $it, ${formatFileSize(status.blobBytes ?: 0)}") }
         status.follows?.let { appendLine("Web of trust: $it follows, ${status.network ?: "no"} ranked people (min rank ${status.minRank})") }

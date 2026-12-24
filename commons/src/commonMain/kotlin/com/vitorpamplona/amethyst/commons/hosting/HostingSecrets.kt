@@ -146,6 +146,17 @@ class HostingSecrets(
 
     suspend fun deployment(owner: HexKey): Deployment? = record(owner)?.deployment
 
+    /** What [PersonalServerWatch] last saw of the owner's server: not secret, but kept beside the record. */
+    suspend fun watchState(owner: HexKey): WatchState? = io { vault?.get(watchKey(owner)) }?.let { runCatching { JSON.decodeFromString(WatchState.serializer(), it) }.getOrNull() }
+
+    suspend fun saveWatchState(
+        owner: HexKey,
+        state: WatchState,
+    ) {
+        val vault = vault ?: return
+        io { vault.save(watchKey(owner), JSON.encodeToString(WatchState.serializer(), state)) }
+    }
+
     private suspend fun <T> io(block: suspend () -> T): T = withContext(dispatcher) { block() }
 
     companion object {
@@ -165,5 +176,7 @@ class HostingSecrets(
         ) = "hosting-token-$providerId-$owner"
 
         private fun deploymentKey(owner: HexKey) = "hosting-deployment-$owner"
+
+        private fun watchKey(owner: HexKey) = "hosting-watch-$owner"
     }
 }

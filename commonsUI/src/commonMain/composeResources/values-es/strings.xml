@@ -11671,4 +11671,18 @@
     <string name="hosting_storage_text">%1$s amplía el disco a %2$d GB. A partir de entonces cuesta %3$s al mes, además de la máquina.</string>
     <string name="hosting_storage_text_unpriced">%1$s amplía el disco a %2$d GB y cobra más por ello cada mes, además de la máquina.</string>
     <string name="hosting_storage_growing">Ampliando el disco…</string>
+    <string name="hosting_status_memory">Memoria</string>
+    <string name="hosting_alert_memory_title">A tu servidor le falta memoria</string>
+    <string name="hosting_alert_memory_text">Desde %1$s no tiene memoria suficiente para funcionar con fluidez. Un tamaño mayor lo soluciona.</string>
+    <string name="hosting_alert_cpu_title">Tu servidor está sobrecargado</string>
+    <string name="hosting_alert_cpu_text">Desde %1$s tiene más trabajo del que sus procesadores pueden atender. Un tamaño mayor lo soluciona.</string>
+    <string name="hosting_alert_crashed_title">Tu servidor se bloqueó</string>
+    <string name="hosting_alert_crashed_text">Se detuvo sin aviso el %1$s y volvió a arrancar, casi siempre por falta de memoria. Un tamaño mayor suele solucionarlo.</string>
+    <string name="hosting_alert_disk_title">El disco de tu servidor está casi lleno</string>
+    <string name="hosting_alert_disk_text">Cuando se llene, dejará de aceptar publicaciones, DM y archivos nuevos. Abre tu servidor para liberar espacio.</string>
+    <string name="hosting_alert_unreachable_title">Tu servidor no responde</string>
+    <string name="hosting_alert_unreachable_text">Amethyst no lo alcanza desde %1$s, así que tus publicaciones y DM podrían no llegar. Abre tu servidor para ver sus registros o reiniciarlo.</string>
+    <string name="hosting_alert_update_title">Una actualización no se completó</string>
+    <string name="hosting_alert_update_text">El %1$s tu servidor volvió a la versión que tenía antes. Sigue funcionando.</string>
+    <string name="hosting_alert_open">Abrir tu servidor</string>
 </resources>

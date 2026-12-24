@@ -3992,4 +3992,18 @@
     <string name="hosting_storage_text">%1$s에서 디스크를 %2$d GB로 늘립니다. 이후 머신 요금과 별도로 매월 %3$s이(가) 듭니다.</string>
     <string name="hosting_storage_text_unpriced">%1$s에서 디스크를 %2$d GB로 늘리고, 머신 요금과 별도로 매월 추가 요금을 청구합니다.</string>
     <string name="hosting_storage_growing">디스크를 늘리는 중…</string>
+    <string name="hosting_status_memory">메모리</string>
+    <string name="hosting_alert_memory_title">서버의 메모리가 부족합니다</string>
+    <string name="hosting_alert_memory_text">%1$s부터 원활하게 실행할 만큼 메모리가 충분하지 않습니다. 더 큰 크기로 바꾸면 해결됩니다.</string>
+    <string name="hosting_alert_cpu_title">서버에 과부하가 걸렸습니다</string>
+    <string name="hosting_alert_cpu_text">%1$s부터 프로세서가 감당할 수 있는 것보다 많은 작업이 들어오고 있습니다. 더 큰 크기로 바꾸면 해결됩니다.</string>
+    <string name="hosting_alert_crashed_title">서버가 다운되었습니다</string>
+    <string name="hosting_alert_crashed_text">%1$s에 예고 없이 멈췄다가 다시 시작되었으며, 대개 메모리 부족 때문입니다. 보통 더 큰 크기로 바꾸면 해결됩니다.</string>
+    <string name="hosting_alert_disk_title">서버 디스크가 거의 가득 찼습니다</string>
+    <string name="hosting_alert_disk_text">가득 차면 새 게시물, DM, 파일을 더 이상 받지 않습니다. 서버를 열어 공간을 확보하세요.</string>
+    <string name="hosting_alert_unreachable_title">서버가 응답하지 않습니다</string>
+    <string name="hosting_alert_unreachable_text">%1$s부터 Amethyst가 서버에 연결하지 못해 게시물과 DM이 전달되지 않을 수 있습니다. 서버를 열어 로그를 보거나 다시 시작하세요.</string>
+    <string name="hosting_alert_update_title">업데이트가 완료되지 않았습니다</string>
+    <string name="hosting_alert_update_text">%1$s에 서버가 이전 버전으로 되돌아갔습니다. 여전히 실행 중입니다.</string>
+    <string name="hosting_alert_open">서버 열기</string>
 </resources>
