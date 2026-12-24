@@ -14873,6 +14873,7 @@
     <string name="concord_timeout_lift">رفع الإيقاف المؤقت</string>
     <string name="concord_timeout_until">موقوف مؤقتًا حتى %1$s</string>
     <string name="concord_timeout_self_notice">أنت موقوف مؤقتًا حتى %1$s. يمكنك القراءة، لكن لا يمكنك النشر أو التعديل أو التفاعل.</string>
+    <string name="concord_timeout_cannot_react">أنت موقوف مؤقتًا ولا يمكنك التفاعل حتى ينتهي الإيقاف.</string>
     <string name="concord_nickname_title">الاسم المستعار</string>
     <string name="concord_nickname_message">يظهر بدلًا من اسم الملف الشخصي، في هذا المجتمع فقط.</string>
     <string name="concord_nickname_field">الاسم المستعار</string>

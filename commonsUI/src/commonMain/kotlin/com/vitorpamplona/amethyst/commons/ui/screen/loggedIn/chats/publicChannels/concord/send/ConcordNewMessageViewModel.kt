@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.ReplyMode
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordForum
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.collections.immutable.ImmutableList
 
@@ -183,7 +184,21 @@ open class ConcordNewMessageViewModel : ViewModel() {
         message.setTextAndPlaceCursorAtEnd(draftMessage)
     }
 
-    fun canPost() = message.text.isNotBlank()
+    fun canPost() = message.text.isNotBlank() && pendingTitleIsValid()
+
+    /**
+     * The title a send would carry right now: only a fresh forum post has one (a reply or an edit
+     * keeps the post's), and a blank one is none.
+     */
+    fun pendingTitle(): String? = postTitle.value.trim().takeIf { isForum && editingMessage.value == null && replyTo.value == null && it.isNotEmpty() }
+
+    /** False while the title is past the 256 UTF-8 bytes readers keep (CORD-03 §3): send stays off. */
+    fun pendingTitleIsValid(): Boolean = pendingTitle()?.let(ConcordForum::isValidTitle) ?: true
+
+    /** Empties the title after [pendingTitle] went out with an image post. */
+    suspend fun clearPostTitle() {
+        onUiThread { postTitle.value = "" }
+    }
 
     fun onMessageChanged() {
         if (message.selection.collapsed) {
@@ -223,7 +238,9 @@ open class ConcordNewMessageViewModel : ViewModel() {
         val parent = replyTo.value
         val mode = replyMode.value
         // Only a fresh forum post carries a title; a reply or an edit keeps the post's.
-        val title = postTitle.value.trim().takeIf { isForum && editing == null && parent == null && it.isNotEmpty() }
+        val title = pendingTitle()
+        // An over-long title would be dropped by every reader: refuse and keep the draft as typed.
+        if (title != null && !ConcordForum.isValidTitle(title)) throw ConcordMessageNotSentException()
 
         // Optimistic: the composer empties on the tap, not after the rumor is signed (a remote
         // signer takes seconds). If the send does not go out, the text, reply and edit come back.

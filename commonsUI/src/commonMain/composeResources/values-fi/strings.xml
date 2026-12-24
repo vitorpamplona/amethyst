@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">Poista hiljennys</string>
     <string name="concord_timeout_until">Hiljennetty %1$s asti</string>
     <string name="concord_timeout_self_notice">Sinut on hiljennetty %1$s asti. Voit lukea, mutta et julkaista, muokata tai reagoida.</string>
+    <string name="concord_timeout_cannot_react">Sinut on hiljennetty, etkä voi reagoida ennen kuin se päättyy.</string>
     <string name="concord_nickname_title">Lempinimi</string>
     <string name="concord_nickname_message">Näytetään profiilinimen sijaan vain tässä yhteisössä.</string>
     <string name="concord_nickname_field">Lempinimi</string>

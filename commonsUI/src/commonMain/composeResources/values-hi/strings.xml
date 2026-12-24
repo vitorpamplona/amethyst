@@ -12806,6 +12806,7 @@
     <string name="concord_timeout_lift">टाइमआउट हटाएँ</string>
     <string name="concord_timeout_until">%1$s तक टाइमआउट</string>
     <string name="concord_timeout_self_notice">आप %1$s तक टाइमआउट में हैं। आप पढ़ सकते हैं, पर पोस्ट, संपादन या प्रतिक्रिया नहीं कर सकते।</string>
+    <string name="concord_timeout_cannot_react">आप टाइमआउट में हैं और इसके ख़त्म होने तक प्रतिक्रिया नहीं कर सकते।</string>
     <string name="concord_nickname_title">उपनाम</string>
     <string name="concord_nickname_message">केवल इस समुदाय में प्रोफ़ाइल नाम की जगह दिखता है।</string>
     <string name="concord_nickname_field">उपनाम</string>

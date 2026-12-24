@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">Άρση αποβολής</string>
     <string name="concord_timeout_until">Σε αποβολή έως %1$s</string>
     <string name="concord_timeout_self_notice">Είστε σε προσωρινή αποβολή έως %1$s. Μπορείτε να διαβάζετε, αλλά όχι να δημοσιεύετε, να επεξεργάζεστε ή να αντιδράτε.</string>
+    <string name="concord_timeout_cannot_react">Είστε σε προσωρινή αποβολή και δεν μπορείτε να αντιδράτε μέχρι να λήξει.</string>
     <string name="concord_nickname_title">Ψευδώνυμο</string>
     <string name="concord_nickname_message">Εμφανίζεται αντί για το όνομα προφίλ, μόνο σε αυτή την κοινότητα.</string>
     <string name="concord_nickname_field">Ψευδώνυμο</string>

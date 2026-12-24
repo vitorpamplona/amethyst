@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">Zaman aşımını kaldır</string>
     <string name="concord_timeout_until">%1$s tarihine kadar zaman aşımında</string>
     <string name="concord_timeout_self_notice">%1$s tarihine kadar zaman aşımındasınız. Okuyabilirsiniz, ancak gönderi paylaşamaz, düzenleyemez veya tepki veremezsiniz.</string>
+    <string name="concord_timeout_cannot_react">Zaman aşımındasınız ve bitene kadar tepki veremezsiniz.</string>
     <string name="concord_nickname_title">Takma ad</string>
     <string name="concord_nickname_message">Yalnızca bu toplulukta profil adının yerine gösterilir.</string>
     <string name="concord_nickname_field">Takma ad</string>

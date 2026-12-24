@@ -12699,6 +12699,7 @@
     <string name="concord_timeout_lift">Gỡ tạm khóa</string>
     <string name="concord_timeout_until">Bị tạm khóa đến %1$s</string>
     <string name="concord_timeout_self_notice">Bạn bị tạm khóa đến %1$s. Bạn có thể đọc, nhưng không thể đăng, sửa hay bày tỏ cảm xúc.</string>
+    <string name="concord_timeout_cannot_react">Bạn đang bị tạm khóa và không thể bày tỏ cảm xúc cho đến khi hết hạn.</string>
     <string name="concord_nickname_title">Biệt danh</string>
     <string name="concord_nickname_message">Hiển thị thay cho tên hồ sơ, chỉ trong cộng đồng này.</string>
     <string name="concord_nickname_field">Biệt danh</string>

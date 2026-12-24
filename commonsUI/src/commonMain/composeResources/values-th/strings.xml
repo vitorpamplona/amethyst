@@ -12253,6 +12253,7 @@
     <string name="concord_timeout_lift">ยกเลิกการพัก</string>
     <string name="concord_timeout_until">พักการใช้งานถึง %1$s</string>
     <string name="concord_timeout_self_notice">คุณถูกพักการใช้งานถึง %1$s คุณอ่านได้ แต่โพสต์ แก้ไข หรือแสดงความรู้สึกไม่ได้</string>
+    <string name="concord_timeout_cannot_react">คุณถูกพักการใช้งานและแสดงความรู้สึกไม่ได้จนกว่าจะสิ้นสุด</string>
     <string name="concord_nickname_title">ชื่อเล่น</string>
     <string name="concord_nickname_message">แสดงแทนชื่อโปรไฟล์ เฉพาะในชุมชนนี้</string>
     <string name="concord_nickname_field">ชื่อเล่น</string>

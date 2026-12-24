@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">Cheklovni olib tashlash</string>
     <string name="concord_timeout_until">%1$s gacha cheklangan</string>
     <string name="concord_timeout_self_notice">Siz %1$s gacha cheklangansiz. Oʻqishingiz mumkin, lekin joylash, tahrirlash yoki munosabat bildirish mumkin emas.</string>
+    <string name="concord_timeout_cannot_react">Siz cheklangansiz va u tugamaguncha munosabat bildira olmaysiz.</string>
     <string name="concord_nickname_title">Taxallus</string>
     <string name="concord_nickname_message">Faqat shu hamjamiyatda profil nomi oʻrniga koʻrsatiladi.</string>
     <string name="concord_nickname_field">Taxallus</string>

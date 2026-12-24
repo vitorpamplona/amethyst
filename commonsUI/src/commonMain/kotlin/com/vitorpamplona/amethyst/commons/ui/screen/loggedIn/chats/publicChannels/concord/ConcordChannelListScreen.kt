@@ -75,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordNicknameFold
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -303,9 +304,9 @@ fun ConcordChannelListScreen(
 
     var editMyNickname by remember { mutableStateOf(false) }
     if (editMyNickname) {
-        val myNicknames by (session?.nicknames ?: remember { MutableStateFlow(emptyMap<HexKey, String>()) }).collectAsStateWithLifecycle()
+        val myNicknames by (session?.nicknames ?: remember { MutableStateFlow(ConcordNicknameFold.EMPTY) }).collectAsStateWithLifecycle()
         ConcordNicknameDialog(
-            current = myNicknames[account.signer.pubKey.lowercase()],
+            current = myNicknames.at(TimeUtils.now())[account.signer.pubKey.lowercase()],
             onConfirm = {
                 accountViewModel.setConcordNickname(communityId, account.signer.pubKey, it)
                 editMyNickname = false

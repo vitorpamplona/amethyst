@@ -12952,6 +12952,7 @@
     <string name="concord_timeout_lift">Remove timeout</string>
     <string name="concord_timeout_until">Timed out until %1$s</string>
     <string name="concord_timeout_self_notice">You are timed out until %1$s. You can read, but not post, edit or react.</string>
+    <string name="concord_timeout_cannot_react">You are timed out and cannot react until it ends.</string>
     <string name="concord_nickname_title">Nickname</string>
     <string name="concord_nickname_message">Shown instead of the profile name, in this community only.</string>
     <string name="concord_nickname_field">Nickname</string>

@@ -12788,6 +12788,7 @@
     <string name="concord_timeout_lift">Revoca sospensione</string>
     <string name="concord_timeout_until">Sospeso fino a %1$s</string>
     <string name="concord_timeout_self_notice">Sei sospeso fino a %1$s. Puoi leggere, ma non pubblicare, modificare o reagire.</string>
+    <string name="concord_timeout_cannot_react">Sei sospeso e non puoi reagire finché la sospensione non termina.</string>
     <string name="concord_nickname_title">Soprannome</string>
     <string name="concord_nickname_message">Mostrato al posto del nome del profilo, solo in questa community.</string>
     <string name="concord_nickname_field">Soprannome</string>

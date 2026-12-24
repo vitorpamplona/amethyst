@@ -12253,6 +12253,7 @@
     <string name="concord_timeout_lift">解除禁言</string>
     <string name="concord_timeout_until">禁言至 %1$s</string>
     <string name="concord_timeout_self_notice">你已被禁言至 %1$s。你可以閱讀，但不能發文、編輯或回應。</string>
+    <string name="concord_timeout_cannot_react">你已被禁言，在禁言結束前不能回應。</string>
     <string name="concord_nickname_title">暱稱</string>
     <string name="concord_nickname_message">僅在此社群中取代個人檔案名稱顯示。</string>
     <string name="concord_nickname_field">暱稱</string>

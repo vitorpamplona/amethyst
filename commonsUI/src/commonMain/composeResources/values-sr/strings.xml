@@ -13301,6 +13301,7 @@
     <string name="concord_timeout_lift">Укини утишавање</string>
     <string name="concord_timeout_until">Утишан до %1$s</string>
     <string name="concord_timeout_self_notice">Утишани сте до %1$s. Можете да читате, али не и да објављујете, мењате или реагујете.</string>
+    <string name="concord_timeout_cannot_react">Утишани сте и не можете да реагујете док се то не заврши.</string>
     <string name="concord_nickname_title">Надимак</string>
     <string name="concord_nickname_message">Приказује се уместо имена профила, само у овој заједници.</string>
     <string name="concord_nickname_field">Надимак</string>

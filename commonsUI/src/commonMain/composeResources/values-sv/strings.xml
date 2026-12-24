@@ -12806,6 +12806,7 @@
     <string name="concord_timeout_lift">Häv timeout</string>
     <string name="concord_timeout_until">Timeout till %1$s</string>
     <string name="concord_timeout_self_notice">Du har timeout till %1$s. Du kan läsa, men inte posta, redigera eller reagera.</string>
+    <string name="concord_timeout_cannot_react">Du har timeout och kan inte reagera förrän den tar slut.</string>
     <string name="concord_nickname_title">Smeknamn</string>
     <string name="concord_nickname_message">Visas i stället för profilnamnet, bara i den här gemenskapen.</string>
     <string name="concord_nickname_field">Smeknamn</string>

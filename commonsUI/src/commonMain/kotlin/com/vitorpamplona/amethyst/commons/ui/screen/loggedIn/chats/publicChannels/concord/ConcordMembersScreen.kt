@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordMembership
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordNicknameFold
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordRoleRules
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
@@ -164,8 +165,11 @@ fun ConcordMembersScreen(
     // not posted since) shows as departed (CORD-02 §5, CORD-04 §6).
     val guestbook by (session?.guestbook ?: remember { MutableStateFlow(emptyMap<HexKey, GuestbookEntry>()) }).collectAsStateWithLifecycle()
     // Community nicknames and Timeouts (CORD-04 §10, §8), both folded off the Guestbook.
-    val nicknames by (session?.nicknames ?: remember { MutableStateFlow(emptyMap<HexKey, String>()) }).collectAsStateWithLifecycle()
+    val nicknameFold by (session?.nicknames ?: remember { MutableStateFlow(ConcordNicknameFold.EMPTY) }).collectAsStateWithLifecycle()
     val timeouts by (session?.timeouts ?: remember { MutableStateFlow(emptyMap<HexKey, ConcordTimeout>()) }).collectAsStateWithLifecycle()
+    // Ticks when the soonest Timeout ends, so its "Timed out until" label and "Remove timeout" go on time.
+    val nowSecs = rememberConcordTimeoutClock(timeouts)
+    val nicknames = remember(nicknameFold, nowSecs) { nicknameFold.at(nowSecs) }
 
     val myPubKey = account.signer.pubKey
     val roster =
@@ -282,7 +286,7 @@ fun ConcordMembersScreen(
                         // A Kick needs KICK and a strict outrank of the target (CORD-04 §6), the same rank rule.
                         canKickTarget = iCanKick && state?.authority?.canActOn(myPubKey, entry.pubkey, ConcordPermissions.KICK) == true,
                         nickname = nicknames[entry.pubkey],
-                        timedOutUntil = timeouts[entry.pubkey]?.takeIf { it.isRunning(TimeUtils.now()) }?.untilSecs,
+                        timedOutUntil = timeouts[entry.pubkey]?.takeIf { it.isRunning(nowSecs) }?.untilSecs,
                         // A Timeout needs MODERATE_MEMBERS and the same strict outrank (CORD-04 §8).
                         canTimeoutTarget = account.concord.canTimeoutConcordMember(communityId, entry.pubkey),
                         canNicknameTarget = account.concord.canSetConcordNickname(communityId, entry.pubkey),

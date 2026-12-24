@@ -44,6 +44,7 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHeldDelete
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordModerationHides
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWebxdc
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWritersLedger
+import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord04Roles.EditionFold
 import com.vitorpamplona.quartz.concord.cord04Roles.EntityFloor
@@ -312,6 +313,10 @@ class ConcordCommunitySession(
     internal var guestbookOpens = 0
         private set
 
+    /** Times [refoldGuestbook] re-ran the Timeout and Nickname folds; a test asserts joins skip them. */
+    internal var moderationFolds = 0
+        private set
+
     // Prior-epoch Control Plane address -> (wrapId -> wrap). Kept apart from [controlWraps]: these
     // never join the live fold, they only produce the anti-rollback floor.
     private val historicalControlWraps = HashMap<HexKey, LinkedHashMap<HexKey, Event>>()
@@ -484,10 +489,19 @@ class ConcordCommunitySession(
      */
     val timeouts: StateFlow<Map<HexKey, ConcordTimeout>> = _timeouts
 
-    private val _nicknames = MutableStateFlow<Map<HexKey, String>>(emptyMap())
+    private val _nicknames = MutableStateFlow(ConcordNicknameFold.EMPTY)
 
-    /** Community nicknames (CORD-04 §10) ready to show, by lowercase pubkey; a cleared one is absent. */
-    val nicknames: StateFlow<Map<HexKey, String>> = _nicknames
+    /**
+     * Community nicknames (CORD-04 §10), read with [ConcordNicknameFold.at] so a timed-out member's
+     * own name comes back the moment their Timeout ends, without waiting for another fold.
+     */
+    val nicknames: StateFlow<ConcordNicknameFold> = _nicknames
+
+    // The Timeout (3314) and Nickname (3315) rumors among [guestbookWraps], appended as each wrap is
+    // first opened, so a Guestbook join does not re-run the moderation folds over the whole buffer.
+    private val moderationRumors = ArrayList<Event>()
+    private var moderationDirty = false
+    private var moderationAuthority: AuthorityResolver? = null
 
     /** The running Timeout of [member], or null when they may post. */
     fun runningTimeout(
@@ -1201,7 +1215,13 @@ class ConcordCommunitySession(
                 guestbookWraps.values.map { wrap ->
                     guestbookEntryByWrapId[wrap.id] ?: run {
                         guestbookOpens++
-                        ConcordActions.openGuestbookWrap(wrap, guestbookKey).also { guestbookEntryByWrapId[wrap.id] = it }
+                        ConcordActions.openGuestbookWrap(wrap, guestbookKey).also {
+                            guestbookEntryByWrapId[wrap.id] = it
+                            it.moderation?.let { rumor ->
+                                moderationRumors.add(rumor)
+                                moderationDirty = true
+                            }
+                        }
                     }
                 }
             val nowMs = TimeUtils.nowMillis()
@@ -1209,11 +1229,23 @@ class ConcordCommunitySession(
             val coalesced = Guestbook.coalesce(opened.flatMap { it.entries }, nowMs, authority)
             _guestbook.value = coalesced
             _members.value = ConcordActions.joinedMembers(coalesced)
-            // Timeouts and Nicknames ride the same plane and are judged against the same roster.
-            val moderation = opened.mapNotNull { it.moderation }
-            val timeouts = ConcordTimeouts.fold(moderation, nowMs, authority)
-            _timeouts.value = timeouts
-            _nicknames.value = ConcordNicknames.displayNames(ConcordNicknames.fold(moderation, nowMs, authority, timeouts))
+            // Timeouts and Nicknames ride the same plane and are judged against the same roster, so
+            // they refold only when one of them arrives or the roster changes.
+            if (moderationDirty || authority !== moderationAuthority) {
+                moderationDirty = false
+                moderationFolds++
+                moderationAuthority = authority
+                val timeouts = ConcordTimeouts.fold(moderationRumors, nowMs, authority)
+                _timeouts.value = timeouts
+                val silenced = ConcordNicknames.displayNames(ConcordNicknames.fold(moderationRumors, nowMs, authority, timeouts))
+                val open =
+                    if (timeouts.values.none { it.isRunning(nowMs / 1000) }) {
+                        silenced
+                    } else {
+                        ConcordNicknames.displayNames(ConcordNicknames.fold(moderationRumors, nowMs, authority))
+                    }
+                _nicknames.value = ConcordNicknameFold(silenced, open, timeouts)
+            }
         }
     }
 

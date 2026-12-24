@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">টাইমআউট সরান</string>
     <string name="concord_timeout_until">%1$s পর্যন্ত টাইমআউট</string>
     <string name="concord_timeout_self_notice">আপনি %1$s পর্যন্ত টাইমআউটে আছেন। আপনি পড়তে পারবেন, কিন্তু পোস্ট, সম্পাদনা বা প্রতিক্রিয়া করতে পারবেন না।</string>
+    <string name="concord_timeout_cannot_react">আপনি টাইমআউটে আছেন, এটি শেষ না হওয়া পর্যন্ত প্রতিক্রিয়া করতে পারবেন না।</string>
     <string name="concord_nickname_title">ডাকনাম</string>
     <string name="concord_nickname_message">শুধু এই কমিউনিটিতে প্রোফাইলের নামের বদলে দেখানো হয়।</string>
     <string name="concord_nickname_field">ডাকনাম</string>

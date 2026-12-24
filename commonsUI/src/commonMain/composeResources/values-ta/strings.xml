@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">இடைநீக்கத்தை நீக்கு</string>
     <string name="concord_timeout_until">%1$s வரை இடைநீக்கம்</string>
     <string name="concord_timeout_self_notice">நீங்கள் %1$s வரை இடைநீக்கத்தில் உள்ளீர்கள். படிக்கலாம், ஆனால் இடுகையிடவோ திருத்தவோ எதிர்வினையாற்றவோ முடியாது.</string>
+    <string name="concord_timeout_cannot_react">நீங்கள் இடைநீக்கத்தில் உள்ளீர்கள், அது முடியும் வரை எதிர்வினையாற்ற முடியாது.</string>
     <string name="concord_nickname_title">புனைப்பெயர்</string>
     <string name="concord_nickname_message">இந்தச் சமூகத்தில் மட்டும் சுயவிவரப் பெயருக்குப் பதிலாகக் காட்டப்படும்.</string>
     <string name="concord_nickname_field">புனைப்பெயர்</string>

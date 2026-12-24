@@ -13858,6 +13858,7 @@
     <string name="concord_timeout_lift">Zdejmij wyciszenie</string>
     <string name="concord_timeout_until">Wyciszony do %1$s</string>
     <string name="concord_timeout_self_notice">Jesteś wyciszony do %1$s. Możesz czytać, ale nie publikować, edytować ani reagować.</string>
+    <string name="concord_timeout_cannot_react">Jesteś wyciszony i nie możesz reagować, dopóki to się nie skończy.</string>
     <string name="concord_nickname_title">Pseudonim</string>
     <string name="concord_nickname_message">Wyświetlany zamiast nazwy z profilu, tylko w tej społeczności.</string>
     <string name="concord_nickname_field">Pseudonim</string>

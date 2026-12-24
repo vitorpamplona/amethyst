@@ -13825,6 +13825,7 @@
     <string name="concord_timeout_lift">Зняти тайм-аут</string>
     <string name="concord_timeout_until">У тайм-ауті до %1$s</string>
     <string name="concord_timeout_self_notice">Ви в тайм-ауті до %1$s. Ви можете читати, але не публікувати, редагувати чи реагувати.</string>
+    <string name="concord_timeout_cannot_react">Ви в тайм-ауті й не можете реагувати, доки він не закінчиться.</string>
     <string name="concord_nickname_title">Нікнейм</string>
     <string name="concord_nickname_message">Показується замість імені профілю, лише в цій спільноті.</string>
     <string name="concord_nickname_field">Нікнейм</string>

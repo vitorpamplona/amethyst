@@ -38,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Timeouts (CORD-04 §8) and Nicknames (§10) through the session fold: both ride the Guestbook, are
@@ -126,7 +127,7 @@ class ConcordTimeoutNicknameTest {
             val byMod = ConcordActions.buildGuestbookNickname(mod, gb, bystander.pubKey, "Trinity", w.state().authority.citationFor(mod.pubKey), now - 20, subMs = 0)
             val byStranger = ConcordActions.buildGuestbookNickname(bystander, gb, mod.pubKey, "Smith", null, now - 10, subMs = 0)
 
-            val names = session(c, w.controlWraps + own + byMod + byStranger).nicknames.value
+            val names = session(c, w.controlWraps + own + byMod + byStranger).nicknames.value.at(now)
             assertEquals("Neo", names[target.pubKey.lowercase()])
             assertEquals("Trinity", names[bystander.pubKey.lowercase()])
             assertNull(names[mod.pubKey.lowercase()])
@@ -141,6 +142,43 @@ class ConcordTimeoutNicknameTest {
             val now = TimeUtils.now()
             val timeout = ConcordActions.buildGuestbookTimeout(mod, gb, target.pubKey, now + 600, w.state().authority.citationFor(mod.pubKey), now - 30, subMs = 0)
             val own = ConcordActions.buildGuestbookNickname(target, gb, target.pubKey, "Neo", null, now - 10, subMs = 0)
-            assertNull(session(c, w.controlWraps + timeout + own).nicknames.value[target.pubKey.lowercase()])
+            assertNull(session(c, w.controlWraps + timeout + own).nicknames.value.at(now)[target.pubKey.lowercase()])
+        }
+
+    @Test
+    fun aTimedOutMembersOwnNicknameComesBackWhenTheTimeoutEnds() =
+        runTest {
+            val w = world()
+            val c = w.community
+            val gb = guestbook(c)
+            val now = TimeUtils.now()
+            val timeout = ConcordActions.buildGuestbookTimeout(mod, gb, target.pubKey, now + 600, w.state().authority.citationFor(mod.pubKey), now - 30, subMs = 0)
+            val own = ConcordActions.buildGuestbookNickname(target, gb, target.pubKey, "Neo", null, now - 10, subMs = 0)
+            val names = session(c, w.controlWraps + timeout + own).nicknames.value
+            assertNull(names.at(now + 599)[target.pubKey.lowercase()])
+            // Nothing refolds at `until`: the read alone has to lift the silence.
+            assertEquals("Neo", names.at(now + 600)[target.pubKey.lowercase()])
+        }
+
+    @Test
+    fun aGuestbookJoinDoesNotRerunTheModerationFolds() =
+        runTest {
+            val w = world()
+            val c = w.community
+            val gb = guestbook(c)
+            val now = TimeUtils.now()
+            val own = ConcordActions.buildGuestbookNickname(target, gb, target.pubKey, "Neo", null, now - 30, subMs = 0)
+            val s = session(c, w.controlWraps + own)
+            val folds = s.moderationFolds
+            s.ingest(ConcordActions.buildGuestbookJoin(bystander, gb, now - 20))
+            s.ingest(ConcordActions.buildGuestbookJoin(mod, gb, now - 10))
+            assertEquals(folds, s.moderationFolds)
+            assertTrue(bystander.pubKey.lowercase() in s.members.value && mod.pubKey.lowercase() in s.members.value)
+
+            // A moderation wrap does refold, and its result shows.
+            s.ingest(ConcordActions.buildGuestbookNickname(mod, gb, bystander.pubKey, "Trinity", w.state().authority.citationFor(mod.pubKey), now - 5, subMs = 0))
+            assertEquals(folds + 1, s.moderationFolds)
+            assertEquals("Trinity", s.nicknames.value.at(now)[bystander.pubKey.lowercase()])
+            assertEquals("Neo", s.nicknames.value.at(now)[target.pubKey.lowercase()])
         }
 }

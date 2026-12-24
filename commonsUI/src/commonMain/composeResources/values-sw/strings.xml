@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">Ondoa usimamishaji</string>
     <string name="concord_timeout_until">Amesimamishwa hadi %1$s</string>
     <string name="concord_timeout_self_notice">Umesimamishwa hadi %1$s. Unaweza kusoma, lakini huwezi kuchapisha, kuhariri au kujibu.</string>
+    <string name="concord_timeout_cannot_react">Umesimamishwa na huwezi kujibu hadi usimamishaji uishe.</string>
     <string name="concord_nickname_title">Jina la utani</string>
     <string name="concord_nickname_message">Huonyeshwa badala ya jina la wasifu, katika jumuiya hii pekee.</string>
     <string name="concord_nickname_field">Jina la utani</string>

@@ -12280,6 +12280,7 @@
     <string name="concord_timeout_lift">タイムアウトを解除</string>
     <string name="concord_timeout_until">%1$sまでタイムアウト</string>
     <string name="concord_timeout_self_notice">%1$sまでタイムアウト中です。閲覧はできますが、投稿・編集・リアクションはできません。</string>
+    <string name="concord_timeout_cannot_react">タイムアウト中のため、終了するまでリアクションできません。</string>
     <string name="concord_nickname_title">ニックネーム</string>
     <string name="concord_nickname_message">このコミュニティでのみ、プロフィール名の代わりに表示されます。</string>
     <string name="concord_nickname_field">ニックネーム</string>

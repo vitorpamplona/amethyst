@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">Nuligi silentigon</string>
     <string name="concord_timeout_until">Silentigita ĝis %1$s</string>
     <string name="concord_timeout_self_notice">Vi estas silentigita ĝis %1$s. Vi povas legi, sed ne afiŝi, redakti aŭ reagi.</string>
+    <string name="concord_timeout_cannot_react">Vi estas silentigita kaj ne povas reagi ĝis ĝi finiĝos.</string>
     <string name="concord_nickname_title">Kromnomo</string>
     <string name="concord_nickname_message">Montrata anstataŭ la profila nomo, nur en ĉi tiu komunumo.</string>
     <string name="concord_nickname_field">Kromnomo</string>

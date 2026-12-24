@@ -33,6 +33,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +56,29 @@ import com.vitorpamplona.amethyst.commons.resources.concord_timeout_title
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.concordTimerText
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.concord.cord04Roles.nicknames.ConcordNicknames
+import com.vitorpamplona.quartz.concord.cord04Roles.timeouts.ConcordTimeout
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.delay
+
+/**
+ * "Now" in unix seconds, re-read the moment the soonest running Timeout in [timeouts] ends (CORD-04
+ * §8), so whatever a screen derives from it (a collapsed post, a "Timed out until" label, a silenced
+ * nickname, a hidden composer) changes on time without a fold.
+ */
+@Composable
+fun rememberConcordTimeoutClock(timeouts: Map<HexKey, ConcordTimeout>): Long {
+    var nowSecs by remember { mutableLongStateOf(TimeUtils.now()) }
+    val nextEnd = timeouts.values.filter { it.isRunning(nowSecs) }.minOfOrNull { it.untilSecs }
+    LaunchedEffect(nextEnd, timeouts) {
+        nowSecs = TimeUtils.now()
+        if (nextEnd != null) {
+            delay(((nextEnd - TimeUtils.now()).coerceAtLeast(0) + 1) * 1000)
+            nowSecs = TimeUtils.now()
+        }
+    }
+    return nowSecs
+}
 
 /** How long a Timeout lasts, the lengths Concord clients offer (CORD-04 §8 caps one at 28 days). */
 val CONCORD_TIMEOUT_PRESET_SECS: List<Long> =

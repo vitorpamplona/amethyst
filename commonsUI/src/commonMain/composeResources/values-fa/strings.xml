@@ -12777,6 +12777,7 @@
     <string name="concord_timeout_lift">برداشتن سکوت</string>
     <string name="concord_timeout_until">ساکت تا %1$s</string>
     <string name="concord_timeout_self_notice">شما تا %1$s ساکت شده‌اید. می‌توانید بخوانید، اما نمی‌توانید پست بگذارید، ویرایش کنید یا واکنش نشان دهید.</string>
+    <string name="concord_timeout_cannot_react">شما ساکت شده‌اید و تا پایان آن نمی‌توانید واکنش نشان دهید.</string>
     <string name="concord_nickname_title">نام مستعار</string>
     <string name="concord_nickname_message">به‌جای نام نمایه، فقط در این انجمن نشان داده می‌شود.</string>
     <string name="concord_nickname_field">نام مستعار</string>

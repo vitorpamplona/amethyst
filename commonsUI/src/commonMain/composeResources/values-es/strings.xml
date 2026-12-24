@@ -12820,6 +12820,7 @@
     <string name="concord_timeout_lift">Quitar silencio</string>
     <string name="concord_timeout_until">Silenciado hasta %1$s</string>
     <string name="concord_timeout_self_notice">Estás silenciado hasta %1$s. Puedes leer, pero no publicar, editar ni reaccionar.</string>
+    <string name="concord_timeout_cannot_react">Estás silenciado y no puedes reaccionar hasta que termine.</string>
     <string name="concord_nickname_title">Apodo</string>
     <string name="concord_nickname_message">Se muestra en lugar del nombre del perfil, solo en esta comunidad.</string>
     <string name="concord_nickname_field">Apodo</string>

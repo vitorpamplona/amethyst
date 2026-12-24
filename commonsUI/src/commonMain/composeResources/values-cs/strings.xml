@@ -13858,6 +13858,7 @@
     <string name="concord_timeout_lift">Zrušit umlčení</string>
     <string name="concord_timeout_until">Umlčen do %1$s</string>
     <string name="concord_timeout_self_notice">Jste umlčeni do %1$s. Můžete číst, ale ne psát, upravovat ani reagovat.</string>
+    <string name="concord_timeout_cannot_react">Jste umlčeni a do jeho konce nemůžete reagovat.</string>
     <string name="concord_nickname_title">Přezdívka</string>
     <string name="concord_nickname_message">Zobrazuje se místo jména z profilu, jen v této komunitě.</string>
     <string name="concord_nickname_field">Přezdívka</string>

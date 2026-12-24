@@ -13858,6 +13858,7 @@
     <string name="concord_timeout_lift">Снять тайм-аут</string>
     <string name="concord_timeout_until">В тайм-ауте до %1$s</string>
     <string name="concord_timeout_self_notice">Вы в тайм-ауте до %1$s. Вы можете читать, но не публиковать, редактировать или реагировать.</string>
+    <string name="concord_timeout_cannot_react">Вы в тайм-ауте и не можете реагировать, пока он не закончится.</string>
     <string name="concord_nickname_title">Никнейм</string>
     <string name="concord_nickname_message">Показывается вместо имени профиля, только в этом сообществе.</string>
     <string name="concord_nickname_field">Никнейм</string>

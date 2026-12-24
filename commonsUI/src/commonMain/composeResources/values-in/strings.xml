@@ -12253,6 +12253,7 @@
     <string name="concord_timeout_lift">Cabut jeda</string>
     <string name="concord_timeout_until">Dijeda hingga %1$s</string>
     <string name="concord_timeout_self_notice">Anda dijeda hingga %1$s. Anda bisa membaca, tetapi tidak bisa memposting, mengedit, atau bereaksi.</string>
+    <string name="concord_timeout_cannot_react">Anda dijeda dan tidak bisa bereaksi hingga jeda berakhir.</string>
     <string name="concord_nickname_title">Nama panggilan</string>
     <string name="concord_nickname_message">Ditampilkan sebagai ganti nama profil, hanya di komunitas ini.</string>
     <string name="concord_nickname_field">Nama panggilan</string>

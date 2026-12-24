@@ -12253,6 +12253,7 @@
     <string name="concord_timeout_lift">타임아웃 해제</string>
     <string name="concord_timeout_until">%1$s까지 타임아웃</string>
     <string name="concord_timeout_self_notice">%1$s까지 타임아웃되었습니다. 읽을 수는 있지만 게시, 수정, 반응은 할 수 없습니다.</string>
+    <string name="concord_timeout_cannot_react">타임아웃 중이라 끝날 때까지 반응할 수 없습니다.</string>
     <string name="concord_nickname_title">닉네임</string>
     <string name="concord_nickname_message">이 커뮤니티에서만 프로필 이름 대신 표시됩니다.</string>
     <string name="concord_nickname_field">닉네임</string>

@@ -12806,6 +12806,7 @@
     <string name="concord_timeout_lift">Time-out opheffen</string>
     <string name="concord_timeout_until">Time-out tot %1$s</string>
     <string name="concord_timeout_self_notice">Je hebt een time-out tot %1$s. Je kunt lezen, maar niet posten, bewerken of reageren.</string>
+    <string name="concord_timeout_cannot_react">Je hebt een time-out en kunt niet reageren tot die afloopt.</string>
     <string name="concord_nickname_title">Bijnaam</string>
     <string name="concord_nickname_message">Wordt getoond in plaats van de profielnaam, alleen in deze community.</string>
     <string name="concord_nickname_field">Bijnaam</string>

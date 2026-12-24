@@ -12845,6 +12845,7 @@
     <string name="concord_timeout_lift">Auszeit aufheben</string>
     <string name="concord_timeout_until">Auszeit bis %1$s</string>
     <string name="concord_timeout_self_notice">Du hast eine Auszeit bis %1$s. Du kannst lesen, aber nichts posten, bearbeiten oder reagieren.</string>
+    <string name="concord_timeout_cannot_react">Du hast eine Auszeit und kannst nicht reagieren, bis sie endet.</string>
     <string name="concord_nickname_title">Spitzname</string>
     <string name="concord_nickname_message">Wird statt des Profilnamens angezeigt, nur in dieser Community.</string>
     <string name="concord_nickname_field">Spitzname</string>

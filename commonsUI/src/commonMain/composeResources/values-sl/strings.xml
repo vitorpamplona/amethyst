@@ -13858,6 +13858,7 @@
     <string name="concord_timeout_lift">Prekliči utišanje</string>
     <string name="concord_timeout_until">Utišan do %1$s</string>
     <string name="concord_timeout_self_notice">Utišani ste do %1$s. Lahko berete, ne morete pa objavljati, urejati ali se odzivati.</string>
+    <string name="concord_timeout_cannot_react">Utišani ste in se ne morete odzivati, dokler se to ne konča.</string>
     <string name="concord_nickname_title">Vzdevek</string>
     <string name="concord_nickname_message">Prikazan namesto imena profila, samo v tej skupnosti.</string>
     <string name="concord_nickname_field">Vzdevek</string>

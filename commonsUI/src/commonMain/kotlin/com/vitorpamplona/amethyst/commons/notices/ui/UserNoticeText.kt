@@ -116,6 +116,8 @@ import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_grants_unsu
 import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_private_channel_unsupported
 import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_roles_unsupported
 import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_title
+import com.vitorpamplona.amethyst.commons.resources.concord_timeout_cannot_react
+import com.vitorpamplona.amethyst.commons.resources.concord_timeout_title
 import com.vitorpamplona.amethyst.commons.resources.could_not_assemble_lnurl_from_lightning_address_check_the_user_s_setup
 import com.vitorpamplona.amethyst.commons.resources.could_not_fetch_invoice_from_details
 import com.vitorpamplona.amethyst.commons.resources.could_not_resolve_check_if_you_are_connected_if_the_server_is_up_and_if_the_lightning_address_is_correct_exception
@@ -481,6 +483,10 @@ fun UserNotice.text(): NoticeText =
 
         ConcordNotice.NicknameFailed -> {
             text(Res.string.concord_members_title, Res.string.concord_nickname_failed)
+        }
+
+        ConcordNotice.TimedOutCannotReact -> {
+            text(Res.string.concord_timeout_title, Res.string.concord_timeout_cannot_react)
         }
 
         is ConcordNotice.RolesV2Unsupported -> {

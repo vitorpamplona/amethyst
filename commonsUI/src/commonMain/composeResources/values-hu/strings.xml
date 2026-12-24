@@ -12806,6 +12806,7 @@
     <string name="concord_timeout_lift">Felfüggesztés feloldása</string>
     <string name="concord_timeout_until">Felfüggesztve eddig: %1$s</string>
     <string name="concord_timeout_self_notice">Fel vagy függesztve eddig: %1$s. Olvashatsz, de nem posztolhatsz, szerkeszthetsz és nem reagálhatsz.</string>
+    <string name="concord_timeout_cannot_react">Fel vagy függesztve, és amíg ez tart, nem reagálhatsz.</string>
     <string name="concord_nickname_title">Becenév</string>
     <string name="concord_nickname_message">A profilnév helyett jelenik meg, csak ebben a közösségben.</string>
     <string name="concord_nickname_field">Becenév</string>

@@ -12815,6 +12815,7 @@
     <string name="concord_timeout_lift">Remover silêncio</string>
     <string name="concord_timeout_until">Silenciado até %1$s</string>
     <string name="concord_timeout_self_notice">Você está silenciado até %1$s. Pode ler, mas não publicar, editar nem reagir.</string>
+    <string name="concord_timeout_cannot_react">Você está silenciado e não pode reagir até que isso termine.</string>
     <string name="concord_nickname_title">Apelido</string>
     <string name="concord_nickname_message">Exibido no lugar do nome do perfil, somente nesta comunidade.</string>
     <string name="concord_nickname_field">Apelido</string>

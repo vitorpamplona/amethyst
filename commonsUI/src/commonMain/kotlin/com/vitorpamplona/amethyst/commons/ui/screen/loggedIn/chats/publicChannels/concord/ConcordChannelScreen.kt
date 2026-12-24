@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.chats.formatHistoryReachDate
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordCommunitySession
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordMembership
+import com.vitorpamplona.amethyst.commons.model.concord.ConcordNicknameFold
 import com.vitorpamplona.amethyst.commons.model.concordChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
@@ -244,18 +245,12 @@ fun ConcordChannelScreen(
     // Community nicknames and Timeouts (CORD-04 §10, §8), folded off the Guestbook.
     val revision by account.concordSessions.revision.collectAsStateWithLifecycle()
     val session = remember(account, communityId, revision) { account.concordSessions.sessionFor(communityId) }
-    val nicknames by (session?.nicknames ?: remember { MutableStateFlow(emptyMap<HexKey, String>()) }).collectAsStateWithLifecycle()
+    val nicknameFold by (session?.nicknames ?: remember { MutableStateFlow(ConcordNicknameFold.EMPTY) }).collectAsStateWithLifecycle()
     val timeouts by (session?.timeouts ?: remember { MutableStateFlow(emptyMap<HexKey, ConcordTimeout>()) }).collectAsStateWithLifecycle()
-    // Re-read "now" when a running Timeout ends, so its collapse and my own silence lift on time.
-    var nowSecs by remember { mutableLongStateOf(TimeUtils.now()) }
-    val nextEnd = timeouts.values.filter { it.isRunning(nowSecs) }.minOfOrNull { it.untilSecs }
-    LaunchedEffect(nextEnd, timeouts) {
-        nowSecs = TimeUtils.now()
-        if (nextEnd != null) {
-            delay(((nextEnd - TimeUtils.now()).coerceAtLeast(0) + 1) * 1000)
-            nowSecs = TimeUtils.now()
-        }
-    }
+    // Re-read "now" when a running Timeout ends, so its collapse, my own silence and a silenced
+    // member's own nickname lift on time.
+    val nowSecs = rememberConcordTimeoutClock(timeouts)
+    val nicknames = remember(nicknameFold, nowSecs) { nicknameFold.at(nowSecs) }
     val myTimeout = timeouts[account.signer.pubKey.lowercase()]?.takeIf { it.isRunning(nowSecs) }
     val nameResolver: (Note) -> String? = remember(nicknames) { { note -> note.author?.pubkeyHex?.let { nicknames[it.lowercase()] } } }
     // How the Channel opens (CORD-03 §2 `view`) and its topic, off the folded Control Plane.
@@ -263,7 +258,8 @@ fun ConcordChannelScreen(
     val folded = communityState?.channels?.let { it[channelId] ?: it[channelId.lowercase()] }
     val view = folded?.view ?: ConcordChannelView.CHAT
     val topic = folded?.topic
-    newMessageModel.isForum = view == ConcordChannelView.FORUM
+    // The composer's forum mode follows the folded view; written after composition, never during it.
+    LaunchedEffect(newMessageModel, view) { newMessageModel.isForum = view == ConcordChannelView.FORUM }
     val titleResolver: ((Note) -> String?)? =
         remember(view) {
             if (view == ConcordChannelView.FORUM) ({ note -> note.event?.let { ConcordForum.titleOf(it) } }) else null
@@ -390,10 +386,12 @@ fun ConcordChannelScreen(
                 .collectAsStateWithLifecycle()
             val canPost = remember(channelInfo) { channel.canPost() }
             if (view == ConcordChannelView.VOICE) {
-                // CORD-07 calls need an AV server and a call layer Amethyst does not have yet: say so
-                // where the composer would be rather than pass a voice room off as a text channel.
+                // A voice Channel opens its call with the chat beside it (CORD-03 §2). CORD-07 calls
+                // need an AV server and a call layer Amethyst does not have yet, so say so above the
+                // chat's composer rather than take the chat away too.
                 ConcordReadOnlyNotice(Res.string.concord_voice_channel_unsupported)
-            } else if (canPost && myTimeout != null) {
+            }
+            if (canPost && myTimeout != null) {
                 // CORD-04 §8: a timed-out member keeps reading but may not post until it ends.
                 Text(
                     text = stringRes(Res.string.concord_timeout_self_notice, dateAndTimeOfDay(myTimeout.untilSecs)),
@@ -675,7 +673,8 @@ private fun ConcordMessageComposer(
             value = title,
             onValueChange = { newMessageModel.postTitle.value = it },
             singleLine = true,
-            isError = title.isNotBlank() && !ConcordForum.isValidTitle(title),
+            // Send stays off while it is past the 256 bytes readers keep (canPost), so say why here.
+            isError = !newMessageModel.pendingTitleIsValid(),
             label = { Text(stringRes(Res.string.concord_forum_post_title)) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
         )
@@ -833,6 +832,7 @@ private fun ConcordFileUploadDialog(
 ) {
     val longNotice = rememberLongNotice()
     val scope = rememberCoroutineScope()
+    val notSent = stringRes(Res.string.nest_chat_send_failed_title)
 
     ChatFileUploadDialog(
         state = state,
@@ -856,7 +856,13 @@ private fun ConcordFileUploadDialog(
                         accountViewModel.reportSignerErrors {
                             val imetas = uploads.mapNotNull { it.toConcordImeta() }
                             if (imetas.isNotEmpty()) {
-                                accountViewModel.account.concord.sendConcordChannelImageMessage(community, channel, "", imetas)
+                                // A forum post's title rides an image post too (CORD-03 §3).
+                                val title = newMessageModel.pendingTitle()
+                                if (accountViewModel.account.concord.sendConcordChannelImageMessage(community, channel, "", imetas, title = title)) {
+                                    if (title != null) newMessageModel.clearPostTitle()
+                                } else {
+                                    scope.launch(Dispatchers.Main) { longNotice.show(notSent) }
+                                }
                             }
                             onUpload()
                         }

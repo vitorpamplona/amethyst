@@ -12317,6 +12317,7 @@
     <string name="concord_timeout_lift">解除禁言</string>
     <string name="concord_timeout_until">禁言至 %1$s</string>
     <string name="concord_timeout_self_notice">你已被禁言至 %1$s。你可以阅读，但不能发帖、编辑或回应。</string>
+    <string name="concord_timeout_cannot_react">你已被禁言，在禁言结束前不能回应。</string>
     <string name="concord_nickname_title">昵称</string>
     <string name="concord_nickname_message">仅在此社区中代替个人资料名称显示。</string>
     <string name="concord_nickname_field">昵称</string>

@@ -1484,6 +1484,8 @@ class AccountConcordActions(
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         // A running Timeout (CORD-04 §8) takes composition, edits and reactions away.
         if (session.runningTimeout(account.signer.pubKey) != null) return false
+        // An over-long title is refused, not sent without it: the caller keeps the draft.
+        val titleTags = forumTitleTags(title) ?: return false
         val entry = session.entry
         // The channel's own plane: root-derived for a Public Channel, its held key for a Private one,
         // and no plane at all (refuse) for a Private Channel whose key we do not hold (CORD-03 §1).
@@ -1501,7 +1503,7 @@ class AccountConcordActions(
             account.emoji
                 .findEmojiTags(body)
                 .map { it.toTagArray() }
-                .toTypedArray() + mentionTags + forumTitleTags(title)
+                .toTypedArray() + mentionTags + titleTags
 
         // CORD-08 §2: the community timer as folded right now rides inside the signed rumor.
         val timer = session.messageExpirationSecs()
@@ -1532,11 +1534,12 @@ class AccountConcordActions(
 
     /**
      * A forum post's title (CORD-03 §3): a kind-9 `["subject", title]`, at most 256 UTF-8 bytes.
-     * Nothing for a blank or missing title; an over-long one is refused by the composer first.
+     * Nothing for a blank or missing title; null for an over-long one, which readers would drop, so
+     * the send is refused instead of going out untitled.
      */
-    private fun forumTitleTags(title: String?): Array<Array<String>> {
+    private fun forumTitleTags(title: String?): Array<Array<String>>? {
         val t = title?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyArray()
-        if (!ConcordForum.isValidTitle(t)) return emptyArray()
+        if (!ConcordForum.isValidTitle(t)) return null
         return arrayOf(SubjectTag.assemble(t))
     }
 
@@ -1544,19 +1547,22 @@ class AccountConcordActions(
      * Send a channel message carrying encrypted image attachments ([imetas], built by the composer
      * from the encrypted upload) — Armada's `encryptAttachments` shape. The ciphertext URLs are
      * appended to [text] and each rides as a NIP-92 `imeta` with `aes-gcm` decryption params. With no
-     * attachments this is just a plain [sendConcordChannelMessage].
+     * attachments this is just a plain [sendConcordChannelMessage]. A forum post's [title] rides as
+     * its `subject` (CORD-03 §3), as on a text post; an over-long one refuses the send.
      */
     suspend fun sendConcordChannelImageMessage(
         communityId: String,
         channelIdHex: String,
         text: String,
         imetas: List<IMetaTag>,
+        title: String? = null,
     ): Boolean {
-        if (imetas.isEmpty()) return sendConcordChannelMessage(communityId, channelIdHex, text)
+        if (imetas.isEmpty()) return sendConcordChannelMessage(communityId, channelIdHex, text, title = title)
         if (!account.isWriteable()) return false
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         // A running Timeout (CORD-04 §8) takes composition, edits and reactions away.
         if (session.runningTimeout(account.signer.pubKey) != null) return false
+        val titleTags = forumTitleTags(title) ?: return false
         val entry = session.entry
         val plane = session.currentChannelPlane(channelIdHex) ?: return false
         val channelKey = plane.key
@@ -1566,7 +1572,7 @@ class AccountConcordActions(
             account.emoji
                 .findEmojiTags(body)
                 .map { it.toTagArray() }
-                .toTypedArray() + mentionTags
+                .toTypedArray() + mentionTags + titleTags
         val wrap = ConcordActions.buildChannelImageMessage(account.signer, channelKey, channelIdHex, plane.epoch, body, imetas, TimeUtils.now(), emojiTags, session.messageExpirationSecs())
         sendConcordChannelWrap(entry, channelKey, wrap)
         return true
@@ -2492,6 +2498,9 @@ class AccountConcordActions(
         val session = account.concordSessions.sessionFor(communityId) ?: return false
         val me = account.signer.pubKey
         val owner = session.entry.owner
+        // A running Timeout silences my own Nickname (CORD-04 §8, §10): readers drop it while the
+        // Timeout runs and would show it the moment it ends, so it is not mine to set until then.
+        if (member.equals(me, ignoreCase = true) && session.runningTimeout(me) != null) return false
         if (owner.equals(me, ignoreCase = true)) return true
         if (owner.equals(member, ignoreCase = true)) return false
         val authority = session.state.value?.authority ?: return false
@@ -3520,6 +3529,16 @@ class AccountConcordActions(
         if (standing.private) return false
         val t = topic.trim()
         if (t.isNotEmpty() && !ConcordChannelFields.isValidTopic(t)) return false
+        // Unchanged: nothing to publish (a fresh Channel edition would only churn the Control Plane).
+        if (t ==
+            session.state.value
+                ?.channels
+                ?.get(channelIdHex)
+                ?.topic
+                .orEmpty()
+        ) {
+            return true
+        }
         val wrap =
             ConcordModeration.defineChannel(
                 account.signer,

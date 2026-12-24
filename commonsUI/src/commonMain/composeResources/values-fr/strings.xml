@@ -12817,6 +12817,7 @@
     <string name="concord_timeout_lift">Lever l'exclusion</string>
     <string name="concord_timeout_until">Exclu jusqu'au %1$s</string>
     <string name="concord_timeout_self_notice">Vous êtes exclu temporairement jusqu'au %1$s. Vous pouvez lire, mais pas publier, modifier ni réagir.</string>
+    <string name="concord_timeout_cannot_react">Vous êtes exclu temporairement et ne pouvez pas réagir avant la fin de l'exclusion.</string>
     <string name="concord_nickname_title">Surnom</string>
     <string name="concord_nickname_message">Affiché à la place du nom du profil, dans cette communauté uniquement.</string>
     <string name="concord_nickname_field">Surnom</string>
