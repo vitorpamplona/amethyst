@@ -582,6 +582,23 @@ What is left of the present path is Skiko's and the JBR's: one copy (readPixels 
 `BufferedImage`'s raster) and a blit the compositor could skip (a `wl_shm` buffer Skia draws into
 directly). Our own share at scale 2 is the fills and text Skia rasterises, four times larger.
 
+## The refresh rate query that probes every monitor (X11)
+
+A 1.22 user on X11 (Debian, Intel Arc B580) reported scrolling that made the whole desktop stutter,
+videos and games included. The prefetch scheduler read `GraphicsDevice.displayMode` at the start of
+every burst of prefetches, to learn the frame length. On X11 the JDK answers that with
+`XRRGetScreenResources`, which makes the X server probe every connector for a monitor again on the
+thread that draws for every app; it caches the answer on XWayland only.
+
+Counted with a wrapper around `libXrandr.so.2`, one boot each: 31 to 39 such queries a run, up to 8 a
+second and only while scrolling, in software and on OpenGL alike; 4 after (2 are AWT's at startup, 1
+the benchmark's own). Xvfb has no connectors, so the probe costs nothing here; with an assumed 40 ms
+each, the warm pass's hitches were 5.2% of frames before and 0% after. `ScreenRefresh` asks each screen once.
+Not measured on the reporter's hardware: `time xrandr` against `time xrandr --current` gives the cost there.
+
+To run the OpenGL path under Xvfb (Skiko refuses `llvmpipe` by name), hide Mesa's software renderer:
+`SKIKO_RENDER_API=OPENGL force_gl_vendor=Intel force_gl_renderer="Mesa Intel(R) Arc(tm) B580 Graphics (BMG G21)"`.
+
 ## Next
 
 1. **Count first loads apart from misses** in the summary: `img_mem_pct` mixes them, which is what
