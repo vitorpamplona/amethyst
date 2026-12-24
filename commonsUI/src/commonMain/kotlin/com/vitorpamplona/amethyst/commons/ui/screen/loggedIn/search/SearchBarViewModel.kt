@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.search.RenderableKinds
 import com.vitorpamplona.amethyst.commons.search.SearchHistory
 import com.vitorpamplona.amethyst.commons.search.SearchHistoryStorage
 import com.vitorpamplona.amethyst.commons.search.SearchPipeline
+import com.vitorpamplona.amethyst.commons.search.SearchQuery
 import com.vitorpamplona.amethyst.commons.search.SearchResultKind
 import com.vitorpamplona.amethyst.commons.search.SearchScope
 import com.vitorpamplona.amethyst.commons.search.SearchSortOrder
@@ -182,8 +183,10 @@ class SearchBarViewModel(
             merge(
                 account.cache.getEventStream().newEventBundles,
                 account.cache.getEventStream().deletedEventBundles,
-            ).filter { bundle -> bundle.any { it.event?.kind in WATCHED_KINDS } }
-                .sample(RESCAN_INTERVAL_MS),
+            ).filter { bundle ->
+                val kinds = watchedKinds(state.debounced.value.query)
+                bundle.any { it.event?.kind in kinds }
+            }.sample(RESCAN_INTERVAL_MS),
         ).scan(0) { count, _ -> count + 1 }
             .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
@@ -824,7 +827,16 @@ class SearchBarViewModel(
          * update rather than a wrong one: the next keystroke, or the next relevant bundle,
          * recomputes everything anyway.
          */
-        private val WATCHED_KINDS = RenderableKinds.ALL.toSet() + RenderableKinds.GROUP_MESSAGES + MetadataEvent.KIND + EphemeralChatEvent.KIND
+        private val WATCHED_KINDS = RenderableKinds.ALL.toSet() + MetadataEvent.KIND + EphemeralChatEvent.KIND
+
+        /** [WATCHED_KINDS] plus a room's chat, which only a `group:` search reads. */
+        private val WATCHED_KINDS_WITH_GROUPS = WATCHED_KINDS + RenderableKinds.GROUP_MESSAGES
+
+        /**
+         * The kinds worth a rescan for [query]: group chat (kind 9, most of what a busy app takes in)
+         * only when the query names a `group:`, since no other search asks for it.
+         */
+        internal fun watchedKinds(query: SearchQuery): Set<Int> = if (query.groups.isEmpty()) WATCHED_KINDS else WATCHED_KINDS_WITH_GROUPS
     }
 
     class Factory(
