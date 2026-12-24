@@ -32,8 +32,10 @@ import com.vitorpamplona.quartz.buzz.agentProfiles.AgentProfileEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_EOSE
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip28PublicChat.list.PublicChatListEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
@@ -227,7 +229,9 @@ internal object AccountSync {
      * The follows the store knows nothing of: their kind:10002 from the index relays, as the app's
      * relay-list loading would have them; the store keeps what comes. Those no relay held either
      * are recorded ([RelayListMisses]) and not asked again for a day, so a run does not idle out
-     * the fetch for the same list-less follows every time.
+     * the fetch for the same list-less follows every time. Only a relay that answered (EOSE) can
+     * say it holds no list: when none did (offline, AMY_LOCAL_ONLY, every relay timed out) no
+     * miss is recorded, or every follow would be skipped for a day for nothing.
      */
     private suspend fun fetchMissingRelayLists(
         ctx: Context,
@@ -237,12 +241,28 @@ internal object AccountSync {
         val missing = unknown - RelayListMisses.fresh(ctx.dataDir)
         if (missing.isEmpty()) return
         val fetch = relayListFilters(missing)
-        val fetched =
-            ctx
-                .drain((ctx.indexRelays() + ctx.bootstrapRelays()).associateWith { fetch }, FOLLOW_LISTS_IDLE_MS)
-                .onEach { (relay, event) -> ctx.graph.cache.justConsume(event, relay, true) }
-                .mapTo(HashSet()) { it.second.pubKey }
-        RelayListMisses.record(ctx.dataDir, missing = missing - fetched, found = fetched)
+        val queried = (ctx.indexRelays() + ctx.bootstrapRelays()).associateWith { fetch }
+        val result = ctx.drainResult(queried, FOLLOW_LISTS_IDLE_MS)
+        result.events.forEach { (relay, event) -> ctx.graph.cache.justConsume(event, relay, true) }
+        val (missed, found) = relayListOutcome(queried, result)
+        RelayListMisses.record(ctx.dataDir, missing = missed, found = found)
+    }
+
+    /**
+     * What a relay-list fetch over [queried] learned: the authors asked of a relay that reached
+     * EOSE and sent no list (the misses), and the authors whose list came (the found). An author
+     * asked only of relays that never answered is neither.
+     */
+    internal fun relayListOutcome(
+        queried: Map<NormalizedRelayUrl, List<Filter>>,
+        result: FetchAllResult,
+    ): Pair<Set<HexKey>, Set<HexKey>> {
+        val found = result.events.mapTo(HashSet()) { it.second.pubKey }
+        val answered = HashSet<HexKey>()
+        queried.forEach { (relay, filters) ->
+            if (result.doneReasons[relay] == DONE_REASON_EOSE) filters.forEach { answered.addAll(it.authors.orEmpty()) }
+        }
+        return (answered - found) to found
     }
 
     /** One kind:10002 filter per [AUTHORS_PER_FILTER] authors: relays cap a filter's size. */

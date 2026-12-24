@@ -23,6 +23,11 @@ package com.vitorpamplona.amethyst.cli
 import com.vitorpamplona.amethyst.cli.commands.AccountSync
 import com.vitorpamplona.amethyst.cli.commands.settled
 import com.vitorpamplona.amethyst.cli.secrets.SecretStore
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_EOSE
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -44,9 +49,16 @@ class AccountSyncTest {
     fun aFinalValueSettlesAtOnce() =
         runBlocking {
             val flow = MutableStateFlow(3)
-            val start = System.currentTimeMillis()
-            assertEquals(3, flow.settled { it == 3 })
-            assertTrue(System.currentTimeMillis() - start < 200, "took ${System.currentTimeMillis() - start} ms")
+            var asked = 0
+            assertEquals(
+                3,
+                flow.settled {
+                    asked++
+                    it == 3
+                },
+            )
+            // Asked once, about the value it started with: no poll, no quiet window.
+            assertEquals(1, asked, "polled $asked times before returning a final value")
         }
 
     @Test
@@ -64,6 +76,36 @@ class AccountSyncTest {
         val filters = AccountSync.relayListFilters(authors)
         assertEquals(listOf(500, 500, 201), filters.map { it.authors!!.size })
         assertEquals(authors.toSet(), filters.flatMap { it.authors!! }.toSet())
+    }
+
+    private val relayA = RelayUrlNormalizer.normalizeOrNull("ws://127.0.0.1:1/")!!
+    private val relayB = RelayUrlNormalizer.normalizeOrNull("ws://127.0.0.1:2/")!!
+
+    private fun relayList(author: String) = Event("0".repeat(64), author, 1, AdvertisedRelayListEvent.KIND, emptyArray(), "", "0".repeat(128))
+
+    @Test
+    fun noMissIsRecordedWhenNoRelayAnswered() {
+        val a = "a".repeat(64)
+        val b = "b".repeat(64)
+        val queried = listOf(relayA, relayB).associateWith { AccountSync.relayListFilters(listOf(a, b)) }
+        // Undialable (AMY_LOCAL_ONLY), offline or timed out: no relay reached EOSE.
+        val (missed, found) = AccountSync.relayListOutcome(queried, FetchAllResult(emptyList(), emptyMap(), setOf(relayA, relayB)))
+        assertEquals(emptySet(), missed)
+        assertEquals(emptySet(), found)
+        // A relay that refused is not an answer either.
+        val refused = AccountSync.relayListOutcome(queried, FetchAllResult(emptyList(), mapOf(relayA to "cannot:refused"), setOf(relayB)))
+        assertEquals(emptySet(), refused.first)
+    }
+
+    @Test
+    fun aRelayThatAnsweredRecordsTheListLessFollows() {
+        val a = "a".repeat(64)
+        val b = "b".repeat(64)
+        val queried = listOf(relayA, relayB).associateWith { AccountSync.relayListFilters(listOf(a, b)) }
+        val result = FetchAllResult(listOf(relayB to relayList(a)), mapOf(relayA to DONE_REASON_EOSE), setOf(relayB))
+        val (missed, found) = AccountSync.relayListOutcome(queried, result)
+        assertEquals(setOf(b), missed)
+        assertEquals(setOf(a), found)
     }
 
     @Test
