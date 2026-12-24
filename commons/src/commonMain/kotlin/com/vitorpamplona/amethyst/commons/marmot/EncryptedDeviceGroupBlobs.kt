@@ -54,7 +54,7 @@ class EncryptedDeviceGroupBlobs(
 
     private fun file(name: String): Path {
         require(name.all { it.isLetterOrDigit() || it == '_' }) { "bad record name $name" }
-        return rootDir / DIR / "$name.bin"
+        return rootDir / DIR / "$name$SUFFIX"
     }
 
     override suspend fun load(name: String): ByteArray? =
@@ -94,8 +94,23 @@ class EncryptedDeviceGroupBlobs(
         }
     }
 
+    override suspend fun delete(name: String) =
+        withContext(Dispatchers.IO) {
+            mutex.withLock { fileSystem.delete(file(name), mustExist = false) }
+        }
+
+    override suspend fun names(): Set<String> =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val dir = rootDir / DIR
+                if (!fileSystem.exists(dir)) return@withLock emptySet()
+                fileSystem.list(dir).mapNotNullTo(HashSet()) { path -> path.name.takeIf { it.endsWith(SUFFIX) }?.removeSuffix(SUFFIX) }
+            }
+        }
+
     companion object {
         private const val TAG = "EncryptedDeviceGroupBlobs"
+        private const val SUFFIX = ".bin"
         const val DIR = "marmot_device_group"
     }
 }

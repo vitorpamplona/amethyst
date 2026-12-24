@@ -49,6 +49,7 @@ object AssistantTools {
         listOf(
             NavigationToolServer.SPEC,
             SocialToolServer.SPEC,
+            ActivitiesToolServer.SPEC,
             ConfigToolServer.SPEC,
             PostingToolServer.SPEC,
             WalletToolServer.SPEC,

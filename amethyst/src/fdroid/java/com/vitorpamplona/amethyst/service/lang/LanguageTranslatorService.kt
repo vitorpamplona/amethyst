@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.service.lang.opusmt.ModelLoadGuard
 import com.vitorpamplona.amethyst.service.lang.opusmt.ModelStore
 import com.vitorpamplona.amethyst.service.lang.opusmt.ModelVerificationException
 import com.vitorpamplona.amethyst.service.lang.opusmt.OpusMtCatalog
+import com.vitorpamplona.amethyst.service.lang.opusmt.TranslatorPool
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -76,28 +79,15 @@ object LanguageTranslatorService {
         ModelStore(modelsRoot, ModelDownloader({ url -> Amethyst.instance.roleBasedHttpClientBuilder.okHttpClientForPreview(url) }))
     }
 
-    // Each loaded pair holds ~110 MB of weights; keep at most a pivot chain in memory.
-    private val translators =
-        object : LruCache<String, MarianOnnxTranslator>(2) {
-            override fun entryRemoved(
-                evicted: Boolean,
-                key: String,
-                oldValue: MarianOnnxTranslator,
-                newValue: MarianOnnxTranslator?,
-            ) {
-                oldValue.close()
-            }
-        }
+    // Each loaded pair holds ~110 MB of weights; keep at most a pivot chain in memory. A model in
+    // use when it leaves the pool closes after its last translation, never during one.
+    private val translators = TranslatorPool<MarianOnnxTranslator>(LOADED_MODELS)
 
     // A model that fails to verify or load is deleted once, then not fetched or loaded again for a
     // while, instead of on every note that needs it (each failed load also cost native memory).
     private val failedModels =
         ModelLoadGuard(delete = { name ->
-            translators
-                .snapshot()
-                .keys
-                .filter { it.startsWith(name) }
-                .forEach { translators.remove(it) }
+            translators.retire { it.startsWith(name) }
             File(modelsRoot, name).deleteRecursively()
         })
 
@@ -110,10 +100,13 @@ object LanguageTranslatorService {
 
     private val detectedLanguages = LruCache<String, String>(500)
     private val modelLocks = ConcurrentHashMap<String, Mutex>()
-    private val runLock = Mutex()
 
-    // Closing an ONNX session while OrtSession.run is using it in another thread is a native
-    // use-after-free (SIGSEGV), so every close happens under [runLock], off the caller's thread.
+    // Notes translate side by side, as the Play flavor's ML Kit pool does. Every run also uses
+    // INTRA_OP_THREADS of its own, so this keeps the total near half the cores, the budget the
+    // Play flavor gives ML Kit: one run at a time on 4 cores, two on 8.
+    private val running =
+        Semaphore((Runtime.getRuntime().availableProcessors() / (2 * MarianOnnxTranslator.INTRA_OP_THREADS)).coerceIn(1, 2))
+
     private val housekeeping = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // The same note on screen several times (post, quote, reply) runs the chain once, as the Play
@@ -123,7 +116,7 @@ object LanguageTranslatorService {
     fun clear() {
         detectedLanguages.evictAll()
         TranslationsCache.clear()
-        housekeeping.launch { runLock.withLock { translators.evictAll() } }
+        translators.retire { true }
     }
 
     /**
@@ -175,14 +168,15 @@ object LanguageTranslatorService {
         }
 
         val translated =
-            runLock.withLock {
+            running.withPermit {
                 // Once nobody waits for this note (it scrolled away), stop between pieces.
                 val context = currentCoroutineContext()
-                val chain = route.map { translatorFor(it) }
-                OnDeviceTextTranslator { sentence ->
-                    context.ensureActive()
-                    chain.fold(sentence) { acc, model -> model.translate(acc) { context.ensureActive() } }
-                }.translate(encoded)
+                withTranslators(route) { chain ->
+                    OnDeviceTextTranslator { sentence ->
+                        context.ensureActive()
+                        chain.fold(sentence) { acc, model -> model.translate(acc) { context.ensureActive() } }
+                    }.translate(encoded)
+                }
             }
 
         return ResultOrError(TranslationDictionary.decode(translated, dict), source, target)
@@ -202,20 +196,16 @@ object LanguageTranslatorService {
         housekeeping.launch { deleteModelsOf(code) }
     }
 
-    private suspend fun deleteModelsOf(code: String) {
-        runLock.withLock {
-            val dirs = modelsRoot.listFiles() ?: return@withLock
-            dirs
-                .filter { it.name.startsWith("opus-mt-$code-") || it.name.endsWith("-$code") }
-                .forEach { dir ->
-                    translators
-                        .snapshot()
-                        .keys
-                        .filter { it.startsWith(dir.name) }
-                        .forEach { translators.remove(it) }
-                    if (!dir.deleteRecursively()) Log.w(TAG, "Could not delete ${dir.name}")
-                }
-        }
+    private fun deleteModelsOf(code: String) {
+        val dirs = modelsRoot.listFiles() ?: return
+        dirs
+            .filter { it.name.startsWith("opus-mt-$code-") || it.name.endsWith("-$code") }
+            .forEach { dir ->
+                // A translation still using one of them keeps its loaded copy until it ends; the
+                // files can go now, as the sessions don't read them after loading.
+                translators.retire { it.startsWith(dir.name) }
+                if (!dir.deleteRecursively()) Log.w(TAG, "Could not delete ${dir.name}")
+            }
     }
 
     private fun blocks(
@@ -255,17 +245,24 @@ object LanguageTranslatorService {
         }
     }
 
-    private fun translatorFor(model: OpusMtCatalog.Model): MarianOnnxTranslator {
-        val key = model.dirName + (model.targetToken ?: "")
-        translators.get(key)?.let { return it }
-        // Runs under [runLock], so no other translator of this model is in use while its files go.
-        val created =
-            failedModels.load(model.dirName) {
-                MarianOnnxTranslator.open(store.dir(model), model.targetToken)
-            }
-        translators.put(key, created)
-        return created
+    /** Runs [block] with the loaded models of [route], in order, opening the ones not loaded yet. */
+    private suspend fun <R> withTranslators(
+        route: List<OpusMtCatalog.Model>,
+        chain: List<MarianOnnxTranslator> = emptyList(),
+        block: (List<MarianOnnxTranslator>) -> R,
+    ): R {
+        if (chain.size == route.size) return block(chain)
+        val model = route[chain.size]
+        return translators.use(
+            key = model.dirName + (model.targetToken ?: ""),
+            open = { failedModels.load(model.dirName) { MarianOnnxTranslator.open(store.dir(model), model.targetToken) } },
+        ) { translator -> withTranslators(route, chain + translator, block) }
     }
+
+    // Two pairs cover a pivot chain (ja -> en -> de). Each loaded pair adds roughly a third of a
+    // GB of resident memory (measured on the JVM with ONNX Runtime 1.22), so more would not fit
+    // low-end phones.
+    private const val LOADED_MODELS = 2
 
     private val PLACEHOLDER = Regex("\\{\\d+\\}")
 }

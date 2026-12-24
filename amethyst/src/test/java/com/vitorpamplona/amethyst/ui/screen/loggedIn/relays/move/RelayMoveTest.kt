@@ -44,6 +44,10 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.Message
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.OkMessage
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -350,5 +354,29 @@ class RelayMoveTest : RelayClientTest() {
             assertEquals(mine.size - 1, result.copied)
             assertEquals("C answered duplicate: for the event it had", 1, result.alreadyThere)
             assertEquals(0, result.refused)
+        }
+
+    /** The client clears its outbox before it tells its listeners of an OK: the copy must wait for both. */
+    @Test
+    fun aCopyCountsAnswersThatReachItAfterTheOutboxIsEmpty() =
+        runBlocking {
+            preload()
+            val slowOk =
+                object : RelayConnectionListener {
+                    override suspend fun onIncomingMessage(
+                        relay: IRelayClient,
+                        msgStr: String,
+                        msg: Message,
+                    ) {
+                        if (msg is OkMessage) delay(250)
+                    }
+                }
+            // Added before the copier's own listener, so each OK reaches the copier 250 ms late.
+            val copier = EventCopier({ NostrClient(hub, scope).apply { addConnectionListener(slowOk) } })
+            val result = copier.copy(spec(useNegentropy = false), object : CopyObserver {})
+
+            assertEquals(mine.size, result.sent)
+            assertEquals(mine.size - 1, result.copied)
+            assertEquals(1, result.alreadyThere)
         }
 }

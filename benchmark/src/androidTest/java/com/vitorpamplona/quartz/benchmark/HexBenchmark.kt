@@ -89,13 +89,13 @@ class HexBenchmark {
     @OptIn(ExperimentalStdlibApi::class)
     @Test
     fun hexDecodeKotlin() {
-        r.measureRepeated { hex.hexToByteArray(HexFormat.Default) }
+        r.measureRepeated { val _ = hex.hexToByteArray(HexFormat.Default) }
     }
 
     @OptIn(ExperimentalStdlibApi::class)
     @Test
     fun hexEncodeKotlin() {
-        r.measureRepeated { bytes.toHexString(HexFormat.Default) }
+        r.measureRepeated { val _ = bytes.toHexString(HexFormat.Default) }
     }
 
     @Test

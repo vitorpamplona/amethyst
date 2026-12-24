@@ -27,13 +27,17 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
 import com.vitorpamplona.quartz.nip19Bech32.entities.NAddress
@@ -225,6 +229,13 @@ internal fun noteIdOf(event: Event): String = NNote.create(event.id)
 /** The answer when a note argument named nothing that could be found. */
 internal fun unknownNote(text: String?): HostToolResult = HostToolResult("Could not find the note ${text.orEmpty()}. Give its note1…, nevent1…, naddr1… or hex id.", isError = true)
 
+/**
+ * A private message in a feed: a NIP-17 or NIP-04 DM, or any rumor that came gift-wrapped. Feeds
+ * such as the notifications hold them when the user shows messages there; reads that go to the
+ * model without asking leave them out, since what they say is only for the DM tools.
+ */
+internal fun Note.isPrivateMessage(): Boolean = event is ChatroomKeyable || isPrivateRumor()
+
 /** Marks a private note in a one-line rendering, so nothing public quotes or answers it. */
 internal const val PRIVATE_MARK = " · PRIVATE (do not quote or reply publicly)"
 
@@ -273,6 +284,47 @@ internal suspend fun Account.loadIntoCache(
         throw e
     } catch (e: Exception) {
         Log.w(TAG, "Reading from ${filters.size} relays failed", e)
+    }
+}
+
+/** How long a read waits for the profiles of the people it names. */
+internal const val NAMES_TIMEOUT_MS = 3_000L
+
+/** At most this many profiles asked for at once. */
+internal const val MAX_NAMES = 100
+
+/** How long a person whose profile no relay gave is left out of [loadNamesOf]: each try waits. */
+internal const val NAME_MISS_SECONDS = 10 * 60L
+
+/** Who had no profile when last asked for, and when: every read would wait for them again. */
+private val nameMisses = HashMap<HexKey, Long>()
+private val nameMissesLock = KmpLock()
+
+/**
+ * Asks the relays, in one request, for the profiles of the authors of [notes] and of [people] that
+ * the app doesn't hold yet, so what a read tells the model names them instead of giving a key.
+ * Waits [NAMES_TIMEOUT_MS] at most; whoever doesn't answer keeps their key, and is not asked for
+ * again for [NAME_MISS_SECONDS]. The relays are those the app's own user finder asks for the same
+ * people when it draws them (the indexers, then the user's own).
+ */
+internal suspend fun Account.loadNamesOf(
+    notes: Collection<Note>,
+    people: Collection<HexKey> = emptyList(),
+) {
+    val now = TimeUtils.now()
+    val missing =
+        (notes.mapNotNull { it.author?.pubkeyHex ?: it.event?.pubKey } + people)
+            .distinct()
+            .filter { cache.getUserIfExists(it)?.metadataOrNull() == null }
+            .let { unnamed -> nameMissesLock.withLock { unnamed.filter { (nameMisses[it] ?: 0) + NAME_MISS_SECONDS < now } } }
+            .take(MAX_NAMES)
+    if (missing.isEmpty()) return
+    val relays = (indexerRelayList.flow.value + lookupRelays()).take(MAX_FETCH_RELAYS)
+    fetchIntoCache(relays, Filter(kinds = listOf(MetadataEvent.KIND), authors = missing), NAMES_TIMEOUT_MS)
+    val stillMissing = missing.filter { cache.getUserIfExists(it)?.metadataOrNull() == null }
+    nameMissesLock.withLock {
+        nameMisses.entries.removeAll { it.value + NAME_MISS_SECONDS < now }
+        stillMissing.forEach { nameMisses[it] = now }
     }
 }
 

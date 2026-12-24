@@ -2132,6 +2132,19 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * What the user missed over the last `hours` (24 by default, 168 at most), for "what did I miss?":
+     * their notifications by kind (reactions, zaps, reposts) with who sent them, the replies and mentions
+     * themselves, and who wrote to them in private (names and counts only, not what they wrote).
+     *
+     * @param hours The hours. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun catchUp(hours: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("catch_up") {
+            hours?.let { put("hours", it) }
+        }
+
+    /**
      * Reads the user's notifications (replies, mentions, reactions, zaps, reposts) as the app shows them,
      * newest first, over the last `hours` (24 by default).
      *
@@ -2275,25 +2288,38 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
-     * Mutes a person: hides their notes and messages everywhere in the app.
+     * Mutes a person: hides their notes and messages everywhere in the app. Give `users` to mute several
+     * at once.
      *
-     * @param user The person's npub1…, nprofile1… or hex key.
+     * @param user The person's npub1…, nprofile1… or hex key. Optional.
+     * @param users Several people at once, instead of user: npubs, nprofiles or hex keys. One approval
+     *   covers them all. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun mutePerson(user: String): AssistantToolResult =
+    suspend fun mutePerson(
+        user: String? = null,
+        users: List<String>? = null,
+    ): AssistantToolResult =
         AssistantToolBridge.call("mute_person") {
-            put("user", user)
+            user?.let { put("user", it) }
+            putStrings("users", users)
         }
 
     /**
-     * Unmutes a person.
+     * Unmutes a person. Give `users` to unmute several at once.
      *
-     * @param user The person's npub1…, nprofile1… or hex key.
+     * @param user The person's npub1…, nprofile1… or hex key. Optional.
+     * @param users Several people at once, instead of user: npubs, nprofiles or hex keys. One approval
+     *   covers them all. Optional.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
-    suspend fun unmutePerson(user: String): AssistantToolResult =
+    suspend fun unmutePerson(
+        user: String? = null,
+        users: List<String>? = null,
+    ): AssistantToolResult =
         AssistantToolBridge.call("unmute_person") {
-            put("user", user)
+            user?.let { put("user", it) }
+            putStrings("users", users)
         }
 
     /**
@@ -2449,6 +2475,121 @@ abstract class AmethystAppFunctions : AppFunctionService() {
             put("user", user)
             put("list", list)
             private?.let { put("private", it) }
+        }
+
+    /**
+     * Publishes a calendar event (NIP-52) as the user: an all-day event when start is a day (YYYY-MM-DD),
+     * else a timed one (YYYY-MM-DDTHH:MM, in time_zone, else the user's own zone, unless it ends in Z or
+     * ±HH:MM). Give time_zone for an event elsewhere, as people write its local time.
+     *
+     * @param title The title.
+     * @param start The start.
+     * @param end The end. Optional.
+     * @param location The location. Optional.
+     * @param summary What it is about. Optional.
+     * @param timeZone The IANA zone the times are in, such as Europe/Lisbon. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun createCalendarEvent(
+        title: String,
+        start: String,
+        end: String? = null,
+        location: String? = null,
+        summary: String? = null,
+        timeZone: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("create_calendar_event") {
+            put("title", title)
+            put("start", start)
+            end?.let { put("end", it) }
+            location?.let { put("location", it) }
+            summary?.let { put("summary", it) }
+            timeZone?.let { put("time_zone", it) }
+        }
+
+    /**
+     * Answers a calendar event's invitation publicly: accepted (going), declined (not going) or tentative
+     * (maybe). A new answer replaces the user's earlier one.
+     *
+     * @param event The calendar event: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     * @param status The status. One of: accepted, declined, tentative.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun rsvpToCalendarEvent(
+        event: String,
+        status: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("rsvp_to_calendar_event") {
+            put("event", event)
+            put("status", status)
+        }
+
+    /**
+     * Follows everyone in a follow pack or people list whom the user doesn't follow yet, in one change to
+     * their follow list.
+     *
+     * @param pack The follow pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun followEveryoneInPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("follow_everyone_in_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Adds an emoji pack to the user's emoji list, so its emoji show in their reactions and composer.
+     *
+     * @param pack The emoji pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun addEmojiPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("add_emoji_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Removes an emoji pack from the user's emoji list.
+     *
+     * @param pack The emoji pack: naddr1…, nostr:naddr1… or its note1…/nevent1… id.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeEmojiPack(pack: String): AssistantToolResult =
+        AssistantToolBridge.call("remove_emoji_pack") {
+            put("pack", pack)
+        }
+
+    /**
+     * Lists the badges awarded to the user, newest first, with each award's id, the badge's name, who gave
+     * it and whether it is on their profile.
+     *
+     * @param limit The limit. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun readBadges(limit: Long? = null): AssistantToolResult =
+        AssistantToolBridge.call("read_badges") {
+            limit?.let { put("limit", it) }
+        }
+
+    /**
+     * Shows a badge awarded to the user on their profile (accepts it).
+     *
+     * @param award The award's note1… id, from read_badges.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun showBadgeOnProfile(award: String): AssistantToolResult =
+        AssistantToolBridge.call("show_badge_on_profile") {
+            put("award", award)
+        }
+
+    /**
+     * Takes a badge off the user's profile.
+     *
+     * @param award The award's note1… id, from read_badges.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun removeBadgeFromProfile(award: String): AssistantToolResult =
+        AssistantToolBridge.call("remove_badge_from_profile") {
+            put("award", award)
         }
 
     /**
@@ -3249,6 +3390,31 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         }
 
     /**
+     * Searches the user's private messages (NIP-17 and NIP-04 DMs) for every word of `query`, in every
+     * conversation or only those with `peer`, newest first. The last `days` (30 by default, 90 at most)
+     * are downloaded first; the search itself runs on this device, so no relay sees what is looked for.
+     * The matches show in the chat as the app draws them.
+     *
+     * @param query The words to find, all of them, in any order and case.
+     * @param peer Only messages with this person: npub, nprofile or hex key. Optional.
+     * @param days The days. Optional.
+     * @param limit At most this many (20 by default). Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun searchMessages(
+        query: String,
+        peer: String? = null,
+        days: Long? = null,
+        limit: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("search_messages") {
+            put("query", query)
+            peer?.let { put("peer", it) }
+            days?.let { put("days", it) }
+            limit?.let { put("limit", it) }
+        }
+
+    /**
      * Sends a text message as the user, into an existing conversation, or to people (`to`) as a NIP-17 DM
      * (a group DM when several).
      *
@@ -3679,6 +3845,48 @@ abstract class AmethystAppFunctions : AppFunctionService() {
     suspend fun signEvent(event: String): AssistantToolResult =
         AssistantToolBridge.call("sign_event") {
             putJson("event", event)
+        }
+
+    /**
+     * Encrypts a text with the user's key for one person, NIP-44 by default (NIP-04 only for the old DMs
+     * and lists that still use it), and returns the ciphertext without sending anything: for an encrypted
+     * content or tag of an event to sign, or a payload someone asked for. Give the user's own key in `to`
+     * for something only the user can read (private list items). Prefer the dedicated tools (send_message,
+     * add_to_people_list with private...) when one fits: they encrypt for you.
+     *
+     * @param text The plain text to encrypt.
+     * @param to Who can read it with the user: npub1…, nprofile1… or hex key.
+     * @param scheme Default nip44. One of: nip44, nip04. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun encryptText(
+        text: String,
+        to: String,
+        scheme: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("encrypt_text") {
+            put("text", text)
+            put("to", to)
+            scheme?.let { put("scheme", it) }
+        }
+
+    /**
+     * Decrypts a NIP-44 or NIP-04 ciphertext (told apart by its shape) with the user's key and returns the
+     * text. `from` is the other side of it: the sender of something encrypted to the user, the recipient
+     * of something the user encrypted, or the user's own key for their private list items. For reading
+     * conversations use read_conversation and read_private, which decrypt for you.
+     *
+     * @param ciphertext The encrypted text, as in an event's content.
+     * @param from The other person's npub1…, nprofile1… or hex key.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun decryptText(
+        ciphertext: String,
+        from: String,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("decrypt_text") {
+            put("ciphertext", ciphertext)
+            put("from", from)
         }
 
     /**
