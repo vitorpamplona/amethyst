@@ -84,7 +84,7 @@ val DefaultSearchRelayList: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.rea
 private val defaultIndexerRelayListAll =
     setOf(Constants.coracle, Constants.yabu, Constants.nostr1)
 
-val DefaultIndexerRelayList: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.reachable(defaultIndexerRelayListAll)
+val DefaultIndexerRelayList: Set<NormalizedRelayUrl> get() = LocalOnlyNetwork.bootstrap(defaultIndexerRelayListAll)
 
 /**
  * The account whose kind 10040 stands in for the user's own while they have none: NosFabrica's
