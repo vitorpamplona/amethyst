@@ -55,6 +55,7 @@ import com.vitorpamplona.quartz.buzz.workspace.canonicalBuzzChannelName
 import com.vitorpamplona.quartz.buzz.workspace.isValidBuzzChannelName
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.buzzTopic
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.buzzUnlisted
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -106,6 +107,9 @@ class RelayGroupMetadataViewModel : ViewModel() {
 
     val name = mutableStateOf(TextFieldValue())
     val about = mutableStateOf(TextFieldValue())
+
+    /** Buzz only: the channel topic (the 39000 `topic` tag), the line under its name. */
+    val buzzTopic = mutableStateOf(TextFieldValue())
     val picture = mutableStateOf(TextFieldValue())
 
     /** NIP-29 `banner`: a wide header image URL for the group. */
@@ -185,6 +189,7 @@ class RelayGroupMetadataViewModel : ViewModel() {
         val event = channel.event
         name.value = TextFieldValue(event?.name() ?: "")
         about.value = TextFieldValue(event?.about() ?: "")
+        buzzTopic.value = TextFieldValue(event?.buzzTopic() ?: "")
         picture.value = TextFieldValue(event?.picture() ?: "")
         banner.value = TextFieldValue(event?.banner() ?: "")
         isPrivate = channel.isPrivate()
@@ -405,6 +410,8 @@ class RelayGroupMetadataViewModel : ViewModel() {
                     buzzUnlisted =
                         (isBuzzRelay && !isPrivate && isBuzzUnlisted)
                             .takeIf { isBuzzRelay && it != (existing.event?.buzzUnlisted() == true) },
+                    // "" clears it; the edit leaves it out when it is what the channel already says.
+                    topic = if (isBuzzRelay) buzzTopic.value.text.trim() else null,
                 )
             return if (refusal != null) PublishOutcome.Refused(creating = false, reason = refusal) else PublishOutcome.Done()
         }

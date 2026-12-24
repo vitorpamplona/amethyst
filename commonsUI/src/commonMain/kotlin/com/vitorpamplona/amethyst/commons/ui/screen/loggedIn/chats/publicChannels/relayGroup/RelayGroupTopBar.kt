@@ -52,7 +52,6 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzDmRegistry
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHuddleLivenessState
-import com.vitorpamplona.amethyst.commons.model.buzz.BuzzOpenLinks
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzWorkspaceStates
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -102,10 +101,12 @@ import com.vitorpamplona.amethyst.commons.ui.note.shareRelayGroupLink
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.BuzzPinDropdownItem
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.buzz.links.BuzzOpenLink
 import com.vitorpamplona.quartz.buzz.workspace.buzzParticipants
 import com.vitorpamplona.quartz.buzz.workspace.isBuzzDm
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.buzzTopic
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
@@ -268,6 +269,18 @@ fun RelayGroupTopBar(
                         )
                     }
                 }
+                // Buzz's channel topic (the 39000 `topic` tag), the line Buzz's own header shows
+                // under the name. Not on a DM: Buzz offers no topic there.
+                val topic = if (isDm) null else channel.event?.buzzTopic()
+                if (topic != null) {
+                    Text(
+                        text = topic,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         },
         actions = {
@@ -414,7 +427,7 @@ fun RelayGroupTopBar(
                                     menuOpen = false
                                     // A Buzz channel opens from the relay's own `/open/channel/<id>` page,
                                     // which hands it to the Buzz app; a web viewer's naddr link means nothing there.
-                                    val buzzLink = if (isBuzzRelay) BuzzOpenLinks.channel(channel.groupId.relayUrl, channel.groupId.id) else null
+                                    val buzzLink = if (isBuzzRelay) BuzzOpenLink.of(channel.groupId.relayUrl.url, channel.groupId.id)?.toUrl() else null
                                     if (buzzLink != null) {
                                         textSharer.share(buzzLink, shareLinkTitle, shareChooserTitle)
                                     } else {

@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model
 
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupEditMetadataEvent
 import com.vitorpamplona.quartz.utils.EventFactory
@@ -52,14 +53,18 @@ class BuzzMetadataEditChangesTest {
         parent = null,
         children = emptyList(),
         buzzLabels = null,
+        onlyChanges = true,
     )
+
+    // What editRelayGroupMetadata sends a Buzz relay: the changes, or nothing when none are left.
+    private fun buzzMetadataEditChanges(edit: EventTemplate<GroupEditMetadataEvent>) = edit.takeUnless { GroupEditMetadataEvent.changesNothingOnBuzz(it) }
 
     private fun names(tags: Array<Array<String>>) = tags.map { it[0] }.toSet()
 
     @Test
     fun aRenameOfAnOpenChannelSendsNoVisibility() {
         val now = current(arrayOf("name", "lab"), arrayOf("about", "a lab"))
-        val changes = buzzMetadataEditChanges(edit("lab-2", "a lab", isPrivate = false, now), now)!!
+        val changes = buzzMetadataEditChanges(edit("lab-2", "a lab", isPrivate = false, now))!!
         assertEquals(setOf("h", "name"), names(changes.tags))
         assertEquals("lab-2", changes.tags.first { it[0] == "name" }[1])
     }
@@ -67,7 +72,7 @@ class BuzzMetadataEditChangesTest {
     @Test
     fun makingItPrivateSendsTheVisibility() {
         val now = current(arrayOf("name", "lab"))
-        val changes = buzzMetadataEditChanges(edit("lab", null, isPrivate = true, now), now)!!
+        val changes = buzzMetadataEditChanges(edit("lab", null, isPrivate = true, now))!!
         assertEquals(listOf("private"), changes.tags.filter { it[0] == "visibility" }.map { it[1] })
         assertEquals(false, "name" in names(changes.tags))
     }
@@ -75,6 +80,6 @@ class BuzzMetadataEditChangesTest {
     @Test
     fun anEditThatChangesNothingIsNotSent() {
         val now = current(arrayOf("name", "lab"), arrayOf("about", "a lab"), arrayOf("private"))
-        assertNull(buzzMetadataEditChanges(edit("lab", "a lab", isPrivate = true, now), now))
+        assertNull(buzzMetadataEditChanges(edit("lab", "a lab", isPrivate = true, now)))
     }
 }

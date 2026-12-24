@@ -103,7 +103,6 @@ import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupJoinRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupLeaveRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.AddressPin
-import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzUnlistedTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin
@@ -821,6 +820,8 @@ class AccountRelayGroupActions(
      * A Buzz relay refuses a rename for policy (a listed name another listed channel holds), so there
      * this waits for the OK and returns the relay's reason, or null when it took the edit or did not
      * answer in time. A NIP-29 relay's edit goes out without waiting, and this returns null.
+     *
+     * [topic] is Buzz's channel topic (`["topic", …]`, "" clears it); a NIP-29 relay has none.
      */
     suspend fun editRelayGroupMetadata(
         channel: RelayGroupChannel,
@@ -837,8 +838,12 @@ class AccountRelayGroupActions(
         children: List<String> = channel.childGroupIds(),
         banner: String? = channel.bannerPicture(),
         buzzUnlisted: Boolean? = null,
+        topic: String? = null,
     ): String? {
         val isBuzz = BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)
+        // Buzz reads a 9002 as a partial update and posts a system message per field it is handed
+        // (re-sending `visibility open` on every rename posted "made this channel open" each time),
+        // so a Buzz edit carries only what changed, and one that changes nothing is not sent.
         val edit =
             GroupEditMetadataEvent.buildEdit(
                 channel.groupId.id,
@@ -854,22 +859,16 @@ class AccountRelayGroupActions(
                 parent = parent,
                 children = children,
                 buzzLabels = null,
+                topic = topic,
+                buzzUnlisted = buzzUnlisted,
+                onlyChanges = isBuzz,
             )
-        // Buzz's unlisted flag rides the same 9002 only when it changes: an absent tag keeps it as is.
-        val template =
-            if (isBuzz && buzzUnlisted != null) {
-                EventTemplate(edit.createdAt, edit.kind, edit.tags + BuzzUnlistedTag.assemble(buzzUnlisted), edit.content)
-            } else {
-                edit
-            }
         if (!isBuzz) {
-            account.broadcaster.signAndSendPrivatelyOrBroadcast(template) { channel.relays().toList() }
+            account.broadcaster.signAndSendPrivatelyOrBroadcast(edit) { channel.relays().toList() }
             return null
         }
-        // Buzz's 9002 is a partial update and posts a system message per field it is handed, so it
-        // gets only what changed; an edit that changes nothing is not sent.
-        val changes = buzzMetadataEditChanges(template, channel.event) ?: return null
-        val signed = account.signer.sign(changes)
+        if (GroupEditMetadataEvent.changesNothingOnBuzz(edit)) return null
+        val signed = account.signer.sign(edit)
         account.cache.justConsumeMyOwnEvent(signed)
         return relayGroupCommandRefusal(publishAwaitingOk(signed, channel.groupId.relayUrl, CREATE_OK_TIMEOUT_SECS, warmUpKind = GroupMetadataEvent.KIND))
     }
@@ -1063,42 +1062,6 @@ fun relayGroupCreateTemplates(
                 parent = parent,
             ),
     )
-
-/**
- * The part of a Buzz kind-9002 [edit] that changes [current], or null when it changes nothing.
- *
- * Buzz reads a 9002 as a partial update (an absent tag leaves the setting as is, buzz-sdk
- * `build_update_channel`) and announces each setting it is handed: re-sending `visibility open` on
- * every rename made it post "made this channel open" each time. So a `name`, `about`, `picture`,
- * `banner` or `visibility` equal to [current]'s is dropped. Of what is left, the group id, NIP-29's
- * status flags (Buzz reads `visibility` instead), the hierarchy and geohash tags change nothing
- * on Buzz by themselves; when only those remain the edit is not worth sending.
- */
-fun buzzMetadataEditChanges(
-    edit: EventTemplate<GroupEditMetadataEvent>,
-    current: GroupMetadataEvent?,
-): EventTemplate<GroupEditMetadataEvent>? {
-    if (current == null) return edit
-    val currentVisibility = if (current.isPrivate()) BUZZ_VISIBILITY_PRIVATE else BUZZ_VISIBILITY_OPEN
-    val tags =
-        edit.tags.filterNot { tag ->
-            val value = tag.getOrNull(1)
-            when (tag.getOrNull(0)) {
-                "name" -> value == current.name()
-                "about" -> value == current.about()
-                "picture" -> value == current.picture()
-                "banner" -> value == current.banner()
-                "visibility" -> value == currentVisibility
-                else -> false
-            }
-        }
-    if (tags.all { it.getOrNull(0) in BUZZ_EDIT_INERT_TAGS }) return null
-    return EventTemplate(edit.createdAt, edit.kind, tags.toTypedArray(), edit.content)
-}
-
-/** Tags of a 9002 that change no Buzz channel setting on their own. */
-private val BUZZ_EDIT_INERT_TAGS =
-    setOf("h", "g", "parent", "child", "previous") + GroupMetadataEvent.GroupStatus.entries.map { it.code }
 
 /**
  * The set of NIP-29 status flags to emit on a kind-9002 metadata event. Flags are
