@@ -4,6 +4,8 @@ Status: modules first, repos later. The first cut is in (see "First cut: results
 feature extension points, `:commonsBase`, and chess as `:feature:chess` + `:feature:chessUI`.
 The second cut moved five more features into module pairs (see "Second cut: five features in
 parallel"): git, workouts, marketplace, calendars, geocaches.
+The third cut moved six more and a leaf (see "Third cut: six features and the avatars leaf"):
+music, podcasts, communities, nests UI, buzz, drss, and `:avatars` / `:avatarsUI` below the core.
 Written 2026-12-12. The numbers in the sections after the results were measured before the cut,
 with the scripts in "How the numbers were taken".
 
@@ -125,6 +127,53 @@ registry would let all of it go with the feature.
   it waiting for the lock in a 15 GB, 4-CPU container. The merges were mechanical (each side
   deleted its own lines next to the other's). More cores or one machine per agent would let the
   rest of Phase 3 go faster.
+
+## Third cut: six features and the avatars leaf
+
+Music and podcasts were extracted on this branch, one after the other; four agents extracted
+communities with nests UI, drss, buzz and the avatars leaf in parallel, on worktrees branched from
+46e6a540; the branches were merged one by one onto music and podcasts. The merged tree builds for
+Android, Desktop and iOS, and the desktop app, run headless with a read-only `npub`, shows Music,
+Playlists, Podcasts, Episodes, a podcast's show page and the new-track composer with data from
+relays and no exceptions in the log.
+
+| Module pair | Main lines (headless + UI) | Tests in the module | Strings moved | Body edit in one of its screens | New hooks |
+|---|---|---|---|---|---|
+| music | 1.3k + 4.3k | 14 | 50 | 22 s | `FeatureFeeds.hideReported` |
+| podcasts | 1.9k + 4.4k | 16 | 91 | 15 s | none |
+| communities (NIP-72) | 1.0k + 2.5k | 0 + 7 | 47 | 24 s | `ReplyComposerSubscription` |
+| nests UI | 4.3k + 9.9k | 63 | 122 | 26 s | none |
+| buzz | 1.6k + 8.0k | 4 + 2 | 337 | 22 s | none |
+| drss | 0.5k + 3.9k | 13 | 126 | 13 s | `LongFormExtras` |
+| avatars leaf (`:avatars`, `:avatarsUI`) | 3.6k + 7.4k | 59 | none | no screens | none |
+
+"Body edit" is timed as in the second cut; the same edit in `commonsUI` cost 277 to 294 s there.
+
+**The package cycle:** `commons`' largest component went from 63 packages (293k lines, after the
+upstream merge) to 60 (285k); `commonsUI`'s from 138 (420k) to 132 (387k). The baseline holds the
+new numbers. About 54k lines of main code left the two core modules.
+
+**What the cut taught:**
+
+- Music and podcasts are two pairs, not one. Their only shared code was the cover and upload
+  widgets, which moved to `ui.components` first; nothing else crosses between them.
+- A note card that every feed shows stays in the core even when the feature's screens move: the
+  podcast episode and show cards, chapters, transcripts and value splits sit with the shared
+  player and `NotePlatform` on all three shims; `MusicTrackCover` with the audio-first player; the
+  nests lobby card with the live-activity chat; buzz's labels with the chat and profile screens.
+  Moving them is a later step, once the player and the chat expose slots.
+- Nests took `:nestsClient` with it: `commons` and `commonsUI` no longer depend on it, so the QUIC
+  and MoQ stack reaches the apps only through `feature:all`.
+- What each feature left behind is again Phase 2's list (routes, nav items, `Account` fields such
+  as `Account.drss` and `model.buzz`, follow lists, kinds in `EventCache`), plus helpers made
+  public for the feature (`relayGroupChannelOf`, `captionIn`, `openAppSettings`).
+- The four agents' branches were based on a worktree created from `main`, not this branch; each
+  reset itself onto 46e6a540 before starting, so their commits merged cleanly. Every conflict was
+  a list union, imports both sides had dropped, or two hooks appended at the end of
+  `AmethystUiFeature`; the single-line `jvm-tests` and purity lists in CI conflict every time and
+  would merge cleanly as one task per line.
+- The build lock is still the cost: five builders shared one 4-CPU container, and each agent
+  spent about 4.8 hours, mostly waiting.
 
 ## The finding that decides the order: one big cycle
 
