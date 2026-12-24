@@ -154,9 +154,18 @@ fun Note.isPinnedInRelayGroup(): Boolean = inGatherers?.firstNotNullOfOrNull { i
  */
 val LocalRelayGroupPins = compositionLocalOf<Set<String>?> { null }
 
-/** [isPinnedInRelayGroup], kept current by [LocalRelayGroupPins] when a group's view provides it. */
+/**
+ * [isPinnedInRelayGroup], kept current by [LocalRelayGroupPins] when a group's view provides it.
+ * Called by every bubble on every recomposition, so outside a group's view the note's group (which
+ * never changes) is looked up once, and a note in no group answers false without a scan.
+ */
 @Composable
-fun Note.isPinnedHere(): Boolean = LocalRelayGroupPins.current?.contains(idHex) ?: isPinnedInRelayGroup()
+fun Note.isPinnedHere(): Boolean {
+    val pins = LocalRelayGroupPins.current
+    if (pins != null) return pins.isNotEmpty() && idHex in pins
+    val channel = remember(this, event) { inGatherers?.firstNotNullOfOrNull { it as? RelayGroupChannel } } ?: return false
+    return channel.isPinned(idHex)
+}
 
 /**
  * The small row at the bottom of a chat bubble: inline status glyphs (legacy-DM,
@@ -229,20 +238,23 @@ fun ChatPinnedBadge(note: Note) {
 /**
  * How many reports members filed on [note] inside its room (a Marmot group delivers every
  * member's kind 1984 to all of them), live as they arrive or an admin dismisses them. 0 for a
- * message in a room that keeps no reports, without watching its reports at all.
+ * message in a room that keeps no reports.
  */
 @Composable
 fun observeRoomReportCount(
     note: Note,
     accountViewModel: AccountViewModel,
 ): Int {
-    val keepsReports = remember(note) { accountViewModel.reportStaysInRoom(note) }
-    if (!keepsReports) return 0
+    // Watched before asking whether the room keeps reports: a message can compose before its room
+    // resolves (a reply placed by its target, a group still loading), and an answer cached then
+    // would hide the flag for good. A report arriving, or the event changing, asks again.
     val reports by note
         .flow()
         .reports.stateFlow
         .collectAsStateWithLifecycle()
-    return remember(reports) { accountViewModel.reportsShownOn(note).size }
+    val keepsReports = remember(note, note.event, reports) { accountViewModel.reportStaysInRoom(note) }
+    if (!keepsReports) return 0
+    return remember(note, reports) { accountViewModel.reportsShownOn(note).size }
 }
 
 /**
