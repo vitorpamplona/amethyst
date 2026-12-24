@@ -501,6 +501,22 @@ class BroadcastRelayPlanner(
      */
     fun computeEverywhereRelays(): Set<NormalizedRelayUrl> = source.everywhereRelays()
 
+    /**
+     * Where something about [note] goes when either it or [event] (the reaction, repost or deletion
+     * acting on it) belongs to a NIP-29 group: the group's host relays, or with the group unknown to
+     * this cache, the relays the note was seen on. Null when neither is group-scoped.
+     */
+    private fun groupRelaysOf(
+        event: Event,
+        note: Note?,
+    ): Set<NormalizedRelayUrl>? {
+        val target = note?.event
+        val hosts = cache.relayGroupHostsFor(event) + (target?.let { cache.relayGroupHostsFor(it) } ?: emptySet())
+        if (hosts.isNotEmpty()) return hosts
+        if (!event.isGroupScoped() && target?.isGroupScoped() != true) return null
+        return note?.relays?.toSet() ?: emptySet()
+    }
+
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> {
         val noteEvent = note.event
         return if (noteEvent != null) {
@@ -514,6 +530,8 @@ class BroadcastRelayPlanner(
         note: Note,
         reaction: Event,
     ): Set<NormalizedRelayUrl> {
+        // A reaction or repost of a NIP-29 group's message stays in the room: on the group's host relay.
+        groupRelaysOf(reaction, note)?.let { return it }
         // A reaction or repost of a private repository's event stays on that repository's relays.
         privateGitRelays(reaction)?.let { return it }
         val relaysItCameFrom = note.relays
