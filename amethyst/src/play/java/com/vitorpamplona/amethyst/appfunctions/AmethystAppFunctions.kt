@@ -1209,6 +1209,8 @@ abstract class AmethystAppFunctions : AppFunctionService() {
         val recipientPub = decodeUserOrThrow(recipient)
         val account = Amethyst.instance.sessionManager.loggedInAccount() ?: throw notSignedIn()
         requireInProcessSigner(account.signer)
+        // Before any relay fetch: with NIP-17 off nothing would go out.
+        if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) throw AppFunctionNotSupportedException("NIP-17 is turned off in Messages settings")
         verifyExpectedRecipient(account, recipientPub, expectedDisplayName, requireFollow)
 
         val client = Amethyst.instance.client.taggedAs(SubPurpose.RELAY_LISTS, ASSISTANT)
@@ -1227,7 +1229,6 @@ abstract class AmethystAppFunctions : AppFunctionService() {
                 room = listOf(account.cache.getOrCreateUser(recipientPub).toPTag()),
                 emojis = account.emoji.findEmojiTags(tagger.message),
             )
-        if (!account.chatFeedToggles.isEnabled(ChatFeedType.NIP17)) throw AppFunctionNotSupportedException("NIP-17 is turned off in Messages settings")
         // Null while the wraps mine in the background (the gift-wrap proof-of-work setting): queued,
         // and sent once mined, so there are no OKs to report yet.
         val result =

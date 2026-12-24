@@ -948,7 +948,10 @@ class GroupEventHandler(
             "GroupEventHandler: ${event.id.take(8)}… → ${result::class.simpleName}"
         }
         if (event is GroupEvent && (result is MarmotIngestResult.Message || result is MarmotIngestResult.Commit || result is MarmotIngestResult.ProposalStaged)) {
-            event.groupId()?.let { gid -> gate.withLock { catchUp?.let { it.newestOpened[gid] = maxOf(it.newestOpened[gid] ?: 0L, event.createdAt) } } }
+            // Only a catch-up's batch reads this; the apps, which never open one, skip the lock.
+            if (catchUpOpen) {
+                event.groupId()?.let { gid -> gate.withLock { catchUp?.let { it.newestOpened[gid] = maxOf(it.newestOpened[gid] ?: 0L, event.createdAt) } } }
+            }
         }
         when (result) {
             is MarmotIngestResult.Message -> {
@@ -1142,17 +1145,28 @@ class GroupEventHandler(
     private var catchUp: CatchUp? = null
     private val catchUpOpen get() = catchUp != null
 
+    /**
+     * Set, under [gate], before the first catch-up opens and never cleared: until then [claimed]
+     * is empty and nothing can be deferred, so the live path skips [gate] (the apps never open one).
+     */
+    @Volatile
+    private var everOpened = false
+
     /** Ids a catch-up batch applied, so the live path does not apply them a second time. */
     private val claimed = mutableSetOf<HexKey>()
 
     /** False when [event] is not the live path's to apply: a catch-up took it or will. */
-    private suspend fun claimOrDefer(event: GroupEvent): Boolean =
-        gate.withLock {
+    private suspend fun claimOrDefer(event: GroupEvent): Boolean {
+        // An event that reads false here came before the catch-up opened, as one that took the
+        // lock ahead of beginCatchUp did: the live path applies it.
+        if (!everOpened) return true
+        return gate.withLock {
             if (event.id in claimed) return@withLock false
             val open = catchUp ?: return@withLock true
             if (open.deferred.none { it.id == event.id }) open.deferred.add(event)
             false
         }
+    }
 
     /**
      * Opens a one-shot catch-up (amy's run). Until [finishCatchUp], kind:445s that reach this
@@ -1161,7 +1175,10 @@ class GroupEventHandler(
      * app's live subscription never opens one.
      */
     suspend fun beginCatchUp() {
-        gate.withLock { if (catchUp == null) catchUp = CatchUp() }
+        gate.withLock {
+            everOpened = true
+            if (catchUp == null) catchUp = CatchUp()
+        }
     }
 
     /**

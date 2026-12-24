@@ -571,6 +571,11 @@ private fun SendPaymentLoaded(
                 }
             }
 
+            // Moved again: the service's own message says why.
+            is ClinkOfferFlow.Result.TooManyMoves -> {
+                stage = PaymentFlowStage.Failure(result.response.error?.takeIf { it.isNotBlank() } ?: invoiceErrorLabel)
+            }
+
             else -> {
                 stage = PaymentFlowStage.Failure(invoiceErrorLabel)
             }

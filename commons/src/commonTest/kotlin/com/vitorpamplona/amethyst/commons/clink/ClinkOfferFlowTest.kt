@@ -118,6 +118,24 @@ class ClinkOfferFlowTest {
         }
 
     @Test
+    fun movedTwiceCarriesTheServicesLastMessage() =
+        runTest {
+            val replacement = offerOf(moved)
+            val again = offerOf(NostrSignerInternal(KeyPair()))
+            val transport =
+                FakeService { request ->
+                    if (request.tags.any { it.getOrNull(1) == service.pubKey }) {
+                        reply(service, request, OfferResponse(code = OfferErrorCode.EXPIRED_OR_MOVED, latest = replacement.encode()))
+                    } else {
+                        reply(moved, request, OfferResponse(code = OfferErrorCode.EXPIRED_OR_MOVED, error = "moved again", latest = again.encode()))
+                    }
+                }
+            val result = assertIs<ClinkOfferFlow.Result.TooManyMoves>(ClinkOfferFlow.fetchInvoice(transport, offerOf(service), { it.price }))
+            assertEquals(moved.pubKey, result.offer.pubKey)
+            assertEquals("moved again", result.response.error)
+        }
+
+    @Test
     fun onlyTheOffersKeyMayAnswer() =
         runTest {
             val transport = FakeService { reply(forger, it, OfferResponse(bolt11 = invoice)) }

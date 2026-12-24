@@ -1511,15 +1511,16 @@ class Account(
             if (manager == null) {
                 marmotRestored.complete(Unit)
             } else {
-                scope.launch(Dispatchers.IO) {
-                    try {
-                        restoreMarmot(manager)
-                    } finally {
-                        marmotRestored.complete(Unit)
-                    }
-                }
+                // invokeOnCompletion, not a finally: a launch into a scope that is already
+                // cancelled never runs its body, and the waiters would hang forever.
+                scope
+                    .launch(Dispatchers.IO) { restoreMarmot(manager) }
+                    .invokeOnCompletion { marmotRestored.complete(Unit) }
             }
         }
+
+    /** Whether the Marmot restore has started (or finished): for tests of when it starts. */
+    internal val marmotRestoreStarted: Boolean get() = marmotRestore.isInitialized()
 
     /** Waits until the Marmot state is restored, starting the restore if nothing has yet ([eagerBackgroundWork]). */
     suspend fun awaitMarmotRestored() {

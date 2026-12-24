@@ -32,16 +32,15 @@ import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip03Timestamp.EmptyOtsResolverBuilder
-import com.vitorpamplona.quartz.nip60Cashu.mintApi.OkHttpMintTransport
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpResponse
+import com.vitorpamplona.quartz.nip60Cashu.mintApi.MintHttpTransport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import okhttp3.OkHttpClient
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -51,6 +50,16 @@ import kotlin.test.assertTrue
  * restored on first use, not as it is built; the apps' default still restores at once.
  */
 class AccountEagerBackgroundWorkTest {
+    /** No test here talks to a mint: any call fails instead of reaching the network. */
+    private object NoMint : MintHttpTransport {
+        override suspend fun get(url: String): MintHttpResponse = error("no mint in this test: $url")
+
+        override suspend fun postJson(
+            url: String,
+            json: String,
+        ): MintHttpResponse = error("no mint in this test: $url")
+    }
+
     private fun account(
         eager: Boolean,
         scope: CoroutineScope,
@@ -63,7 +72,7 @@ class AccountEagerBackgroundWorkTest {
             geolocationFlow = { MutableStateFlow<LocationResult>(LocationResult.Loading) },
             nwcFilterAssembler = { NWCPaymentFilterAssembler(client) },
             cashuMintDirectoryFilterAssembler = { CashuMintDirectoryFilterAssembler(client) },
-            cashuMintTransport = OkHttpMintTransport { OkHttpClient() },
+            cashuMintTransport = NoMint,
             otsResolverBuilder = { EmptyOtsResolverBuilder.build() },
             cache = LocalCache,
             client = client,
@@ -86,6 +95,7 @@ class AccountEagerBackgroundWorkTest {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
                 val account = account(eager = true, scope)
+                assertTrue(account.marmotRestoreStarted, "the apps start the restore as the account is built")
                 withTimeout(10_000) { account.marmotRestored.await() }
             } finally {
                 scope.cancel()
@@ -98,14 +108,29 @@ class AccountEagerBackgroundWorkTest {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
                 val account = account(eager = false, scope)
-                delay(500)
-                assertFalse(account.marmotRestored.isCompleted, "restored before anything asked for it")
-                // Nothing restored, nothing to write.
+                // The eager start is synchronous in the constructor, so this is not a race.
+                assertFalse(account.marmotRestoreStarted, "restore started before anything asked for it")
+                // Nothing restored, nothing to write, and flushing does not start the restore.
                 account.flushMarmotReceivedState()
+                assertFalse(account.marmotRestoreStarted, "a flush started the restore")
                 withTimeout(10_000) { account.awaitMarmotRestored() }
+                assertTrue(account.marmotRestoreStarted)
                 assertTrue(account.marmotRestored.isCompleted)
             } finally {
                 scope.cancel()
             }
+        }
+
+    @Test
+    fun waitersWakeWhenTheScopeIsAlreadyCancelled() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val account = account(eager = false, scope)
+            // The account is torn down before anything asked for Marmot: the restore can never run,
+            // but whoever waits for it must not hang.
+            scope.cancel()
+            withTimeout(10_000) { account.awaitMarmotRestored() }
+            withTimeout(10_000) { account.marmotReadyForIngest() }
+            assertTrue(account.marmotRestored.isCompleted)
         }
 }

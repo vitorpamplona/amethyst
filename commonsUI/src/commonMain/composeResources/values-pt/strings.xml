@@ -10493,7 +10493,6 @@
         <item quantity="other">%1$s só aceita pagamentos de até %2$s sats.</item>
     </plurals>
     <string name="kind_community_post_approval">Aprovação de Publicação na Comunidade</string>
-    <string name="upload_server_blossom_only">Os envios deste dispositivo vão para servidores Blossom. Escolha um nas configurações do seu servidor de mídia.</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Não publicada: ela cita uma nota privada, e publicá-la abertamente revelaria essa nota.</string>
     <string name="private_note_cannot_send_privately">Não enviada: este tipo de nota não pode ser enviado de forma privada.</string>

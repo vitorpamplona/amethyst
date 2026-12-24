@@ -208,6 +208,11 @@ fun ClinkOfferPreview(
                     }
                 }
 
+                // Moved again: the service's own message says why.
+                is ClinkOfferFlow.Result.TooManyMoves -> {
+                    errorMessage = result.response.error?.takeIf { it.isNotBlank() } ?: loadStringRes(Res.string.error_dialog_pay_invoice_error)
+                }
+
                 else -> {
                     errorMessage = loadStringRes(Res.string.error_dialog_pay_invoice_error)
                 }

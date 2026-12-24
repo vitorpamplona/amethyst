@@ -10532,7 +10532,6 @@
         <item quantity="other">%1$s nimmt nur Zahlungen bis %2$s Sats an.</item>
     </plurals>
     <string name="kind_community_post_approval">Freigabe eines Community-Beitrags</string>
-    <string name="upload_server_blossom_only">Uploads von diesem Gerät gehen an Blossom-Server. Wähle einen in deinen Medienserver-Einstellungen.</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nicht gepostet: Sie zitiert eine private Notiz, und ein öffentlicher Beitrag würde diese Notiz offenlegen.</string>
     <string name="private_note_cannot_send_privately">Nicht gesendet: Diese Art von Notiz kann nicht privat gesendet werden.</string>

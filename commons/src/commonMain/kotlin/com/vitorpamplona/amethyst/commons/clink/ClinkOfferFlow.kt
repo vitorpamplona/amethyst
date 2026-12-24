@@ -130,9 +130,11 @@ object ClinkOfferFlow {
             override val offer: NOffer,
         ) : Result
 
-        /** Moved more than the caller follows. */
+        /** Moved more than the caller follows; [response] is the last "Expired or Moved" reply, its message included. */
         data class TooManyMoves(
             override val offer: NOffer,
+            val requestId: HexKey,
+            val response: OfferResponse,
         ) : Result
     }
 
@@ -168,7 +170,7 @@ object ClinkOfferFlow {
             }
             val movedTo = movedTo(response)
             if (movedTo == null) return Result.Refused(current, answered.requestId, response)
-            if (moves >= maxMoves) return if (maxMoves == 0) Result.Refused(current, answered.requestId, response) else Result.TooManyMoves(current)
+            if (moves >= maxMoves) return if (maxMoves == 0) Result.Refused(current, answered.requestId, response) else Result.TooManyMoves(current, answered.requestId, response)
             current = movedTo
             moves++
         }

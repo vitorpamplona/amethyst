@@ -11299,7 +11299,6 @@
         <item quantity="other">%1$s přijímá jen platby nejvýše %2$s satů.</item>
     </plurals>
     <string name="kind_community_post_approval">Schválení příspěvku komunity</string>
-    <string name="upload_server_blossom_only">Nahrávání z tohoto zařízení jde na servery Blossom. Vyberte jeden v nastavení mediálních serverů.</string>
     <string name="poll_results_loaded_line">%1$s %2$s</string>
     <string name="private_note_cited_publicly">Nezveřejněno: cituje soukromou poznámku a veřejné zveřejnění by tuto poznámku odhalilo.</string>
     <string name="private_note_cannot_send_privately">Neodesláno: tento druh poznámky nelze odeslat soukromě.</string>
