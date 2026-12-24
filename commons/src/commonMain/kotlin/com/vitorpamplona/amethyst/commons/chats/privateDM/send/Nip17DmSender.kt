@@ -29,6 +29,8 @@ import com.vitorpamplona.quartz.nip17Dm.messages.ChatMessageEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.rumors.RumorAssembler
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapTemplateConversion
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -109,7 +111,7 @@ class Nip17DmSender(
                     val seals = NIP17Factory().createSeals(rumor, rumor.groupMembers(), signer)
                     val unmined = NIP17Factory.Result(rumor, emptyList())
                     if (port.queueWrapMining(seals, difficulty, unmined, onSent)) return null
-                    NIP17Factory.Result(rumor, mineWraps(seals, difficulty))
+                    NIP17Factory.Result(rumor, mineWrapsCancellably(seals, difficulty))
                 } else {
                     NIP17Factory().wrapMessageNIP17(rumor, signer)
                 }.also { port.deliver(it) }
@@ -132,12 +134,21 @@ class Nip17DmSender(
                 val message = signer.sign(template)
                 val seals = NIP17Factory().createSeals(message, message.groupMembers(), signer)
                 if (port.queueWrapMining(seals, difficulty, NIP17Factory.Result(message, emptyList())) {}) return null
-                NIP17Factory.Result(message, mineWraps(seals, difficulty))
+                NIP17Factory.Result(message, mineWrapsCancellably(seals, difficulty))
             } else {
                 NIP17Factory().createEncryptedFileNIP17(template, signer)
             }
         port.deliver(result)
         return result
+    }
+
+    /** [mineWraps] inline, stopping (with a [CancellationException]) once the calling coroutine is cancelled. */
+    private suspend fun mineWrapsCancellably(
+        seals: NIP17Factory.SealsForWrapping,
+        difficulty: Int,
+    ): List<GiftWrapEvent> {
+        val context = currentCoroutineContext()
+        return mineWraps(seals, difficulty) { context.isActive }
     }
 
     companion object {
