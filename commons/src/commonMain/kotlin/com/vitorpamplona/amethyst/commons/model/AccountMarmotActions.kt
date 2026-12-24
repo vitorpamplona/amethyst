@@ -101,6 +101,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -1916,16 +1918,17 @@ class AccountMarmotActions(
     suspend fun withdrawMarmotPollVote(
         nostrGroupId: HexKey,
         poll: Event,
-    ): Boolean {
-        val me = account.signer.pubKey
-        val now = TimeUtils.now()
-        val mine = ownPollResponses(poll)
-        if (mine.any { it.createdAt > now }) return false
-        val revision = MarmotPolls.nextRevision(me, poll.id, now, mine, withdrawal = true)
-        val withdrawal = MarmotPollRumors.withdraw(me, poll, now, revision) ?: return false
-        sendMarmotGroupMessage(nostrGroupId, withdrawal, marmotGroupRelays(nostrGroupId))
-        return true
-    }
+    ): Boolean =
+        pollResponseMutex.withLock {
+            val me = account.signer.pubKey
+            val now = TimeUtils.now()
+            val mine = ownPollResponses(poll)
+            if (mine.any { it.createdAt > now }) return@withLock false
+            val revision = MarmotPolls.nextRevision(me, poll.id, now, mine, withdrawal = true)
+            val withdrawal = MarmotPollRumors.withdraw(me, poll, now, revision) ?: return@withLock false
+            sendMarmotGroupMessage(nostrGroupId, withdrawal, marmotGroupRelays(nostrGroupId))
+            true
+        }
 
     /**
      * Report [target], a message in [nostrGroupId], to the group's members for [type] (a kind
@@ -1972,11 +1975,19 @@ class AccountMarmotActions(
         nostrGroupId: HexKey,
         poll: Event,
         optionIds: Set<String>,
-    ): Boolean {
-        val vote = buildMarmotPollVote(poll, optionIds.toList()) ?: return false
-        sendMarmotGroupMessage(nostrGroupId, vote, marmotGroupRelays(nostrGroupId))
-        return true
-    }
+    ): Boolean =
+        pollResponseMutex.withLock {
+            val vote = buildMarmotPollVote(poll, optionIds.toList()) ?: return@withLock false
+            sendMarmotGroupMessage(nostrGroupId, vote, marmotGroupRelays(nostrGroupId))
+            true
+        }
+
+    /**
+     * Held from allocating a response's revision ([MarmotPolls.nextRevision]) until the response is
+     * in the poll's tally ([sendMarmotGroupMessage] indexes it before publishing), so two quick taps
+     * never stamp the same revision in the same second. One lock for every poll: responses are rare.
+     */
+    private val pollResponseMutex = Mutex()
 
     companion object {
         /**
