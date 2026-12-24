@@ -114,7 +114,7 @@ object PostCommand {
                 }
 
             val signed = ctx.signer.sign(readyToSign)
-            val planner = NoteSupport.planner(ctx, notes)
+            val planner = NoteSupport.planner(ctx, notes, listOf(signed))
             notes.addUsers(signed.taggedUserIds(), fetchMissing = true)
             val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
             val ack = ctx.publish(signed, planner.computeRelayListToBroadcast(mine) + extraRelays)

@@ -88,7 +88,7 @@ object DeleteCommand {
                 } else {
                     // A list (a kind:3 tags every follow) was never routed to the people it names.
                     notes.addUsers(located.flatMap { NoteSupport.addressedPeople(it.event) }, fetchMissing = true, alsoAsk = located.flatMap { it.seenOn })
-                    val planner = NoteSupport.planner(ctx, notes)
+                    val planner = NoteSupport.planner(ctx, notes, targetNotes.mapNotNull { it.event })
                     val addressed = targetNotes.filter { note -> note.event?.let { NoteSupport.addressedPeople(it).size > 1 } == true }
                     planner.computeDeletionRelays(targetNotes) + addressed.flatMap { planner.computeRelayListToBroadcast(it) } + extraRelays
                 }

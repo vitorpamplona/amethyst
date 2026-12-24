@@ -355,4 +355,19 @@ class BroadcastRelayPlannerTest {
             assertFalse(bobInbox in relaysFor("/ban someone", emptyList()))
             assertFalse(bobInbox in relaysFor("not a /ban", listOf(ban)))
         }
+
+    @Test
+    fun aReplyToMyOwnInvocationDoesNotGoToTheCommandsRelays() =
+        runTest {
+            val (cache, _) = cacheWithBob()
+            val host = relay("bot-host")
+            val ban = bob.sign(SlashCommandEvent.build("ban", "Ban", "", scopes = listOf(ScopeTag.OnRelay(host))))
+            val invocation = me.sign(TextNoteEvent.build("/ban someone"))
+            cache.justConsume(invocation, null, true)
+            val reply = me.sign(TextNoteEvent.build("done", replyingTo = EventHintBundle(invocation)))
+
+            val planner = planner(cache, listOf(ban))
+            assertTrue(host in planner.computeRelayListToBroadcast(invocation))
+            assertFalse(host in planner.computeRelayListToBroadcast(reply), "the invocation it links to was sent when it was written")
+        }
 }

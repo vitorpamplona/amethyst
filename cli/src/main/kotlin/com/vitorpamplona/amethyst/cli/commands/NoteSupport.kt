@@ -107,11 +107,13 @@ object NoteSupport {
 
     /**
      * The app's routing over [notes] and the account's relay lists. Reads (and decrypts)
-     * our own lists once up front: the planner's inputs are plain sets.
+     * our own lists once up front: the planner's inputs are plain sets. [routed] is what it will be
+     * asked about.
      */
     suspend fun planner(
         ctx: Context,
         notes: OneShotNoteCache,
+        routed: List<Event>,
     ): BroadcastRelayPlanner {
         val me = ctx.identity.pubKeyHex
         notes.addUsers(listOf(me))
@@ -136,7 +138,8 @@ object NoteSupport {
                 { it.decryptPrivateRelays(ctx.signer) },
             )
         val everywhere = ctx.bootstrapRelays() + ctx.indexRelays()
-        val installedCommands = installedSlashCommands(ctx, me)
+        // Reading the list asks the signer, a round trip on a bunker: only when something may invoke a command.
+        val installedCommands = if (routed.any { it.content.startsWith('/') }) installedSlashCommands(ctx, me) else emptyList()
 
         return BroadcastRelayPlanner(
             notes.cache,

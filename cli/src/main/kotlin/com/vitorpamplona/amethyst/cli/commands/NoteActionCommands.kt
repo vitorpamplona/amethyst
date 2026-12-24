@@ -170,7 +170,7 @@ object NoteActionCommands {
             val signed = build(ctx, notes, targetNote, hint)
             // People only our event adds (mentions in the text were loaded while tagging).
             notes.addUsers(signed.taggedUserIds(), fetchMissing = true, alsoAsk = target.seenOn)
-            val planner = NoteSupport.planner(ctx, notes)
+            val planner = NoteSupport.planner(ctx, notes, listOf(signed))
             val mine = notes.addMine(signed) ?: return Output.error("runtime", "could not cache ${signed.id}")
             val ack = ctx.publish(signed, route(planner, targetNote, signed, mine) + extraRelays)
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }

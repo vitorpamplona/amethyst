@@ -441,7 +441,8 @@ class BroadcastRelayPlanner(
             relayList.addAll(event.relays())
         }
 
-        relayList.addAll(slashCommandRelays(event))
+        // Only for the event being published: one it links to was sent when it was written.
+        if (visited.size == 1) relayList.addAll(slashCommandRelays(event))
 
         // A chess game is played on the relays it was found on: an opponent on jesterui, say,
         // listens only to its own relay set, so its moves have to reach those relays too.
@@ -472,7 +473,6 @@ class BroadcastRelayPlanner(
      * it invokes, and to the relays those commands say they listen on.
      */
     private fun slashCommandRelays(event: Event): Set<NormalizedRelayUrl> {
-        // Only the event being published: one it links to was sent when it was written.
         if (event.pubKey != source.userProfile().pubkeyHex) return emptySet()
         val invocation = SlashCommandInvocation.parse(event.content) ?: return emptySet()
         val commands = source.invokedSlashCommands(event)
