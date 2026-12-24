@@ -64,10 +64,15 @@ fun ShowSlashCommandSuggestions(
     onChanged: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Loaded past the trigger too: a pasted or restored invocation has no moment of typing it, and
+    // sending one needs the definitions to know which relays its executors listen on.
+    val mayInvoke by remember(message) { derivedStateOf { message.text.startsWith('/') } }
+    if (!mayInvoke) return
+    LoadInstalledSlashCommands(accountViewModel)
+
     val isTyping by remember(message) { derivedStateOf { SlashCommandCompletion.prefixOf(message.text) != null } }
     if (!isTyping) return
 
-    LoadInstalledSlashCommands(accountViewModel)
     val installed by accountViewModel.account.installedSlashCommands.definitions
         .collectAsStateWithLifecycle()
     val currentTarget by rememberUpdatedState(target)

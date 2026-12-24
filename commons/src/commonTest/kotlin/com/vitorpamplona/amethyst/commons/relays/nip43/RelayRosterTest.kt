@@ -20,12 +20,23 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.nip43
 
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip43RelayMembers.list.RelayMembershipListEvent
 import com.vitorpamplona.quartz.nip43RelayMembers.list.tags.RelayMember
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRole
 import com.vitorpamplona.quartz.nip43RelayMembers.roles.RelayRoleEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,5 +86,38 @@ class RelayRosterTest {
         runTest {
             val list = relay.sign(RelayMembershipListEvent.buildWithRoles(listOf(RelayMember(alice, listOf("mod")), RelayMember(bob), RelayMember(alice, listOf("mod", "vip"))), createdAt = 20))
             assertEquals(listOf(RelayMember(alice, listOf("mod", "vip")), RelayMember(bob)), RelayRoster.of(relay.pubKey, listOf(list)).members)
+        }
+
+    /** Answers the read with [stored], and the live subscription with [stored] again and then [live]. */
+    private class ScriptedRelay(
+        private val stored: Event,
+        private val live: Event,
+    ) : INostrClient by EmptyNostrClient() {
+        private var requests = 0
+
+        override fun subscribe(
+            subId: String,
+            filters: Map<NormalizedRelayUrl, List<Filter>>,
+            listener: SubscriptionListener?,
+        ) {
+            val answer = if (requests++ == 0) listOf(stored) else listOf(stored, live)
+            CoroutineScope(Dispatchers.Unconfined).launch {
+                filters.keys.forEach { relay ->
+                    answer.forEach { listener?.onEvent(it, false, relay, null) }
+                    listener?.onEose(relay, null)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theLiveFlowIsSilentAboutWhatWasAlreadyRead() =
+        runTest {
+            val before = relay.sign(RelayMembershipListEvent.buildWithRoles(listOf(RelayMember(alice)), createdAt = 10))
+            val after = relay.sign(RelayMembershipListEvent.buildWithRoles(listOf(RelayMember(alice), RelayMember(bob)), createdAt = 20))
+
+            val rosters = ScriptedRelay(before, after).relayRoster(NormalizedRelayUrl("wss://relay.example/"), relay.pubKey).take(2).toList()
+
+            assertEquals(listOf(listOf(alice), listOf(alice, bob)), rosters.map { roster -> roster.members.map { it.pubKey } })
         }
 }

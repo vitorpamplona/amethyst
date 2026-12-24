@@ -107,7 +107,11 @@ fun INostrClient.relayRoster(
         emit(RelayRoster.of(self, seen.values))
 
         client.subscribeAsFlow(relay, filters.map { it.copy(since = since) }).collect { events ->
-            events.forEach { seen[it.id] = it }
-            emit(RelayRoster.of(self, seen.values))
+            // The first ones are often those just read: a list of thousands is not built again for them.
+            val new = events.filter { it.id !in seen }
+            if (new.isNotEmpty()) {
+                new.forEach { seen[it.id] = it }
+                emit(RelayRoster.of(self, seen.values))
+            }
         }
     }
