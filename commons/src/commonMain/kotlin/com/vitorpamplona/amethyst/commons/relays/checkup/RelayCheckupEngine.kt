@@ -84,7 +84,23 @@ import kotlin.concurrent.Volatile
  */
 class RelayCheckupEngine(
     private val subject: RelayCheckupSubject,
+    private val timeouts: RelayCheckupTimeouts = RelayCheckupTimeouts.DEFAULT,
 ) {
+    /** [RelayProbes.read] with this engine's [timeouts]. */
+    private suspend fun probeRead(
+        client: INostrClient,
+        relay: NormalizedRelayUrl,
+        filters: List<Filter>,
+        onEvent: (Event) -> Unit = {},
+    ): RelayProbes.ReadAnswer = RelayProbes.read(client, relay, filters, timeouts.readIdleMs, timeouts.readDeadlineMs, onEvent)
+
+    /** [RelayProbes.writeThroughAuth] with this engine's [timeouts]. */
+    private suspend fun probeWrite(
+        client: INostrClient,
+        event: Event,
+        relays: Set<NormalizedRelayUrl>,
+    ) = RelayProbes.writeThroughAuth(client, event, relays, timeouts.writeTimeoutS)
+
     /**
      * Opens a run: its clients, its memoized NIP-11 answers and id sets. Close it when done.
      *
@@ -272,13 +288,13 @@ class RelayCheckupEngine(
             }
 
         /**
-         * Signs [template] with the user's signer, giving up after [USER_SIGN_TIMEOUT_MS]: a bunker
+         * Signs [template] with the user's signer, giving up after [RelayCheckupTimeouts.userSignTimeoutMs]: a bunker
          * that never answers must not stall every relay waiting on this probe. A timeout fails like
          * a refusal (it is not a [CancellationException], so the run goes on).
          */
         private suspend fun <T : Event> signAsUser(template: EventTemplate<T>): T =
-            withTimeoutOrNull(USER_SIGN_TIMEOUT_MS) { subject.signer.sign(template) }
-                ?: throw IllegalStateException("the signer did not answer within ${USER_SIGN_TIMEOUT_MS / 1000} s")
+            withTimeoutOrNull(timeouts.userSignTimeoutMs) { subject.signer.sign(template) }
+                ?: throw IllegalStateException("the signer did not answer within ${timeouts.userSignTimeoutMs / 1000} s")
 
         /** The follows the indexer and proxy checks sample, and the newest relay list the app knows of each. */
         suspend fun follows(): Follows {
@@ -352,7 +368,7 @@ class RelayCheckupEngine(
             val filter = RoleExpectations.holdsFilter(role, subject.pubKey, since = null, until = since, limit = null) ?: return null
             return idPermits.withPermit {
                 try {
-                    withTimeoutOrNull(COUNT_DEADLINE_MS) { crawl.count(relay, filter, COUNT_IDLE_MS) }?.count
+                    withTimeoutOrNull(timeouts.countDeadlineMs) { crawl.count(relay, filter, timeouts.countIdleMs) }?.count
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -385,7 +401,7 @@ class RelayCheckupEngine(
                 val filter = RoleExpectations.holdsFilter(role, me, since, limit = null)!!
                 val diff =
                     try {
-                        withTimeoutOrNull(IDS_DEADLINE_MS) { crawl.negentropyReconcileIds(relay, filter, emptyList(), idleTimeoutMs = IDS_IDLE_MS) }
+                        withTimeoutOrNull(timeouts.idsDeadlineMs) { crawl.negentropyReconcileIds(relay, filter, emptyList(), idleTimeoutMs = timeouts.idsIdleMs) }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -427,8 +443,8 @@ class RelayCheckupEngine(
             val start = TimeUtils.now()
             val result =
                 try {
-                    withTimeoutOrNull(IDS_DEADLINE_MS) {
-                        crawl.fetchAllPages(relay, listOf(filter), idleTimeoutMs = IDS_IDLE_MS) { event ->
+                    withTimeoutOrNull(timeouts.idsDeadlineMs) {
+                        crawl.fetchAllPages(relay, listOf(filter), idleTimeoutMs = timeouts.idsIdleMs) { event ->
                             if ((!onlyRegular || !isVersioned(event.kind)) && !isLeftoverProbe(event)) {
                                 ids += event.id
                                 oldest = minOf(oldest ?: event.createdAt, event.createdAt)
@@ -446,7 +462,7 @@ class RelayCheckupEngine(
             val received =
                 error?.let { "error: $it" }
                     ?: result?.let { "${it.downloaded} EVENT · ${it.end.name.lowercase()}" + (it.message?.let { m -> ": $m" } ?: "") + " in ${TimeUtils.now() - start} s" }
-                    ?: "${ids.size} EVENT · no end within ${IDS_DEADLINE_MS / 1000} s"
+                    ?: "${ids.size} EVENT · no end within ${timeouts.idsDeadlineMs / 1000} s"
             return IdSet(ids, oldest, complete = end == PagedFetchResult.End.DRAINED, served = served, evidence = Evidence(RelayProbes.reqText(listOf(filter)), received))
         }
 
@@ -464,8 +480,8 @@ class RelayCheckupEngine(
             for (chunk in unknown.chunked(ID_LOOKUP_CHUNK)) {
                 val result =
                     try {
-                        withTimeoutOrNull(IDS_DEADLINE_MS) {
-                            crawl.fetchAllPages(relay, listOf(Filter(ids = chunk)), idleTimeoutMs = IDS_IDLE_MS) { event ->
+                        withTimeoutOrNull(timeouts.idsDeadlineMs) {
+                            crawl.fetchAllPages(relay, listOf(Filter(ids = chunk)), idleTimeoutMs = timeouts.idsIdleMs) { event ->
                                 if ((!onlyRegular || !isVersioned(event.kind)) && !isLeftoverProbe(event)) kept += event.id
                             }
                         }
@@ -585,12 +601,12 @@ class RelayCheckupEngine(
                 }
             }
         }
-        var read = RelayProbes.read(run.crawl, relay, connectFilters, onEvent = onEvent)
+        var read = probeRead(run.crawl, relay, connectFilters, onEvent = onEvent)
         evidence += Evidence(RelayProbes.reqText(connectFilters), read.summary())
         // One silent read is not a dead relay (a blip, a slow handshake): ask once more before calling it offline.
         if (read.reach == RelayReach.TIMEOUT) {
             mine = 0
-            read = RelayProbes.read(run.crawl, relay, connectFilters, onEvent = onEvent)
+            read = probeRead(run.crawl, relay, connectFilters, onEvent = onEvent)
             evidence += Evidence(RelayProbes.reqText(connectFilters), read.summary())
         }
         val reach = read.reach
@@ -678,7 +694,7 @@ class RelayCheckupEngine(
                 if (search == null || connectIsTheSearch) {
                     true
                 } else {
-                    val answer = RelayProbes.read(run.crawl, relay, listOf(search)) { if (it.pubKey == me) searched.keepNewest(it) }
+                    val answer = probeRead(run.crawl, relay, listOf(search)) { if (it.pubKey == me) searched.keepNewest(it) }
                     evidence += Evidence(RelayProbes.reqText(listOf(search)), answer.summary())
                     answer.reach == RelayReach.CONNECTED
                 }
@@ -743,13 +759,13 @@ class RelayCheckupEngine(
         val summaries = mutableListOf<Evidence>()
         if (kinds.isNotEmpty()) {
             val plain = listOf(Filter(kinds = kinds, authors = listOf(me), limit = kinds.size * 4))
-            val read = RelayProbes.read(run.crawl, previous.relay, plain) { if (it.pubKey == me && it.kind in kinds) newest.keepNewest(it) }
+            val read = probeRead(run.crawl, previous.relay, plain) { if (it.pubKey == me && it.kind in kinds) newest.keepNewest(it) }
             if (read.reach != RelayReach.CONNECTED) return previous
             summaries += Evidence(RelayProbes.reqText(plain), read.summary())
         }
         if (profileSearch != null) {
             val search = listOf(profileSearch)
-            val read = RelayProbes.read(run.crawl, previous.relay, search) { if (it.pubKey == me) searched.keepNewest(it) }
+            val read = probeRead(run.crawl, previous.relay, search) { if (it.pubKey == me) searched.keepNewest(it) }
             if (read.reach != RelayReach.CONNECTED) return previous
             summaries += Evidence(RelayProbes.reqText(search), read.summary())
         }
@@ -790,7 +806,7 @@ class RelayCheckupEngine(
                 evidence += Evidence("sign kind ${StrangerProbes.ownWrite().kind}", "signer refused: ${e.message ?: e::class.simpleName}")
                 return RelayCheck.Write(false, WriteOutcome.NOT_TESTED, e.message, null, false, CheckStatus.NOT_TESTED)
             }
-        val answer = RelayProbes.writeThroughAuth(run.crawl, event, setOf(relay))[relay]
+        val answer = probeWrite(run.crawl, event, setOf(relay))[relay]
         evidence += Evidence(RelayProbes.eventText(event), RelayProbes.okText(answer))
         return writeCheck(asStranger = false, answer, paidRelay)
     }
@@ -827,31 +843,31 @@ class RelayCheckupEngine(
             val subId = "checkup-" + newSubId()
             try {
                 run.crawl.subscribe(subId, mapOf(relay to listOf(filter)), watch)
-                var live = withTimeoutOrNull(RoleExpectations.LIVE_READY_MS) { watch.ready.await() } != null && watch.closed == null
+                var live = withTimeoutOrNull(timeouts.liveReadyMs) { watch.ready.await() } != null && watch.closed == null
                 // Closed for a login: the client answers the challenge, then the subscription goes again.
                 if (!live && watch.closed?.contains("auth-required") == true) {
                     run.crawl.unsubscribe(subId)
-                    delay(RelayProbes.AUTH_SETTLE_MS)
+                    delay(timeouts.authSettleMs)
                     watch.reset()
                     run.crawl.subscribe(subId, mapOf(relay to listOf(filter)), watch)
-                    live = withTimeoutOrNull(RoleExpectations.LIVE_READY_MS) { watch.ready.await() } != null && watch.closed == null
+                    live = withTimeoutOrNull(timeouts.liveReadyMs) { watch.ready.await() } != null && watch.closed == null
                 }
-                val answer = RelayProbes.writeThroughAuth(run.strangerClient, event, setOf(relay))[relay]
+                val answer = probeWrite(run.strangerClient, event, setOf(relay))[relay]
                 evidence += Evidence("stranger " + RelayProbes.eventText(event), RelayProbes.okText(answer))
                 val write = writeCheck(asStranger = true, answer, paidRelay)
                 if (write.outcome != WriteOutcome.ACCEPTED) return listOf(write)
                 accepted[role] = event
                 // A subscription that never went live could not have heard the mention: nothing proven.
                 if (!live) {
-                    evidence += Evidence("live " + RelayProbes.reqText(listOf(filter)), "subscription not live" + (watch.closed?.let { " · CLOSED: $it" } ?: " within ${RoleExpectations.LIVE_READY_MS} ms") + ", delivery not tested")
+                    evidence += Evidence("live " + RelayProbes.reqText(listOf(filter)), "subscription not live" + (watch.closed?.let { " · CLOSED: $it" } ?: " within ${timeouts.liveReadyMs} ms") + ", delivery not tested")
                     return listOf(write)
                 }
                 val start = TimeUtils.now()
-                val got = withTimeoutOrNull(RoleExpectations.DELIVERY_WAIT_MS) { watch.arrived.await() } != null
+                val got = withTimeoutOrNull(timeouts.deliveryWaitMs) { watch.arrived.await() } != null
                 evidence +=
                     Evidence(
                         "live " + RelayProbes.reqText(listOf(filter)),
-                        if (got) "delivered the stranger's ${event.kind} in ${TimeUtils.now() - start} s" else "not delivered within ${RoleExpectations.DELIVERY_WAIT_MS} ms" + (watch.closed?.let { " · CLOSED: $it" } ?: ""),
+                        if (got) "delivered the stranger's ${event.kind} in ${TimeUtils.now() - start} s" else "not delivered within ${timeouts.deliveryWaitMs} ms" + (watch.closed?.let { " · CLOSED: $it" } ?: ""),
                     )
                 if (got) delivered += role
                 return listOf(write, RelayCheck.Delivered(live = true, delivered = got, status = RelayCheckClassifier.deliveredStatus(got)))
@@ -862,7 +878,7 @@ class RelayCheckupEngine(
             }
         }
 
-        val answer = RelayProbes.writeThroughAuth(run.strangerClient, event, setOf(relay))[relay]
+        val answer = probeWrite(run.strangerClient, event, setOf(relay))[relay]
         evidence += Evidence("stranger " + RelayProbes.eventText(event), RelayProbes.okText(answer))
         val write = writeCheck(asStranger = true, answer, paidRelay)
         if (write.outcome != WriteOutcome.ACCEPTED) return listOf(write)
@@ -882,7 +898,7 @@ class RelayCheckupEngine(
     ) {
         try {
             val deletion = run.stranger.sign(StrangerProbes.deletionOf(probe))
-            val answer = RelayProbes.writeThroughAuth(run.strangerClient, deletion, setOf(relay))[relay]
+            val answer = probeWrite(run.strangerClient, deletion, setOf(relay))[relay]
             evidence += Evidence("stranger deletes " + RelayProbes.eventText(deletion), RelayProbes.okText(answer))
         } catch (e: CancellationException) {
             throw e
@@ -954,11 +970,11 @@ class RelayCheckupEngine(
     ): Boolean? {
         val filter = RoleExpectations.byIdFilter(delivery, subject.pubKey, probe.id)
         var found = false
-        var answer = RelayProbes.read(run.crawl, relay, listOf(filter)) { if (it.id == probe.id) found = true }
+        var answer = probeRead(run.crawl, relay, listOf(filter)) { if (it.id == probe.id) found = true }
         // A relay that wants a login for this read: ask again once the client has answered it.
         if (!found && answer.authRequired) {
-            delay(RelayProbes.AUTH_SETTLE_MS)
-            answer = RelayProbes.read(run.crawl, relay, listOf(filter)) { if (it.id == probe.id) found = true }
+            delay(timeouts.authSettleMs)
+            answer = probeRead(run.crawl, relay, listOf(filter)) { if (it.id == probe.id) found = true }
         }
         evidence += Evidence("read back " + RelayProbes.reqText(listOf(filter)), answer.summary())
         // Only an EOSE without it says the relay does not have it; a CLOSED or a dropped socket proves nothing.
@@ -988,7 +1004,7 @@ class RelayCheckupEngine(
                 return emptyList()
             }
         run.addProbe(event.id)
-        val answer = RelayProbes.writeThroughAuth(run.crawl, event, setOf(relay))[relay]
+        val answer = probeWrite(run.crawl, event, setOf(relay))[relay]
         evidence += Evidence(RelayProbes.eventText(event), RelayProbes.okText(answer))
         if (answer?.result?.accepted != true) return emptyList()
         accepted[RelayRole.PRIVATE_HOME] = event
@@ -1006,11 +1022,11 @@ class RelayCheckupEngine(
         relay: NormalizedRelayUrl,
         probe: RoleExpectations.AnonymousProbe,
     ): RelayProbes.ReadAnswer {
-        if (!probe.loggedIn) return RelayProbes.read(run.anonymous, relay, listOf(probe.filter))
-        val answer = RelayProbes.read(run.strangerClient, relay, listOf(probe.filter))
+        if (!probe.loggedIn) return probeRead(run.anonymous, relay, listOf(probe.filter))
+        val answer = probeRead(run.strangerClient, relay, listOf(probe.filter))
         if (answer.served > 0 || !answer.authRequired) return answer
-        delay(RelayProbes.AUTH_SETTLE_MS)
-        return RelayProbes.read(run.strangerClient, relay, listOf(probe.filter))
+        delay(timeouts.authSettleMs)
+        return probeRead(run.strangerClient, relay, listOf(probe.filter))
     }
 
     /**
@@ -1030,11 +1046,11 @@ class RelayCheckupEngine(
         // (as well as to the p-tagged user) rightly hands that one back, so it does not count.
         val strangerKey = run.stranger.pubKey
         var others = 0
-        var answer = RelayProbes.read(run.strangerClient, relay, listOf(filter)) { if (it.pubKey != strangerKey) others++ }
+        var answer = probeRead(run.strangerClient, relay, listOf(filter)) { if (it.pubKey != strangerKey) others++ }
         if (others == 0 && answer.authRequired) {
-            delay(RelayProbes.AUTH_SETTLE_MS)
+            delay(timeouts.authSettleMs)
             others = 0
-            answer = RelayProbes.read(run.strangerClient, relay, listOf(filter)) { if (it.pubKey != strangerKey) others++ }
+            answer = probeRead(run.strangerClient, relay, listOf(filter)) { if (it.pubKey != strangerKey) others++ }
         }
         evidence += Evidence("logged-in stranger " + RelayProbes.reqText(listOf(filter)), answer.summary() + " · $others not the stranger's own")
         return RelayCheck.LoggedInStranger(
@@ -1061,7 +1077,7 @@ class RelayCheckupEngine(
                 evidence += Evidence("sign kind 5", "signer refused: ${e.message ?: e::class.simpleName}")
                 return null
             }
-        val answer = RelayProbes.writeThroughAuth(run.crawl, deletion, setOf(relay))[relay]
+        val answer = probeWrite(run.crawl, deletion, setOf(relay))[relay]
         evidence += Evidence(RelayProbes.eventText(deletion), RelayProbes.okText(answer))
         // No answer, or a login it never got: the relay never judged the deletion, so nothing to rate.
         val outcome = answer?.result?.let { RelayCheckClassifier.writeOutcomeOf(it, null) } ?: WriteOutcome.NO_ANSWER
@@ -1082,7 +1098,7 @@ class RelayCheckupEngine(
         val authors = HashSet<HexKey>()
         var events = 0
         val answer =
-            RelayProbes.read(run.crawl, relay, listOf(filter)) { event ->
+            probeRead(run.crawl, relay, listOf(filter)) { event ->
                 val wrap = event.kind == GiftWrapEvent.KIND || event.kind == EphemeralGiftWrapEvent.KIND
                 // Deletions and ephemerals are housekeeping a relay may pass around, not content it publishes.
                 val housekeeping = event.kind == DeletionRequestEvent.KIND || isEphemeral(event.kind)
@@ -1110,7 +1126,7 @@ class RelayCheckupEngine(
         val newest = HashMap<HexKey, Long>()
         val filter = RoleExpectations.followsListsFilter(follows.sample)
         val answer =
-            RelayProbes.read(run.crawl, relay, listOf(filter)) { event ->
+            probeRead(run.crawl, relay, listOf(filter)) { event ->
                 if (event.kind == AdvertisedRelayListEvent.KIND && event.pubKey in wanted) newest[event.pubKey] = maxOf(newest[event.pubKey] ?: 0, event.createdAt)
             }
         if (!answer.eose && newest.isEmpty()) return null
@@ -1137,7 +1153,7 @@ class RelayCheckupEngine(
         val follows = if (RoleExpectations.samplesFollows(role)) run.follows().sample else emptyList()
         if (follows.isEmpty()) {
             val filter = RoleExpectations.sampleFilter()
-            val answer = RelayProbes.read(run.crawl, relay, listOf(filter))
+            val answer = probeRead(run.crawl, relay, listOf(filter))
             evidence += Evidence(RelayProbes.reqText(listOf(filter)), answer.summary())
             return RelayCheck.Sample(answer.served, RelayCheckClassifier.sampleStatus(answer.served))
         }
@@ -1146,7 +1162,7 @@ class RelayCheckupEngine(
         val authors = HashSet<HexKey>()
         var events = 0
         val answer =
-            RelayProbes.read(run.crawl, relay, listOf(filter)) { event ->
+            probeRead(run.crawl, relay, listOf(filter)) { event ->
                 if (event.pubKey in wanted) {
                     events++
                     authors += event.pubKey
@@ -1191,7 +1207,7 @@ class RelayCheckupEngine(
         val me = subject.pubKey
         val found = HashMap<Int, Long>()
         val filters = listOf(Filter(kinds = kinds, authors = listOf(me), limit = kinds.size * 4))
-        val answer = RelayProbes.read(run.crawl, relay, filters) { if (it.pubKey == me && it.kind in kinds) found.keepNewest(it) }
+        val answer = probeRead(run.crawl, relay, filters) { if (it.pubKey == me && it.kind in kinds) found.keepNewest(it) }
         evidence += Evidence(RelayProbes.reqText(filters), answer.summary())
         return found
     }
@@ -1268,13 +1284,8 @@ class RelayCheckupEngine(
         /** At most this many relays in one Checkup run; the rest are NOT_TESTED (plan §4, "Cost"). */
         const val MAX_RELAYS = 30
 
-        private const val IDS_IDLE_MS = 10_000L
-        private const val IDS_DEADLINE_MS = 45_000L
         private const val ID_LOOKUP_CHUNK = 500
         private const val OWN_PROBE_MAX_AGE_SECONDS = 45L
-
-        /** How long the user's signer gets to sign one probe (a NIP-46 bunker or a signer app may prompt). */
-        private const val USER_SIGN_TIMEOUT_MS = 60_000L
 
         /** The run's shared probes (the stranger's gift wrap, the private item) are signed again past this age; they expire at 10 minutes. */
         private const val SHARED_PROBE_MAX_AGE_SECONDS = 300L
@@ -1288,8 +1299,6 @@ class RelayCheckupEngine(
         /** How long a run's sibling answers serve a later Finder test, Move check or recheck. */
         const val RECENT_TTL_SECONDS = 600L
         private const val RECENT_MAX_ENTRIES = 128
-        private const val COUNT_IDLE_MS = 8_000L
-        private const val COUNT_DEADLINE_MS = 12_000L
 
         /**
          * A probe of an earlier run, left by a relay that ignores NIP-40 and NIP-09: an empty kind

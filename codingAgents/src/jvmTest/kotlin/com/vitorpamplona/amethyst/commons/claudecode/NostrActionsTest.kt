@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.nip34Git.state.GitRepositoryRefs
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -47,7 +48,19 @@ import kotlin.test.assertTrue
 /** What an agent may do to a Nostr repository with the user's yes, against a real GRASP server and real git. */
 class NostrActionsTest : GraspRepositoryTest() {
     private val tool =
-        RepositoryToolServer(GitHubActions(gh = { null }), NostrActions({ sessionOf(signedIn) })) { _, _, card ->
+        RepositoryToolServer(
+            GitHubActions(gh = { null }),
+            NostrActions(
+                { sessionOf(signedIn) },
+                // The relays here are in-process and answer in milliseconds; the account's public
+                // fallback relays are unreachable, so the app's 5 s reads and 15 s publishes would
+                // only be waited out on them, and each of them earns a re-send that adds 5 s more.
+                refsOf = { GitRepositoryRefs(it.account, it.http, settleMs = 100L, relayIdleMs = FAST_IDLE_MS, publishTimeoutS = FAST_PUBLISH_S, publishRetries = 0) },
+                relayIdleMs = FAST_IDLE_MS,
+                publishTimeoutS = FAST_PUBLISH_S,
+                publishRetries = 0,
+            ),
+        ) { _, _, card ->
             cards.add(card)
             whileAsking()
         }
@@ -259,4 +272,9 @@ class NostrActionsTest : GraspRepositoryTest() {
             assertEquals(listOf(cloneUrl), now.clones())
             assertContains(call(RepositoryToolServer.ANNOUNCE, arguments).text, "already says that")
         }
+
+    private companion object {
+        const val FAST_IDLE_MS = 500L
+        const val FAST_PUBLISH_S = 2L
+    }
 }
