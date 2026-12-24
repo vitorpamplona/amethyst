@@ -6,7 +6,8 @@ into `amethyst_icons.ttf` and draw through `AmethystIconGlyph`; Material icons a
 
 ## Files
 
-Under `commonsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/robohash/`:
+Under `avatarsUI/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/robohash/` (the
+`:avatarsUI` module, which `:commonsUI` exposes with `api`):
 
 - `RobohashAssembler.kt`: `class RobohashAssembler` with `build(msg, isLightTheme): ImageVector`,
   plus `inline fun roboBuilder(name, autoMirror, block)` (an `ImageVector.Builder` on the shared

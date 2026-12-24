@@ -78,6 +78,8 @@ kotlin {
                 // The bottom of the shared layer (util, notices, defaults, ...). `api`: every consumer
                 // of commons used those packages when they lived here.
                 api(project(":commonsBase"))
+                // The image generators and hash codecs (sno, blurhash, thumbhash), below the core.
+                api(project(":avatars"))
                 implementation(libs.quartz)
                 // The headless cart runtime that plays 128x128 fantasy-console carts in notes:
                 // kiko-player runs one in real time and brings kiko itself. `api` because

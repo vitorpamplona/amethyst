@@ -85,8 +85,10 @@ jobs:
             :commons:compileCommonMainKotlinMetadata \
             :commonsUI:compileCommonMainKotlinMetadata \
             :commonsUI:compileSkikoMainKotlinMetadata \
-            :commonsBase:verifyKmpPurity :feature:chess:verifyKmpPurity :feature:chessUI:verifyKmpPurity :feature:workouts:verifyKmpPurity :feature:workoutsUI:verifyKmpPurity :feature:geocaches:verifyKmpPurity :feature:geocachesUI:verifyKmpPurity :feature:calendars:verifyKmpPurity :feature:calendarsUI:verifyKmpPurity :feature:marketplace:verifyKmpPurity :feature:marketplaceUI:verifyKmpPurity :feature:git:verifyKmpPurity :feature:gitUI:verifyKmpPurity \
+            :commonsBase:verifyKmpPurity :avatars:verifyKmpPurity :avatarsUI:verifyKmpPurity :feature:chess:verifyKmpPurity :feature:chessUI:verifyKmpPurity :feature:workouts:verifyKmpPurity :feature:workoutsUI:verifyKmpPurity :feature:geocaches:verifyKmpPurity :feature:geocachesUI:verifyKmpPurity :feature:calendars:verifyKmpPurity :feature:calendarsUI:verifyKmpPurity :feature:marketplace:verifyKmpPurity :feature:marketplaceUI:verifyKmpPurity :feature:git:verifyKmpPurity :feature:gitUI:verifyKmpPurity \
             :commonsBase:compileCommonMainKotlinMetadata \
+            :avatars:compileCommonMainKotlinMetadata \
+            :avatarsUI:compileCommonMainKotlinMetadata \
             :feature:chess:compileCommonMainKotlinMetadata \
             :feature:chessUI:compileCommonMainKotlinMetadata \
             :feature:workouts:compileCommonMainKotlinMetadata \
@@ -115,7 +117,7 @@ jobs:
             # :commons and :codingAgents have tests that take an OS-specific path (ffmpeg lookup,
             # file permissions, the keystore, processes and git hooks), so the other legs run those
             # beside the desktop shim's.
-            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :feature:chess:jvmTest :feature:chessUI:jvmTest :feature:workouts:jvmTest :feature:workoutsUI:jvmTest :feature:geocaches:jvmTest :feature:geocachesUI:jvmTest :feature:calendars:jvmTest :feature:calendarsUI:jvmTest :feature:marketplace:jvmTest :feature:marketplaceUI:jvmTest :feature:git:jvmTest :feature:gitUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test'
+            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :avatars:jvmTest :avatarsUI:jvmTest :feature:chess:jvmTest :feature:chessUI:jvmTest :feature:workouts:jvmTest :feature:workoutsUI:jvmTest :feature:geocaches:jvmTest :feature:geocachesUI:jvmTest :feature:calendars:jvmTest :feature:calendarsUI:jvmTest :feature:marketplace:jvmTest :feature:marketplaceUI:jvmTest :feature:git:jvmTest :feature:gitUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test'
             desktop-artifact-name: Desktop Linux DEB
             desktop-artifact-path: desktopApp/build/compose/binaries/main/deb/*.deb
           - os: macos-latest
@@ -390,6 +392,7 @@ jobs:
           ./gradlew \
             -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
             :commons:iosSimulatorArm64Test \
+            :avatars:iosSimulatorArm64Test \
             :commons:compileTestKotlinIosArm64
 
       - name: Commons iOS Test Report

@@ -5,7 +5,7 @@ therefore useless to the headless `cli`:
 
 - composables (`ui/<area>`, `<feature>/ui` — e.g. `nip64Chess/ui`,
   `profile/ui` — and the historical flat `audio` renderers),
-- `ImageVector` icons (`icons`, `hashtags`, `robohash`) and the icon fonts,
+- `ImageVector` icons (`icons`, `hashtags`; `robohash` is the `:avatarsUI` module below this one) and the icon fonts,
 - theme, layouts, markdown rendering (`ui/markdown`, jvmAndroid),
 - Coil (`service/image`: `CoilImageBridge` + BlurHash/ThumbHash/Base64/Blossom
   fetchers),
