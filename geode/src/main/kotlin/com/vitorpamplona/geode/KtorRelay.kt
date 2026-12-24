@@ -148,7 +148,7 @@ class KtorRelay(
     ) {
         val nip86Route =
             Nip86HttpRoute(
-                handler = Nip86HttpHandler(server = relay.nip86Server, publicUrl = relay.url.toHttp()),
+                handler = Nip86HttpHandler(server = relay.nip86Server, publicUrls = { (listOf(relay.url) + relay.aliases()).map { it.toHttp() } }),
             )
 
         val nip11Route = Nip11HttpRoute(liveJson = { relay.info.json })

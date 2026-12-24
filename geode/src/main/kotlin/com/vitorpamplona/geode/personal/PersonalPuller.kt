@@ -57,7 +57,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class PersonalPuller(
     private val owner: HexKey,
-    private val own: Set<NormalizedRelayUrl>,
+    /** Read on every pass: the owner may give the server a domain while it runs. */
+    private val own: () -> Set<NormalizedRelayUrl>,
     private val inbox: IEventStore,
     private val client: INostrClient,
     private val admit: suspend (Event) -> Boolean,
@@ -118,13 +119,13 @@ class PersonalPuller(
                     ?.allReadRelaysNorm()
                     .orEmpty()
                     .filter(dialable)
-                    .toSet() - own,
+                    .toSet() - own(),
             write =
                 list
                     ?.allWriteRelaysNorm()
                     .orEmpty()
                     .filter(dialable)
-                    .toSet() - own,
+                    .toSet() - own(),
         )
     }
 

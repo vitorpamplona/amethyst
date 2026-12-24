@@ -125,6 +125,9 @@ class PersonalServer(
     val owner = requireNotNull(decodePublicKeyAsHexOrNull(requireNotNull(section.owner))) { "[personal].owner" }
     val trust = PersonalTrust(owner, section.min_rank)
 
+    /** The owner's own domain, when they set one ([PersonalDomain]): every address below also answers there. */
+    val domain = PersonalDomain(section.data_dir?.let { File(it, PersonalDomain.FILE) })
+
     val dmUrl = inboxUrl.withPath(section.dm_path)
     val privateUrl = inboxUrl.withPath(section.private_path)
 
@@ -166,6 +169,7 @@ class PersonalServer(
         search: Boolean,
         policy: () -> IRelayPolicy,
     ) = RelayEngine(
+        aliases = { domain.aliases(url) },
         url = url,
         store = store(name, url, search),
         // The owner's bans and event removals (NIP-86, e.g. a spam DM) outlive a restart.
@@ -185,6 +189,7 @@ class PersonalServer(
                 put(ReadGrants.METHOD_LIST) { _ -> grants.list() }
                 put(RelayTransfer.METHOD_START) { params -> importFrom(params) }
                 put(RelayTransfer.METHOD_STATUS) { _ -> transfer.status() }
+                put(PersonalDomain.METHOD) { params -> domain.set(params) }
             },
         relayKey = relayKey,
     )
@@ -209,9 +214,12 @@ class PersonalServer(
     val paymentsWorker = PersonalPaymentsWorker(owner, payments, inbox.store, PersonalPaymentsWorker.httpFetcher(publicHttp), OkHttpMintTransport { publicHttp })
 
     // Wraps are ciphertext: nothing to search.
-    val dm = engine(dmUrl, "dm", search = false) { stack(OptionalSignInPolicy(dmUrl), OwnerDmOrGrantedPolicy(owner, grants)) }
+    val dm = engine(dmUrl, "dm", search = false) { stack(OptionalSignInPolicy(addresses(dmUrl)), OwnerDmOrGrantedPolicy(owner, grants)) }
 
-    val private = engine(privateUrl, "private", fullTextSearch) { stack(OptionalSignInPolicy(privateUrl), OwnerOnlyOrGrantedPolicy(owner, grants)) }
+    val private = engine(privateUrl, "private", fullTextSearch) { stack(OptionalSignInPolicy(addresses(privateUrl)), OwnerOnlyOrGrantedPolicy(owner, grants)) }
+
+    /** [url] and the same address at the owner's domain: what a client may sign in for, read per connection. */
+    private fun addresses(url: NormalizedRelayUrl): Set<NormalizedRelayUrl> = setOf(url) + domain.aliases(url)
 
     val mounts =
         listOf(
@@ -226,11 +234,13 @@ class PersonalServer(
     val blossom: BlossomServer? =
         blobStore?.let { blobs ->
             val base = inboxUrl.httpBase()
+            val ownHost = URI(base).host?.lowercase()
             BlossomServer(
                 store = blobs,
                 policy = OwnerBlossomPolicy(owner, grants::isGranted),
-                publicBase = { base },
-                verifier = BlossomAuthVerifier(URI(base).host?.lowercase()),
+                // Links name the domain once the owner set one: it outlives a move to another machine.
+                publicBase = { domain.current?.let { "https://$it" } ?: base },
+                verifier = BlossomAuthVerifier(serverDomains = { listOfNotNull(ownHost, domain.current) }),
             )
         }
 
@@ -274,7 +284,7 @@ class PersonalServer(
         if (section.pull) {
             PersonalPuller(
                 owner = owner,
-                own = setOf(inboxUrl, dmUrl, privateUrl),
+                own = { listOf(inboxUrl, dmUrl, privateUrl).flatMapTo(mutableSetOf(), ::addresses) },
                 inbox = inbox.store,
                 client = relayClient,
                 admit = ::admit,
@@ -295,7 +305,7 @@ class PersonalServer(
      */
     internal fun importFrom(params: JsonArray): JsonElement {
         val source = requireNotNull(RelayTransfer.relayParam(RelayTransfer.stringAt(params, 0))) { "invalid: expected [\"wss://<old server>/\", dm?, private?, files?]" }
-        require(source != inboxUrl) { "invalid: that is this server" }
+        require(source != inboxUrl && source !in domain.aliases(inboxUrl)) { "invalid: that is this server" }
         val dmSource = RelayTransfer.stringAt(params, 1)?.let { requireNotNull(RelayTransfer.relayParam(it)) { "invalid: dm" } } ?: source.withPath(section.dm_path)
         val privateSource = RelayTransfer.stringAt(params, 2)?.let { requireNotNull(RelayTransfer.relayParam(it)) { "invalid: private" } } ?: source.withPath(section.private_path)
         val filesSource = RelayTransfer.stringAt(params, 3)?.let { requireNotNull(RelayTransfer.filesParam(it)) { "invalid: files" } } ?: source.httpBase()
@@ -313,7 +323,7 @@ class PersonalServer(
     private val startedAt = TimeUtils.now()
 
     /** The owner's view of this server: [PersonalStatus], the same from each of the three relays. */
-    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors(), updates?.status(), relayKey.pubKey.toHexKey(), transfer.status(), health.latest)
+    fun status(): JsonObject = PersonalStatus.of(startedAt, section.data_dir?.let(::File), trust, trustWorker.header(), puller?.cursors(), updates?.status(), relayKey.pubKey.toHexKey(), transfer.status(), health.latest, domain.current, section.domain_ask_port != null)
 
     fun start() {
         health.start(scope)

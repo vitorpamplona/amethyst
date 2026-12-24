@@ -137,6 +137,11 @@ class RelayEngine(
     val membership: Boolean = false,
     /** How far a join / leave request's `created_at` may be from now. */
     membershipRequestWindowSeconds: Long = RelayMembershipServer.DEFAULT_REQUEST_WINDOW_SECONDS,
+    /**
+     * Other addresses this relay answers at besides [url] (a personal server's own domain), read on
+     * every request: a NIP-98 token for its NIP-86 endpoint may name any of them.
+     */
+    val aliases: () -> Collection<NormalizedRelayUrl> = { emptyList() },
 ) : AutoCloseable {
     init {
         require(!membership || relayKey != null) { "NIP-43 membership needs the relay's own key (relayKey) to sign its events" }

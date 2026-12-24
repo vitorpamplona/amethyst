@@ -50,9 +50,15 @@ object PersonalStatus {
         self: String? = null,
         transfer: JsonObject? = null,
         health: JsonObject? = null,
+        domain: String? = null,
+        domainReady: Boolean = false,
     ): JsonObject =
         buildJsonObject {
             put("version", BuildConfig.VERSION)
+            // The owner's own domain ([PersonalDomain]), or null while it answers only at its IP.
+            put("domain", domain)
+            // Whether a domain can work here at all: the proxy asks geode before it gets a certificate.
+            put("domain_ready", domainReady)
             // The server's own key: what the owner grants reads to on the server this one copies.
             put("self", self)
             put("started_at", startedAt)

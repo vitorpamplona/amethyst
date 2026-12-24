@@ -315,3 +315,10 @@ req_burst = 0
 # Payments to the owner get in from anyone: zaps, BOLT12 zaps and
 # nutzaps proven against the owner's profile, kind 10058 and kind 10019;
 # on-chain zaps as they come, once per transaction (clients verify them).
+#
+# The owner's own domain, set over the owner-only NIP-86 `setdomain`
+# method and kept in <data_dir>/domain: every relay and Blossom also
+# answers there. With a proxy that gets certificates on demand (Caddy's
+# on_demand_tls), this port answers its `ask`: 200 only for that domain.
+# Never publish it; only the proxy should reach it.
+# domain_ask_port = 7448

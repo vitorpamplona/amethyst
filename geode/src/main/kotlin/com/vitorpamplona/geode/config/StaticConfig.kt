@@ -473,6 +473,13 @@ data class StaticConfig(
         val pull: Boolean = true,
         val pull_mentions_days: Int = 90,
         val update_dir: String? = null,
+        /**
+         * Where Caddy asks whether a name is the owner's domain before it gets a certificate for it
+         * on demand ([com.vitorpamplona.geode.personal.PersonalDomain.AskServer]), on the relay's
+         * `[network].host`. Unset: no listener, and the domain only changes which addresses sign in.
+         * Never publish this port: only the proxy should reach it.
+         */
+        val domain_ask_port: Int? = null,
     ) {
         val enabled: Boolean get() = owner != null
     }

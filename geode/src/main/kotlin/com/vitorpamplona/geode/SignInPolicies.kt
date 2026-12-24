@@ -37,7 +37,9 @@ internal class SignInPolicy(
 
 /** [SignInPolicy] for optional AUTH. */
 internal class OptionalSignInPolicy(
-    relay: NormalizedRelayUrl,
-) : OptionalAuthPolicy(relay) {
+    relays: Set<NormalizedRelayUrl>,
+) : OptionalAuthPolicy(relays) {
+    constructor(relay: NormalizedRelayUrl) : this(setOf(relay))
+
     override suspend fun authorizeTransport(pubkey: HexKey): String? = null
 }

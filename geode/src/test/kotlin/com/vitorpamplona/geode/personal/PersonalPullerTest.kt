@@ -95,7 +95,7 @@ class PersonalPullerTest {
                 personal.trustWorker.refreshFollows()
 
                 val state = File(dir, "pull.state")
-                val puller = PersonalPuller(owner.pubKey, setOf(inboxUrl), personal.inbox.store, client, personal::admit, state, backfillDays = 90, dialable = { true })
+                val puller = PersonalPuller(owner.pubKey, { setOf(inboxUrl) }, personal.inbox.store, client, personal::admit, state, backfillDays = 90, dialable = { true })
                 puller.start(scope)
 
                 suspend fun inboxHas(id: String) = personal.inbox.store.count(Filter(ids = listOf(id))) == 1

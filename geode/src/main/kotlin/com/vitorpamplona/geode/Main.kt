@@ -578,6 +578,7 @@ private fun servePersonal(
     val personal = PersonalServer(config, advertisedUrl, verifySigs, parallelVerify, fullTextSearch, info.document, config.negentropySettings())
     personal.logs.install()
     personal.start()
+    val ask = config.personal.domain_ask_port?.let { personal.domain.AskServer(host, it).start() }
     val server =
         KtorRelay(
             personal.inbox,
@@ -596,6 +597,7 @@ private fun servePersonal(
     Runtime.getRuntime().addShutdownHook(
         Thread {
             val _ = runCatching { server.stop() }
+            val _ = runCatching { ask?.close() }
             val _ = runCatching { personal.close() }
         },
     )
@@ -605,6 +607,7 @@ private fun servePersonal(
     println("  DMs      ${personal.dmUrl.url}")
     println("  private  ${personal.privateUrl.url}")
     if (personal.blossom != null) println("  files    ${personal.inboxUrl.httpBase()}/ (Blossom)")
+    personal.domain.current?.let { println("  domain   $it") }
     if (config.personal.trust_provider == null) println("  no [personal].trust_provider: only the owner's follows may write to the inbox")
     Thread.currentThread().join()
 }
