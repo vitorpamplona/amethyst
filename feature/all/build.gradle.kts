@@ -43,6 +43,7 @@ kotlin {
                 api(project(":feature:calendarsUI"))
                 api(project(":feature:marketplaceUI"))
                 api(project(":feature:gitUI"))
+                api(project(":feature:drssUI"))
             }
         }
     }
