@@ -55,6 +55,27 @@ object StartupArchive {
     /** Seconds after which a training run of the release build exits. */
     const val TRAINING_EXIT_PROPERTY = "amethyst.exitAfterSeconds"
 
+    /** `--stamp-jars=<epoch millis>`: what the .msi runs as it installs (desktopApp/build.gradle.kts). */
+    const val STAMP_JARS_ARGUMENT = "--stamp-jars="
+
+    /**
+     * Gives the installed jars the modification time the package's AOT cache was trained with: an
+     * .msi stores local times without their zone, so Windows installs the jars with a time that
+     * depends on the PC's zone, and the JVM then ignores the cache. The exit code, or null when
+     * [args] don't ask for this.
+     */
+    fun stampJars(
+        args: Array<String>,
+        jars: List<File> = appJars(),
+    ): Int? {
+        val argument = args.firstOrNull { it.startsWith(STAMP_JARS_ARGUMENT) } ?: return null
+        val millis = argument.removePrefix(STAMP_JARS_ARGUMENT).toLongOrNull()?.takeIf { it >= 0 }
+        if (millis == null || jars.isEmpty()) return 1
+        val failed = jars.filterNot { it.setLastModified(millis) }
+        failed.forEach { Log.w(TAG) { "Could not set the time of $it" } }
+        return if (failed.isEmpty()) 0 else 1
+    }
+
     fun prepare() {
         System.getProperty(ARCHIVE_PROPERTY)?.let(::createFolderOf)
         System.getProperty(TRAINING_EXIT_PROPERTY)?.toLongOrNull()?.let(::exitAfter)
@@ -89,19 +110,22 @@ object StartupArchive {
      */
     private fun removeIfStale(archive: File) {
         if (!archive.isFile) return
-        val jars =
-            StartupArchive::class.java.protectionDomain
-                ?.codeSource
-                ?.location
-                ?.let { runCatching { File(it.toURI()).parentFile }.getOrNull() }
-                ?.listFiles { f -> f.name.endsWith(".jar") }
-                .orEmpty()
-        val newestJar = jars.maxOfOrNull { it.lastModified() } ?: return
+        val newestJar = appJars().maxOfOrNull { it.lastModified() } ?: return
         if (newestJar > archive.lastModified()) {
             Log.i(TAG) { "The app's jars changed after $archive was written: the next start writes a new one" }
             if (!archive.delete() && archive.exists()) Log.w(TAG) { "Could not delete $archive" }
         }
     }
+
+    /** The jars the package installed, in the folder of the app's own one. */
+    private fun appJars(): List<File> =
+        StartupArchive::class.java.protectionDomain
+            ?.codeSource
+            ?.location
+            ?.let { runCatching { File(it.toURI()).parentFile }.getOrNull() }
+            ?.listFiles { f -> f.name.endsWith(".jar") }
+            .orEmpty()
+            .toList()
 
     private fun exitAfter(seconds: Long) {
         thread(isDaemon = true, name = "startup-archive-training") {
