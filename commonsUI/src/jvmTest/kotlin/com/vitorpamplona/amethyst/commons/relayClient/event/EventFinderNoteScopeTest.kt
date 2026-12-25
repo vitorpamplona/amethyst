@@ -37,8 +37,13 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import java.lang.management.ManagementFactory
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import com.sun.management.ThreadMXBean as SunThreadMXBean
@@ -47,6 +52,7 @@ import com.sun.management.ThreadMXBean as SunThreadMXBean
  * A card's reaction row reads about a dozen observers of its note. Each used to register its own
  * query state with the event finder; inside an [EventFinderNoteScope] they share the scope's one.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class EventFinderNoteScopeTest {
     private val client = EmptyNostrClient()
     private val cache = EventCache()
@@ -86,10 +92,16 @@ class EventFinderNoteScopeTest {
 
     private val notes = List(CARDS) { Note("%064x".format(it)) }
 
+    // collectAsStateWithLifecycle reaches Dispatchers.Main, which a bare ImageComposeScene lacks;
+    // without one its failures leak into the next runTest in the same JVM.
+    @BeforeTest
+    fun mainDispatcher() = Dispatchers.setMain(Dispatchers.Unconfined)
+
     @AfterTest
     fun tearDown() {
         finder.destroy()
         userFinder.destroy()
+        Dispatchers.resetMain()
     }
 
     /** The observers ReactionsRow reads for one note (its reply, boost, like and zap cells). */
