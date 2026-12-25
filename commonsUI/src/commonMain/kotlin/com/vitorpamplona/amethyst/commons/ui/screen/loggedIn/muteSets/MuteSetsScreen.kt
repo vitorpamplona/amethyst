@@ -58,16 +58,17 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMu
 import com.vitorpamplona.amethyst.commons.muteSets.throwIfFailed
 import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator_identifier
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator_over_limit
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_by_curator_word_count_updated
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_entry_count_updated
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_hint
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_new_list
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_subscribed
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_unavailable_explainer
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_unavailable_title
-import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_word_count_updated
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_your_lists
 import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
 import com.vitorpamplona.amethyst.commons.ui.components.UserAvatar
@@ -239,7 +240,7 @@ private fun OwnedMuteSetRow(
 ) {
     MuteSetRow(
         title = muteSetTitle(set.title),
-        supporting = pluralStringRes(Res.plurals.hidden_words_lists_word_count_updated, set.distinctWords.size, set.distinctWords.size, timeAgo(set.createdAt, prefix = "")),
+        supporting = muteSetCountUpdated(set),
         onClick = onClick,
     )
 }
@@ -277,6 +278,10 @@ fun SubscribedMuteSetRow(
         supporting =
             if (overLimit) {
                 stringRes(Res.string.hidden_words_lists_by_curator_over_limit, curatorName())
+            } else if (!set.entries.isEmpty()) {
+                val count = set.words.size + set.entries.size
+                stringRes(Res.string.hidden_words_lists_by_curator, curatorName()) + " \u00B7 " +
+                    pluralStringRes(Res.plurals.hidden_words_lists_entry_count_updated, count, count, timeAgo(set.createdAt, prefix = ""))
             } else {
                 pluralStringRes(
                     Res.plurals.hidden_words_lists_by_curator_word_count_updated,

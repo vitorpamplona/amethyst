@@ -349,11 +349,11 @@ fun observeUserIsMutingHashtag(
     val flow =
         remember(accountViewModel, hashtag) {
             accountViewModel.account.hiddenUsers.flow
-                .mapLatest { it.isHashtagHidden(hashtag) }
+                .mapLatest { it.isHashtagHiddenByAccount(hashtag) }
                 .onStart {
                     emit(
                         accountViewModel.account.hiddenUsers.flow.value
-                            .isHashtagHidden(hashtag),
+                            .isHashtagHiddenByAccount(hashtag),
                     )
                 }.distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
@@ -361,7 +361,7 @@ fun observeUserIsMutingHashtag(
 
     return flow.collectAsStateWithLifecycle(
         accountViewModel.account.hiddenUsers.flow.value
-            .isHashtagHidden(hashtag),
+            .isHashtagHiddenByAccount(hashtag),
     )
 }
 

@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
 import com.vitorpamplona.quartz.nip29RelayGroups.groupId
@@ -45,9 +46,12 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.tags.ScopeTag
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -69,7 +73,10 @@ class BroadcastRelayPlannerTest {
     private val bobDm = relay("bob-dm")
     private val seenOn = relay("seen-on")
 
-    private fun planner(cache: EventCache): BroadcastRelayPlanner {
+    private fun planner(
+        cache: EventCache,
+        installed: List<SlashCommandEvent> = emptyList(),
+    ): BroadcastRelayPlanner {
         // Held, as the Account holds its own User: the cache keeps users weakly on the JVM, so a GC
         // between the test's lookup and the planner's dropped it, and "our own event" became a
         // stranger's with no relays (the CI failure of personalEventsSkipTheBroadcastList).
@@ -88,6 +95,8 @@ class BroadcastRelayPlannerTest {
                 override fun personalOutboxRelays() = myOutbox
 
                 override fun everywhereRelays() = everywhere
+
+                override fun invokedSlashCommands(event: Event) = installed.filter { it.isInvokedBy(event) }
             },
         )
     }
@@ -381,5 +390,54 @@ class BroadcastRelayPlannerTest {
             val relays = planner.computeDeletionRelays(listOf(cache.getNoteIfExists(issue.id)!!))
             assertTrue(myOutbox.none { it in relays } && myBroadcast.none { it in relays }, "not the outbox: $relays")
             assertTrue(relay("grasp") in relays, "the repository's relay: $relays")
+        }
+
+    @Test
+    fun anInvocationReachesTheExecutorsInbox() =
+        runTest {
+            val (cache, _) = cacheWithBob()
+            val host = relay("bot-host")
+            val ban = bob.sign(SlashCommandEvent.build("ban", "Ban", "", scopes = listOf(ScopeTag.OnRelay(host))))
+            val bobNpub = bob.pubKey.hexToByteArray().toNpub()
+
+            suspend fun relaysFor(
+                text: String,
+                installed: List<SlashCommandEvent>,
+            ): Set<NormalizedRelayUrl> = planner(cache, installed).computeRelayListToBroadcast(me.sign(TextNoteEvent.build(text)))
+
+            val byInstalled = relaysFor("/ban someone", listOf(ban))
+            assertTrue(bobInbox in byInstalled && host in byInstalled)
+
+            assertTrue(bobInbox in relaysFor("/ban@nostr:$bobNpub someone", emptyList()), "a targeted executor is reached, installed or not")
+
+            assertFalse(bobInbox in relaysFor("/ban someone", emptyList()))
+            assertFalse(bobInbox in relaysFor("not a /ban", listOf(ban)))
+        }
+
+    @Test
+    fun aReplyToMyOwnInvocationDoesNotGoToTheCommandsRelays() =
+        runTest {
+            val (cache, _) = cacheWithBob()
+            val host = relay("bot-host")
+            val ban = bob.sign(SlashCommandEvent.build("ban", "Ban", "", scopes = listOf(ScopeTag.OnRelay(host))))
+            val invocation = me.sign(TextNoteEvent.build("/ban someone"))
+            cache.justConsume(invocation, null, true)
+            val reply = me.sign(TextNoteEvent.build("done", replyingTo = EventHintBundle(invocation)))
+
+            val planner = planner(cache, listOf(ban))
+            assertTrue(host in planner.computeRelayListToBroadcast(invocation))
+            assertFalse(host in planner.computeRelayListToBroadcast(reply), "the invocation it links to was sent when it was written")
+        }
+
+    @Test
+    fun aGroupsInvocationStaysInTheGroupEvenWhenItsHostIsUnknown() =
+        runTest {
+            val (cache, _) = cacheWithBob()
+            val ban = bob.sign(SlashCommandEvent.build("ban", "Ban", "", scopes = listOf(ScopeTag.OnRelay(relay("bot-host")))))
+            val inGroup = me.sign(TextNoteEvent.build("/ban someone") { add(arrayOf("h", "secret-group")) })
+
+            val relays = planner(cache, listOf(ban)).computeRelayListToBroadcast(inGroup)
+
+            assertFalse(relay("bot-host") in relays || bobInbox in relays, "sent to $relays")
         }
 }

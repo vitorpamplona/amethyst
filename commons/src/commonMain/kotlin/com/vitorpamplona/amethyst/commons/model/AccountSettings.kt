@@ -67,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -102,6 +103,7 @@ import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEvent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.installed.InstalledSlashCommandsEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.toImmutableList
@@ -258,6 +260,10 @@ class AccountSettings(
     var backupIndexRelayList: IndexerRelayListEvent? = null,
     /** The account's last-known kind 10317 GRASP server list, see [updateGraspList]. */
     var backupGraspList: UserGraspListEvent? = null,
+    /** The account's last-known kind 10067 app catalog relays, see [updateAppCatalogRelayList]. */
+    var backupAppCatalogRelayList: AppCatalogRelayListEvent? = null,
+    /** The account's last-known kind 10992 installed slash commands, see [updateInstalledSlashCommands]. */
+    var backupInstalledSlashCommands: InstalledSlashCommandsEvent? = null,
     var backupFavoriteRelayList: FavoriteRelayListEvent? = null,
     var backupBlockedRelayList: BlockedRelayListEvent? = null,
     var backupTrustedRelayList: TrustedRelayListEvent? = null,
@@ -1760,6 +1766,22 @@ class AccountSettings(
         if (saved != null && (saved.id == newGraspList.id || newGraspList.createdAt < saved.createdAt)) return
 
         backupGraspList = newGraspList
+        saveAccountSettings()
+    }
+
+    fun updateAppCatalogRelayList(newList: AppCatalogRelayListEvent) {
+        val saved = backupAppCatalogRelayList
+        if (saved != null && (saved.id == newList.id || newList.createdAt < saved.createdAt)) return
+
+        backupAppCatalogRelayList = newList
+        saveAccountSettings()
+    }
+
+    fun updateInstalledSlashCommands(newList: InstalledSlashCommandsEvent) {
+        val saved = backupInstalledSlashCommands
+        if (saved != null && (saved.id == newList.id || newList.createdAt < saved.createdAt)) return
+
+        backupInstalledSlashCommands = newList
         saveAccountSettings()
     }
 

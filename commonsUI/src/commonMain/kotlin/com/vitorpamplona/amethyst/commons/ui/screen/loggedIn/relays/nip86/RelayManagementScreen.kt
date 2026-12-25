@@ -80,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.searchCommand.UserSearchDa
 import com.vitorpamplona.amethyst.commons.relays.nip86.PubkeyUser
 import com.vitorpamplona.amethyst.commons.relays.nip86.RelayManagementViewModel
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_title
 import com.vitorpamplona.amethyst.commons.resources.relay_management_add
 import com.vitorpamplona.amethyst.commons.resources.relay_management_allow
 import com.vitorpamplona.amethyst.commons.resources.relay_management_allow_event
@@ -121,6 +122,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_management_relay_descr
 import com.vitorpamplona.amethyst.commons.resources.relay_management_relay_icon_url
 import com.vitorpamplona.amethyst.commons.resources.relay_management_relay_name
 import com.vitorpamplona.amethyst.commons.resources.relay_management_remove
+import com.vitorpamplona.amethyst.commons.resources.relay_management_tab_claims
 import com.vitorpamplona.amethyst.commons.resources.relay_management_tab_events
 import com.vitorpamplona.amethyst.commons.resources.relay_management_tab_ips
 import com.vitorpamplona.amethyst.commons.resources.relay_management_tab_kinds
@@ -132,6 +134,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
+import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.listItem.SlimListItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.AboutDisplay
@@ -189,7 +192,7 @@ fun RelayManagementScreen(
     val retriever = LocalAppServices.current.nip86Executor
 
     val viewModel =
-        remember(relay) {
+        rememberViewModel(key = relay.url) {
             RelayManagementViewModel(
                 relayUrl = relay,
                 account = accountViewModel.account,
@@ -308,6 +311,12 @@ private fun RelayManagementContent(
                 ) {
                     add(ManagementTab.EVENTS)
                 }
+                if (supportedMethods.any { it in RelayManagementViewModel.ROLE_METHODS }) {
+                    add(ManagementTab.ROLES)
+                }
+                if (supportedMethods.any { it in RelayManagementViewModel.CLAIM_METHODS }) {
+                    add(ManagementTab.CLAIMS)
+                }
                 if (supportedMethods.any { it in listOf(Nip86Method.ALLOW_KIND, Nip86Method.DISALLOW_KIND, Nip86Method.LIST_ALLOWED_KINDS, Nip86Method.LIST_DISALLOWED_KINDS) }) {
                     add(ManagementTab.KINDS)
                 }
@@ -366,6 +375,14 @@ private fun RelayManagementContent(
                     EventsTab(viewModel, supportedMethods)
                 }
 
+                ManagementTab.ROLES -> {
+                    RelayRolesTab(viewModel, supportedMethods, accountViewModel)
+                }
+
+                ManagementTab.CLAIMS -> {
+                    RelayClaimsTab(viewModel, supportedMethods)
+                }
+
                 ManagementTab.KINDS -> {
                     KindsTab(viewModel, supportedMethods)
                 }
@@ -400,6 +417,8 @@ private enum class ManagementTab(
 ) {
     PUBKEYS(Res.string.relay_management_tab_pubkeys),
     EVENTS(Res.string.relay_management_tab_events),
+    ROLES(Res.string.concord_role_editor_title),
+    CLAIMS(Res.string.relay_management_tab_claims),
     KINDS(Res.string.relay_management_tab_kinds),
     IPS(Res.string.relay_management_tab_ips),
     SETTINGS(Res.string.relay_management_tab_settings),
@@ -866,7 +885,7 @@ private fun SettingsTab(
 // Reusable components
 
 @Composable
-private fun SectionHeaderWithAdd(
+internal fun SectionHeaderWithAdd(
     title: String,
     showAdd: Boolean,
     onAdd: () -> Unit,
@@ -895,7 +914,7 @@ private fun SectionHeaderWithAdd(
 }
 
 @Composable
-private fun EmptyListMessage(message: String) {
+internal fun EmptyListMessage(message: String) {
     Text(
         message,
         modifier = Modifier.padding(vertical = 8.dp),
@@ -1110,11 +1129,12 @@ private fun SettingsField(
 }
 
 @Composable
-private fun UserSearchDialog(
+internal fun UserSearchDialog(
     title: String,
     onConfirm: (User, String) -> Unit,
     onDismiss: () -> Unit,
     accountViewModel: AccountViewModel,
+    askReason: Boolean = true,
 ) {
     val userSuggestions =
         remember {
@@ -1149,14 +1169,16 @@ private fun UserSearchDialog(
                     SelectedUserRow(selected, accountViewModel) {
                         selectedUser = null
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    SpellCheckedOutlinedTextField(
-                        value = reasonValue,
-                        onValueChange = { reasonValue = it },
-                        label = { Text(stringRes(Res.string.relay_management_reason_optional)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
+                    if (askReason) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        SpellCheckedOutlinedTextField(
+                            value = reasonValue,
+                            onValueChange = { reasonValue = it },
+                            label = { Text(stringRes(Res.string.relay_management_reason_optional)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
                 } else {
                     var userName by remember { mutableStateOf(TextFieldValue("")) }
 

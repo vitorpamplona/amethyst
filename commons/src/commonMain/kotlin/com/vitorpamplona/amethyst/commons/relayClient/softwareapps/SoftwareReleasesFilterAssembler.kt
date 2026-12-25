@@ -33,10 +33,13 @@ import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareReleases
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.application.SoftwareApplicationEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 // Each open app page holds its own state, even when two screens show the same app.
 class SoftwareReleasesQueryState(
     val app: AddressableNote,
+    /** The user's app catalog relays (NIP-82 kind 10067), without the blocked ones. */
+    val catalogRelays: Set<NormalizedRelayUrl> = emptySet(),
 ) : KeyHeldCursors {
     /** Only the screen that made this key holds what it loads, so the cursors live with the key. */
     override val relayCursors = RelayCursors()
@@ -62,7 +65,7 @@ class SoftwareReleasesFilterAssembler(
 
 /**
  * Asks for the app's releases where they are likely to be: the relays the app itself came from,
- * the hints recorded for its address, and its publisher's outbox. The filter is the one the page
+ * the hints recorded for its address, its publisher's outbox and the user's app catalog relays. The filter is the one the page
  * reads the cache with ([SoftwareReleases.filter]): only the publisher and the maintainers it
  * credits, by the app's `i` id.
  *
@@ -84,7 +87,8 @@ class SoftwareReleasesSubAssembler(
             (
                 key.app.relayUrls() +
                     cache.relayHints.hintsForAddress(key.app.idHex) +
-                    cache.getUserIfExists(app.pubKey)?.outboxRelays().orEmpty()
+                    cache.getUserIfExists(app.pubKey)?.outboxRelays().orEmpty() +
+                    key.catalogRelays
             ).toSet()
 
         return relays.map { relay ->

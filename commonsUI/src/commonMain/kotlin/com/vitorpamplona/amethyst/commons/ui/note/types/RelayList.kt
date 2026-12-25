@@ -71,6 +71,7 @@ import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.app_catalog_section
 import com.vitorpamplona.amethyst.commons.resources.auth_required
 import com.vitorpamplona.amethyst.commons.resources.blocked_relays_title
 import com.vitorpamplona.amethyst.commons.resources.broadcast_relays_title
@@ -108,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.MediumRelayIconModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -222,6 +224,12 @@ fun observeRelayListSections(
 
         is BroadcastRelayListEvent -> {
             decryptedSection(baseNote, account.broadcastRelayListDecryptionCache, stringRes(Res.string.broadcast_relays_title))
+        }
+
+        is AppCatalogRelayListEvent -> {
+            // The private half stays encrypted and is only noted.
+            val hidden = if (event.content.isNotEmpty()) stringRes(Res.string.kind_card_private_relays_hidden) else null
+            parsedSections(event, listOf(stringRes(Res.string.app_catalog_section)), listOf(hidden)) { listOf(event.publicRelays().map { it.relayUrl }) }
         }
 
         is KeyPackageRelayListEvent -> {

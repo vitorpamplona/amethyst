@@ -234,6 +234,7 @@ import com.vitorpamplona.quartz.experimental.music.playlist.MusicPlaylistEvent
 import com.vitorpamplona.quartz.experimental.music.track.MusicTrackEvent
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.application.SoftwareApplicationEvent
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.asset.SoftwareAssetEvent
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.experimental.nip95.data.FileStorageEvent
 import com.vitorpamplona.quartz.experimental.nip95.header.FileStorageHeaderEvent
 import com.vitorpamplona.quartz.experimental.nipsOnNostr.NipTextEvent
@@ -541,6 +542,8 @@ import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEve
 import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.installed.InstalledSlashCommandsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.favorites.FavoritePodcastsListEvent
@@ -2220,6 +2223,7 @@ open class EventCache :
             is ChannelMessageEvent -> noteEvent.channelId()?.let { getPublicChatChannelIfExists(it) }
             is LiveActivitiesChatMessageEvent -> noteEvent.activityAddress()?.let { getLiveActivityChannelIfExists(it) }
             is LiveActivitiesEvent -> getLiveActivityChannelIfExists(noteEvent.address())
+            is MeetingSpaceEvent -> getLiveActivityChannelIfExists(noteEvent.address())
             is EphemeralChatEvent -> noteEvent.roomId()?.let { getEphemeralChatChannelIfExists(it) }
             is GeohashChatEvent -> noteEvent.geohash()?.let { getGeohashChannelIfExists(it) }
             else -> null
@@ -4332,6 +4336,24 @@ open class EventCache :
                     }
                 }
 
+                is MeetingSpaceEvent -> {
+                    // A relay echo of the current version is accepted again; only a new version refreshes the channel.
+                    val alreadyCurrent = getAddressableNoteIfExists(event.address())?.event?.id == event.id
+                    val accepted = consumeBaseReplaceable(event, relay, wasVerified)
+                    if (accepted) {
+                        val note = event.toAddressableNote()
+                        if (note.event?.id == event.id) {
+                            val channel = getOrCreateLiveChannel(event.address())
+                            if (relay != null) channel.addRelay(relay)
+                            if (!alreadyCurrent || channel.infoNote !== note) {
+                                // The host is the event author, whatever the `p` tags claim (EGG-07).
+                                channel.updateMeetingSpace(getOrCreateUser(event.pubKey), note)
+                            }
+                        }
+                    }
+                    accepted
+                }
+
                 is LiveActivitiesEvent -> {
                     consume(event, relay, wasVerified)
                 }
@@ -4757,6 +4779,9 @@ open class EventCache :
                 // CiStatusIndex reads it for the PR / patch CI badge; not linked into any thread.
                 is CiWorkflowProgressEvent,
                 is UserGraspListEvent,
+                is AppCatalogRelayListEvent,
+                is SlashCommandEvent,
+                is InstalledSlashCommandsEvent,
                 is RootSiteEvent,
                 is NamedSiteEvent,
                 is RootNappletEvent,
@@ -4780,7 +4805,6 @@ open class EventCache :
                 is InterestSetEvent,
                 is MuteSetEvent,
                 is BookmarkSetEvent,
-                is MeetingSpaceEvent,
                 is MeetingRoomEvent,
                 is MusicTrackEvent,
                 is MusicPlaylistEvent,

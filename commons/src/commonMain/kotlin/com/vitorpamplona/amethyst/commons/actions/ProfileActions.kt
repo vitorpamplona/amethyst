@@ -22,7 +22,14 @@ package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
+import com.vitorpamplona.quartz.nip39ExtIdentities.BlueskyIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.DiscordIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.ExternalIdentitiesEvent
+import com.vitorpamplona.quartz.nip39ExtIdentities.GitHubIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.IdentityClaimTag
+import com.vitorpamplona.quartz.nip39ExtIdentities.MastodonIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.TwitterIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.identityClaims
 import com.vitorpamplona.quartz.nip68Picture.PictureMeta
 
 /**
@@ -98,17 +105,49 @@ object ProfileActions {
     /**
      * The new kind:10011: [latest]'s claims with these replaced. Each value is the claim's
      * proof URL (`https://x.com/<user>/status/<id>`, `https://gist.github.com/<user>/<id>`,
-     * `https://<instance>/@<user>/<id>`).
+     * `https://<instance>/@<user>/<id>`): null leaves a platform's claim as it is and
+     * blank removes it. [discordUsername] goes with [discord], whose message link doesn't name
+     * its author.
      */
     fun identities(
         latest: ExternalIdentitiesEvent?,
         twitter: String? = null,
         mastodon: String? = null,
         github: String? = null,
-    ): EventTemplate<ExternalIdentitiesEvent> =
-        if (latest != null) {
-            ExternalIdentitiesEvent.updateFromPast(latest = latest, twitter = twitter, mastodon = mastodon, github = github)
-        } else {
-            ExternalIdentitiesEvent.createNew(twitter = twitter, mastodon = mastodon, github = github)
+        bluesky: String? = null,
+        discordUsername: String? = null,
+        discord: String? = null,
+    ): EventTemplate<ExternalIdentitiesEvent> {
+        val current = latest?.identityClaims() ?: emptyList()
+
+        // The proof as it was loaded keeps its claim, even one another client wrote in a form the
+        // url parsers don't take. So does a proof nobody can read (a typo): only a blank one removes.
+        fun claim(
+            platform: String,
+            proofUrl: String,
+            parse: (String) -> IdentityClaimTag?,
+        ): IdentityClaimTag? {
+            if (proofUrl.isBlank()) return null
+            val held = current.filter { it.platform() == platform }
+            return parse(proofUrl) ?: held.firstOrNull { it.toProofUrl() == proofUrl } ?: held.firstOrNull()
         }
+
+        val replaced =
+            buildMap {
+                twitter?.let { put(TwitterIdentity.platform, claim(TwitterIdentity.platform, it, TwitterIdentity::parseProofUrl)) }
+                mastodon?.let { put(MastodonIdentity.platform, claim(MastodonIdentity.platform, it, MastodonIdentity::parseProofUrl)) }
+                github?.let { put(GitHubIdentity.platform, claim(GitHubIdentity.platform, it, GitHubIdentity::parseProofUrl)) }
+                bluesky?.let { put(BlueskyIdentity.platform, claim(BlueskyIdentity.platform, it, BlueskyIdentity::parseProofUrl)) }
+                discord?.let {
+                    val username = discordUsername.orEmpty()
+                    put(DiscordIdentity.platform, claim(DiscordIdentity.platform, it) { url -> DiscordIdentity.parseProofUrl(username, url) })
+                }
+            }
+
+        return if (latest != null) {
+            ExternalIdentitiesEvent.updateClaims(latest, replaced)
+        } else {
+            ExternalIdentitiesEvent.build(replaced.values.filterNotNull())
+        }
+    }
 }

@@ -22,9 +22,13 @@ package com.vitorpamplona.amethyst.commons.model.nip51Lists
 
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEntries
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.subscribedSet
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.EventTag
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
@@ -214,5 +218,64 @@ class HiddenUsersStateTest {
 
         state.endDelete(listOf(id))
         awaitHidden { id !in it.pendingDeletedNotes }
+    }
+
+    @Test
+    fun theEntriesOfAppliedSetsHidePeopleHashtagsAndThreads() {
+        val spammer = "a".repeat(64)
+        val thread = "b".repeat(64)
+        val entries = MuteSetEntries(users = setOf(spammer), hashtags = setOf("giveaway"), threads = setOf(thread))
+        subscribed.value =
+            listOf(
+                subscribedSet("spam").copy(entries = entries),
+                subscribedSet("gone", state = SubscribedMuteSet.State.Unavailable).copy(entries = MuteSetEntries(users = setOf("c".repeat(64)))),
+            )
+
+        val hidden = awaitHidden { !it.listEntries.isEmpty() }
+
+        assertEquals(entries, hidden.listEntries)
+        assertTrue(hidden.isUserHidden(spammer))
+        assertFalse(hidden.isUserHidden("c".repeat(64)))
+        assertFalse(hidden.withoutLists().isUserHidden(spammer), "the account's own lists stay apart")
+    }
+
+    @Test
+    fun aListNeverHidesTheAccountItself() {
+        val keys = KeyPair()
+        val me = keys.pubKey.toHexKey()
+        val mine = HiddenUsersState(muteList, blockList, subscribed, scope, AccountSettings(keys))
+        subscribed.value = listOf(subscribedSet("spam").copy(entries = MuteSetEntries(users = setOf(me, "a".repeat(64)))))
+
+        val hidden = runBlocking { withTimeout(30_000) { mine.flow.first { !it.listEntries.isEmpty() } } }
+
+        assertFalse(hidden.isUserHidden(me))
+        assertTrue(hidden.isUserHidden("a".repeat(64)))
+    }
+
+    @Test
+    fun onlyWhatTheAccountItselfHidesCanBeUndone() {
+        val mine = "d".repeat(64)
+        val both = "e".repeat(64)
+        val theirs = "a".repeat(64)
+        val thread = "b".repeat(64)
+        muteList.value = listOf(UserTag(mine), UserTag(both), HashtagTag("mine"), EventTag(both))
+        subscribed.value =
+            listOf(subscribedSet("spam").copy(entries = MuteSetEntries(users = setOf(theirs, both), hashtags = setOf("giveaway"), threads = setOf(thread, both))))
+
+        val hidden = awaitHidden { mine in it.hiddenUsers && theirs in it.hiddenUsers }
+
+        assertTrue(hidden.isUserHiddenByAccount(mine))
+        assertTrue(hidden.isUserHiddenByAccount(both), "a list naming them too doesn't take the unblock away")
+        assertTrue(hidden.isUserHidden(theirs))
+        assertFalse(hidden.isUserHiddenByAccount(theirs))
+
+        assertTrue(hidden.isHashtagHiddenByAccount("Mine"))
+        assertTrue(hidden.isHashtagHidden("giveaway"))
+        assertFalse(hidden.isHashtagHiddenByAccount("giveaway"))
+
+        assertTrue(hidden.isThreadMutedByAccount(both))
+        assertTrue(hidden.isThreadMuted(thread))
+        assertFalse(hidden.isThreadMutedByAccount(thread))
+        assertSame(hidden.withoutLists(), hidden.withoutLists(), "built once, however many hidden notes ask")
     }
 }

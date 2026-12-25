@@ -56,8 +56,10 @@ import com.vitorpamplona.amethyst.commons.model.nip05DnsIdentifiers.Nip05State
 import com.vitorpamplona.amethyst.commons.profile.header.apps.UserAppRecommendationsFeedViewModel
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.bluesky
 import com.vitorpamplona.amethyst.commons.resources.copy_nprofile_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_npub_to_clipboard
+import com.vitorpamplona.amethyst.commons.resources.discord
 import com.vitorpamplona.amethyst.commons.resources.github
 import com.vitorpamplona.amethyst.commons.resources.ic_qrcode
 import com.vitorpamplona.amethyst.commons.resources.mastodon
@@ -89,6 +91,8 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.UserExternalIdentitiesViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip39ExtIdentities.BlueskyIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.DiscordIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.GitHubIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.IdentityClaimTag
 import com.vitorpamplona.quartz.nip39ExtIdentities.MastodonIdentity
@@ -426,6 +430,8 @@ fun getIdentityClaimIcon(identity: IdentityClaimTag): DrawableResource =
         is TelegramIdentity -> Res.drawable.telegram
         is MastodonIdentity -> Res.drawable.mastodon
         is GitHubIdentity -> Res.drawable.github
+        is BlueskyIdentity -> Res.drawable.bluesky
+        is DiscordIdentity -> Res.drawable.discord
         else -> Res.drawable.github
     }
 
@@ -435,5 +441,7 @@ fun getIdentityClaimDescription(identity: IdentityClaimTag): StringResource =
         is TelegramIdentity -> Res.string.telegram
         is MastodonIdentity -> Res.string.mastodon
         is GitHubIdentity -> Res.string.github
+        is BlueskyIdentity -> Res.string.bluesky
+        is DiscordIdentity -> Res.string.discord
         else -> Res.string.github
     }

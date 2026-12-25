@@ -29,6 +29,7 @@ import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.PlanUsage
 import com.vitorpamplona.amethyst.commons.claudecode.containers.AgentEnvironment
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitWorkItem
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -353,6 +354,10 @@ class ClaudeCodeSessionsViewModel(
         environmentId: String? = null,
         /** What the chat says first. */
         firstMessage: FirstMessage? = null,
+        /** The issue or pull request it is for, and the agent's role on it. */
+        item: GitWorkItem? = null,
+        /** For a pull request: the tip its branch starts from. */
+        start: ItemStart? = null,
     ) {
         if (_creating.value) return
         _creating.value = true
@@ -366,7 +371,7 @@ class ClaudeCodeSessionsViewModel(
                 if (inContainer) service.agentWorkspaces.lastEnvironment = environmentId
                 // Without a name, the service asks the agent for one first: most of the wait before the chat opens.
                 _naming.value = given == null && firstMessage != null
-                started(service.newWorkstream(urls, given, agent, inContainer, mode, environmentId, firstMessage).key)
+                started(service.newWorkstream(urls, given, agent, inContainer, mode, environmentId, firstMessage, item, start).key)
             } catch (e: IOException) {
                 Log.w(TAG, "Could not create the workstream", e)
                 _newChatError.value = NewChatError.CloneFailed(e.message)

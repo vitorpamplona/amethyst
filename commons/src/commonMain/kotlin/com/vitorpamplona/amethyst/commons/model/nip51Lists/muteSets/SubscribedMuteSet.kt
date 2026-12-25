@@ -47,12 +47,17 @@ data class SubscribedMuteSet(
     /** When the known version was signed, in seconds; null when no version is known. */
     val createdAt: Long?,
     val state: State,
+    /** The people, hashtags and threads the set holds, whether or not they apply. */
+    val entries: MuteSetEntries = MuteSetEntries.EMPTY,
 ) {
     /** The set's author. */
     val curator: HexKey get() = address.pubKeyHex
 
     /** [words] when [state] lets them apply, else none. */
     val appliedWords: List<String> get() = if (state.applies) words else emptyList()
+
+    /** [entries] when [state] lets them apply, else none. */
+    val appliedEntries: MuteSetEntries get() = if (state.applies) entries else MuteSetEntries.EMPTY
 
     enum class State(
         /** Whether the set's words hide anything. */
@@ -113,10 +118,14 @@ data class SubscribedMuteSet(
                         createdAt = event.createdAt,
                         state =
                             when {
-                                limitReached -> State.OverLimit
+                                // The limit is on words: a set of only people, hashtags or threads still applies.
+                                limitReached && words.isNotEmpty() -> State.OverLimit
+
                                 event.id in remembered -> State.Remembered
+
                                 else -> State.Loaded
                             },
+                        entries = MuteSetEntries.of(event),
                     )
                 }
             }

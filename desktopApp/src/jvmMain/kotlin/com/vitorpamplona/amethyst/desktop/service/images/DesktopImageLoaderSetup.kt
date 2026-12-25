@@ -75,12 +75,15 @@ object DesktopImageLoaderSetup {
                     add(SvgDecoder.Factory())
                     add(SkiaGifDecoder.Factory())
                     // After the SVG and GIF decoders: it takes any format, so it must come last.
-                    add(SkiaDownsamplingDecoder.Factory())
+                    add(SkiaDownsamplingDecoder.Factory(parallelDecodes = parallelDecodes()))
                 },
             )
         // A measuring scroll benchmark counts where each image came from (memory, disk or network).
         SingletonImageLoader.setUnsafe(if (ScrollBenchmark.measuring) loader.newBuilder().eventListener(ImageLoadStats.listener).build() else loader)
     }
+
+    /** Half the cores: the rest stay free for the UI thread, the JIT and the other apps on the machine. */
+    internal fun parallelDecodes(cores: Int = Runtime.getRuntime().availableProcessors()): Int = (cores / 2).coerceAtLeast(2)
 
     // Where the disk cache unlinks the files it evicts, off its lock (see DeferredDeleteFileSystem).
     private val cacheScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

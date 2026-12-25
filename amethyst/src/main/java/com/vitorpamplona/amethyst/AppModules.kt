@@ -805,9 +805,11 @@ class AppModules(
             // also warn, once per producer, about any REQ/COUNT whose filters carry no purpose:
             // those keep relays connected that the always-on notification cannot explain.
             override fun baseRelayClient(): INostrClient =
-                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()).let {
-                    if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
-                }
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder())
+                    .also { it.expectsAuthChallenge = { relay -> nip11Cache.promisesAuthChallenge(relay) } }
+                    .let {
+                        if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
+                    }
 
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
             override val sideClientBuilder: () -> INostrClient = { NostrClient(websocketBuilder) }

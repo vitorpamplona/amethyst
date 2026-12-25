@@ -152,7 +152,7 @@ private fun SoftwareAppDetailScreenContent(
     WatchLifecycleAndUpdateModel(threadViewModel)
     ThreadFilterAssemblerSubscription(addressTag, accountViewModel)
     EventFinderFilterAssemblerSubscription(note, accountViewModel)
-    SoftwareReleasesFilterAssemblerSubscription(note, accountViewModel.dataSources().softwareReleases)
+    SoftwareReleasesFilterAssemblerSubscription(note, accountViewModel.account, accountViewModel.dataSources().softwareReleases)
 
     DisappearingScaffold(
         isInvertedLayout = false,

@@ -92,6 +92,7 @@ class PendingActions {
         EPHEMERAL_CHAT,
         ALGO_FEED,
         FOLLOW_SET,
+        SLASH_COMMAND,
         EMOJI_PACK,
 
         /** A person in one of the user's people lists or follow packs: the item is the list's address, the side and the person. */

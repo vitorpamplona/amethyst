@@ -59,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState.EmojiMedia
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
@@ -145,6 +146,7 @@ import com.vitorpamplona.quartz.nip57Zaps.splits.zapSplits
 import com.vitorpamplona.quartz.nip57Zaps.zapraiser.zapraiserAmount
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
+import com.vitorpamplona.quartz.nip7DThreads.ThreadEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip88Polls.poll.tags.PollType
 import com.vitorpamplona.quartz.nip92IMeta.imetas
@@ -1747,6 +1749,16 @@ open class ShortNotePostViewModel :
 
         precomputeAiResults()
         draftTag.newVersion()
+    }
+
+    /** What this composer sends, for the slash commands (NIP-CD) that may start it. */
+    fun slashCommandTarget(): SlashCommandTarget {
+        val thread = groupThreadTarget
+        return when {
+            thread != null -> SlashCommandTarget(ThreadEvent.KIND, arrayOf(arrayOf("h", thread.groupId)))
+            wantsPoll -> SlashCommandTarget(PollEvent.KIND)
+            else -> SlashCommandTarget.ofPost(originalNote, isFork = forkedFromNote != null, isPrivate = wantsPrivateNote)
+        }
     }
 
     override fun onForwardZapTextChanged() {

@@ -29,7 +29,9 @@ import com.vitorpamplona.amethyst.commons.model.toNostrUriOrFallback
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.utils.cache.LargeCache
 
@@ -102,9 +104,23 @@ class LiveActivitiesChannel(
         return toRemove.size
     }
 
+    val meetingSpace: MeetingSpaceEvent?
+        get() = infoNote?.event as? MeetingSpaceEvent
+
+    fun participants() = info?.participants() ?: meetingSpace?.participants().orEmpty()
+
+    fun participantKeys() = info?.participantKeys() ?: meetingSpace?.participantKeys().orEmpty()
+
     fun address() = address
 
-    override fun relays() = info?.allRelayUrls()?.toSet()?.ifEmpty { null } ?: super.relays()
+    /**
+     * A stream's announced relays replace the ones it was seen on. A room keeps both, announced
+     * first: its chat may exist only on a relay the announcement doesn't list.
+     */
+    override fun relays(): Set<NormalizedRelayUrl> {
+        info?.let { return it.allRelayUrls().toSet().ifEmpty { super.relays() } }
+        return meetingSpace?.allRelayUrls().orEmpty().toSet() + super.relays()
+    }
 
     fun relayHintUrl() = relays().firstOrNull()
 
@@ -121,21 +137,30 @@ class LiveActivitiesChannel(
         super.updateChannelInfo()
     }
 
-    override fun toBestDisplayName(): String = info?.title() ?: creatorName() ?: toNAddr().toShortDisplay()
+    fun updateMeetingSpace(
+        host: User,
+        note: Note,
+    ) {
+        creator = host
+        infoNote = note
+        super.updateChannelInfo()
+    }
+
+    override fun toBestDisplayName(): String = info?.title() ?: meetingSpace?.room()?.ifBlank { null } ?: creatorName() ?: toNAddr().toShortDisplay()
 
     fun creatorName(): String? = creator?.toBestDisplayName()
 
-    fun summary(): String? = info?.summary()
+    fun summary(): String? = info?.summary() ?: meetingSpace?.summary()
 
-    fun profilePicture(): String? = info?.image()?.ifBlank { null }
+    fun profilePicture(): String? = (info?.image() ?: meetingSpace?.image())?.ifBlank { null }
 
     fun anyNameStartsWith(prefix: String): Boolean =
-        info?.title()?.contains(prefix, true) == true ||
-            info?.summary()?.contains(prefix, true) == true
+        (info?.title() ?: meetingSpace?.room())?.contains(prefix, true) == true ||
+            summary()?.contains(prefix, true) == true
 
-    fun toNAddr() = address.toNIP19OrFallback(relayHintUrls(), info)
+    fun toNAddr() = address.toNIP19OrFallback(relayHintUrls(), info ?: meetingSpace)
 
     fun toATag() = ATag(address, relayHintUrl())
 
-    fun toNostrUri() = address.toNostrUriOrFallback(relayHintUrls(), info)
+    fun toNostrUri() = address.toNostrUriOrFallback(relayHintUrls(), info ?: meetingSpace)
 }

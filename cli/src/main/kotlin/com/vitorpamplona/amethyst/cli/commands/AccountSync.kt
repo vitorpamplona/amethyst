@@ -57,6 +57,7 @@ import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.follow.CommunityListEvent
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -188,8 +189,9 @@ internal object AccountSync {
      * the follows' relay lists the store holds go into the account's cache (the app's "everywhere"
      * set is its follows' relays plus all of its own), and the states that decrypt a private list
      * (private outbox, broadcast relays) or map on IO are awaited until they show what the cache
-     * holds. Bounded by [timeoutMs]; a state still behind then routes with what it has. Without
-     * [everywhere] only the account's own lists are awaited.
+     * holds. Bounded by [timeoutMs]; a state still behind then routes with what it has. The
+     * definitions of the installed slash commands are loaded too. Without [everywhere] only the
+     * account's own lists are awaited.
      */
     suspend fun awaitRoutingLists(
         ctx: Context,
@@ -223,6 +225,30 @@ internal object AccountSync {
             account.followOutboxesOrProxy.flow.first { it == followRelays }
             account.followPlusAllMineWithIndex.flow.first { it.containsAll(followRelays) && it.containsAll(account.nip65RelayList.outboxFlow.value) }
         }
+        withTimeoutOrNull(timeoutMs) { loadInstalledSlashCommands(ctx, account) }
+    }
+
+    /**
+     * The definitions of the slash commands (NIP-CD) the account installed, those the store holds,
+     * into the account's cache: an invocation is routed to the relays and the author they name.
+     */
+    private suspend fun loadInstalledSlashCommands(
+        ctx: Context,
+        account: Account,
+    ) {
+        val commands = account.installedSlashCommands
+        val installed = commands.installed()
+        if (installed.isEmpty()) return
+        val stored =
+            installed.mapNotNull { address ->
+                ctx.store
+                    .query<Event>(Filter(authors = listOf(address.pubKeyHex), kinds = listOf(address.kind), tags = mapOf("d" to listOf(address.dTag)), limit = 1))
+                    .firstOrNull() as? SlashCommandEvent
+            }
+        // Once the state holds the definitions' notes, so what is filed next is not collected.
+        commands.flowNotes.first { notes -> notes.mapTo(HashSet()) { it.address }.containsAll(installed) }
+        stored.forEach { ctx.graph.cache.justConsume(it, null, true) }
+        commands.definitions.first { loaded -> loaded.mapTo(HashSet()) { it.address() }.containsAll(stored.map { it.address() }) }
     }
 
     /**
