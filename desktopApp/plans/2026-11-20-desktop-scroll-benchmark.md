@@ -733,8 +733,10 @@ each taking turns. All UI work per frame is without what the prefetch spends bet
   composition: it stops between restart groups when the time left is less than one usually takes; applying
   and measuring stay whole). Our scheduler runs nothing after a late frame, so there the list composes the
   card whole. Giving it 3 ms a frame even then, saving up to 6, cut the first pass's p99 at 160 Hz from 56 to
-  36 ms and the warm pass's from 21 to 14, in 5 of 5 runs. At 60 Hz it changed nothing (p99 48 to 49), nor in
-  the app (p90 +8%, p99 +5%, inside its own spread), which Xvfb holds near 60 fps. Worth another look on a real 160 Hz screen.
+  36 ms, in 5 of 5 runs, but only while the slice's own time isn't counted. That time is on the same thread
+  and holds the next frame up all the same. With it, p99 goes from 55 to 46 ms (-17%), p90 from 14.5 to 15.6,
+  and the warm pass's p99 from 21 to 16: short of the bar. At 60 Hz it changed nothing (p99 48 to 49), nor in
+  the app (p90 +8%, p99 +5%, inside its own spread).
 - **Composing two screens ahead instead of one**: the same as one within the noise.
 - **Warming the card code up while the feed loads**: not built. Its ceiling just reaches the bar, but that
   is a real second of scrolling, drawn, which also loads images further down. Cards composed out of sight
