@@ -4266,6 +4266,99 @@ abstract class AmethystAppFunctions : AppFunctionService() {
             contentType?.let { put("content_type", it) }
             putJson("auth", auth)
         }
+
+    /**
+     * Finds files and folders in Amethyst's source (or quartz's) by words of their path, at the version
+     * this app runs: "RelayStats", "nip42 auth", "relayClient diagnostics". Every word must be in the
+     * path.
+     *
+     * @param query Words of the path.
+     * @param repo amethyst: the app (default); quartz: the Nostr protocol library it builds on. One of:
+     *   amethyst, quartz. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sourceFind(
+        query: String,
+        repo: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("source_find") {
+            put("query", query)
+            repo?.let { put("repo", it) }
+        }
+
+    /**
+     * Lists a folder of Amethyst's source (or quartz's) at the version this app runs: its subfolders and
+     * files with sizes. Without `path`, the repository's root.
+     *
+     * @param path A folder from the repository's root. Optional.
+     * @param repo amethyst: the app (default); quartz: the Nostr protocol library it builds on. One of:
+     *   amethyst, quartz. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sourceList(
+        path: String? = null,
+        repo: String? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("source_list") {
+            path?.let { put("path", it) }
+            repo?.let { put("repo", it) }
+        }
+
+    /**
+     * Reads a file of Amethyst's source (or quartz's) at the version this app runs, with line numbers, 300
+     * lines at a time by default (at most 1000). Cite what you find as path:line.
+     *
+     * @param path The file's path from the repository's root.
+     * @param repo amethyst: the app (default); quartz: the Nostr protocol library it builds on. One of:
+     *   amethyst, quartz. Optional.
+     * @param fromLine First line, from 1. Optional.
+     * @param toLine Last line. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sourceRead(
+        path: String,
+        repo: String? = null,
+        fromLine: Long? = null,
+        toLine: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("source_read") {
+            put("path", path)
+            repo?.let { put("repo", it) }
+            fromLine?.let { put("from_line", it) }
+            toLine?.let { put("to_line", it) }
+        }
+
+    /**
+     * Searches the text files under one folder (or one file) of Amethyst's source (or quartz's) at the
+     * version this app runs for a text, or a regex with `regex`, and returns each matching line as
+     * path:line: text. Case-insensitive unless `case_sensitive`. It reads up to 300 files, so give the
+     * narrowest folder that holds what you look for.
+     *
+     * @param pattern The pattern.
+     * @param path The folder or file to search, from the repository's root.
+     * @param repo amethyst: the app (default); quartz: the Nostr protocol library it builds on. One of:
+     *   amethyst, quartz. Optional.
+     * @param regex The regex. Optional.
+     * @param caseSensitive The case sensitive. Optional.
+     * @param maxMatches Default 80, at most 400. Optional.
+     */
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
+    suspend fun sourceGrep(
+        pattern: String,
+        path: String,
+        repo: String? = null,
+        regex: Boolean? = null,
+        caseSensitive: Boolean? = null,
+        maxMatches: Long? = null,
+    ): AssistantToolResult =
+        AssistantToolBridge.call("source_grep") {
+            put("pattern", pattern)
+            put("path", path)
+            repo?.let { put("repo", it) }
+            regex?.let { put("regex", it) }
+            caseSensitive?.let { put("case_sensitive", it) }
+            maxMatches?.let { put("max_matches", it) }
+        }
     // endregion
 
     companion object {

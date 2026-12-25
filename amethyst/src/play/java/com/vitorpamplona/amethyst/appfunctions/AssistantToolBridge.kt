@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.RelaySessions
 import com.vitorpamplona.amethyst.commons.claudecode.RelayToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SettingsToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.SourceToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
@@ -207,6 +208,7 @@ object AssistantToolBridge {
                 ReadingToolServer(accountViewModel),
                 RelayToolServer(accountViewModel, sessions),
                 BlossomToolServer(accountViewModel, Amethyst.instance::blossomClient),
+                SourceToolServer(accountViewModel),
             )
         return Bound(account, store, sessions, servers.flatMap { server -> server.tools.map { it.name to server } }.toMap())
     }

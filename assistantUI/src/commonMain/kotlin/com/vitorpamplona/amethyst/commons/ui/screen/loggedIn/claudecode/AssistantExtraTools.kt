@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.claudecode.ReadingToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.RelaySessions
 import com.vitorpamplona.amethyst.commons.claudecode.RelayToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.SocialToolServer
+import com.vitorpamplona.amethyst.commons.claudecode.SourceToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.WalletToolServer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -78,6 +79,7 @@ fun rememberAssistantExtraTools(
             ReadingToolServer(accountViewModel),
             RelayToolServer(accountViewModel, relaySessions),
             BlossomToolServer(accountViewModel, services::blossomClient),
+            SourceToolServer(accountViewModel),
         )
     }
 }
