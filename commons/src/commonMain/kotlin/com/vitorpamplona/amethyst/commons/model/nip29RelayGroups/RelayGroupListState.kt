@@ -210,7 +210,7 @@ class RelayGroupListState(
  * the address it was seen on stays. The relay-wide group `_` exists on every relay, so it is never
  * matched to another relay's.
  */
-internal fun listedHostFor(
+fun listedHostFor(
     group: GroupId,
     listed: Set<GroupTag>,
     knownHosts: Collection<GroupId>,
