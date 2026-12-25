@@ -31,16 +31,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The account's single gift-wrap subscription picks the narrowest filter the enabled features need:
- * NIP-17 takes everything (DMs, calls, Welcomes, invites); without it, Marmot asks for plain kind-1059
- * wraps (Welcomes carry no distinguishing tag), and Concord alone asks for `k=3313` invites only.
+ * The account's gift-wrap subscription picks the narrowest filter the enabled features need: NIP-17 and
+ * Marmot both take every kind-1059 wrap (Welcomes carry no distinguishing tag), and Concord alone asks
+ * for `k=3313` invites only. Ephemeral wraps (21059) have a filter and a REQ of their own.
  */
 class GiftWrapInboxTest {
     private val me = "aa".repeat(32)
     private val relay = NormalizedRelayUrl("wss://inbox.example/")
 
     @Test
-    fun nip17TakesEverythingWhateverElseIsOn() {
+    fun nip17TakesEveryWrapWhateverElseIsOn() {
         for (marmot in listOf(true, false)) {
             for (concord in listOf(true, false)) {
                 assertEquals(GiftWrapInbox.EVERYTHING, GiftWrapInbox.choose(nip17 = true, marmot = marmot, concord = concord))
@@ -60,8 +60,25 @@ class GiftWrapInboxTest {
         assertEquals(GiftWrapInbox.NONE, GiftWrapInbox.choose(nip17 = false, marmot = false, concord = false))
     }
 
+    /** Why it matters: see [filterGiftWrapsToPubkey]. */
     @Test
-    fun marmotWelcomeFilterSkipsEphemeralCallWraps() {
+    fun giftWrapsAreAskedForAlone() {
+        val filter = filterGiftWrapsToPubkey(relay, me, since = null).single()
+        assertEquals(listOf(GiftWrapEvent.KIND), filter.filter.kinds)
+    }
+
+    @Test
+    fun ephemeralWrapsHaveAFilterOfTheirOwn() {
+        val since = 1_000_000L
+        val filter = filterEphemeralWrapsToPubkey(relay, me, since).single()
+        assertEquals(relay, filter.relay)
+        assertEquals(listOf(EphemeralGiftWrapEvent.KIND), filter.filter.kinds)
+        assertEquals(listOf(me), filter.filter.tags?.get("p"))
+        assertEquals(since - TimeUtils.twoDays(), filter.filter.since)
+    }
+
+    @Test
+    fun marmotWelcomeFilterSkipsEphemeralWraps() {
         val since = 1_000_000L
         val filter = filterMarmotWelcomesToPubkey(relay, me, since).single()
         assertEquals(relay, filter.relay)
