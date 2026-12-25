@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.hosting.digitalocean
 
 import com.vitorpamplona.amethyst.commons.hosting.Deployment
+import com.vitorpamplona.amethyst.commons.hosting.DiskKind
 import com.vitorpamplona.amethyst.commons.hosting.HostingAccount
 import com.vitorpamplona.amethyst.commons.hosting.HostingException
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
@@ -107,6 +108,7 @@ class DigitalOceanProvider(
                     monthlyPriceCents = ((size.dbl("price_monthly") ?: 0.0) * 100).roundToLong(),
                     currency = "USD",
                     regions = size.arr("regions").mapNotNull { r -> r.jsonPrimitive.contentOrNull?.let { HostingRegion(it, regionNames[it] ?: it) } },
+                    disk = diskOf(size.str("slug").orEmpty()),
                 )
             }.filter { it.id.isNotEmpty() && it.regions.isNotEmpty() }
             .sortedWith(compareBy({ it.monthlyPriceCents }, { it.memoryMb }))
@@ -422,6 +424,12 @@ class DigitalOceanProvider(
     companion object {
         const val ID = "digitalocean"
         const val IMAGE = "ubuntu-24-04-x64"
+
+        /**
+         * The Premium sizes (`s-1vcpu-1gb-amd`, `-intel`) are the ones on NVMe; the Basic ones
+         * (`s-1vcpu-1gb`) and the rest are on SSDs.
+         */
+        internal fun diskOf(slug: String): DiskKind = if (slug.endsWith("-amd") || slug.endsWith("-intel")) DiskKind.NVME else DiskKind.SSD
 
         /** The DigitalOcean project the droplets go in. A name on the user's account, not shown in the app. */
         const val PROJECT = "Personal Relays"

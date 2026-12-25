@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.hosting
 
+import com.vitorpamplona.amethyst.commons.hosting.digitalocean.DigitalOceanProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -35,7 +36,8 @@ class PlansWorthOfferingTest {
         diskGb: Int = 25,
         transferGb: Int? = 1000,
         regions: List<HostingRegion> = listOf(nyc, ams),
-    ) = HostingPlan(id, memoryMb, cpus, diskGb, transferGb, cents, "USD", regions)
+        disk: DiskKind = DiskKind.UNKNOWN,
+    ) = HostingPlan(id, memoryMb, cpus, diskGb, transferGb, cents, "USD", regions, disk = disk)
 
     @Test
     fun premiumTwinsAtAHigherPriceAreLeftOut() {
@@ -72,5 +74,27 @@ class PlansWorthOfferingTest {
     fun moreForMoreStays() {
         val plans = listOf(plan("small", 600), plan("big", 1200, memoryMb = 2048))
         assertEquals(listOf("small", "big"), plans.worthOffering().map { it.id })
+    }
+
+    @Test
+    fun aFasterDiskIsWorthItsPrice() {
+        // DigitalOcean's Premium twins are on NVMe: they stay, and the second of the two goes.
+        val plans =
+            listOf(
+                plan("s-1vcpu-1gb", 600, disk = DiskKind.SSD),
+                plan("s-1vcpu-1gb-amd", 700, disk = DiskKind.NVME),
+                plan("s-1vcpu-1gb-intel", 700, disk = DiskKind.NVME),
+            )
+        assertEquals(listOf("s-1vcpu-1gb", "s-1vcpu-1gb-amd"), plans.worthOffering().map { it.id })
+    }
+
+    @Test
+    fun theDiskKindComesFromTheHostsWords() {
+        assertEquals(DiskKind.NVME, DiskKind.named("NVMe VPS - Starter", "NVMe Cloud VPS — Katy, Texas"))
+        assertEquals(DiskKind.HDD, DiskKind.named("HDD VPS - Starter", null, "Katy, Texas — HDD"))
+        assertEquals(DiskKind.SSD, DiskKind.named("SSD VPS - Starter"))
+        assertEquals(DiskKind.UNKNOWN, DiskKind.named("Dev VPS - Starter"))
+        assertEquals(DiskKind.NVME, DigitalOceanProvider.diskOf("s-1vcpu-1gb-amd"))
+        assertEquals(DiskKind.SSD, DigitalOceanProvider.diskOf("s-1vcpu-1gb"))
     }
 }

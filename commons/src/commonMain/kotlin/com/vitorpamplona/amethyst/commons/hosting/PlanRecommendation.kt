@@ -98,14 +98,18 @@ data class PlanRecommendation(
         const val SAME_DISTANCE_KM = 500.0
 
         /**
-         * The cheapest of [plans] in the region nearest to [zoneId], or the cheapest plan in its
-         * first region when the zone says nothing about where the owner is. [plans] are the ones
-         * worth offering, cheapest first, each already big enough for the server. Null with none.
+         * The cheapest of [plans] on the fastest disk any of them has, in the region nearest to
+         * [zoneId], or the cheapest such plan in its first region when the zone says nothing about
+         * where the owner is: the relay reads its events from the disk all the time, so an NVMe
+         * plan wins over a cheaper SSD or HDD one. [plans] are the ones worth offering, cheapest
+         * first, each already big enough for the server. Null with none.
          */
         fun of(
-            plans: List<HostingPlan>,
+            offered: List<HostingPlan>,
             zoneId: String?,
         ): PlanRecommendation? {
+            val fastest = offered.maxOfOrNull { it.disk.speed } ?: return null
+            val plans = offered.filter { it.disk.speed == fastest }
             val cheapest = plans.firstOrNull() ?: return null
             val fallback = cheapest.regions.firstOrNull()?.let { PlanRecommendation(cheapest, it, nearYou = false) }
             val here = ZoneCoordinates.of(zoneId) ?: return fallback

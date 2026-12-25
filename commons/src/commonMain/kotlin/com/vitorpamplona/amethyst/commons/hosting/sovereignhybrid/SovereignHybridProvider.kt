@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.hosting.sovereignhybrid
 
 import com.vitorpamplona.amethyst.commons.hosting.Coordinates
 import com.vitorpamplona.amethyst.commons.hosting.Deployment
+import com.vitorpamplona.amethyst.commons.hosting.DiskKind
 import com.vitorpamplona.amethyst.commons.hosting.HostingAccount
 import com.vitorpamplona.amethyst.commons.hosting.HostingException
 import com.vitorpamplona.amethyst.commons.hosting.HostingHttp
@@ -155,6 +156,7 @@ class SovereignHybridProvider(
                     monthlyPriceCents = price,
                     currency = monthly.str("currency") ?: "USD",
                     regions = regions,
+                    disk = DiskKind.named(item.str("name"), item.str("order_form_name"), regions.joinToString(" ") { it.name }),
                 )
             }.sortedWith(compareBy({ it.monthlyPriceCents }, { it.memoryMb }))
 

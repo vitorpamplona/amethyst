@@ -241,9 +241,35 @@ data class HostingPlan(
     val regions: List<HostingRegion>,
     /** True when the host's GB is 1024³ bytes ([TransferUsage.binaryUnits]). */
     val transferBinary: Boolean = false,
+    /** What the disk is, when the host says: the relay reads from it all the time. */
+    val disk: DiskKind = DiskKind.UNKNOWN,
 ) {
     /** [transferGb] in bytes. */
     val transferBytes: Long? get() = transferGb?.let { it.toLong() * if (transferBinary) 1024L * 1024 * 1024 else 1_000_000_000L }
+}
+
+/** A plan's disk, slowest first by [speed]. A host that doesn't say counts as an SSD. */
+enum class DiskKind(
+    val speed: Int,
+) {
+    HDD(0),
+    UNKNOWN(1),
+    SSD(1),
+    NVME(2),
+    ;
+
+    companion object {
+        /** The kind a host's own words name ("NVMe VPS - Starter", "Katy, Texas — HDD"), else [UNKNOWN]. */
+        fun named(vararg words: String?): DiskKind {
+            val text = words.filterNotNull().joinToString(" ").uppercase()
+            return when {
+                "NVME" in text -> NVME
+                "SSD" in text -> SSD
+                "HDD" in text -> HDD
+                else -> UNKNOWN
+            }
+        }
+    }
 }
 
 data class HostingRegion(
@@ -255,10 +281,8 @@ data class HostingRegion(
 
 /**
  * The plans worth offering: each one that another plan matches or beats on every count (processors,
- * memory, disk, transfer, regions) at the same or a lower price is left out. DigitalOcean lists its
- * premium-CPU sizes beside the regular ones with the same numbers at a higher price, which read as
- * duplicates. Of two identical plans the first stays. [keep] stays even when beaten: the size a
- * server already has.
+ * memory, disk size and speed, transfer, regions) at the same or a lower price is left out. Of two
+ * identical plans the first stays. [keep] stays even when beaten: the size a server already has.
  */
 fun List<HostingPlan>.worthOffering(keep: String? = null): List<HostingPlan> =
     filterIndexed { index, plan ->
@@ -273,6 +297,7 @@ private fun HostingPlan.covers(plan: HostingPlan): Boolean =
         cpus >= plan.cpus &&
         memoryMb >= plan.memoryMb &&
         diskGb >= plan.diskGb &&
+        disk.speed >= plan.disk.speed &&
         (transferGb ?: 0) >= (plan.transferGb ?: 0) &&
         regions.map { it.id }.containsAll(plan.regions.map { it.id })
 
@@ -282,6 +307,7 @@ private fun HostingPlan.beats(plan: HostingPlan): Boolean =
         cpus > plan.cpus ||
         memoryMb > plan.memoryMb ||
         diskGb > plan.diskGb ||
+        disk.speed > plan.disk.speed ||
         (transferGb ?: 0) > (plan.transferGb ?: 0) ||
         regions.size > plan.regions.size
 

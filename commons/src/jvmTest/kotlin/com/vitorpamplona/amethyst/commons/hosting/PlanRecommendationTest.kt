@@ -33,7 +33,8 @@ class PlanRecommendationTest {
         cents: Long,
         vararg regions: String,
         memoryMb: Int = 1024,
-    ) = HostingPlan(id, memoryMb, 1, 25, 1000, cents, "USD", regions.map { HostingRegion(it, it) })
+        disk: DiskKind = DiskKind.UNKNOWN,
+    ) = HostingPlan(id, memoryMb, 1, 25, 1000, cents, "USD", regions.map { HostingRegion(it, it) }, disk = disk)
 
     private val digitalOcean =
         listOf(
@@ -123,5 +124,20 @@ class PlanRecommendationTest {
         val london = Coordinates(51.5, -0.1)
         assertEquals(5570.0, newYork.kmTo(london), 50.0)
         assertEquals(0.0, london.kmTo(london), 0.001)
+    }
+
+    @Test
+    fun theFastestDiskWinsOverAcheaperOne() {
+        // Sovereign Hybrid's Starters: HDD is the cheapest, NVMe what the relay wants.
+        val shc =
+            listOf(
+                plan("hdd", 729, "nyc3", disk = DiskKind.HDD),
+                plan("ssd", 750, "nyc3", disk = DiskKind.SSD),
+                plan("nvme", 778, "nyc3", disk = DiskKind.NVME),
+            )
+        assertEquals("nvme", PlanRecommendation.of(shc, "America/New_York")?.plan?.id)
+        assertEquals("nvme", PlanRecommendation.of(shc, null)?.plan?.id)
+        // A host that names no disk is an SSD: it still beats an HDD.
+        assertEquals("unknown", PlanRecommendation.of(listOf(plan("hdd", 500, "nyc3", disk = DiskKind.HDD), plan("unknown", 600, "nyc3")), null)?.plan?.id)
     }
 }
