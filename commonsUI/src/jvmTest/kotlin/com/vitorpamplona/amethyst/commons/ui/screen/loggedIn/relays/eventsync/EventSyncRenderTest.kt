@@ -27,9 +27,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargetState
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
@@ -40,20 +43,34 @@ import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync.LiveSyncAct
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.jetbrains.skia.EncodedImageFormat
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.File
 import javax.imageio.ImageIO
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
  * Renders the Relay Sync screen in each of its states from made-up data. Checks that each draws; set
  * EVENT_SYNC_RENDER_DIR to also write the PNGs for a human to look at.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class EventSyncRenderTest {
+    /** The rows collect their relay's live counts on Main; without one, the error surfaces in whichever test runs next. */
+    @BeforeTest
+    fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun resetMain() = Dispatchers.resetMain()
+
     private fun url(s: String): NormalizedRelayUrl = RelayUrlNormalizer.normalize(s)
 
     private val damus = url("wss://relay.damus.io/")
@@ -95,9 +112,7 @@ class EventSyncRenderTest {
         activity: LiveSyncActivity = LiveSyncActivity(),
         actions: EventSyncActions = EventSyncActions(),
         dark: Boolean = true,
-        since: Long? = null,
         isMetered: Boolean = false,
-        clickAt: Offset? = null,
     ) {
         val density = 2f
         val scene =
@@ -109,7 +124,6 @@ class EventSyncRenderTest {
                             activity = activity,
                             actions = actions,
                             relayIcon = { Box(Modifier.fillMaxSize().background(Color(0xFF00897B))) },
-                            since = since,
                             isMetered = isMetered,
                         )
                     }
@@ -126,14 +140,6 @@ class EventSyncRenderTest {
                     image = scene.render(time)
                 }
             settle()
-            if (clickAt != null) {
-                val before = image.encodeToData(EncodedImageFormat.PNG)!!.bytes
-                scene.sendPointerEvent(PointerEventType.Press, clickAt * density, timeMillis = 1_000)
-                settle()
-                scene.sendPointerEvent(PointerEventType.Release, clickAt * density, timeMillis = 1_100)
-                settle()
-                assertFalse(before.contentEquals(image.encodeToData(EncodedImageFormat.PNG)!!.bytes), "$name: the click changed nothing")
-            }
             val png = image.encodeToData(EncodedImageFormat.PNG)!!.bytes
             System.getenv("EVENT_SYNC_RENDER_DIR")?.let { dir ->
                 File(dir).mkdirs()
@@ -169,8 +175,20 @@ class EventSyncRenderTest {
     @Test
     fun completeRenders() = assertDraws("complete", done, activity(false, CopyTargetState.RECEIVING))
 
+    @OptIn(ExperimentalTestApi::class)
     @Test
-    fun completeWithTheDatesOpenRenders() = assertDraws("complete-dates", done, activity(false, CopyTargetState.RECEIVING), dark = false, since = 1_741_000_000, clickAt = Offset(200f, 186f))
+    fun theDatesAreOneRowThatOpensTheSlider() =
+        runComposeUiTest {
+            setContent {
+                AmethystPreviewTheme(dark = true) {
+                    EventSyncContent(done, LiveSyncActivity(), EventSyncActions(), relayIcon = {}, since = 1_741_000_000)
+                }
+            }
+            waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Date Range").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Now").assertDoesNotExist()
+            onNodeWithText("Date Range").performClick()
+            waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Now").fetchSemanticsNodes().isNotEmpty() }
+        }
 
     @Test
     fun incompleteRenders() =
