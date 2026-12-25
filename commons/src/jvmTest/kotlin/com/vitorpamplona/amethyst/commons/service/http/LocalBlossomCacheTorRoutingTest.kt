@@ -60,7 +60,7 @@ class LocalBlossomCacheTorRoutingTest {
         )
 
     /** A port nothing listens on: stands in for a SOCKS proxy that cannot reach the target. */
-    private fun deadPort(): Int = ServerSocket(0).use { it.localPort }
+    private fun deadPort(): Int = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
 
     /** Minimal one-shot HTTP server standing in for the local Blossom cache. */
     private fun localCache(body: String): ServerSocket {

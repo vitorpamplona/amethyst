@@ -96,7 +96,7 @@ internal object PlaywrightDriver {
 
     /**
      * Spawn the listener harness:
-     *   1. Pick an ephemeral port (via `ServerSocket(0)`),
+     *   1. Pick a free loopback port,
      *   2. Start `bun run server.ts --port <p> --root dist --out-pcm <pcm>`,
      *   3. Wait for the server's `ready` line,
      *   4. Spawn `npx playwright test` with NESTS_HARNESS_URL =
@@ -206,8 +206,8 @@ internal object PlaywrightDriver {
             }
 
         // 1) Reserve a port for the bun server (it binds to 127.0.0.1
-        //    on the same number; a tiny race window but loopback in CI
-        //    is uncontested, same pattern as NativeMoqRelayHarness).
+        //    on the same number, so the port must be free there; a tiny
+        //    race window remains until bun takes it).
         val bunPort = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
         val pcmFile = File.createTempFile("browser-pcm", ".bin").also { it.deleteOnExit() }
 

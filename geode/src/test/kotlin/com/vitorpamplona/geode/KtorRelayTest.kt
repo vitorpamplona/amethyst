@@ -232,8 +232,7 @@ class KtorRelayTest {
     @Test
     fun nip42_successfulAuthUnlocksPublishing() =
         runBlocking {
-            val freePort =
-                ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
+            val freePort = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
             val authUrl = "ws://127.0.0.1:$freePort/".normalizeRelayUrl()
             val authRelay = RelayEngine(authUrl, policyBuilder = { FullAuthPolicy(authUrl) })
             val authServer = KtorRelay(authRelay, host = "127.0.0.1", port = freePort).start()
@@ -329,9 +328,7 @@ class KtorRelayTest {
      */
     @Test
     fun nip11_servesConfigDrivenInfoDoc() {
-        val freePort =
-            ServerSocket(0, 50, InetAddress.getLoopbackAddress()).use { it.localPort }
-        val customUrl = "ws://127.0.0.1:$freePort/".normalizeRelayUrl()
+        val customUrl = "ws://127.0.0.1:7771/".normalizeRelayUrl()
         val customInfo =
             RelayInfo(
                 Nip11RelayInformation(
@@ -351,7 +348,7 @@ class KtorRelayTest {
                     ),
             )
         val customServer =
-            KtorRelay(customRelay, host = "127.0.0.1", port = freePort).start()
+            KtorRelay(customRelay, host = "127.0.0.1", port = 0).start()
         try {
             val httpUrl = customServer.url.replace("ws://", "http://")
             val response =
