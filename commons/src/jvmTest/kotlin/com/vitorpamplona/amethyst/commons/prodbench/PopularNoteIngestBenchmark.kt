@@ -133,7 +133,7 @@ class PopularNoteIngestBenchmark {
         return Corpus(target, reactionEvents, replyEvents, receiptEvents)
     }
 
-    private fun allocatedNow(): Long = threads.getThreadAllocatedBytes(Thread.currentThread().id)
+    private fun allocatedNow(): Long = threads.getThreadAllocatedBytes(Thread.currentThread().threadId())
 
     private fun allThreadsAllocated(): Long = threads.getThreadAllocatedBytes(threads.allThreadIds).filter { it > 0 }.sum()
 

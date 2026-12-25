@@ -99,7 +99,7 @@ class RelaySubAssemblerBenchmark {
         body: () -> Unit,
     ): Long {
         val bean = ManagementFactory.getThreadMXBean() as ThreadMXBean
-        val thread = Thread.currentThread().id
+        val thread = Thread.currentThread().threadId()
         val before = bean.getThreadAllocatedBytes(thread)
         repeat(ops) { body() }
         return (bean.getThreadAllocatedBytes(thread) - before) / ops

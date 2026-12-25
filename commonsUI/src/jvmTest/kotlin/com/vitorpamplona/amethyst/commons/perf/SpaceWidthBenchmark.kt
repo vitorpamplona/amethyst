@@ -65,7 +65,7 @@ class SpaceWidthBenchmark {
         val resolver = createFontFamilyResolver()
         val density = Density(2.75f)
         val style = TextStyle(fontSize = 16.sp)
-        val locale = LocaleList.current
+        val locale = LocaleList("en-US")
         println("== space width, what each paragraph of each card paid before the memo")
         measure("new TextMeasurer + measure(\" \")", 5_000) {
             TextMeasurer(resolver, locale, density, LayoutDirection.Ltr, 1).measure(" ", style).size.width

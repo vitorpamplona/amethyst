@@ -33,8 +33,8 @@ import com.vitorpamplona.amethyst.commons.viewmodels.thread.ThreadFeedFilter
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
-import com.vitorpamplona.quartz.nip57Zaps.LnZapRequestEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,7 +85,7 @@ class FeedRecomputeBenchmark {
     ) {
         repeat(warmup) { blackhole.addAndGet(block().toLong()) }
         val threads = ManagementFactory.getThreadMXBean() as AllocatingThreadMXBean
-        val me = Thread.currentThread().id
+        val me = Thread.currentThread().threadId()
         val bytesBefore = threads.getThreadAllocatedBytes(me)
         val start = System.nanoTime()
         repeat(iterations) { blackhole.addAndGet(block().toLong()) }
@@ -175,7 +175,7 @@ class FeedRecomputeBenchmark {
         val zaps =
             (0 until 300).map { i ->
                 val reqId = id(8, i)
-                val request = Note(reqId).also { it.event = LnZapRequestEvent(reqId, pubkey(i + 10), start + i, arrayOf(arrayOf("e", post.idHex), arrayOf("p", me)), "", sig) }
+                val request = Note(reqId).also { it.event = ZapRequestEvent(reqId, pubkey(i + 10), start + i, arrayOf(arrayOf("e", post.idHex), arrayOf("p", me)), "", sig) }
                 val zid = id(9, i)
                 val zap =
                     Note(zid).also {

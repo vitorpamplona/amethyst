@@ -30,8 +30,8 @@ import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
-import com.vitorpamplona.quartz.nip57Zaps.LnZapRequestEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +93,7 @@ class CardBuildEquivalenceTest {
                 }
 
                 1 -> {
-                    val request = Note(id(3, i)).also { it.event = LnZapRequestEvent(it.idHex, author, at, arrayOf(arrayOf("e", post.idHex)), "", sig) }
+                    val request = Note(id(3, i)).also { it.event = ZapRequestEvent(it.idHex, author, at, arrayOf(arrayOf("e", post.idHex)), "", sig) }
                     note.event = ZapReceiptEvent(note.idHex, author, at, arrayOf(arrayOf("e", post.idHex)), "", sig)
                     note.replyTo = listOf(post)
                     post.addZap(request, note)
