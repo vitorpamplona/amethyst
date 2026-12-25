@@ -421,6 +421,10 @@ compose.desktop {
         // inside a scroll. This makes the explicit call start a concurrent cycle instead.
         jvmArgs += "-XX:+ExplicitGCInvokesConcurrent"
 
+        // Start all of the compiler's threads right away, so that CompilerThreads finds those that are
+        // to give way to the app.
+        if (System.getProperty("os.name") == "Linux") jvmArgs += "-XX:-UseDynamicNumberOfCompilerThreads"
+
         // What our Skiko can do (useSkikoFork): repaint only what changed where the pixels go through the
         // CPU, and use the graphics card on Wayland (WaylandDisplay.kt). To turn them off in a package:
         // _JAVA_OPTIONS=-Dskiko.rendering.software.partialRepaint=false and SKIKO_RENDER_API=SOFTWARE

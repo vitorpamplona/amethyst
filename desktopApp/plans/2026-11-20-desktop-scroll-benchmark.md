@@ -660,6 +660,43 @@ taking turns, after a warm-up boot (medians, the per-boot range for the first pa
 The first pass compiles as much as before, only sooner: smoother, not lighter on the CPU. The passes after
 it compile a third as much.
 
+## Compiling in the time that is left
+
+Even with the trained cache, the first scroll runs the JIT for ~11 s of CPU in 5.3 s: two of four cores,
+which the UI thread and the decoders also want. Packaged image, native Wayland (Weston in Xvfb), software
+drawing, boots taking turns; fps of the first pass down, one number per boot:
+
+| compiler | down: fps | |
+|---|---|---|
+| as it was (medians of the four series: 33, 32, 36, 34) | 31, 41, 34, 33 · 33, 30, 31, 38 · 40, 33, 36, 37 · 40, 35, 34, 29 | |
+| no C2 (`TieredStopAtLevel=1`) | 50, 47, 52, 49 | code stays slow for good |
+| one C2 thread (`CICompilerCount=2`) | 40, 41, 46, 43 · 43, 40, 42, 39 | also on 16 cores |
+| all C2 threads `SCHED_IDLE` | 48, 48, 42, 39 | starves, see below |
+| all C2 threads at nice 10 | 35, 31, 41, 43 | |
+| C2 thresholds x4 | 29, 34, 40, 36 | |
+| **all C2 threads but one `SCHED_IDLE`** | **40, 42, 39, 39** | what ships |
+
+The passes after it don't differ (57-59 fps). With every core busy with the app's own work (a synthetic load on
+4 threads), all C2 threads at `SCHED_IDLE` took 15 s to get where the default is after 1 s, because C2 hardly
+ran. With one left alone the difference is within the noise.
+
+`CompilerThreads` does that at the start of `main`; `-XX:-UseDynamicNumberOfCompilerThreads` makes the JVM
+start all of them before. Packaged, before and after, taking turns:
+
+| down: fps | before | after |
+|---|---|---|
+| X11 | 15, 30, 40, 33 | 31, 49, 36, 47 |
+| Wayland | 16, 8, 25 | 19, 31, 30 |
+
+(The posts of that hour were heavier than those above.) Frames over 50 ms went down in all but one pair.
+`-Damethyst.yieldingCompiler=false` turns it off. Linux only: macOS and Windows weren't measured.
+
+### Training the cache on Wayland: no
+
+The cache is trained under Xvfb, so it has none of the classes of `WLToolkit`. Trained under Weston instead, first
+pass down, 6 boots each on Wayland: 31, 40, 36, 42, 22, 33 fps against 31, 30, 28, 28, 26, 41. On X11, 3 boots
+each: 38, 33, 39 against 47, 45, 39. Too little for Wayland, and X11 pays for it. An image can only carry one.
+
 ## Next
 
 1. **Count first loads apart from misses** in the summary: `img_mem_pct` mixes them, which is what
@@ -671,9 +708,9 @@ it compile a third as much.
    `run` anywhere) for the absolute numbers, and native Wayland against XWayland with OpenGL.
 4. **Measure the trained `.dmg` and `.msi`.** All four installers now carry the cache (BUILDING.md,
    "Startup archives"); only the `.deb` has scroll numbers.
-5. **The Wayland present path upstream.** Skiko's `SoftwareSwingPainter` copies each frame twice
-   before Java2D blends it (see "HiDPI"); a path that draws into the window's buffer would remove
-   the 39% at scale 2. That is a Skiko/JBR change, worth an issue there with these profiles.
+5. **The Wayland present path.** Our Skiko no longer blends and skips Swing's buffer
+   (`2026-12-25-skiko-partial-repaint.md`, "Fewer copies on Wayland"). Two copies are left, both of only what
+   changed; drawing straight into the window's `wl_shm` buffer needs a change to the JBR.
 6. **GPU drawing.** Run the benchmark where Skia draws on the GPU (macOS, Windows, X11) for the
    numbers users there see; the software-only paths stay off there.
 7. Frame timing in CI is out of reach (shared runners, software drawing); the image columns and
