@@ -53,6 +53,7 @@ import kotlinx.coroutines.runBlocking
 import java.lang.management.ManagementFactory
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -223,6 +224,8 @@ class RelaySubAssemblerBenchmark {
         val second = userFinder.allKeys()
         val replaced = second.count { key -> first.none { it === key } }
         report("addressableAuthorLoader unchanged pass, 200 stubs / 50 authors", "${second.size} user-finder keys, $replaced replaced")
+        assertEquals(50, second.size, "one key per author")
+        assertEquals(0, replaced, "a pass that changed nothing keeps every key")
 
         val passes = if (full) 500 else 10
         val perPass = medianNanos(1, passes) { pass.invoke(loader) }
