@@ -113,6 +113,9 @@ cli/tests/
 │   ├── buzz-relay-interop.sh #  amy's Buzz + NIP-29 verbs vs a REAL block/buzz relay
 │   ├── buzz-ui.sh         #   the desktop app + amy (+ Buzz's web invite page) on it
 │   └── buzz-ui-drive.sh   #   its OCR-driven click-through (sourced by buzz-ui.sh)
+├── lab/                   # a multi-app interop lab: lab.sh (relay, hosts, desktops off
+│   ├── lab.sh             #   screen), offscreen.sh, the Staircase / cordn-web drivers
+│   └── README.md          #   the runbook: rules, layout, "do not tap", a walk
 ├── relaygroup/            # NIP-29 round-trip vs embedded `amy serve` (geode)
 │   ├── relaygroup-headless.sh
 │   ├── relaygroup-relay29.sh       # amy vs fiatjaf/relay29, a second NIP-29 relay
@@ -202,7 +205,16 @@ Suite notes:
 - **`relaygroup/relaygroup-headless.sh`** runs NIP-29 create/message/join/
   list/browse against an embedded relay (`amy serve`, which boots geode) —
   no external relay binary. geode doesn't sign 39000-39003, so browse/info
-  emptiness is a relay capability, not a client bug.
+  emptiness is a relay capability, not a client bug. It also checks the
+  app's group routing with a second geode as the account's outbox: a
+  `nostr:npub…` in a group message is a `p` tag (`mention-p`); the kind 9, a
+  reaction, a repost and the kind 5s deleting each carry the group's `h` and
+  reach the group's relay only (`route-*`); and a group joined through loopback
+  is listed in kind 10009 on the reachable host the list already names
+  (`list-reachable-host`), loopback only when none is known
+  (`list-local-host-kept`). The fresh local-only bootstrap from the reachable
+  relays is the app's `LocalOnlyNetwork` path, which amy doesn't share; it is
+  covered by commons' `DefaultRelaysLocalOnlyTest`.
 - **`relaygroup/relaygroup-relay29.sh`** runs the same verbs and the moderation
   ones against **fiatjaf/relay29** (MIT; khatru29, the NIP author's relay library,
   pinned in `relay29-runner/go.mod`, built with `go build`, or `--relay29-bin`), which
@@ -240,7 +252,11 @@ Suite notes:
   agent role grants (`amy buzz agent grant|retire|grants`, kind 30181, the relay started with
   `BUZZ_AGENT_BINDINGS`, section 31) and groups people join, group handles and group
   mentions (`relaygroup create|edit --handle --mentionable`, `amy buzz post --mention-group`,
-  the relay started with `BUZZ_MENTIONABLE_GROUPS`, section 32) have sections of their own. Where amy still has no verb the event goes out through `amy event` in the
+  the relay started with `BUZZ_MENTIONABLE_GROUPS`, section 32) have sections of their own.
+  Section 33 runs relaygroup-headless.sh's routing checks on Buzz: a member whose outbox is
+  Buzz plus a geode posts a mention, a reaction, a repost and deletes them, and every one
+  carries the channel's `h`, is taken by Buzz and never reaches the geode. The suite needs
+  bash 4+ (`declare -A`); on macOS run it with a Homebrew bash, not `/bin/bash` 3.2. Where amy still has no verb the event goes out through `amy event` in the
   app's shape and the missing verb is a GAP row. Rows for features newer than the
   `BUZZ_PIN` (writer role, admin-only adds, groups, agents added to a DM in place) run
   only when the relay lists them in NIP-11 `supported_extensions`, so one script covers
@@ -672,6 +688,29 @@ Notifications, Accept opens UI Hall with #announcements and #general, the app's 
 amy (`expect` passes), Pat's reply and his edit render live (marked "(edited)"), Quinn's `+`
 reaction shows as a heart on the app's message, and the app's own reaction from the long-press
 sheet reaches amy.
+
+## Interop runs stay local
+
+Every interop run, scripted or by hand, talks only to relays and services on this machine:
+
+- amy runs with `AMY_LOCAL_ONLY=1` (`lib.sh` sets it): it refuses any host that isn't
+  loopback, link-local or private, whatever a relay list or a link names. A local name
+  the check can't see as local (a hosts-file name for the LAN IP) goes in `AMY_ALLOW_HOSTS`
+  or `AMY_BOOTSTRAP_RELAYS`.
+- A desktop app starts only with `--local-only` (`tools/desktop-run/run-headless.sh start
+  --local-only`, or `lab/lab.sh start desktop`, which always passes it). Never log an interop
+  desktop in with a public `npub` (it reads public relays) and never `--signup` without
+  `--local-only` (it publishes the new account's lists to Amethyst's default relays). More
+  local relays the run may reach, such as a group relay or a second relay name, go in
+  `AMETHYST_REACHABLE_RELAYS` (the lab's `LAB_EXTRA_RELAYS`), not in an account's lists.
+- The other app runs from its own checkout, pointed at the local relay by a patch or its
+  settings, its browser or process limited to local hosts (the drivers in `lab/` resolve only
+  the lab names; MDK's `wnd` runs under a loopback-only sandbox).
+- A feature that needs a public service (push, a public Blossom server, NIP-05, link previews)
+  is recorded as needing a server, not configured. If anything reaches a public host, stop it.
+
+`lab/` holds the tooling for a multi-app lab (one relay, desktops off screen, the other apps'
+drivers): see `lab/README.md`.
 
 ## Prerequisites
 
