@@ -91,6 +91,8 @@ fun buildAmethystImageLoader(
         .precision(Precision.INEXACT)
         .logger(logger)
         .components {
+            // A local-only run asks no public host for an image at all.
+            add(LocalOnlyImageInterceptor)
             decoders()
             add(Base64Fetcher.Factory)
             add(BlurHashFetcher.Factory)

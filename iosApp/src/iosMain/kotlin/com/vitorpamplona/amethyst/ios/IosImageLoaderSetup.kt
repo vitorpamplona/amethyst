@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.image.Base64Fetcher
 import com.vitorpamplona.amethyst.commons.service.image.BlurHashFetcher
 import com.vitorpamplona.amethyst.commons.service.image.ImageIoDecoder
+import com.vitorpamplona.amethyst.commons.service.image.LocalOnlyImageInterceptor
 import com.vitorpamplona.amethyst.commons.service.image.SkiaDownsamplingDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaGifDecoder
 import com.vitorpamplona.amethyst.commons.service.image.ThumbHashFetcher
@@ -73,6 +74,8 @@ object IosImageLoaderSetup {
                         .build()
                 }.precision(Precision.INEXACT)
                 .components {
+                    // A local-only run asks no public host for an image at all.
+                    add(LocalOnlyImageInterceptor)
                     // JPEG XL and AVIF, by signature, before the decoders that would hand the bytes to Skia.
                     add(ImageIoDecoder.Factory())
                     add(SkiaGifDecoder.Factory())
