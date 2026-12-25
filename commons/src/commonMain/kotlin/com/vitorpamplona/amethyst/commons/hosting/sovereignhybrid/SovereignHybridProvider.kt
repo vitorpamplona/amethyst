@@ -568,7 +568,7 @@ class SovereignHybridProvider(
                 // A 403 is the key's scope only when the host says so: an account or order rule
                 // refuses with one too, and its own words are what the user needs then.
                 // Its words for an Operate key: "This API key is not authorized for this endpoint".
-                response.status == 403 && listOfNotNull(code, said).any { w -> w.lowercase().let { "scope" in it || "key" in it } } -> "$name refused the key for this: it needs the Full scope"
+                response.status == 403 && listOfNotNull(code, said).any { w -> w.lowercase().let { "scope" in it || "key" in it } } -> "$name refused the key for this: it needs the Full scope" + (said?.let { " ($it)" } ?: "")
 
                 response.status == 403 -> "$name refused this: " + (listOfNotNull(said, code?.let { "($it)" }).joinToString(" ").ifBlank { "HTTP 403" })
 

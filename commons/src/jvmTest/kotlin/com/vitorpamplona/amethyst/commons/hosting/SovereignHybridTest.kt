@@ -276,12 +276,12 @@ class SovereignHybridTest {
             val request = MachineRequest("amethyst-test", "12:120:44", "3", "#cloud-config")
             val scope = FakeShc().apply { submitRefusal = """{"code":"insufficient_scope","message":"This key cannot order"}""" }
             val noScope = assertFailsWith<HostingException> { SovereignHybridProvider(scope, pollMs = 1).create(token, request) }
-            assertEquals("Sovereign Hybrid Compute refused the key for this: it needs the Full scope", noScope.message)
+            assertEquals("Sovereign Hybrid Compute refused the key for this: it needs the Full scope (This key cannot order)", noScope.message)
 
             // What the live API answers an Operate key's order with.
             val operate = FakeShc().apply { submitRefusal = """{"code":"forbidden","message":"This API key is not authorized for this endpoint"}""" }
             val operateKey = assertFailsWith<HostingException> { SovereignHybridProvider(operate, pollMs = 1).create(token, request) }
-            assertEquals("Sovereign Hybrid Compute refused the key for this: it needs the Full scope", operateKey.message)
+            assertEquals("Sovereign Hybrid Compute refused the key for this: it needs the Full scope (This API key is not authorized for this endpoint)", operateKey.message)
 
             val rule = FakeShc().apply { submitRefusal = """{"code":"forbidden","message":"Verify your email before ordering"}""" }
             val refused = assertFailsWith<HostingException> { SovereignHybridProvider(rule, pollMs = 1).create(token, request) }
