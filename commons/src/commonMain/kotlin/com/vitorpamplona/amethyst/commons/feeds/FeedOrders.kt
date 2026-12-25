@@ -58,10 +58,24 @@ val DefaultFeedMergeOrder: Comparator<Note> =
 // another thread swaps a Note's event mid-sort (e.g. a newer AddressableEvent
 // arriving from a relay). Avoids TimSort's "Comparison method violates its
 // general contract!" IllegalArgumentException.
-fun Iterable<Note>.sortedByDefaultFeedOrder(): List<Note> =
-    map { it to (it.createdAt() ?: 0L) }
-        .sortedWith(compareByDescending<Pair<Note, Long>> { it.second }.thenBy { it.first.idHex })
-        .map { it.first }
+fun Iterable<Note>.sortedByDefaultFeedOrder(): List<Note> {
+    val keyed = ArrayList<DatedNote>(if (this is Collection<*>) size else 16)
+    for (note in this) keyed.add(DatedNote(note, note.createdAt() ?: 0L))
+    keyed.sortWith(DatedNoteOrder)
+    return keyed.map { it.note }
+}
+
+// A primitive date, where a Pair<Note, Long> boxed one per note.
+private class DatedNote(
+    val note: Note,
+    val createdAt: Long,
+)
+
+private val DatedNoteOrder: Comparator<DatedNote> =
+    Comparator { a, b ->
+        val byDate = b.createdAt.compareTo(a.createdAt)
+        if (byDate != 0) byDate else a.note.idHex.compareTo(b.note.idHex)
+    }
 
 /**
  * The first note of [sortedByDefaultFeedOrder] in one pass, without sorting or copying: newest
