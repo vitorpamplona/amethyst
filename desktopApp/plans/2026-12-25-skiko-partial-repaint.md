@@ -1,6 +1,7 @@
 # Partial repaint in Skiko's software rendering
 
-Status: patch written and tested, **not submitted and not shipped**. Nothing in Amethyst uses it yet.
+Status: ships in our own build of Skiko, for the Linux desktop only (BUILDING.md, "Our Skiko on Linux"), once
+`amethyst.skikoFork` is true in `gradle.properties`. **Not submitted to JetBrains yet.**
 
 ## Why
 
@@ -25,8 +26,8 @@ The patches, to apply in order:
 3. **Add partial repaint to software rendering**: the feature. Needs the first two.
 
 - `2026-12-25-skiko-partial-repaint/master/`: on Skiko `master` at `070702e`, for JetBrains.
-- `2026-12-25-skiko-partial-repaint/0.156.1/`: the same on the `v0.156.1` tag, which Amethyst uses today
-  (Compose 1.13.0). Only for trying it, or for shipping our own build.
+- `amethyst-0.156.1` in <https://github.com/vitorpamplona/skiko>: the same on the `v0.156.1` tag, which
+  Amethyst uses today (Compose 1.13.0), plus what builds and releases it.
 
 Compose needs no change.
 

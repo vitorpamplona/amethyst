@@ -60,6 +60,64 @@ configurations.configureEach {
     exclude(group = "com.android.tools.build", module = "apksig")
 }
 
+// On Linux the app runs our fork of Skiko (vitorpamplona/skiko, Apache-2.0): Skiko without a graphics
+// card draws the whole window again for every frame, and the fork only what changed. The code compiles
+// against JetBrains'. desktopApp/plans/2026-12-25-skiko-partial-repaint.md
+val useSkikoFork =
+    System.getProperty("os.name") == "Linux" &&
+        (providers.gradleProperty("skikoForkDir").isPresent || providers.gradleProperty("amethyst.skikoFork").orNull.toBoolean())
+if (useSkikoFork) {
+    val runtime = if (System.getProperty("os.arch") == "aarch64") libs.skikoFork.runtime.linux.arm64 else libs.skikoFork.runtime.linux.x64
+    configurations.matching { it.name == "runtimeClasspath" || it.name == "testRuntimeClasspath" }.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            // The classes and the native library call each other, so they only ever change together.
+            substitute(module("org.jetbrains.skiko:skiko-awt")).using(module(libs.skikoFork.awt.get().toString()))
+            substitute(module("org.jetbrains.skiko:skiko-awt-runtime-all")).using(module(runtime.get().toString()))
+        }
+    }
+    // Both architectures' libraries, so that a build on either puts both in gradle/magpie.lock.
+    val skikoForkModules =
+        configurations.create("skikoForkModules") {
+            isCanBeConsumed = false
+            isTransitive = false
+        }
+    if (!providers.gradleProperty("skikoForkDir").isPresent) {
+        dependencies.add(skikoForkModules.name, libs.skikoFork.runtime.linux.x64)
+        dependencies.add(skikoForkModules.name, libs.skikoFork.runtime.linux.arm64)
+    }
+    val verifySkikoFork =
+        tasks.register("verifySkikoFork") {
+            description = "Fails when Compose moved to another Skiko version than our fork is based on."
+            val fork = libs.versions.skikoFork.get()
+            val compiled = configurations.compileClasspath.flatMap { it.incoming.resolutionResult.rootComponent }
+            val both = skikoForkModules.incoming.resolutionResult.rootComponent
+            val running = configurations.runtimeClasspath.flatMap { it.incoming.resolutionResult.rootComponent }
+            doLast {
+                fun modules(root: ResolvedComponentResult): Set<ModuleVersionIdentifier> {
+                    val seen = mutableSetOf(root)
+                    val queue = ArrayDeque(listOf(root))
+                    while (queue.isNotEmpty()) {
+                        queue.removeFirst().dependencies.filterIsInstance<ResolvedDependencyResult>().forEach {
+                            if (seen.add(it.selected)) queue += it.selected
+                        }
+                    }
+                    return seen.mapNotNull { it.moduleVersion }.toSet()
+                }
+                val official = modules(compiled.get()).singleOrNull { it.group == "org.jetbrains.skiko" && it.name == "skiko-awt" }
+                check(official != null && fork.startsWith("${official.version}-")) {
+                    "Compose uses Skiko ${official?.version}, but our fork (skikoFork in gradle/libs.versions.toml) is $fork. " +
+                        "Release the fork for that version (its amethyst/README.md), or set amethyst.skikoFork=false in " +
+                        "gradle.properties to run JetBrains' Skiko."
+                }
+                val unresolved = both.get().dependencies.filterIsInstance<UnresolvedDependencyResult>()
+                check(unresolved.isEmpty()) { "Skiko fork $fork lacks an architecture: $unresolved" }
+                val left = modules(running.get()).filter { it.group == "org.jetbrains.skiko" && it.name.startsWith("skiko-awt") }
+                check(left.isEmpty()) { "The app would run JetBrains' Skiko beside our fork: $left" }
+            }
+        }
+    tasks.named("classes") { dependsOn(verifySkikoFork) }
+}
+
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.jetbrains.compose.material3)
@@ -362,6 +420,10 @@ compose.desktop {
         // stop-the-world full collection, measured at 117-373 ms on the UI thread, sometimes
         // inside a scroll. This makes the explicit call start a concurrent cycle instead.
         jvmArgs += "-XX:+ExplicitGCInvokesConcurrent"
+
+        // Our Skiko's reason to exist (useSkikoFork). Windows a graphics card draws ignore it. To turn it
+        // off in a package: _JAVA_OPTIONS=-Dskiko.rendering.software.partialRepaint=false
+        if (useSkikoFork) jvmArgs += "-Dskiko.rendering.software.partialRepaint=true"
 
         // JDK 24 and later warn at every start, and will refuse in a later release, when a class
         // path library loads native code (JNA, secp256k1, Skiko, SQLite) or calls sun.misc.Unsafe's

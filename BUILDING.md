@@ -833,6 +833,31 @@ window (needs `sway`).
 
 ---
 
+## Our Skiko on Linux
+
+Skiko, which draws Compose's windows, repaints the whole window for every frame when it has no graphics card
+to draw with. On Linux the desktop app therefore runs a fork that repaints only what changed:
+<https://github.com/vitorpamplona/skiko>, branch `amethyst-<Skiko version>`, whose `amethyst/README.md` says how
+to change and release it. Every other platform runs JetBrains' Skiko, and all code compiles against it.
+Why, and what it gains: `desktopApp/plans/2026-12-25-skiko-partial-repaint.md`.
+
+- `skikoFork` in `gradle/libs.versions.toml` is the fork's version: the Skiko version it is based on, a dash and
+  our number. `amethyst.skikoFork` in `gradle.properties` turns it on; `false` goes back to JetBrains'.
+- To run an unreleased build of it, point Gradle at the Maven folder it writes, or at the `maven-repo` artifact
+  of the fork's GitHub build:
+
+  ```bash
+  ./gradlew -PskikoForkDir=../skiko/amethyst/build/repo :desktopApp:run
+  ```
+
+- When Compose moves to another Skiko version, `verifySkikoFork` stops the Linux build: release the fork for
+  that version, or turn it off if JetBrains has the change by then.
+- After a new fork release, commit what the first build adds to `gradle/magpie.lock`.
+- If a user sees areas of the window that don't update, starting the app with
+  `_JAVA_OPTIONS=-Dskiko.rendering.software.partialRepaint=false` tells whether the fork is why.
+
+---
+
 ## Linux phones and tablets
 
 Release CI builds the aarch64 packages on every tag (`linux-portable` / `arm64` leg):
