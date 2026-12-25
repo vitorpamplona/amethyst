@@ -757,7 +757,8 @@ internal object CordnGroupCommands {
             }
 
             is CordnGroupManager.Delivery.EpochAdvanced -> {
-                epochs += mapOf("gid" to gid, "cursor" to cursor, "epoch" to epoch)
+                // Who committed: the member a "renamed" or "added" row is worded after.
+                epochs += mapOf("gid" to gid, "cursor" to cursor, "epoch" to epoch, "committer" to committer)
             }
 
             is CordnGroupManager.Delivery.Echo -> {
