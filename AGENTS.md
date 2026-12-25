@@ -322,8 +322,9 @@ then repoint `R.string.x` → `Res.string.x`.
 - The git pre-push hook (`.git-hooks/pre-push`) runs the tests, then Android lint
   (`:amethyst:lintPlayDebug`); compiler warnings fail it (`-PwarningsAsErrors=false`
   locally). With `PREPUSH_KMP_METADATA=1` it also compiles shared code like CI's
-  `lint` job, catching JVM-only APIs in `commonMain`/`skikoMain`. Run `./gradlew
-  installGitHook` once per clone: each worktree runs its own `.git-hooks/`. Before
+  `lint` job, catching JVM-only APIs in `commonMain`/`skikoMain`. It builds with two
+  Gradle workers; `PREPUSH_MAX_WORKERS=5` is faster on a machine with memory to spare. Run
+  `./gradlew installGitHook` once per clone: each worktree runs its own `.git-hooks/`. Before
   `ngit send` or any merge run `PREPUSH_KMP_METADATA=1 bash .git-hooks/pre-push` by
   hand. Merge only when the PR's CI is green. See the `ngit-pr` skill.
 - Never open a PR (GitHub or nostr proposal) on your own. Open one only when
