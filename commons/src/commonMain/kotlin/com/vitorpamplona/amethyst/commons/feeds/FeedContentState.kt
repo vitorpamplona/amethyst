@@ -84,6 +84,14 @@ class FeedContentState(
     private val _feedContent = MutableStateFlow<FeedState>(FeedState.Loading)
     val feedContent = _feedContent.asStateFlow()
 
+    // Only ever goes false -> true: a feed once woken stays current for the rest of the session.
+    // Putting it back to sleep when nothing has collected it for a while would save the per-bundle
+    // work of feeds the user opened once, but it is not safe as things are. Relay subscriptions
+    // that preload a tab wake it ([activate]) and keep loading into it with no collector at all,
+    // and the account subscriptions plan their cursors only from the feeds that are active: a feed
+    // that slept would drop out of that plan, and its [relayCursors] would go on vouching for notes
+    // it stopped keeping. Doing it needs those callers to hold and release the feed, and the
+    // cursors cleared on sleep, which costs the next visit a fetch from scratch.
     @OptIn(ExperimentalAtomicApi::class)
     private val active = AtomicBoolean(!lazy)
 
