@@ -11470,6 +11470,8 @@
     <string name="hosting_continue">Continuer</string>
     <string name="hosting_checking">Vérification…</string>
     <string name="hosting_signed_in_as">Connecté en tant que %1$s</string>
+    <string name="hosting_use_another_token">Utiliser un autre jeton</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">L'hébergeur a besoin de quelque chose de votre part avant de pouvoir créer des serveurs : %1$s</string>
     <string name="hosting_pick_plan">Choisissez une taille et une région</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s de mémoire · %3$s de disque</string>

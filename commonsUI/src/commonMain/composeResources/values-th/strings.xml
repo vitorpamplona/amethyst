@@ -4113,6 +4113,8 @@
     <string name="hosting_continue">ดำเนินการต่อ</string>
     <string name="hosting_checking">กำลังตรวจสอบ…</string>
     <string name="hosting_signed_in_as">ลงชื่อเข้าใช้เป็น %1$s</string>
+    <string name="hosting_use_another_token">ใช้โทเค็นอื่น</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">โฮสต์ต้องการข้อมูลบางอย่างจากคุณก่อนจึงจะสร้างเซิร์ฟเวอร์ได้: %1$s</string>
     <string name="hosting_pick_plan">เลือกขนาดและภูมิภาค</string>
     <string name="hosting_plan_specs">%1$d vCPU · หน่วยความจำ %2$s · ดิสก์ %3$s</string>

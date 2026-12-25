@@ -4180,6 +4180,8 @@
     <string name="hosting_continue">Davom etish</string>
     <string name="hosting_checking">Tekshirilmoqda…</string>
     <string name="hosting_signed_in_as">%1$s sifatida kirilgan</string>
+    <string name="hosting_use_another_token">Boshqa token ishlatish</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Xost server yaratishidan oldin sizdan nimadir kerak: %1$s</string>
     <string name="hosting_pick_plan">Hajm va hududni tanlang</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s xotira · %3$s disk</string>

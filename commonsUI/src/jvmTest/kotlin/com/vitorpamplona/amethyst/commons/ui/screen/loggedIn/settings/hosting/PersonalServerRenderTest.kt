@@ -167,10 +167,11 @@ class PersonalServerRenderTest {
             "pick-provider" to { PickProvider(listOf(FakeProvider, FakeProvider), {}, {}) },
             "connect" to { Connect(Step.Connect(error = PersonalServerHosting.ConnectError.NOT_ANSWERING, detail = host), {}, {}) },
             "sign-in" to { SignIn(Step.SignIn(FakeProvider, error = "Unable to authenticate you"), {}, {}) },
-            "pick-plan" to { PickPlan(Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans), {}, { _, _, _ -> }) },
+            "pick-plan" to { PickPlan(Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans), {}, {}, { _, _, _ -> }) },
             "pick-plan-recommended" to {
                 PickPlan(
                     Step.PickPlan(FakeProvider, HostingAccount("someone@example.com", canCreate = true), plans, PlanRecommendation.of(plans.worthOffering(), "Europe/Amsterdam")),
+                    {},
                     {},
                     { _, _, _ -> },
                 )

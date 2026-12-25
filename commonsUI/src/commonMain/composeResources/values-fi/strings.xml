@@ -4173,6 +4173,8 @@
     <string name="hosting_continue">Jatka</string>
     <string name="hosting_checking">Tarkistetaan…</string>
     <string name="hosting_signed_in_as">Kirjautunut käyttäjänä %1$s</string>
+    <string name="hosting_use_another_token">Käytä toista tokenia</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Palveluntarjoaja tarvitsee sinulta jotain, ennen kuin se voi luoda palvelimia: %1$s</string>
     <string name="hosting_pick_plan">Valitse koko ja alue</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s muistia · %3$s levytilaa</string>

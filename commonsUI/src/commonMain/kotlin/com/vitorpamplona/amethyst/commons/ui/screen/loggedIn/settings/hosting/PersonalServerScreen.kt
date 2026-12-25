@@ -189,6 +189,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_provider_lunanode_de
 import com.vitorpamplona.amethyst.commons.resources.hosting_provider_shc_desc
 import com.vitorpamplona.amethyst.commons.resources.hosting_recommended
 import com.vitorpamplona.amethyst.commons.resources.hosting_region
+import com.vitorpamplona.amethyst.commons.resources.hosting_server_software
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_at
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_failed_unknown
 import com.vitorpamplona.amethyst.commons.resources.hosting_setup_log
@@ -227,6 +228,7 @@ import com.vitorpamplona.amethyst.commons.resources.hosting_update
 import com.vitorpamplona.amethyst.commons.resources.hosting_update_ready
 import com.vitorpamplona.amethyst.commons.resources.hosting_update_rolled_back
 import com.vitorpamplona.amethyst.commons.resources.hosting_updating
+import com.vitorpamplona.amethyst.commons.resources.hosting_use_another_token
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
@@ -336,7 +338,11 @@ fun PersonalServerScreen(
                 }
 
                 is Step.PickPlan -> {
-                    PickPlan(s, onBack = { scope.launch { hosting.back() } }) { plan, region, sshKey -> scope.launch { hosting.create(s.provider, plan, region, sshKey) } }
+                    PickPlan(
+                        s,
+                        onBack = { scope.launch { hosting.back() } },
+                        onAnotherToken = { scope.launch { hosting.useAnotherToken(s.provider) } },
+                    ) { plan, region, sshKey -> scope.launch { hosting.create(s.provider, plan, region, sshKey) } }
                 }
 
                 is Step.Creating -> {
@@ -625,6 +631,7 @@ private fun OpenOut() {
 internal fun PickPlan(
     step: Step.PickPlan,
     onBack: () -> Unit,
+    onAnotherToken: () -> Unit,
     onCreate: (HostingPlan, HostingRegion, SshPublicKey?) -> Unit,
 ) {
     val recommended = step.recommendation
@@ -649,7 +656,9 @@ internal fun PickPlan(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
+        TextButton(onClick = onAnotherToken) { Text(stringRes(Res.string.hosting_use_another_token)) }
     }
     step.account.problem?.let { HostingBanner(stringRes(Res.string.hosting_account_problem, it), BannerTone.WARN) }
 
@@ -900,7 +909,7 @@ private fun StatusCard(
                     SelectionContainer {
                         Text(host, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    status?.version?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    status?.version?.let { Text(stringRes(Res.string.hosting_server_software, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 IconButton(onClick = onRefresh, enabled = !step.updating) {
                     Icon(MaterialSymbols.Refresh, contentDescription = stringRes(Res.string.refresh), modifier = Modifier.size(22.dp))

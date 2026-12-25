@@ -4173,6 +4173,8 @@
     <string name="hosting_continue">Endelea</string>
     <string name="hosting_checking">Inakagua…</string>
     <string name="hosting_signed_in_as">Umeingia kama %1$s</string>
+    <string name="hosting_use_another_token">Tumia tokeni nyingine</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Mwenyeji anahitaji kitu kutoka kwako kabla ya kuweza kuunda seva: %1$s</string>
     <string name="hosting_pick_plan">Chagua ukubwa na eneo</string>
     <string name="hosting_plan_specs">%1$d vCPU · kumbukumbu %2$s · diski %3$s</string>

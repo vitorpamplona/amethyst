@@ -11470,6 +11470,8 @@
     <string name="hosting_continue">Tovább</string>
     <string name="hosting_checking">Ellenőrzés…</string>
     <string name="hosting_signed_in_as">Bejelentkezve: %1$s</string>
+    <string name="hosting_use_another_token">Másik token használata</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">A szolgáltatónak szüksége van valamire Öntől, mielőtt kiszolgálókat hozhatna létre: %1$s</string>
     <string name="hosting_pick_plan">Válasszon méretet és régiót</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s memória · %3$s lemez</string>

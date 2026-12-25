@@ -11002,6 +11002,8 @@
     <string name="hosting_continue">続ける</string>
     <string name="hosting_checking">確認中…</string>
     <string name="hosting_signed_in_as">%1$s としてサインイン中</string>
+    <string name="hosting_use_another_token">別のトークンを使う</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">サーバーを作成する前に、ホストがあなたに対応を求めています: %1$s</string>
     <string name="hosting_pick_plan">サイズとリージョンを選ぶ</string>
     <string name="hosting_plan_specs">%1$d vCPU · メモリ %2$s · ディスク %3$s</string>

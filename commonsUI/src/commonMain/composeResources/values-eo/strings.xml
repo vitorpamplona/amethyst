@@ -4268,6 +4268,8 @@
     <string name="hosting_continue">Daŭrigi</string>
     <string name="hosting_checking">Kontrolante…</string>
     <string name="hosting_signed_in_as">Ensalutinta kiel %1$s</string>
+    <string name="hosting_use_another_token">Uzi alian ĵetonon</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">La gastiganto bezonas ion de vi antaŭ ol ĝi povas krei servilojn: %1$s</string>
     <string name="hosting_pick_plan">Elektu grandon kaj regionon</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s da memoro · %3$s da disko</string>

@@ -4254,6 +4254,8 @@
     <string name="hosting_continue">ادامه</string>
     <string name="hosting_checking">در حال بررسی…</string>
     <string name="hosting_signed_in_as">وارد شده با %1$s</string>
+    <string name="hosting_use_another_token">استفاده از توکن دیگر</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">میزبان پیش از اینکه بتواند سرور بسازد، چیزی از شما لازم دارد: %1$s</string>
     <string name="hosting_pick_plan">اندازه و منطقه را انتخاب کنید</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s حافظه · %3$s دیسک</string>

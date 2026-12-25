@@ -12584,6 +12584,8 @@
     <string name="hosting_continue">Fortsätt</string>
     <string name="hosting_checking">Kontrollerar…</string>
     <string name="hosting_signed_in_as">Inloggad som %1$s</string>
+    <string name="hosting_use_another_token">Använd en annan token</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Värden behöver något från dig innan den kan skapa servrar: %1$s</string>
     <string name="hosting_pick_plan">Välj en storlek och en region</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s minne · %3$s disk</string>

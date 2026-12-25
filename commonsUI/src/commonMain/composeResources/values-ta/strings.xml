@@ -4254,6 +4254,8 @@
     <string name="hosting_continue">தொடரவும்</string>
     <string name="hosting_checking">சரிபார்க்கிறது…</string>
     <string name="hosting_signed_in_as">%1$s ஆக உள்நுழைந்துள்ளீர்கள்</string>
+    <string name="hosting_use_another_token">வேறு டோக்கனைப் பயன்படுத்து</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">சேவையகங்களை உருவாக்கும் முன் ஹோஸ்டுக்கு உங்களிடமிருந்து ஒன்று தேவை: %1$s</string>
     <string name="hosting_pick_plan">அளவையும் பகுதியையும் தேர்ந்தெடுக்கவும்</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s நினைவகம் · %3$s வட்டு</string>

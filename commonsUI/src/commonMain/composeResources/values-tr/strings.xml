@@ -4268,6 +4268,8 @@
     <string name="hosting_continue">Devam</string>
     <string name="hosting_checking">Kontrol ediliyor…</string>
     <string name="hosting_signed_in_as">%1$s olarak giriş yapıldı</string>
+    <string name="hosting_use_another_token">Başka bir token kullan</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Barındırma sağlayıcısının sunucu oluşturabilmesi için sizden bir şeye ihtiyacı var: %1$s</string>
     <string name="hosting_pick_plan">Bir boyut ve bölge seçin</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s bellek · %3$s disk</string>

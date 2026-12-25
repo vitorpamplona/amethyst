@@ -4127,6 +4127,8 @@
     <string name="hosting_continue">Lanjutkan</string>
     <string name="hosting_checking">Memeriksa…</string>
     <string name="hosting_signed_in_as">Masuk sebagai %1$s</string>
+    <string name="hosting_use_another_token">Gunakan token lain</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Host memerlukan sesuatu dari Anda sebelum dapat membuat server: %1$s</string>
     <string name="hosting_pick_plan">Pilih ukuran dan wilayah</string>
     <string name="hosting_plan_specs">%1$d vCPU · memori %2$s · disk %3$s</string>

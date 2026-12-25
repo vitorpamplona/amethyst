@@ -4291,6 +4291,8 @@
     <string name="hosting_continue">Nastavi</string>
     <string name="hosting_checking">Provera…</string>
     <string name="hosting_signed_in_as">Prijavljeni ste kao %1$s</string>
+    <string name="hosting_use_another_token">Koristi drugi token</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Host treba nešto od vas pre nego što može da napravi servere: %1$s</string>
     <string name="hosting_pick_plan">Izaberite veličinu i region</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s memorije · %3$s diska</string>

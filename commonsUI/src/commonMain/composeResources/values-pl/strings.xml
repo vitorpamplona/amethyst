@@ -12408,6 +12408,8 @@
     <string name="hosting_continue">Kontynuuj</string>
     <string name="hosting_checking">Sprawdzanie…</string>
     <string name="hosting_signed_in_as">Zalogowano jako %1$s</string>
+    <string name="hosting_use_another_token">Użyj innego tokena</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Dostawca potrzebuje czegoś od Ciebie, zanim będzie mógł tworzyć serwery: %1$s</string>
     <string name="hosting_pick_plan">Wybierz rozmiar i region</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s pamięci · %3$s dysku</string>

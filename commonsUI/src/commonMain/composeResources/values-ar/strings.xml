@@ -4731,6 +4731,8 @@
     <string name="hosting_continue">متابعة</string>
     <string name="hosting_checking">جارٍ التحقق…</string>
     <string name="hosting_signed_in_as">تم تسجيل الدخول باسم %1$s</string>
+    <string name="hosting_use_another_token">استخدام Token آخر</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">يحتاج المستضيف إلى شيء منك قبل أن يتمكن من إنشاء الخوادم: %1$s</string>
     <string name="hosting_pick_plan">اختر حجمًا ومنطقة</string>
     <string name="hosting_plan_specs">%1$d vCPU · ذاكرة %2$s · قرص %3$s</string>

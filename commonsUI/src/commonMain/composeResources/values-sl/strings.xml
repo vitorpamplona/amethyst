@@ -12408,6 +12408,8 @@
     <string name="hosting_continue">Nadaljuj</string>
     <string name="hosting_checking">Preverjanje…</string>
     <string name="hosting_signed_in_as">Prijavljeni kot %1$s</string>
+    <string name="hosting_use_another_token">Uporabi drug žeton</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Ponudnik potrebuje nekaj od vas, preden lahko ustvari strežnike: %1$s</string>
     <string name="hosting_pick_plan">Izberite velikost in regijo</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s pomnilnika · %3$s diska</string>

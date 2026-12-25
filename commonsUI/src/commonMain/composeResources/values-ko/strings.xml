@@ -4036,6 +4036,8 @@
     <string name="hosting_continue">계속</string>
     <string name="hosting_checking">확인 중…</string>
     <string name="hosting_signed_in_as">%1$s(으)로 로그인됨</string>
+    <string name="hosting_use_another_token">다른 토큰 사용</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">서버를 만들기 전에 호스트가 요청하는 사항이 있습니다: %1$s</string>
     <string name="hosting_pick_plan">크기와 리전 선택</string>
     <string name="hosting_plan_specs">%1$d vCPU · 메모리 %2$s · 디스크 %3$s</string>

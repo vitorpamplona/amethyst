@@ -200,6 +200,27 @@ class PersonalServerMoveTest {
     }
 
     @Test
+    fun anotherTokenForgetsTheSavedOneAndKeepsTheMove() =
+        runTest {
+            // A key the host refuses to order with: the user swaps it without leaving the move.
+            val account = Account()
+            val vault = InMemoryVault()
+            val hosting = hostingWith(account, Servers(), Lists(), vault)
+            hosting.load()
+            hosting.startMove()
+            val provider = hosting.provider(DigitalOceanProvider.ID)!!
+            hosting.pickProvider(provider)
+            assertIs<PersonalServerHosting.Step.PickPlan>(hosting.step.value)
+
+            hosting.useAnotherToken(provider)
+            assertEquals(provider, assertIs<PersonalServerHosting.Step.SignIn>(hosting.step.value).provider)
+            assertEquals("203.0.113.7", hosting.moving.value?.host)
+            // Picking the host again asks for a token instead of reusing the old one.
+            hosting.pickProvider(provider)
+            assertIs<PersonalServerHosting.Step.SignIn>(hosting.step.value)
+        }
+
+    @Test
     fun aMoveCopiesSwitchesTheListsCatchesUpAndThenTheOldServerGoes() =
         runTest {
             val account = Account()

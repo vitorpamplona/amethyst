@@ -658,6 +658,15 @@ class PersonalServerHosting(
         _joined.value = null
     }
 
+    /**
+     * Forgets the token this device keeps for [provider] and opens its sign-in again: for a token
+     * the host refuses for what it has to do (a key without the scope to order), or another account.
+     */
+    suspend fun useAnotherToken(provider: HostingProvider) {
+        secrets.deleteToken(provider.id, owner)
+        _step.value = Step.SignIn(provider)
+    }
+
     /** The account lists that hold [deployment]'s server, which a destroy can take it out of. */
     fun listsHolding(deployment: Deployment?): Set<PersonalServerList> = deployment?.addresses?.let { lists.holding(it) } ?: emptySet()
 

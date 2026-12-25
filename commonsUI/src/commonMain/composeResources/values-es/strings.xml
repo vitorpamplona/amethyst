@@ -11689,6 +11689,8 @@
     <string name="hosting_continue">Continuar</string>
     <string name="hosting_checking">Comprobando…</string>
     <string name="hosting_signed_in_as">Sesión iniciada como %1$s</string>
+    <string name="hosting_use_another_token">Usar otro token</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">El proveedor necesita algo de ti antes de poder crear servidores: %1$s</string>
     <string name="hosting_pick_plan">Elige un tamaño y una región</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s de memoria · %3$s de disco</string>

@@ -4016,6 +4016,8 @@
     <string name="hosting_continue">繼續</string>
     <string name="hosting_checking">正在檢查…</string>
     <string name="hosting_signed_in_as">已登入為 %1$s</string>
+    <string name="hosting_use_another_token">使用其他令牌</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">主機商需要您先處理一些事項，才能建立伺服器：%1$s</string>
     <string name="hosting_pick_plan">選擇規格和地區</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s 記憶體 · %3$s 磁碟</string>

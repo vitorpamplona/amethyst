@@ -4086,6 +4086,8 @@
     <string name="hosting_continue">Tiếp tục</string>
     <string name="hosting_checking">Đang kiểm tra…</string>
     <string name="hosting_signed_in_as">Đã đăng nhập với tên %1$s</string>
+    <string name="hosting_use_another_token">Dùng token khác</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Nhà cung cấp cần bạn bổ sung một số thông tin trước khi có thể tạo máy chủ: %1$s</string>
     <string name="hosting_pick_plan">Chọn kích thước và khu vực</string>
     <string name="hosting_plan_specs">%1$d vCPU · bộ nhớ %2$s · ổ đĩa %3$s</string>

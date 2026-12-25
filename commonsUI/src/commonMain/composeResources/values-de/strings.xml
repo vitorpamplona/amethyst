@@ -12623,6 +12623,8 @@
     <string name="hosting_continue">Weiter</string>
     <string name="hosting_checking">Wird geprüft…</string>
     <string name="hosting_signed_in_as">Angemeldet als %1$s</string>
+    <string name="hosting_use_another_token">Anderen Token verwenden</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Der Anbieter braucht etwas von dir, bevor er Server erstellen kann: %1$s</string>
     <string name="hosting_pick_plan">Wähle eine Größe und eine Region</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s Arbeitsspeicher · %3$s Festplatte</string>

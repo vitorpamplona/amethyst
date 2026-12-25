@@ -4177,6 +4177,8 @@
     <string name="hosting_continue">চালিয়ে যান</string>
     <string name="hosting_checking">যাচাই করা হচ্ছে…</string>
     <string name="hosting_signed_in_as">%1$s হিসেবে সাইন ইন করা আছে</string>
+    <string name="hosting_use_another_token">অন্য টোকেন ব্যবহার করুন</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">সার্ভার তৈরি করার আগে হোস্টের আপনার কাছ থেকে কিছু দরকার: %1$s</string>
     <string name="hosting_pick_plan">একটি আকার ও একটি অঞ্চল বেছে নিন</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s মেমরি · %3$s ডিস্ক</string>

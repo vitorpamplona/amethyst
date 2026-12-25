@@ -13604,6 +13604,8 @@
     <string name="hosting_continue">Pokračovat</string>
     <string name="hosting_checking">Ověřuji…</string>
     <string name="hosting_signed_in_as">Přihlášen jako %1$s</string>
+    <string name="hosting_use_another_token">Použít jiný token</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Poskytovatel od vás potřebuje něco, než bude moci vytvářet servery: %1$s</string>
     <string name="hosting_pick_plan">Vyberte velikost a region</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s paměti · %3$s disku</string>

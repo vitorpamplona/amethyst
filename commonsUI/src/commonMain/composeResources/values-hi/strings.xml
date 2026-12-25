@@ -11470,6 +11470,8 @@
     <string name="hosting_continue">आगे बढें</string>
     <string name="hosting_checking">जाँच हो रही है…</string>
     <string name="hosting_signed_in_as">%1$s के रूप में प्रविष्ट</string>
+    <string name="hosting_use_another_token">दूसरी अक्षरराशि इस्तेमाल करें</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">प्रसारसंगणक बनाने से पहले आतिथेय को आपसे कुछ चाहिए: %1$s</string>
     <string name="hosting_pick_plan">एक आकार और एक क्षेत्र चुनें</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s स्मृति · %3$s चक्रिका</string>

@@ -12408,6 +12408,8 @@
     <string name="hosting_continue">Продолжить</string>
     <string name="hosting_checking">Проверка…</string>
     <string name="hosting_signed_in_as">Вход выполнен как %1$s</string>
+    <string name="hosting_use_another_token">Использовать другой токен</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Прежде чем создавать серверы, хостингу нужно кое-что от вас: %1$s</string>
     <string name="hosting_pick_plan">Выберите размер и регион</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s памяти · %3$s диска</string>

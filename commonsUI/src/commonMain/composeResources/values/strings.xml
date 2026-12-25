@@ -12767,6 +12767,8 @@
     <string name="hosting_continue">Continue</string>
     <string name="hosting_checking">Checking…</string>
     <string name="hosting_signed_in_as">Signed in as %1$s</string>
+    <string name="hosting_use_another_token">Use another token</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">The host needs something from you before it can create servers: %1$s</string>
     <string name="hosting_pick_plan">Pick a size and a region</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s memory · %3$s disk</string>

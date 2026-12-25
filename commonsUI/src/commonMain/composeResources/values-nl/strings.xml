@@ -11470,6 +11470,8 @@
     <string name="hosting_continue">Doorgaan</string>
     <string name="hosting_checking">Controleren…</string>
     <string name="hosting_signed_in_as">Aangemeld als %1$s</string>
+    <string name="hosting_use_another_token">Ander token gebruiken</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">De host heeft iets van je nodig voordat er servers kunnen worden gemaakt: %1$s</string>
     <string name="hosting_pick_plan">Kies een grootte en een regio</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s geheugen · %3$s schijf</string>

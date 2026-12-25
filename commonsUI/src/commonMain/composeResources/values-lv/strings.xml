@@ -4325,6 +4325,8 @@
     <string name="hosting_continue">Turpināt</string>
     <string name="hosting_checking">Pārbauda…</string>
     <string name="hosting_signed_in_as">Pierakstījies kā %1$s</string>
+    <string name="hosting_use_another_token">Izmantot citu žetonu</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Pirms mitinātājs var izveidot serverus, tam no jums kaut kas ir vajadzīgs: %1$s</string>
     <string name="hosting_pick_plan">Izvēlieties izmēru un reģionu</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s atmiņa · %3$s disks</string>

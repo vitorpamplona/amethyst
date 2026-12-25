@@ -4536,6 +4536,8 @@
     <string name="hosting_continue">Продовжити</string>
     <string name="hosting_checking">Перевірка…</string>
     <string name="hosting_signed_in_as">Ви увійшли як %1$s</string>
+    <string name="hosting_use_another_token">Використати інший токен</string>
+    <string name="hosting_server_software">Geode %1$s</string>
     <string name="hosting_account_problem">Хостингу потрібно дещо від вас, перш ніж він зможе створювати сервери: %1$s</string>
     <string name="hosting_pick_plan">Виберіть розмір і регіон</string>
     <string name="hosting_plan_specs">%1$d vCPU · %2$s пам'яті · %3$s диска</string>
