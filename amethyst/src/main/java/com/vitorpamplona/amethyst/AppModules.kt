@@ -1081,8 +1081,9 @@ class AppModules(
     }
 
     // Per-relay cold-start census: connection outcome by cause, REQ/EOSE/CLOSED accounting,
-    // and which relays actually carried the boot (tag: BootRelayDiag).
-    val bootDiagnostics = if (isDebug) BootRelayDiagnostics(client) else null
+    // and which relays actually carried the boot (tag: BootRelayDiag). Benchmark builds keep it:
+    // it is the boot narrative those runs are read by, and it costs a few atomic counters per relay.
+    val bootDiagnostics = if (isDebug || isBenchmark) BootRelayDiagnostics(client) else null
 
     // Coordinates all subscriptions for the Nostr Client
     val sources: RelaySubscriptionsCoordinator get() = graph.sources
