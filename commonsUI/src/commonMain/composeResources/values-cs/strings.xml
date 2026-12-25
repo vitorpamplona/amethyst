@@ -13738,4 +13738,11 @@
         <item quantity="many">%1$d příkazu</item>
         <item quantity="other">%1$d příkazů</item>
     </plurals>
+    <string name="new_tor_circuits">Nové okruhy Tor</string>
+    <string name="new_tor_circuits_explainer">Posílejte nová připojení přes nové okruhy.</string>
+    <string name="new_tor_circuits_success">Nová připojení nyní používají nové okruhy.</string>
+    <string name="new_tor_circuits_bypassed">Tor je pro tuto relaci obejden.</string>
+    <string name="new_tor_circuits_not_ready">Tor se stále připojuje. Zkuste to brzy znovu.</string>
+    <string name="new_tor_circuits_cooldown">Zkuste to znovu za několik sekund.</string>
+    <string name="new_tor_circuits_failed">Nové okruhy se nepodařilo získat.</string>
 </resources>

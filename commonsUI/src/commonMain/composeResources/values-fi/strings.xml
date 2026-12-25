@@ -4263,4 +4263,11 @@
         <item quantity="one">%1$d komento</item>
         <item quantity="other">%1$d komentoa</item>
     </plurals>
+    <string name="new_tor_circuits">Uudet Tor-piirit</string>
+    <string name="new_tor_circuits_explainer">Lähetä uudet yhteydet uusien piirien kautta.</string>
+    <string name="new_tor_circuits_success">Uudet yhteydet käyttävät nyt uusia piirejä.</string>
+    <string name="new_tor_circuits_bypassed">Tor ohitetaan tässä istunnossa.</string>
+    <string name="new_tor_circuits_not_ready">Tor yhdistää vielä. Yritä pian uudelleen.</string>
+    <string name="new_tor_circuits_cooldown">Yritä uudelleen muutaman sekunnin kuluttua.</string>
+    <string name="new_tor_circuits_failed">Uusien piirien hankinta epäonnistui.</string>
 </resources>

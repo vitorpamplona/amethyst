@@ -4358,4 +4358,11 @@
         <item quantity="one">%1$d komut</item>
         <item quantity="other">%1$d komut</item>
     </plurals>
+    <string name="new_tor_circuits">Yeni Tor devreleri</string>
+    <string name="new_tor_circuits_explainer">Yeni bağlantıları yeni devreler üzerinden gönderin.</string>
+    <string name="new_tor_circuits_success">Yeni bağlantılar artık yeni devreleri kullanıyor.</string>
+    <string name="new_tor_circuits_bypassed">Tor bu oturum için atlandı.</string>
+    <string name="new_tor_circuits_not_ready">Tor hâlâ bağlanıyor. Birazdan tekrar deneyin.</string>
+    <string name="new_tor_circuits_cooldown">Birkaç saniye sonra tekrar deneyin.</string>
+    <string name="new_tor_circuits_failed">Yeni devreler alınamadı.</string>
 </resources>

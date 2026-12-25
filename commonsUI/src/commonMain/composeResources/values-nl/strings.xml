@@ -11574,4 +11574,11 @@
         <item quantity="one">%1$d opdracht</item>
         <item quantity="other">%1$d opdrachten</item>
     </plurals>
+    <string name="new_tor_circuits">Nieuwe Tor-circuits</string>
+    <string name="new_tor_circuits_explainer">Stuur nieuwe verbindingen via nieuwe circuits.</string>
+    <string name="new_tor_circuits_success">Nieuwe verbindingen gebruiken nu nieuwe circuits.</string>
+    <string name="new_tor_circuits_bypassed">Tor wordt voor deze sessie omzeild.</string>
+    <string name="new_tor_circuits_not_ready">Tor is nog aan het verbinden. Probeer het straks opnieuw.</string>
+    <string name="new_tor_circuits_cooldown">Probeer het over een paar seconden opnieuw.</string>
+    <string name="new_tor_circuits_failed">Kon geen nieuwe circuits krijgen.</string>
 </resources>

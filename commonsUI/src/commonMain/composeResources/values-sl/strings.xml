@@ -12530,4 +12530,11 @@
         <item quantity="few">%1$d ukazi</item>
         <item quantity="other">%1$d ukazov</item>
     </plurals>
+    <string name="new_tor_circuits">Nova vezja Tor</string>
+    <string name="new_tor_circuits_explainer">Nove povezave usmerite prek svežih vezij.</string>
+    <string name="new_tor_circuits_success">Nove povezave zdaj uporabljajo sveža vezja.</string>
+    <string name="new_tor_circuits_bypassed">Tor je v tej seji obiden.</string>
+    <string name="new_tor_circuits_not_ready">Tor se še povezuje. Poskusite znova kmalu.</string>
+    <string name="new_tor_circuits_cooldown">Poskusite znova čez nekaj sekund.</string>
+    <string name="new_tor_circuits_failed">Novih vezij ni bilo mogoče pridobiti.</string>
 </resources>

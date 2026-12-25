@@ -4239,4 +4239,11 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandi</item>
     </plurals>
+    <string name="new_tor_circuits">Nuovi circuiti Tor</string>
+    <string name="new_tor_circuits_explainer">Fai passare le nuove connessioni su circuiti nuovi.</string>
+    <string name="new_tor_circuits_success">Le nuove connessioni ora usano circuiti nuovi.</string>
+    <string name="new_tor_circuits_bypassed">Tor è escluso per questa sessione.</string>
+    <string name="new_tor_circuits_not_ready">Tor si sta ancora connettendo. Riprova tra poco.</string>
+    <string name="new_tor_circuits_cooldown">Riprova tra qualche secondo.</string>
+    <string name="new_tor_circuits_failed">Impossibile ottenere nuovi circuiti.</string>
 </resources>

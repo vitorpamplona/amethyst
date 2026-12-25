@@ -4270,4 +4270,11 @@
         <item quantity="one">%1$dta buyruq</item>
         <item quantity="other">%1$dta buyruq</item>
     </plurals>
+    <string name="new_tor_circuits">Yangi Tor zanjirlari</string>
+    <string name="new_tor_circuits_explainer">Yangi ulanishlarni yangi zanjirlar orqali yuboring.</string>
+    <string name="new_tor_circuits_success">Yangi ulanishlar endi yangi zanjirlardan foydalanmoqda.</string>
+    <string name="new_tor_circuits_bypassed">Bu seans uchun Tor chetlab o'tildi.</string>
+    <string name="new_tor_circuits_not_ready">Tor hali ulanmoqda. Birozdan keyin qayta urinib ko'ring.</string>
+    <string name="new_tor_circuits_cooldown">Bir necha soniyadan keyin qayta urinib ko'ring.</string>
+    <string name="new_tor_circuits_failed">Yangi zanjirlarni olib bo'lmadi.</string>
 </resources>

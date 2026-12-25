@@ -4263,4 +4263,11 @@
         <item quantity="one">amri %1$d</item>
         <item quantity="other">amri %1$d</item>
     </plurals>
+    <string name="new_tor_circuits">Mizunguko mipya ya Tor</string>
+    <string name="new_tor_circuits_explainer">Pitisha miunganisho mipya kupitia mizunguko mipya.</string>
+    <string name="new_tor_circuits_success">Miunganisho mipya sasa inatumia mizunguko mipya.</string>
+    <string name="new_tor_circuits_bypassed">Tor haitumiki katika kipindi hiki.</string>
+    <string name="new_tor_circuits_not_ready">Tor bado inaunganisha. Jaribu tena hivi karibuni.</string>
+    <string name="new_tor_circuits_cooldown">Jaribu tena baada ya sekunde chache.</string>
+    <string name="new_tor_circuits_failed">Imeshindwa kupata mizunguko mipya.</string>
 </resources>

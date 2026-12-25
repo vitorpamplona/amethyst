@@ -11097,4 +11097,11 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d件のコマンド</item>
     </plurals>
+    <string name="new_tor_circuits">新しい Tor 回路</string>
+    <string name="new_tor_circuits_explainer">新しい接続を新しい回路で送ります。</string>
+    <string name="new_tor_circuits_success">新しい接続は新しい回路を使うようになりました。</string>
+    <string name="new_tor_circuits_bypassed">このセッションでは Tor をバイパスしています。</string>
+    <string name="new_tor_circuits_not_ready">Tor はまだ接続中です。しばらくしてからもう一度お試しください。</string>
+    <string name="new_tor_circuits_cooldown">数秒後にもう一度お試しください。</string>
+    <string name="new_tor_circuits_failed">新しい回路を取得できませんでした。</string>
 </resources>

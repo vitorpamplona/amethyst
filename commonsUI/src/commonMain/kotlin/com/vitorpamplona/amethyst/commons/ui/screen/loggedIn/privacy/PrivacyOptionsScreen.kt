@@ -65,10 +65,8 @@ import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits
 import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_bypassed
 import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_cooldown
 import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_explainer
-import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_external
 import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_failed
 import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_not_ready
-import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_off
 import com.vitorpamplona.amethyst.commons.resources.new_tor_circuits_success
 import com.vitorpamplona.amethyst.commons.resources.orbot_socks_port
 import com.vitorpamplona.amethyst.commons.resources.privacy_options
@@ -189,8 +187,17 @@ fun PrivacyOptionsContent(
                 return@SettingsSection
             }
             TorEngineTile(torSettings, torType)
-            SettingsDivider()
-            NewTorCircuitsTile(onRotateTorCircuits)
+            // Only the internal engine can rotate; leaving composition also drops a stale result.
+            AnimatedVisibility(
+                visible = torType == TorType.INTERNAL,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column {
+                    SettingsDivider()
+                    NewTorCircuitsTile(onRotateTorCircuits)
+                }
+            }
             AnimatedVisibility(
                 visible = torType == TorType.EXTERNAL,
                 enter = fadeIn() + expandVertically(),
@@ -281,6 +288,8 @@ private fun NewTorCircuitsTile(onRotateTorCircuits: suspend () -> ManualTorRotat
         if (cooldownMs > 0L) {
             delay(cooldownMs)
             cooldownMs = 0L
+            // The confirmation is only true until the button is usable again.
+            if (result == ManualTorRotationResult.Success || result is ManualTorRotationResult.Cooldown) result = null
         }
     }
 
@@ -319,7 +328,7 @@ private fun NewTorCircuitsTile(onRotateTorCircuits: suspend () -> ManualTorRotat
             } else {
                 Icon(
                     symbol = MaterialSymbols.Refresh,
-                    contentDescription = stringRes(Res.string.new_tor_circuits),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
@@ -329,12 +338,18 @@ private fun NewTorCircuitsTile(onRotateTorCircuits: suspend () -> ManualTorRotat
         val resultMessage =
             when (result) {
                 ManualTorRotationResult.Success -> stringRes(Res.string.new_tor_circuits_success)
-                ManualTorRotationResult.TorOff -> stringRes(Res.string.new_tor_circuits_off)
-                ManualTorRotationResult.ExternalTor -> stringRes(Res.string.new_tor_circuits_external)
+
+                // The row is hidden unless internal Tor is on, so these only race a switch away.
+                ManualTorRotationResult.TorOff, ManualTorRotationResult.ExternalTor -> null
+
                 ManualTorRotationResult.Bypassed -> stringRes(Res.string.new_tor_circuits_bypassed)
+
                 ManualTorRotationResult.NotReady -> stringRes(Res.string.new_tor_circuits_not_ready)
+
                 is ManualTorRotationResult.Cooldown -> stringRes(Res.string.new_tor_circuits_cooldown)
+
                 ManualTorRotationResult.Failed -> stringRes(Res.string.new_tor_circuits_failed)
+
                 null -> null
             }
         resultMessage?.let {

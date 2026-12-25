@@ -4358,4 +4358,11 @@
         <item quantity="one">%1$d فرمان</item>
         <item quantity="other">%1$d فرمان</item>
     </plurals>
+    <string name="new_tor_circuits">مدارهای جدید Tor</string>
+    <string name="new_tor_circuits_explainer">اتصال‌های جدید را از مدارهای تازه عبور دهید.</string>
+    <string name="new_tor_circuits_success">اتصال‌های جدید اکنون از مدارهای تازه استفاده می‌کنند.</string>
+    <string name="new_tor_circuits_bypassed">Tor در این نشست دور زده شده است.</string>
+    <string name="new_tor_circuits_not_ready">Tor هنوز در حال اتصال است. کمی بعد دوباره امتحان کنید.</string>
+    <string name="new_tor_circuits_cooldown">چند ثانیه دیگر دوباره امتحان کنید.</string>
+    <string name="new_tor_circuits_failed">دریافت مدارهای جدید ممکن نشد.</string>
 </resources>

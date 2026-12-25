@@ -4424,4 +4424,11 @@
         <item quantity="one">%1$d komanda</item>
         <item quantity="other">%1$d komandas</item>
     </plurals>
+    <string name="new_tor_circuits">Jaunas Tor ķēdes</string>
+    <string name="new_tor_circuits_explainer">Sūtīt jaunus savienojumus pa svaigām ķēdēm.</string>
+    <string name="new_tor_circuits_success">Jauni savienojumi tagad izmanto svaigas ķēdes.</string>
+    <string name="new_tor_circuits_bypassed">Šai sesijai Tor tiek apiets.</string>
+    <string name="new_tor_circuits_not_ready">Tor vēl savienojas. Mēģiniet drīz vēlreiz.</string>
+    <string name="new_tor_circuits_cooldown">Mēģiniet vēlreiz pēc dažām sekundēm.</string>
+    <string name="new_tor_circuits_failed">Neizdevās iegūt jaunas ķēdes.</string>
 </resources>

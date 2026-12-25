@@ -11580,4 +11580,11 @@
         <item quantity="one">%1$d commande</item>
         <item quantity="other">%1$d commandes</item>
     </plurals>
+    <string name="new_tor_circuits">Nouveaux circuits Tor</string>
+    <string name="new_tor_circuits_explainer">Faire passer les nouvelles connexions par de nouveaux circuits.</string>
+    <string name="new_tor_circuits_success">Les nouvelles connexions utilisent désormais de nouveaux circuits.</string>
+    <string name="new_tor_circuits_bypassed">Tor est contourné pour cette session.</string>
+    <string name="new_tor_circuits_not_ready">Tor est encore en cours de connexion. Réessayez bientôt.</string>
+    <string name="new_tor_circuits_cooldown">Réessayez dans quelques secondes.</string>
+    <string name="new_tor_circuits_failed">Impossible d'obtenir de nouveaux circuits.</string>
 </resources>

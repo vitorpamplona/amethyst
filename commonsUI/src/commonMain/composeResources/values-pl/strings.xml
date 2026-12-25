@@ -12530,4 +12530,11 @@
         <item quantity="many">%1$d poleceń</item>
         <item quantity="other">%1$d polecenia</item>
     </plurals>
+    <string name="new_tor_circuits">Nowe obwody Tor</string>
+    <string name="new_tor_circuits_explainer">Kieruj nowe połączenia przez świeże obwody.</string>
+    <string name="new_tor_circuits_success">Nowe połączenia używają teraz świeżych obwodów.</string>
+    <string name="new_tor_circuits_bypassed">Tor jest pominięty w tej sesji.</string>
+    <string name="new_tor_circuits_not_ready">Tor wciąż się łączy. Spróbuj ponownie wkrótce.</string>
+    <string name="new_tor_circuits_cooldown">Spróbuj ponownie za kilka sekund.</string>
+    <string name="new_tor_circuits_failed">Nie udało się uzyskać nowych obwodów.</string>
 </resources>
