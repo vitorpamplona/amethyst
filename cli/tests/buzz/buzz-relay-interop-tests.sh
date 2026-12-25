@@ -1702,8 +1702,22 @@ ROUTE_REACT=$(j '.event_id // empty')
 route_check route-reaction "$ROUTE_REACT" 7 "H's reaction"
 
 amy_as H notes repost "$ROUTE_ROOT" --relay "$RELAY"
-ROUTE_REPOST=$(j '.event_id // empty'); ROUTE_REPOST_KIND=$(j '.kind // 16')
-if [[ $RC -ne 0 ]]; then
+ROUTE_REPOST=$(j '.event_id // empty'); ROUTE_REPOST_KIND=$(j '.kind // empty'); ROUTE_REPOST_KIND=${ROUTE_REPOST_KIND:-16}
+if [[ $RC -ne 0 ]] && grep -qi 'unknown event kind' <<<"$(last_reason H)"; then
+  # Buzz takes no kind 6/16 (it answers "restricted: unknown event kind"). The routing still
+  # shows: amy offered the repost to Buzz alone, and the outbox geode never saw it.
+  ROUTE_REPOST=$(last_err H | jq -r '.event_id // empty')
+  offered=$(last_err H | jq -r '[.rejected_by[]?.relay] | join(" ")')
+  amy_as H fetch --kind "$ROUTE_REPOST_KIND" --author "${HEX[H]}" --relay "$ROUTE_OUTBOX" --timeout 4
+  if [[ "$offered" == "$RELAY/" || "$offered" == "$RELAY" ]] && [[ "$(printf '%s' "$OUT" | jq --arg i "$ROUTE_REPOST" '[..|objects|select(.id? == $i)] | length' 2>/dev/null)" == 0 ]]; then
+    pass route-repost "H's repost $ROUTE_REPOST went to Buzz only (offered to: $offered), never to the outbox geode"
+  else
+    fail route-repost "H's repost offered to '$offered' (want only $RELAY)"
+  fi
+  gap buzz-repost-kind "Buzz refuses reposts (kind 6/16): 'restricted: unknown event kind'"
+  ROUTE_REPOST=""
+  gap route-delete-repost "no repost on Buzz to delete (Buzz refuses kind 16)"
+elif [[ $RC -ne 0 ]]; then
   fail route-repost "H's repost of A's channel message: rc=$RC $(last_err H) $(last_reason H)"
 else
   route_check route-repost "$ROUTE_REPOST" "$ROUTE_REPOST_KIND" "H's repost"
@@ -1711,7 +1725,10 @@ fi
 
 for target in "$ROUTE_REACT:reaction" "$ROUTE_REPOST:repost" "$ROUTE_MSG:message"; do
   tid="${target%%:*}"; what="${target#*:}"
-  [[ -n "$tid" ]] || { fail "route-delete-$what" "no $what to delete"; continue; }
+  if [[ -z "$tid" ]]; then
+    [[ "$what" == repost ]] && grep -q $'^route-delete-repost\tgap' "$RESULTS_FILE" || fail "route-delete-$what" "no $what to delete"
+    continue
+  fi
   amy_as H delete "$tid" --relay "$RELAY"
   route_check "route-delete-$what" "$(j '.deletions[0].event_id // empty')" 5 "the kind 5 deleting H's $what"
 done
