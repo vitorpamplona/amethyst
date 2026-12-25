@@ -218,6 +218,26 @@ interface CopyObserver {
     ) {}
 
     /**
+     * [target] would not take an event; [message] is its own words, maybe empty. For good, or just
+     * [forNow]: over a rate limit, so the event is sent again if the copy gets to it.
+     */
+    fun onTurnedDown(
+        target: NormalizedRelayUrl,
+        message: String,
+        forNow: Boolean,
+    ) {}
+
+    /**
+     * [source] was reached and stopped serving before its end, as [end] says; [message] is what it said
+     * about it, if anything. It may be read again later in the copy.
+     */
+    fun onSourceStopped(
+        source: NormalizedRelayUrl,
+        end: PagedFetchResult.End,
+        message: String?,
+    ) {}
+
+    /**
      * Nothing more will be reported for [eventId], which [onPublished] announced: every target
      * answered it or was given up on. What an implementation keeps per event ends here, or a big
      * copy runs the device out of memory.
@@ -585,6 +605,12 @@ class EventCopier(
                         source: NormalizedRelayUrl,
                     ) = answer(id, target, outcome, source)
 
+                    override fun onTurnedDown(
+                        target: NormalizedRelayUrl,
+                        message: String,
+                        forNow: Boolean,
+                    ) = observer.onTurnedDown(target, message, forNow)
+
                     override fun onSettled(id: HexKey) = observer.onSettled(id)
 
                     override fun onTargetOut(
@@ -737,6 +763,18 @@ class EventCopier(
                         null
                     }
 
+                when (result?.end) {
+                    PagedFetchResult.End.CANNOT_CONNECT -> {
+                        observer.onSourceError(source, result.message.orEmpty())
+                    }
+
+                    PagedFetchResult.End.IDLE, PagedFetchResult.End.CLOSED, PagedFetchResult.End.AUTH_REQUIRED -> {
+                        observer.onSourceStopped(source, result.end, result.message)
+                    }
+
+                    PagedFetchResult.End.DRAINED, PagedFetchResult.End.LIMIT_REACHED, PagedFetchResult.End.UNPAGEABLE, null -> {}
+                }
+
                 val underWay = turnedAPage || reading.from != null || (result?.downloaded ?: 0) > 0
                 val over =
                     when (result?.end) {
@@ -864,11 +902,11 @@ class EventCopier(
                 // The client still owes it after the answer: it sends the event again once an AUTH
                 // lands or the rate limit's back-off passes, and that answer is the verdict.
                 !msg.success && writer.pendingPublishRelaysFor(msg.eventId)?.contains(relay.url) == true -> {
-                    window.refusedForNow(msg.eventId, relay.url, msg.retryAfterMs ?: 0, throttled = msg.message.startsWith("rate-limited"))
+                    window.refusedForNow(msg.eventId, relay.url, msg.retryAfterMs ?: 0, throttled = msg.message.startsWith("rate-limited"), message = msg.message)
                 }
 
                 !msg.success -> {
-                    window.answered(msg.eventId, relay.url, CopyOutcome.REFUSED)
+                    window.answered(msg.eventId, relay.url, CopyOutcome.REFUSED, msg.message)
                 }
 
                 msg.message.startsWith("duplicate") -> {

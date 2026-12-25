@@ -12710,4 +12710,14 @@
         <item quantity="one">%1$d relé parou de enviar antes do fim.</item>
         <item quantity="other">%1$d relés pararam de enviar antes do fim.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Somente eventos de %1$s até %2$s</string>
+    <string name="assistant_card_sync_resume">Retomar a sincronização interrompida de onde ela parou</string>
+    <string name="assistant_card_sync_since">Somente eventos desde %1$s</string>
+    <string name="assistant_card_sync_stop">Parar a sincronização em andamento. Você pode retomá-la depois.</string>
+    <string name="assistant_card_sync_until">Somente eventos até %1$s</string>
+    <string name="event_sync_relay_said">O relay diz: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Somente eventos do último %1$d dia</item>
+        <item quantity="other">Somente eventos dos últimos %1$d dias</item>
+    </plurals>
 </resources>

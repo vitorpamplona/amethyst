@@ -12540,4 +12540,16 @@
         <item quantity="many">%1$d relay прекратили отправку до конца.</item>
         <item quantity="other">%1$d relay прекратили отправку до конца.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Только события с %1$s по %2$s</string>
+    <string name="assistant_card_sync_resume">Продолжить прерванную синхронизацию с места остановки</string>
+    <string name="assistant_card_sync_since">Только события начиная с %1$s</string>
+    <string name="assistant_card_sync_stop">Остановить текущую синхронизацию. Её можно будет продолжить позже.</string>
+    <string name="assistant_card_sync_until">Только события по %1$s</string>
+    <string name="event_sync_relay_said">Relay сообщает: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Только события за последний %1$d день</item>
+        <item quantity="few">Только события за последние %1$d дня</item>
+        <item quantity="many">Только события за последние %1$d дней</item>
+        <item quantity="other">Только события за последние %1$d дня</item>
+    </plurals>
 </resources>

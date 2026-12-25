@@ -11584,4 +11584,14 @@
         <item quantity="one">%1$d पुनःप्रसारक ने समाप्ति से पहले भेजना बन्द कर दिया।</item>
         <item quantity="other">%1$d पुनःप्रसारकों ने समाप्ति से पहले भेजना बन्द कर दिया।</item>
     </plurals>
+    <string name="assistant_card_sync_between">केवल %1$s से %2$s तक की घटनाएँ</string>
+    <string name="assistant_card_sync_resume">अधूरा समचरणीकरण जहाँ रुका था वहाँ से पुनः आरम्भ करें</string>
+    <string name="assistant_card_sync_since">केवल %1$s से अब तक की घटनाएँ</string>
+    <string name="assistant_card_sync_stop">चल रहा समचरणीकरण रोकें। आप इसे बाद में पुनः आरम्भ कर सकते हैं।</string>
+    <string name="assistant_card_sync_until">केवल %1$s तक की घटनाएँ</string>
+    <string name="event_sync_relay_said">पुनःप्रसारक का संदेश: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">केवल पिछले %1$d दिन की घटनाएँ</item>
+        <item quantity="other">केवल पिछले %1$d दिनों की घटनाएँ</item>
+    </plurals>
 </resources>

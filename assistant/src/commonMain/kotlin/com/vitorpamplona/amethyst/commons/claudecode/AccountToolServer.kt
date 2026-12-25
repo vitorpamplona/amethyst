@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.eventsync.SyncDates
+import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
@@ -125,11 +126,19 @@ class AccountToolServer(
             }
 
             SYNC -> {
-                startSync()
+                startSync(arguments)
+            }
+
+            RESUME_SYNC -> {
+                resumeSync()
+            }
+
+            STOP_SYNC -> {
+                stopSync()
             }
 
             SYNC_STATUS -> {
-                HostToolResult(syncStatus(accountViewModel.eventSync.syncState.value))
+                HostToolResult(syncStatus())
             }
 
             SEARCH_NOTES -> {
@@ -216,7 +225,15 @@ class AccountToolServer(
             }
 
             SYNC -> {
-                cardOf(phrase(CardKey.SYNC_EVENTS))
+                cardOf(phrase(CardKey.SYNC_EVENTS), syncDatesOf(arguments)?.let(::syncDatesCard))
+            }
+
+            RESUME_SYNC -> {
+                cardOf(phrase(CardKey.SYNC_RESUME))
+            }
+
+            STOP_SYNC -> {
+                cardOf(phrase(CardKey.SYNC_STOP))
             }
 
             else -> {
@@ -623,54 +640,89 @@ class AccountToolServer(
         }
     }
 
-    private fun startSync(): HostToolResult {
-        val sync = accountViewModel.eventSync
-        // It uses the dates picked on the Relay Sync screen, which the user may have forgotten about.
-        val dates =
-            when (val picked = sync.dates.value) {
-                SyncDates.ALL_TIME -> ""
-                is SyncDates.Last -> " Only the last ${picked.days} days, as set on the Relay Sync screen."
-                is SyncDates.Range -> " Only the date range set on the Relay Sync screen."
-            }
-        if (!sync.start()) return HostToolResult("A relay sync is already running: this started no other. Ask $RELAY_SYNC_STATUS_NAME for progress.")
-        return HostToolResult("Relay sync started. It copies your events to your outbox, mentions to your inbox and DMs to your DM relays.$dates Ask $RELAY_SYNC_STATUS_NAME for progress.")
-    }
-
-    private fun syncStatus(state: EventSync.SyncState): String =
-        when (state) {
-            EventSync.SyncState.Idle -> {
-                "No relay sync has run since the app started."
+    /** The dates a start would cover: the ones given, else the ones picked on the Relay Sync screen. Null when they make no sense. */
+    private fun syncDatesOf(arguments: JsonObject): SyncDates? {
+        val zone = LocalClock.zoneId()
+        val since = arguments.string("since")
+        val until = arguments.string("until")
+        val lastDays = arguments.long("last_days")
+        val isAll = arguments.bool("all_time") == true
+        if (listOf(since != null || until != null, lastDays != null, isAll).count { it } > 1) return null
+        return when {
+            isAll -> {
+                SyncDates.ALL_TIME
             }
 
-            is EventSync.SyncState.Running -> {
-                "Running: ${state.relaysCompleted.value} of ${state.totalRelays.value} relays read, " +
-                    "${state.eventsReceived.value} events found, ${state.eventsSent.value} sent, ${state.eventsAccepted.value} accepted."
+            lastDays != null -> {
+                if (lastDays in 1..MAX_SYNC_DAYS) SyncDates.Last(lastDays.toInt()) else null
             }
 
-            is EventSync.SyncState.Done -> {
-                val totals = "${state.totalEventsReceived} events found, ${state.totalEventsSent} sent, ${state.totalEventsAccepted} accepted."
-                val seconds = state.durationMs / 1000
-                when {
-                    state.isComplete -> {
-                        "Done in $seconds s: $totals"
-                    }
-
-                    state.interrupted -> {
-                        "Stopped after $seconds s, before the end: $totals The user can resume it on the Relay Sync screen."
-                    }
-
-                    else -> {
-                        val missed = state.missedTargets.joinToString { it.url }.ifEmpty { "none" }
-                        "Incomplete after $seconds s: $totals Relays that stopped answering and still miss events: $missed. " +
-                            "Relays that stopped sending before the end: ${state.unfinishedSources.size}. The user can resume it on the Relay Sync screen."
-                    }
-                }
+            since != null || until != null -> {
+                val from = since?.let { AssistantTime.parseIso(it, zone) ?: return null }
+                // A day given as the end is part of what is synced.
+                val to = until?.let { AssistantTime.parseIso(if ('T' in it) it else "${it}T23:59:59", zone) ?: return null }
+                if (from != null && to != null && from >= to) null else SyncDates.Range(from, to)
             }
 
-            is EventSync.SyncState.Error -> {
-                "It stopped: ${state.message}"
+            else -> {
+                accountViewModel.eventSync.dates.value
             }
         }
+    }
+
+    private fun hasSyncDates(arguments: JsonObject) = SYNC_DATE_ARGS.any { it in arguments }
+
+    private fun syncDatesCard(dates: SyncDates): CardText? =
+        when (dates) {
+            is SyncDates.Last -> {
+                counted(CardCountKey.SYNC_LAST_DAYS, dates.days.toLong())
+            }
+
+            is SyncDates.Range -> {
+                val since = dates.since?.let { verbatim(AssistantTime.formatDay(it)) }
+                val until = dates.until?.let { verbatim(AssistantTime.formatDay(it)) }
+                when {
+                    since != null && until != null -> phrase(CardKey.SYNC_BETWEEN, since, until)
+                    since != null -> phrase(CardKey.SYNC_SINCE, since)
+                    until != null -> phrase(CardKey.SYNC_UNTIL, until)
+                    else -> null
+                }
+            }
+        }
+
+    private fun startSync(arguments: JsonObject): HostToolResult {
+        val sync = accountViewModel.eventSync
+        val dates =
+            syncDatesOf(arguments)
+                ?: return HostToolResult("Not started: give one of last_days (1 to $MAX_SYNC_DAYS), since and/or until (ISO dates, since before until), or all_time.", isError = true)
+        if (!sync.start(dates)) return HostToolResult("A relay sync is already running: this started no other. Ask $SYNC_STATUS for progress.")
+        // The user may have forgotten about the dates they once picked on the screen.
+        val origin = if (!hasSyncDates(arguments) && dates != SyncDates.ALL_TIME) ", as set on the Relay Sync screen" else ""
+        return HostToolResult(
+            "Relay sync started (${RelaySyncReport.dates(dates)}$origin). It copies your events to your outbox, mentions to your inbox and DMs to your DM relays. Ask $SYNC_STATUS for progress.",
+        )
+    }
+
+    private suspend fun resumeSync(): HostToolResult {
+        val sync = accountViewModel.eventSync
+        if (sync.syncState.value is EventSync.SyncState.Running) return HostToolResult("A relay sync is already running. Ask $SYNC_STATUS for progress.")
+        val left = sync.loadCheckpoint() ?: return HostToolResult("There is no unfinished relay sync to resume. $SYNC starts a new one.")
+        if (!sync.resume()) return HostToolResult("A relay sync is already running. Ask $SYNC_STATUS for progress.")
+        return HostToolResult("Relay sync resumed from where it left off (${RelaySyncReport.dates(SyncDates.Range(left.spec.since, left.spec.until))}). Ask $SYNC_STATUS for progress.")
+    }
+
+    private fun stopSync(): HostToolResult {
+        val sync = accountViewModel.eventSync
+        if (sync.syncState.value !is EventSync.SyncState.Running) return HostToolResult("No relay sync is running.")
+        sync.cancel()
+        return HostToolResult("The relay sync is stopping. What it copied stays, and $RESUME_SYNC goes on from there.")
+    }
+
+    private suspend fun syncStatus(): String {
+        val sync = accountViewModel.eventSync
+        val left = sync.loadCheckpoint()
+        return RelaySyncReport.of(sync.syncState.value, sync.liveActivity.value, left)
+    }
 
     private fun explain(note: Note): String {
         val event = note.event ?: return "That note hasn't loaded."
@@ -697,6 +749,8 @@ class AccountToolServer(
         const val PAY = "pay_invoice"
         const val WALLET = "wallet_status"
         const val SYNC = "start_relay_sync"
+        const val RESUME_SYNC = "resume_relay_sync"
+        const val STOP_SYNC = "stop_relay_sync"
         const val SYNC_STATUS = "relay_sync_status"
         const val SEARCH_NOTES = "search_notes"
         const val SEARCH_PEOPLE = "search_people"
@@ -706,11 +760,12 @@ class AccountToolServer(
         const val READ_NOTIFICATIONS = "read_notifications"
         const val READ_ACCOUNT = "read_my_account"
         const val CATCH_UP = "catch_up"
-        private const val RELAY_SYNC_STATUS_NAME = SYNC_STATUS
+        private const val MAX_SYNC_DAYS = 36_500L
+        private val SYNC_DATE_ARGS = listOf("last_days", "since", "until", "all_time")
         private const val TAG = "AccountToolServer"
 
         /** Every call that publishes, sends a file away or moves money. */
-        val ALWAYS_ASK = setOf(POST, REPLY, UPLOAD, ZAP, PAY, SYNC, CATCH_UP)
+        val ALWAYS_ASK = setOf(POST, REPLY, UPLOAD, ZAP, PAY, SYNC, RESUME_SYNC, CATCH_UP)
 
         /** The ones that only read: they run without asking. */
         val READ_ONLY_TOOLS = listOf(GET_NOTE, WALLET, SYNC_STATUS, SEARCH_NOTES, SEARCH_PEOPLE, READ_THREAD, READ_PROFILE, READ_FEED, READ_NOTIFICATIONS, READ_ACCOUNT)
@@ -779,10 +834,28 @@ class AccountToolServer(
                 HostTool(WALLET, "Says whether a wallet is connected for zaps and payments.", schema("""{"type":"object","properties":{}}""")),
                 HostTool(
                     SYNC,
-                    "Starts a relay sync: downloads the user's events from every relay the app knows and sends them to the user's own relays. Takes minutes. The user approves it.",
+                    "Starts a relay sync: downloads the user's events from every relay the app knows and sends them to the user's own relays. Takes minutes, or hours for everything a busy account has. " +
+                        "Limit it with last_days, or since and until, when the user names dates; without any of them it covers the dates picked on the Relay Sync screen (all of them, unless the user changed it). " +
+                        "It replaces an unfinished sync: to go on with that one, use resume_relay_sync. The user approves it.",
+                    schema(
+                        """{"type":"object","properties":{"last_days":{"type":"integer","minimum":1,"description":"Only events of the last this many days"},""" +
+                            """"since":{"type":"string","description":"Only events since this ISO date or date-time, such as 2026-01-31"},""" +
+                            """"until":{"type":"string","description":"Only events until this ISO date (the whole day) or date-time"},""" +
+                            """"all_time":{"type":"boolean","description":"Every event, whatever dates the Relay Sync screen has"}}}""",
+                    ),
+                ),
+                HostTool(
+                    RESUME_SYNC,
+                    "Goes on with the relay sync that was stopped, cut short or left incomplete, also before the app was last closed, from where it left off. The user approves it.",
                     schema("""{"type":"object","properties":{}}"""),
                 ),
-                HostTool(SYNC_STATUS, "Reports the relay sync's progress or result.", schema("""{"type":"object","properties":{}}""")),
+                HostTool(STOP_SYNC, "Stops the relay sync that is running. What it copied stays, and resume_relay_sync goes on from there.", schema("""{"type":"object","properties":{}}""")),
+                HostTool(
+                    SYNC_STATUS,
+                    "Reports the relay sync's progress or result, and what went wrong: which of the user's relays refused events and the reason each gave (payment required, blocked, rate-limited), which stopped answering, " +
+                        "which relays quit early or couldn't be reached, and whether an unfinished sync can be resumed.",
+                    schema("""{"type":"object","properties":{}}"""),
+                ),
                 HostTool(
                     SEARCH_NOTES,
                     "Searches notes and articles by words, on the user's search relays and in what the app has loaded. Returns up to `limit` notes, newest first: id, author, age, kind and text (shortened). Use read_thread or get_note for more of one.",

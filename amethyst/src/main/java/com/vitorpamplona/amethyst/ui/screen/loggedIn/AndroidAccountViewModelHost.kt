@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.account.AccountInfo
 import com.vitorpamplona.amethyst.commons.audio.AnonymizedResult
 import com.vitorpamplona.amethyst.commons.audio.VoicePreset
 import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
+import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
@@ -47,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.wot.onboarding.TrustProviderHttp
 import com.vitorpamplona.amethyst.service.ai.WritingAssistantFactory
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.dismissNotificationForEvent
 import com.vitorpamplona.amethyst.service.notifications.NotificationUtils.dismissNotificationsReadUpTo
+import com.vitorpamplona.amethyst.service.relays.RelaySyncForegroundService
 import com.vitorpamplona.amethyst.service.scheduledposts.ScheduledPostWorker
 import com.vitorpamplona.amethyst.service.uploads.AndroidMediaUploader
 import com.vitorpamplona.amethyst.ui.actions.uploads.VoiceAnonymizer
@@ -84,6 +86,8 @@ class AndroidAccountViewModelHost(
     override val relayHealth: RelayHealthStore get() = modules.relayLatencyMonitor.store
 
     override fun relaySyncCheckpoints(pubKey: HexKey) = FileCopyCheckpoints.ofAccount(modules.appContext.filesDir.toOkioPath(), pubKey)
+
+    override fun keepRelaySyncAlive(sync: EventSync) = RelaySyncForegroundService.start(modules.appContext, sync)
 
     override val websocketBuilder: WebsocketBuilder get() = modules.websocketBuilder
 

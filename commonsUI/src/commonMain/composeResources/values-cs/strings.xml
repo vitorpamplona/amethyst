@@ -13748,4 +13748,16 @@
         <item quantity="many">%1$d relé přestalo odesílat před koncem.</item>
         <item quantity="other">%1$d relé přestalo odesílat před koncem.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Jen události od %1$s do %2$s</string>
+    <string name="assistant_card_sync_resume">Pokračovat v přerušené synchronizaci od místa, kde skončila</string>
+    <string name="assistant_card_sync_since">Jen události od %1$s</string>
+    <string name="assistant_card_sync_stop">Zastavit probíhající synchronizaci. Později v ní můžete pokračovat.</string>
+    <string name="assistant_card_sync_until">Jen události do %1$s</string>
+    <string name="event_sync_relay_said">Relé uvádí: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Jen události za poslední %1$d den</item>
+        <item quantity="few">Jen události za poslední %1$d dny</item>
+        <item quantity="many">Jen události za posledních %1$d dne</item>
+        <item quantity="other">Jen události za posledních %1$d dní</item>
+    </plurals>
 </resources>

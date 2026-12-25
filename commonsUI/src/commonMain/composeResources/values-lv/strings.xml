@@ -4435,4 +4435,15 @@
         <item quantity="one">%1$d relay pārstāja sūtīt pirms beigām.</item>
         <item quantity="other">%1$d relay pārstāja sūtīt pirms beigām.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Tikai notikumi no %1$s līdz %2$s</string>
+    <string name="assistant_card_sync_resume">Turpināt pārtraukto sinhronizāciju no vietas, kur tā apstājās</string>
+    <string name="assistant_card_sync_since">Tikai notikumi kopš %1$s</string>
+    <string name="assistant_card_sync_stop">Apturēt notiekošo sinhronizāciju. Vēlāk varēsiet to turpināt.</string>
+    <string name="assistant_card_sync_until">Tikai notikumi līdz %1$s</string>
+    <string name="event_sync_relay_said">Relay ziņo: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="zero">Tikai pēdējo %1$d dienu notikumi</item>
+        <item quantity="one">Tikai pēdējās %1$d dienas notikumi</item>
+        <item quantity="other">Tikai pēdējo %1$d dienu notikumi</item>
+    </plurals>
 </resources>

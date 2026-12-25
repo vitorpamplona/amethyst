@@ -4368,4 +4368,14 @@
         <item quantity="one">%1$d relay پیش از پایان، ارسال را متوقف کرد.</item>
         <item quantity="other">%1$d relay پیش از پایان، ارسال را متوقف کردند.</item>
     </plurals>
+    <string name="assistant_card_sync_between">فقط رویدادهای %1$s تا %2$s</string>
+    <string name="assistant_card_sync_resume">ادامهٔ همگام‌سازی ناتمام از همان جایی که متوقف شد</string>
+    <string name="assistant_card_sync_since">فقط رویدادها از %1$s</string>
+    <string name="assistant_card_sync_stop">توقف همگام‌سازی در حال اجرا. می‌توانید بعداً آن را ادامه دهید.</string>
+    <string name="assistant_card_sync_until">فقط رویدادها تا %1$s</string>
+    <string name="event_sync_relay_said">رله می‌گوید: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">فقط رویدادهای %1$d روز گذشته</item>
+        <item quantity="other">فقط رویدادهای %1$d روز گذشته</item>
+    </plurals>
 </resources>

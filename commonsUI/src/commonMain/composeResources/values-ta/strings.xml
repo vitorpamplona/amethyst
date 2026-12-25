@@ -4368,4 +4368,14 @@
         <item quantity="one">%1$d relay முடிவதற்கு முன் அனுப்புவதை நிறுத்தியது.</item>
         <item quantity="other">%1$d relays முடிவதற்கு முன் அனுப்புவதை நிறுத்தின.</item>
     </plurals>
+    <string name="assistant_card_sync_between">%1$s முதல் %2$s வரையிலான நிகழ்வுகள் மட்டும்</string>
+    <string name="assistant_card_sync_resume">இடையில் நின்ற ஒத்திசைவை, நின்ற இடத்திலிருந்து தொடரவும்</string>
+    <string name="assistant_card_sync_since">%1$s முதலான நிகழ்வுகள் மட்டும்</string>
+    <string name="assistant_card_sync_stop">இயங்கும் ஒத்திசைவை நிறுத்தவும். பிறகு தொடரலாம்.</string>
+    <string name="assistant_card_sync_until">%1$s வரையிலான நிகழ்வுகள் மட்டும்</string>
+    <string name="event_sync_relay_said">ரிலே கூறுவது: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">கடந்த %1$d நாளின் நிகழ்வுகள் மட்டும்</item>
+        <item quantity="other">கடந்த %1$d நாட்களின் நிகழ்வுகள் மட்டும்</item>
+    </plurals>
 </resources>

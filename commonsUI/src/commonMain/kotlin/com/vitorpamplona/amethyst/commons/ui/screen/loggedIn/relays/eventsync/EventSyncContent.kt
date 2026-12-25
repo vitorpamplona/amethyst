@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyRefusals
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargetState
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.eventsync.SyncDates
@@ -105,6 +106,7 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_log_recv
 import com.vitorpamplona.amethyst.commons.resources.event_sync_log_sent
 import com.vitorpamplona.amethyst.commons.resources.event_sync_missed_relay
 import com.vitorpamplona.amethyst.commons.resources.event_sync_outbox_relays
+import com.vitorpamplona.amethyst.commons.resources.event_sync_relay_said
 import com.vitorpamplona.amethyst.commons.resources.event_sync_relays_progress
 import com.vitorpamplona.amethyst.commons.resources.event_sync_resume_body
 import com.vitorpamplona.amethyst.commons.resources.event_sync_sending_to
@@ -124,6 +126,8 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_titl
 import com.vitorpamplona.amethyst.commons.resources.event_sync_wifi_warning
 import com.vitorpamplona.amethyst.commons.resources.notification_summary_period_7d_description
 import com.vitorpamplona.amethyst.commons.resources.relay_move_leave_hint
+import com.vitorpamplona.amethyst.commons.resources.relay_move_refused_summary
+import com.vitorpamplona.amethyst.commons.resources.relay_move_relay_login
 import com.vitorpamplona.amethyst.commons.resources.relay_move_resume
 import com.vitorpamplona.amethyst.commons.resources.relay_move_source_more
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
@@ -664,6 +668,10 @@ private fun DestinationsCard(
                     .first()
                     .second.state
                     .collectAsStateWithLifecycle()
+                val refusals by roles
+                    .first()
+                    .second.refusals
+                    .collectAsStateWithLifecycle()
                 RelayRow(
                     relay = relay,
                     lines =
@@ -679,7 +687,7 @@ private fun DestinationsCard(
                                     stringRes(Res.string.event_sync_log_sent, grouped(sent)),
                                 ).joinToString(" · ")
                             }
-                        },
+                        } + refusalLines(refusals),
                     relayIcon = relayIcon,
                 ) {
                     when (state) {
@@ -698,6 +706,14 @@ private fun DestinationsCard(
         }
     }
 }
+
+/** How much the relay would not take, and what it said about it. */
+@Composable
+private fun refusalLines(refusals: CopyRefusals): List<String> =
+    listOfNotNull(
+        if (refusals.count > 0) pluralStringRes(Res.plurals.relay_move_refused_summary, refusals.count, grouped(refusals.count)) else null,
+        (refusals.mainReason ?: refusals.rateLimit)?.let { stringRes(Res.string.event_sync_relay_said, it) },
+    )
 
 @Composable
 private fun SourceRow(
@@ -742,17 +758,36 @@ private fun SourceRow(
                 null
             }
         }
+    val whyItStopped =
+        (now as? EventSync.LiveSyncActivity.ConnectionStatus.Stopped)?.let {
+            when {
+                it.msg != null -> stringRes(Res.string.event_sync_relay_said, it.msg)
+                it.why == EventSync.LiveSyncActivity.ConnectionStatus.Stopped.Why.LOGIN -> stringRes(Res.string.relay_move_relay_login)
+                else -> null
+            }
+        }
     // In line with the section's label.
-    RelayRow(info.relay, listOfNotNull(line), relayIcon, Modifier.padding(horizontal = 4.dp)) {
+    RelayRow(info.relay, listOfNotNull(line, whyItStopped), relayIcon, Modifier.padding(horizontal = 4.dp)) {
         when (now) {
             is EventSync.LiveSyncActivity.ConnectionStatus.Connecting,
             is EventSync.LiveSyncActivity.ConnectionStatus.Querying,
-            -> if (isRunning) CheckupSpinner()
+            -> {
+                if (isRunning) CheckupSpinner()
+            }
 
             // Many relays an app has seen are long gone: that is no fault of the sync.
-            is EventSync.LiveSyncActivity.ConnectionStatus.Error -> StatusPill(stringRes(Res.string.event_sync_status_error), CheckStatus.NOT_TESTED)
+            is EventSync.LiveSyncActivity.ConnectionStatus.Error -> {
+                StatusPill(stringRes(Res.string.event_sync_status_error), CheckStatus.NOT_TESTED)
+            }
 
-            is EventSync.LiveSyncActivity.ConnectionStatus.Completed -> StatusPill(stringRes(Res.string.event_sync_status_completed), if (found > 0) CheckStatus.GOOD else CheckStatus.NOT_TESTED)
+            is EventSync.LiveSyncActivity.ConnectionStatus.Stopped -> {
+                val isSilent = now.why == EventSync.LiveSyncActivity.ConnectionStatus.Stopped.Why.SILENT
+                StatusPill(stringRes(if (isSilent) Res.string.event_sync_destination_missed else Res.string.event_sync_status_error), CheckStatus.WARN)
+            }
+
+            is EventSync.LiveSyncActivity.ConnectionStatus.Completed -> {
+                StatusPill(stringRes(Res.string.event_sync_status_completed), if (found > 0) CheckStatus.GOOD else CheckStatus.NOT_TESTED)
+            }
         }
     }
 }

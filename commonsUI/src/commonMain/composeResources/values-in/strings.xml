@@ -4218,4 +4218,13 @@
     <plurals name="event_sync_unfinished_sources">
         <item quantity="other">%1$d relay berhenti mengirim sebelum selesai.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Hanya acara dari %1$s sampai %2$s</string>
+    <string name="assistant_card_sync_resume">Lanjutkan sinkronisasi yang terputus dari titik terakhirnya</string>
+    <string name="assistant_card_sync_since">Hanya acara sejak %1$s</string>
+    <string name="assistant_card_sync_stop">Hentikan sinkronisasi yang sedang berjalan. Anda dapat melanjutkannya nanti.</string>
+    <string name="assistant_card_sync_until">Hanya acara sampai %1$s</string>
+    <string name="event_sync_relay_said">Relay mengatakan: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">Hanya acara %1$d hari terakhir</item>
+    </plurals>
 </resources>

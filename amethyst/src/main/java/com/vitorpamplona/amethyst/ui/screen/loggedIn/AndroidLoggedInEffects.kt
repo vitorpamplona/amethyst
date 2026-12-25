@@ -82,16 +82,17 @@ private fun KeepRelayMoveAlive(accountViewModel: AccountViewModel) {
     }
 }
 
+/**
+ * A sync asks for its service itself when it starts ([AccountViewModel.host]). One the system assistant
+ * started in the background may have been denied it: it gets the service once the app is in front.
+ */
 @Composable
 private fun KeepRelaySyncAlive(accountViewModel: AccountViewModel) {
     val context = LocalContext.current.applicationContext
-    LaunchedEffect(accountViewModel) {
+    LifecycleResumeEffect(accountViewModel) {
         val sync = accountViewModel.eventSync
-        // As above: it starts running on a press of Start or Resume, and the service stops itself.
-        sync.syncState
-            .map { it is EventSync.SyncState.Running }
-            .distinctUntilChanged()
-            .collect { running -> if (running) RelaySyncForegroundService.start(context, sync) }
+        if (sync.syncState.value is EventSync.SyncState.Running) RelaySyncForegroundService.start(context, sync)
+        onPauseOrDispose {}
     }
 }
 

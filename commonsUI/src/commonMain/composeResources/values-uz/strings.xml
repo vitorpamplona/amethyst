@@ -4281,4 +4281,14 @@
         <item quantity="one">%1$d ta relay oxiriga yetmasdan yuborishni to'xtatdi.</item>
         <item quantity="other">%1$d ta relay oxiriga yetmasdan yuborishni to'xtatdi.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Faqat %1$s dan %2$s gacha bo'lgan voqealar</string>
+    <string name="assistant_card_sync_resume">Uzilib qolgan sinxronizatsiyani to'xtagan joyidan davom ettirish</string>
+    <string name="assistant_card_sync_since">Faqat %1$s dan beri bo'lgan voqealar</string>
+    <string name="assistant_card_sync_stop">Ishlayotgan sinxronizatsiyani to'xtatish. Uni keyinroq davom ettirishingiz mumkin.</string>
+    <string name="assistant_card_sync_until">Faqat %1$s gacha bo'lgan voqealar</string>
+    <string name="event_sync_relay_said">Relay xabari: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Faqat so'nggi %1$d kunlik voqealar</item>
+        <item quantity="other">Faqat so'nggi %1$d kunlik voqealar</item>
+    </plurals>
 </resources>

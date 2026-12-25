@@ -37,6 +37,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyRefusals
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargetState
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync.LiveSyncActivity
@@ -88,6 +89,9 @@ class EventSyncRenderTest {
             SourceRelayInfo(url("wss://relay.primal.net/"), ConnectionStatus.Completed, 13_500, 3_498),
             SourceRelayInfo(url("wss://nostr.bitcoiner.social/"), ConnectionStatus.Completed, 15, 0),
             SourceRelayInfo(url("wss://unreachable.relay.xyz/"), ConnectionStatus.Error("connection failed"), 0, 0),
+            SourceRelayInfo(url("wss://members.example.com/"), ConnectionStatus.Stopped(ConnectionStatus.Stopped.Why.CLOSED, "restricted: members only"), 0, 0),
+            SourceRelayInfo(url("wss://login.example.com/"), ConnectionStatus.Stopped(ConnectionStatus.Stopped.Why.LOGIN, null), 0, 0),
+            SourceRelayInfo(url("wss://silent.example.com/"), ConnectionStatus.Stopped(ConnectionStatus.Stopped.Why.SILENT, null), 420, 12),
         ) + List(200) { SourceRelayInfo(url("wss://relay$it.example.com/"), ConnectionStatus.Completed, 0, 0) }
 
     private fun activity(
@@ -106,7 +110,7 @@ class EventSyncRenderTest {
         completedRelays = finished,
         outboxTargets = listOf(DestinationRelayInfo(nos, 13_247, 10_891, state), DestinationRelayInfo(damus, 892, 45)),
         inboxTargets = listOf(DestinationRelayInfo(nos, 500, 500, state)),
-        dmTargets = listOf(DestinationRelayInfo(inbox, 0, 0)),
+        dmTargets = listOf(DestinationRelayInfo(inbox, 1_204, 892, refusals = CopyRefusals(312, mapOf("restricted: pay 21 sats at inbox.nostr.wine to write here" to 312)))),
     )
 
     private val done = EventSync.SyncState.Done(20_000, 18_432, 14_891, 187_000)

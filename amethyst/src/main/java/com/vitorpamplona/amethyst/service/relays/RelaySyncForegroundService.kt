@@ -34,10 +34,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /**
  * Keeps a Relay Sync going after the user leaves the app, with a progress card in the notification
  * shade. The card's action cancels the sync, like the screen's Cancel: it can be resumed there.
+ * Accounts sync independently, so there can be several at once: the card adds them up.
  */
 class RelaySyncForegroundService : RelayCopyForegroundService<RelaySyncForegroundService.Progress?>() {
     /** Relays read so far, of [total]. */
@@ -57,10 +59,14 @@ class RelaySyncForegroundService : RelayCopyForegroundService<RelaySyncForegroun
     @OptIn(ExperimentalCoroutinesApi::class)
     private val progress: StateFlow<Progress?> by lazy {
         tracked
-            .flatMapLatest { it?.syncState ?: flowOf(null) }
-            .flatMapLatest { state -> (state as? EventSync.SyncState.Running)?.progress() ?: flowOf(null) }
-            .stateIn(scope, SharingStarted.Eagerly, (tracked.value?.syncState?.value as? EventSync.SyncState.Running)?.let { Progress(it.relaysCompleted.value, it.totalRelays.value) })
+            .flatMapLatest { syncs -> if (syncs.isEmpty()) flowOf(null) else combine(syncs.map { it.progress() }) { sumOf(it.asList()) } }
+            .stateIn(scope, SharingStarted.Eagerly, sumOf(tracked.value.map { sync -> sync.running()?.let { Progress(it.relaysCompleted.value, it.totalRelays.value) } }))
     }
+
+    private fun sumOf(all: List<Progress?>): Progress? = all.filterNotNull().reduceOrNull { a, b -> Progress(a.done + b.done, a.total + b.total) }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun EventSync.progress(): Flow<Progress?> = syncState.flatMapLatest { state -> (state as? EventSync.SyncState.Running)?.progress() ?: flowOf(null) }
 
     private fun EventSync.SyncState.Running.progress(): Flow<Progress> = combine(relaysCompleted, totalRelays, ::Progress)
 
@@ -69,7 +75,7 @@ class RelaySyncForegroundService : RelayCopyForegroundService<RelaySyncForegroun
     override fun isActive(value: Progress?) = value != null
 
     override fun cancelAll() {
-        tracked.value?.cancel()
+        tracked.value.forEach { it.cancel() }
     }
 
     override fun render(value: Progress?): Content {
@@ -88,15 +94,21 @@ class RelaySyncForegroundService : RelayCopyForegroundService<RelaySyncForegroun
         private const val NOTIFICATION_ID = 0x525359 // "RSY"
         private const val ACTION_CANCEL = "com.vitorpamplona.amethyst.relays.SYNC_CANCEL"
 
-        /** The sync the card shows: the last one that started. */
-        private val tracked = MutableStateFlow<EventSync?>(null)
+        /** The syncs the card shows. */
+        private val tracked = MutableStateFlow<List<EventSync>>(emptyList())
 
-        /** Called when [sync] starts running, from the foreground; the service stops when it is over. */
+        private fun EventSync.running() = syncState.value as? EventSync.SyncState.Running
+
+        /**
+         * Called when [sync] starts running; the service stops when all are over. A sync the system
+         * assistant starts with the app in the background runs without it where Android won't let a
+         * service start from there.
+         */
         fun start(
             context: Context,
             sync: EventSync,
         ) {
-            tracked.value = sync
+            tracked.update { syncs -> syncs.filter { it !== sync && it.running() != null } + sync }
             FlowProgressForegroundService.start(context, RelaySyncForegroundService::class.java, TAG)
         }
     }

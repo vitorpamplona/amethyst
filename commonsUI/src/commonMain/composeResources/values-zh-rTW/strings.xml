@@ -4147,4 +4147,13 @@
     <plurals name="event_sync_unfinished_sources">
         <item quantity="other">%1$d 個 relay 在結束前停止了傳送。</item>
     </plurals>
+    <string name="assistant_card_sync_between">僅限 %1$s 至 %2$s 的事件</string>
+    <string name="assistant_card_sync_resume">從中斷處繼續未完成的同步</string>
+    <string name="assistant_card_sync_since">僅限 %1$s 以來的事件</string>
+    <string name="assistant_card_sync_stop">停止正在進行的同步。您可以稍後繼續。</string>
+    <string name="assistant_card_sync_until">僅限截至 %1$s 的事件</string>
+    <string name="event_sync_relay_said">中繼的訊息：%1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">僅限過去 %1$d 天的事件</item>
+    </plurals>
 </resources>

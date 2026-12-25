@@ -4186,4 +4186,14 @@
         <item quantity="one">%1$d relay ngừng gửi trước khi xong.</item>
         <item quantity="other">%1$d relay ngừng gửi trước khi xong.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Chỉ các sự kiện từ %1$s đến %2$s</string>
+    <string name="assistant_card_sync_resume">Tiếp tục lần đồng bộ bị gián đoạn từ chỗ đã dừng</string>
+    <string name="assistant_card_sync_since">Chỉ các sự kiện từ %1$s</string>
+    <string name="assistant_card_sync_stop">Dừng lần đồng bộ đang chạy. Bạn có thể tiếp tục sau.</string>
+    <string name="assistant_card_sync_until">Chỉ các sự kiện đến %1$s</string>
+    <string name="event_sync_relay_said">Relay cho biết: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Chỉ các sự kiện trong %1$d ngày qua</item>
+        <item quantity="other">Chỉ các sự kiện trong %1$d ngày qua</item>
+    </plurals>
 </resources>

@@ -4882,4 +4882,18 @@
         <item quantity="many">توقف %1$d مرحّلًا عن الإرسال قبل النهاية.</item>
         <item quantity="other">توقف %1$d مرحّل عن الإرسال قبل النهاية.</item>
     </plurals>
+    <string name="assistant_card_sync_between">الأحداث من %1$s إلى %2$s فقط</string>
+    <string name="assistant_card_sync_resume">استئناف المزامنة المنقطعة من حيث توقفت</string>
+    <string name="assistant_card_sync_since">الأحداث منذ %1$s فقط</string>
+    <string name="assistant_card_sync_stop">إيقاف المزامنة الجارية. يمكنك استئنافها لاحقًا.</string>
+    <string name="assistant_card_sync_until">الأحداث حتى %1$s فقط</string>
+    <string name="event_sync_relay_said">يقول المرحّل: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="zero">أحداث آخر %1$d يوم فقط</item>
+        <item quantity="one">أحداث آخر يوم فقط (%1$d)</item>
+        <item quantity="two">أحداث آخر يومين فقط (%1$d)</item>
+        <item quantity="few">أحداث آخر %1$d أيام فقط</item>
+        <item quantity="many">أحداث آخر %1$d يومًا فقط</item>
+        <item quantity="other">أحداث آخر %1$d يوم فقط</item>
+    </plurals>
 </resources>

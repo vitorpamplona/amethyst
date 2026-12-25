@@ -97,6 +97,16 @@ internal class CopyWindow(
             source: NormalizedRelayUrl,
         )
 
+        /**
+         * [target] would not take an event, in its own words ([message]): for good, or just [forNow], over
+         * a rate limit that outlasted the client's patience.
+         */
+        fun onTurnedDown(
+            target: NormalizedRelayUrl,
+            message: String,
+            forNow: Boolean,
+        ) {}
+
         /** No target of [id] will change anything any more. */
         fun onSettled(id: HexKey)
 
@@ -117,6 +127,9 @@ internal class CopyWindow(
 
         /** Its last word was a rate limit. */
         var putOff = false
+
+        /** What it said when it last refused the event. */
+        var said = ""
 
         /** When this delivery was first seen missing from the client's outbox, still without an answer. */
         var notOwedSince: TimeMark? = null
@@ -261,8 +274,12 @@ internal class CopyWindow(
         id: HexKey,
         target: NormalizedRelayUrl,
         outcome: CopyOutcome,
+        message: String = "",
     ) {
-        lock.withLock { targets[target]?.heard() }
+        lock.withLock {
+            targets[target]?.heard()
+            if (message.isNotEmpty()) entries[id]?.deliveryTo(target)?.said = message
+        }
         settle(id, target, outcome)
     }
 
@@ -275,6 +292,7 @@ internal class CopyWindow(
         target: NormalizedRelayUrl,
         backOffMs: Long,
         throttled: Boolean = false,
+        message: String = "",
     ) {
         sent(id, target)
         lock.withLock {
@@ -282,6 +300,7 @@ internal class CopyWindow(
             entries[id]?.deliveryTo(target)?.let {
                 it.refusedForNow = !throttled
                 it.putOff = throttled
+                it.said = message
             }
         }
     }
@@ -410,6 +429,7 @@ internal class CopyWindow(
         var firstSent = false
         var verdict = outcome
         var end = End.ANSWERED
+        var said = ""
         // The delivery's own hold is released below, after the listener calls.
         val entry =
             lock.withLock {
@@ -420,6 +440,7 @@ internal class CopyWindow(
                 if (verdict == null) {
                     if (delivery.refusedForNow) verdict = CopyOutcome.REFUSED else end = if (delivery.putOff) End.PUT_OFF else End.LOST
                 }
+                said = delivery.said
                 entry.pending.remove(delivery)
                 targets[target]?.let { it.outstanding-- }
                 entry.freeRoomIfAside()
@@ -427,6 +448,7 @@ internal class CopyWindow(
             }
         if (firstSent) listener.onSent(id, target)
         verdict?.let { listener.onAnswer(id, target, it, entry.source) }
+        if (verdict == CopyOutcome.REFUSED || end == End.PUT_OFF) listener.onTurnedDown(target, said, forNow = end == End.PUT_OFF)
         entry.onEnd?.invoke(target, end)
         release(id, entry)
     }

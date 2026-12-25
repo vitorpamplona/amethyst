@@ -4292,4 +4292,14 @@
         <item quantity="one">%1$dটি relay শেষ হওয়ার আগেই পাঠানো বন্ধ করেছে।</item>
         <item quantity="other">%1$dটি relay শেষ হওয়ার আগেই পাঠানো বন্ধ করেছে।</item>
     </plurals>
+    <string name="assistant_card_sync_between">শুধু %1$s থেকে %2$s পর্যন্ত ইভেন্ট</string>
+    <string name="assistant_card_sync_resume">মাঝপথে থেমে যাওয়া সিঙ্ক যেখানে থেমেছিল সেখান থেকে আবার শুরু করুন</string>
+    <string name="assistant_card_sync_since">শুধু %1$s থেকে ইভেন্ট</string>
+    <string name="assistant_card_sync_stop">চলমান সিঙ্ক থামান। পরে আবার শুরু করতে পারবেন।</string>
+    <string name="assistant_card_sync_until">শুধু %1$s পর্যন্ত ইভেন্ট</string>
+    <string name="event_sync_relay_said">Relay বলছে: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">শুধু শেষ %1$d দিনের ইভেন্ট</item>
+        <item quantity="other">শুধু শেষ %1$d দিনের ইভেন্ট</item>
+    </plurals>
 </resources>

@@ -11107,4 +11107,13 @@
     <plurals name="event_sync_unfinished_sources">
         <item quantity="other">%1$d件のrelayが途中で送信を停止しました。</item>
     </plurals>
+    <string name="assistant_card_sync_between">%1$s から %2$s までのイベントのみ</string>
+    <string name="assistant_card_sync_resume">中断した同期を、停止したところから再開する</string>
+    <string name="assistant_card_sync_since">%1$s 以降のイベントのみ</string>
+    <string name="assistant_card_sync_stop">実行中の同期を停止します。後で再開できます。</string>
+    <string name="assistant_card_sync_until">%1$s までのイベントのみ</string>
+    <string name="event_sync_relay_said">relay からのメッセージ: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">過去%1$d日間のイベントのみ</item>
+    </plurals>
 </resources>

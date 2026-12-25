@@ -95,13 +95,11 @@ import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
-import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
-import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.kiteDiagnosticParser
-import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
+import com.vitorpamplona.amethyst.commons.relays.AccountCrawler
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
-import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
+import com.vitorpamplona.amethyst.commons.relays.eventsync.AccountEventSyncs
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
 import com.vitorpamplona.amethyst.commons.service.InvoiceOutcome
 import com.vitorpamplona.amethyst.commons.service.V4VPaymentHandler
@@ -153,9 +151,6 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
-import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.MessageDecoder
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.tags.people.PubKeyReferenceTag
@@ -212,12 +207,10 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -342,109 +335,25 @@ open class BaseAccountViewModel(
         }
     }
 
-    /**
-     * Every known relay worth crawling for a full-history sweep (Event Sync,
-     * Cashu wallet discovery): relays that have connected at least once or were
-     * never tried, ordered busiest-first so the most fruitful are queried first.
-     */
-    fun crawlRelayDb(): List<NormalizedRelayUrl> {
-        val stats = host.relayStats.snapshot()
+    private val crawler = AccountCrawler(account, host, viewModelScope)
 
-        val relays =
-            account.cache.relayHints.relayDB
-                .keys()
-                .filter { url ->
-                    stats[url]?.hasNeverConnected != true
-                }
+    /** See [AccountCrawler.relays]. */
+    fun crawlRelayDb(): List<NormalizedRelayUrl> = crawler.relays()
 
-        val sortMap = relays.associateWith { stats.get(it)?.receivedBytes }
+    /** See [AccountCrawler.crawlClient]. The caller must `close()` it. */
+    fun buildCrawlClient(): INostrClient = crawler.crawlClient()
 
-        return relays.sortedByDescending { sortMap[it] }
-    }
-
-    /**
-     * A fresh, relay-authenticated [INostrClient] whose received events do NOT
-     * land in the production [com.vitorpamplona.amethyst.commons.model.cache.LocalCache] — for
-     * crawls (Event Sync, Cashu wallet discovery). The caller must `close()` it.
-     */
-    fun buildCrawlClient(): INostrClient = buildCrawlClient(relayFrameDecoder())
-
-    /**
-     * [buildCrawlClient] for copying whole histories (Relay Sync, Relay Move): without the
-     * duplicate-frame cache, which holds the last 8 to 16 thousand events whole. The follow lists
-     * that tag a popular account run to hundreds of KB each, enough to run a phone out of memory.
-     */
-    fun buildCopyClient(): INostrClient = buildCrawlClient(kiteDiagnosticParser())
-
-    private fun buildCrawlClient(decoder: MessageDecoder): INostrClient {
-        // Create a new scope that inherits the ViewModel's lifecycle
-        // but uses a SupervisorJob so child failures are independent.
-        val customScope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob())
-
-        // Provides a relay pool. Crawls hit many relays with overlapping
-        // filters, so the duplicate-frame decoder pays off most here.
-        // Wrapped so crawls (Event Sync, Cashu discovery) never contact this
-        // account's NIP-51 kind:10006 blocked relays either.
-        val newClient =
-            BlockedRelayFilteringClient(
-                NostrClient(host.websocketBuilder, customScope, decoder),
-                blockedRelays = { account.blockedRelayList.flow.value },
-            )
-
-        // Authenticates with relays (registers itself with the client).
-        RelayAuthenticator(
-            newClient,
-            customScope,
-            signWithAllLoggedInUsers = { _, authTemplate, _ ->
-                if (account.signer.isWriteable()) {
-                    try {
-                        listOf(account.signer.sign(authTemplate))
-                    } catch (e: Exception) {
-                        Log.e("AuthCoordinator", "Failed trying to authenticate a writeable account", e)
-                        emptyList()
-                    }
-                } else {
-                    emptyList()
-                }
-            },
-        )
-
-        return newClient
-    }
-
-    val eventSync =
-        EventSync(
-            accountPubKey = account.signer.pubKey,
-            relayDb = { crawlRelayDb() },
-            outboxTargets = { account.nip65RelayList.outboxFlow.value },
-            inboxTargets = { account.nip65RelayList.inboxFlow.value },
-            dmTargets = { account.dmRelayList.flow.value },
-            // creates a new client to make sure these events don't end up polluting the local cache.
-            clientBuilder = { buildCopyClient() },
-            scope = viewModelScope,
-            checkpoints = host.relaySyncCheckpoints(account.signer.pubKey),
-        )
-
-    /**
-     * Like [buildCrawlClient] but never answers a relay's AUTH: the Relay Checkup's privacy probes
-     * read through it to see what a stranger would get. The caller must `close()` it.
-     */
-    fun buildAnonymousCrawlClient(): INostrClient {
-        val customScope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob())
-        return BlockedRelayFilteringClient(
-            NostrClient(host.websocketBuilder, customScope, relayFrameDecoder()),
-            blockedRelays = { account.blockedRelayList.flow.value },
-        )
-    }
+    /** Relay Sync: the account's own, shared with every other view model of it. */
+    val eventSync = AccountEventSyncs.of(account, host)
 
     /** What the relay tools (Checkup, Finder, Move) need from this account. */
     val relayToolsDeps by lazy {
         RelayToolsDeps(
             account = account,
             scope = viewModelScope,
-            crawlClient = { buildCrawlClient() },
-            copyClient = { buildCopyClient() },
-            anonymousClient = { buildAnonymousCrawlClient() },
+            crawlClient = { crawler.crawlClient() },
+            copyClient = { crawler.copyClient() },
+            anonymousClient = { crawler.anonymousClient() },
             canDial = { host.websocketBuilder.canConnect(it) },
             knownRelays = { crawlRelayDb() },
             relayStats = host.relayStats,

@@ -333,7 +333,13 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_nip29
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_no_protocol
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_start_one_relay_only
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_summary
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_between
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_events
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_last_days
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_resume
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_since
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_stop
+import com.vitorpamplona.amethyst.commons.resources.assistant_card_sync_until
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_tagged_place
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_test_write
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_test_write_ephemeral
@@ -789,7 +795,12 @@ fun CardKey.resource(): StringResource =
         CardKey.START_NIP29 -> Res.string.assistant_card_start_nip29
         CardKey.START_NO_PROTOCOL -> Res.string.assistant_card_start_no_protocol
         CardKey.SUMMARY -> Res.string.assistant_card_summary
+        CardKey.SYNC_BETWEEN -> Res.string.assistant_card_sync_between
         CardKey.SYNC_EVENTS -> Res.string.assistant_card_sync_events
+        CardKey.SYNC_RESUME -> Res.string.assistant_card_sync_resume
+        CardKey.SYNC_SINCE -> Res.string.assistant_card_sync_since
+        CardKey.SYNC_STOP -> Res.string.assistant_card_sync_stop
+        CardKey.SYNC_UNTIL -> Res.string.assistant_card_sync_until
         CardKey.TAGGED_PLACE -> Res.string.assistant_card_tagged_place
         CardKey.THE_APP -> Res.string.assistant_card_the_app
         CardKey.THE_APPS_PICK -> Res.string.assistant_card_the_apps_pick
@@ -848,6 +859,7 @@ fun CardCountKey.resource(): PluralStringResource =
         CardCountKey.CATCH_UP -> Res.plurals.assistant_card_catch_up
         CardCountKey.FOLLOW_PACK -> Res.plurals.assistant_card_follow_pack
         CardCountKey.START_ONE_RELAY_ONLY -> Res.plurals.assistant_card_start_one_relay_only
+        CardCountKey.SYNC_LAST_DAYS -> Res.plurals.assistant_card_sync_last_days
         CardCountKey.TEST_WRITE -> Res.plurals.assistant_card_test_write
         CardCountKey.TEST_WRITE_EPHEMERAL -> Res.plurals.assistant_card_test_write_ephemeral
         CardCountKey.UPLOAD_SIZED -> Res.plurals.assistant_card_upload_sized

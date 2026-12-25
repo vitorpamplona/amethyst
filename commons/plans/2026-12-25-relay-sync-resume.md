@@ -45,7 +45,27 @@ from the top. Removing the account removes the file.
 ## Android
 
 `RelaySyncForegroundService` (`dataSync`) keeps it running in the background. Android 15 allows six
-hours a day; when that runs out, the sync is cancelled and can be resumed.
+hours a day; when that runs out, the sync is cancelled and can be resumed. It starts from
+`AccountViewModelHost.keepRelaySyncAlive`, not from the screen, so a sync the system assistant starts
+gets it too, where Android lets a service start from the background; elsewhere it runs without.
+
+## One per account
+
+`AccountEventSyncs` keeps one `EventSync` per `Account`, on the account's scope. The screen's view
+model and the one behind Android's App Functions (Gemini) get the same one, so each shows and stops
+what the other started, one checkpoint has one writer, and a sync outlives the Activity and a switch
+to another account. Accounts can sync at the same time; the notification adds them up.
+
+## What went wrong
+
+A destination that won't take an event says why. `CopyWindow` passes its words on with the verdict
+(`CopyObserver.onTurnedDown`), `CopyRefusals` counts them per relay (at most five wordings, without
+ids, on one short line), and a source that ends early says how (`onSourceStopped`,
+`ConnectionStatus.Stopped`). The screen shows both on the relay's row; the assistant gets them from
+`relay_sync_status` (`RelaySyncReport`), quoted, because a relay writes them.
+
+The assistant's tools: `start_relay_sync` (with `last_days`, `since`/`until` or `all_time`),
+`resume_relay_sync`, `stop_relay_sync`, `relay_sync_status`.
 
 ## Not done
 

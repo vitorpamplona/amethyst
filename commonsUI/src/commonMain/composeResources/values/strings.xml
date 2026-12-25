@@ -12843,4 +12843,14 @@
     <string name="discord" translatable="false">Discord Message w/ Proof</string>
     <string name="bluesky_proof_url_template" translatable="false">https://bsky.app/profile/&lt;user&gt;/post/&lt;proof post&gt;</string>
     <string name="discord_proof_url_template" translatable="false">https://discord.com/channels/&lt;server&gt;/&lt;channel&gt;/&lt;proof message&gt;</string>
+    <string name="assistant_card_sync_between">Only events from %1$s to %2$s</string>
+    <string name="assistant_card_sync_resume">Resume the sync that was cut short, from where it left off</string>
+    <string name="assistant_card_sync_since">Only events since %1$s</string>
+    <string name="assistant_card_sync_stop">Stop the sync that is running. You can resume it later.</string>
+    <string name="assistant_card_sync_until">Only events until %1$s</string>
+    <string name="event_sync_relay_said">The relay says: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Only events of the last %1$d day</item>
+        <item quantity="other">Only events of the last %1$d days</item>
+    </plurals>
 </resources>

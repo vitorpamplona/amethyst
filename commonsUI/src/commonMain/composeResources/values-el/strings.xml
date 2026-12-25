@@ -4235,4 +4235,14 @@
         <item quantity="one">%1$d relay σταμάτησε να στέλνει πριν από το τέλος.</item>
         <item quantity="other">%1$d relay σταμάτησαν να στέλνουν πριν από το τέλος.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Μόνο συμβάντα από %1$s έως %2$s</string>
+    <string name="assistant_card_sync_resume">Συνέχιση του συγχρονισμού που διακόπηκε, από εκεί που σταμάτησε</string>
+    <string name="assistant_card_sync_since">Μόνο συμβάντα από %1$s</string>
+    <string name="assistant_card_sync_stop">Διακοπή του συγχρονισμού που εκτελείται. Μπορείτε να τον συνεχίσετε αργότερα.</string>
+    <string name="assistant_card_sync_until">Μόνο συμβάντα έως %1$s</string>
+    <string name="event_sync_relay_said">Το relay λέει: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Μόνο συμβάντα της τελευταίας %1$d ημέρας</item>
+        <item quantity="other">Μόνο συμβάντα των τελευταίων %1$d ημερών</item>
+    </plurals>
 </resources>

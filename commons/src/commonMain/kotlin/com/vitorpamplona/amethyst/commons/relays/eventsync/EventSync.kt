@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync.LiveSyncAct
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
 import com.vitorpamplona.quartz.utils.currentTimeMillis
@@ -44,6 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -69,7 +71,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * A sync that ends early, or that a relay did not answer to the end, leaves a [CopyCheckpoint]:
  * [resume] goes on from there, also after the app was closed.
  *
- * Scoped to the AccountViewModel so the sync survives navigation within the same session.
+ * One per account, on its scope ([AccountEventSyncs]), so a sync outlives the screen that started it.
  */
 @OptIn(ExperimentalAtomicApi::class)
 @Stable
@@ -177,10 +179,18 @@ class EventSync(
         val sortedCompletedRelays: List<SourceRelayInfo> by lazy {
             // The counts still move while it sorts, so each relay is compared by the ones it had here.
             completedRelays.values
-                .map { Triple(it, it.eventsFound.value, it.status.value == ConnectionStatus.Completed) }
-                .sortedWith(compareByDescending<Triple<SourceRelayInfo, Int, Boolean>> { it.second }.thenByDescending { it.third })
+                .map { Triple(it, it.eventsFound.value, rank(it.status.value)) }
+                .sortedWith(compareByDescending<Triple<SourceRelayInfo, Int, Int>> { it.second }.thenByDescending { it.third })
                 .map { it.first }
         }
+
+        // Among those that gave nothing, the ones that said why come first.
+        private fun rank(status: ConnectionStatus) =
+            when (status) {
+                is ConnectionStatus.Stopped -> 2
+                is ConnectionStatus.Completed -> 1
+                else -> 0
+            }
 
         constructor(
             runningRelays: List<SourceRelayInfo>,
@@ -204,6 +214,24 @@ class EventSync(
             class Error(
                 val msg: String,
             ) : ConnectionStatus
+
+            /** It was reached, and stopped serving before the end. */
+            class Stopped(
+                val why: Why,
+                /** Its own words, if it said something. */
+                val msg: String?,
+            ) : ConnectionStatus {
+                enum class Why {
+                    /** It went quiet. */
+                    SILENT,
+
+                    /** It ended the request itself: a rate limit, a policy, a filter it won't serve. */
+                    CLOSED,
+
+                    /** It wants a login the app could not or may not give. */
+                    LOGIN,
+                }
+            }
 
             object Completed : ConnectionStatus
         }
@@ -237,6 +265,7 @@ class EventSync(
          * @param eventsSent  Number of events sent to this relay.
          * @param eventsAccepted  Number of OK=true responses received from this relay.
          * @param state  Whether it keeps up with the sync.
+         * @param refusals  The events it would not take. For the relay, not for this list of it.
          */
         @Stable
         data class DestinationRelayInfo(
@@ -244,9 +273,15 @@ class EventSync(
             val eventsSent: MutableStateFlow<Int>,
             val eventsAccepted: MutableStateFlow<Int>,
             val state: MutableStateFlow<CopyTargetState> = MutableStateFlow(CopyTargetState.RECEIVING),
+            val refusals: MutableStateFlow<CopyRefusals> = MutableStateFlow(CopyRefusals()),
         ) {
-            constructor(relay: NormalizedRelayUrl, eventsSent: Int, eventsAccepted: Int, state: CopyTargetState = CopyTargetState.RECEIVING) :
-                this(relay, MutableStateFlow(eventsSent), MutableStateFlow(eventsAccepted), MutableStateFlow(state))
+            constructor(
+                relay: NormalizedRelayUrl,
+                eventsSent: Int,
+                eventsAccepted: Int,
+                state: CopyTargetState = CopyTargetState.RECEIVING,
+                refusals: CopyRefusals = CopyRefusals(),
+            ) : this(relay, MutableStateFlow(eventsSent), MutableStateFlow(eventsAccepted), MutableStateFlow(state), MutableStateFlow(refusals))
         }
     }
 
@@ -361,7 +396,8 @@ class EventSync(
     /** Try NIP-77 with every source and target before paging (see [EventCopier]). */
     val useNegentropy = MutableStateFlow(false)
 
-    private var syncJob: Job? = null
+    // Started by one view model and maybe cancelled by another.
+    @Volatile private var syncJob: Job? = null
 
     /** Set from a press of Start until the sync shows as running, which takes a moment on another thread. */
     private val starting = AtomicReference<Any?>(null)
@@ -383,11 +419,11 @@ class EventSync(
     }
 
     /**
-     * The default sync: every known relay to every outbox, inbox and DM relay of the account.
-     * False when one is running already.
+     * The default sync: every known relay to every outbox, inbox and DM relay of the account, for
+     * [within]. False when one is running already.
      */
-    fun start(): Boolean {
-        val (since, until) = dates.value.resolve()
+    fun start(within: SyncDates = dates.value): Boolean {
+        val (since, until) = within.resolve()
         return launchSync { runSync(since, until) }
     }
 
@@ -489,9 +525,13 @@ class EventSync(
             }
         }
 
+        // Why each source stopped, for the end of its reading: its other walk may still go through.
+        val stopped = ConcurrentMap<NormalizedRelayUrl, LiveSyncActivity.ConnectionStatus.Stopped>()
+
         val observer =
             object : CopyObserver {
                 override fun onSourceStart(relay: NormalizedRelayUrl) {
+                    stopped.remove(relay)
                     _liveActivity.update {
                         // Read a second time, it goes on counting.
                         val info = it.completedRelays[relay] ?: SourceRelayInfo(relay, LiveSyncActivity.ConnectionStatus.Connecting, 0, 0)
@@ -517,6 +557,30 @@ class EventSync(
                     val currentStatus = _liveActivity.value.runningRelays[relay]?.status
                     if (currentStatus?.value !is LiveSyncActivity.ConnectionStatus.Error) {
                         currentStatus?.tryEmit(LiveSyncActivity.ConnectionStatus.Error(message))
+                    }
+                }
+
+                override fun onSourceStopped(
+                    source: NormalizedRelayUrl,
+                    end: PagedFetchResult.End,
+                    message: String?,
+                ) {
+                    val why =
+                        when (end) {
+                            PagedFetchResult.End.AUTH_REQUIRED -> LiveSyncActivity.ConnectionStatus.Stopped.Why.LOGIN
+                            PagedFetchResult.End.CLOSED -> LiveSyncActivity.ConnectionStatus.Stopped.Why.CLOSED
+                            else -> LiveSyncActivity.ConnectionStatus.Stopped.Why.SILENT
+                        }
+                    stopped[source] = LiveSyncActivity.ConnectionStatus.Stopped(why, message?.let { CopyRefusals.tidy(it) }?.ifEmpty { null })
+                }
+
+                override fun onTurnedDown(
+                    target: NormalizedRelayUrl,
+                    message: String,
+                    forNow: Boolean,
+                ) {
+                    CopyCategory.entries.forEach { category ->
+                        destinations(category)[target]?.refusals?.update { it.plus(message, forNow) }
                     }
                 }
 
@@ -546,7 +610,7 @@ class EventSync(
                     val status = _liveActivity.value.completedRelays[relay]?.status
 
                     if (status?.value !is LiveSyncActivity.ConnectionStatus.Error) {
-                        status?.tryEmit(LiveSyncActivity.ConnectionStatus.Completed)
+                        status?.tryEmit(stopped[relay] ?: LiveSyncActivity.ConnectionStatus.Completed)
                     }
 
                     runningState.relaysCompleted.update { it + 1 }
@@ -650,9 +714,10 @@ class EventSync(
         _syncState.emit(runningState)
         starting.store(null)
 
-        // The one before is over: from here on this sync is the one to continue.
-        keep(checkpoint())
+        // From here on it shows as running, so every way out has to end that.
         try {
+            // The one before is over: this sync is the one to continue now.
+            keep(checkpoint())
             val result =
                 coroutineScope {
                     val saving =

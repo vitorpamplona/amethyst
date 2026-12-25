@@ -4218,4 +4218,13 @@
     <plurals name="event_sync_unfinished_sources">
         <item quantity="other">relay %1$d แห่งหยุดส่งก่อนจะเสร็จ</item>
     </plurals>
+    <string name="assistant_card_sync_between">เฉพาะeventตั้งแต่ %1$s ถึง %2$s</string>
+    <string name="assistant_card_sync_resume">ทำการซิงค์ที่ค้างไว้ต่อจากจุดที่หยุด</string>
+    <string name="assistant_card_sync_since">เฉพาะeventตั้งแต่ %1$s</string>
+    <string name="assistant_card_sync_stop">หยุดการซิงค์ที่กำลังทำงาน คุณทำต่อภายหลังได้</string>
+    <string name="assistant_card_sync_until">เฉพาะeventจนถึง %1$s</string>
+    <string name="event_sync_relay_said">รีเลย์แจ้งว่า: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">เฉพาะeventใน %1$d วันที่ผ่านมา</item>
+    </plurals>
 </resources>

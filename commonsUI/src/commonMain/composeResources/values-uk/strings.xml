@@ -4668,4 +4668,16 @@
         <item quantity="many">%1$d relay припинили надсилання до завершення.</item>
         <item quantity="other">%1$d relay припинили надсилання до завершення.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Лише події з %1$s до %2$s</string>
+    <string name="assistant_card_sync_resume">Продовжити перервану синхронізацію з місця зупинки</string>
+    <string name="assistant_card_sync_since">Лише події починаючи з %1$s</string>
+    <string name="assistant_card_sync_stop">Зупинити поточну синхронізацію. Її можна буде продовжити пізніше.</string>
+    <string name="assistant_card_sync_until">Лише події до %1$s</string>
+    <string name="event_sync_relay_said">Relay-сервер повідомляє: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Лише події за останній %1$d день</item>
+        <item quantity="few">Лише події за останні %1$d дні</item>
+        <item quantity="many">Лише події за останні %1$d днів</item>
+        <item quantity="other">Лише події за останні %1$d дня</item>
+    </plurals>
 </resources>

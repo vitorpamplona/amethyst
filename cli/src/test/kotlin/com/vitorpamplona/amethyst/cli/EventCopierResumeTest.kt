@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.cli
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyLane
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyObserver
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyProgress
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyRefusals
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopySpec
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargetState
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargets
@@ -102,6 +103,9 @@ class EventCopierResumeTest {
         val received = AtomicInteger()
         val holds: MutableSet<HexKey> = ConcurrentHashMap.newKeySet()
 
+        /** What it answers an event it won't take. Null when it takes it. */
+        @Volatile var refusal: (HexKey) -> String? = { null }
+
         @Volatile var lastAnswerAt = 0L
 
         fun socket(out: WebSocketListener): WebSocket =
@@ -117,6 +121,10 @@ class EventCopierResumeTest {
                             val id = EVENT_ID.find(msg)?.groupValues?.get(1) ?: continue
                             if (delayMs > 0) delay(delayMs)
                             if (answersLeft.getAndDecrement() <= 0) continue
+                            refusal(id)?.let {
+                                out.onMessage("[\"OK\",\"$id\",false,\"$it\"]")
+                                continue
+                            }
                             val new = holds.add(id)
                             lastAnswerAt = System.currentTimeMillis()
                             out.onMessage("[\"OK\",\"$id\",true,\"${if (new) "" else "duplicate: have it"}\"]")
@@ -441,7 +449,87 @@ class EventCopierResumeTest {
             withTimeout(30_000) { while (clients.get() < 4) delay(10) }
         }
 
+    /** It used to show as running for good when the stop came while it wrote its first checkpoint. */
+    @Test
+    fun aSyncStoppedAsSoonAsItRunsIsStopped() =
+        runBlocking {
+            rig.seed(a, mine(50))
+            repeat(30) {
+                val sync = eventSync(mapOf(c to Target()))
+                sync.start()
+                withTimeout(5_000) { sync.syncState.first { it is EventSync.SyncState.Running } }
+                sync.cancel()
+                val done = withTimeoutOrNull(5_000) { sync.syncState.first { it is EventSync.SyncState.Done } }
+                assertNotNull(done, "run $it still shows as running")
+            }
+        }
+
+    @Test
+    fun aRefusalIsReportedInTheRelaysOwnWords() =
+        runBlocking {
+            val notes = mine(40)
+            rig.seed(a, notes)
+            val unwanted = notes.take(25).mapTo(HashSet()) { it.id }
+            val paid = Target().also { target -> target.refusal = { if (it in unwanted) "restricted: pay to post $it" else "blocked: no thanks" } }
+            val open = Target()
+            val sync = eventSync(mapOf(c to paid, d to open))
+            sync.start()
+            val done = assertIs<EventSync.SyncState.Done>(withTimeout(30_000) { sync.syncState.first { it is EventSync.SyncState.Done } })
+            assertTrue(done.isComplete, "a refusal is an answer: $done")
+            val targets = sync.liveActivity.value.outboxTargets
+            assertEquals(CopyRefusals(40, mapOf("restricted: pay to post …" to 25, "blocked: no thanks" to 15)), targets.getValue(c).refusals.value)
+            assertEquals(CopyRefusals(), targets.getValue(d).refusals.value)
+        }
+
+    @Test
+    fun aSourceThatEndsTheRequestIsReportedInItsOwnWords() =
+        runBlocking {
+            rig.seed(a, mine(30))
+            val target = Target()
+
+            fun client(): INostrClient =
+                NostrClient(
+                    object : WebsocketBuilder {
+                        override fun build(
+                            url: NormalizedRelayUrl,
+                            out: WebSocketListener,
+                        ): WebSocket {
+                            if (url == c) return target.socket(out)
+                            val real = rig.router.build(url, out)
+                            return object : WebSocket by real {
+                                override fun send(msg: String): Boolean {
+                                    val sub = REQ_ID.find(msg)?.groupValues?.get(1) ?: return real.send(msg)
+                                    rig.scope.launch { out.onMessage("[\"CLOSED\",\"$sub\",\"blocked: members only\"]") }
+                                    return true
+                                }
+                            }
+                        }
+                    },
+                    rig.scope,
+                )
+            val sync =
+                EventSync(
+                    accountPubKey = me,
+                    relayDb = { listOf(a) },
+                    outboxTargets = { setOf(c) },
+                    inboxTargets = { emptySet() },
+                    dmTargets = { emptySet() },
+                    clientBuilder = ::client,
+                    scope = rig.scope,
+                    copier = EventCopier(::client, relayTimeoutMs = 1_000, negentropyIdleMs = 1_000),
+                )
+            sync.start()
+            withTimeout(30_000) { sync.syncState.first { it is EventSync.SyncState.Done } }
+            val source =
+                sync.liveActivity.value.completedRelays
+                    .getValue(a)
+            val status = assertIs<EventSync.LiveSyncActivity.ConnectionStatus.Stopped>(source.status.value)
+            assertEquals(EventSync.LiveSyncActivity.ConnectionStatus.Stopped.Why.CLOSED, status.why)
+            assertEquals("blocked: members only", status.msg)
+        }
+
     private companion object {
+        val REQ_ID = Regex("^\\[\"(?:REQ|NEG-OPEN)\",\"([^\"]+)\"")
         val EVENT_ID = Regex("\"id\":\"([0-9a-f]{64})\"")
     }
 }

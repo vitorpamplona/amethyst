@@ -12706,4 +12706,14 @@
         <item quantity="one">%1$d relä slutade skicka före slutet.</item>
         <item quantity="other">%1$d reläer slutade skicka före slutet.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Bara händelser från %1$s till %2$s</string>
+    <string name="assistant_card_sync_resume">Återuppta den avbrutna synkroniseringen där den slutade</string>
+    <string name="assistant_card_sync_since">Bara händelser sedan %1$s</string>
+    <string name="assistant_card_sync_stop">Stoppa synkroniseringen som pågår. Du kan återuppta den senare.</string>
+    <string name="assistant_card_sync_until">Bara händelser till och med %1$s</string>
+    <string name="event_sync_relay_said">Reläet säger: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Bara händelser från den senaste dagen (%1$d)</item>
+        <item quantity="other">Bara händelser från de senaste %1$d dagarna</item>
+    </plurals>
 </resources>

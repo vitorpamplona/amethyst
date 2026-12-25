@@ -4274,4 +4274,14 @@
         <item quantity="one">Relay %1$d iliacha kutuma kabla ya mwisho.</item>
         <item quantity="other">Relay %1$d ziliacha kutuma kabla ya mwisho.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Matukio ya kuanzia %1$s hadi %2$s pekee</string>
+    <string name="assistant_card_sync_resume">Endeleza usawazishaji uliokatizwa kutoka pale ulipoishia</string>
+    <string name="assistant_card_sync_since">Matukio ya tangu %1$s pekee</string>
+    <string name="assistant_card_sync_stop">Simamisha usawazishaji unaoendelea. Unaweza kuuendeleza baadaye.</string>
+    <string name="assistant_card_sync_until">Matukio ya hadi %1$s pekee</string>
+    <string name="event_sync_relay_said">Relay inasema: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Matukio ya siku %1$d iliyopita pekee</item>
+        <item quantity="other">Matukio ya siku %1$d zilizopita pekee</item>
+    </plurals>
 </resources>

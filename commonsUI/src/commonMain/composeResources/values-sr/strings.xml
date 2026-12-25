@@ -4415,4 +4415,15 @@
         <item quantity="few">%1$d relay-a su prestala da šalju pre kraja.</item>
         <item quantity="other">%1$d relay-a je prestalo da šalje pre kraja.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Samo događaji od %1$s do %2$s</string>
+    <string name="assistant_card_sync_resume">Nastavi prekinutu sinhronizaciju odande gde je stala</string>
+    <string name="assistant_card_sync_since">Samo događaji od %1$s</string>
+    <string name="assistant_card_sync_stop">Zaustavi sinhronizaciju koja je u toku. Možete je nastaviti kasnije.</string>
+    <string name="assistant_card_sync_until">Samo događaji do %1$s</string>
+    <string name="event_sync_relay_said">Relay javlja: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Samo događaji za poslednji %1$d dan</item>
+        <item quantity="few">Samo događaji za poslednja %1$d dana</item>
+        <item quantity="other">Samo događaji za poslednjih %1$d dana</item>
+    </plurals>
 </resources>

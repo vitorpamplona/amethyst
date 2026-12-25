@@ -4368,4 +4368,14 @@
         <item quantity="one">%1$d relay bitmeden göndermeyi bıraktı.</item>
         <item quantity="other">%1$d relay bitmeden göndermeyi bıraktı.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Yalnızca %1$s ile %2$s arasındaki etkinlikler</string>
+    <string name="assistant_card_sync_resume">Yarıda kalan senkronizasyonu kaldığı yerden sürdür</string>
+    <string name="assistant_card_sync_since">Yalnızca %1$s tarihinden bu yana olan etkinlikler</string>
+    <string name="assistant_card_sync_stop">Süren senkronizasyonu durdur. Daha sonra devam ettirebilirsin.</string>
+    <string name="assistant_card_sync_until">Yalnızca %1$s tarihine kadar olan etkinlikler</string>
+    <string name="event_sync_relay_said">Relay'in mesajı: %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Yalnızca son %1$d günün etkinlikleri</item>
+        <item quantity="other">Yalnızca son %1$d günün etkinlikleri</item>
+    </plurals>
 </resources>

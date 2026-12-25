@@ -11144,4 +11144,13 @@
     <plurals name="event_sync_unfinished_sources">
         <item quantity="other">%1$d 个中继在结束前停止了发送。</item>
     </plurals>
+    <string name="assistant_card_sync_between">仅限 %1$s 至 %2$s 的事件</string>
+    <string name="assistant_card_sync_resume">从中断处继续未完成的同步</string>
+    <string name="assistant_card_sync_since">仅限 %1$s 以来的事件</string>
+    <string name="assistant_card_sync_stop">停止正在进行的同步。您可以稍后继续。</string>
+    <string name="assistant_card_sync_until">仅限截至 %1$s 的事件</string>
+    <string name="event_sync_relay_said">中继的消息：%1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="other">仅限过去 %1$d 天的事件</item>
+    </plurals>
 </resources>

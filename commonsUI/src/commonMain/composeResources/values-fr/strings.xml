@@ -11590,4 +11590,14 @@
         <item quantity="one">%1$d relais a cessé d'envoyer avant la fin.</item>
         <item quantity="other">%1$d relais ont cessé d'envoyer avant la fin.</item>
     </plurals>
+    <string name="assistant_card_sync_between">Seulement les événements du %1$s au %2$s</string>
+    <string name="assistant_card_sync_resume">Reprendre la synchronisation interrompue là où elle s'est arrêtée</string>
+    <string name="assistant_card_sync_since">Seulement les événements depuis le %1$s</string>
+    <string name="assistant_card_sync_stop">Arrêter la synchronisation en cours. Vous pourrez la reprendre plus tard.</string>
+    <string name="assistant_card_sync_until">Seulement les événements jusqu'au %1$s</string>
+    <string name="event_sync_relay_said">Le relais indique : %1$s</string>
+    <plurals name="assistant_card_sync_last_days">
+        <item quantity="one">Seulement les événements du dernier jour (%1$d)</item>
+        <item quantity="other">Seulement les événements des %1$d derniers jours</item>
+    </plurals>
 </resources>
