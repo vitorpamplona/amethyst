@@ -122,7 +122,6 @@
     <string name="clink_offer_label">Προσφορά CLINK (noffer)</string>
     <string name="clink_budget_set">Προϋπολογισμός</string>
     <string name="clink_budget_title">Προϋπολογισμός δαπανών</string>
-    <string name="clink_budget_amount_sats">Ποσό (sats)</string>
     <string name="clink_budget_request">Αίτημα</string>
     <string name="clink_budget_approved">Ο προϋπολογισμός εγκρίθηκε</string>
     <string name="clink_debit_pay_only">Μόνο πληρωμή</string>
@@ -176,19 +175,14 @@
     <string name="channel_name">Όνομα Καναλιού</string>
     <string name="my_awesome_group">Η υπέροχη Ομάδα μου</string>
     <string name="picture_url">Διεύθυνση Εικόνας Url</string>
-    <string name="optional_picture_url">URL εικόνας (προαιρετικό)</string>
     <string name="about_us">Σχετικά με εμάς…</string>
     <string name="search_and_add_a_user">Αναζήτηση και προσθήκη χρήστη</string>
     <string name="add_a_relay">Προσθήκη Διαμοιραστή</string>
-    <string name="my_name">Το @tag όνομά μου</string>
     <string name="display_name">Προβολή Ονόματος</string>
-    <string name="my_display_name">Το εμφανιζόμενο ονόμά μου</string>
     <string name="welcome">Καλωσήρθες Ostrich!</string>
     <string name="username">Όνομα Χρήστη</string>
     <string name="about_me">Σχετικά με εμένα</string>
     <string name="avatar_url">URL Προφίλ</string>
-    <string name="banner_url">URL Ταπετσαρίας</string>
-    <string name="website_url">Διεύθυνση Ιστοσελίδας URL</string>
     <string name="pronouns">Αντωνυμίες</string>
     <string name="stale_relay_hint_label">Τα relay πηγής ενδέχεται να είναι παλιά</string>
     <string name="stale_relay_hint_icon_description">Προειδοποίηση παλιού relay</string>
@@ -346,7 +340,6 @@
     <string name="new_community_relay_marker_requests">Αιτήματα</string>
     <string name="new_community_relay_marker_approvals">Εγκρίσεις</string>
     <string name="new_community_rules_hint">Δημοσιεύει ένα αναγνώσιμο από μηχανή έγγραφο κανόνων (NIP-9B) μαζί με την κοινότητα. Οι clients που το υποστηρίζουν αποκλείουν αναρτήσεις που δεν ταιριάζουν πριν από την αποστολή.</string>
-    <string name="new_community_rules_kinds_hint">Πατήστε για να επιτρέψετε ένα είδος. Πατήστε παρατεταμένα για να ορίσετε όρια μεγέθους ανά συμβάν ή ημερήσιες αναρτήσεις.</string>
     <string name="new_community_rules_kind_custom_label">Προσαρμοσμένο είδος</string>
     <string name="new_community_rules_kind_add">Προσθήκη είδους</string>
     <string name="new_community_rules_limits_title">Όρια για το είδος %1$d</string>
@@ -366,13 +359,11 @@
     <string name="reject_badge">Απόρριψη</string>
     <string name="unaccept_badge">Αφαίρεση από προφίλ</string>
     <string name="badge_name_label">Όνομα</string>
-    <string name="badge_name_placeholder">Αναγνώσιμο όνομα σήματος</string>
     <string name="badge_description_label">Περιγραφή</string>
     <string name="badge_description_placeholder">Γιατί απονέμεται αυτό το σήμα;</string>
     <string name="badge_upload_image_cta">Ανέβασμα εικόνας</string>
     <string name="badge_upload_image_hint">Επιλέξτε τετράγωνη εικόνα για να αποτελέσει το πρόσωπο του σήματός σας.</string>
     <string name="award_badge_loading">Φόρτωση σήματος…</string>
-    <string name="award_badge_search_label">Αναζήτηση χρηστών</string>
     <string name="award_badge_search_placeholder">Όνομα, npub ή NIP-05</string>
     <string name="award_badge_remove_recipient">Αφαίρεση</string>
     <string name="badge_untitled">Σήμα χωρίς τίτλο</string>
@@ -384,7 +375,6 @@
     <string name="profile_apps_header_empty">Εφαρμογές</string>
     <string name="profile_apps_empty_hint">Προτείνετε τις εφαρμογές Nostr που χρησιμοποιείτε ώστε άλλοι να τις ανακαλύψουν.</string>
     <string name="profile_app_recommendations_title">Προτεινόμενες εφαρμογές</string>
-    <string name="profile_app_recommendations_description">Επιλέξτε ποιες εφαρμογές Nostr προτείνετε δημόσια. Οι προτάσεις εμφανίζονται στο προφίλ σας και βοηθούν άλλους να ανακαλύψουν εφαρμογές για περιεχόμενο που αυτός ο client δεν μπορεί να ανοίξει.</string>
     <string name="profile_app_recommendations_empty">Δεν βρέθηκαν εφαρμογές ακόμα. Οι εφαρμογές θα εμφανιστούν εδώ καθώς ανακαλύπτονται στα relays σας.</string>
     <string name="profile_app_recommendations_search">Αναζήτηση εφαρμογών βάσει ονόματος</string>
     <string name="profile_app_recommendations_search_empty">Καμία εφαρμογή δεν ταιριάζει με την αναζήτησή σας.</string>
@@ -539,7 +529,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — προεπιλογή: nostrnests.com</string>
     <string name="nest_create_field_endpoint">Τελικό σημείο MoQ relay</string>
     <string name="nest_create_field_endpoint_hint">URL WebTransport — συνήθως ο ίδιος κεντρικός υπολογιστής</string>
-    <string name="nest_create_field_image">URL εικόνας εξωφύλλου (προαιρετικό)</string>
     <string name="nest_create_cancel">Ακύρωση</string>
     <string name="nest_create_submit">Έναρξη χώρου</string>
     <string name="nest_create_schedule_toggle">Προγραμματισμός για αργότερα</string>
@@ -560,7 +549,6 @@
     <string name="music_track_artist_label">Καλλιτέχνης</string>
     <string name="music_track_artist_placeholder">Όνομα καλλιτέχνη</string>
     <string name="music_track_album_label">Άλμπουμ (προαιρετικό)</string>
-    <string name="music_track_duration_label">Διάρκεια σε δευτερόλεπτα (προαιρετικό)</string>
     <string name="music_track_description_label">Στίχοι ή credits (προαιρετικό)</string>
     <string name="music_track_delete">Διαγραφή αυτού του κομματιού</string>
     <string name="music_track_delete_confirm">Δημοσίευση NIP-09 διαγραφής για αυτό το μουσικό κομμάτι;</string>
@@ -625,7 +613,6 @@
     <string name="private_bookmark_add_action_label">Προσθήκη ως ιδιωτικός σελιδοδείκτης</string>
     <string name="bookmark_remove_action_label">Αφαίρεση από τη λίστα σελιδοδεικτών</string>
     <string name="quick_zap_amounts">Γρήγορα ποσά Zap</string>
-    <string name="quick_zap_amounts_explainer">Εμφανίζεται κατά το πάτημα του κουμπιού zap. Κάθε ποσό μπορεί να πληρωθεί με οποιοδήποτε δίκτυο υποστηρίζει ο παραλήπτης — Lightning, Cashu ή on-chain (on-chain μόνο για μεγαλύτερα ποσά). Πατήστε ένα ποσό για να το αφαιρέσετε. Αν το αφήσετε κενό, θα ανοίγει το παράθυρο διαλόγου για εισαγωγή ποσού κάθε φορά.</string>
     <string name="send_onchain_instead">Αποστολή on-chain</string>
     <string name="reload_mint_title">Ανατροφοδότηση mint</string>
     <string name="reload_mint_topup_label">Ποσό ανατροφοδότησης</string>
@@ -663,7 +650,6 @@
     <string name="ai_suggested_alt_text_hint">Προτεινόμενο από AI, επεξεργαστείτε το</string>
     <string name="ai_suggested_alt_text_dismiss">Απόρριψη πρότασης AI</string>
     <string name="zap_type">Τύπος Zap</string>
-    <string name="zap_type_explainer">Τύπος Zap για όλες τις επιλογές</string>
     <string name="zap_type_public">Δημόσια</string>
     <string name="zap_type_public_explainer">Όλοι μπορούν να δουν τη συναλλαγή και το μήνυμα</string>
     <string name="zap_type_private">Ιδιωτικό</string>
@@ -685,7 +671,6 @@
     <string name="delete_media_server">Διαγραφή διακομιστή μέσων</string>
     <string name="payment_targets_explainer">Δημοσιεύστε τις διευθύνσεις πληρωμής σας ώστε άλλοι να μπορούν να σας στέλνουν χρήματα απευθείας.</string>
     <string name="no_payment_targets_message">Δεν έχουν οριστεί στόχοι πληρωμής. Προσθέστε έναν παρακάτω ↓</string>
-    <string name="payment_target_type">Τύπος δικτύου (π.χ. bitcoin)</string>
     <string name="payment_target_authority">Διεύθυνση</string>
     <string name="delete_payment_target">Διαγραφή στόχου πληρωμής</string>
     <string name="uploading_state_ready">Δεν ξεκίνησε</string>
@@ -714,9 +699,6 @@
     <string name="follow_set_man_dialog_title2">Οι λίστες σας και %1$s</string>
     <string name="follow_set_copy_dialog_title">Αντιγραφή/Κλωνοποίηση λίστας παρακολούθησης</string>
     <string name="follow_set_desc_modify_label">Τροποποίηση περιγραφής</string>
-    <string name="follow_set_empty_desc_label">Αυτή η λίστα δεν έχει περιγραφή</string>
-    <string name="follow_set_current_desc_label">Τρέχουσα περιγραφή:</string>
-    <string name="follow_set_copy_indicator_description">Ορίστε νέο όνομα/περιγραφή για την κλωνοποιημένη λίστα παρακάτω.</string>
     <string name="follow_set_creation_name_label">Όνομα λίστας</string>
     <string name="follow_set_copy_name_label">Νέο όνομα λίστας</string>
     <string name="follow_set_creation_desc_label">Περιγραφή λίστας (προαιρετικό)</string>
@@ -724,9 +706,6 @@
     <string name="follow_set_creation_action_btn_label">Δημιουργία λίστας</string>
     <string name="follow_set_copy_action_btn_label">Αντιγραφή/Κλωνοποίηση λίστας</string>
     <string name="follow_set_rename_btn_label">Μετονομασία λίστας</string>
-    <string name="follow_set_desc_modify_btn_label">Τροποποίηση</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Μετονομάζετε από </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> σε..</string>
     <string name="invalid_port_number">Μη έγκυρος αριθμός θύρας</string>
     <string name="call_calling">Κλήση…</string>
     <string name="call_connecting">Σύνδεση…</string>
@@ -893,7 +872,6 @@
     <string name="music_playlist_remove_track">Αφαίρεση κομματιού από τη λίστα</string>
     <string name="loading_location">Φόρτωση τοποθεσίας</string>
     <string name="lack_location_permissions">Δεν υπάρχουν δικαιώματα τοποθεσίας</string>
-    <string name="add_sensitive_content_explainer">Προσθέτει μια προειδοποίηση ευαίσθητου περιεχομένου πριν εμφανίσει τη δημοσίευσή σας. Ιδανικό για δημοσίευση με περιεχόμενο NSFW ή περιεχόμενο που κάποια άτομα μπορεί να βρουν προσβλητικό ή ενοχλητικό</string>
     <string name="add_sensitive_content_description_placeholder">Αιτία (προαιρετικά)</string>
     <string name="messages_create_public_private_chat_description">Νέα δημόσια ή ιδιωτική ομάδα</string>
     <string name="messages_new_message_to">Προς</string>
@@ -979,7 +957,6 @@
     <string name="wallet_pay">Πληρωμή</string>
     <string name="wallet_payment_success">Η πληρωμή ολοκληρώθηκε</string>
     <string name="wallet_payment_sending">Αποστολή πληρωμής…</string>
-    <string name="wallet_amount_sats">Ποσό (sats)</string>
     <string name="wallet_description">Περιγραφή (προαιρετικό)</string>
     <string name="wallet_create_invoice">Δημιουργία τιμολογίου</string>
     <string name="wallet_creating_invoice">Δημιουργία τιμολογίου…</string>
@@ -1020,7 +997,6 @@
     <string name="cashu_action_send_ln">Αποστολή LN</string>
     <string name="cashu_action_send_token">Αποστολή Token</string>
     <string name="cashu_action_redeem">Εξαργύρωση</string>
-    <string name="cashu_amount_sats">Ποσό (sats)</string>
     <string name="cashu_pick_mint">Επιλογή mint</string>
     <string name="cashu_memo_optional">Σημείωση (προαιρετικό)</string>
     <string name="cashu_invoice_bolt11">Τιμολόγιο Lightning (bolt11)</string>
@@ -1065,23 +1041,19 @@
     <string name="cashu_settings_delete_confirm_title">Απόσυρση σύστασης;</string>
     <string name="cashu_settings_add_recommendation">Σύσταση mint</string>
     <string name="cashu_settings_restore_title">Ανάκτηση από seed</string>
-    <string name="cashu_settings_restore_subtitle">Επαναδημιουργήστε κάθε παλιό μυστικό και ζητήστε από κάθε mint να επιστρέψει τυχόν τυφλές υπογραφές που έχει ακόμα. Χρήσιμο μετά από απώλεια συσκευής ή διαγραφή token από αδίστακτο relay.</string>
     <string name="cashu_settings_restore_running">Σάρωση mint…</string>
     <string name="cashu_settings_restore_nothing_found">Δεν βρέθηκαν ανακτήσιμες αποδείξεις.</string>
     <string name="cashu_settings_restore_failed">Δεν ήταν δυνατή η εξέταση του %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">το mint δεν είναι προσβάσιμο. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.</string>
     <string name="cashu_settings_restore_no_seed">το αντίγραφο ασφαλείας του πορτοφολιού φορτώνεται ακόμα, οπότε δεν υπάρχει seed για σάρωση. Δοκιμάστε ξανά σε λίγο.</string>
     <string name="cashu_settings_stop_nutzaps">Διακοπή λήψης nutzap</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Αποσύρετε το kind:10019 σας ώστε οι άλλοι να μην μπορούν πλέον να σας στέλνουν nutzap. Το πορτοφόλι και το υπόλοιπό σας παραμένουν αναλλοίωτα.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Διακοπή λήψης nutzap;</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Θα αντικαταστήσουμε το συμβάν nutzap-info σας με ένα κενό και θα ζητήσουμε τη διαγραφή του. Οι χρήστες δεν θα μπορούν πλέον να σας στέλνουν nutzap. Μπορείτε να το ενεργοποιήσετε ξανά επεξεργαζόμενοι το πορτοφόλι σας. Το υπόλοιπό σας δεν επηρεάζεται.</string>
     <string name="cashu_settings_recreate_key">Αναδημιουργία κλειδιού nutzap</string>
-    <string name="cashu_settings_recreate_key_subtitle">Δημιουργήστε ένα νέο κλειδί για τη λήψη nutzap. Σπάνια απαιτείται — συνήθως μόνο αν το τρέχον κλειδί σας εκτέθηκε. Τα nutzap που ήδη στάλθηκαν στο παλιό σας κλειδί αλλά δεν έχουν εξαργυρωθεί ακόμα θα χαθούν.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Αναδημιουργία κλειδιού nutzap;</string>
     <string name="cashu_settings_recreate_key_confirm_body">Ένα νέο κλειδί P2PK θα δημιουργηθεί και δημοσιευθεί στα kind:10019 και kind:17375 σας, διατηρώντας τα τρέχοντα mint σας. Οι αποστολείς θα αρχίσουν να κλειδώνουν nutzap στο νέο κλειδί. Τυχόν nutzap που έχουν ήδη σταλεί στο παλιό σας κλειδί και δεν έχουν εξαργυρωθεί θα καταστούν μη ανακτήσιμα. Αυτό σπάνια χρειάζεται.</string>
     <string name="cashu_settings_recreate_key_action">Αναδημιουργία κλειδιού</string>
     <string name="cashu_settings_import_key">Εισαγωγή κλειδιού nutzap</string>
-    <string name="cashu_settings_import_key_subtitle">Αντικαταστήστε το κλειδί nutzap σας με ένα που επικολλάτε — π.χ. για επαναφορά πορτοφολιού από αντίγραφο ασφαλείας. Σπάνια απαιτείται. Τα nutzap που είναι κλειδωμένα στο παλιό σας κλειδί δεν θα είναι πλέον εξαργυρώσιμα.</string>
     <string name="cashu_settings_import_key_confirm_title">Εισαγωγή κλειδιού nutzap;</string>
     <string name="cashu_settings_import_key_confirm_body">Επικολλήστε το ιδιωτικό κλειδί P2PK (hex) για χρήση στη λήψη nutzap. Τα kind:10019 και kind:17375 σας θα αναδημοσιευθούν με αυτό, διατηρώντας τα τρέχοντα mint σας. Τα nutzap κλειδωμένα στο τρέχον κλειδί δεν θα είναι πλέον εξαργυρώσιμα εκτός αν το κλειδί αυτό ταιριάζει. Αυτό σπάνια χρειάζεται.</string>
     <string name="cashu_settings_import_key_field">Ιδιωτικό κλειδί P2PK (hex)</string>
@@ -1124,7 +1096,6 @@
     <string name="onchain_send_close">Κλείσιμο</string>
     <string name="onchain_send_to">Προς</string>
     <string name="onchain_send_post_author">Συγγραφέας ανάρτησης</string>
-    <string name="onchain_send_recipient">Παραλήπτης</string>
     <string name="onchain_send_recipient_placeholder">όνομα, NIP-05, npub ή διεύθυνση bitcoin</string>
     <string name="onchain_send_change_recipient">Αλλαγή παραλήπτη</string>
     <string name="onchain_send_amount">Ποσό</string>
@@ -1166,7 +1137,6 @@
     <string name="calendar_event_all_day">Συμβάν όλης της ημέρας</string>
     <string name="calendar_event_start">Έναρξη</string>
     <string name="calendar_event_end">Λήξη</string>
-    <string name="calendar_event_hashtags">Hashtags (χωρισμένα με κόμμα)</string>
     <string name="calendar_event_pick_date">Επιλογή ημερομηνίας</string>
     <string name="calendar_event_pick_time">Επιλογή ώρας</string>
     <string name="calendar_event_invalid">Ο τίτλος και η ημερομηνία έναρξης είναι υποχρεωτικά.</string>
@@ -1432,8 +1402,6 @@
     <string name="contact_list_screen_title">Λίστα ακολουθίας</string>
     <string name="contact_list_screen_title_with_count">Λίστα ακολουθίας (%1$d)</string>
     <string name="follow_pack_creation_name_label">Όνομα πακέτου</string>
-    <string name="follow_pack_copy_name_label">Νέο όνομα πακέτου</string>
-    <string name="follow_pack_creation_desc_label">Περιγραφή πακέτου</string>
     <string name="follow_set_broadcast">Μετάδοση λίστας</string>
     <string name="follow_pack_broadcast">Μετάδοση Pack</string>
     <string name="follow_set_delete">Διαγραφή λίστας</string>
@@ -1481,7 +1449,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Ξεκινήστε με εξαιρετική ροή ακολουθώντας τα ίδια άτομα με κάποιον που εμπιστεύεστε.</string>
     <string name="import_follow_list">Εισαγωγή Λίστας Ακολούθων</string>
     <string name="select_users_to_follow">Επιλογή Χρηστών για Ακολούθηση</string>
-    <string name="profile_to_import_from">Προφίλ για εισαγωγή από</string>
     <string name="name_search_npub1_alice_example_com">αναζήτηση, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Υποστηρίζει npub, nprofile, NIP-05, hex και Namecoin (.bit)</string>
     <string name="tip">Συμβουλή</string>
@@ -1626,9 +1593,7 @@
     <string name="event_sync_date_filter_12_months">Τελευταίοι 12 μήνες</string>
     <string name="event_sync_date_filter_custom">Προσαρμοσμένο</string>
     <string name="web_bookmark_title_label">Τίτλος</string>
-    <string name="web_bookmark_title_placeholder">Τίτλος σελιδοδείκτη</string>
     <string name="web_bookmark_description_label">Περιγραφή</string>
-    <string name="web_bookmark_description_placeholder">Μια σύντομη περιγραφή</string>
     <string name="web_bookmark_tags_label">Ετικέτες (χωρισμένες με κόμμα)</string>
     <string name="web_bookmark_tags_placeholder">nostr, τεχνολογία, blog</string>
     <string name="web_bookmark_save">Αποθήκευση</string>
@@ -1638,13 +1603,10 @@
     <string name="goal_closed">Αυτός ο στόχος έχει κλείσει</string>
     <string name="fundraiser_ends">Λήγει %1$s</string>
     <string name="fundraiser_onchain_donation">Δωρεά on-chain</string>
-    <string name="goal_amount_label">Ποσό στόχου (sats)</string>
     <string name="goal_description_label">Περιγράψτε τον στόχο σας</string>
     <string name="goal_description_placeholder">Για τι μαζεύετε χρήματα;</string>
     <string name="goal_summary_label">Σύντομη περίληψη</string>
     <string name="goal_summary_placeholder">Σύντομη περιγραφή που εμφανίζεται στις προεπισκοπήσεις</string>
-    <string name="goal_image_label">URL εικόνας (προαιρετικό)</string>
-    <string name="goal_website_label">URL ιστοσελίδας (προαιρετικό)</string>
     <string name="goal_set_deadline">Ορισμός προθεσμίας</string>
     <string name="request_to_vanish_description">Αίτηση προς τα relay για μόνιμη διαγραφή όλων των δεδομένων σας έως την επιλεγμένη ημερομηνία. Αυτή η ενέργεια βασίζεται στο NIP-62 και είναι νομικά δεσμευτική σε ορισμένες δικαιοδοσίες.</string>
     <string name="vanish_target_relay">Relay Στόχοι</string>
@@ -1745,12 +1707,10 @@
     <string name="emoji_pack_management_title">Προσθήκη στη Λίστα Emoji</string>
     <string name="add_to_emoji_list">Προσθήκη στη λίστα emoji μου</string>
     <string name="remove_from_emoji_list">Αφαίρεση από τη λίστα emoji μου</string>
-    <string name="emoji_shortcode_label">Shortcode (π.χ. :smile:)</string>
     <string name="emoji_shortcode_invalid">Μόνο γράμματα, αριθμοί, παύλες και κάτω παύλες</string>
     <string name="emoji_url_label">URL Εικόνας</string>
     <string name="emoji_pack_address_label">Διεύθυνση πακέτου (προαιρετικό)</string>
     <string name="emoji_pack_name_label">Όνομα πακέτου</string>
-    <string name="emoji_pack_description_label">Περιγραφή (προαιρετικό)</string>
     <string name="emoji_pack_image_label">URL εικόνας εξωφύλλου (προαιρετικό)</string>
     <string name="emoji_pack_upload_image_cta">Ανεβάστε εικόνα εξωφύλλου</string>
     <string name="emoji_pack_upload_image_hint">Επιλέξτε τετράγωνη εικόνα για να αντιπροσωπεύει αυτό το πακέτο emoji.</string>
@@ -1792,8 +1752,6 @@
     <string name="marmot_no_invitations_desc">Όταν κάποιος σας προσθέσει σε μια ομάδα, θα εμφανιστεί εδώ μέχρι να απαντήσετε.</string>
     <string name="marmot_no_messages_yet">Δεν υπάρχουν μηνύματα ακόμα</string>
     <string name="marmot_group_name">Όνομα ομάδας</string>
-    <string name="marmot_group_name_placeholder">Εισάγετε όνομα ομάδας</string>
-    <string name="marmot_group_description_placeholder">Εισάγετε περιγραφή ομάδας (προαιρετικό)</string>
     <string name="marmot_edit_info_footer">Οι αλλαγές θα δεσμευτούν στην ομάδα μέσω MLS και θα διαδοθούν σε όλα τα μέλη.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1809,7 +1767,6 @@
     <string name="marmot_leave_group_confirm">Είστε σίγουροι ότι θέλετε να αποχωρήσετε από την ομάδα "%1$s"; Δεν θα λαμβάνετε πλέον μηνύματα από αυτή την ομάδα.</string>
     <string name="marmot_keypackage_required">Πρέπει να έχουν δημοσιεύσει ένα KeyPackage (kind:30443) για να προστεθούν.</string>
     <string name="marmot_add_to_group">Προσθήκη στην ομάδα</string>
-    <string name="marmot_add_member">Προσθήκη μέλους</string>
     <string name="marmot_add_member_action">Προσθήκη Μέλους</string>
     <string name="marmot_add_member_placeholder">Όνομα, npub ή NIP-05</string>
     <string name="marmot_member_suffix_you"> (εσείς)</string>
@@ -1907,7 +1864,6 @@
     <string name="blocked_section_explainer">Το Amethyst δεν θα συνδέεται ποτέ σε αυτά τα relay</string>
     <string name="blocked_users">Αποκλεισμένοι Χρήστες</string>
     <string name="bookmark_list_creation_screen_title">Νέα λίστα σελιδοδεικτών</string>
-    <string name="bookmark_list_edit_sub_title">Μεταδεδομένα λίστας σελιδοδεικτών</string>
     <string name="bookmark_list_explainer">Τα μεταδεδομένα των λιστών σελιδοδεικτών μπορούν να τα δουν όλοι στο Nostr. Μόνο τα ιδιωτικά μέλη σας είναι κρυπτογραφημένα.</string>
     <string name="bookmarks">Σελιδοδείκτες</string>
     <string name="boost">Προώθηση</string>
@@ -2192,7 +2148,6 @@
     <string name="follow_pack_creation_dialog_title">Νέο πακέτο παρακολούθησης</string>
     <string name="follow_pack_edit_list_metadata">Επεξεργασία Follow Pack</string>
     <string name="follow_pack_explainer">Τα μεταδεδομένα του Follow Pack είναι ορατά από οποιονδήποτε στο Nostr και δημοσιεύονται συχνά σε πολλές ιστοσελίδες ως πακέτα εκκίνησης για νέους χρήστες.</string>
-    <string name="follow_pack_title">Μεταδεδομένα Follow Pack</string>
     <string name="follow_packs">Πακέτα Ακολούθων</string>
     <string name="follow_set_creation_dialog_title">Νέα λίστα παρακολούθησης</string>
     <string name="follow_set_edit_list_metadata">Επεξεργασία λίστας</string>
@@ -2508,7 +2463,6 @@
     <string name="nest_presence_raised_hand">σήκωσε το χέρι</string>
     <string name="nest_presence_speaking">μιλά</string>
     <string name="nest_raise_hand">Σήκωμα χεριού</string>
-    <string name="nests_servers_my_explainer">Αποθηκεύεται ως αντικαταστάσιμο συμβάν kind-10112 ώστε άλλοι πελάτες να μπορούν να διαβάσουν την προτίμησή σας.</string>
     <string name="nests_servers_my_section">Οι διακομιστές σας</string>
     <string name="nests_servers_recommended_explainer">Ενσωματωμένες προτάσεις που μπορείτε να προσθέσετε στη λίστα σας με ένα άγγιγμα.</string>
     <string name="nests_servers_recommended_section">Προτεινόμενοι διακομιστές</string>
@@ -2623,7 +2577,6 @@
     <string name="payment_targets_section_explainer">Προσθέστε διευθύνσεις πληρωμής για διαφορετικά δίκτυα (π.χ. bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">Το PDF αποθηκεύτηκε στο Downloads/Amethyst</string>
     <string name="people_list_explainer">Τα μεταδεδομένα λίστας ακολουθίας είναι ορατά από οποιονδήποτε στο Nostr. Μόνο τα ιδιωτικά σας μέλη είναι κρυπτογραφημένα.</string>
-    <string name="people_list_title">Μεταδεδομένα λίστας ακολουθίας</string>
     <string name="pictures">Εικόνες</string>
     <string name="pin_conversation">Καρφίτσωμα στην κορυφή</string>
     <string name="pin_to_profile">Καρφίτσωμα στο προφίλ</string>
@@ -2672,7 +2625,6 @@
     <string name="public_chat">Δημόσια Συζήτηση</string>
     <string name="public_chat_explainer">Οι δημόσιες συνομιλίες είναι ορατές σε όλους στο Nostr και οποιοσδήποτε μπορεί να συμμετάσχει σε αυτές. Είναι ιδανικές για ανοιχτές κοινότητες γύρω από συγκεκριμένα θέματα. Η εποπτεία μπορεί να ελεγχθεί με διαγραφή αναρτήσεων στα relay της</string>
     <string name="public_chat_relays_explainer">Εισάγετε 1–3 relay που φιλοξενούν αυτή την ομάδα. Οι πελάτες Nostr χρησιμοποιούν αυτή τη ρύθμιση για να γνωρίζουν πού να κατεβάσουν μηνύματα και πού να στέλνουν τα μηνύματά σου.</string>
-    <string name="public_chat_title">Μεταδεδομένα δημόσιας συνομιλίας</string>
     <string name="public_chats">Δημόσιες Συνομιλίες</string>
     <string name="public_home_section">Δημόσια Relay Εξερχόμενων/Αρχικής</string>
     <string name="public_home_section_explainer">Αυτός ο τύπος relay αποθηκεύει όλο το περιεχόμενό σας. Το Amethyst θα στέλνει τις αναρτήσεις σας εδώ και άλλοι θα χρησιμοποιούν αυτά τα relay για να βρουν το περιεχόμενό σας. Εισάγετε από 1 έως 3 relay. Μπορεί να είναι προσωπικά relay, relay με χρέωση ή δημόσια relay.</string>
@@ -2696,7 +2648,6 @@
     <string name="record_a_message_description">Πάτα παρατεταμένα για να καταγράψεις ένα μήνυμα</string>
     <string name="relay_chat">Συνομιλία relay</string>
     <string name="relay_chat_explainer">Οι συνομιλίες relay είναι ομάδες συνομιλίας που ελέγχονται από το αρχικό τους relay. Είναι ορατές σε όλους στο Nostr και οποιοσδήποτε μπορεί να συμμετάσχει σε αυτές. Είναι ιδανικές για ανοιχτές κοινότητες γύρω από συγκεκριμένα θέματα. Ορισμένες από αυτές τις ομάδες είναι εφήμερες και έτσι τα μηνύματα συνομιλίας εξαφανίζονται με την πάροδο του χρόνου</string>
-    <string name="relay_chat_title">Συνομιλίες relay</string>
     <string name="relay_management_tab_events">Συμβάντα</string>
     <string name="relay_management_tab_pubkeys">Χρήστες</string>
     <string name="relay_management_tab_settings">Ρυθμίσεις</string>
@@ -4246,4 +4197,49 @@
         <item quantity="one">Μόνο συμβάντα της τελευταίας %1$d ημέρας</item>
         <item quantity="other">Μόνο συμβάντα των τελευταίων %1$d ημερών</item>
     </plurals>
+    <string name="form_more_info">Περισσότερες πληροφορίες</string>
+    <string name="form_show_secret">Εμφάνιση</string>
+    <string name="form_hide_secret">Απόκρυψη</string>
+    <string name="new_user_metadata_section_links">Σύνδεσμοι</string>
+    <string name="new_user_metadata_section_payments">Πληρωμές</string>
+    <string name="payment_target_network">Δίκτυο</string>
+    <string name="cashu_settings_restore_subtitle_short">Ζητήστε από τα mint σας να επιστρέψουν το ecash που κρατούν ακόμη για το seed σας, π.χ. μετά την απώλεια μιας συσκευής.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Οι άλλοι δεν θα μπορούν πλέον να σας στέλνουν nutzap. Το υπόλοιπό σας παραμένει.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Σπάνια χρειάζεται. Τα μη εξαργυρωμένα nutzap που στάλθηκαν στο παλιό κλειδί θα χαθούν.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Χρήση κλειδιού από αντίγραφο ασφαλείας. Τα nutzap κλειδωμένα στο παλιό κλειδί δεν θα μπορούν πλέον να εξαργυρωθούν.</string>
+    <string name="zap_amounts_subtitle">Εμφανίζονται όταν πατάτε zap. Αφήστε κενό για να πληκτρολογείτε ποσό κάθε φορά.</string>
+    <string name="zap_payto_subtitle">Ανοίγει εφαρμογές όπως Venmo ή Monero. Τίποτα δεν δημοσιεύεται στους διαμοιραστές.</string>
+    <string name="zapraiser_target">Στόχος</string>
+    <string name="zapraiser_helper">Οι εφαρμογές που το υποστηρίζουν δείχνουν μια μπάρα προόδου προς αυτόν.</string>
+    <string name="add_sensitive_content_helper">Οι αναγνώστες βλέπουν πρώτα μια προειδοποίηση. Για περιεχόμενο NSFW ή ενοχλητικό.</string>
+    <string name="form_optional">Προαιρετικό</string>
+    <string name="emoji_shortcode">Συντόμευση</string>
+    <string name="new_community_rules_kinds_edit_hint">Επιλέξτε τα επιτρεπόμενα είδη. Πατήστε το μολύβι σε ένα επιλεγμένο είδος για να ορίσετε όρια μεγέθους ή ημερήσιων αναρτήσεων.</string>
+    <string name="podcast_section_about">Σχετικά</string>
+    <string name="podcast_section_links">Σύνδεσμοι</string>
+    <string name="podcast_show_type_episodic_hint">Πρώτα τα νεότερα επεισόδια</string>
+    <string name="podcast_show_type_serial_hint">Με τη σειρά, πρώτα τα παλαιότερα</string>
+    <string name="media_duration_label">Διάρκεια</string>
+    <string name="media_seconds_suffix">δευτ.</string>
+    <string name="drss_show_field_tags_short">Ετικέτες</string>
+    <string name="drss_show_comma_helper">Διαχωρίστε με κόμματα</string>
+    <string name="drss_show_field_retention_short">Διατήρηση επεισοδίων για</string>
+    <string name="nest_create_field_cover">Εικόνα εξωφύλλου</string>
+    <string name="nest_create_section_server">Διακομιστής</string>
+    <string name="buzz_attest_issue_title">Έκδοση βεβαίωσης</string>
+    <string name="buzz_attest_agent_placeholder">Όνομα, npub ή hex</string>
+    <string name="buzz_attest_conditions_title">Προϋποθέσεις</string>
+    <string name="buzz_attest_conditions_subtitle">Προαιρετικό. Αφήστε κενό για βεβαίωση χωρίς περιορισμούς.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Πρέπει να ξεκινά με http:// ή https://</string>
+    <string name="ots_settings_default_explorer_info">Από προεπιλογή χρησιμοποιείται το mempool.space όταν το Tor είναι ενεργό, αλλιώς το blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Οι εφαρμογές που ενεργοποιείτε εμφανίζονται δημόσια στο προφίλ σας.</string>
+    <string name="new_tor_circuits">Νέα κυκλώματα Tor</string>
+    <string name="new_tor_circuits_explainer">Στείλτε τις νέες συνδέσεις μέσω νέων κυκλωμάτων.</string>
+    <string name="new_tor_circuits_success">Οι νέες συνδέσεις χρησιμοποιούν πλέον νέα κυκλώματα.</string>
+    <string name="new_tor_circuits_bypassed">Το Tor παρακάμπτεται για αυτή τη συνεδρία.</string>
+    <string name="new_tor_circuits_not_ready">Το Tor συνδέεται ακόμη. Δοκιμάστε ξανά σύντομα.</string>
+    <string name="new_tor_circuits_cooldown">Δοκιμάστε ξανά σε λίγα δευτερόλεπτα.</string>
+    <string name="new_tor_circuits_failed">Δεν ήταν δυνατή η λήψη νέων κυκλωμάτων.</string>
 </resources>

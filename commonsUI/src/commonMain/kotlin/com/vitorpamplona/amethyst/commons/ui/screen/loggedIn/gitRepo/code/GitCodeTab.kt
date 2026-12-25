@@ -41,8 +41,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,7 +68,6 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitLoadingBox
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitMessageBox
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.RepoInfoBar
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitCard
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_edit_action
 import com.vitorpamplona.amethyst.commons.resources.git_file_blame
@@ -89,12 +85,14 @@ import com.vitorpamplona.amethyst.commons.resources.git_repo_state_mismatch
 import com.vitorpamplona.amethyst.commons.resources.git_search_names
 import com.vitorpamplona.amethyst.commons.resources.git_search_progress
 import com.vitorpamplona.amethyst.commons.resources.git_search_text
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalDisappearingBarState
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalDisappearingScaffoldPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
+import com.vitorpamplona.amethyst.commons.ui.note.ClearTextIcon
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepo.GitFileEditor
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -328,32 +326,21 @@ private fun FileSearchField(
     // Opened from the search icon: take the keyboard at once.
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    TextField(
+    FormTextField(
         value = query,
         onValueChange = onQueryChange,
-        singleLine = true,
-        placeholder = { Text(stringRes(Res.string.git_repo_search_files)) },
-        leadingIcon = { Icon(MaterialSymbols.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-        trailingIcon = {
+        placeholder = stringRes(Res.string.git_repo_search_files),
+        leadingIcon = MaterialSymbols.Search,
+        trailingIcon =
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(MaterialSymbols.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-            }
-        },
-        colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
+                { IconButton(onClick = { onQueryChange("") }) { ClearTextIcon() } }
+            } else {
+                null
+            },
         textStyle = MaterialTheme.typography.bodyMedium,
         modifier =
             Modifier
-                .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 4.dp)
-                .gitCard()
                 .focusRequester(focusRequester),
     )
 }

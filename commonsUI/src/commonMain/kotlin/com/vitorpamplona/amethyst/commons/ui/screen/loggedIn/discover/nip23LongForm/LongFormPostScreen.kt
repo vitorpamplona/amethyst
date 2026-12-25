@@ -20,14 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip23LongForm
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -36,17 +34,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
@@ -71,8 +65,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,7 +85,6 @@ import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive
 import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive_explainer
 import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
 import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
-import com.vitorpamplona.amethyst.commons.resources.long_form_post_add_tag
 import com.vitorpamplona.amethyst.commons.resources.long_form_post_remove_header_image
 import com.vitorpamplona.amethyst.commons.resources.long_form_post_remove_tag
 import com.vitorpamplona.amethyst.commons.resources.markdown_edit
@@ -108,7 +101,13 @@ import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
+import com.vitorpamplona.amethyst.commons.ui.components.ChipsInputField
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
@@ -298,78 +297,8 @@ private fun MarkdownPostScreenBody(
                         ),
                 )
 
-                // Summary section
-                Text(
-                    text = stringRes(Res.string.article_summary),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = Size10dp, top = 8.dp),
-                )
-
-                SpellCheckedOutlinedTextField(
-                    value = postViewModel.summary,
-                    onValueChange = {
-                        postViewModel.summary = it
-                        postViewModel.draftTag.newVersion()
-                    },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.article_description_placeholder),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Size10dp, vertical = Size5dp),
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                    maxLines = 3,
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                )
-
-                // URL Slug field
-                Text(
-                    text = stringRes(Res.string.url_slug),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = Size10dp, top = 8.dp),
-                )
-
-                OutlinedTextField(
-                    value = postViewModel.slug,
-                    onValueChange = {
-                        postViewModel.slug = it
-                        postViewModel.draftTag.newVersion()
-                    },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.url_slug_placeholder),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Size10dp, vertical = Size5dp),
-                    singleLine = true,
-                    enabled = !postViewModel.isEditing,
-                )
-
-                // Tags section
-                Text(
-                    text = stringRes(Res.string.tags_label),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = Size10dp, top = 8.dp),
-                )
-
-                TagInputSection(
-                    tags = postViewModel.tags,
-                    onTagsChange = {
-                        postViewModel.tags = it
-                        postViewModel.draftTag.newVersion()
-                    },
-                )
+                // The article's details: summary, address and tags, in the form look.
+                ArticleDetails(postViewModel)
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = Size5dp))
 
@@ -656,18 +585,16 @@ private fun BannerImageArea(
             }
         }
     } else {
-        // Dashed border placeholder — clickable to open gallery
+        // A tonal tile in the form fields' fill: tap it to pick the banner.
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(160.dp)
                     .padding(horizontal = Size10dp, vertical = Size5dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        RoundedCornerShape(12.dp),
-                    ).clickable(enabled = !isUploading) { showGallerySelect = true },
+                    .clip(FormFieldShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable(enabled = !isUploading) { showGallerySelect = true },
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -675,9 +602,9 @@ private fun BannerImageArea(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Icon(
-                    MaterialSymbols.Image,
+                    MaterialSymbols.AddPhotoAlternate,
                     contentDescription = null,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(40.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -691,87 +618,73 @@ private fun BannerImageArea(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Summary, URL slug and tags under the title: short labels above tonal fields, tags as chips. */
 @Composable
-private fun TagInputSection(
-    tags: List<String>,
-    onTagsChange: (List<String>) -> Unit,
-) {
+private fun ArticleDetails(postViewModel: LongFormPostViewModel) {
     var tagInput by remember { mutableStateOf("") }
 
-    Row(
-        verticalAlignment = CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Size10dp, vertical = Size5dp),
-    ) {
-        OutlinedTextField(
-            value = tagInput,
-            onValueChange = { tagInput = it },
-            placeholder = {
-                Text(
-                    text = stringRes(Res.string.add_a_tag),
-                    color = MaterialTheme.colorScheme.placeholderText,
-                )
-            },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-            keyboardOptions =
-                KeyboardOptions.Default.copy(
-                    imeAction = ImeAction.Done,
-                ),
-            keyboardActions =
-                KeyboardActions(
-                    onDone = {
-                        val newTag = tagInput.trim().lowercase()
-                        if (newTag.isNotBlank() && newTag !in tags) {
-                            onTagsChange(tags + newTag)
-                        }
-                        tagInput = ""
-                    },
-                ),
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        IconButton(
-            onClick = {
-                val newTag = tagInput.trim().lowercase()
-                if (newTag.isNotBlank() && newTag !in tags) {
-                    onTagsChange(tags + newTag)
-                }
-                tagInput = ""
-            },
-        ) {
-            Icon(
-                MaterialSymbols.Add,
-                contentDescription = stringRes(Res.string.long_form_post_add_tag),
-            )
+    fun commitTags() {
+        val tags = postViewModel.tags
+        val added =
+            tagInput
+                .split(',', ' ', '\n')
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() && it !in tags }
+                .distinct()
+        if (added.isNotEmpty()) {
+            postViewModel.tags = tags + added
+            postViewModel.draftTag.newVersion()
         }
+        tagInput = ""
     }
 
-    if (tags.isNotEmpty()) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Size10dp, vertical = 4.dp),
-        ) {
-            tags.forEach { tag ->
-                AssistChip(
-                    onClick = { onTagsChange(tags - tag) },
-                    label = { Text(tag) },
-                    trailingIcon = {
-                        Icon(
-                            MaterialSymbols.Close,
-                            contentDescription = stringRes(Res.string.long_form_post_remove_tag, tag),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
-            }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Size10dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+    ) {
+        LabeledField(Res.string.article_summary) {
+            FormProseField(
+                value = postViewModel.summary,
+                onValueChange = {
+                    postViewModel.summary = it
+                    postViewModel.draftTag.newVersion()
+                },
+                placeholder = stringRes(Res.string.article_description_placeholder),
+                minLines = 2,
+                maxLines = 4,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+            )
+        }
+
+        LabeledField(Res.string.url_slug) {
+            FormTextField(
+                value = postViewModel.slug,
+                onValueChange = {
+                    postViewModel.slug = it
+                    postViewModel.draftTag.newVersion()
+                },
+                placeholder = stringRes(Res.string.url_slug_placeholder),
+                leadingIcon = MaterialSymbols.Link,
+                // A published article keeps its address: a new slug would be a new article.
+                enabled = !postViewModel.isEditing,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
+            )
+        }
+
+        LabeledField(Res.string.tags_label) {
+            ChipsInputField(
+                items = postViewModel.tags,
+                draft = tagInput,
+                onDraftChange = { tagInput = it },
+                onCommit = { commitTags() },
+                onRemove = {
+                    postViewModel.tags = postViewModel.tags - it
+                    postViewModel.draftTag.newVersion()
+                },
+                removeDescription = { stringRes(Res.string.long_form_post_remove_tag, it) },
+                placeholder = stringRes(Res.string.add_a_tag),
+                leadingIcon = MaterialSymbols.Tag,
+            )
         }
     }
 }

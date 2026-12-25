@@ -412,7 +412,6 @@
     <string name="clink_offer_label">Oferta CLINK (noffer)</string>
     <string name="clink_budget_set">Budżet</string>
     <string name="clink_budget_title">Budżet wydatków</string>
-    <string name="clink_budget_amount_sats">Kwota (satoszy)</string>
     <string name="clink_budget_request">Żądanie</string>
     <string name="clink_budget_approved">Budżet zatwierdzony</string>
     <string name="clink_debit_pay_only">Tylko zapłać</string>
@@ -470,21 +469,16 @@
     <string name="channel_name">Nazwa</string>
     <string name="my_awesome_group">Nazwa Grupy</string>
     <string name="picture_url">Adres Url obrazka</string>
-    <string name="optional_picture_url">Adres URL zdjęcia (opcjonalnie)</string>
     <string name="about_us">Informacja o grupie…</string>
     <string name="search_and_add_a_user">Szukaj i dodaj użytkownika</string>
     <string name="add_a_relay">Dodaj Transmiter</string>
     <string name="relay_url_not_valid">Nieprawidłowy adres transmitera. Użyj nazwy hosta lub adresu IP w nawiasach (na przykład [201:d0e:9ba5:8bbc::1]:8080).</string>
-    <string name="my_name">Moje imię @tag</string>
     <string name="display_name">Nazwa użytkownika</string>
-    <string name="my_display_name">Mój nick</string>
     <string name="my_awesome_name">G Braun</string>
     <string name="welcome">Witamy serdecznie!</string>
     <string name="username">Nazwa użytkownika</string>
     <string name="about_me">O mnie</string>
     <string name="avatar_url">URL awatara</string>
-    <string name="banner_url">URL banera</string>
-    <string name="website_url">Adres URL strony</string>
     <string name="pronouns">Zaimki</string>
     <string name="stale_relay_hint_label">Transmitery źródłowe mogą być nieaktualne</string>
     <string name="stale_relay_hint_icon_description">Ostrzeżenie o nieaktualnym transmiterze</string>
@@ -793,7 +787,6 @@
     <string name="new_community_relay_marker_requests">Zapytania</string>
     <string name="new_community_relay_marker_approvals">Akceptacje</string>
     <string name="new_community_rules_hint">Wspólnie ze społecznością publikuje dokument zawierający reguły w formacie nadającym się do odczytu maszynowego (NIP-9B). Klienci obsługujący ten standard blokują przed wysłaniem posty, które nie spełniają tych reguł.</string>
-    <string name="new_community_rules_kinds_hint">Kliknij, aby zezwolić na dany typ. Naciśnij i przytrzymaj dany typ, aby ustawić limit wielkości zdarzeń lub limit dziennych postów.</string>
     <string name="new_community_rules_kind_custom_label">Typ niestandardowy</string>
     <string name="new_community_rules_kind_add">Dodaj typ</string>
     <string name="new_community_rules_limits_title">Limity typu %1$d</string>
@@ -813,13 +806,11 @@
     <string name="reject_badge">Odrzuć</string>
     <string name="unaccept_badge">Usuń z profilu</string>
     <string name="badge_name_label">Nazwa</string>
-    <string name="badge_name_placeholder">Nazwa odznaki czytelna dla człowieka</string>
     <string name="badge_description_label">Opis</string>
     <string name="badge_description_placeholder">Za co przyznawana jest ta odznaka?</string>
     <string name="badge_upload_image_cta">Wgraj obraz</string>
     <string name="badge_upload_image_hint">Wybierz kwadratowe zdjęcie, które posłuży jako wizerunek Twojej odznaki.</string>
     <string name="award_badge_loading">Ładowanie odznaki…</string>
-    <string name="award_badge_search_label">Szukaj użytkowników</string>
     <string name="award_badge_search_placeholder">Nazwa, npub lub NIP-05</string>
     <string name="award_badge_remove_recipient">Usuń</string>
     <string name="badge_untitled">Odznaka bez nazwy</string>
@@ -831,7 +822,6 @@
     <string name="profile_apps_header_empty">Aplikacje</string>
     <string name="profile_apps_empty_hint">Poleć aplikacje Nostr, z których korzystasz, aby inni mogli je odkryć.</string>
     <string name="profile_app_recommendations_title">Polecane aplikacje</string>
-    <string name="profile_app_recommendations_description">Wybierz aplikacje Nostr, które chcesz publicznie polecić. Twoje rekomendacje pojawią się na Twoim profilu i pomogą innym użytkownikom znaleźć aplikacje z treściami, których ten klient nie może otworzyć.</string>
     <string name="profile_app_recommendations_empty">Nie znaleziono jeszcze żadnych aplikacji. Aplikacje będą się tu pojawiać w miarę ich wykrywania na Twoich transmiterach.</string>
     <string name="profile_app_recommendations_search">Szukaj aplikacji po nazwie</string>
     <string name="profile_app_recommendations_search_empty">Brak aplikacji spełniających kryteria wyszukiwania.</string>
@@ -1303,7 +1293,6 @@
     <string name="nest_create_field_service_hint">Przystawka uwierzytelniania — domyślnie nostrnests.com</string>
     <string name="nest_create_field_endpoint">Końcówka transmitera MoQ</string>
     <string name="nest_create_field_endpoint_hint">Adres sieciowy przesyłu- zazwyczaj ten sam serwer</string>
-    <string name="nest_create_field_image">Adres miniaturki (opcjonalnie)</string>
     <string name="nest_create_cancel">Anuluj</string>
     <string name="nest_create_submit">Strefa startowa</string>
     <string name="nest_create_schedule_toggle">Zaplanuj na później</string>
@@ -1345,7 +1334,6 @@
     <string name="podcast_episode_title_label">Tytuł</string>
     <string name="podcast_episode_title_placeholder">Tytuł odcinka</string>
     <string name="podcast_episode_summary_label">Podsumowanie</string>
-    <string name="podcast_episode_duration_label">Czas trwania (w sekundach)</string>
     <string name="podcast_episode_more_details">Więcej szczegółów</string>
     <string name="podcast_episode_season_label">Sezon</string>
     <string name="podcast_episode_number_label">Odcinek #</string>
@@ -1373,15 +1361,12 @@
     <string name="podcast_create_show_hint">Ustaw tytuł, grafikę i szczegóły swojego programu</string>
     <string name="podcast_value_editor_hint">Dodaj odbiorców, aby rozdzielić przychodzące satosze według wagi. Słuchacze przekazują lub przesyłają wartość do tych miejsc docelowych.</string>
     <string name="podcast_value_add_address">Dodaj adres ręcznie</string>
-    <string name="podcast_value_search_user">Dodaj użytkownika Nostr</string>
     <string name="podcast_value_search_user_hint">Wyszukaj według nazwy lub @identyfikatora</string>
     <string name="podcast_value_remove_recipient">Usuń odbiorcę</string>
     <string name="podcast_value_recipient_name">Imię (opcjonalnie)</string>
     <string name="podcast_value_type_lnaddress">Lightning Adres</string>
     <string name="podcast_value_type_node">Node (keysend)</string>
-    <string name="podcast_value_lnaddress">Lightning Adres</string>
     <string name="podcast_value_lnaddress_hint">nazwa@przyklad.com</string>
-    <string name="podcast_value_node_pubkey">Klucz publiczny Node</string>
     <string name="podcast_value_node_pubkey_hint">02abc… (33-bajt hex)</string>
     <string name="podcast_value_weight">Waga</string>
     <string name="podcast_value_fee">Opłata</string>
@@ -1390,7 +1375,6 @@
     <string name="music_track_artist_label">Artysta</string>
     <string name="music_track_artist_placeholder">Nazwa wykonawcy</string>
     <string name="music_track_album_label">Album (opcjonalnie)</string>
-    <string name="music_track_duration_label">Czas trwania w sekundach (opcjonalnie)</string>
     <string name="music_track_description_label">Teksty lub wkład twórczy (opcjonalne)</string>
     <string name="music_track_delete">Usuń ten utwór</string>
     <string name="music_track_delete_confirm">Opublikować NIP-09 informację o usunięciu tego utworu?</string>
@@ -1477,7 +1461,6 @@
     <string name="private_bookmark_add_action_label">Dodaj jako zakładkę prywatną</string>
     <string name="bookmark_remove_action_label">Usuń z listy zakładek</string>
     <string name="quick_zap_amounts">Kwoty Quick Zap</string>
-    <string name="quick_zap_amounts_explainer">Wyświetlane po naciśnięciu przycisku zap. Dotknij kwoty, aby ją usunąć. Jeśli pozostawisz to pole puste, za każdym razem otworzy się okno dialogowe umożliwiające wprowadzenie kwoty.</string>
     <string name="send_onchain_instead">Zamiast tego wyślij on-chain</string>
     <string name="reload_mint_title">Doładowanie Minta</string>
     <string name="reload_mint_sats_amount">%1$s Satoszy</string>
@@ -1518,7 +1501,6 @@
     <string name="ai_suggested_alt_text_hint">AI zasugerował, edytuj mnie</string>
     <string name="ai_suggested_alt_text_dismiss">Zignoruj propozycję AI</string>
     <string name="zap_type">Typ Zap-a</string>
-    <string name="zap_type_explainer">Typ Zap-a dla wszystkich opcji</string>
     <string name="zap_type_public">Publiczny</string>
     <string name="zap_type_public_explainer">Każdy może zobaczyć transakcję i wiadomość</string>
     <string name="zap_type_private">Prywatny</string>
@@ -1583,16 +1565,12 @@
     <string name="media_server_reorder">Zmień kolejność serwera</string>
     <string name="payment_targets_explainer">Opublikuj swoje adresy płatności, aby inni mogli wysyłać Ci środki bezpośrednio.</string>
     <string name="no_payment_targets_message">Brak danych do płatności. Dodaj je poniżej ↓</string>
-    <string name="payment_target_type">Typ sieci (np. bitcoin)</string>
     <string name="payment_target_authority">Adres</string>
     <string name="delete_payment_target">Usuń dane płatności</string>
-    <string name="bolt12_offers_explainer">Opublikuj oferty BOLT12 wielokrotnego użytku, aby inni mogli dokonywać płatności na Twoją rzecz za pośrednictwem Lightning bez konieczności wystawiania za każdym razem osobnej faktury.</string>
     <string name="no_bolt12_offers_message">Nie ustawiono ofert BOLT12. Dodaj jedną poniżej ↓</string>
-    <string name="bolt12_offer">Oferta BOLT12 (lno1…)</string>
     <string name="invalid_bolt12_offer">Niepoprawna oferta BOLT12</string>
     <string name="delete_bolt12_offer">Usuń ofertę BOLT12</string>
     <string name="bolt12_pay_with_wallet">Zapłać połączonym portfelem</string>
-    <string name="bolt12_payment_amount_sats">Kwota (satoszy)</string>
     <string name="uploading_state_ready">Nie rozpoczęte</string>
     <string name="uploading_state_compressing">Kompresja</string>
     <string name="uploading_state_uploading">Wgrywanie</string>
@@ -1621,9 +1599,6 @@
     <string name="follow_set_man_dialog_title2">%1$s na Twoich listach</string>
     <string name="follow_set_copy_dialog_title">Kopiuj/Sklonuj listę obserwowanych</string>
     <string name="follow_set_desc_modify_label">Modyfikuj opis</string>
-    <string name="follow_set_empty_desc_label">Ta lista nie ma opisu</string>
-    <string name="follow_set_current_desc_label">Aktualny opis:</string>
-    <string name="follow_set_copy_indicator_description">Ustaw nową nazwę/opis dla sklonowanej listy poniżej.</string>
     <string name="follow_set_creation_name_label">Nazwa listy</string>
     <string name="follow_set_copy_name_label">(Nazwa Oryginalna)</string>
     <string name="follow_set_creation_desc_label">Opis listy (opcjonalnie)</string>
@@ -1631,9 +1606,6 @@
     <string name="follow_set_creation_action_btn_label">Utwórz listę</string>
     <string name="follow_set_copy_action_btn_label">Kopiuj/Sklonuj listę</string>
     <string name="follow_set_rename_btn_label">Zmień nazwę listy</string>
-    <string name="follow_set_desc_modify_btn_label">Modyfikuj</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Zmieniasz nazwę z </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> do..</string>
     <string name="invalid_port_number">Nieprawidłowy numer portu</string>
     <string name="call_calling">Dzwoni\u2026</string>
     <string name="call_connecting">Łączenie\u2026</string>
@@ -1862,7 +1834,6 @@
     <string name="music_playlist_remove_track">Usuń utwór z playlisty</string>
     <string name="loading_location">Pobieranie lokalizacji</string>
     <string name="lack_location_permissions">Brak dostępu do lokalizacji</string>
-    <string name="add_sensitive_content_explainer">Dodaje ostrzeżenie o wrażliwych treściach przed wyświetleniem treści. Jest to idealne dla dowolnych treści NSFW lub treści, które niektóre osoby mogą uznać za obraźliwe lub przeszkadzające</string>
     <string name="add_sensitive_content_description_placeholder">Powód (Opcjonalne)</string>
     <string name="messages_create_public_private_chat_description">Nowa Grupa Publiczna lub Prywatna</string>
     <string name="new_conversation_title">Rozpocznij rozmowę</string>
@@ -1931,8 +1902,6 @@
     <string name="relay_group_section_discovery_desc">Pomóż innym znaleźć tę grupę. Tematy i lokalizacja sprawiają, że grupa pojawia się w wynikach wyszukiwania przy użyciu odpowiednich filtrów (o ile transmiter hosta je obsługuje).</string>
     <string name="relay_group_field_topics">Tematy</string>
     <string name="relay_group_field_topics_hint">bitcoin, nostr, sztuka</string>
-    <string name="relay_group_field_geohash">Lokalizacja (geohash)</string>
-    <string name="relay_group_field_geohash_hint">u0nd</string>
     <string name="relay_group_location_add">Dodaj lokalizację</string>
     <string name="relay_group_location_add_desc">Przypnij swoją grupę na mapie, aby ludzie w pobliżu mogli ją odkryć.</string>
     <string name="relay_group_location_clear">Usuń lokalizację</string>
@@ -1969,7 +1938,6 @@
     <string name="relay_group_thread_untitled">Bez tytułu</string>
     <string name="relay_group_browse_title">Znajdź grupy</string>
     <string name="relay_group_browse_description">Przeglądaj grupy hostowane na transmiterze. Wklej adres transmitera lub wybierz jeden z poniższych.</string>
-    <string name="relay_group_browse_relay_label">Adres transmitera</string>
     <string name="relay_group_browse_go">Wybierz</string>
     <string name="relay_tor_clearnet_title">Nie można dotrzeć do tego transmitera przez Tor</string>
     <string name="relay_tor_clearnet_body">%1$s nie odpowiada przez Tor — jego host może blokować węzły wyjściowe Tor. Połączyć się z nim przez clearnet?</string>
@@ -2101,7 +2069,6 @@
     <string name="wallet_pay">Zapłać</string>
     <string name="wallet_payment_success">Płatność udana</string>
     <string name="wallet_payment_sending">Wysyłanie zapłaty…</string>
-    <string name="wallet_amount_sats">Kwota (satoszy)</string>
     <string name="wallet_description">Opis (opcjonalnie)</string>
     <string name="wallet_create_invoice">Utwórz fakturę</string>
     <string name="wallet_creating_invoice">Tworzenie faktury…</string>
@@ -2178,7 +2145,6 @@
     <string name="cashu_action_send_ln">Wyślij LN</string>
     <string name="cashu_action_send_token">Wyślij token</string>
     <string name="cashu_action_redeem">Wykorzystaj</string>
-    <string name="cashu_amount_sats">Kwota (satoszy)</string>
     <string name="cashu_pick_mint">Wybierz Minta</string>
     <string name="cashu_memo_optional">Notatka (opcjonalnie)</string>
     <string name="cashu_invoice_bolt11">Faktura Lightning (bolt11)</string>
@@ -2229,23 +2195,19 @@
     <string name="cashu_settings_delete_confirm_title">Wycofać rekomendację?</string>
     <string name="cashu_settings_add_recommendation">Poleć Minta</string>
     <string name="cashu_settings_restore_title">Przywróć z frazy odzyskiwania</string>
-    <string name="cashu_settings_restore_subtitle">Ponownie wygeneruj wszystkie dotychczasowe klucze tajne i poproś każdego minta o zwrot wszelkich niewidocznych podpisów, które nadal znajdują się w archiwum. Przydatne po utracie urządzenia lub usunięciu zdarzeń związanych z tokenem przez nieautoryzowany transmiter.</string>
     <string name="cashu_settings_restore_running">Skanowanie Mintów…</string>
     <string name="cashu_settings_restore_nothing_found">Nie znaleziono odzyskiwalnych dowodów.</string>
     <string name="cashu_settings_restore_failed">Nie udało się sprawdzić %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint jest niedostępny. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="cashu_settings_restore_no_seed">kopia zapasowa portfela wciąż się ładuje, więc nie ma frazy odzyskiwania, którą można przeskanować. Spróbuj ponownie za chwilę.</string>
     <string name="cashu_settings_stop_nutzaps">Zatrzymaj otrzymywanie nutzapów</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Wycofaj swój „kind:10019”, aby inni nie mogli już wysyłać Ci „nutzapów”. Twój portfel i saldo pozostaną bez zmian.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Zatrzymaj otrzymywanie nutzapów?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Zastąpimy Twoje zdarzenie „nutzap-info” pustym zdarzeniem i zgłosimy prośbę o jego usunięcie. Użytkownicy nie będą już mogli wysyłać Ci „nutzapów”. Możesz ponownie włączyć tę funkcję, edytując swój portfel. Nie ma to wpływu na Twoje saldo.</string>
     <string name="cashu_settings_recreate_key">Odtwórz klucz nutzap</string>
-    <string name="cashu_settings_recreate_key_subtitle">Wygeneruj zupełnie nowy klucz do odbierania nutzapów. Jest to rzadko konieczne — zazwyczaj tylko wtedy, gdy Twój obecny klucz został ujawniony. Nutzapy wysłane już na Twój stary klucz, ale jeszcze nie zrealizowane, zostaną utracone.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Odtworzyć klucz Nutzap?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Zostanie wygenerowany nowy klucz P2PK i opublikowany w twoich wpisach o typach kind:10019 oraz kind:17375, przy zachowaniu dotychczasowych emisji. Nadawcy zaczną przypisywać nutzapy do nowego klucza. Wszelkie nutzapy wysłane już na twój stary klucz, których jeszcze nie zrealizowałeś, staną się nieodwracalnie utracone. Jest to rzadko wymagane.</string>
     <string name="cashu_settings_recreate_key_action">Odtwórz klucz</string>
     <string name="cashu_settings_import_key">Importuj klucz Nutzap</string>
-    <string name="cashu_settings_import_key_subtitle">Zastąp swój klucz Nutzap kluczem wklejonym — np. w celu przywrócenia portfela z kopii zapasowej. Jest to rzadko potrzebne. Nutzapy przypisane do starego klucza nie będą już możliwe do zrealizowania.</string>
     <string name="cashu_settings_import_key_confirm_title">Importować klucz nutzap?</string>
     <string name="cashu_settings_import_key_confirm_body">Wklej klucz prywatny P2PK (hex), którego chcesz używać do odbierania nutzapów. Twoje kind:10019 i kind:17375 zostaną ponownie opublikowane z tym kluczem, przy zachowaniu dotychczasowych emisji. Nutzapy zablokowane na Twoim obecnym kluczu nie będą już możliwe do zrealizowania, chyba że klucz ten będzie zgodny. Jest to rzadko potrzebne.</string>
     <string name="cashu_settings_import_key_field">Klucz prywatny P2PK (hex)</string>
@@ -2290,7 +2252,6 @@
     <string name="onchain_send_close">Zamknij</string>
     <string name="onchain_send_to">Dla</string>
     <string name="onchain_send_post_author">Autor postu</string>
-    <string name="onchain_send_recipient">Odbiorca</string>
     <string name="onchain_send_recipient_placeholder">nazwa, NIP-05, npub lub adres bitcoin</string>
     <string name="onchain_send_change_recipient">Zmień odbiorcę</string>
     <string name="onchain_send_amount">Kwota</string>
@@ -2335,7 +2296,6 @@
     <string name="calendar_event_all_day">Całodniowe wydarzenie</string>
     <string name="calendar_event_start">Początek</string>
     <string name="calendar_event_end">Zakończenie</string>
-    <string name="calendar_event_hashtags">Hashtagi (oddzielone przecinkami)</string>
     <string name="calendar_event_pick_date">Wybierz datę</string>
     <string name="calendar_event_pick_time">Wybierz godzinę</string>
     <string name="calendar_event_invalid">Tytuł i początek są wymagane.</string>
@@ -2889,8 +2849,6 @@
         <item quantity="other">%1$d transmitery</item>
     </plurals>
     <string name="follow_pack_creation_name_label">Nazwa pakietu</string>
-    <string name="follow_pack_copy_name_label">Nowa nazwa pakietu</string>
-    <string name="follow_pack_creation_desc_label">Opis pakietu</string>
     <string name="follow_set_broadcast">Upowszechnij listę</string>
     <string name="follow_pack_broadcast">Upowszechnij pakiet</string>
     <string name="follow_set_delete">Usuń listę</string>
@@ -2954,7 +2912,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Stwórz świetny kanał, obserwując te same osoby, które obserwuje zaufana osoba.</string>
     <string name="import_follow_list">Importuj listę obserwowanych</string>
     <string name="select_users_to_follow">Wybierz profile, które chcesz obserwować</string>
-    <string name="profile_to_import_from">Profil do wczytania z</string>
     <string name="name_search_npub1_alice_example_com">wyszukaj, npub1…, alicja@domena.pl</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Obsługuje npub, nprofile, NIP-05, hex, i namecoin (.bit, d/, id/)</string>
     <string name="tip">Porada</string>
@@ -3134,9 +3091,7 @@
     <string name="web_bookmark_url_label">Adres URL</string>
     <string name="web_bookmark_url_placeholder">https://domena.pl</string>
     <string name="web_bookmark_title_label">Tytuł</string>
-    <string name="web_bookmark_title_placeholder">Tytuł zakładki</string>
     <string name="web_bookmark_description_label">Opis</string>
-    <string name="web_bookmark_description_placeholder">Krótki opis</string>
     <string name="web_bookmark_tags_label">Tagi (oddzielone przecinkami)</string>
     <string name="web_bookmark_tags_placeholder">nostr, technika, blog</string>
     <string name="web_bookmark_save">Zapisz</string>
@@ -3146,15 +3101,12 @@
     <string name="goal_closed">Ta zbiórka została zamknięta</string>
     <string name="fundraiser_ends">Kończy się %1$s</string>
     <string name="fundraiser_onchain_donation">Darowizna on-chain</string>
-    <string name="goal_amount_label">Kwota zbiorki (w satoszach)</string>
     <string name="goal_amount_placeholder">100000</string>
     <string name="goal_description_label">Opisz cel zbiórki</string>
     <string name="goal_description_placeholder">Na co zbierasz fundusze?</string>
     <string name="goal_summary_label">Krótkie podsumowanie</string>
     <string name="goal_summary_placeholder">Krótki opis wyświetlany w podglądzie</string>
-    <string name="goal_image_label">Adres URL zdjęcia (opcjonalnie)</string>
     <string name="goal_image_placeholder">https://domena.pl/img.jpg</string>
-    <string name="goal_website_label">Adres strony (opcjonalnie)</string>
     <string name="goal_website_placeholder">https://domena.pl</string>
     <string name="goal_set_deadline">Ustaw ostateczny termin</string>
     <string name="request_to_vanish_description">Poproś transmitery o całkowite usunięcie wszystkich Twoich danych z okresu do wybranej daty. Działanie to opiera się na standardzie NIP-62 i w niektórych jurysdykcjach ma moc prawną.</string>
@@ -3291,12 +3243,10 @@
     <string name="emoji_pack_management_title">Dodaj do listy emotikonów</string>
     <string name="add_to_emoji_list">Dodaj do mojej listy emotikonów</string>
     <string name="remove_from_emoji_list">Usuń z mojej listy emotikonów</string>
-    <string name="emoji_shortcode_label">Krótki kod (np. :smile:)</string>
     <string name="emoji_shortcode_invalid">Tylko litery, cyfry, myślniki i podkreślenia</string>
     <string name="emoji_url_label">Adres URL obrazu</string>
     <string name="emoji_pack_address_label">Adres pakietu (opcjonalnie)</string>
     <string name="emoji_pack_name_label">Nazwa pakietu</string>
-    <string name="emoji_pack_description_label">Opis (opcjonalnie)</string>
     <string name="emoji_pack_image_label">Adres URL miniaturki (opcjonalnie)</string>
     <string name="emoji_pack_upload_image_cta">Wgraj okładkę</string>
     <string name="emoji_pack_upload_image_hint">Wybierz kwadratowe zdjęcie, które będzie reprezentować ten zestaw emotikonów.</string>
@@ -3404,8 +3354,6 @@
     <string name="marmot_no_invitations_desc">Gdy ktoś doda cię do grupy, będzie to widoczne tutaj, dopóki nie odpowiesz.</string>
     <string name="marmot_no_messages_yet">Brak wiadomości</string>
     <string name="marmot_group_name">Nazwa grupy</string>
-    <string name="marmot_group_name_placeholder">Wpisz nazwę grupy</string>
-    <string name="marmot_group_description_placeholder">Dodaj opis grupy (opcjonalnie)</string>
     <string name="marmot_edit_info_footer">Zmiany zostaną zatwierdzone w grupie za pośrednictwem MLS i przekazane wszystkim członkom.</string>
     <string name="marmot_group_icon">Ikona grupy</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
@@ -3438,7 +3386,6 @@
     <string name="marmot_leave_group_confirm">Czy na pewno chcesz opuścić grupę „%1$s”? Nie będziesz już otrzymywać wiadomości od tej grupy.</string>
     <string name="marmot_keypackage_required">Aby można było dodać dany pakiet, musi on zostać opublikowany jako KeyPackage (kind:30443).</string>
     <string name="marmot_add_to_group">Dodaj do grupy</string>
-    <string name="marmot_add_member">Dodaj członka</string>
     <string name="marmot_add_member_action">Dodaj Członka</string>
     <string name="marmot_add_member_placeholder">Nazwa, npub lub NIP-05</string>
     <string name="marmot_member_suffix_you"> (Ty)</string>
@@ -3533,11 +3480,8 @@
     <string name="buzz_attest_readonly_title">Wymagany klucz lokalny</string>
     <string name="buzz_attest_readonly_desc">Certyfikat NIP-OA stanowi podpis pod zaszyfrowanym zobowiązaniem, a nie zdarzeniem Nostr, dlatego może je wygenerować wyłącznie podpisujący, który posiada nieprzetworzony klucz prywatny użytkownika. To konto korzysta ze zdalnego (bunkier NIP-46) lub zewnętrznego (NIP-55) sygnatariusza, który nie może potwierdzić certyfikatu.</string>
     <string name="buzz_attest_form_desc">Upoważnij klucz publiczny agenta do publikowania w Twojej przestrzeni roboczej bez konieczności rejestrowania tego klucza. Agent dołącza do swoich zdarzeń poniższy sygnowany tag.</string>
-    <string name="buzz_attest_agent_label">Agent (wyszukaj nazwę lub wklej npub / hex)</string>
     <string name="buzz_attest_agent_paste_error">Wprowadź npub lub 64-char hex klucz.</string>
     <string name="buzz_attest_change_agent">Zmień agenta</string>
-    <string name="buzz_attest_conditions_hint">Warunki (opcjonalnie) — pozostaw puste, aby uzyskać certyfikację bez ograniczeń.</string>
-    <string name="buzz_attest_kind_label">Ogranicz do typu (0–65535)</string>
     <string name="buzz_attest_after_label">Tylko zdarzenia po (unix sekund)</string>
     <string name="buzz_attest_before_label">Tylko zdarzenia przed (unix sekund)</string>
     <string name="buzz_attest_generate">Generuj certyfikat</string>
@@ -3550,11 +3494,6 @@
     <string name="buzz_persona_slug_help">a-z, 0-9, '-' lub '_'. Nie można zmienić po utworzeniu.</string>
     <string name="buzz_persona_display_name">Nazwa wyświetlana</string>
     <string name="buzz_persona_system_prompt">Komunikat systemowy</string>
-    <string name="buzz_persona_model">Model (opcjonalnie)</string>
-    <string name="buzz_persona_provider">Dostawca (opcjonalnie)</string>
-    <string name="buzz_persona_runtime">Czas pracy (opcjonalnie)</string>
-    <string name="buzz_persona_avatar">Adres URL awatara (opcjonalnie)</string>
-    <string name="buzz_persona_description">Opis (opcjonalnie)</string>
     <string name="buzz_persona_description_help">Publiczny, do 280 znaków.</string>
     <string name="buzz_persona_shared">Udostępnij projektowi</string>
     <string name="buzz_persona_shared_help">Inni członkowie mogą wyświetlać i korzystać z tej postaci. Opcja „Wyłączone” ogranicza dostęp do niej wyłącznie do Twoich urządzeń.</string>
@@ -3820,7 +3759,6 @@
     <string name="bolt12_zap_invalid_receipt">Płatność została zrealizowana za pośrednictwem BOLT12, ale dowód płatności nie został zweryfikowany, więc nie opublikowano potwierdzenia zapłaty.</string>
     <string name="bolt12_zap_paid_no_receipt">Płatność została zrealizowana za pośrednictwem BOLT12, ale portfel nie zwrócił potwierdzenia, więc nie opublikowano potwierdzenia zapa.</string>
     <string name="bookmark_list_creation_screen_title">Nowa lista zakładek</string>
-    <string name="bookmark_list_edit_sub_title">Metadane listy zakładek</string>
     <string name="bookmark_list_explainer">Metadane listy obserwowanych są widoczne dla wszystkich użytkowników w sieci Nostr. Tylko Twoi uczestnicy prywatni są zaszyfrowani.</string>
     <string name="bookmarks">Zakładki</string>
     <string name="boost">Powtórz</string>
@@ -4387,7 +4325,6 @@
     <string name="follow_pack_creation_dialog_title">Nowy pakiet subskrybentów</string>
     <string name="follow_pack_edit_list_metadata">Edytuj pakiet subskrybentów</string>
     <string name="follow_pack_explainer">Metadane pakietu subskrybentów są widoczne dla wszystkich użytkowników serwisu Nostr i często publikowane na wielu stronach internetowych jako zestawy startowe dla nowych użytkowników.</string>
-    <string name="follow_pack_title">Metadane pakietu subskrybentów</string>
     <string name="follow_packs">Pakiety subskrybentów</string>
     <string name="follow_set_creation_dialog_title">Nowa lista</string>
     <string name="follow_set_edit_list_metadata">Edytuj listę</string>
@@ -4775,7 +4712,6 @@
     <string name="remote_signer_scan_title">Podłącz swojego sygnatariusza</string>
     <string name="remote_signer_waiting">Oczekiwanie na akceptację przez sygnatariusza…</string>
     <string name="remote_signer_login_failed">Nie udało się zalogować przy użyciu zdalnego sygnatariusza: %1$s</string>
-    <string name="remote_signer_relay_label">Jeden z transmiterów Twojej skrzynki odbiorczej</string>
     <string name="remote_signer_relay_hint">Sygnatariusz nie łączy się? Skorzystaj zamiast tego z jednego z transmiterów skrzynki odbiorczej swojego konta.</string>
     <string name="remote_signer_auth_title">Zatwierdź w swoim sygnatariuszu</string>
     <string name="remote_signer_auth_body">Zdalny sygnatariusz wymaga, abyś zalogował się lub wyraził zgodę na jego stronie. Amethyst czeka, aż to zrobisz, a potem kontynuuje działanie.</string>
@@ -5099,7 +5035,6 @@
     <string name="nest_presence_speaking">mówi</string>
     <string name="nest_raise_hand">Podnieś rękę</string>
     <string name="nests">Pokoje audio</string>
-    <string name="nests_servers_my_explainer">Zapisano jako zdarzenie typ-10112 z możliwością zmiany, aby inne aplikacje klienckie mogły odczytać Twoje preferencje.</string>
     <string name="nests_servers_my_section">Twoje serwery</string>
     <string name="nests_servers_recommended_explainer">Wbudowane sugestie można dodać do listy jednym dotknięciem.</string>
     <string name="nests_servers_recommended_section">Polecane serwery</string>
@@ -5400,7 +5335,6 @@
     <string name="payto_amount_set_in_app">Zapłać %1$s — wybierasz tam kwotę</string>
     <string name="pdf_saved_to_the_gallery">Plik PDF zapisany w folderze Pobrane/Amethyst</string>
     <string name="people_list_explainer">Metadane listy obserwowanych są widoczne dla wszystkich użytkowników w sieci Nostr. Tylko Twoi uczestnicy prywatni są zaszyfrowani.</string>
-    <string name="people_list_title">Metadane listy profili</string>
     <string name="pictures">Zdjęcia</string>
     <string name="pin_conversation">Przypnij na górze</string>
     <string name="pin_to_profile">Przypnij do profilu</string>
@@ -5630,7 +5564,6 @@
     <string name="public_chat_explainer">Czaty publiczne są widoczne dla wszystkich użytkowników Nostr i każdy może w nich uczestniczyć. Są idealne dla otwartych społeczności skupionych wokół konkretnych tematów. Moderację można kontrolować, usuwając posty z transmiterów</string>
     <string name="public_chat_relays_explainer">Wstaw od 1 do 3 transmiterów, które obsługują tę grupę. Klienci Nostr używają tego ustawienia, aby wiedzieć, skąd pobierać wiadomości i do kogo je wysyłać.</string>
     <string name="public_chat_relays_title">Transmitery</string>
-    <string name="public_chat_title">Metadane Czatu Publicznego</string>
     <string name="public_chats">Czaty publiczne</string>
     <string name="public_home_section">Publiczne transmitery domowe</string>
     <string name="public_home_section_explainer">Ten typ transmitera przechowuje całą zawartość. Amethyst będzie wysyłać Twoje posty tutaj, a inni będą korzystać z tych transmiterów, aby znaleźć Twoje treści. Wstaw od 1 do 3 transmiterów. Mogą to być transmitery prywatne, płatne lub publiczne.</string>
@@ -5704,7 +5637,6 @@
     <string name="relay_auth_settings_title">Uwierzytelnianie transmitera</string>
     <string name="relay_chat">Czat Transmitera</string>
     <string name="relay_chat_explainer">Czaty transmiterów to grupy czatów kontrolowane przez ich macierzyste transmitery. Są one widoczne dla wszystkich użytkowników Nostr i każdy może w nich uczestniczyć. Świetnie nadają się do tworzenia otwartych społeczności wokół określonych tematów. Niektóre z tych grup są efemeryczne i dlatego wiadomości czatu znikają z czasem</string>
-    <string name="relay_chat_title">Czaty Transmitera</string>
     <string name="relay_explain_account_data">Twój profil, ustawienia i wersje robocze na Twoich domowych transmiterach.</string>
     <string name="relay_explain_community_chats">Transmitery, na których każda społeczność publikuje swoje plany.</string>
     <string name="relay_explain_direct_messages">Transmitery skrzynek odbiorczych DM, gdzie dostarczane są zawijane wiadomości DM.</string>
@@ -6212,7 +6144,6 @@
     <string name="write_to_relay_description">Ilość w bajtach, która została wysłana do tego transmitera, w tym filtry i wydarzenia</string>
     <string name="zap_description">Zap</string>
     <string name="zap_payto_section">Płatność za przekazanie</string>
-    <string name="zap_payto_section_explainer">Gdy autor opublikuje metodę płatności, którą można otworzyć w aplikacji na tym telefonie (Venmo, Monero, numer IBAN…), selektor zapów może ją zaproponować. Kliknięcie tej opcji otwiera odpowiednią aplikację, która prosi o podanie kwoty — żadne dane nie są przekazywane do transmiterów, więc liczba zapów we wpisie nie ulega zmianie.</string>
     <string name="zap_payto_toggle">Oferowane przez autora metody płatności</string>
     <string name="zaps">Zapy</string>
     <string name="block_hide_user"><![CDATA[Zablokuj i ukryj użytkownika]]></string>
@@ -6343,7 +6274,6 @@
     <string name="cordn_migrate_handed_off_desc">Aplikacja przestała wysyłać i odbierać wiadomości, ponieważ wysyłanie wiadomości przez dwa telefony z tej samej grupy spowodowałoby zakłócenia dla wszystkich jej członków. Twoje grupy nadal znajdują się na tym urządzeniu i nic nie zostało usunięte.</string>
     <string name="cordn_migrate_cancel">Przywróć to urządzenie</string>
     <string name="cordn_migrate_cancel_desc">Skorzystaj z tej opcji, jeśli przenoszenie nie zostało zakończone. Zrób to tylko wtedy, gdy nowy telefon jeszcze nie rozpoczął wysyłania danych.</string>
-    <string name="cordn_migrate_receive">Odbierz z innego telefonu</string>
     <string name="cordn_migrate_scan">Zeskanuj kod</string>
     <string name="cordn_migrate_paste">lub wklej</string>
     <string name="cordn_migrate_import">Przynieś grupy tutaj</string>
@@ -6929,7 +6859,6 @@
     <string name="cordn_backup_export">Eksport</string>
     <string name="cordn_backup_exported">Kopia zapasowa zapisana.</string>
     <string name="cordn_backup_failed">To nie zadziałało. Sprawdź hasło i plik.</string>
-    <string name="cordn_backup_passphrase">Hasło</string>
     <string name="cordn_backup_restore">Przywróć</string>
     <string name="cordn_backup_restore_body">Przywrócenie powoduje zastąpienie grup „cordn” na tym urządzeniu grupami zawartymi w pliku. Funkcja ta jest przeznaczona dla telefonu, który przejął ustawienia od innego urządzenia — nie służy do jednoczesnego korzystania z tych samych grup na dwóch urządzeniach.</string>
     <string name="cordn_backup_restore_confirm_body">Wszystkie grupy Cordn znajdujące się obecnie na tym urządzeniu zostaną usunięte i zastąpione grupami zawartymi w pliku.\n\nNie przywracaj danych na drugim telefonie, dopóki pierwszy jest nadal w użyciu. Oba urządzenia miałyby wtedy te same klucze grupowe, a gdy oba wyślą wiadomość, grupa zostanie rozpadnięta dla wszystkich — w sposób niewidoczny i bez możliwości powrotu do poprzedniego stanu.</string>
@@ -9094,7 +9023,6 @@
     <string name="git_pr_new_branch">Gałąź do zaproponowania</string>
     <string name="git_pr_new_base">Do</string>
     <string name="git_pr_new_description">Opis</string>
-    <string name="git_pr_new_labels">Etykiety (oddzielone przecinkami)</string>
     <string name="git_pr_new_working">Wypychanie commitów i publikowanie…</string>
     <string name="git_pr_update_action">Aktualizuj gałąź</string>
     <string name="git_pr_update_title">Wskaż w tym pull requeście nowszy commit</string>
@@ -9469,7 +9397,6 @@
     <string name="metadata_panel_title">Tytuł</string>
     <string name="metadata_panel_summary">Podsumowanie</string>
     <string name="metadata_panel_banner_url">URL obrazu banera</string>
-    <string name="metadata_panel_add_tag">Dodaj tag (Enter, aby dodać)</string>
     <string name="metadata_panel_remove_tag">Usuń %1$s</string>
     <string name="metadata_panel_slug">Slug (d-tag)</string>
     <string name="metadata_panel_slug_description">Używany jako unikalny identyfikator tego artykułu</string>
@@ -9495,7 +9422,6 @@
     <string name="relay_info_filter_search">🔍 %1$s</string>
     <string name="relay_info_filter_count">%1$df</string>
     <string name="long_form_post_remove_header_image">Usuń obraz nagłówka</string>
-    <string name="long_form_post_add_tag">Dodaj tag</string>
     <string name="long_form_post_remove_tag">Usuń %1$s</string>
     <string name="geohash_chats_open">Otwórz</string>
     <string name="geohash_chats_explore_nearby">Odkrywaj w pobliżu</string>
@@ -9864,16 +9790,12 @@
     <string name="drss_show_field_name">Nazwa</string>
     <string name="drss_show_field_language">Język</string>
     <string name="drss_show_field_voice">Głos</string>
-    <string name="drss_show_field_tags">Tagi, oddzielone przecinkami</string>
-    <string name="drss_show_field_products">Co tworzy każdy odcinek, oddzielone przecinkami</string>
-    <string name="drss_show_field_retention">Przechowuj odcinki przez (godziny)</string>
     <string name="drss_show_schedule">Kiedy publikuje</string>
     <string name="drss_show_slot_part">Pora dnia</string>
     <string name="drss_show_slot_time">Godzina</string>
     <string name="drss_show_slot_zone">Strefa czasowa</string>
     <string name="drss_show_add_slot">Dodaj godzinę</string>
     <string name="drss_show_runs_on_drss">drss.io tworzy nowe audycje i uruchamia je na żądanie, na własnej stronie.</string>
-    <string name="drss_list_in_folder">%1$s · %2$s</string>
     <string name="drss_skip_back">15 sekund wstecz</string>
     <string name="drss_skip_forward">30 sekund do przodu</string>
     <string name="drss_skip_back_short">−15 s</string>
@@ -12553,4 +12475,49 @@
         <item quantity="many">Tylko wydarzenia z ostatnich %1$d dni</item>
         <item quantity="other">Tylko wydarzenia z ostatnich %1$d dnia</item>
     </plurals>
+    <string name="form_more_info">Więcej informacji</string>
+    <string name="form_show_secret">Pokaż</string>
+    <string name="form_hide_secret">Ukryj</string>
+    <string name="new_user_metadata_section_links">Linki</string>
+    <string name="new_user_metadata_section_payments">Płatności</string>
+    <string name="payment_target_network">Sieć</string>
+    <string name="cashu_settings_restore_subtitle_short">Poproś swoje minty o zwrot ecash, które wciąż przechowują dla Twojego seeda, np. po utracie urządzenia.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Inni nie będą już mogli wysyłać Ci nutzapów. Twoje saldo pozostaje.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Rzadko potrzebne. Nieodebrane nutzapy wysłane na stary klucz zostaną utracone.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Użyj klucza z kopii zapasowej. Nutzapów zablokowanych starym kluczem nie będzie można już odebrać.</string>
+    <string name="zap_amounts_subtitle">Wyświetlane po dotknięciu zap. Zostaw puste, aby za każdym razem wpisać kwotę.</string>
+    <string name="zap_payto_subtitle">Otwiera aplikacje takie jak Venmo lub Monero. Nic nie jest publikowane na transmiterach.</string>
+    <string name="zapraiser_target">Cel</string>
+    <string name="zapraiser_helper">Obsługujące aplikacje pokazują pasek postępu do celu.</string>
+    <string name="add_sensitive_content_helper">Czytelnicy najpierw zobaczą ostrzeżenie. Dla treści NSFW lub niepokojących.</string>
+    <string name="form_optional">Opcjonalne</string>
+    <string name="emoji_shortcode">Skrót</string>
+    <string name="new_community_rules_kinds_edit_hint">Wybierz dozwolone rodzaje. Dotknij ołówka przy wybranym rodzaju, aby ustawić limity rozmiaru lub dziennych postów.</string>
+    <string name="podcast_section_about">O podcaście</string>
+    <string name="podcast_section_links">Linki</string>
+    <string name="podcast_show_type_episodic_hint">Najnowsze odcinki najpierw</string>
+    <string name="podcast_show_type_serial_hint">Odtwarzane po kolei, od najstarszego</string>
+    <string name="media_duration_label">Czas trwania</string>
+    <string name="media_seconds_suffix">s</string>
+    <string name="drss_show_field_tags_short">Tagi</string>
+    <string name="drss_show_comma_helper">Oddziel przecinkami</string>
+    <string name="drss_show_field_retention_short">Przechowuj odcinki przez</string>
+    <string name="nest_create_field_cover">Obraz okładki</string>
+    <string name="nest_create_section_server">Serwer</string>
+    <string name="buzz_attest_issue_title">Wystaw certyfikat</string>
+    <string name="buzz_attest_agent_placeholder">Nazwa, npub lub hex</string>
+    <string name="buzz_attest_conditions_title">Warunki</string>
+    <string name="buzz_attest_conditions_subtitle">Opcjonalne. Zostaw puste dla certyfikatu bez ograniczeń.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Musi zaczynać się od http:// lub https://</string>
+    <string name="ots_settings_default_explorer_info">Domyślnie używany jest mempool.space, gdy Tor jest aktywny, a w przeciwnym razie blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Włączone aplikacje są publicznie widoczne na Twoim profilu.</string>
+    <string name="new_tor_circuits">Nowe obwody Tor</string>
+    <string name="new_tor_circuits_explainer">Kieruj nowe połączenia przez świeże obwody.</string>
+    <string name="new_tor_circuits_success">Nowe połączenia używają teraz świeżych obwodów.</string>
+    <string name="new_tor_circuits_bypassed">Tor jest pominięty w tej sesji.</string>
+    <string name="new_tor_circuits_not_ready">Tor wciąż się łączy. Spróbuj ponownie wkrótce.</string>
+    <string name="new_tor_circuits_cooldown">Spróbuj ponownie za kilka sekund.</string>
+    <string name="new_tor_circuits_failed">Nie udało się uzyskać nowych obwodów.</string>
 </resources>

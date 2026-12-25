@@ -33,11 +33,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,13 +49,17 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 
 // The Studio's own controls. Its tools are tiles on the panel (the quality levels, the crop
 // shapes), so its text and switches are tiles too: filled, rounded, no outline, one text size.
 
 private val TileShape = RoundedCornerShape(12.dp)
 
-/** A filled text field for the Studio's panel: no outline or underline, the panel's text size. */
+/**
+ * A filled text field for the Studio's panel: no outline or underline, the panel's text size. The
+ * caption and alt text are prose, so it is the spell-checked field (desktop underlines typos).
+ */
 @Composable
 internal fun StudioTextField(
     value: String,
@@ -67,7 +70,8 @@ internal fun StudioTextField(
     minLines: Int = 1,
     maxLines: Int = 4,
 ) {
-    TextField(
+    val fill = MaterialTheme.colorScheme.surfaceContainerHighest
+    SpellCheckedOutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
@@ -78,13 +82,13 @@ internal fun StudioTextField(
         maxLines = maxLines,
         shape = TileShape,
         colors =
-            TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
+            OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = fill,
+                unfocusedContainerColor = fill,
+                disabledContainerColor = fill,
+                focusedBorderColor = Color.Transparent,
+                unfocusedBorderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
             ),
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
     )

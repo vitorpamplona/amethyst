@@ -46,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinClients
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.tor.ManualTorRotationResult
 import com.vitorpamplona.amethyst.commons.tor.TorServiceStatus
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.cordn.client.CordnBlobStore
@@ -69,6 +70,8 @@ class DesktopAppServices(
     override val signerPermissionStore: NostrSignerPermissionStore get() = modules.signerPermissionStore
 
     override val torSettings: TorSettingsFlow get() = modules.torPrefs.value
+
+    override suspend fun rotateTorCircuits(): ManualTorRotationResult = modules.torManager.rotateCircuitsManually()
 
     override val torBootstrapped: Flow<Boolean> get() = modules.torManager.status.map { it.isFullyBootstrapped }
 

@@ -20,17 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults.cardElevation
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,12 +36,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11Fetcher
@@ -51,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.add_a_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_url_not_valid
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
@@ -63,7 +62,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.HalfHorzPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.PopupUpEffect
 import com.vitorpamplona.amethyst.commons.ui.theme.StdEndPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStat
@@ -197,44 +195,25 @@ fun RelayUrlEditField(
         }
     }
 
-    Column(modifier) {
-        OutlinedTextField(
-            label = { Text(text = stringRes(Res.string.add_a_relay)) },
-            modifier = Modifier.fillMaxWidth(),
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // No label: the relay icon, the instruction in the placeholder and the Add button inside
+        // the field say what it is, so it sits under a list without a heading of its own.
+        FormTextField(
             value = url,
             onValueChange = {
                 url = it
                 isInvalid = false
                 relaySuggestions.processInput(it)
             },
+            placeholder = stringRes(Res.string.add_a_relay),
+            leadingIcon = MaterialSymbols.Dns,
             isError = isInvalid,
-            // Null, not an empty lambda: a non-null slot reserves its line height even when it
-            // draws nothing, which would pad the field permanently for every user.
-            supportingText =
-                if (isInvalid) {
-                    {
-                        Text(
-                            text = stringRes(Res.string.relay_url_not_valid),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                } else {
-                    null
-                },
-            placeholder = {
-                Text(
-                    text = "server.com",
-                    color = MaterialTheme.colorScheme.placeholderText,
-                    maxLines = 1,
-                )
-            },
-            singleLine = true,
             keyboardOptions =
                 KeyboardOptions.Default.copy(
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Go,
                     capitalization = KeyboardCapitalization.None,
-                    keyboardType = KeyboardType.Text,
+                    keyboardType = KeyboardType.Uri,
                 ),
             keyboardActions =
                 KeyboardActions(
@@ -243,22 +222,24 @@ fun RelayUrlEditField(
             trailingIcon = {
                 Button(
                     onClick = { submitRelay() },
+                    enabled = url.isNotBlank(),
                     shape = ButtonBorder,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor =
-                                if (url.isNotBlank()) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.placeholderText
-                                },
-                        ),
                     modifier = StdEndPadding,
                 ) {
-                    Text(text = stringRes(id = Res.string.add), color = Color.White)
+                    Text(text = stringRes(id = Res.string.add))
                 }
             },
         )
+
+        // Shown only on a failed Add, so the field keeps its height for every other user.
+        if (isInvalid) {
+            Text(
+                text = stringRes(Res.string.relay_url_not_valid),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
 
         Card(
             modifier = Modifier.padding(horizontal = 1.dp),

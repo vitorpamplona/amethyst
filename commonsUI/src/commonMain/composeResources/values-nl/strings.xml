@@ -396,7 +396,6 @@
     <string name="clink_offer_label">CLINK-aanbod (noffer)</string>
     <string name="clink_budget_set">Budget</string>
     <string name="clink_budget_title">Uitgavenbudget</string>
-    <string name="clink_budget_amount_sats">Bedrag (sats)</string>
     <string name="clink_budget_request">Aanvragen</string>
     <string name="clink_budget_approved">Budget goedgekeurd</string>
     <string name="clink_debit_pay_only">Alleen betalen</string>
@@ -454,21 +453,16 @@
     <string name="channel_name">Kanaalnaam</string>
     <string name="my_awesome_group">Mijn geweldige groep</string>
     <string name="picture_url">Afbeeldings-URL</string>
-    <string name="optional_picture_url">Afbeeldings-URL (optioneel)</string>
     <string name="about_us">Over ons…</string>
     <string name="search_and_add_a_user">Zoek en voeg gebruiker toe</string>
     <string name="add_a_relay">Relay toevoegen</string>
     <string name="relay_url_not_valid">Geen geldig relay-adres. Gebruik een hostnaam, of een IP-adres tussen blokhaken (bijvoorbeeld [201:d0e:9ba5:8bbc::1]:8080).</string>
-    <string name="my_name">Mijn @naam</string>
     <string name="display_name">Weergavenaam</string>
-    <string name="my_display_name">Mijn weergavenaam</string>
     <string name="my_awesome_name">Struisvogel McAwesome</string>
     <string name="welcome">Welkom Struisvogel!</string>
     <string name="username">Gebruikersnaam</string>
     <string name="about_me">Over mij</string>
     <string name="avatar_url">Profielfoto-URL</string>
-    <string name="banner_url">Banner-URL</string>
-    <string name="website_url">Website-URL</string>
     <string name="pronouns">Voornaamwoorden</string>
     <string name="stale_relay_hint_label">Bron-relays kunnen verouderd zijn</string>
     <string name="stale_relay_hint_icon_description">Waarschuwing verouderde relay</string>
@@ -774,7 +768,6 @@
     <string name="new_community_relay_marker_requests">Verzoeken</string>
     <string name="new_community_relay_marker_approvals">Goedkeuringen</string>
     <string name="new_community_rules_hint">Publiceert een machine-leesbaar regelsdocument (NIP-9B) naast de community. Clients die dit ondersteunen blokkeren berichten die niet voldoen voordat ze worden verzonden.</string>
-    <string name="new_community_rules_kinds_hint">Tik om een kind toe te staan. Lang indrukken op een kind om per-event-grootte of dagelijkse limieten in te stellen.</string>
     <string name="new_community_rules_kind_custom_label">Aangepast kind</string>
     <string name="new_community_rules_kind_add">Kind toevoegen</string>
     <string name="new_community_rules_limits_title">Limieten voor kind %1$d</string>
@@ -794,13 +787,11 @@
     <string name="reject_badge">Afwijzen</string>
     <string name="unaccept_badge">Verwijderen van profiel</string>
     <string name="badge_name_label">Naam</string>
-    <string name="badge_name_placeholder">Leesbare badge-naam</string>
     <string name="badge_description_label">Omschrijving</string>
     <string name="badge_description_placeholder">Waarom wordt deze badge toegekend?</string>
     <string name="badge_upload_image_cta">Afbeelding uploaden</string>
     <string name="badge_upload_image_hint">Kies een vierkante afbeelding als gezicht van je badge.</string>
     <string name="award_badge_loading">Badge laden…</string>
-    <string name="award_badge_search_label">Gebruikers zoeken</string>
     <string name="award_badge_search_placeholder">Naam, npub of NIP-05</string>
     <string name="award_badge_remove_recipient">Verwijderen</string>
     <string name="badge_untitled">Naamloze badge</string>
@@ -812,7 +803,6 @@
     <string name="profile_apps_header_empty">Apps</string>
     <string name="profile_apps_empty_hint">Beveel de Nostr-apps aan die je gebruikt zodat anderen ze kunnen ontdekken.</string>
     <string name="profile_app_recommendations_title">Aanbevolen apps</string>
-    <string name="profile_app_recommendations_description">Kies welke Nostr-apps je publiekelijk aanbeveelt. Aanbevelingen verschijnen op je profiel en helpen anderen apps te ontdekken voor inhoud die deze client niet kan openen.</string>
     <string name="profile_app_recommendations_empty">Nog geen apps gevonden. Apps verschijnen hier zodra ze ontdekt worden op je relays.</string>
     <string name="profile_app_recommendations_search">Zoek apps op naam</string>
     <string name="profile_app_recommendations_search_empty">Geen apps gevonden voor je zoekopdracht.</string>
@@ -1270,7 +1260,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — standaard nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay endpoint</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL — meestal hetzelfde domein</string>
-    <string name="nest_create_field_image">Cover-afbeelding URL (optioneel)</string>
     <string name="nest_create_cancel">Annuleren</string>
     <string name="nest_create_submit">Nest starten</string>
     <string name="nest_create_schedule_toggle">Later inplannen</string>
@@ -1312,7 +1301,6 @@
     <string name="podcast_episode_title_label">Titel</string>
     <string name="podcast_episode_title_placeholder">Titel van de aflevering</string>
     <string name="podcast_episode_summary_label">Samenvatting</string>
-    <string name="podcast_episode_duration_label">Duur (seconden)</string>
     <string name="podcast_episode_more_details">Meer details</string>
     <string name="podcast_episode_season_label">Seizoen</string>
     <string name="podcast_episode_number_label">Aflevering #</string>
@@ -1340,15 +1328,12 @@
     <string name="podcast_create_show_hint">Stel de titel, artwork en details van je show in</string>
     <string name="podcast_value_editor_hint">Voeg ontvangers toe om binnenkomende sats op gewicht te verdelen. Luisteraars boosten of streamen value naar deze bestemmingen.</string>
     <string name="podcast_value_add_address">Adres handmatig toevoegen</string>
-    <string name="podcast_value_search_user">Een Nostr-gebruiker toevoegen</string>
     <string name="podcast_value_search_user_hint">Zoek op naam of @handle</string>
     <string name="podcast_value_remove_recipient">Ontvanger verwijderen</string>
     <string name="podcast_value_recipient_name">Naam (optioneel)</string>
     <string name="podcast_value_type_lnaddress">Lightning-adres</string>
     <string name="podcast_value_type_node">Node (keysend)</string>
-    <string name="podcast_value_lnaddress">Lightning-adres</string>
     <string name="podcast_value_lnaddress_hint">naam@voorbeeld.nl</string>
-    <string name="podcast_value_node_pubkey">Node-pubkey</string>
     <string name="podcast_value_node_pubkey_hint">02abc… (33-byte hex)</string>
     <string name="podcast_value_weight">Gewicht</string>
     <string name="podcast_value_fee">Kosten</string>
@@ -1357,7 +1342,6 @@
     <string name="music_track_artist_label">Artiest</string>
     <string name="music_track_artist_placeholder">Naam artiest</string>
     <string name="music_track_album_label">Album (optioneel)</string>
-    <string name="music_track_duration_label">Duur in seconden (optioneel)</string>
     <string name="music_track_description_label">Songteksten of credits (optioneel)</string>
     <string name="music_track_delete">Dit nummer verwijderen</string>
     <string name="music_track_delete_confirm">Een NIP-09-verwijdering publiceren voor dit muziekstuk?</string>
@@ -1440,7 +1424,6 @@
     <string name="private_bookmark_add_action_label">Als privébladwijzer toevoegen</string>
     <string name="bookmark_remove_action_label">Verwijderen uit bladwijzerlijst</string>
     <string name="quick_zap_amounts">Snelle zap-bedragen</string>
-    <string name="quick_zap_amounts_explainer">Worden getoond bij het indrukken van de zap-knop. Tik op een bedrag om te verwijderen. Leeg laten opent steeds het invoerscherm.</string>
     <string name="send_onchain_instead">In plaats daarvan on-chain versturen</string>
     <string name="reload_mint_title">Mint aanvullen</string>
     <string name="reload_mint_sats_amount">%1$s sats</string>
@@ -1481,7 +1464,6 @@
     <string name="ai_suggested_alt_text_hint">AI-suggestie, bewerk mij</string>
     <string name="ai_suggested_alt_text_dismiss">AI-suggestie negeren</string>
     <string name="zap_type">Zap-type</string>
-    <string name="zap_type_explainer">Zap-type voor alle opties</string>
     <string name="zap_type_public">Publiek</string>
     <string name="zap_type_public_explainer">Iedereen kan de transactie en het bericht zien</string>
     <string name="zap_type_private">Privé</string>
@@ -1546,16 +1528,12 @@
     <string name="media_server_reorder">Server herordenen</string>
     <string name="payment_targets_explainer">Publiceer betalingsadressen zodat anderen je direct kunnen betalen.</string>
     <string name="no_payment_targets_message">Nog geen betalingsdoelen ingesteld. Voeg er hieronder een toe.</string>
-    <string name="payment_target_type">Netwerktype (bijv. bitcoin)</string>
     <string name="payment_target_authority">Adres</string>
     <string name="delete_payment_target">Betalingsdoel verwijderen</string>
-    <string name="bolt12_offers_explainer">Publiceer herbruikbare BOLT12-offers zodat anderen je via Lightning kunnen zappen zonder elke keer een aparte invoice.</string>
     <string name="no_bolt12_offers_message">Geen BOLT12-offers ingesteld. Voeg er hieronder een toe ↓</string>
-    <string name="bolt12_offer">BOLT12-offer (lno1…)</string>
     <string name="invalid_bolt12_offer">Geen geldige BOLT12-offer</string>
     <string name="delete_bolt12_offer">BOLT12-offer verwijderen</string>
     <string name="bolt12_pay_with_wallet">Betalen met verbonden wallet</string>
-    <string name="bolt12_payment_amount_sats">Bedrag (sats)</string>
     <string name="uploading_state_ready">Niet gestart</string>
     <string name="uploading_state_compressing">Comprimeren</string>
     <string name="uploading_state_uploading">Uploaden</string>
@@ -1584,9 +1562,6 @@
     <string name="follow_set_man_dialog_title2">Jouw lijsten en %1$s</string>
     <string name="follow_set_copy_dialog_title">Lijst kopiëren/klonen</string>
     <string name="follow_set_desc_modify_label">Omschrijving wijzigen</string>
-    <string name="follow_set_empty_desc_label">Deze lijst heeft geen omschrijving</string>
-    <string name="follow_set_current_desc_label">Huidige omschrijving:</string>
-    <string name="follow_set_copy_indicator_description">Stel een nieuwe naam/omschrijving in voor de gekloonde lijst.</string>
     <string name="follow_set_creation_name_label">Lijstnaam</string>
     <string name="follow_set_copy_name_label">Nieuwe lijstnaam</string>
     <string name="follow_set_creation_desc_label">Lijstomschrijving (optioneel)</string>
@@ -1594,9 +1569,6 @@
     <string name="follow_set_creation_action_btn_label">Lijst aanmaken</string>
     <string name="follow_set_copy_action_btn_label">Lijst kopiëren/klonen</string>
     <string name="follow_set_rename_btn_label">Lijst hernoemen</string>
-    <string name="follow_set_desc_modify_btn_label">Aanpassen</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Je hernoemt </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> naar…</string>
     <string name="invalid_port_number">Ongeldige poort</string>
     <string name="call_calling">Bellen…</string>
     <string name="call_connecting">Verbinden…</string>
@@ -1815,7 +1787,6 @@
     <string name="music_playlist_remove_track">Nummer verwijderen uit afspeellijst</string>
     <string name="loading_location">Locatie laden…</string>
     <string name="lack_location_permissions">Geen locatiemachtigingen</string>
-    <string name="add_sensitive_content_explainer">Voegt een waarschuwing toe voor gevoelige of NSFW-inhoud.</string>
     <string name="add_sensitive_content_description_placeholder">Reden (optioneel)</string>
     <string name="messages_create_public_private_chat_description">Nieuwe openbare of besloten groep</string>
     <string name="new_conversation_title">Een gesprek starten</string>
@@ -1884,8 +1855,6 @@
     <string name="relay_group_section_discovery_desc">Help mensen deze groep te vinden. Onderwerpen en een locatie laten hem verschijnen onder de bijpassende ontdekkingsfilters (als de hostrelay ze ondersteunt).</string>
     <string name="relay_group_field_topics">Onderwerpen</string>
     <string name="relay_group_field_topics_hint">bitcoin, nostr, art</string>
-    <string name="relay_group_field_geohash">Locatie (geohash)</string>
-    <string name="relay_group_field_geohash_hint">Tik op het kaartpictogram om een plek te kiezen</string>
     <string name="relay_group_location_add">Een locatie toevoegen</string>
     <string name="relay_group_location_add_desc">Zet je groep vast op een kaart zodat mensen in de buurt hem kunnen ontdekken.</string>
     <string name="relay_group_location_clear">Locatie verwijderen</string>
@@ -1922,7 +1891,6 @@
     <string name="relay_group_thread_untitled">Zonder titel</string>
     <string name="relay_group_browse_title">Groepen vinden</string>
     <string name="relay_group_browse_description">Blader door de groepen die op een relay worden gehost. Plak een relay-adres, of kies er hieronder een.</string>
-    <string name="relay_group_browse_relay_label">Relay-adres</string>
     <string name="relay_group_browse_go">Bladeren</string>
     <string name="relay_tor_clearnet_title">Kan deze relay niet bereiken via Tor</string>
     <string name="relay_tor_clearnet_body">%1$s reageert niet via Tor — de host blokkeert mogelijk Tor-exitnodes. In plaats daarvan via clearnet verbinden?</string>
@@ -2058,7 +2026,6 @@
     <string name="wallet_pay">Betalen</string>
     <string name="wallet_payment_success">Betaling geslaagd</string>
     <string name="wallet_payment_sending">Betaling wordt verzonden…</string>
-    <string name="wallet_amount_sats">Bedrag (sats)</string>
     <string name="wallet_description">Omschrijving (optioneel)</string>
     <string name="wallet_create_invoice">Invoice aanmaken</string>
     <string name="wallet_creating_invoice">Invoice aanmaken…</string>
@@ -2135,7 +2102,6 @@
     <string name="cashu_action_send_ln">LN verzenden</string>
     <string name="cashu_action_send_token">Token verzenden</string>
     <string name="cashu_action_redeem">Inwisselen</string>
-    <string name="cashu_amount_sats">Bedrag (sats)</string>
     <string name="cashu_pick_mint">Kies een mint</string>
     <string name="cashu_memo_optional">Memo (optioneel)</string>
     <string name="cashu_invoice_bolt11">Lightning-invoice (bolt11)</string>
@@ -2180,23 +2146,19 @@
     <string name="cashu_settings_delete_confirm_title">Aanbeveling intrekken?</string>
     <string name="cashu_settings_add_recommendation">Een mint aanbevelen</string>
     <string name="cashu_settings_restore_title">Herstellen vanuit seed</string>
-    <string name="cashu_settings_restore_subtitle">Leid elk oud geheim opnieuw af en vraag elke mint om eventuele blinde handtekeningen die nog op file staan terug te geven. Nuttig na verlies van een apparaat of het verwijderen van je token-events door een malafide relay.</string>
     <string name="cashu_settings_restore_running">Mints scannen…</string>
     <string name="cashu_settings_restore_nothing_found">Geen herstelbare proofs gevonden.</string>
     <string name="cashu_settings_restore_failed">%1$s kon niet worden gecontroleerd: %2$s</string>
     <string name="cashu_settings_restore_unreachable">de mint is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.</string>
     <string name="cashu_settings_restore_no_seed">de back-up van je wallet wordt nog geladen, dus er is geen seed om mee te scannen. Probeer het zo opnieuw.</string>
     <string name="cashu_settings_stop_nutzaps">Stoppen met het ontvangen van nutzaps</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Verwijder je kind:10019 zodat anderen je geen nutzaps meer kunnen sturen. Je wallet en saldo blijven behouden.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Stoppen met het ontvangen van nutzaps?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">We vervangen je nutzap-info event door een leeg exemplaar en verzoeken de verwijdering ervan. Mensen kunnen je dan geen nutzaps meer sturen. Je kunt dit weer inschakelen via je wallet-instellingen. Je saldo wordt niet beïnvloed.</string>
     <string name="cashu_settings_recreate_key">Nutzap-sleutel opnieuw aanmaken</string>
-    <string name="cashu_settings_recreate_key_subtitle">Genereer een gloednieuwe sleutel voor het ontvangen van nutzaps. Zelden nodig — doorgaans alleen als je huidige sleutel is blootgesteld. Nutzaps die al naar je oude sleutel zijn gestuurd maar nog niet zijn ingewisseld, gaan verloren.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Nutzap-sleutel opnieuw aanmaken?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Er wordt een nieuwe P2PK-sleutel gegenereerd en gepubliceerd in je kind:10019 en kind:17375, waarbij je huidige mints behouden blijven. Verzenders zullen nutzaps voortaan vergrendelen op de nieuwe sleutel. Nutzaps die al naar je oude sleutel zijn gestuurd en nog niet zijn ingewisseld, worden onherstelbaar. Dit is zelden nodig.</string>
     <string name="cashu_settings_recreate_key_action">Sleutel opnieuw aanmaken</string>
     <string name="cashu_settings_import_key">Nutzap-sleutel importeren</string>
-    <string name="cashu_settings_import_key_subtitle">Vervang je nutzap-sleutel door een sleutel die je plakt — bijv. om een wallet te herstellen vanuit een back-up. Zelden nodig. Nutzaps vergrendeld op je oude sleutel zijn daarna niet meer inwisselbaar.</string>
     <string name="cashu_settings_import_key_confirm_title">Nutzap-sleutel importeren?</string>
     <string name="cashu_settings_import_key_confirm_body">Plak de P2PK-privésleutel (hex) voor het ontvangen van nutzaps. Je kind:10019 en kind:17375 worden opnieuw gepubliceerd met deze sleutel, waarbij je huidige mints behouden blijven. Nutzaps vergrendeld op je huidige sleutel zijn niet meer inwisselbaar tenzij die sleutel overeenkomt. Dit is zelden nodig.</string>
     <string name="cashu_settings_import_key_field">P2PK-privésleutel (hex)</string>
@@ -2241,7 +2203,6 @@
     <string name="onchain_send_close">Sluiten</string>
     <string name="onchain_send_to">Aan</string>
     <string name="onchain_send_post_author">Berichtauteur</string>
-    <string name="onchain_send_recipient">Ontvanger</string>
     <string name="onchain_send_recipient_placeholder">naam, NIP-05, npub of bitcoinadres</string>
     <string name="onchain_send_change_recipient">Ontvanger wijzigen</string>
     <string name="onchain_send_amount">Bedrag</string>
@@ -2286,7 +2247,6 @@
     <string name="calendar_event_all_day">Hele dag</string>
     <string name="calendar_event_start">Begint</string>
     <string name="calendar_event_end">Eindigt</string>
-    <string name="calendar_event_hashtags">Hashtags (komma-gescheiden)</string>
     <string name="calendar_event_pick_date">Datum kiezen</string>
     <string name="calendar_event_pick_time">Tijd kiezen</string>
     <string name="calendar_event_invalid">Titel en starttijd zijn verplicht.</string>
@@ -2830,8 +2790,6 @@
         <item quantity="other">%1$d relays</item>
     </plurals>
     <string name="follow_pack_creation_name_label">Pakketnaam</string>
-    <string name="follow_pack_copy_name_label">Nieuwe pakketnaam</string>
-    <string name="follow_pack_creation_desc_label">Pakketomschrijving</string>
     <string name="follow_set_broadcast">Lijst uitzenden</string>
     <string name="follow_pack_broadcast">Pakket uitzenden</string>
     <string name="follow_set_delete">Lijst verwijderen</string>
@@ -2889,7 +2847,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Begin met een goede feed door dezelfde mensen te volgen als iemand die je vertrouwt.</string>
     <string name="import_follow_list">Volglijst importeren</string>
     <string name="select_users_to_follow">Selecteer gebruikers om te volgen</string>
-    <string name="profile_to_import_from">Profiel om van te importeren</string>
     <string name="name_search_npub1_alice_example_com">zoeken, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Ondersteunt npub, nprofile, NIP-05, hex en Namecoin (.bit)</string>
     <string name="tip">Tip</string>
@@ -3055,9 +3012,7 @@
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://voorbeeld.nl</string>
     <string name="web_bookmark_title_label">Titel</string>
-    <string name="web_bookmark_title_placeholder">Bladwijzertitel</string>
     <string name="web_bookmark_description_label">Omschrijving</string>
-    <string name="web_bookmark_description_placeholder">Korte omschrijving</string>
     <string name="web_bookmark_tags_label">Tags (komma-gescheiden)</string>
     <string name="web_bookmark_tags_placeholder">nostr, tech, blog</string>
     <string name="web_bookmark_save">Opslaan</string>
@@ -3080,15 +3035,12 @@
         <item quantity="other">Alle %1$d nummers tonen</item>
     </plurals>
     <string name="fundraiser_onchain_donation">On-chain donatie</string>
-    <string name="goal_amount_label">Doelbedrag (sats)</string>
     <string name="goal_amount_placeholder">100000</string>
     <string name="goal_description_label">Beschrijf je doel</string>
     <string name="goal_description_placeholder">Waar zamel je voor in?</string>
     <string name="goal_summary_label">Korte samenvatting</string>
     <string name="goal_summary_placeholder">Korte beschrijving voor previews</string>
-    <string name="goal_image_label">Afbeeldings-URL (optioneel)</string>
     <string name="goal_image_placeholder">https://voorbeeld.nl/afbeelding.jpg</string>
-    <string name="goal_website_label">Website-URL (optioneel)</string>
     <string name="goal_website_placeholder">https://voorbeeld.nl</string>
     <string name="goal_set_deadline">Deadline instellen</string>
     <string name="request_to_vanish_description">Vraag relays om al je gegevens permanent te verwijderen tot de geselecteerde datum. Dit is gebaseerd op NIP-62 en is in sommige jurisdicties juridisch bindend.</string>
@@ -3219,12 +3171,10 @@
     <string name="emoji_pack_management_title">Toevoegen aan emoji-lijst</string>
     <string name="add_to_emoji_list">Toevoegen aan mijn emoji-lijst</string>
     <string name="remove_from_emoji_list">Verwijderen uit mijn emoji-lijst</string>
-    <string name="emoji_shortcode_label">Shortcode (bijv. :smile:)</string>
     <string name="emoji_shortcode_invalid">Alleen letters, cijfers, streepjes en underscores</string>
     <string name="emoji_url_label">Afbeeldings-URL</string>
     <string name="emoji_pack_address_label">Pakket-adres (optioneel)</string>
     <string name="emoji_pack_name_label">Pakketnaam</string>
-    <string name="emoji_pack_description_label">Omschrijving (optioneel)</string>
     <string name="emoji_pack_image_label">Cover-afbeelding URL (optioneel)</string>
     <string name="emoji_pack_upload_image_cta">Cover uploaden</string>
     <string name="emoji_pack_upload_image_hint">Kies een vierkante afbeelding om dit emoji-pakket te vertegenwoordigen.</string>
@@ -3324,8 +3274,6 @@
     <string name="marmot_no_invitations_desc">Wanneer iemand je aan een groep toevoegt, verschijnt dit hier totdat je reageert.</string>
     <string name="marmot_no_messages_yet">Nog geen berichten</string>
     <string name="marmot_group_name">Groepsnaam</string>
-    <string name="marmot_group_name_placeholder">Voer groepsnaam in</string>
-    <string name="marmot_group_description_placeholder">Voer groepsbeschrijving in (optioneel)</string>
     <string name="marmot_edit_info_footer">Wijzigingen worden via MLS aan de groep doorgevoerd en naar alle leden verspreid.</string>
     <string name="marmot_group_icon">Groepsicoon</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
@@ -3358,7 +3306,6 @@
     <string name="marmot_leave_group_confirm">Weet je zeker dat je "%1$s" wilt verlaten? Je ontvangt dan geen berichten meer van deze groep.</string>
     <string name="marmot_keypackage_required">Ze moeten een KeyPackage (kind:30443) hebben gepubliceerd om te worden toegevoegd.</string>
     <string name="marmot_add_to_group">Aan groep toevoegen</string>
-    <string name="marmot_add_member">Lid toevoegen</string>
     <string name="marmot_add_member_action">Lid toevoegen</string>
     <string name="marmot_add_member_placeholder">Naam, npub, of NIP-05</string>
     <string name="marmot_member_suffix_you"> (jij)</string>
@@ -3453,11 +3400,8 @@
     <string name="buzz_attest_readonly_title">Lokale sleutel vereist</string>
     <string name="buzz_attest_readonly_desc">Een NIP-OA-attestatie is een handtekening over een gehashte toezegging, geen Nostr-event, dus kan alleen worden geproduceerd door een signer die je ruwe privésleutel bezit. Dit account gebruikt een remote (NIP-46 bunker) of externe (NIP-55) signer, die geen attestatie kan ondertekenen.</string>
     <string name="buzz_attest_form_desc">Machtig een agent-pubkey om in je workspace te publiceren zonder de sleutel in te schrijven. De agent voegt de ondertekende tag hieronder toe aan zijn events.</string>
-    <string name="buzz_attest_agent_label">Agent (zoek een naam, of plak npub / hex)</string>
     <string name="buzz_attest_agent_paste_error">Voer een npub of 64-tekens hex-sleutel in.</string>
     <string name="buzz_attest_change_agent">Agent wijzigen</string>
-    <string name="buzz_attest_conditions_hint">Voorwaarden (optioneel) — laat leeg voor een onbeperkte attestatie.</string>
-    <string name="buzz_attest_kind_label">Beperken tot kind (0–65535)</string>
     <string name="buzz_attest_after_label">Alleen events na (unix-seconden)</string>
     <string name="buzz_attest_before_label">Alleen events vóór (unix-seconden)</string>
     <string name="buzz_attest_error_not_json_tag">Geen geldige JSON-tag-array. Plak de ["auth", \u2026]-tag die je hebt gekregen.</string>
@@ -3478,11 +3422,6 @@
     <string name="buzz_persona_slug_help">a-z, 0-9, '-' of '_'. Kan na aanmaken niet worden gewijzigd.</string>
     <string name="buzz_persona_display_name">Weergavenaam</string>
     <string name="buzz_persona_system_prompt">Systeemprompt</string>
-    <string name="buzz_persona_model">Model (optioneel)</string>
-    <string name="buzz_persona_provider">Provider (optioneel)</string>
-    <string name="buzz_persona_runtime">Runtime (optioneel)</string>
-    <string name="buzz_persona_avatar">Avatar-URL (optioneel)</string>
-    <string name="buzz_persona_description">Omschrijving (optioneel)</string>
     <string name="buzz_persona_description_help">Openbaar, maximaal 280 tekens.</string>
     <string name="buzz_persona_shared">Delen met de workspace</string>
     <string name="buzz_persona_shared_help">Andere leden kunnen deze persona zien en gebruiken. Uit houdt hem op je eigen apparaten.</string>
@@ -3720,7 +3659,6 @@
     <string name="bolt12_zap_invalid_receipt">Betaald via BOLT12, maar het betaalbewijs kon niet worden gevalideerd, dus er is geen zap-bewijs gepubliceerd.</string>
     <string name="bolt12_zap_paid_no_receipt">Betaald via BOLT12, maar de wallet gaf geen bewijs terug, dus er is geen zap-bewijs gepubliceerd.</string>
     <string name="bookmark_list_creation_screen_title">Nieuwe bladwijzerlijst</string>
-    <string name="bookmark_list_edit_sub_title">Bladwijzerlijst-metadata</string>
     <string name="bookmark_list_explainer">Bladwijzerlijst-metadata is zichtbaar voor iedereen op Nostr. Alleen privéleden zijn versleuteld.</string>
     <string name="bookmarks">Bladwijzers</string>
     <string name="boost">Boost</string>
@@ -4237,7 +4175,6 @@
     <string name="follow_pack_creation_dialog_title">Nieuw volgpakket</string>
     <string name="follow_pack_edit_list_metadata">Volglijst bewerken</string>
     <string name="follow_pack_explainer">Volgpakketten zijn vaak gepubliceerde startlijsten voor nieuwe gebruikers en zichtbaar voor iedereen op Nostr.</string>
-    <string name="follow_pack_title">Volgpakket-metadata</string>
     <string name="follow_packs">Volgpakketten</string>
     <string name="follow_set_creation_dialog_title">Nieuwe volglijst</string>
     <string name="follow_set_edit_list_metadata">Lijst bewerken</string>
@@ -4624,7 +4561,6 @@
     <string name="remote_signer_scan_title">Signer verbinden</string>
     <string name="remote_signer_waiting">Wachten tot je signer goedkeurt…</string>
     <string name="remote_signer_login_failed">Inloggen met de externe signer is mislukt: %1$s</string>
-    <string name="remote_signer_relay_label">Een van je inbox-relays</string>
     <string name="remote_signer_relay_hint">Maakt de signer geen verbinding? Gebruik dan een van de inbox-relays van je account.</string>
     <string name="remote_signer_auth_title">Goedkeuren in je signer</string>
     <string name="remote_signer_auth_body">Je externe signer wil dat je inlogt of goedkeurt op zijn pagina. Amethyst blijft wachten en gaat verder zodra je dat hebt gedaan.</string>
@@ -4912,7 +4848,6 @@
     <string name="nest_presence_speaking">is aan het woord</string>
     <string name="nest_raise_hand">Hand opsteken</string>
     <string name="nests">Nests</string>
-    <string name="nests_servers_my_explainer">Opgeslagen als kind-10112 vervangbaar event zodat andere clients je voorkeur kunnen lezen.</string>
     <string name="nests_servers_my_section">Jouw servers</string>
     <string name="nests_servers_recommended_explainer">Ingebouwde suggesties die je met één tik aan je lijst kunt toevoegen.</string>
     <string name="nests_servers_recommended_section">Aanbevolen servers</string>
@@ -5181,7 +5116,6 @@
     <string name="payto_amount_set_in_app">Betaal in %1$s — daar kies je het bedrag</string>
     <string name="pdf_saved_to_the_gallery">PDF opgeslagen in Downloads/Amethyst</string>
     <string name="people_list_explainer">Volglijst-metadata is zichtbaar voor iedereen op Nostr. Alleen privéleden zijn versleuteld.</string>
-    <string name="people_list_title">Volglijst-metadata</string>
     <string name="pictures">Afbeeldingen</string>
     <string name="pin_conversation">Vastzetten bovenaan</string>
     <string name="pin_to_profile">Vastmaken aan profiel</string>
@@ -5371,7 +5305,6 @@
     <string name="public_chat_explainer">Publieke chats zijn zichtbaar voor iedereen op Nostr. Iedereen kan deelnemen. Moderatie gebeurt door berichten te verwijderen op de relays.</string>
     <string name="public_chat_relays_explainer">Voeg 1–3 relays toe die deze groep hosten. Nostr-clients gebruiken deze om berichten te downloaden en te versturen.</string>
     <string name="public_chat_relays_title">Relays</string>
-    <string name="public_chat_title">Publieke chat-metadata</string>
     <string name="public_chats">Publieke chats</string>
     <string name="public_home_section">Openbare thuis-relays</string>
     <string name="public_home_section_explainer">Deze relays slaan al je berichten op. Amethyst stuurt je berichten hiernaartoe en anderen gebruiken ze om je te vinden. Voeg 1 tot 3 relays toe.</string>
@@ -5441,7 +5374,6 @@
     <string name="relay_auth_settings_title">Relay-authenticatie</string>
     <string name="relay_chat">Relay-chat</string>
     <string name="relay_chat_explainer">Relay-chats zijn groepen die beheerd worden door een relay. Ze zijn zichtbaar voor iedereen op Nostr en iedereen kan deelnemen. Geschikt voor open communities rond een onderwerp. Sommige groepen zijn tijdelijk, waardoor berichten na verloop van tijd verdwijnen.</string>
-    <string name="relay_chat_title">Relay-chats</string>
     <string name="relay_explain_account_data">Je eigen profiel, instellingen en concepten, op je eigen relays.</string>
     <string name="relay_explain_community_chats">De relays waarop elke community zijn planes publiceert.</string>
     <string name="relay_explain_direct_messages">Je DM-inbox-relays, waar gift-wrapped berichten worden afgeleverd.</string>
@@ -5915,7 +5847,6 @@
     <string name="write_to_relay_description">Aantal bytes verstuurd naar deze relay (filters + events)</string>
     <string name="zap_description">Zap</string>
     <string name="zap_payto_section">Doorsturen naar betaal-app</string>
-    <string name="zap_payto_section_explainer">Als de auteur een betaalmethode publiceert die een app op deze telefoon kan openen (Venmo, Monero, een IBAN…), kan de zapkiezer die aanbieden. Tikken opent die app, die om het bedrag vraagt — er wordt niets naar relays gepubliceerd, dus het aantal zaps van de note verandert niet.</string>
     <string name="zap_payto_toggle">Betaalmethoden van de auteur aanbieden</string>
     <string name="zaps">Zaps</string>
     <string name="block_hide_user"><![CDATA[Blokkeer en verberg gebruiker]]></string>
@@ -6042,7 +5973,6 @@
     <string name="cordn_migrate_handed_off_desc">Het verzendt en ontvangt niet meer, omdat twee telefoons die vanuit één groep versturen die groep voor iedereen erin kapotmaken. Je groepen staan nog op dit apparaat en er is niets verwijderd.</string>
     <string name="cordn_migrate_cancel">Dit apparaat terugnemen</string>
     <string name="cordn_migrate_cancel_desc">Gebruik dit als de verhuizing niet is afgerond. Doe het alleen als de nieuwe telefoon nog niet is begonnen met verzenden.</string>
-    <string name="cordn_migrate_receive">Ontvangen van een andere telefoon</string>
     <string name="cordn_migrate_scan">Code scannen</string>
     <string name="cordn_migrate_paste">of plak hem</string>
     <string name="cordn_migrate_import">Groepen hierheen halen</string>
@@ -6554,7 +6484,6 @@
     <string name="cordn_backup_export">Exporteren</string>
     <string name="cordn_backup_exported">Back-up opgeslagen.</string>
     <string name="cordn_backup_failed">Dat is niet gelukt. Controleer de wachtwoordzin en het bestand.</string>
-    <string name="cordn_backup_passphrase">Wachtwoordzin</string>
     <string name="cordn_backup_restore">Herstellen</string>
     <string name="cordn_backup_restore_body">Herstellen vervangt de cordn-groepen op dit apparaat door die in het bestand. Het is bedoeld voor een telefoon die het van een andere heeft overgenomen — niet om dezelfde groepen tegelijk op twee apparaten te gebruiken.</string>
     <string name="cordn_backup_restore_confirm_body">Elke cordn-groep die nu op dit apparaat staat, wordt verwijderd en vervangen door die in het bestand.\n\nHerstel niet op een tweede telefoon terwijl de eerste nog in gebruik is. Beide zouden dan dezelfde groepssleutels hebben, en zodra beide een bericht hebben verstuurd, gaat de groep voor iedereen kapot — ongemerkt, en zonder weg terug.</string>
@@ -8414,7 +8343,6 @@
     <string name="metadata_panel_title">Titel</string>
     <string name="metadata_panel_summary">Samenvatting</string>
     <string name="metadata_panel_banner_url">URL van bannerafbeelding</string>
-    <string name="metadata_panel_add_tag">Tag toevoegen (Enter om toe te voegen)</string>
     <string name="metadata_panel_remove_tag">%1$s verwijderen</string>
     <string name="metadata_panel_slug">Slug (d-tag)</string>
     <string name="metadata_panel_slug_description">Wordt gebruikt als unieke identificatie voor dit artikel</string>
@@ -8440,7 +8368,6 @@
     <string name="relay_info_filter_search">🔍 %1$s</string>
     <string name="relay_info_filter_count">%1$df</string>
     <string name="long_form_post_remove_header_image">Headerafbeelding verwijderen</string>
-    <string name="long_form_post_add_tag">Tag toevoegen</string>
     <string name="long_form_post_remove_tag">%1$s verwijderen</string>
     <string name="geohash_chats_open">Openen</string>
     <string name="geohash_chats_explore_nearby">Verken de omgeving</string>
@@ -8878,7 +8805,6 @@
     <string name="git_pr_new_branch">Voor te stellen branch</string>
     <string name="git_pr_new_base">In</string>
     <string name="git_pr_new_description">Beschrijving</string>
-    <string name="git_pr_new_labels">Labels (gescheiden door komma's)</string>
     <string name="git_pr_new_working">Commits pushen en publiceren…</string>
     <string name="git_pr_update_action">Branch bijwerken</string>
     <string name="git_pr_update_title">Deze pull request naar een nieuwere commit laten wijzen</string>
@@ -9200,16 +9126,12 @@
     <string name="drss_show_field_name">Naam</string>
     <string name="drss_show_field_language">Taal</string>
     <string name="drss_show_field_voice">Stem</string>
-    <string name="drss_show_field_tags">Tags, gescheiden door komma's</string>
-    <string name="drss_show_field_products">Wat elke aflevering maakt, gescheiden door komma's</string>
-    <string name="drss_show_field_retention">Afleveringen bewaren (uren)</string>
     <string name="drss_show_schedule">Wanneer hij publiceert</string>
     <string name="drss_show_slot_part">Dagdeel</string>
     <string name="drss_show_slot_time">Tijd</string>
     <string name="drss_show_slot_zone">Tijdzone</string>
     <string name="drss_show_add_slot">Tijd toevoegen</string>
     <string name="drss_show_runs_on_drss">drss.io maakt nieuwe shows en draait er een op verzoek, vanaf de eigen site.</string>
-    <string name="drss_list_in_folder">%1$s · %2$s</string>
     <string name="drss_skip_back">15 seconden terug</string>
     <string name="drss_skip_forward">30 seconden vooruit</string>
     <string name="drss_skip_back_short">−15s</string>
@@ -11595,4 +11517,49 @@
         <item quantity="one">Alleen berichten van de afgelopen %1$d dag</item>
         <item quantity="other">Alleen berichten van de afgelopen %1$d dagen</item>
     </plurals>
+    <string name="form_more_info">Meer info</string>
+    <string name="form_show_secret">Tonen</string>
+    <string name="form_hide_secret">Verbergen</string>
+    <string name="new_user_metadata_section_links">Links</string>
+    <string name="new_user_metadata_section_payments">Betalingen</string>
+    <string name="payment_target_network">Netwerk</string>
+    <string name="cashu_settings_restore_subtitle_short">Vraag je mints om ecash terug te geven die ze nog voor je seed bewaren, bijv. na het verliezen van een apparaat.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Anderen kunnen je geen nutzaps meer sturen. Je saldo blijft.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Zelden nodig. Niet-ingewisselde nutzaps naar de oude sleutel gaan verloren.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Gebruik een sleutel uit een back-up. Nutzaps vergrendeld op de oude sleutel kunnen niet meer worden ingewisseld.</string>
+    <string name="zap_amounts_subtitle">Getoond wanneer je op zap tikt. Laat leeg om elke keer een bedrag te typen.</string>
+    <string name="zap_payto_subtitle">Opent apps zoals Venmo of Monero. Er wordt niets naar relays gepubliceerd.</string>
+    <string name="zapraiser_target">Doel</string>
+    <string name="zapraiser_helper">Ondersteunende apps tonen een voortgangsbalk richting het doel.</string>
+    <string name="add_sensitive_content_helper">Lezers zien eerst een waarschuwing. Voor NSFW of schokkende inhoud.</string>
+    <string name="form_optional">Optioneel</string>
+    <string name="emoji_shortcode">Shortcode</string>
+    <string name="new_community_rules_kinds_edit_hint">Selecteer de kinds die je toestaat. Tik op het potlood bij een geselecteerde kind om limieten voor grootte of dagelijkse posts in te stellen.</string>
+    <string name="podcast_section_about">Over</string>
+    <string name="podcast_section_links">Links</string>
+    <string name="podcast_show_type_episodic_hint">Nieuwste afleveringen eerst</string>
+    <string name="podcast_show_type_serial_hint">Op volgorde afgespeeld, oudste eerst</string>
+    <string name="media_duration_label">Duur</string>
+    <string name="media_seconds_suffix">sec</string>
+    <string name="drss_show_field_tags_short">Tags</string>
+    <string name="drss_show_comma_helper">Scheiden met komma's</string>
+    <string name="drss_show_field_retention_short">Afleveringen bewaren voor</string>
+    <string name="nest_create_field_cover">Omslagafbeelding</string>
+    <string name="nest_create_section_server">Server</string>
+    <string name="buzz_attest_issue_title">Een attestatie uitgeven</string>
+    <string name="buzz_attest_agent_placeholder">Naam, npub of hex</string>
+    <string name="buzz_attest_conditions_title">Voorwaarden</string>
+    <string name="buzz_attest_conditions_subtitle">Optioneel. Laat leeg voor een onbeperkte attestatie.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Moet beginnen met http:// of https://</string>
+    <string name="ots_settings_default_explorer_info">Standaard wordt mempool.space gebruikt als Tor actief is, en anders blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Apps die je inschakelt worden openbaar op je profiel getoond.</string>
+    <string name="new_tor_circuits">Nieuwe Tor-circuits</string>
+    <string name="new_tor_circuits_explainer">Stuur nieuwe verbindingen via nieuwe circuits.</string>
+    <string name="new_tor_circuits_success">Nieuwe verbindingen gebruiken nu nieuwe circuits.</string>
+    <string name="new_tor_circuits_bypassed">Tor wordt voor deze sessie omzeild.</string>
+    <string name="new_tor_circuits_not_ready">Tor is nog aan het verbinden. Probeer het straks opnieuw.</string>
+    <string name="new_tor_circuits_cooldown">Probeer het over een paar seconden opnieuw.</string>
+    <string name="new_tor_circuits_failed">Kon geen nieuwe circuits krijgen.</string>
 </resources>

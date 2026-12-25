@@ -25,20 +25,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -55,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -64,16 +67,24 @@ import com.vitorpamplona.amethyst.commons.resources.action_paste
 import com.vitorpamplona.amethyst.commons.resources.action_scan
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.ic_qrcode
-import com.vitorpamplona.amethyst.commons.resources.wallet_amount_sats
 import com.vitorpamplona.amethyst.commons.resources.wallet_paste_invoice
 import com.vitorpamplona.amethyst.commons.resources.wallet_pay
 import com.vitorpamplona.amethyst.commons.resources.wallet_payment_sending
 import com.vitorpamplona.amethyst.commons.resources.wallet_payment_success
+import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.resources.wallet_send
+import com.vitorpamplona.amethyst.commons.resources.wallet_tx_amount
+import com.vitorpamplona.amethyst.commons.resources.wallet_tx_to
 import com.vitorpamplona.amethyst.commons.service.lnurl.lightningAddressOrNull
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
@@ -130,8 +141,10 @@ fun WalletSendScreen(
             modifier =
                 Modifier
                     .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe()
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .padding(FormScreenPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when (val state = sendState) {
@@ -147,87 +160,95 @@ fun WalletSendScreen(
                             else -> null
                         }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    OutlinedTextField(
-                        value = invoiceText,
-                        onValueChange = { invoiceText = it },
-                        label = { Text(stringRes(Res.string.wallet_paste_invoice)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        minLines = 3,
-                        maxLines = 5,
-                    )
-
-                    // Paste and scan sit under the field, not in its trailing
-                    // slot: two icon buttons there took ~100dp of the width and
-                    // left a pasted address too little room to read.
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    Column(
+                        modifier = Modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
                     ) {
-                        InputActionButton(
-                            label = stringRes(Res.string.action_paste),
-                            onClick = { clipboardScope.launch { clipboard.getText()?.let { invoiceText = it } } },
+                        LabeledField(
+                            label = Res.string.wallet_tx_to,
+                            helper = stringRes(Res.string.wallet_paste_invoice),
                         ) {
-                            Icon(
-                                symbol = MaterialSymbols.ContentPaste,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
+                            FormTextField(
+                                value = invoiceText,
+                                onValueChange = { invoiceText = it },
+                                placeholder = "lnbc1…",
+                                singleLine = false,
+                                minLines = 3,
+                                maxLines = 5,
+                                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
                             )
                         }
-                        InputActionButton(
-                            label = stringRes(Res.string.action_scan),
-                            onClick = { qrScanning = true },
-                        ) {
-                            Icon(
-                                painter = painterRes(Res.drawable.ic_qrcode, 3),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
 
-                    if (qrScanning) {
-                        SimpleQrCodeScanner {
-                            qrScanning = false
-                            if (!it.isNullOrEmpty()) {
-                                // Lightning QRs usually carry the URI prefix (in either
-                                // case); the parser wants the bare invoice.
-                                invoiceText = paymentFromUri(it)
+                        // Paste and scan sit under the field, not in its trailing
+                        // slot: two icon buttons there took ~100dp of the width and
+                        // left a pasted address too little room to read.
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            InputActionButton(
+                                label = stringRes(Res.string.action_paste),
+                                onClick = { clipboardScope.launch { clipboard.getText()?.let { invoiceText = it } } },
+                            ) {
+                                Icon(
+                                    symbol = MaterialSymbols.ContentPaste,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            InputActionButton(
+                                label = stringRes(Res.string.action_scan),
+                                onClick = { qrScanning = true },
+                            ) {
+                                Icon(
+                                    painter = painterRes(Res.drawable.ic_qrcode, 3),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                         }
-                    }
 
-                    if (lnAddress != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedTextField(
-                            value = amountText,
-                            onValueChange = { amountText = it.filter(Char::isDigit) },
-                            label = { Text(stringRes(Res.string.wallet_amount_sats)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        )
-                    }
+                        if (qrScanning) {
+                            SimpleQrCodeScanner {
+                                qrScanning = false
+                                if (!it.isNullOrEmpty()) {
+                                    // Lightning QRs usually carry the URI prefix (in either
+                                    // case); the parser wants the bare invoice.
+                                    invoiceText = paymentFromUri(it)
+                                }
+                            }
+                        }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                        if (lnAddress != null) {
+                            LabeledField(Res.string.wallet_tx_amount) {
+                                FormTextField(
+                                    value = amountText,
+                                    onValueChange = { amountText = it.filter(Char::isDigit) },
+                                    placeholder = "21000",
+                                    leadingIcon = MaterialSymbols.Bolt,
+                                    suffix = stringRes(Res.string.wallet_sats),
+                                    textStyle = MaterialTheme.typography.titleMedium,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                )
+                            }
+                        }
 
-                    Button(
-                        onClick = { pay?.invoke() },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        enabled = pay != null,
-                    ) {
-                        Text(
-                            stringRes(Res.string.wallet_pay),
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Button(
+                            onClick = { pay?.invoke() },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            enabled = pay != null,
+                        ) {
+                            Text(
+                                stringRes(Res.string.wallet_pay),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                     }
                 }
 
@@ -299,7 +320,7 @@ private fun RowScope.InputActionButton(
     onClick: () -> Unit,
     icon: @Composable () -> Unit,
 ) {
-    OutlinedButton(
+    FilledTonalButton(
         onClick = onClick,
         modifier = Modifier.weight(1f).height(48.dp),
         shape = RoundedCornerShape(12.dp),

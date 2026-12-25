@@ -23,13 +23,11 @@ package com.vitorpamplona.amethyst.commons.nip17Dm.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +36,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -48,12 +48,13 @@ import com.vitorpamplona.amethyst.commons.resources.messages_new_message_subject
 import com.vitorpamplona.amethyst.commons.resources.messages_new_message_subject_caption
 import com.vitorpamplona.amethyst.commons.resources.messages_new_subject_message
 import com.vitorpamplona.amethyst.commons.resources.messages_new_subject_message_placeholder
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.note.buttons.CloseButton
 import com.vitorpamplona.amethyst.commons.ui.note.buttons.PostButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 
 /**
  * Rename a private group chat (NIP-17): edit the subject and write the message that carries the
@@ -73,22 +74,35 @@ fun ChatroomSubjectDialog(
                 dismissOnClickOutside = false,
             ),
     ) {
-        Surface {
+        // A dialog's default surfaceContainerHigh is the fields' own fill; one step lower keeps them visible.
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
             val groupName = remember { mutableStateOf(initialSubject) }
             val message = remember { mutableStateOf("") }
+            val proseStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content)
 
             Column(
                 modifier =
                     Modifier
-                        .padding(10.dp)
-                        .keyboardVerticalScroll(rememberScrollState()),
+                        .keyboardVerticalScroll(rememberScrollState())
+                        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CloseButton(onPress = { onClose() })
+
+                    Text(
+                        text = stringRes(Res.string.messages_new_message_subject),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
 
                     PostButton(
                         onPost = {
@@ -100,49 +114,33 @@ fun ChatroomSubjectDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(15.dp))
+                Column(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+                ) {
+                    // The dialog's title already says "Subject", so the field needs no label of its
+                    // own; its placeholder says what the subject is for.
+                    FormProseField(
+                        value = groupName.value,
+                        onValueChange = { groupName.value = it },
+                        placeholder = stringRes(Res.string.messages_new_message_subject_caption),
+                        minLines = 1,
+                        maxLines = 1,
+                        textStyle = proseStyle,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                    )
 
-                SpellCheckedOutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.messages_new_message_subject)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    value = groupName.value,
-                    onValueChange = { groupName.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.messages_new_message_subject_caption),
-                            color = MaterialTheme.colorScheme.placeholderText,
+                    LabeledField(Res.string.messages_new_subject_message) {
+                        FormProseField(
+                            value = message.value,
+                            onValueChange = { message.value = it },
+                            placeholder = stringRes(Res.string.messages_new_subject_message_placeholder),
+                            minLines = 3,
+                            maxLines = 10,
+                            textStyle = proseStyle,
                         )
-                    },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                )
-
-                Spacer(modifier = Modifier.height(15.dp))
-
-                SpellCheckedOutlinedTextField(
-                    label = { Text(text = stringRes(Res.string.messages_new_subject_message)) },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(100.dp),
-                    value = message.value,
-                    onValueChange = { message.value = it },
-                    placeholder = {
-                        Text(
-                            text = stringRes(Res.string.messages_new_subject_message_placeholder),
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
-                    maxLines = 10,
-                )
+                    }
+                }
             }
         }
     }

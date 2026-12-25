@@ -17,7 +17,6 @@
     <string name="search_and_add_a_user">Buscar y añadir usuario</string>
     <string name="add_a_relay">Añadir transmisor</string>
     <string name="about_me">Sobre mí</string>
-    <string name="website_url">Dirección web</string>
     <string name="upload_image">Cargar imagen</string>
     <string name="upload_file">Cargar archivo</string>
     <string name="take_a_picture">Hacer una foto</string>
@@ -48,7 +47,6 @@
     <string name="report_dialog_nudity">Desnudos o contenido gráfico</string>
     <string name="new_community_rules_banned_hint">Estas pubkeys no pueden publicar en la comunidad.</string>
     <string name="bookmark_list_icon_label">Icono para la lista de marcadores</string>
-    <string name="quick_zap_amounts_explainer">Aparece al presionar el botón de zap. Pulsa una cantidad para eliminarla. Si la dejas vacía, se abrirá el cuadro de diálogo para introducir una cantidad cada vez.</string>
     <string name="wallet_connect_connect_app">Conectar cartera</string>
     <string name="lightning_create_and_add_invoice">Crear y añadir</string>
     <string name="no_blossom_server_message">No tienes ningún servidor Blossom configurado. Puedes utilizar la lista de Amethyst o añadir uno de la lista a continuación ↓</string>

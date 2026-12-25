@@ -20,19 +20,18 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,10 +42,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.privacylock.InactivityTimer
@@ -87,6 +85,12 @@ import com.vitorpamplona.amethyst.commons.resources.privacy_lock_too_many_attemp
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_wallet
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_wallet_description
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormSecretField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -215,21 +219,19 @@ private fun PrivacyLockSettingsBody(
     }
 
     SettingsSection(Res.string.privacy_lock_timeout) {
-        InactivityTimer.entries.forEach { option ->
-            val longer = (option.millis ?: Long.MAX_VALUE) > (timer.millis ?: Long.MAX_VALUE)
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (option != timer) {
-                                if (longer) confirmThen { settings.setInactivityTimer(option) } else settings.setInactivityTimer(option)
-                            }
-                        }.padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = option == timer, onClick = null)
-                Text(stringRes(option.label()), modifier = Modifier.padding(start = 12.dp))
+        Column(Modifier.selectableGroup()) {
+            InactivityTimer.entries.forEachIndexed { index, option ->
+                val longer = (option.millis ?: Long.MAX_VALUE) > (timer.millis ?: Long.MAX_VALUE)
+                if (index > 0) FormDivider()
+                FormRadioRow(
+                    title = stringRes(option.label()),
+                    selected = option == timer,
+                    onClick = {
+                        if (option != timer) {
+                            if (longer) confirmThen { settings.setInactivityTimer(option) } else settings.setInactivityTimer(option)
+                        }
+                    },
+                )
             }
         }
     }
@@ -249,6 +251,7 @@ private fun PrivacyLockSettingsBody(
                 text = stringRes(Res.string.privacy_lock_password_none),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
     }
@@ -341,26 +344,48 @@ private fun PasswordDialog(
             PasswordDialogMode.Remove -> Res.string.privacy_lock_password_remove
             PasswordDialogMode.Confirm -> Res.string.privacy_lock_password_current
         }
+    val description =
+        when (mode) {
+            PasswordDialogMode.Set -> Res.string.privacy_lock_password_set_description
+            PasswordDialogMode.Remove -> Res.string.privacy_lock_password_remove_description
+            else -> null
+        }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                when (mode) {
-                    PasswordDialogMode.Set -> Text(stringRes(Res.string.privacy_lock_password_set_description), style = MaterialTheme.typography.bodySmall)
-                    PasswordDialogMode.Remove -> Text(stringRes(Res.string.privacy_lock_password_remove_description), style = MaterialTheme.typography.bodySmall)
-                    else -> Unit
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
+                description?.let {
+                    Text(
+                        stringRes(it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                if (asksCurrent) PasswordField(current, Res.string.privacy_lock_password_current) { current = it }
+                if (asksCurrent) {
+                    PasswordField(current, Res.string.privacy_lock_password_current, isError = error != null, isLast = !asksNew, onSubmit = { submit() }) { current = it }
+                }
                 if (asksNew) {
-                    PasswordField(new, Res.string.privacy_lock_password_new) { new = it }
-                    PasswordField(confirm, Res.string.privacy_lock_password_confirm) { confirm = it }
+                    PasswordField(new, Res.string.privacy_lock_password_new, isError = error != null, isLast = false, onSubmit = { submit() }) { new = it }
+                    PasswordField(confirm, Res.string.privacy_lock_password_confirm, isError = error != null, isLast = true, onSubmit = { submit() }) { confirm = it }
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        confirmButton = { TextButton(onClick = { submit() }, enabled = !working) { Text(stringRes(Res.string.save)) } },
+        confirmButton = {
+            Button(
+                onClick = { submit() },
+                enabled = !working,
+                colors = if (mode == PasswordDialogMode.Remove) formDangerButtonColors() else ButtonDefaults.buttonColors(),
+            ) {
+                Text(stringRes(Res.string.save))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
     )
 }
@@ -369,16 +394,24 @@ private fun PasswordDialog(
 private fun PasswordField(
     value: String,
     label: StringResource,
+    isError: Boolean,
+    isLast: Boolean,
+    onSubmit: () -> Unit,
     onChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(stringRes(label)) },
-        singleLine = true,
-        // VisualTransformation is deprecated along with the value-based text fields this one still is.
-        visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    LabeledField(label = label, isError = isError) {
+        FormSecretField(
+            value = value,
+            onValueChange = onChange,
+            leadingIcon = MaterialSymbols.Lock,
+            isError = isError,
+            keyboardOptions =
+                KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Password,
+                    imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
+                ),
+            keyboardActions = if (isLast) KeyboardActions(onDone = { onSubmit() }) else KeyboardActions.Default,
+        )
+    }
 }

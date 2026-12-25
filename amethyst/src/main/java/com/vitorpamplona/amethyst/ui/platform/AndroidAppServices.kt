@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.service.namecoin.NamecoinClients
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomBlobClient
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomMirrorQueue
+import com.vitorpamplona.amethyst.commons.tor.ManualTorRotationResult
 import com.vitorpamplona.amethyst.commons.tor.TorServiceStatus
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.service.ai.MLKitImageLabelService
@@ -76,6 +77,8 @@ object AndroidAppServices : AppServices {
     override val signerPermissionStore: NostrSignerPermissionStore get() = Amethyst.instance.signerPermissionStore
 
     override val torSettings: TorSettingsFlow get() = Amethyst.instance.torPrefs.value
+
+    override suspend fun rotateTorCircuits(): ManualTorRotationResult = Amethyst.instance.torManager.rotateCircuitsManually()
 
     override val torBootstrapped: Flow<Boolean> get() =
         Amethyst.instance.torManager.status

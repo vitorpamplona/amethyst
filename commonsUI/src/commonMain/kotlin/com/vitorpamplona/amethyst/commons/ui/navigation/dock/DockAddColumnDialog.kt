@@ -24,16 +24,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,9 +41,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -66,30 +71,41 @@ import com.vitorpamplona.amethyst.commons.resources.dock_column_search
 import com.vitorpamplona.amethyst.commons.resources.dock_column_settings
 import com.vitorpamplona.amethyst.commons.resources.dock_column_wallet
 import com.vitorpamplona.amethyst.commons.resources.dock_pin_screen
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.notificationTypeFilterLabel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import org.jetbrains.compose.resources.StringResource
 
+/** One thing a new column can show: its name, the icon that marks it, and where it goes. */
+private class ColumnChoice(
+    val label: StringResource,
+    val icon: MaterialSymbol,
+    val route: Route,
+)
+
 /** What a new column can show, besides the screen on now. */
-private fun columnChoices(myPubKey: String): List<Pair<StringResource, Route>> =
+private fun columnChoices(myPubKey: String): List<ColumnChoice> =
     listOf(
-        Res.string.dock_column_home to Route.Home,
-        Res.string.dock_column_notifications to Route.Notification(),
-        Res.string.dock_column_messages to Route.Message,
-        Res.string.dock_column_discover to Route.Discover(),
-        Res.string.dock_column_search to Route.Search(),
-        Res.string.dock_column_articles to Route.Articles,
-        Res.string.dock_column_bookmarks to Route.Bookmarks,
-        Res.string.dock_column_my_profile to Route.Profile(myPubKey),
-        Res.string.dock_column_custom_feeds to Route.CustomFeeds,
-        Res.string.dock_column_drafts to Route.Drafts,
-        Res.string.dock_column_wallet to Route.Wallet,
-        Res.string.dock_column_chess to Route.Chess,
-        Res.string.dock_column_follow_packs to Route.FollowPacks,
-        Res.string.dock_column_relays to Route.EditRelays,
-        Res.string.dock_column_settings to Route.AllSettings,
+        ColumnChoice(Res.string.dock_column_home, MaterialSymbols.Home, Route.Home),
+        ColumnChoice(Res.string.dock_column_notifications, MaterialSymbols.Notifications, Route.Notification()),
+        ColumnChoice(Res.string.dock_column_messages, MaterialSymbols.Chat, Route.Message),
+        ColumnChoice(Res.string.dock_column_discover, MaterialSymbols.Explore, Route.Discover()),
+        ColumnChoice(Res.string.dock_column_search, MaterialSymbols.Search, Route.Search()),
+        ColumnChoice(Res.string.dock_column_articles, MaterialSymbols.AutoMirrored.Article, Route.Articles),
+        ColumnChoice(Res.string.dock_column_bookmarks, MaterialSymbols.Bookmark, Route.Bookmarks),
+        ColumnChoice(Res.string.dock_column_my_profile, MaterialSymbols.Person, Route.Profile(myPubKey)),
+        ColumnChoice(Res.string.dock_column_custom_feeds, MaterialSymbols.AutoMirrored.Feed, Route.CustomFeeds),
+        ColumnChoice(Res.string.dock_column_drafts, MaterialSymbols.Drafts, Route.Drafts),
+        ColumnChoice(Res.string.dock_column_wallet, MaterialSymbols.AccountBalanceWallet, Route.Wallet),
+        ColumnChoice(Res.string.dock_column_chess, MaterialSymbols.ChessKnight, Route.Chess),
+        ColumnChoice(Res.string.dock_column_follow_packs, MaterialSymbols.Groups, Route.FollowPacks),
+        ColumnChoice(Res.string.dock_column_relays, MaterialSymbols.Dns, Route.EditRelays),
+        ColumnChoice(Res.string.dock_column_settings, MaterialSymbols.Settings, Route.AllSettings),
     )
 
 /**
@@ -122,26 +138,35 @@ internal fun DockAddColumnDialog(
     val tag = columnHashtag(hashtag)
     AlertDialog(
         onDismissRequest = dismiss,
+        // A dialog's default surfaceContainerHigh is the field's own fill; one step lower keeps it visible.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.dock_add_column)) },
         text = {
-            Column(Modifier.keyboardVerticalScroll(rememberScrollState())) {
-                PickRow(stringRes(Res.string.dock_pin_screen)) {
-                    controller.pickingColumn = false
-                    onPinScreen()
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
+                FormCard {
+                    PickRow(stringRes(Res.string.dock_pin_screen), MaterialSymbols.PushPin) {
+                        controller.pickingColumn = false
+                        onPinScreen()
+                    }
                 }
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                columnChoices(accountViewModel.account.signer.pubKey).forEach { (label, route) ->
-                    PickRow(stringRes(label)) { pick(route) }
-                    if (route is Route.Notification) NotificationTypeChoices(pick)
+                FormCard {
+                    columnChoices(accountViewModel.account.signer.pubKey).forEachIndexed { index, choice ->
+                        if (index > 0) FormDivider(PickRowDividerIndent)
+                        PickRow(stringRes(choice.label), choice.icon) { pick(choice.route) }
+                        if (choice.route is Route.Notification) NotificationTypeChoices(pick)
+                    }
                 }
-                OutlinedTextField(
+                // The tag icon names the field; Done or the button opens the column.
+                FormTextField(
                     value = hashtag,
                     onValueChange = { hashtag = it },
-                    label = { Text(stringRes(Res.string.dock_column_hashtag)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    placeholder = stringRes(Res.string.dock_column_hashtag),
+                    leadingIcon = MaterialSymbols.Tag,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (tag != null) pick(Route.Hashtag(tag)) }),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
         },
@@ -156,7 +181,8 @@ internal fun DockAddColumnDialog(
 @Composable
 private fun NotificationTypeChoices(pick: (Route) -> Unit) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        // Lined up with the row text above, so the chips read as part of the Notifications row.
+        modifier = Modifier.fillMaxWidth().padding(start = PickRowDividerIndent, end = 12.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         NotificationTypeFilter.entries
@@ -176,17 +202,26 @@ private fun NotificationTypeChoices(pick: (Route) -> Unit) {
     }
 }
 
+/** Where the text of a [PickRow] starts: the row padding, the icon and the gap after it. */
+private val PickRowDividerIndent = 52.dp
+
+/** A compact choice in a [FormCard]: its icon, its name; the whole row picks it. */
 @Composable
 private fun PickRow(
     label: String,
+    icon: MaterialSymbol,
     onClick: () -> Unit,
 ) {
-    Text(
-        label,
+    Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(vertical = 10.dp),
-    )
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
 }

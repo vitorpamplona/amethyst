@@ -20,23 +20,18 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.create
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,14 +40,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.calendars.create.NewCalendarCollectionViewModel
 import com.vitorpamplona.amethyst.commons.calendars.create.OwnedAppointmentSummary
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_all_day
 import com.vitorpamplona.amethyst.commons.resources.calendar_collection_delete
@@ -66,19 +60,33 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_collection_title
 import com.vitorpamplona.amethyst.commons.resources.calendar_untitled
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.create
+import com.vitorpamplona.amethyst.commons.resources.danger_zone
 import com.vitorpamplona.amethyst.commons.resources.edit_calendar_collection
 import com.vitorpamplona.amethyst.commons.resources.new_calendar_collection
 import com.vitorpamplona.amethyst.commons.resources.save
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.formatLongDate
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
+/**
+ * Creates or edits a kind-31924 calendar: a name and a description up top, then the user's own
+ * events as a card of checkbox rows (tap the whole row to include one), and, when editing, a
+ * danger section with the delete button.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewCalendarCollectionScreen(
@@ -106,74 +114,79 @@ fun NewCalendarCollectionScreen(
             )
         },
     ) { pad ->
-        Column(
+        Surface(
             modifier =
                 Modifier
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = pad.calculateTopPadding(),
-                        bottom = pad.calculateBottomPadding(),
-                    ).consumeWindowInsets(pad)
-                    .imePaddingSafe()
-                    .keyboardVerticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(pad)
+                    .consumeWindowInsets(pad)
+                    .imePaddingSafe(),
         ) {
-            SpellCheckedOutlinedTextField(
-                value = vm.title.value,
-                onValueChange = { vm.title.value = it },
-                label = { Text(stringRes(Res.string.calendar_collection_title)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                isError = !vm.isValid(),
-            )
+            FormScreenColumn {
+                FormSection {
+                    // The title is required; say so in red only once the user has been in the field,
+                    // not on a form they have just opened.
+                    var titleTouched by rememberSaveable { mutableStateOf(false) }
+                    val invalid = !vm.isValid()
+                    LabeledField(
+                        label = Res.string.calendar_collection_title,
+                        helper = if (invalid) stringRes(Res.string.calendar_collection_invalid) else null,
+                        isError = invalid && titleTouched,
+                    ) {
+                        FormProseField(
+                            value = vm.title.value,
+                            onValueChange = {
+                                titleTouched = true
+                                vm.title.value = it
+                            },
+                            minLines = 1,
+                            maxLines = 1,
+                            isError = invalid && titleTouched,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        )
+                    }
 
-            SpellCheckedOutlinedTextField(
-                value = vm.description.value,
-                onValueChange = { vm.description.value = it },
-                label = { Text(stringRes(Res.string.calendar_collection_description)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
+                    LabeledField(Res.string.calendar_collection_description) {
+                        FormProseField(
+                            value = vm.description.value,
+                            onValueChange = { vm.description.value = it },
+                            minLines = 4,
+                        )
+                    }
+                }
 
-            if (!vm.isValid()) {
-                Text(
-                    text = stringRes(Res.string.calendar_collection_invalid),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
+                AppointmentPickerSection(vm)
 
-            AppointmentPickerSection(vm)
-
-            if (vm.isEditing) {
-                DeleteCalendarRow(vm = vm, onDeleted = { nav.popBack() }, accountViewModel = accountViewModel)
+                if (vm.isEditing) {
+                    FormSection(title = stringRes(Res.string.danger_zone), isDanger = true) {
+                        DeleteCalendarButton(vm = vm, onDeleted = { nav.popBack() }, accountViewModel = accountViewModel)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DeleteCalendarRow(
+private fun DeleteCalendarButton(
     vm: NewCalendarCollectionViewModel,
     onDeleted: () -> Unit,
     accountViewModel: AccountViewModel,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
 
-    OutlinedButton(
+    Button(
         onClick = { confirming = true },
         modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        colors = formDangerButtonColors(),
     ) {
-        Text(text = stringRes(Res.string.calendar_collection_delete))
+        Icon(MaterialSymbols.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Text(text = stringRes(Res.string.calendar_collection_delete), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
     }
 
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             title = { Text(stringRes(Res.string.calendar_collection_delete_confirm_title)) },
             text = { Text(stringRes(Res.string.calendar_collection_delete_confirm_message)) },
             confirmButton = {
@@ -203,34 +216,26 @@ private fun AppointmentPickerSection(vm: NewCalendarCollectionViewModel) {
     val available by vm.availableAppointments
     val selectedCount = vm.selectedAddresses.size
 
-    Text(
-        text = stringRes(Res.string.calendar_collection_events_section, selectedCount),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp),
-    )
-
-    if (available.isEmpty()) {
-        Text(
-            text = stringRes(Res.string.calendar_collection_no_events_yet),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-        return
-    }
-
-    available.forEach { summary ->
-        // Snapshot selection state without subscribing to the list itself (we only need to
-        // re-render the affected row on toggle).
-        val isSelected = vm.selectedAddresses.contains(summary.address)
-        AppointmentPickerRow(
-            summary = summary,
-            isSelected = isSelected,
-            onToggle = { vm.toggle(summary.address) },
-        )
-        HorizontalDivider()
+    FormSection(title = stringRes(Res.string.calendar_collection_events_section, selectedCount)) {
+        if (available.isEmpty()) {
+            Text(
+                text = stringRes(Res.string.calendar_collection_no_events_yet),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.grayText,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        } else {
+            FormCard {
+                available.forEachIndexed { index, summary ->
+                    if (index > 0) FormDivider(FormDividerIconIndent)
+                    AppointmentPickerRow(
+                        summary = summary,
+                        isSelected = vm.selectedAddresses.contains(summary.address),
+                        onToggle = { vm.toggle(summary.address) },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -253,30 +258,11 @@ private fun AppointmentPickerRow(
             }
         }
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = isSelected, onCheckedChange = { onToggle() })
-        Column(
-            modifier = Modifier.padding(start = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = summary.title.ifBlank { stringRes(Res.string.calendar_untitled) },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = whenLabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    FormCheckboxRow(
+        title = summary.title.ifBlank { stringRes(Res.string.calendar_untitled) },
+        subtitle = whenLabel,
+        icon = MaterialSymbols.CalendarMonth,
+        checked = isSelected,
+        onCheckedChange = { onToggle() },
+    )
 }

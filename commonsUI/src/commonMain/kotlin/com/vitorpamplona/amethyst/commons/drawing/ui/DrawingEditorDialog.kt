@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -44,7 +45,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -87,13 +87,17 @@ import com.vitorpamplona.amethyst.commons.resources.drawing_next
 import com.vitorpamplona.amethyst.commons.resources.drawing_open
 import com.vitorpamplona.amethyst.commons.resources.drawing_preview
 import com.vitorpamplona.amethyst.commons.resources.drawing_preview_caption
+import com.vitorpamplona.amethyst.commons.resources.media_studio_tool_alt
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUri
 import com.vitorpamplona.amethyst.commons.service.uploads.mediaUriOfFile
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.SetDialogToEdgeToEdge
 import com.vitorpamplona.amethyst.commons.ui.components.edgeToEdgeDialogProperties
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.note.buttons.CloseButton
@@ -460,21 +464,30 @@ private fun PreviewStep(
                         .padding(horizontal = 12.dp)
                         .padding(bottom = 12.dp),
                     shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    // One step under surfaceContainerHigh, the alt text field's own fill.
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shadowElevation = 8.dp,
                 ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = alt,
-                            onValueChange = onAltChange,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringRes(Res.string.drawing_alt_text)) },
-                            trailingIcon = {
-                                if (describing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            },
-                            maxLines = 4,
-                            shape = RoundedCornerShape(16.dp),
-                        )
+                    // Scrolls: with the keyboard up on a landscape phone the panel outgrows what the preview leaves it.
+                    Column(Modifier.keyboardVerticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // Prose, so it is spell-checked on desktop; the spinner shows while the AI writes a suggestion.
+                        LabeledField(Res.string.media_studio_tool_alt, Modifier.fillMaxWidth()) {
+                            Box(Modifier.fillMaxWidth()) {
+                                FormProseField(
+                                    value = alt,
+                                    onValueChange = onAltChange,
+                                    placeholder = stringRes(Res.string.drawing_alt_text),
+                                    minLines = 2,
+                                    maxLines = 4,
+                                )
+                                if (describing) {
+                                    CircularProgressIndicator(
+                                        Modifier.align(Alignment.TopEnd).padding(14.dp).size(20.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                }
+                            }
+                        }
                         if (aiSuggested) {
                             AssistChip(
                                 onClick = onDismissSuggestion,

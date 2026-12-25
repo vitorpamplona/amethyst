@@ -414,7 +414,6 @@
     <string name="clink_offer_label">CLINK ponudba (noffer)</string>
     <string name="clink_budget_set">Proračun</string>
     <string name="clink_budget_title">Proračun za porabo</string>
-    <string name="clink_budget_amount_sats">Znesek (sat)</string>
     <string name="clink_budget_request">Zahteva</string>
     <string name="clink_budget_approved">Proračun odobren</string>
     <string name="clink_debit_pay_only">Samo plačilo</string>
@@ -472,21 +471,16 @@
     <string name="channel_name">Ime kanala</string>
     <string name="my_awesome_group">Moja vrhunska skupina</string>
     <string name="picture_url">URL slike</string>
-    <string name="optional_picture_url">URL slike (poljubno)</string>
     <string name="about_us">O nas… </string>
     <string name="search_and_add_a_user">Išči in dodaj uporabnika</string>
     <string name="add_a_relay">Dodaj rele</string>
     <string name="relay_url_not_valid">Neveljaven naslov releja. Uporabite ime gostitelja ali IP-naslov v oklepajih (na primer [201:d0e:9ba5:8bbc::1]:8080).</string>
-    <string name="my_name">Moje ime @oznake</string>
     <string name="display_name">Prikazano ime</string>
-    <string name="my_display_name">Moje prikazno ime</string>
     <string name="my_awesome_name">Janez Slovenc</string>
     <string name="welcome">Dobrodošel Nojek!</string>
     <string name="username">Uporabniško ime</string>
     <string name="about_me">O meni</string>
     <string name="avatar_url">URL avatarja</string>
-    <string name="banner_url">URL pasice</string>
-    <string name="website_url">URL spletne strani</string>
     <string name="pronouns">Zaimki</string>
     <string name="stale_relay_hint_label">Izvorni releji morda niso posodobljeni</string>
     <string name="stale_relay_hint_icon_description">Opozorilo o neposodobljenih relejih</string>
@@ -796,7 +790,6 @@
     <string name="new_community_relay_marker_requests">Zahtevki</string>
     <string name="new_community_relay_marker_approvals">Odobritve</string>
     <string name="new_community_rules_hint">Objavi strojno berljiv dokument s pravili (NIP-9B) skupaj s skupnostjo. Nostr odjemalci, ki to podpirajo, blokirajo neustrezne objave še pred pošiljanjem.</string>
-    <string name="new_community_rules_kinds_hint">Tapnite za odobritev tipa (kind). Pridržite tip (kind) za nastavitev omejitev velikosti dogodka ali dnevnih objav.</string>
     <string name="new_community_rules_kind_custom_label">Poljuben tip (kind)</string>
     <string name="new_community_rules_kind_add">Dodaj tip (kind)</string>
     <string name="new_community_rules_limits_title">Omejitve za tip (kind) %1$d</string>
@@ -816,13 +809,11 @@
     <string name="reject_badge">Zavrni</string>
     <string name="unaccept_badge">Odstrani iz profila</string>
     <string name="badge_name_label">Ime</string>
-    <string name="badge_name_placeholder">Prikazno ime značke</string>
     <string name="badge_description_label">Opis</string>
     <string name="badge_description_placeholder">Zakaj se podeli ta značka?</string>
     <string name="badge_upload_image_cta">Naloži sliko</string>
     <string name="badge_upload_image_hint">Izberite kvadratno sliko, ki bo krasila vašo značko.</string>
     <string name="award_badge_loading">Nalaganje značke…</string>
-    <string name="award_badge_search_label">Iskanje uporabnikov</string>
     <string name="award_badge_search_placeholder">Ime, npub, ali NIP-05</string>
     <string name="award_badge_remove_recipient">Odstrani</string>
     <string name="badge_untitled">Neimenovana značka</string>
@@ -834,7 +825,6 @@
     <string name="profile_apps_header_empty">Aplikacije</string>
     <string name="profile_apps_empty_hint">Priporoči Nostr aplikacije, ki jih uporabljaš, da jih odkrijejo še drugi.</string>
     <string name="profile_app_recommendations_title">Priporočene aplikacije</string>
-    <string name="profile_app_recommendations_description">Izberi, katere Nostr aplikacije javno priporočaš. Priporočila bodo vidna na vašem profilu in bodo pomagala drugim odkriti aplikacije za vsebino, ki je ta aplikacija ne more odpreti.</string>
     <string name="profile_app_recommendations_empty">Ni najdenih aplikacij. Pojavile se bodo tukaj, ko jih aplikacija odkrije na tvojih relejih.</string>
     <string name="profile_app_recommendations_search">Išči aplikacijo po imenu</string>
     <string name="profile_app_recommendations_search_empty">Ni zadetkov</string>
@@ -1306,7 +1296,6 @@
     <string name="nest_create_field_service_hint">Stranska storitev za avtentikacijo — privzeto nostrnests.com</string>
     <string name="nest_create_field_endpoint">Končna točka releja MoQ</string>
     <string name="nest_create_field_endpoint_hint">URL za WebTransport – običajno isti gostitelj</string>
-    <string name="nest_create_field_image">URL naslovne slike (neobvezno)</string>
     <string name="nest_create_cancel">Prekliči</string>
     <string name="nest_create_submit">Začni sobo za klepet</string>
     <string name="nest_create_schedule_toggle">Načrtovano za kasneje</string>
@@ -1348,7 +1337,6 @@
     <string name="podcast_episode_title_label">Naslov</string>
     <string name="podcast_episode_title_placeholder">Naslov epizode</string>
     <string name="podcast_episode_summary_label">Povzetek</string>
-    <string name="podcast_episode_duration_label">Trajanje (sekunde)</string>
     <string name="podcast_episode_more_details">Več podrobnosti</string>
     <string name="podcast_episode_season_label">Sezona</string>
     <string name="podcast_episode_number_label">Epizoda #</string>
@@ -1376,15 +1364,12 @@
     <string name="podcast_create_show_hint">Nastavite naslov, naslovnico in podrobnosti oddaje</string>
     <string name="podcast_value_editor_hint">Dodajte prejemnike za delitev prejetih satov po teži. Poslušalci lahko prispevajo (boost) ali sprotno plačujejo (stream) vrednost na te naslove.</string>
     <string name="podcast_value_add_address">Ročno dodaj naslov</string>
-    <string name="podcast_value_search_user">Dodaj Nostr uporabnika</string>
     <string name="podcast_value_search_user_hint">Išči po imanu ali @uporabniškem imenu</string>
     <string name="podcast_value_remove_recipient">Odstrani prejemnika</string>
     <string name="podcast_value_recipient_name">Ime (neobvezno)</string>
     <string name="podcast_value_type_lnaddress">Lightning naslov</string>
     <string name="podcast_value_type_node">Vozlišče (keysend)</string>
-    <string name="podcast_value_lnaddress">Lightning naslov</string>
     <string name="podcast_value_lnaddress_hint">Ime@primer.com</string>
-    <string name="podcast_value_node_pubkey">Pubkej vozlišča</string>
     <string name="podcast_value_node_pubkey_hint">02abc… (33-byte hex)</string>
     <string name="podcast_value_weight">Teža</string>
     <string name="podcast_value_fee">Provizija</string>
@@ -1393,7 +1378,6 @@
     <string name="music_track_artist_label">Izvajalec</string>
     <string name="music_track_artist_placeholder">Ime izvajalca</string>
     <string name="music_track_album_label">Album (neobvezno)</string>
-    <string name="music_track_duration_label">Trajanje v sekundah (neobvezno)</string>
     <string name="music_track_description_label">Besedilo ali zasluge (neobvezno)</string>
     <string name="music_track_delete">Izbriši skladbo</string>
     <string name="music_track_delete_confirm">Objavim izbris (NIP-09) za to skladbo?</string>
@@ -1480,7 +1464,6 @@
     <string name="private_bookmark_add_action_label">Dodaj kot zasebni zaznamek</string>
     <string name="bookmark_remove_action_label">Odstrani iz seznama zaznamkov</string>
     <string name="quick_zap_amounts">Zneski za hitre zape</string>
-    <string name="quick_zap_amounts_explainer">Prikaže se ob pritisku na gumb za zape. Tapnite znesek, da ga odstranite. Če pustite prazno, se bo ob vsakem zapu odprlo okno za vnos poljubnega zneska.</string>
     <string name="send_onchain_instead">Pošlji raje on-chain</string>
     <string name="reload_mint_title">Polog v kovnico</string>
     <string name="reload_mint_sats_amount">%1$s satov</string>
@@ -1521,7 +1504,6 @@
     <string name="ai_suggested_alt_text_hint">Predlog AI, za urejanje</string>
     <string name="ai_suggested_alt_text_dismiss">Zavrni predloge AI</string>
     <string name="zap_type">Vrsta Zap-a</string>
-    <string name="zap_type_explainer">Vrsta Zap-a za vse možnosti</string>
     <string name="zap_type_public">Javno</string>
     <string name="zap_type_public_explainer">Vsi lahko vidijo transakcijo in sporočilo</string>
     <string name="zap_type_private">Privatno</string>
@@ -1586,16 +1568,12 @@
     <string name="media_server_reorder">Razvrsti strežnik</string>
     <string name="payment_targets_explainer">Objavite svoje naslove za plačila, da vam lahko drugi neposredno pošiljajo sredstva.</string>
     <string name="no_payment_targets_message">Ni nastavljenih ciljev plačil. Dodajte jih spodaj ↓</string>
-    <string name="payment_target_type">Vrsta omrežja (npr. bitcoin)</string>
     <string name="payment_target_authority">Naslov</string>
     <string name="delete_payment_target">Izbriši cilj plačila</string>
-    <string name="bolt12_offers_explainer">Objavite večkrat uporabne ponudbe BOLT12, da vam lahko drugi pošiljajo zap-e preko omrežja Lightning brez ustvarjanja novega računa vsakič.</string>
     <string name="no_bolt12_offers_message">Ni nastavljenih ponudb BOLT12. Dodajte jo spodaj ↓</string>
-    <string name="bolt12_offer">BOLT12 ponudba (lno1…)</string>
     <string name="invalid_bolt12_offer">Neveljavna ponudba BOLT12</string>
     <string name="delete_bolt12_offer">Izbriši BOLT12 ponudbo</string>
     <string name="bolt12_pay_with_wallet">Plačaj s povezano denarnico</string>
-    <string name="bolt12_payment_amount_sats">Znesek (sat)</string>
     <string name="uploading_state_ready">Čakam na začetek</string>
     <string name="uploading_state_compressing">Zgoščujem</string>
     <string name="uploading_state_uploading">Nalagam</string>
@@ -1624,9 +1602,6 @@
     <string name="follow_set_man_dialog_title2">Tvoj seznam ter %1$s</string>
     <string name="follow_set_copy_dialog_title">Kopiraj/Kloniraj seznam sledenih</string>
     <string name="follow_set_desc_modify_label">Spremeni opis</string>
-    <string name="follow_set_empty_desc_label">Ta seznam nima opisa</string>
-    <string name="follow_set_current_desc_label">Trenutni opis:</string>
-    <string name="follow_set_copy_indicator_description">Nastavi novo ime/opis za kloniran seznam spodaj</string>
     <string name="follow_set_creation_name_label">Ime seznama</string>
     <string name="follow_set_copy_name_label">Novo ime seznama</string>
     <string name="follow_set_creation_desc_label">Opis seznama (poljubno)</string>
@@ -1634,9 +1609,6 @@
     <string name="follow_set_creation_action_btn_label">Ustvari seznam</string>
     <string name="follow_set_copy_action_btn_label">Kopiraj/kloniraj seznam</string>
     <string name="follow_set_rename_btn_label">Preimenuj seznam</string>
-    <string name="follow_set_desc_modify_btn_label">Uredi</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Preimenuješ iz </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> v..</string>
     <string name="invalid_port_number">Neveljavna številka vrat</string>
     <string name="call_calling">Kličem\u2026</string>
     <string name="call_connecting">Povezujem\u2026</string>
@@ -1865,7 +1837,6 @@
     <string name="music_playlist_remove_track">Odstrani skladbo iz seznama predvajanja</string>
     <string name="loading_location">Nalaganje lokacije</string>
     <string name="lack_location_permissions">Brez dovoljenj za lokacijo</string>
-    <string name="add_sensitive_content_explainer">Doda opozorilo o občutljivi vsebini pred prikazom vaše vsebine. To je primerno za vsebino NSFW ali vsebino, ki jo nekateri lahko smatrajo za žaljivo ali vznemirjajočo</string>
     <string name="add_sensitive_content_description_placeholder">Razlog (neobvezen)</string>
     <string name="messages_create_public_private_chat_description">Nova javna ali zasebna skupina</string>
     <string name="new_conversation_title">Začni pogovor</string>
@@ -1934,8 +1905,6 @@
     <string name="relay_group_section_discovery_desc">Pomagajte ljudem najti to skupino. Tematike in lokacija jo bodo prikazale v ustreznih filtrih za odkrivanje (če jih relej podpira).</string>
     <string name="relay_group_field_topics">Teme</string>
     <string name="relay_group_field_topics_hint">bitcoin, nostr, umetnost</string>
-    <string name="relay_group_field_geohash">Lokacija (geohash)</string>
-    <string name="relay_group_field_geohash_hint">u0nd</string>
     <string name="relay_group_location_add">Dodaj lokacijo</string>
     <string name="relay_group_location_add_desc">Pripnite svojo skupino na zemljevid, da jo lahko odkrijejo ljudje v bližini.</string>
     <string name="relay_group_location_clear">Odstrani lokacijo</string>
@@ -1972,7 +1941,6 @@
     <string name="relay_group_thread_untitled">Brez naslova</string>
     <string name="relay_group_browse_title">Najdi skupine</string>
     <string name="relay_group_browse_description">Brskajte po skupinah, ki jih gosti rele. Prilepite naslov releja ali izberite enega spodaj.</string>
-    <string name="relay_group_browse_relay_label">Naslov releja</string>
     <string name="relay_group_browse_go">Brskaj</string>
     <string name="relay_tor_clearnet_title">Povezava s tem relejem preko omrežja Tor ni mogoča.</string>
     <string name="relay_tor_clearnet_body">%1$s se ne odziva prek omrežja Tor — gostitelj morda blokirajo izstopna vozlišča Tor. Želite vzpostaviti povezavo prek običajnega spleta (clearnet)?</string>
@@ -2110,7 +2078,6 @@
     <string name="wallet_pay">Plačaj</string>
     <string name="wallet_payment_success">Plačilo uspešno</string>
     <string name="wallet_payment_sending">Pošiljam plačilo…</string>
-    <string name="wallet_amount_sats">Vsota (sats)</string>
     <string name="wallet_description">Opis (poljubno)</string>
     <string name="wallet_create_invoice">Ustvari fakturo</string>
     <string name="wallet_creating_invoice">Ustvarjam fakturo…</string>
@@ -2187,7 +2154,6 @@
     <string name="cashu_action_send_ln">Pošlji LN</string>
     <string name="cashu_action_send_token">Pošlji žeton</string>
     <string name="cashu_action_redeem">Unovči</string>
-    <string name="cashu_amount_sats">Znesek (sat)</string>
     <string name="cashu_pick_mint">Izberi kovnico</string>
     <string name="cashu_memo_optional">Memo (izbirno)</string>
     <string name="cashu_invoice_bolt11">Lightning faktura (bolt11)</string>
@@ -2238,23 +2204,19 @@
     <string name="cashu_settings_delete_confirm_title">Umakni priporočilo?</string>
     <string name="cashu_settings_add_recommendation">Priporoči kovnico</string>
     <string name="cashu_settings_restore_title">Obnovi s seed geslom</string>
-    <string name="cashu_settings_restore_subtitle">Ponovno ustvari vse pretekle skrivnosti in od kovnic zahtevaj oslepljene podpise, ki so še na voljo. Funkcija je koristna, če izgubiš napravo ali če releji izbrišejo podatke o vaših žetonih.</string>
     <string name="cashu_settings_restore_running">Preverjanje kovnic…</string>
     <string name="cashu_settings_restore_nothing_found">Ni najdenih dokazil za obnovo.</string>
     <string name="cashu_settings_restore_failed">%1$s ni bilo mogoče preveriti: %2$s</string>
     <string name="cashu_settings_restore_unreachable">kovnica ni dosegljiva. Preveri povezavo in poskusi znova.</string>
     <string name="cashu_settings_restore_no_seed">varnostna kopija denarnice se še nalaga, zato ni seed gesla za preverjanje. Poskusi znova čez trenutek.</string>
     <string name="cashu_settings_stop_nutzaps">Ustavi prejemanje nutzapov</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Umakni svojo objavo vrste 10019, da vam drugi ne morejo več pošiljati nutzapov. Tvoja denarnica in stanje ostaneta nespremenjena.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Ustavim prejemanje nutzapov?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Nadomestili bomo vašo objavo o nutzapih s prazno in zahtevali njen izbris. Uporabniki vam ne bodo več mogli pošiljati nutzapov. To lahko kadar koli ponovno vklopite v urejanju denarnice. Stanje vaše denarnice ostaja nespremenjeno.</string>
     <string name="cashu_settings_recreate_key">Ponovno ustvari ključ za nutzape</string>
-    <string name="cashu_settings_recreate_key_subtitle">Ustvari nov ključ za prejemanje nutzapov. To je redko potrebno – običajno le, če je bil trenutni ključ ogrožen. Nutzapi, ki so že bili poslani na stari ključ, a še niso bili unovčeni, bodo izgubljeni.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Ponovno ustvarim ključ za nutzape?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Ustvarjen in objavljen bo nov ključ P2PK v vrstah 10019 in 17375, pri čemer se obstoječe kovnice ohranijo. Pošiljatelji bodo začeli zaklepati nutzape na novi ključ. Vsi nutzapi, poslani na stari ključ, ki jih še niste unovčili, postanejo nepopravljivo izgubljeni. To je le redko potrebno.</string>
     <string name="cashu_settings_recreate_key_action">Ponovno ustvari ključ</string>
     <string name="cashu_settings_import_key">Uvozi ključ za nutzape</string>
-    <string name="cashu_settings_import_key_subtitle">Zamenjaj ključ za nutzape s prilepljenim – na primer za obnovitev denarnice iz varnostne kopije. To je le redko potrebno. Nutzapi, zaklenjeni na stari ključ, ne bodo več unovčljivi.</string>
     <string name="cashu_settings_import_key_confirm_title">Uvozim ključ za nutzape?</string>
     <string name="cashu_settings_import_key_confirm_body">Prilepite zasebni ključ P2PK (hex) za prejemanje nutzapov. Objavili bomo novo verzijo vaših sporočil vrst 10019 in 17375 z uporabo tega ključa, pri čemer se obstoječe kovnice ohranijo. Nutzapi, zaklenjeni na vaš trenutni ključ, ne bodo več unovčljivi, razen če se ključa ujemata. To je le redko potrebno.</string>
     <string name="cashu_settings_import_key_field">P"PK zasebni ključ (hex)</string>
@@ -2299,7 +2261,6 @@
     <string name="onchain_send_close">Zapri</string>
     <string name="onchain_send_to">Za</string>
     <string name="onchain_send_post_author">Avtor objave</string>
-    <string name="onchain_send_recipient">Prejemnik</string>
     <string name="onchain_send_recipient_placeholder">Ime, NIP-05, npub ali bitcoin naslov</string>
     <string name="onchain_send_change_recipient">Spremeni prejemnika</string>
     <string name="onchain_send_amount">Znesek</string>
@@ -2344,7 +2305,6 @@
     <string name="calendar_event_all_day">Celodnevni dogodek</string>
     <string name="calendar_event_start">Začetek</string>
     <string name="calendar_event_end">Konec</string>
-    <string name="calendar_event_hashtags">Ključniki (ločeno z vejicami)</string>
     <string name="calendar_event_pick_date">Izberi datum</string>
     <string name="calendar_event_pick_time">izberi čas</string>
     <string name="calendar_event_invalid">Naslov in začetek sta obvezna.</string>
@@ -2898,8 +2858,6 @@
         <item quantity="other">%1$d relejev</item>
     </plurals>
     <string name="follow_pack_creation_name_label">Ime paketa</string>
-    <string name="follow_pack_copy_name_label">Novo ime paketa</string>
-    <string name="follow_pack_creation_desc_label">Opis paketa</string>
     <string name="follow_set_broadcast">Razpošlji seznam</string>
     <string name="follow_pack_broadcast">Razpošlji paket</string>
     <string name="follow_set_delete">Izbriši seznam</string>
@@ -2963,7 +2921,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Zagotovite si odličen vir objav tako, da sledite istim ljudem kot nekdo, ki mu zaupate.</string>
     <string name="import_follow_list">Uvozi seznam sledenih</string>
     <string name="select_users_to_follow">Izberite uporabnike, ki jim želite slediti</string>
-    <string name="profile_to_import_from">Profil, iz katerega želite uvoziti</string>
     <string name="name_search_npub1_alice_example_com">Iskanje, npub1…, janez@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Podpira npub, nprofile, NIP-05, hex in namecoin (.bit, d/, id/)</string>
     <string name="tip">Daj napitnino</string>
@@ -3143,9 +3100,7 @@
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">Naslov</string>
-    <string name="web_bookmark_title_placeholder">Naslov zaznamka</string>
     <string name="web_bookmark_description_label">Opis</string>
-    <string name="web_bookmark_description_placeholder">Kratek opis</string>
     <string name="web_bookmark_tags_label">Oznake (Ločite z vejicami)</string>
     <string name="web_bookmark_tags_placeholder">nostr, tehnika, blog</string>
     <string name="web_bookmark_save">Shrani</string>
@@ -3172,15 +3127,12 @@
         <item quantity="other">Prikaži vseh %1$d izdaj</item>
     </plurals>
     <string name="fundraiser_onchain_donation">On-chain donacija</string>
-    <string name="goal_amount_label">Ciljni znesek (sat)</string>
     <string name="goal_amount_placeholder">100000</string>
     <string name="goal_description_label">Opiši svoj cilj</string>
     <string name="goal_description_placeholder">Namen zbiranja sredstev?</string>
     <string name="goal_summary_label">Kratek povzetek</string>
     <string name="goal_summary_placeholder">Kratek opis za predogled</string>
-    <string name="goal_image_label">URL slike (poljubno)</string>
     <string name="goal_image_placeholder">https://example.com/image.jpg</string>
-    <string name="goal_website_label">URL spletišča (poljubno)</string>
     <string name="goal_website_placeholder">https://example.com</string>
     <string name="goal_set_deadline">Izberi končni rok</string>
     <string name="request_to_vanish_description">Zahtevajte od relejev, da trajno izbrišejo vse vaše podatke do izbranega datuma. To dejanje temelji na standardu NIP-62 in je v nekaterih regijah pravno zavezujoče.</string>
@@ -3317,12 +3269,10 @@
     <string name="emoji_pack_management_title">Dodaj v seznam emojijev</string>
     <string name="add_to_emoji_list">Dodaj v moj seznam emojijev</string>
     <string name="remove_from_emoji_list">Odstrani iz mojega seznama emojijev</string>
-    <string name="emoji_shortcode_label">okrajšava (npr. :smile:)</string>
     <string name="emoji_shortcode_invalid">Samo črke, številke, vezaji in podčrtaji</string>
     <string name="emoji_url_label">URL slike</string>
     <string name="emoji_pack_address_label">Naslov paketa (neobvezno)</string>
     <string name="emoji_pack_name_label">Ime paketa</string>
-    <string name="emoji_pack_description_label">Opis (neobvezno)</string>
     <string name="emoji_pack_image_label">URL naslovne slike (neobvezno)</string>
     <string name="emoji_pack_upload_image_cta">Naloži naslovno sliko</string>
     <string name="emoji_pack_upload_image_hint">Izberite kvadratno sliko, ki bo predstavljala ta paket emojijev.</string>
@@ -3430,8 +3380,6 @@
     <string name="marmot_no_invitations_desc">Povabila v skupine se bodo prikazala tukaj, dokler jih ne sprejmete.</string>
     <string name="marmot_no_messages_yet">Zaenkrat, še ni sporočil</string>
     <string name="marmot_group_name">Ime skupine</string>
-    <string name="marmot_group_name_placeholder">Vnesi ime skupine</string>
-    <string name="marmot_group_description_placeholder">Vnesite opis skupine (neobvezno)</string>
     <string name="marmot_edit_info_footer">Spremembe bodo potrjene prek MLS in poslane vsem članom skupine.</string>
     <string name="marmot_group_icon">Ikona skupine</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
@@ -3464,7 +3412,6 @@
     <string name="marmot_leave_group_confirm">Ste prepričani, da želite zapustiti skupino "%1$s"? Po tem ne boste več prejemali sporočil iz te skupine.</string>
     <string name="marmot_keypackage_required">Če želite osebo dodati, mora najprej objaviti svoj KeyPackage (kind: 30443).</string>
     <string name="marmot_add_to_group">Dodaj v skupino</string>
-    <string name="marmot_add_member">Dodaj člana</string>
     <string name="marmot_add_member_action">Dodaj člana</string>
     <string name="marmot_add_member_placeholder">Ime, npub, ali NIP-05</string>
     <string name="marmot_member_suffix_you"> (vi)</string>
@@ -3559,11 +3506,8 @@
     <string name="buzz_attest_readonly_title">Potreben je lokalni ključ</string>
     <string name="buzz_attest_readonly_desc">Potrdilo NIP-OA je podpis nad zgostitvijo (hash), ne pa dogodek Nostr. Zato ga lahko ustvari le podpisnik, ki ima vaš surovi zasebni ključ. Ta račun uporablja oddaljeni (NIP-46 bunker) ali zunanji (NIP-55) podpisnik, ki ne more podpisati potrdila.</string>
     <string name="buzz_attest_form_desc">Pooblastite javni ključ agenta (pubkey) za objavljanje v vašem delovnem prostoru brez vpisa njegovega ključa. Agent svojim dogodkom priloži spodaj podpisano značko.</string>
-    <string name="buzz_attest_agent_label">Agent (iščite po imenu ali prilepite npub / hex)</string>
     <string name="buzz_attest_agent_paste_error">Vnesite npub ali 64-znakovni ključ hex.</string>
     <string name="buzz_attest_change_agent">Zamenjaj agenta</string>
-    <string name="buzz_attest_conditions_hint">Pogoji (izbirno) — pustite prazno za neomejeno potrdilo.</string>
-    <string name="buzz_attest_kind_label">Omeji na tip "kind" (0–65535)</string>
     <string name="buzz_attest_after_label">Samo dogodki po (unix sekunde)</string>
     <string name="buzz_attest_before_label">Samo dogodki pred (unix sekunde)</string>
     <string name="buzz_attest_error_not_json_tag">Ni veljavna matrika oznak JSON. Prilepi oznako ["auth", …], ki si jo prejel.</string>
@@ -3584,11 +3528,6 @@
     <string name="buzz_persona_slug_help">a-z, 0-9, '-' ali '_'. Po ustvarjanju sprememba ni mogoča.</string>
     <string name="buzz_persona_display_name">Prikazano ime</string>
     <string name="buzz_persona_system_prompt">Sistemski poziv</string>
-    <string name="buzz_persona_model">Model (izbirno)</string>
-    <string name="buzz_persona_provider">Ponudnik (izbirno)</string>
-    <string name="buzz_persona_runtime">Runtime (izbirno)</string>
-    <string name="buzz_persona_avatar">URL avatarja (izbirno)</string>
-    <string name="buzz_persona_description">Opis (neobvezno)</string>
     <string name="buzz_persona_description_help">Javno, do 280 znakov.</string>
     <string name="buzz_persona_shared">Deli z delovnim prostorom</string>
     <string name="buzz_persona_shared_help">Drugi člani lahko to osebnost vidijo in uporabljajo. Če je izklopljeno, ostane le na tvojih napravah.</string>
@@ -3854,7 +3793,6 @@
     <string name="bolt12_zap_invalid_receipt">Plačano preko BOLT12, vendar dokazilo o plačilu ni prestalo preverjanja, zato potrdilo o zapu ni bilo objavljeno.</string>
     <string name="bolt12_zap_paid_no_receipt">Plačano preko BOLT12, vendar denarnica ni vrnila dokazila, zato potrdilo o zapu ni bilo objavljeno.</string>
     <string name="bookmark_list_creation_screen_title">Nov seznam zaznamkov</string>
-    <string name="bookmark_list_edit_sub_title">Metapodatki seznama zaznamkov</string>
     <string name="bookmark_list_explainer">Metapodatki seznama zaznamkov so vidni vsem na Nostru. Le tvoji zasebni člani so šifrirani.</string>
     <string name="bookmarks">Zaznamki</string>
     <string name="boost">Pošlji naprej</string>
@@ -4421,7 +4359,6 @@
     <string name="follow_pack_creation_dialog_title">Nov paket sledenih</string>
     <string name="follow_pack_edit_list_metadata">Uredi paket sledenih</string>
     <string name="follow_pack_explainer">Metapodatki paketa sledenih so lahko vidno vsem na Nostru in redno objavljeni na ostalih spletnih straneh, kot začetni prikaz za nove uporabnike</string>
-    <string name="follow_pack_title">Metapodatki paketa sledenih</string>
     <string name="follow_packs">Paketi sledenih</string>
     <string name="follow_set_creation_dialog_title">Nov seznam sledenih</string>
     <string name="follow_set_edit_list_metadata">Uredi seznam</string>
@@ -4814,7 +4751,6 @@
     <string name="remote_signer_scan_title">Poveži podpisnik</string>
     <string name="remote_signer_waiting">Čakam, da tvoj podpisnik odobri…</string>
     <string name="remote_signer_login_failed">S oddaljenim podpisnikom se ni bilo mogoče prijaviti: %1$s</string>
-    <string name="remote_signer_relay_label">Eden od tvojih vhodnih relejev</string>
     <string name="remote_signer_relay_hint">Podpisnik se ne poveže? Uporabi enega od vhodnih relejev svojega računa.</string>
     <string name="remote_signer_auth_title">Odobrite v svojem podpisniku</string>
     <string name="remote_signer_auth_body">Vaš oddaljeni podpisnik zahteva, da se prijavite ali odobrite na njegovi strani. Amethyst čaka in nadaljuje, ko to storite.</string>
@@ -5144,7 +5080,6 @@
     <string name="nest_presence_speaking">govori</string>
     <string name="nest_raise_hand">Dvigni roko</string>
     <string name="nests">Zvočne sobe</string>
-    <string name="nests_servers_my_explainer">Shranjeno kot zamenljiv dogodek kind-10112, da lahko vaše nastavitve berejo tudi drugi odjemalci.</string>
     <string name="nests_servers_my_section">Vaši strežniki</string>
     <string name="nests_servers_recommended_explainer">Vgrajeni predlogi, ki jih lahko na seznam dodate z enim dotikom.</string>
     <string name="nests_servers_recommended_section">Priporočeni strežniki</string>
@@ -5445,7 +5380,6 @@
     <string name="payto_amount_set_in_app">Plačaj v %1$s — znesek izbereš tam</string>
     <string name="pdf_saved_to_the_gallery">PDF shranjen v Prenosi/Amethyst</string>
     <string name="people_list_explainer">Sledenje metapodatkom seznama je lahko vidno vsem na Nostru. Le tvoji zasebni člani so šifrirani.</string>
-    <string name="people_list_title">Sledi metapodatkom seznama</string>
     <string name="pictures">Fotografije</string>
     <string name="pin_conversation">Pripni na vrh</string>
     <string name="pin_to_profile">Pripni k profilu</string>
@@ -5675,7 +5609,6 @@
     <string name="public_chat_explainer">Javni klepeti so vidni vsem na Nostru in vsakdo se lahko pridruži. So odlični za odprte skupnosti o specifičnih temah. Moderiranje je možno z brisanjem objav na njihovih relejih</string>
     <string name="public_chat_relays_explainer">Vnesi 1–3 releje, ki gostijo to skupino. Nostr odjemalci uporabljajo to nastavitev, da vedo, od kod prenesti vaša sporočila in kam jih poslati.</string>
     <string name="public_chat_relays_title">Releji</string>
-    <string name="public_chat_title">Metapodatki Javnega Klepeta</string>
     <string name="public_chats">Javni klepeti</string>
     <string name="public_home_section">Javni za odhajajočo pošto/domači releji</string>
     <string name="public_home_section_explainer">Ta tip releja shranjuje vse vaše vsebine. Amethyst bo sem pošiljal vaše objave, ostali uporabniki pa bodo te releje uporabljali za iskanje vaših vsebin. Vstavite 1–3 releje. To so lahko osebni releji, plačljivi releji ali javni releji.</string>
@@ -5749,7 +5682,6 @@
     <string name="relay_auth_settings_title">Avtentikacija releja</string>
     <string name="relay_chat">Rele klepet</string>
     <string name="relay_chat_explainer">Pogovori prek relejev so pogovorne skupine, ki jih nadzoruje njihov domači rele. Vidne so vsem na Nostru in v njih lahko sodeluje kdorkoli. So odlične za odprte skupnosti, povezane s specifičnimi temami. Nekatere od teh skupin so kratkotrajne zato sporočila v klepetu sčasoma izginejo</string>
-    <string name="relay_chat_title">Rele klepeti</string>
     <string name="relay_explain_account_data">Vaš profil, nastavitve in osnutki na vaših domačih relejih.</string>
     <string name="relay_explain_community_chats">Releji, kamor vsaka skupnost objavlja svoje načrte.</string>
     <string name="relay_explain_direct_messages">Vaši vhodni releji za zasebna sporočila, kamor se dostavljajo šifrirana sporočila.</string>
@@ -6257,7 +6189,6 @@
     <string name="write_to_relay_description">Količina bajtov, ki je bila poslana temu releju, vključno s filtri in dogodki</string>
     <string name="zap_description">Zap</string>
     <string name="zap_payto_section">Predaja plačila</string>
-    <string name="zap_payto_section_explainer">Ko avtor objavi način plačila, ki ga lahko odpre aplikacija na tem telefonu (Venmo, Monero, IBAN …), ga lahko izbirnik zapov ponudi. Dotik odpre tisto aplikacijo, ki vpraša za znesek — na releje se ne objavi nič, zato se število zapov zapiska ne spremeni.</string>
     <string name="zap_payto_toggle">Ponudi avtorjeve načine plačila</string>
     <string name="zaps">Zapi</string>
     <string name="block_hide_user"><![CDATA[Blokiraj in skrij uporabnika]]></string>
@@ -6388,7 +6319,6 @@
     <string name="cordn_migrate_handed_off_desc">Neha pošiljati in prejemati, ker bi dva telefona, ki pošiljata iz iste skupine, to skupino pokvarila za vse v njej. Tvoje skupine so še vedno na tej napravi in nič ni bilo izbrisano.</string>
     <string name="cordn_migrate_cancel">Vzemi to napravo nazaj</string>
     <string name="cordn_migrate_cancel_desc">Uporabi to, če selitev ni dokončana. Stori to le, če novi telefon še ni začel pošiljati.</string>
-    <string name="cordn_migrate_receive">Prejmi z drugega telefona</string>
     <string name="cordn_migrate_scan">Skeniraj kodo</string>
     <string name="cordn_migrate_paste">ali ga prilepi</string>
     <string name="cordn_migrate_import">Prenesi skupine sem</string>
@@ -6974,7 +6904,6 @@
     <string name="cordn_backup_export">Izvozi</string>
     <string name="cordn_backup_exported">Varnostna kopija je shranjena.</string>
     <string name="cordn_backup_failed">To ni uspelo. Preveri geslo in datoteko.</string>
-    <string name="cordn_backup_passphrase">Geslo</string>
     <string name="cordn_backup_restore">Obnovi</string>
     <string name="cordn_backup_restore_body">Obnovitev zamenja skupine cordn na tej napravi s tistimi iz datoteke. Namenjena je telefonu, ki je zamenjal drugega — ni način za uporabo istih skupin na dveh napravah hkrati.</string>
     <string name="cordn_backup_restore_confirm_body">Vse skupine cordn na tej napravi bodo odstranjene in zamenjane s tistimi iz datoteke.\n\nNe obnavljaj na drugi telefon, dokler je prvi še v uporabi. Oba bi imela iste skupinske ključe in ko bi oba poslala sporočilo, se skupina pokvari za vse — tiho in brez poti nazaj.</string>
@@ -9030,7 +8959,6 @@
     <string name="metadata_panel_title">Naslov</string>
     <string name="metadata_panel_summary">Povzetek</string>
     <string name="metadata_panel_banner_url">URL slike pasice</string>
-    <string name="metadata_panel_add_tag">Dodaj oznako (Enter za dodajanje)</string>
     <string name="metadata_panel_remove_tag">Odstrani %1$s</string>
     <string name="metadata_panel_slug">Kratki naslov (oznaka d)</string>
     <string name="metadata_panel_slug_description">Uporablja se kot edinstveni identifikator tega članka</string>
@@ -9056,7 +8984,6 @@
     <string name="relay_info_filter_search">🔍 %1$s</string>
     <string name="relay_info_filter_count">%1$df</string>
     <string name="long_form_post_remove_header_image">Odstrani sliko glave</string>
-    <string name="long_form_post_add_tag">Dodaj oznako</string>
     <string name="long_form_post_remove_tag">Odstrani %1$s</string>
     <string name="geohash_chats_open">Odpri</string>
     <string name="geohash_chats_explore_nearby">Razišči v bližini</string>
@@ -9520,7 +9447,6 @@
     <string name="git_pr_new_branch">Veja za predlog</string>
     <string name="git_pr_new_base">V</string>
     <string name="git_pr_new_description">Opis</string>
-    <string name="git_pr_new_labels">Oznake (ločene z vejicami)</string>
     <string name="git_pr_new_working">Potiskam commite in objavljam…</string>
     <string name="git_pr_update_action">Posodobi vejo</string>
     <string name="git_pr_update_title">Usmeri ta zahtevek za združitev na novejši commit</string>
@@ -9864,16 +9790,12 @@
     <string name="drss_show_field_name">Ime</string>
     <string name="drss_show_field_language">Jezik</string>
     <string name="drss_show_field_voice">Glas</string>
-    <string name="drss_show_field_tags">Oznake, ločene z vejicami</string>
-    <string name="drss_show_field_products">Kaj ustvari vsaka epizoda, ločeno z vejicami</string>
-    <string name="drss_show_field_retention">Hrani epizode (ure)</string>
     <string name="drss_show_schedule">Kdaj objavlja</string>
     <string name="drss_show_slot_part">Del dneva</string>
     <string name="drss_show_slot_time">Čas</string>
     <string name="drss_show_slot_zone">Časovni pas</string>
     <string name="drss_show_add_slot">Dodaj čas</string>
     <string name="drss_show_runs_on_drss">drss.io na svoji spletni strani ustvarja nove oddaje in jih na zahtevo zažene.</string>
-    <string name="drss_list_in_folder">%1$s · %2$s</string>
     <string name="drss_skip_back">15 sekund nazaj</string>
     <string name="drss_skip_forward">30 sekund naprej</string>
     <string name="drss_skip_back_short">−15 s</string>
@@ -12553,4 +12475,49 @@
         <item quantity="few">Samo dogodki zadnjih %1$d dni</item>
         <item quantity="other">Samo dogodki zadnjih %1$d dni</item>
     </plurals>
+    <string name="form_more_info">Več informacij</string>
+    <string name="form_show_secret">Prikaži</string>
+    <string name="form_hide_secret">Skrij</string>
+    <string name="new_user_metadata_section_links">Povezave</string>
+    <string name="new_user_metadata_section_payments">Plačila</string>
+    <string name="payment_target_network">Omrežje</string>
+    <string name="cashu_settings_restore_subtitle_short">Prosite svoje minte, naj vrnejo ecash, ki ga še hranijo za vaš seed, npr. po izgubi naprave.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Drugi vam ne bodo več mogli pošiljati nutzapov. Vaše stanje ostane.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Redko potrebno. Neunovčeni nutzapi, poslani na stari ključ, bodo izgubljeni.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Uporabite ključ iz varnostne kopije. Nutzapov, zaklenjenih na stari ključ, ne bo več mogoče unovčiti.</string>
+    <string name="zap_amounts_subtitle">Prikazano, ko tapnete zap. Pustite prazno, da vsakič vnesete znesek.</string>
+    <string name="zap_payto_subtitle">Odpre aplikacije, kot sta Venmo ali Monero. Na releje se nič ne objavi.</string>
+    <string name="zapraiser_target">Cilj</string>
+    <string name="zapraiser_helper">Podprte aplikacije prikažejo vrstico napredka do cilja.</string>
+    <string name="add_sensitive_content_helper">Bralci najprej vidijo opozorilo. Za vsebino NSFW ali motečo vsebino.</string>
+    <string name="form_optional">Neobvezno</string>
+    <string name="emoji_shortcode">Kratka koda</string>
+    <string name="new_community_rules_kinds_edit_hint">Izberite dovoljene tipe. Tapnite svinčnik pri izbranem tipu, da nastavite omejitve velikosti ali dnevnih objav.</string>
+    <string name="podcast_section_about">O podkastu</string>
+    <string name="podcast_section_links">Povezave</string>
+    <string name="podcast_show_type_episodic_hint">Najprej najnovejše epizode</string>
+    <string name="podcast_show_type_serial_hint">Predvajano po vrsti, od najstarejše</string>
+    <string name="media_duration_label">Trajanje</string>
+    <string name="media_seconds_suffix">s</string>
+    <string name="drss_show_field_tags_short">Oznake</string>
+    <string name="drss_show_comma_helper">Ločite z vejicami</string>
+    <string name="drss_show_field_retention_short">Hrani epizode</string>
+    <string name="nest_create_field_cover">Naslovna slika</string>
+    <string name="nest_create_section_server">Strežnik</string>
+    <string name="buzz_attest_issue_title">Izdaj potrdilo</string>
+    <string name="buzz_attest_agent_placeholder">Ime, npub ali hex</string>
+    <string name="buzz_attest_conditions_title">Pogoji</string>
+    <string name="buzz_attest_conditions_subtitle">Neobvezno. Pustite prazno za potrdilo brez omejitev.</string>
+    <string name="ots_settings_badge_auto">SAMODEJNO</string>
+    <string name="ots_settings_badge_auto_tor">SAMODEJNO (TOR)</string>
+    <string name="ots_settings_url_invalid">Se mora začeti s http:// ali https://</string>
+    <string name="ots_settings_default_explorer_info">Privzeto se uporablja mempool.space, ko je Tor aktiven, sicer pa blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Aplikacije, ki jih vklopite, so javno prikazane na vašem profilu.</string>
+    <string name="new_tor_circuits">Nova vezja Tor</string>
+    <string name="new_tor_circuits_explainer">Nove povezave usmerite prek svežih vezij.</string>
+    <string name="new_tor_circuits_success">Nove povezave zdaj uporabljajo sveža vezja.</string>
+    <string name="new_tor_circuits_bypassed">Tor je v tej seji obiden.</string>
+    <string name="new_tor_circuits_not_ready">Tor se še povezuje. Poskusite znova kmalu.</string>
+    <string name="new_tor_circuits_cooldown">Poskusite znova čez nekaj sekund.</string>
+    <string name="new_tor_circuits_failed">Novih vezij ni bilo mogoče pridobiti.</string>
 </resources>

@@ -20,31 +20,27 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -57,6 +53,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -91,10 +88,18 @@ import com.vitorpamplona.amethyst.commons.resources.reload_mint_summary_funded
 import com.vitorpamplona.amethyst.commons.resources.reload_mint_title
 import com.vitorpamplona.amethyst.commons.resources.reload_mint_topup_label
 import com.vitorpamplona.amethyst.commons.resources.sats
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -185,18 +190,16 @@ fun ReloadMintScreen(
             )
         },
     ) { padding ->
-        Column(
+        FormScreenColumn(
             modifier =
                 Modifier
                     .padding(padding)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe(),
         ) {
             // ── Header: you → cashu zap → recipient ────────────────────────
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -237,56 +240,21 @@ fun ReloadMintScreen(
                 )
             }
 
-            // ── Top-up amount (editable; only when the target is short) ────
-            if (ui.shortfallSats > 0L) {
-                SectionHeader(stringRes(Res.string.reload_mint_topup_label))
-                OutlinedTextField(
-                    value = topUpText,
-                    onValueChange = { input ->
-                        val digits = input.filter { it.isDigit() }.take(12)
-                        topUpText = digits
-                        viewModel.setTopUp(digits.toLongOrNull() ?: 0L)
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    suffix = { Text(stringRes(Res.string.sats)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
             // ── Destination ───────────────────────────────────────────────
-            SectionHeader(stringRes(Res.string.reload_mint_section_to))
-            if (ui.targetOptions.size > 1) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ui.targetOptions.forEach { mint ->
-                        FilterChip(
-                            selected = mint == ui.selectedTarget,
-                            onClick = { viewModel.selectTarget(mint) },
-                            label = { Text(shortMint(mint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        )
+            FormSection(Res.string.reload_mint_section_to) {
+                if (ui.targetOptions.size > 1) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ui.targetOptions.forEach { mint ->
+                            FilterChip(
+                                selected = mint == ui.selectedTarget,
+                                onClick = { viewModel.selectTarget(mint) },
+                                label = { Text(shortMint(mint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            )
+                        }
                     }
                 }
-            }
-            val targetBalance = ui.balances.firstOrNull { it.mintUrl == ui.selectedTarget }?.balanceSats ?: 0L
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = shortMint(ui.selectedTarget),
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = stringRes(Res.string.reload_mint_available, sats(targetBalance)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.placeholderText,
-                        )
-                    }
+                val targetBalance = ui.balances.firstOrNull { it.mintUrl == ui.selectedTarget }?.balanceSats ?: 0L
+                MintBalanceCard(mintUrl = ui.selectedTarget, balanceSats = targetBalance) {
                     Text(
                         text =
                             if (ui.shortfallSats > 0) {
@@ -305,81 +273,82 @@ fun ReloadMintScreen(
                 }
             }
 
-            // ── Funds from (only when a top-up is actually needed) ─────────
-            if (ui.shortfallSats > 0) {
-                SectionHeader(stringRes(Res.string.reload_mint_section_from))
-                ui.sources.forEach { source ->
-                    SourceRow(
-                        source = source,
-                        selected = source == ui.selectedSource,
-                        onSelect = { viewModel.selectSource(source) },
+            // ── Top-up amount + funds from (only when the target is short) ──
+            if (ui.shortfallSats > 0L) {
+                FormSection(Res.string.reload_mint_topup_label) {
+                    SatsAmountField(
+                        value = topUpText,
+                        onValueChange = { digits ->
+                            topUpText = digits
+                            viewModel.setTopUp(digits.toLongOrNull() ?: 0L)
+                        },
+                    )
+                }
+
+                FormSection(Res.string.reload_mint_section_from) {
+                    SourceList(
+                        sources = ui.sources,
+                        selected = ui.selectedSource,
+                        onSelect = { viewModel.selectSource(it) },
                     )
                 }
             }
 
-            Spacer(Modifier.height(4.dp))
-
-            // ── Summary: what we top up and who we zap ─────────────────────
-            val recipientName = ui.recipientName.ifBlank { stringRes(Res.string.reload_mint_recipient_fallback) }
-            Text(
-                text =
-                    if (ui.shortfallSats > 0) {
-                        stringRes(
-                            Res.string.reload_mint_summary,
-                            sats(maxOf(ui.topUpSats, ui.shortfallSats)),
-                            shortMint(ui.selectedTarget),
-                            recipientName,
-                            sats(ui.sendSats),
-                            sats(ui.estFeeSats),
-                        )
-                    } else {
-                        stringRes(Res.string.reload_mint_summary_funded, recipientName, sats(ui.sendSats), shortMint(ui.selectedTarget))
-                    },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-
-            when (val status = ui.status) {
-                is ReloadStatus.Working -> {
-                    LinearProgressIndicator(progress = { status.progress }, modifier = Modifier.fillMaxWidth())
-                    Text(status.step, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.placeholderText)
-                }
-
-                is ReloadStatus.AwaitingInvoice -> {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircularProgressIndicator(modifier = Modifier.height(20.dp))
-                        Text(stringRes(Res.string.reload_mint_awaiting_payment), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    OutlinedButton(
-                        onClick = { scope.launch { clipboard.setText(status.invoice) } },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringRes(Res.string.reload_mint_copy_invoice))
-                    }
-                }
-
-                is ReloadStatus.Failed -> {
-                    Text(status.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { viewModel.confirm() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringRes(Res.string.reload_mint_retry))
-                    }
-                }
-
-                else -> {
-                    val source = ui.selectedSource
-                    val enabled =
-                        ui.sendSats > 0 &&
-                            (
-                                ui.shortfallSats == 0L ||
-                                    source is ReloadSource.LightningWallet ||
-                                    source is ReloadSource.LightningExternal ||
-                                    (source is ReloadSource.Mint && source.canCover)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // ── Summary: what we top up and who we zap ─────────────────
+                val recipientName = ui.recipientName.ifBlank { stringRes(Res.string.reload_mint_recipient_fallback) }
+                Text(
+                    text =
+                        if (ui.shortfallSats > 0) {
+                            stringRes(
+                                Res.string.reload_mint_summary,
+                                sats(maxOf(ui.topUpSats, ui.shortfallSats)),
+                                shortMint(ui.selectedTarget),
+                                recipientName,
+                                sats(ui.sendSats),
+                                sats(ui.estFeeSats),
                             )
-                    Button(
-                        onClick = { viewModel.confirm() },
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringRes(if (ui.shortfallSats > 0) Res.string.reload_mint_confirm else Res.string.reload_mint_send_confirm))
+                        } else {
+                            stringRes(Res.string.reload_mint_summary_funded, recipientName, sats(ui.sendSats), shortMint(ui.selectedTarget))
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                when (val status = ui.status) {
+                    is ReloadStatus.Working -> {
+                        LinearProgressIndicator(progress = { status.progress }, modifier = Modifier.fillMaxWidth())
+                        Text(status.step, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.placeholderText)
+                    }
+
+                    is ReloadStatus.AwaitingInvoice -> {
+                        AwaitingInvoice(onCopy = { scope.launch { clipboard.setText(status.invoice) } })
+                    }
+
+                    is ReloadStatus.Failed -> {
+                        Text(status.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = { viewModel.confirm() }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringRes(Res.string.reload_mint_retry))
+                        }
+                    }
+
+                    else -> {
+                        val source = ui.selectedSource
+                        val enabled =
+                            ui.sendSats > 0 &&
+                                (
+                                    ui.shortfallSats == 0L ||
+                                        source is ReloadSource.LightningWallet ||
+                                        source is ReloadSource.LightningExternal ||
+                                        (source is ReloadSource.Mint && source.canCover)
+                                )
+                        Button(
+                            onClick = { viewModel.confirm() },
+                            enabled = enabled,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(stringRes(if (ui.shortfallSats > 0) Res.string.reload_mint_confirm else Res.string.reload_mint_send_confirm))
+                        }
                     }
                 }
             }
@@ -387,13 +356,112 @@ fun ReloadMintScreen(
     }
 }
 
+/**
+ * The mint being funded, in a tonal card: the Cashu mark, the short mint URL
+ * over its balance, and an optional [trailing] status ("needs 21 sat more").
+ * Shared by the Reload and Top-up screens.
+ */
 @Composable
-internal fun SectionHeader(text: String) {
-    Text(
-        text = text,
-        color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmall,
+internal fun MintBalanceCard(
+    mintUrl: String,
+    balanceSats: Long,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    FormCard {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(FormRowPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = CustomHashTagIcons.Cashu,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = shortMint(mintUrl),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringRes(Res.string.reload_mint_available, sats(balanceSats)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            trailing?.invoke()
+        }
+    }
+}
+
+/**
+ * A whole-sats amount: digits only (capped at 12), the numeric keyboard and a
+ * gray "sats" suffix. [onValueChange] receives the filtered digits.
+ */
+@Composable
+internal fun SatsAmountField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FormTextField(
+        value = value,
+        onValueChange = { input -> onValueChange(input.filter { it.isDigit() }.take(12)) },
+        modifier = modifier,
+        placeholder = "21000",
+        textStyle = MaterialTheme.typography.titleMedium,
+        suffix = stringRes(Res.string.sats),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
+}
+
+/** The funding sources as radio rows in one tonal card. */
+@Composable
+internal fun SourceList(
+    sources: List<ReloadSource>,
+    selected: ReloadSource?,
+    onSelect: (ReloadSource) -> Unit,
+) {
+    FormCard(Modifier.selectableGroup()) {
+        sources.forEachIndexed { index, source ->
+            if (index > 0) FormDivider(FormDividerIconIndent)
+            SourceRow(
+                source = source,
+                selected = source == selected,
+                onSelect = { onSelect(source) },
+            )
+        }
+    }
+}
+
+/** "Waiting for payment…" with a spinner, and the button that copies the invoice. */
+@Composable
+internal fun AwaitingInvoice(onCopy: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        Text(stringRes(Res.string.reload_mint_awaiting_payment), style = MaterialTheme.typography.bodyMedium)
+    }
+    OutlinedButton(
+        onClick = onCopy,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Icon(MaterialSymbols.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringRes(Res.string.reload_mint_copy_invoice))
+    }
 }
 
 @Composable
@@ -414,8 +482,6 @@ internal fun SourceRow(
             is ReloadSource.LightningWallet -> source.name
             ReloadSource.LightningExternal -> stringRes(Res.string.reload_mint_pay_lightning)
         }
-    // Description / balance lives on its own row under the title so longer text
-    // (e.g. the Lightning explanation) wraps instead of clipping.
     val subtitle =
         when (source) {
             is ReloadSource.Mint -> {
@@ -434,45 +500,19 @@ internal fun SourceRow(
                 stringRes(Res.string.reload_mint_lightning_desc)
             }
         }
-
-    Card(
-        // Muted selection: the radio carries the signal, so the fill/border stay
-        // subtle (a faint primary wash + a thin, low-opacity outline).
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (selected) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-            ),
-        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)) else null,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .selectable(selected = selected, enabled = enabled, onClick = onSelect),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = selected, onClick = null, enabled = enabled)
-            Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.placeholderText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.placeholderText,
-                )
-            }
+    val icon =
+        when (source) {
+            is ReloadSource.Mint -> MaterialSymbols.Paid
+            is ReloadSource.LightningWallet -> MaterialSymbols.AccountBalanceWallet
+            ReloadSource.LightningExternal -> MaterialSymbols.Bolt
         }
-    }
+
+    FormRadioRow(
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        selected = selected,
+        enabled = enabled,
+        onClick = onSelect,
+    )
 }

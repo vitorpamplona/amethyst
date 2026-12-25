@@ -41,7 +41,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.StringFeedState
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.hidden_words
 import com.vitorpamplona.amethyst.commons.resources.hide_new_word_label
@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.security_hidden_words_empty
 import com.vitorpamplona.amethyst.commons.settings.dal.HiddenWordsFeedViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
@@ -80,7 +81,6 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.HorzPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.StdPadding
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -234,20 +234,12 @@ private fun AddMuteWordTextField(accountViewModel: AccountViewModel) {
     val currentWordToAdd = remember { mutableStateOf("") }
     val hasChanged by remember { derivedStateOf { currentWordToAdd.value.isNotBlank() } }
 
-    OutlinedTextField(
+    FormTextField(
         value = currentWordToAdd.value,
         onValueChange = { currentWordToAdd.value = it },
-        label = { Text(text = stringRes(Res.string.hide_new_word_label)) },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-        placeholder = {
-            Text(
-                text = stringRes(Res.string.hide_new_word_label),
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        },
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        placeholder = stringRes(Res.string.hide_new_word_label),
+        leadingIcon = MaterialSymbols.VisibilityOff,
         keyboardOptions =
             KeyboardOptions.Default.copy(
                 imeAction = ImeAction.Send,
@@ -257,7 +249,6 @@ private fun AddMuteWordTextField(accountViewModel: AccountViewModel) {
             KeyboardActions(
                 onSend = { if (hasChanged) hideIfWritable(accountViewModel, currentWordToAdd) },
             ),
-        singleLine = true,
         trailingIcon = {
             AddButton(isActive = hasChanged, modifier = HorzPadding) {
                 hideIfWritable(accountViewModel, currentWordToAdd)

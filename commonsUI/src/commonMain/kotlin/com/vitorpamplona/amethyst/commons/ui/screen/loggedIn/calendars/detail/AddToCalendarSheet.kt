@@ -20,16 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -40,23 +37,31 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.calendars.actions.CalendarTemplates
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_add_to_calendar_none
 import com.vitorpamplona.amethyst.commons.resources.calendar_add_to_calendar_title
 import com.vitorpamplona.amethyst.commons.resources.calendar_untitled
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
 
 /**
- * Bottom sheet that lists the current user's own kind-31924 calendars with a checkbox per
- * calendar. Tapping a row toggles membership of [targetAddress] in that calendar and re-signs
+ * Bottom sheet that lists the current user's own kind-31924 calendars as a card of checkbox
+ * rows. Tapping a row toggles membership of [targetAddress] in that calendar and re-signs
  * the calendar with the updated `a` tag list. The sheet stays open while edits flow so users
  * can toggle multiple calendars without dismissing.
  *
@@ -84,70 +89,59 @@ fun AddToCalendarSheet(
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
         ) {
             Text(
                 text = stringRes(Res.string.calendar_add_to_calendar_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
             if (ownCalendars.isEmpty()) {
-                Box(
+                Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                    contentAlignment = Alignment.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    Icon(
+                        symbol = MaterialSymbols.CalendarMonth,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp),
+                        tint = MaterialTheme.colorScheme.grayText,
+                    )
                     Text(
                         text = stringRes(Res.string.calendar_add_to_calendar_none),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
                 }
                 return@Column
             }
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                items(ownCalendars, key = { it.dTag() }) { calendar ->
-                    val isMember = calendar.calendarEventAddresses().contains(targetAddress)
-                    CalendarPickerRow(
-                        title = calendar.title() ?: stringRes(Res.string.calendar_untitled),
-                        isMember = isMember,
-                        onToggle = {
-                            toggleMembership(
-                                accountViewModel = accountViewModel,
-                                calendar = calendar,
-                                targetAddress = targetAddress,
-                                isCurrentlyMember = isMember,
-                            )
-                        },
-                    )
+            FormCard {
+                LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                    itemsIndexed(ownCalendars, key = { _, calendar -> calendar.dTag() }) { index, calendar ->
+                        if (index > 0) FormDivider(FormDividerIconIndent)
+                        val isMember = calendar.calendarEventAddresses().contains(targetAddress)
+                        // The whole row toggles membership and re-signs the calendar.
+                        FormCheckboxRow(
+                            title = calendar.title() ?: stringRes(Res.string.calendar_untitled),
+                            icon = MaterialSymbols.CalendarMonth,
+                            checked = isMember,
+                            onCheckedChange = {
+                                toggleMembership(
+                                    accountViewModel = accountViewModel,
+                                    calendar = calendar,
+                                    targetAddress = targetAddress,
+                                    isCurrentlyMember = isMember,
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun CalendarPickerRow(
-    title: String,
-    isMember: Boolean,
-    onToggle: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = isMember, onCheckedChange = { onToggle() })
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(start = 4.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

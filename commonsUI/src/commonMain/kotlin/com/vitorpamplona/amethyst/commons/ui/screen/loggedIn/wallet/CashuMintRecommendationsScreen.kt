@@ -22,25 +22,17 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,12 +42,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.hashtags.Cashu
@@ -72,7 +67,16 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_settings_delete_confir
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_delete_recommendation
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_my_recommendations
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_no_recommendations
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -122,19 +126,14 @@ fun CashuMintRecommendationsScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
+        FormScreenColumn(
             modifier =
                 Modifier
-                    .fillMaxSize()
                     .padding(padding)
                     .consumeWindowInsets(padding)
-                    .imePaddingSafe()
-                    .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .imePaddingSafe(),
         ) {
-            item { Spacer(modifier = Modifier.height(8.dp)) }
-
-            item {
+            FormSection {
                 AddRecommendationSection(
                     recommendations = recommendations,
                     onRecommendMint = { viewModel.recommendMint(it) },
@@ -142,14 +141,17 @@ fun CashuMintRecommendationsScreen(
             }
 
             if (recommendations.isEmpty()) {
-                item { EmptyRecommendationsHint() }
+                EmptyRecommendationsHint()
             } else {
-                items(recommendations, key = { it.id }) { event ->
-                    RecommendationRow(event = event, onDelete = { pendingDelete = event })
+                FormCard {
+                    recommendations.forEachIndexed { index, event ->
+                        key(event.id) {
+                            if (index > 0) FormDivider(FormDividerIconIndent)
+                            RecommendationRow(event = event, onDelete = { pendingDelete = event })
+                        }
+                    }
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
 
@@ -168,6 +170,7 @@ fun CashuMintRecommendationsScreen(
             },
             confirmButton = {
                 TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     onClick = {
                         viewModel.deleteRecommendation(target)
                         pendingDelete = null
@@ -228,7 +231,6 @@ private fun AddRecommendationSection(
         },
     )
     if (suggestions.isNotEmpty()) {
-        Spacer(modifier = Modifier.height(6.dp))
         RecommendationSuggestionList(
             suggestions = suggestions,
             onPick = { url ->
@@ -250,32 +252,35 @@ private fun AddRecommendationRow(
     canAdd: Boolean,
     onAdd: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedTextField(
+    LabeledField(label = Res.string.cashu_settings_add_recommendation) {
+        FormTextField(
             value = input,
             onValueChange = onInputChange,
-            label = { Text(stringRes(Res.string.cashu_settings_add_recommendation)) },
-            placeholder = { Text("https://mint.example.com") },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
+            placeholder = "https://mint.example.com",
+            leadingIcon = MaterialSymbols.Link,
+            trailingIcon = {
+                IconButton(onClick = onAdd, enabled = canAdd) {
+                    Icon(
+                        symbol = MaterialSymbols.ThumbUp,
+                        contentDescription = stringRes(Res.string.cashu_settings_add_recommendation),
+                        modifier = Modifier.size(20.dp),
+                        tint =
+                            if (canAdd) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            },
+            keyboardOptions =
+                KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done,
+                ),
+            keyboardActions = KeyboardActions(onDone = { if (canAdd) onAdd() }),
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        IconButton(onClick = onAdd, enabled = canAdd) {
-            Icon(
-                symbol = MaterialSymbols.Add,
-                contentDescription = stringRes(Res.string.cashu_settings_add_recommendation),
-                modifier = Modifier.size(22.dp),
-                tint =
-                    if (canAdd) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            )
-        }
     }
 }
 
@@ -284,39 +289,34 @@ private fun RecommendationSuggestionList(
     suggestions: List<String>,
     onPick: (String) -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-            suggestions.forEach { url ->
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(url) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = CustomHashTagIcons.Cashu,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = url,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        symbol = MaterialSymbols.ThumbUp,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+    FormCard {
+        suggestions.forEachIndexed { index, url ->
+            if (index > 0) FormDivider()
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { onPick(url) }
+                        .padding(FormRowPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = CustomHashTagIcons.Cashu,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = url,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    symbol = MaterialSymbols.ThumbUp,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }
@@ -324,11 +324,7 @@ private fun RecommendationSuggestionList(
 
 @Composable
 private fun EmptyRecommendationsHint() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
+    FormCard {
         Text(
             modifier = Modifier.padding(16.dp),
             text = stringRes(Res.string.cashu_settings_no_recommendations),
@@ -350,53 +346,25 @@ private fun RecommendationRow(
     // dTag() is "" when the tag is missing.
     val dTag = remember(event.id) { event.dTag().ifEmpty { null } }
     val title = mintUrl ?: dTag ?: event.id.take(16)
-    val subtitle = if (mintUrl != null && dTag != null && mintUrl != dTag) dTag else null
+    val idLine = if (mintUrl != null && dTag != null && mintUrl != dTag) dTag else null
+    // The d-tag (when it differs from the URL) and the review text, one per line.
+    val subtitle =
+        listOfNotNull(idLine, event.content.ifBlank { null })
+            .joinToString("\n")
+            .ifEmpty { null }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    FormControlRow(
+        title = title,
+        subtitle = subtitle,
+        icon = MaterialSymbols.ThumbUp,
     ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        IconButton(onClick = onDelete) {
             Icon(
-                symbol = MaterialSymbols.ThumbUp,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                symbol = MaterialSymbols.Delete,
+                contentDescription = stringRes(Res.string.cashu_settings_delete_recommendation),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.error,
             )
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (event.content.isNotBlank()) {
-                    Text(
-                        text = event.content,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    symbol = MaterialSymbols.Delete,
-                    contentDescription = stringRes(Res.string.cashu_settings_delete_recommendation),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
         }
     }
 }
@@ -482,10 +450,12 @@ fun RecommendationSuggestionListPreview() {
 @Composable
 fun RecommendationRowPreview() {
     ThemeComparisonColumn {
-        RecommendationRow(
-            event = fakeRecommendation("https://mint.minibits.cash/bitcoin"),
-            onDelete = {},
-        )
+        FormCard {
+            RecommendationRow(
+                event = fakeRecommendation("https://mint.minibits.cash/bitcoin"),
+                onDelete = {},
+            )
+        }
     }
 }
 
@@ -493,13 +463,15 @@ fun RecommendationRowPreview() {
 @Composable
 fun RecommendationRowWithReviewPreview() {
     ThemeComparisonColumn {
-        RecommendationRow(
-            event =
-                fakeRecommendation(
-                    mintUrl = "https://mint.coinos.io",
-                    review = "Fast and reliable, been using for months.",
-                ),
-            onDelete = {},
-        )
+        FormCard {
+            RecommendationRow(
+                event =
+                    fakeRecommendation(
+                        mintUrl = "https://mint.coinos.io",
+                        review = "Fast and reliable, been using for months.",
+                    ),
+                onDelete = {},
+            )
+        }
     }
 }

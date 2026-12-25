@@ -24,21 +24,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,8 +49,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -59,7 +58,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.buzz.ui.DropdownOption
-import com.vitorpamplona.amethyst.commons.buzz.ui.EditableSuggestDropdown
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
@@ -67,13 +65,15 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHeldAttestations
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.buzz_agent_label
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_after_label
-import com.vitorpamplona.amethyst.commons.resources.buzz_attest_agent_label
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_agent_paste_error
+import com.vitorpamplona.amethyst.commons.resources.buzz_attest_agent_placeholder
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_authtag_label
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_before_label
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_change_agent
-import com.vitorpamplona.amethyst.commons.resources.buzz_attest_conditions_hint
+import com.vitorpamplona.amethyst.commons.resources.buzz_attest_conditions_subtitle
+import com.vitorpamplona.amethyst.commons.resources.buzz_attest_conditions_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_copy_tag
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_error_after_range
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_error_before_range
@@ -92,7 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_attest_hold_button
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_hold_desc
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_hold_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_holding
-import com.vitorpamplona.amethyst.commons.resources.buzz_attest_kind_label
+import com.vitorpamplona.amethyst.commons.resources.buzz_attest_issue_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_not_yet_valid
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_readonly_desc
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_readonly_title
@@ -100,9 +100,19 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_attest_remove
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_signed_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_topbar
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_warning
+import com.vitorpamplona.amethyst.commons.resources.devtools_field_kind
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -125,7 +135,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.StringResource
 
-// Common event kinds an agent might be restricted to — suggestions for the "Restrict to kind" field;
+// Common event kinds an agent might be restricted to — suggestions for the "Kind" condition;
 // any 0–65535 is still accepted by free numeric entry.
 private val KIND_OPTIONS =
     listOf(
@@ -138,6 +148,9 @@ private val KIND_OPTIONS =
     )
 
 private val KIND_LABELS = KIND_OPTIONS.associate { it.value to it.label }
+
+// Example value of the unix-seconds fields: 2026-01-01 00:00 UTC.
+private const val UNIX_EXAMPLE = "1767225600"
 
 /**
  * Owner-side NIP-OA attestation issuance. The owner signs a standalone commitment
@@ -162,14 +175,11 @@ fun AgentAttestationScreen(
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.buzz_attest_topbar), nav) },
     ) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        FormScreenColumn(
+            Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePaddingSafe(),
         ) {
             // Agent side: hold an attestation an owner gave you, so this account
             // authenticates to the owner's Buzz relays as a virtual member. Available to
@@ -203,81 +213,86 @@ private fun HoldAttestationSection(
     var input by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<FormError?>(null) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringRes(Res.string.buzz_attest_hold_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            if (mine != null) {
-                Text(
-                    text = stringRes(Res.string.buzz_attest_holding),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    text = stringRes(Res.string.buzz_attest_grants_prefix, mine.conditions.ifEmpty { stringRes(Res.string.buzz_attest_grants_unrestricted) }),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // Buzz checks the time clauses against each AUTH, so a held credential outside them
-                // is silently worthless; say so rather than keep showing it as working.
-                val now = TimeUtils.now()
-                if (!mine.isValidAt(now)) {
+    FormSection(
+        title = stringRes(Res.string.buzz_attest_hold_title),
+        subtitle = if (mine == null) stringRes(Res.string.buzz_attest_hold_desc) else null,
+    ) {
+        if (mine != null) {
+            // Buzz checks the time clauses against each AUTH, so a held credential outside them
+            // is silently worthless; say so rather than keep showing it as working.
+            val now = TimeUtils.now()
+            val valid = mine.isValidAt(now)
+            FormCard {
+                FormControlRow(
+                    title = stringRes(Res.string.buzz_attest_holding),
+                    subtitle = stringRes(Res.string.buzz_attest_grants_prefix, mine.conditions.ifEmpty { stringRes(Res.string.buzz_attest_grants_unrestricted) }),
+                    icon = MaterialSymbols.Shield,
+                    isDanger = !valid,
+                ) {}
+                if (!valid) {
                     val expired = mine.validUntil()?.let { it < now } == true
                     Text(
                         text = stringRes(if (expired) Res.string.buzz_attest_expired else Res.string.buzz_attest_not_yet_valid),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(FormRowPadding),
                     )
                 }
-                OutlinedButton(onClick = { attestation.clear() }) {
-                    Text(stringRes(Res.string.buzz_attest_remove))
-                }
-            } else {
-                Text(
-                    text = stringRes(Res.string.buzz_attest_hold_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedTextField(
+                FormDivider(FormDividerIconIndent)
+                FormControlRow(
+                    title = stringRes(Res.string.buzz_attest_remove),
+                    icon = MaterialSymbols.Delete,
+                    isDanger = true,
+                    modifier = Modifier.clickable(role = Role.Button) { attestation.clear() },
+                ) {}
+            }
+        } else {
+            LabeledField(
+                label = Res.string.buzz_attest_authtag_label,
+                // The parse error sits right under the field the user just pasted into.
+                helper = error?.text(),
+                isError = error != null,
+            ) {
+                FormTextField(
                     value = input,
                     onValueChange = {
                         input = it
                         error = null
                     },
-                    label = { Text(stringRes(Res.string.buzz_attest_authtag_label)) },
+                    placeholder = "[\"auth\", \"…\"]",
+                    leadingIcon = MaterialSymbols.Key,
+                    singleLine = false,
                     minLines = 2,
-                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 6,
+                    isError = error != null,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 )
-                error?.let {
-                    Text(text = it.text(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                }
-                Button(
-                    onClick = {
-                        when (val outcome = parseHeldAttestation(input, myPubkey)) {
-                            is HoldOutcome.Failure -> {
-                                error = outcome.error
-                            }
+            }
+            Button(
+                onClick = {
+                    when (val outcome = parseHeldAttestation(input, myPubkey)) {
+                        is HoldOutcome.Failure -> {
+                            error = outcome.error
+                        }
 
-                            is HoldOutcome.Success -> {
-                                // put() re-checks the signature, so honour its answer instead of
-                                // assuming it stored: clearing the field on a rejected paste would
-                                // read as success and leave the account holding nothing.
-                                if (attestation.put(outcome.attestation)) {
-                                    input = ""
-                                    error = null
-                                } else {
-                                    error = NOT_FOR_THIS_ACCOUNT
-                                }
+                        is HoldOutcome.Success -> {
+                            // put() re-checks the signature, so honour its answer instead of
+                            // assuming it stored: clearing the field on a rejected paste would
+                            // read as success and leave the account holding nothing.
+                            if (attestation.put(outcome.attestation)) {
+                                input = ""
+                                error = null
+                            } else {
+                                error = NOT_FOR_THIS_ACCOUNT
                             }
                         }
-                    },
-                    enabled = input.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringRes(Res.string.buzz_attest_hold_button))
-                }
+                    }
+                },
+                enabled = input.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringRes(Res.string.buzz_attest_hold_button))
             }
         }
     }
@@ -335,17 +350,13 @@ private fun parseHeldAttestation(
 
 @Composable
 private fun ReadOnlyKeyNotice() {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringRes(Res.string.buzz_attest_readonly_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringRes(Res.string.buzz_attest_readonly_desc),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+    FormSection(title = stringRes(Res.string.buzz_attest_issue_title)) {
+        FormCard {
+            FormControlRow(
+                title = stringRes(Res.string.buzz_attest_readonly_title),
+                subtitle = stringRes(Res.string.buzz_attest_readonly_desc),
+                icon = MaterialSymbols.Key,
+            ) {}
         }
     }
 }
@@ -366,113 +377,112 @@ private fun AttestationForm(
     var error by remember { mutableStateOf<FormError?>(null) }
     var result by remember { mutableStateOf<OwnerAttestation?>(null) }
 
-    Text(
-        text = stringRes(Res.string.buzz_attest_form_desc),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    // #1: pick the agent by name from the local user cache — or paste an npub/hex for a key that
-    // isn't a contact yet (the common case for an external agent operator).
-    AgentKeyPicker(
-        selected = selectedAgent,
-        accountViewModel = accountViewModel,
-        nav = nav,
-        onSelect = {
-            selectedAgent = it
-            error = null
-            result = null
-        },
-        onClear = {
-            selectedAgent = null
-            error = null
-            result = null
-        },
-    )
-
-    Text(
-        text = stringRes(Res.string.buzz_attest_conditions_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    // #3: kind is any 0–65535, but the common ones have names — offer them, keep free numeric entry.
-    EditableSuggestDropdown(
-        value = kindInput,
-        onValueChange = {
-            kindInput = it.filter(Char::isDigit)
-            error = null
-            result = null
-        },
-        label = stringRes(Res.string.buzz_attest_kind_label),
-        options = KIND_OPTIONS,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        supportingText = KIND_LABELS[kindInput],
-    )
-
-    OutlinedTextField(
-        value = afterInput,
-        onValueChange = {
-            afterInput = it.filter(Char::isDigit)
-            error = null
-            result = null
-        },
-        label = { Text(stringRes(Res.string.buzz_attest_after_label)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        // Echo the entered epoch back as a readable UTC time so nobody has to eyeball unix seconds.
-        supportingText = unixEcho(afterInput)?.let { echo -> { Text(echo) } },
-        modifier = Modifier.fillMaxWidth(),
-    )
-
-    OutlinedTextField(
-        value = beforeInput,
-        onValueChange = {
-            beforeInput = it.filter(Char::isDigit)
-            error = null
-            result = null
-        },
-        label = { Text(stringRes(Res.string.buzz_attest_before_label)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        supportingText = unixEcho(beforeInput)?.let { echo -> { Text(echo) } },
-        modifier = Modifier.fillMaxWidth(),
-    )
-
-    error?.let {
-        Text(
-            text = it.text(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
-
-    Button(
-        onClick = {
-            val agent = selectedAgent ?: return@Button
-            when (val outcome = buildAttestation(agent, kindInput, afterInput, beforeInput, ownerKey)) {
-                is AttestationOutcome.Failure -> {
-                    error = outcome.error
-                    result = null
-                }
-
-                is AttestationOutcome.Success -> {
-                    error = null
-                    result = outcome.attestation
-                }
-            }
-        },
-        enabled = selectedAgent != null,
-        modifier = Modifier.fillMaxWidth(),
+    FormSection(
+        title = stringRes(Res.string.buzz_attest_issue_title),
+        subtitle = stringRes(Res.string.buzz_attest_form_desc),
     ) {
-        Text(stringRes(Res.string.buzz_attest_generate))
+        // #1: pick the agent by name from the local user cache — or paste an npub/hex for a key that
+        // isn't a contact yet (the common case for an external agent operator).
+        AgentKeyPicker(
+            selected = selectedAgent,
+            accountViewModel = accountViewModel,
+            nav = nav,
+            onSelect = {
+                selectedAgent = it
+                error = null
+                result = null
+            },
+            onClear = {
+                selectedAgent = null
+                error = null
+                result = null
+            },
+        )
     }
 
-    result?.let { attestation ->
-        AttestationResultCard(
-            attestation = attestation,
-            onCopy = { scope.launch { clipboard.setText(attestation.toTagJson()) } },
-        )
+    FormSection(
+        title = stringRes(Res.string.buzz_attest_conditions_title),
+        subtitle = stringRes(Res.string.buzz_attest_conditions_subtitle),
+    ) {
+        // #3: kind is any 0–65535, but the common ones have names — offer them, keep free numeric entry.
+        LabeledField(Res.string.devtools_field_kind, helper = KIND_LABELS[kindInput]) {
+            BuzzFormSuggestField(
+                value = kindInput,
+                onValueChange = {
+                    kindInput = it.filter(Char::isDigit)
+                    error = null
+                    result = null
+                },
+                options = KIND_OPTIONS,
+                placeholder = "1111",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+
+        // Echo each entered epoch back as a readable UTC time so nobody has to eyeball unix seconds.
+        LabeledField(Res.string.buzz_attest_after_label, helper = unixEcho(afterInput)) {
+            FormTextField(
+                value = afterInput,
+                onValueChange = {
+                    afterInput = it.filter(Char::isDigit)
+                    error = null
+                    result = null
+                },
+                placeholder = UNIX_EXAMPLE,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+
+        LabeledField(Res.string.buzz_attest_before_label, helper = unixEcho(beforeInput)) {
+            FormTextField(
+                value = beforeInput,
+                onValueChange = {
+                    beforeInput = it.filter(Char::isDigit)
+                    error = null
+                    result = null
+                },
+                placeholder = UNIX_EXAMPLE,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+    }
+
+    FormSection {
+        error?.let {
+            Text(
+                text = it.text(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        Button(
+            onClick = {
+                val agent = selectedAgent ?: return@Button
+                when (val outcome = buildAttestation(agent, kindInput, afterInput, beforeInput, ownerKey)) {
+                    is AttestationOutcome.Failure -> {
+                        error = outcome.error
+                        result = null
+                    }
+
+                    is AttestationOutcome.Success -> {
+                        error = null
+                        result = outcome.attestation
+                    }
+                }
+            },
+            enabled = selectedAgent != null,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringRes(Res.string.buzz_attest_generate))
+        }
+
+        result?.let { attestation ->
+            AttestationResultCard(
+                attestation = attestation,
+                onCopy = { scope.launch { clipboard.setText(attestation.toTagJson()) } },
+            )
+        }
     }
 }
 
@@ -490,7 +500,9 @@ private fun AgentKeyPicker(
     onClear: () -> Unit,
 ) {
     if (selected != null) {
-        AgentChip(selected, accountViewModel, nav, onClear)
+        LabeledField(Res.string.buzz_agent_label) {
+            AgentChip(selected, accountViewModel, nav, onClear)
+        }
         return
     }
 
@@ -513,31 +525,41 @@ private fun AgentKeyPicker(
             }
     }
 
-    OutlinedTextField(
-        value = query,
-        onValueChange = {
-            query = it
-            pasteError = false
-        },
-        label = { Text(stringRes(Res.string.buzz_attest_agent_label)) },
-        leadingIcon = { Icon(symbol = MaterialSymbols.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
-        singleLine = true,
-        isError = pasteError,
+    LabeledField(
+        label = Res.string.buzz_agent_label,
         // Keep the invalid-paste error on the field the user just typed in, not far down the form.
-        supportingText = stringRes(Res.string.buzz_attest_agent_paste_error).takeIf { pasteError }?.let { msg -> { Text(msg) } },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions =
-            KeyboardActions(
-                onDone = {
-                    val hex = decodePublicKeyAsHexOrNull(query.trim())?.takeIf { it.isValid() }
-                    if (hex != null) onSelect(hex) else pasteError = true
+        helper = stringRes(Res.string.buzz_attest_agent_paste_error).takeIf { pasteError },
+        isError = pasteError,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FormTextField(
+                value = query,
+                onValueChange = {
+                    query = it
+                    pasteError = false
                 },
-            ),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    // A plain Column (not LazyColumn) — this form lives inside a verticalScroll parent.
-    suggestions.forEach { hex ->
-        AgentSuggestionRow(hex, accountViewModel, nav) { onSelect(hex) }
+                placeholder = stringRes(Res.string.buzz_attest_agent_placeholder),
+                leadingIcon = MaterialSymbols.Search,
+                isError = pasteError,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                keyboardActions =
+                    KeyboardActions(
+                        onDone = {
+                            val hex = decodePublicKeyAsHexOrNull(query.trim())?.takeIf { it.isValid() }
+                            if (hex != null) onSelect(hex) else pasteError = true
+                        },
+                    ),
+            )
+            // A plain Column (not LazyColumn) — this form lives inside a verticalScroll parent.
+            if (suggestions.isNotEmpty()) {
+                FormCard {
+                    suggestions.forEachIndexed { index, hex ->
+                        if (index > 0) FormDivider(FormDividerIconIndent)
+                        AgentSuggestionRow(hex, accountViewModel, nav) { onSelect(hex) }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -555,13 +577,12 @@ private fun AgentSuggestionRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onClick)
-                .padding(vertical = 8.dp, horizontal = 4.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        UserPicture(hex, 34.dp, accountViewModel = accountViewModel, nav = nav)
+        UserPicture(hex, 36.dp, accountViewModel = accountViewModel, nav = nav)
         Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -590,31 +611,43 @@ private fun AttestationResultCard(
     attestation: OwnerAttestation,
     onCopy: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringRes(Res.string.buzz_attest_signed_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringRes(Res.string.buzz_attest_grants_prefix, attestation.conditions.ifEmpty { stringRes(Res.string.buzz_attest_grants_unrestricted) }),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = attestation.toTagJson(),
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
+    FormCard {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringRes(Res.string.buzz_attest_signed_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = stringRes(Res.string.buzz_attest_grants_prefix, attestation.conditions.ifEmpty { stringRes(Res.string.buzz_attest_grants_unrestricted) }),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
-            )
+            ) {
+                Text(
+                    text = attestation.toTagJson(),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
                 OutlinedButton(onClick = onCopy) {
+                    Icon(symbol = MaterialSymbols.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(stringRes(Res.string.buzz_attest_copy_tag))
                 }
             }
+            // A bearer credential: keep the warning in plain view next to the copy button.
             Text(
                 text = stringRes(Res.string.buzz_attest_warning),
                 style = MaterialTheme.typography.bodySmall,

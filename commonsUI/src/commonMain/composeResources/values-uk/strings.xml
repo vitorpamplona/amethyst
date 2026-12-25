@@ -125,7 +125,6 @@
     <string name="clink_offer_amount_range">Допустимий діапазон: %1$s–%2$s sats</string>
     <string name="clink_budget_set">Бюджет</string>
     <string name="clink_budget_title">Бюджет витрат</string>
-    <string name="clink_budget_amount_sats">Сума (sats)</string>
     <string name="clink_budget_request">Запит</string>
     <string name="clink_budget_approved">Бюджет затверджено</string>
     <string name="clink_debit_pay_only">Лише оплата</string>
@@ -178,19 +177,14 @@
     <string name="channel_name">Назва каналу</string>
     <string name="my_awesome_group">Моя нова група</string>
     <string name="picture_url">URL фотографії</string>
-    <string name="optional_picture_url">URL зображення (необов'язково)</string>
     <string name="about_us">Про нас.. </string>
     <string name="search_and_add_a_user">Знайти та додати користувача</string>
     <string name="add_a_relay">Додати релей</string>
-    <string name="my_name">Моє ім'я з @тегом</string>
     <string name="display_name">Видиме ім'я</string>
-    <string name="my_display_name">Моє видиме ім'я</string>
     <string name="welcome">Ласкаво просимо, Ostrich!</string>
     <string name="username">Нікнейм</string>
     <string name="about_me">Про мене</string>
     <string name="avatar_url">URL фотографії</string>
-    <string name="banner_url">URL банеру</string>
-    <string name="website_url">URL сайту</string>
     <string name="pronouns">Займенники</string>
     <string name="stale_relay_hint_label">Вихідні relay можуть бути застарілими</string>
     <string name="stale_relay_hint_icon_description">Попередження про застарілий relay</string>
@@ -348,7 +342,6 @@
     <string name="new_community_relay_marker_requests">Запити</string>
     <string name="new_community_relay_marker_approvals">Схвалення</string>
     <string name="new_community_rules_hint">Публікує машинозчитуваний документ правил (NIP-9B) разом зі спільнотою. Клієнти, що підтримують це, блокують дописи, які не відповідають правилам, ще до відправлення.</string>
-    <string name="new_community_rules_kinds_hint">Торкніться, щоб дозволити тип. Утримуйте тип, щоб встановити обмеження розміру події або денної кількості дописів.</string>
     <string name="new_community_rules_kind_custom_label">Довільний тип</string>
     <string name="new_community_rules_kind_add">Додати тип</string>
     <string name="new_community_rules_limits_title">Обмеження для типу %1$d</string>
@@ -368,13 +361,11 @@
     <string name="reject_badge">Відхилити</string>
     <string name="unaccept_badge">Видалити з профілю</string>
     <string name="badge_name_label">Назва</string>
-    <string name="badge_name_placeholder">Зрозуміла людині назва значка</string>
     <string name="badge_description_label">Опис</string>
     <string name="badge_description_placeholder">За що присвоюється цей значок?</string>
     <string name="badge_upload_image_cta">Завантажити зображення</string>
     <string name="badge_upload_image_hint">Виберіть квадратне зображення для значка.</string>
     <string name="award_badge_loading">Завантаження значка…</string>
-    <string name="award_badge_search_label">Пошук користувачів</string>
     <string name="award_badge_search_placeholder">Ім'я, npub або NIP-05</string>
     <string name="award_badge_remove_recipient">Видалити</string>
     <string name="badge_untitled">Значок без назви</string>
@@ -386,7 +377,6 @@
     <string name="profile_apps_header_empty">Застосунки</string>
     <string name="profile_apps_empty_hint">Рекомендуйте застосунки Nostr, якими ви користуєтесь, щоб інші могли їх відкрити для себе.</string>
     <string name="profile_app_recommendations_title">Рекомендовані застосунки</string>
-    <string name="profile_app_recommendations_description">Виберіть, які застосунки Nostr ви публічно рекомендуєте. Рекомендації з'являються у вашому профілі та допомагають іншим знаходити застосунки для контенту, який цей клієнт не може відкрити.</string>
     <string name="profile_app_recommendations_empty">Застосунків ще не знайдено. Вони з'являться тут у міру виявлення на ваших relay.</string>
     <string name="profile_app_recommendations_search">Пошук застосунків за назвою</string>
     <string name="profile_app_recommendations_search_empty">Жодного застосунку не відповідає вашому пошуку.</string>
@@ -545,7 +535,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — за замовчуванням nostrnests.com</string>
     <string name="nest_create_field_endpoint">Кінцева точка MoQ relay</string>
     <string name="nest_create_field_endpoint_hint">URL WebTransport — зазвичай той самий хост</string>
-    <string name="nest_create_field_image">URL обкладинки (необов'язково)</string>
     <string name="nest_create_cancel">Скасувати</string>
     <string name="nest_create_submit">Запустити простір</string>
     <string name="nest_create_schedule_toggle">Запланувати на пізніше</string>
@@ -566,7 +555,6 @@
     <string name="music_track_artist_label">Виконавець</string>
     <string name="music_track_artist_placeholder">Ім'я виконавця</string>
     <string name="music_track_album_label">Альбом (необов'язково)</string>
-    <string name="music_track_duration_label">Тривалість у секундах (необов'язково)</string>
     <string name="music_track_description_label">Текст або подяки (необов'язково)</string>
     <string name="music_track_delete">Видалити цей трек</string>
     <string name="music_track_delete_confirm">Опублікувати NIP-09 видалення для цього музичного треку?</string>
@@ -640,7 +628,6 @@
     <string name="private_bookmark_add_action_label">Додати як приватну закладку</string>
     <string name="bookmark_remove_action_label">Видалити зі списку закладок</string>
     <string name="quick_zap_amounts">Швидкі суми зап</string>
-    <string name="quick_zap_amounts_explainer">Відображається при натисканні кнопки зап. Кожну суму можна сплатити будь-яким методом, який підтримує одержувач — Lightning, Cashu або on-chain (on-chain лише для великих сум). Натисніть суму, щоб видалити її. Якщо залишити порожнім, щоразу відкриватиметься діалог для введення суми.</string>
     <string name="send_onchain_instead">Надіслати on-chain</string>
     <string name="reload_mint_title">Поповнити mint</string>
     <string name="reload_mint_topup_label">Сума поповнення</string>
@@ -678,7 +665,6 @@
     <string name="ai_suggested_alt_text_hint">Запропоновано ШІ, відредагуйте</string>
     <string name="ai_suggested_alt_text_dismiss">Відхилити пропозицію ШІ</string>
     <string name="zap_type">Тип запу</string>
-    <string name="zap_type_explainer">Тип запу для всіх варіантів</string>
     <string name="zap_type_public">Публічний</string>
     <string name="zap_type_public_explainer">Всі бачать платіж і повідомлення</string>
     <string name="zap_type_private">Приватний</string>
@@ -700,7 +686,6 @@
     <string name="delete_media_server">Видалити медіасервер</string>
     <string name="payment_targets_explainer">Опублікуйте свої платіжні адреси, щоб інші могли надсилати вам кошти напряму.</string>
     <string name="no_payment_targets_message">Адреси для платежів не налаштовано. Додайте нижче ↓</string>
-    <string name="payment_target_type">Тип мережі (наприклад, bitcoin)</string>
     <string name="payment_target_authority">Адреса</string>
     <string name="delete_payment_target">Видалити платіжну адресу</string>
     <string name="uploading_state_ready">Не розпочато</string>
@@ -729,9 +714,6 @@
     <string name="follow_set_man_dialog_title2">Ваші списки та %1$s</string>
     <string name="follow_set_copy_dialog_title">Копіювати/клонувати список підписок</string>
     <string name="follow_set_desc_modify_label">Змінити опис</string>
-    <string name="follow_set_empty_desc_label">Цей список не має опису</string>
-    <string name="follow_set_current_desc_label">Поточний опис:</string>
-    <string name="follow_set_copy_indicator_description">Вкажіть нову назву/опис для клонованого списку нижче.</string>
     <string name="follow_set_creation_name_label">Назва списку</string>
     <string name="follow_set_copy_name_label">Нова назва списку</string>
     <string name="follow_set_creation_desc_label">Опис списку (необов'язково)</string>
@@ -739,9 +721,6 @@
     <string name="follow_set_creation_action_btn_label">Створити список</string>
     <string name="follow_set_copy_action_btn_label">Копіювати/клонувати список</string>
     <string name="follow_set_rename_btn_label">Перейменувати список</string>
-    <string name="follow_set_desc_modify_btn_label">Змінити</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Ви перейменовуєте з </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> на..</string>
     <string name="invalid_port_number">Невірний номер порту</string>
     <string name="call_calling">Виклик…</string>
     <string name="call_connecting">З'єднання…</string>
@@ -917,7 +896,6 @@
     <string name="music_playlist_remove_track">Видалити трек з плейлисту</string>
     <string name="loading_location">Завантаження розташування</string>
     <string name="lack_location_permissions">Немає дозволу на розташування</string>
-    <string name="add_sensitive_content_explainer">Додає попередження про чутливий контент перед показом вашого вмісту. Це ідеально підходить для будь-якого вмісту NSFW або вмісту, який деякі люди можуть вважати образливим або тривожним</string>
     <string name="add_sensitive_content_description_placeholder">Причина (необов'язково)</string>
     <string name="messages_create_public_private_chat_description">Нова публічна або приватна група</string>
     <string name="messages_new_message_to">Кому</string>
@@ -1003,7 +981,6 @@
     <string name="wallet_pay">Сплатити</string>
     <string name="wallet_payment_success">Оплату виконано успішно</string>
     <string name="wallet_payment_sending">Надсилання платежу…</string>
-    <string name="wallet_amount_sats">Сума (sats)</string>
     <string name="wallet_description">Опис (необов'язково)</string>
     <string name="wallet_create_invoice">Створити інвойс</string>
     <string name="wallet_creating_invoice">Створення інвойсу…</string>
@@ -1044,7 +1021,6 @@
     <string name="cashu_action_send_ln">Надіслати LN</string>
     <string name="cashu_action_send_token">Надіслати токен</string>
     <string name="cashu_action_redeem">Обміняти</string>
-    <string name="cashu_amount_sats">Сума (sats)</string>
     <string name="cashu_pick_mint">Оберіть mint</string>
     <string name="cashu_memo_optional">Нотатка (необов'язково)</string>
     <string name="cashu_invoice_bolt11">Lightning інвойс (bolt11)</string>
@@ -1095,23 +1071,19 @@
     <string name="cashu_settings_delete_confirm_title">Скасувати рекомендацію?</string>
     <string name="cashu_settings_add_recommendation">Рекомендувати mint</string>
     <string name="cashu_settings_restore_title">Відновлення із seed</string>
-    <string name="cashu_settings_restore_subtitle">Повторно отримати всі минулі секрети та запросити у кожного mint повернення сліпих підписів, що залишилися. Корисно після втрати пристрою або видалення ваших token-подій недобросовісним relay.</string>
     <string name="cashu_settings_restore_running">Сканування mints…</string>
     <string name="cashu_settings_restore_nothing_found">Відновлюваних підтверджень не знайдено.</string>
     <string name="cashu_settings_restore_failed">Не вдалося перевірити %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">mint недоступний. Перевірте з'єднання й спробуйте ще раз.</string>
     <string name="cashu_settings_restore_no_seed">резервна копія гаманця ще завантажується, тому немає seed для сканування. Спробуйте за мить.</string>
     <string name="cashu_settings_stop_nutzaps">Зупинити отримання nutzap</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Відкликати ваш kind:10019, щоб інші більше не могли надсилати вам nutzap. Ваш гаманець та баланс залишаться.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Зупинити отримання nutzap?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Ми замінимо ваш nutzap-info event на порожній та запросимо його видалення. Люди більше не зможуть надсилати вам nutzap. Ви можете знову увімкнути це, редагуючи гаманець. Ваш баланс не зміниться.</string>
     <string name="cashu_settings_recreate_key">Відтворити nutzap ключ</string>
-    <string name="cashu_settings_recreate_key_subtitle">Згенерувати абсолютно новий ключ для отримання nutzap. Рідко потрібно — зазвичай лише якщо ваш поточний ключ був скомпрометований. Nutzap, вже надіслані на ваш старий ключ, але ще не обмінені, будуть втрачені.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Відтворити nutzap ключ?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Буде згенеровано новий P2PK ключ та опубліковано у вашому kind:10019 і kind:17375, зберігаючи поточні mints. Відправники почнуть блокувати nutzap на новий ключ. Будь-які nutzap, вже надіслані на ваш старий ключ та ще не обмінені, стануть невідновлюваними. Це рідко потрібно.</string>
     <string name="cashu_settings_recreate_key_action">Відтворити ключ</string>
     <string name="cashu_settings_import_key">Імпортувати nutzap ключ</string>
-    <string name="cashu_settings_import_key_subtitle">Замінити ваш nutzap ключ на той, що ви вставляєте — наприклад, для відновлення гаманця з резервної копії. Рідко потрібно. Nutzap, заблоковані на ваш старий ключ, більше не можна буде обміняти.</string>
     <string name="cashu_settings_import_key_confirm_title">Імпортувати nutzap ключ?</string>
     <string name="cashu_settings_import_key_confirm_body">Вставте P2PK приватний ключ (hex) для використання при отриманні nutzap. Ваші kind:10019 і kind:17375 будуть повторно опубліковані з ним, зберігаючи поточні mints. Nutzap, заблоковані на ваш поточний ключ, більше не можна буде обміняти, якщо тільки цей ключ не збігається. Це рідко потрібно.</string>
     <string name="cashu_settings_import_key_field">P2PK приватний ключ (hex)</string>
@@ -1154,7 +1126,6 @@
     <string name="onchain_send_close">Закрити</string>
     <string name="onchain_send_to">Кому</string>
     <string name="onchain_send_post_author">Автор дописа</string>
-    <string name="onchain_send_recipient">Отримувач</string>
     <string name="onchain_send_recipient_placeholder">ім'я, NIP-05, npub або біткоїн-адреса</string>
     <string name="onchain_send_change_recipient">Змінити отримувача</string>
     <string name="onchain_send_amount">Сума</string>
@@ -1196,7 +1167,6 @@
     <string name="calendar_event_all_day">Подія на весь день</string>
     <string name="calendar_event_start">Початок</string>
     <string name="calendar_event_end">Кінець</string>
-    <string name="calendar_event_hashtags">Хештеги (через кому)</string>
     <string name="calendar_event_pick_date">Вибрати дату</string>
     <string name="calendar_event_pick_time">Вибрати час</string>
     <string name="calendar_event_invalid">Назва та час початку є обов'язковими.</string>
@@ -1475,8 +1445,6 @@
     <string name="contact_list_screen_title">Список підписок</string>
     <string name="contact_list_screen_title_with_count">Список підписок (%1$d)</string>
     <string name="follow_pack_creation_name_label">Назва пакету</string>
-    <string name="follow_pack_copy_name_label">Нова назва пакету</string>
-    <string name="follow_pack_creation_desc_label">Опис пакету</string>
     <string name="follow_set_broadcast">Поширити список</string>
     <string name="follow_pack_broadcast">Поширити пакет</string>
     <string name="follow_set_delete">Видалити список</string>
@@ -1529,7 +1497,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Почніть з чудової стрічки, підписавшись на тих самих людей, що й хтось, кому ви довіряєте.</string>
     <string name="import_follow_list">Імпорт списку підписок</string>
     <string name="select_users_to_follow">Виберіть користувачів для підписки</string>
-    <string name="profile_to_import_from">Профіль для імпорту</string>
     <string name="name_search_npub1_alice_example_com">пошук, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Підтримує npub, nprofile, NIP-05, hex та Namecoin (.bit)</string>
     <string name="tip">Порада</string>
@@ -1687,9 +1654,7 @@
     <string name="event_sync_date_filter_12_months">Останні 12 місяців</string>
     <string name="event_sync_date_filter_custom">Інший період</string>
     <string name="web_bookmark_title_label">Заголовок</string>
-    <string name="web_bookmark_title_placeholder">Назва закладки</string>
     <string name="web_bookmark_description_label">Опис</string>
-    <string name="web_bookmark_description_placeholder">Короткий опис</string>
     <string name="web_bookmark_tags_label">Теги (через кому)</string>
     <string name="web_bookmark_save">Зберегти</string>
     <string name="web_bookmark_delete">Видалити</string>
@@ -1698,13 +1663,10 @@
     <string name="goal_closed">Цю ціль завершено</string>
     <string name="fundraiser_ends">Завершується %1$s</string>
     <string name="fundraiser_onchain_donation">Пожертва on-chain</string>
-    <string name="goal_amount_label">Сума мети (sats)</string>
     <string name="goal_description_label">Опишіть вашу ціль</string>
     <string name="goal_description_placeholder">На що ви збираєте кошти?</string>
     <string name="goal_summary_label">Короткий підсумок</string>
     <string name="goal_summary_placeholder">Стислий опис, що відображається у попередньому перегляді</string>
-    <string name="goal_image_label">URL зображення (необов'язково)</string>
-    <string name="goal_website_label">URL сайту (необов'язково)</string>
     <string name="goal_set_deadline">Встановити кінцевий термін</string>
     <string name="request_to_vanish_description">Запросіть relay видалити всі ваші дані до вибраної дати назавжди. Ця дія ґрунтується на NIP-62 та є юридично обов'язковою в деяких юрисдикціях.</string>
     <string name="vanish_target_relay">Цільові relay</string>
@@ -1812,12 +1774,10 @@
     <string name="emoji_pack_management_title">Додати до списку емодзі</string>
     <string name="add_to_emoji_list">Додати до мого списку емодзі</string>
     <string name="remove_from_emoji_list">Видалити з мого списку емодзі</string>
-    <string name="emoji_shortcode_label">Короткий код (напр. :smile:)</string>
     <string name="emoji_shortcode_invalid">Лише літери, цифри, дефіси та підкреслення</string>
     <string name="emoji_url_label">URL зображення</string>
     <string name="emoji_pack_address_label">Адреса пакету (необов'язково)</string>
     <string name="emoji_pack_name_label">Назва пакету</string>
-    <string name="emoji_pack_description_label">Опис (необов'язково)</string>
     <string name="emoji_pack_image_label">URL обкладинки (необов'язково)</string>
     <string name="emoji_pack_upload_image_cta">Завантажити обкладинку</string>
     <string name="emoji_pack_upload_image_hint">Оберіть квадратне зображення для представлення цього пакету емодзі.</string>
@@ -1861,8 +1821,6 @@
     <string name="marmot_no_invitations_desc">Коли хтось додасть вас до групи, це з'явиться тут, доки ви не відповісте.</string>
     <string name="marmot_no_messages_yet">Повідомлень ще немає</string>
     <string name="marmot_group_name">Назва групи</string>
-    <string name="marmot_group_name_placeholder">Введіть назву групи</string>
-    <string name="marmot_group_description_placeholder">Введіть опис групи (необов'язково)</string>
     <string name="marmot_edit_info_footer">Зміни буде збережено в групі через MLS та поширено для всіх учасників.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1878,7 +1836,6 @@
     <string name="marmot_leave_group_confirm">Ви впевнені, що хочете покинути "%1$s"? Ви більше не отримуватимете повідомлення від цієї групи.</string>
     <string name="marmot_keypackage_required">Вони повинні опублікувати KeyPackage (kind:30443), щоб їх можна було додати.</string>
     <string name="marmot_add_to_group">Додати до групи</string>
-    <string name="marmot_add_member">Додати учасника</string>
     <string name="marmot_add_member_action">Додати учасника</string>
     <string name="marmot_add_member_placeholder">Ім'я, npub або NIP-05</string>
     <string name="marmot_member_suffix_you"> (ви)</string>
@@ -1978,7 +1935,6 @@
     <string name="blocked_section_explainer">Amethyst ніколи не підключатиметься до цих relay-серверів</string>
     <string name="blocked_users">Заблоковані користувачі</string>
     <string name="bookmark_list_creation_screen_title">Новий список закладок</string>
-    <string name="bookmark_list_edit_sub_title">Метадані списку закладок</string>
     <string name="bookmark_list_explainer">Метадані списків закладок може бачити будь-хто в Nostr. Тільки ваші приватні елементи зашифровані.</string>
     <string name="bookmarks">Закладки</string>
     <string name="boost">Просувати</string>
@@ -2295,7 +2251,6 @@
     <string name="follow_pack_creation_dialog_title">Новий пакет підписок</string>
     <string name="follow_pack_edit_list_metadata">Редагувати Follow Pack</string>
     <string name="follow_pack_explainer">Метадані Follow Pack може бачити будь-хто у Nostr, і вони часто публікуються на багатьох сайтах як стартові набори для нових користувачів.</string>
-    <string name="follow_pack_title">Метадані Follow Pack</string>
     <string name="follow_set_creation_dialog_title">Новий список підписок</string>
     <string name="follow_set_edit_list_metadata">Редагувати список</string>
     <string name="gallery_style">Стиль галереї профілю</string>
@@ -2623,7 +2578,6 @@
     <string name="nest_presence_raised_hand">підняв(-ла) руку</string>
     <string name="nest_presence_speaking">говорить</string>
     <string name="nest_raise_hand">Підняти руку</string>
-    <string name="nests_servers_my_explainer">Збережено як замінна подія kind:10112, щоб інші клієнти могли читати ваші налаштування.</string>
     <string name="nests_servers_my_section">Ваші сервери</string>
     <string name="nests_servers_recommended_explainer">Вбудовані пропозиції, які можна додати до списку одним дотиком.</string>
     <string name="nests_servers_recommended_section">Рекомендовані сервери</string>
@@ -2748,7 +2702,6 @@
     <string name="payment_targets_section_explainer">Додайте платіжні адреси для різних мереж (наприклад, bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF збережено до Downloads/Amethyst</string>
     <string name="people_list_explainer">Метадані списків підписок може бачити будь-хто у Nostr. Тільки ваші приватні учасники зашифровані.</string>
-    <string name="people_list_title">Метадані списку підписок</string>
     <string name="pictures">Зображення</string>
     <string name="pin_conversation">Закріпити вгорі</string>
     <string name="pin_to_profile">Закріпити у профілі</string>
@@ -2802,7 +2755,6 @@
     <string name="public_chat_explainer">Публічні чати видимі всім у Nostr, і кожен може брати в них участь. Вони чудово підходять для відкритих спільнот за певними темами. Модерацію можна здійснювати, видаляючи публікації на відповідних relay</string>
     <string name="public_chat_relays_explainer">Вкажіть від 1 до 3 relay, що розміщують цю групу. Клієнти Nostr використовують це налаштування, щоб знати, звідки завантажувати повідомлення та куди їх надсилати.</string>
     <string name="public_chat_relays_title">Relay</string>
-    <string name="public_chat_title">Метадані публічного чату</string>
     <string name="public_chats">Публічні чати</string>
     <string name="public_home_section">Публічні Outbox/домашні relay-сервери</string>
     <string name="public_home_section_explainer">Цей тип relay-серверів зберігає весь ваш вміст. Amethyst надсилатиме ваші публікації сюди, а інші використовуватимуть ці relay-сервери для пошуку вашого вмісту. Введіть від 1 до 3 relay-серверів. Це можуть бути особисті, платні або публічні relay-сервери.</string>
@@ -2826,7 +2778,6 @@
     <string name="record_a_message_description">Натисніть і утримуйте, щоб записати повідомлення</string>
     <string name="relay_chat">Чат relay</string>
     <string name="relay_chat_explainer">Чати relay — це групи чатів, керовані їхнім домашнім relay. Вони видимі всім у Nostr, і кожен може брати в них участь. Вони чудово підходять для відкритих спільнот за певними темами. Деякі з цих груп є тимчасовими, і тому повідомлення чату зникають з часом</string>
-    <string name="relay_chat_title">Чати relay</string>
     <string name="relay_management_tab_events">Події</string>
     <string name="relay_management_tab_ips">IP-адреси</string>
     <string name="relay_management_tab_pubkeys">Користувачі</string>
@@ -4681,4 +4632,49 @@
         <item quantity="many">Лише події за останні %1$d днів</item>
         <item quantity="other">Лише події за останні %1$d дня</item>
     </plurals>
+    <string name="form_more_info">Докладніше</string>
+    <string name="form_show_secret">Показати</string>
+    <string name="form_hide_secret">Приховати</string>
+    <string name="new_user_metadata_section_links">Посилання</string>
+    <string name="new_user_metadata_section_payments">Платежі</string>
+    <string name="payment_target_network">Мережа</string>
+    <string name="cashu_settings_restore_subtitle_short">Попросіть свої монетні двори повернути ecash, який вони ще зберігають для вашого seed, напр. після втрати пристрою.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Інші більше не зможуть надсилати вам nutzaps. Ваш баланс залишиться.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Потрібно рідко. Неотримані nutzaps, надіслані на старий ключ, буде втрачено.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Використати ключ із резервної копії. Nutzaps, заблоковані на старий ключ, більше не можна буде отримати.</string>
+    <string name="zap_amounts_subtitle">Показується, коли ви натискаєте zap. Залиште порожнім, щоб щоразу вводити суму.</string>
+    <string name="zap_payto_subtitle">Відкриває застосунки як-от Venmo або Monero. Нічого не публікується на релеї.</string>
+    <string name="zapraiser_target">Ціль</string>
+    <string name="zapraiser_helper">Застосунки з підтримкою показують смугу прогресу до цілі.</string>
+    <string name="add_sensitive_content_helper">Читачі спершу побачать попередження. Для NSFW або тривожного контенту.</string>
+    <string name="form_optional">Необов'язково</string>
+    <string name="emoji_shortcode">Короткий код</string>
+    <string name="new_community_rules_kinds_edit_hint">Виберіть дозволені типи. Торкніться олівця біля вибраного типу, щоб задати розмір або денні ліміти дописів.</string>
+    <string name="podcast_section_about">Про подкаст</string>
+    <string name="podcast_section_links">Посилання</string>
+    <string name="podcast_show_type_episodic_hint">Спершу найновіші епізоди</string>
+    <string name="podcast_show_type_serial_hint">Відтворюється по порядку, спершу найстаріші</string>
+    <string name="media_duration_label">Тривалість</string>
+    <string name="media_seconds_suffix">с</string>
+    <string name="drss_show_field_tags_short">Теги</string>
+    <string name="drss_show_comma_helper">Розділяйте комами</string>
+    <string name="drss_show_field_retention_short">Зберігати епізоди</string>
+    <string name="nest_create_field_cover">Обкладинка</string>
+    <string name="nest_create_section_server">Сервер</string>
+    <string name="buzz_attest_issue_title">Видати атестацію</string>
+    <string name="buzz_attest_agent_placeholder">Ім'я, npub або hex</string>
+    <string name="buzz_attest_conditions_title">Умови</string>
+    <string name="buzz_attest_conditions_subtitle">Необов'язково. Залиште порожнім для атестації без обмежень.</string>
+    <string name="ots_settings_badge_auto">АВТО</string>
+    <string name="ots_settings_badge_auto_tor">АВТО (TOR)</string>
+    <string name="ots_settings_url_invalid">Має починатися з http:// або https://</string>
+    <string name="ots_settings_default_explorer_info">Типово mempool.space використовується, коли Tor активний, а інакше blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Застосунки, які ви вмикаєте, публічно показуються у вашому профілі.</string>
+    <string name="new_tor_circuits">Нові ланцюжки Tor</string>
+    <string name="new_tor_circuits_explainer">Надсилайте нові підключення через нові ланцюжки.</string>
+    <string name="new_tor_circuits_success">Нові підключення тепер використовують нові ланцюжки.</string>
+    <string name="new_tor_circuits_bypassed">Tor пропущено для цього сеансу.</string>
+    <string name="new_tor_circuits_not_ready">Tor ще підключається. Спробуйте незабаром.</string>
+    <string name="new_tor_circuits_cooldown">Спробуйте знову за кілька секунд.</string>
+    <string name="new_tor_circuits_failed">Не вдалося отримати нові ланцюжки.</string>
 </resources>

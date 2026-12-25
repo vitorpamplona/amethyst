@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +29,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -90,10 +90,15 @@ import com.vitorpamplona.amethyst.commons.resources.concord_role_kicked
 import com.vitorpamplona.amethyst.commons.resources.concord_role_left
 import com.vitorpamplona.amethyst.commons.resources.concord_role_owner
 import com.vitorpamplona.amethyst.commons.resources.more_options
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCheckboxRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
@@ -549,34 +554,35 @@ private fun ConcordRolesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_members_roles_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
                     stringRes(Res.string.concord_members_roles_message),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                assignable.forEach { role ->
-                    val checked = role.id in selected
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    if (checked) selected.remove(role.id) else selected.add(role.id)
-                                }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Checkbox(checked = checked, onCheckedChange = null)
-                        Text(role.name.ifBlank { role.id.take(8) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (assignable.isNotEmpty()) {
+                    FormCard {
+                        assignable.forEachIndexed { index, role ->
+                            if (index > 0) FormDivider()
+                            val checked = role.id in selected
+                            FormCheckboxRow(
+                                title = role.name.ifBlank { role.id.take(8) },
+                                checked = checked,
+                                onCheckedChange = { if (checked) selected.remove(role.id) else selected.add(role.id) },
+                            )
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected.toList()) }) {
+            Button(onClick = { onConfirm(selected.toList()) }) {
                 Text(stringRes(Res.string.concord_members_roles_save))
             }
         },
@@ -594,11 +600,12 @@ private fun ConcordKickMemberDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.concord_members_kick_title)) },
         text = { Text(stringRes(Res.string.concord_members_kick_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringRes(Res.string.concord_members_kick), color = MaterialTheme.colorScheme.error)
+            Button(onClick = onConfirm, colors = formDangerButtonColors()) {
+                Text(stringRes(Res.string.concord_members_kick))
             }
         },
         dismissButton = {
@@ -618,11 +625,12 @@ private fun ConcordConfirmMemberActionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(title)) },
         text = { Text(stringRes(message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringRes(confirm), color = MaterialTheme.colorScheme.error)
+            Button(onClick = onConfirm, colors = formDangerButtonColors()) {
+                Text(stringRes(confirm))
             }
         },
         dismissButton = {

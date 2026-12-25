@@ -123,7 +123,6 @@
     <string name="clink_offer_label">پیشنهاد CLINK (noffer)</string>
     <string name="clink_budget_set">بودجه</string>
     <string name="clink_budget_title">بودجه هزینه‌کرد</string>
-    <string name="clink_budget_amount_sats">مقدار (sats)</string>
     <string name="clink_budget_request">درخواست</string>
     <string name="clink_budget_approved">بودجه تأیید شد</string>
     <string name="clink_debit_pay_only">فقط پرداخت</string>
@@ -178,20 +177,15 @@
     <string name="channel_name">نام کانال</string>
     <string name="my_awesome_group">گروه باحال من</string>
     <string name="picture_url">آدرس تصویر</string>
-    <string name="optional_picture_url">آدرس تصویر (اختیاری)</string>
     <string name="about_us">درباره ما…</string>
     <string name="search_and_add_a_user">جستجو و افزودن کاربر</string>
     <string name="add_a_relay">افزودن رله</string>
-    <string name="my_name">نام @tag من</string>
     <string name="display_name">نمایش نام</string>
-    <string name="my_display_name">نام من</string>
     <string name="my_awesome_name">استریچ باحالیان</string>
     <string name="welcome">خوش آمدی استریچ!</string>
     <string name="username">نام کاربری</string>
     <string name="about_me">درباره من</string>
     <string name="avatar_url">آدرس آواتار</string>
-    <string name="banner_url">آدرس بنر</string>
-    <string name="website_url">آدری وبسایت</string>
     <string name="pronouns">ضمیرها</string>
     <string name="stale_relay_hint_label">relay های منبع ممکن است قدیمی باشند</string>
     <string name="stale_relay_hint_icon_description">هشدار relay قدیمی</string>
@@ -349,7 +343,6 @@
     <string name="new_community_relay_marker_requests">درخواست‌ها</string>
     <string name="new_community_relay_marker_approvals">تأییدیه‌ها</string>
     <string name="new_community_rules_hint">یک سند قوانین قابل خواندن توسط ماشین (NIP-9B) در کنار جامعه منتشر می‌کند. کلاینت‌هایی که آن را پشتیبانی می‌کنند، پست‌هایی که پیش از ارسال با آن مطابقت ندارند را مسدود می‌کنند.</string>
-    <string name="new_community_rules_kinds_hint">برای اجازه دادن به یک نوع ضربه بزنید. برای تنظیم محدودیت اندازه رویداد یا پست روزانه، روی آن نوع طولانی فشار دهید.</string>
     <string name="new_community_rules_kind_custom_label">نوع سفارشی</string>
     <string name="new_community_rules_kind_add">افزودن نوع</string>
     <string name="new_community_rules_limits_title">محدودیت‌ها برای نوع %1$d</string>
@@ -369,13 +362,11 @@
     <string name="reject_badge">رد</string>
     <string name="unaccept_badge">حذف از پروفایل</string>
     <string name="badge_name_label">نام</string>
-    <string name="badge_name_placeholder">نام نشان قابل خواندن توسط انسان</string>
     <string name="badge_description_label">توضیحات</string>
     <string name="badge_description_placeholder">چرا این نشان اعطا می‌شود؟</string>
     <string name="badge_upload_image_cta">بارگذاری تصویر</string>
     <string name="badge_upload_image_hint">یک تصویر مربعی برای چهره نشان خود انتخاب کنید.</string>
     <string name="award_badge_loading">در حال بارگذاری نشان…</string>
-    <string name="award_badge_search_label">جستجوی کاربران</string>
     <string name="award_badge_search_placeholder">نام، npub یا NIP-05</string>
     <string name="award_badge_remove_recipient">حذف</string>
     <string name="badge_untitled">نشان بی‌عنوان</string>
@@ -387,7 +378,6 @@
     <string name="profile_apps_header_empty">برنامه‌ها</string>
     <string name="profile_apps_empty_hint">برنامه‌های Nostr که استفاده می‌کنید را توصیه کنید تا دیگران بتوانند آن‌ها را کشف کنند.</string>
     <string name="profile_app_recommendations_title">برنامه‌های توصیه شده</string>
-    <string name="profile_app_recommendations_description">انتخاب کنید کدام برنامه‌های Nostr را به صورت عمومی توصیه می‌کنید. توصیه‌ها در پروفایل شما نمایش داده می‌شوند و به دیگران کمک می‌کنند برنامه‌هایی برای محتوایی که این کلاینت نمی‌تواند باز کند، کشف کنند.</string>
     <string name="profile_app_recommendations_empty">هنوز هیچ برنامه‌ای یافت نشد. برنامه‌ها با کشف شدن روی relay‌های شما در اینجا ظاهر می‌شوند.</string>
     <string name="profile_app_recommendations_search">جستجوی برنامه‌ها بر اساس نام</string>
     <string name="profile_app_recommendations_search_empty">هیچ برنامه‌ای با جستجوی شما مطابقت ندارد.</string>
@@ -544,7 +534,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — پیش‌فرض nostrnests.com</string>
     <string name="nest_create_field_endpoint">نقطه پایانی MoQ relay</string>
     <string name="nest_create_field_endpoint_hint">آدرس WebTransport — معمولاً همان هاست</string>
-    <string name="nest_create_field_image">آدرس تصویر جلد (اختیاری)</string>
     <string name="nest_create_cancel">لغو</string>
     <string name="nest_create_submit">شروع فضا</string>
     <string name="nest_create_schedule_toggle">برنامه‌ریزی برای بعد</string>
@@ -564,7 +553,6 @@
     <string name="music_track_artist_label">هنرمند</string>
     <string name="music_track_artist_placeholder">نام هنرمند</string>
     <string name="music_track_album_label">آلبوم (اختیاری)</string>
-    <string name="music_track_duration_label">مدت زمان به ثانیه (اختیاری)</string>
     <string name="music_track_description_label">متن ترانه یا اعتبارات (اختیاری)</string>
     <string name="music_track_delete">حذف این آهنگ</string>
     <string name="music_track_delete_confirm">یک حذف NIP-09 برای این آهنگ منتشر شود؟</string>
@@ -634,7 +622,6 @@
     <string name="private_bookmark_add_action_label">افزودن به عنوان نشانک خصوصی</string>
     <string name="bookmark_remove_action_label">حذف از فهرست نشانک</string>
     <string name="quick_zap_amounts">مقادیر zap سریع</string>
-    <string name="quick_zap_amounts_explainer">هنگام فشردن دکمه zap نمایش داده می‌شود. هر مقدار می‌تواند از طریق هر شبکه‌ای که گیرنده پشتیبانی می‌کند پرداخت شود — Lightning، Cashu، یا آن‌چین (آن‌چین فقط برای مبالغ بالاتر). روی مقدار ضربه بزنید تا حذف شود. اگر خالی بگذارید، هر بار برای وارد کردن مقدار گفتگو باز می‌شود.</string>
     <string name="send_onchain_instead">ارسال آن‌چین</string>
     <string name="reload_mint_title">شارژ mint</string>
     <string name="reload_mint_topup_label">مقدار شارژ</string>
@@ -672,7 +659,6 @@
     <string name="ai_suggested_alt_text_hint">پیشنهاد هوش مصنوعی، ویرایش کنید</string>
     <string name="ai_suggested_alt_text_dismiss">رد کردن پیشنهاد هوش مصنوعی</string>
     <string name="zap_type">نوع زپ</string>
-    <string name="zap_type_explainer">نوع زپ برای همه گزینه ها</string>
     <string name="zap_type_public">عمومی</string>
     <string name="zap_type_public_explainer">همه می توانند تراکنش و پیام را ببینند</string>
     <string name="zap_type_private">خصوصی</string>
@@ -694,7 +680,6 @@
     <string name="delete_media_server">حذف سرور رسانه</string>
     <string name="payment_targets_explainer">آدرس‌های پرداخت خود را منتشر کنید تا دیگران بتوانند مستقیماً وجه ارسال کنند.</string>
     <string name="no_payment_targets_message">هیچ آدرس پرداختی تنظیم نشده. یکی در زیر اضافه کنید ↓</string>
-    <string name="payment_target_type">نوع شبکه (مثلاً bitcoin)</string>
     <string name="payment_target_authority">آدرس</string>
     <string name="delete_payment_target">حذف آدرس پرداخت</string>
     <string name="uploading_state_ready">آغاز نشده</string>
@@ -723,9 +708,6 @@
     <string name="follow_set_man_dialog_title2">فهرست‌های شما و %1$s</string>
     <string name="follow_set_copy_dialog_title">کپی/کلون فهرست دنبال‌کردن</string>
     <string name="follow_set_desc_modify_label">ویرایش توضیحات</string>
-    <string name="follow_set_empty_desc_label">این فهرست توضیحاتی ندارد</string>
-    <string name="follow_set_current_desc_label">توضیحات فعلی:</string>
-    <string name="follow_set_copy_indicator_description">یک نام/توضیحات جدید برای فهرست کلون‌شده در زیر تنظیم کنید.</string>
     <string name="follow_set_creation_name_label">نام فهرست</string>
     <string name="follow_set_copy_name_label">نام فهرست جدید</string>
     <string name="follow_set_creation_desc_label">توضیحات فهرست (اختیاری)</string>
@@ -733,9 +715,6 @@
     <string name="follow_set_creation_action_btn_label">ایجاد فهرست</string>
     <string name="follow_set_copy_action_btn_label">کپی/کلون فهرست</string>
     <string name="follow_set_rename_btn_label">تغییر نام فهرست</string>
-    <string name="follow_set_desc_modify_btn_label">ویرایش</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">در حال تغییر نام از </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> به..</string>
     <string name="invalid_port_number">شماره پورت نامعتبر</string>
     <string name="call_calling">در حال تماس…</string>
     <string name="call_connecting">در حال اتصال…</string>
@@ -907,7 +886,6 @@
     <string name="music_playlist_remove_track">حذف آهنگ از پلی‌لیست</string>
     <string name="loading_location">بارگیری مکان</string>
     <string name="lack_location_permissions">اجازه ثبت مکان داده نشده</string>
-    <string name="add_sensitive_content_explainer">پیش از نمایش محتوای شما، هشدار محتوای حساس به آن می افزاید. این برای هرگونه محتوای نامناسب برای محیط کار یا هر محتوای دیگری که برخی ممکن است توهین آمیز یا مشوش کننده بدانند خوب است.</string>
     <string name="add_sensitive_content_description_placeholder">دلیل (اختیاری)</string>
     <string name="messages_create_public_private_chat_description">گروه خصوصی یا عمومی جدید</string>
     <string name="messages_new_message_to">به</string>
@@ -995,7 +973,6 @@
     <string name="wallet_pay">پرداخت</string>
     <string name="wallet_payment_success">پرداخت موفقیت‌آمیز بود</string>
     <string name="wallet_payment_sending">در حال ارسال پرداخت…</string>
-    <string name="wallet_amount_sats">مقدار (sats)</string>
     <string name="wallet_description">توضیحات (اختیاری)</string>
     <string name="wallet_create_invoice">ایجاد فاکتور</string>
     <string name="wallet_creating_invoice">در حال ایجاد فاکتور…</string>
@@ -1036,7 +1013,6 @@
     <string name="cashu_action_send_ln">ارسال LN</string>
     <string name="cashu_action_send_token">ارسال توکن</string>
     <string name="cashu_action_redeem">بازخرید</string>
-    <string name="cashu_amount_sats">مقدار (sats)</string>
     <string name="cashu_pick_mint">انتخاب mint</string>
     <string name="cashu_memo_optional">یادداشت (اختیاری)</string>
     <string name="cashu_invoice_bolt11">فاکتور Lightning (bolt11)</string>
@@ -1081,23 +1057,19 @@
     <string name="cashu_settings_delete_confirm_title">توصیه پس گرفته شود؟</string>
     <string name="cashu_settings_add_recommendation">توصیه یک mint</string>
     <string name="cashu_settings_restore_title">بازیابی از seed</string>
-    <string name="cashu_settings_restore_subtitle">هر رمز گذشته را دوباره استخراج کنید و از هر mint بخواهید امضاهای کور موجود را بازگرداند. پس از گم شدن دستگاه یا حذف توسط relay های ناخواسته مفید است.</string>
     <string name="cashu_settings_restore_running">در حال اسکن mint ها…</string>
     <string name="cashu_settings_restore_nothing_found">هیچ اثبات قابل بازیابی‌ای یافت نشد.</string>
     <string name="cashu_settings_restore_failed">بررسی %1$s ممکن نبود: %2$s</string>
     <string name="cashu_settings_restore_unreachable">به mint دسترسی نیست. اتصال را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="cashu_settings_restore_no_seed">پشتیبان کیف پول هنوز در حال بارگذاری است، بنابراین seed برای اسکن وجود ندارد. کمی بعد دوباره تلاش کنید.</string>
     <string name="cashu_settings_stop_nutzaps">توقف دریافت nutzap</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">kind:10019 خود را پس بگیرید تا دیگران نتوانند برای شما nutzap ارسال کنند. کیف پول و موجودی شما دست‌نخورده باقی می‌ماند.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">دریافت nutzap متوقف شود؟</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">رویداد اطلاعات nutzap شما را با یک رویداد خالی جایگزین می‌کنیم و درخواست حذف آن را می‌فرستیم. دیگران دیگر نخواهند توانست برای شما nutzap ارسال کنند. می‌توانید با ویرایش کیف پول دوباره آن را فعال کنید. موجودی شما تحت تأثیر قرار نمی‌گیرد.</string>
     <string name="cashu_settings_recreate_key">بازسازی کلید nutzap</string>
-    <string name="cashu_settings_recreate_key_subtitle">یک کلید کاملاً جدید برای دریافت nutzap بسازید. به ندرت لازم است — معمولاً فقط در صورتی که کلید فعلی شما فاش شده باشد. nutzap هایی که قبلاً به کلید قدیمی شما ارسال شده‌اند اما هنوز بازخرید نشده‌اند از بین خواهند رفت.</string>
     <string name="cashu_settings_recreate_key_confirm_title">کلید nutzap بازسازی شود؟</string>
     <string name="cashu_settings_recreate_key_confirm_body">یک کلید P2PK جدید تولید و در kind:10019 و kind:17375 شما منتشر می‌شود و mint های فعلی شما حفظ می‌شوند. فرستندگان nutzap ها را به کلید جدید قفل خواهند کرد. هر nutzap ی که قبلاً به کلید قدیمی شما ارسال شده و هنوز بازخرید نکرده‌اید، غیرقابل بازیابی خواهد شد. این کار به ندرت لازم است.</string>
     <string name="cashu_settings_recreate_key_action">بازسازی کلید</string>
     <string name="cashu_settings_import_key">وارد کردن کلید nutzap</string>
-    <string name="cashu_settings_import_key_subtitle">کلید nutzap خود را با کلیدی که وارد می‌کنید جایگزین کنید — مثلاً برای بازیابی کیف پول از یک نسخه پشتیبان. به ندرت لازم است. nutzap هایی که به کلید قدیمی شما قفل شده‌اند دیگر قابل بازخرید نخواهند بود.</string>
     <string name="cashu_settings_import_key_confirm_title">کلید nutzap وارد شود؟</string>
     <string name="cashu_settings_import_key_confirm_body">کلید خصوصی P2PK (hex) را برای دریافت nutzap وارد کنید. kind:10019 و kind:17375 شما با آن دوباره منتشر می‌شوند و mint های فعلی شما حفظ می‌شوند. nutzap هایی که به کلید فعلی شما قفل شده‌اند دیگر قابل بازخرید نخواهند بود مگر اینکه آن کلید مطابقت داشته باشد. این کار به ندرت لازم است.</string>
     <string name="cashu_settings_import_key_field">کلید خصوصی P2PK (hex)</string>
@@ -1140,7 +1112,6 @@
     <string name="onchain_send_close">بستن</string>
     <string name="onchain_send_to">به</string>
     <string name="onchain_send_post_author">نویسنده پست</string>
-    <string name="onchain_send_recipient">گیرنده</string>
     <string name="onchain_send_recipient_placeholder">نام، NIP-05، npub یا نشانی بیت‌کوین</string>
     <string name="onchain_send_change_recipient">تغییر گیرنده</string>
     <string name="onchain_send_amount">مقدار</string>
@@ -1182,7 +1153,6 @@
     <string name="calendar_event_all_day">رویداد تمام روز</string>
     <string name="calendar_event_start">شروع</string>
     <string name="calendar_event_end">پایان</string>
-    <string name="calendar_event_hashtags">هشتگ‌ها (با کاما جدا کنید)</string>
     <string name="calendar_event_pick_date">انتخاب تاریخ</string>
     <string name="calendar_event_pick_time">انتخاب زمان</string>
     <string name="calendar_event_invalid">عنوان و زمان شروع الزامی هستند.</string>
@@ -1460,8 +1430,6 @@
     <string name="contact_list_screen_title">لیست دنبال‌کردن</string>
     <string name="contact_list_screen_title_with_count">لیست دنبال‌کردن (%1$d)</string>
     <string name="follow_pack_creation_name_label">نام بسته</string>
-    <string name="follow_pack_copy_name_label">نام بسته جدید</string>
-    <string name="follow_pack_creation_desc_label">توضیحات بسته</string>
     <string name="follow_set_broadcast">انتشار لیست</string>
     <string name="follow_pack_broadcast">انتشار بسته</string>
     <string name="follow_set_delete">حذف لیست</string>
@@ -1509,7 +1477,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">با دنبال‌کردن همان افرادی که شخص مورد اعتمادتان دنبال می‌کند، یک فید عالی شروع کنید.</string>
     <string name="import_follow_list">وارد کردن فهرست دنبال‌شدگان</string>
     <string name="select_users_to_follow">انتخاب کاربران برای دنبال‌کردن</string>
-    <string name="profile_to_import_from">پروفایلی که از آن وارد می‌شود</string>
     <string name="name_search_npub1_alice_example_com">جستجو، npub1…، alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">پشتیبانی از npub، nprofile، NIP-05، hex و Namecoin ‎(.bit)</string>
     <string name="tip">راهنمایی</string>
@@ -1654,9 +1621,7 @@
     <string name="event_sync_date_filter_12_months">۱۲ ماه گذشته</string>
     <string name="event_sync_date_filter_custom">سفارشی</string>
     <string name="web_bookmark_title_label">عنوان</string>
-    <string name="web_bookmark_title_placeholder">عنوان نشانک</string>
     <string name="web_bookmark_description_label">توضیحات</string>
-    <string name="web_bookmark_description_placeholder">توضیح کوتاه</string>
     <string name="web_bookmark_tags_label">برچسب‌ها (با کاما جدا شوند)</string>
     <string name="web_bookmark_save">ذخیره</string>
     <string name="web_bookmark_delete">حذف</string>
@@ -1665,13 +1630,10 @@
     <string name="goal_closed">این هدف بسته شده است</string>
     <string name="fundraiser_ends">پایان %1$s</string>
     <string name="fundraiser_onchain_donation">اهدای آن‌چین</string>
-    <string name="goal_amount_label">مبلغ هدف (sat)</string>
     <string name="goal_description_label">هدف خود را توضیح دهید</string>
     <string name="goal_description_placeholder">برای چه چیزی جمع‌آوری کمک می‌کنید؟</string>
     <string name="goal_summary_label">خلاصه کوتاه</string>
     <string name="goal_summary_placeholder">توضیح مختصری که در پیش‌نمایش نشان داده می‌شود</string>
-    <string name="goal_image_label">URL تصویر (اختیاری)</string>
-    <string name="goal_website_label">URL وب‌سایت (اختیاری)</string>
     <string name="goal_set_deadline">تعیین مهلت</string>
     <string name="request_to_vanish_description">از relay‌ها درخواست می‌کند تا همه داده‌های شما تا تاریخ انتخاب‌شده را به‌طور دائمی حذف کنند. این اقدام بر اساس NIP-62 است و در برخی حوزه‌های قضایی الزام‌آور است.</string>
     <string name="vanish_target_relay">relay‌های هدف</string>
@@ -1773,12 +1735,10 @@
     <string name="emoji_pack_management_title">افزودن به فهرست ایموجی</string>
     <string name="add_to_emoji_list">افزودن به فهرست ایموجی من</string>
     <string name="remove_from_emoji_list">حذف از فهرست ایموجی من</string>
-    <string name="emoji_shortcode_label">کد کوتاه (مثال: :smile:)</string>
     <string name="emoji_shortcode_invalid">فقط حروف، اعداد، خط تیره و زیرخط مجاز است</string>
     <string name="emoji_url_label">آدرس تصویر</string>
     <string name="emoji_pack_address_label">آدرس بسته (اختیاری)</string>
     <string name="emoji_pack_name_label">نام بسته</string>
-    <string name="emoji_pack_description_label">توضیحات (اختیاری)</string>
     <string name="emoji_pack_image_label">آدرس تصویر جلد (اختیاری)</string>
     <string name="emoji_pack_upload_image_cta">بارگذاری تصویر جلد</string>
     <string name="emoji_pack_upload_image_hint">یک تصویر مربعی برای نمایش این بسته ایموجی انتخاب کنید.</string>
@@ -1820,8 +1780,6 @@
     <string name="marmot_no_invitations_desc">وقتی کسی شما را به گروهی اضافه کند، اینجا نمایش داده می‌شود تا زمانی که پاسخ دهید.</string>
     <string name="marmot_no_messages_yet">هنوز پیامی وجود ندارد</string>
     <string name="marmot_group_name">نام گروه</string>
-    <string name="marmot_group_name_placeholder">نام گروه را وارد کنید</string>
-    <string name="marmot_group_description_placeholder">توضیحات گروه را وارد کنید (اختیاری)</string>
     <string name="marmot_edit_info_footer">تغییرات از طریق MLS به گروه اعمال و به همه اعضا منتشر خواهند شد.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1837,7 +1795,6 @@
     <string name="marmot_leave_group_confirm">آیا مطمئن هستید که می‌خواهید از "%1$s" خارج شوید؟ دیگر پیامی از این گروه دریافت نخواهید کرد.</string>
     <string name="marmot_keypackage_required">برای افزودن، باید یک KeyPackage (kind:30443) منتشر کرده باشند.</string>
     <string name="marmot_add_to_group">افزودن به گروه</string>
-    <string name="marmot_add_member">افزودن عضو</string>
     <string name="marmot_add_member_action">افزودن عضو</string>
     <string name="marmot_add_member_placeholder">نام، npub یا NIP-05</string>
     <string name="marmot_member_suffix_you"> (شما)</string>
@@ -1937,7 +1894,6 @@
     <string name="blocked_section_explainer">Amethyst هرگز به این relay‌ها متصل نخواهد شد</string>
     <string name="blocked_users">کاربران بلاک شده</string>
     <string name="bookmark_list_creation_screen_title">لیست نشانک جدید</string>
-    <string name="bookmark_list_edit_sub_title">متادیتای لیست نشانک</string>
     <string name="bookmark_list_explainer">متادیتای فهرست‌های نشانک برای هر کسی در Nostr قابل مشاهده است. فقط اعضای خصوصی شما رمزگذاری می‌شوند.</string>
     <string name="bookmarks">علامت گذاشته ها</string>
     <string name="boost">بازنشر</string>
@@ -2227,7 +2183,6 @@
     <string name="follow_pack_creation_dialog_title">بسته دنبال‌کردن جدید</string>
     <string name="follow_pack_edit_list_metadata">ویرایش بسته دنبال‌کردن</string>
     <string name="follow_pack_explainer">متادیتای بسته دنبال‌کردن برای همه در Nostr قابل مشاهده است و اغلب در بسیاری از وب‌سایت‌ها به عنوان کیت راه‌اندازی برای کاربران جدید منتشر می‌شود.</string>
-    <string name="follow_pack_title">متادیتای بسته دنبال‌کردن</string>
     <string name="follow_packs">بسته‌های دنبال‌کردن</string>
     <string name="follow_set_creation_dialog_title">فهرست دنبال‌کردن جدید</string>
     <string name="follow_set_edit_list_metadata">ویرایش فهرست</string>
@@ -2568,7 +2523,6 @@
     <string name="nest_presence_raised_hand">دست بلند کرد</string>
     <string name="nest_presence_speaking">در حال صحبت است</string>
     <string name="nest_raise_hand">دست بلند کردن</string>
-    <string name="nests_servers_my_explainer">به عنوان یک رویداد قابل جایگزینی kind-10112 ذخیره می‌شود تا کلاینت‌های دیگر بتوانند ترجیح شما را بخوانند.</string>
     <string name="nests_servers_my_section">سرورهای شما</string>
     <string name="nests_servers_recommended_explainer">پیشنهادات داخلی که می‌توانید با یک ضربه به لیستتان اضافه کنید.</string>
     <string name="nests_servers_recommended_section">سرورهای پیشنهادی</string>
@@ -2684,7 +2638,6 @@
     <string name="payment_targets_section_explainer">آدرس‌های پرداخت برای شبکه‌های مختلف اضافه کنید (مثلاً bitcoin، lightning، ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF در Downloads/Amethyst ذخیره شد</string>
     <string name="people_list_explainer">متادیتای لیست‌های دنبال‌کردن برای همه در Nostr قابل مشاهده است. فقط اعضای خصوصی شما رمزگذاری شده‌اند.</string>
-    <string name="people_list_title">متادیتای لیست دنبال‌کردن</string>
     <string name="pictures">تصاویر</string>
     <string name="pin_conversation">سنجاق به بالا</string>
     <string name="pin_to_profile">سنجاق کردن به پروفایل</string>
@@ -2734,7 +2687,6 @@
     <string name="public_chat_explainer">گفتگوهای عمومی در ناستر برای همه نمایان هستند می توانند در آن شرکت کنند. آنها برای انجمن های باز درباره موضوعات به‌خصوص عالی هستند. نظارت می تواند توسط حذف پست ها از رله ها انجام گیرد</string>
     <string name="public_chat_relays_explainer">برای میزبانی این گروه ۱تا ۳ رله وارد کنید. کلاینت های ناستر از این تنظیمات استفاده می کنند تا بدانند پیام ها را از کجا بارگیری کنند و به کجا بفرستند.</string>
     <string name="public_chat_relays_title">رله ها</string>
-    <string name="public_chat_title">فراداده گفتگوی عمومی</string>
     <string name="public_chats">گفتگوهای عمومی</string>
     <string name="public_home_section">رله های خانه/ صندوق خروجی عمومی</string>
     <string name="public_home_section_explainer">این نوع از رله تمام محتوای شما را ذخریه می کند. امتیست پست های شما را اینجا می فرستد و دیگران از این رله ها برای یافتن محتوای شما استفاده می کنند. بین ۱-۳ رله وارد کنید. این رله ها ممکن است رله های شخصی، پولی، یا عمومی باشند.</string>
@@ -2758,7 +2710,6 @@
     <string name="record_a_message_description">برای ضبط پیام کلیک کنید و نگه دارید</string>
     <string name="relay_chat">گفتگوی relay</string>
     <string name="relay_chat_explainer">گفتگوهای relay گروه‌های چت هستند که توسط relay خانگی خود کنترل می‌شوند. آن‌ها برای همه در Nostr قابل مشاهده هستند و هر کسی می‌تواند در آن‌ها شرکت کند. آن‌ها برای جوامع باز حول موضوعات خاص عالی هستند. برخی از این گروه‌ها ناپایدار هستند و بنابراین پیام‌های چت با گذشت زمان ناپدید می‌شوند</string>
-    <string name="relay_chat_title">گفتگوهای relay</string>
     <string name="relay_management_tab_events">رویدادها</string>
     <string name="relay_management_tab_ips">آدرس‌های IP</string>
     <string name="relay_management_tab_kinds">نوع‌ها</string>
@@ -4379,4 +4330,49 @@
         <item quantity="one">فقط رویدادهای %1$d روز گذشته</item>
         <item quantity="other">فقط رویدادهای %1$d روز گذشته</item>
     </plurals>
+    <string name="form_more_info">اطلاعات بیشتر</string>
+    <string name="form_show_secret">نمایش</string>
+    <string name="form_hide_secret">پنهان کردن</string>
+    <string name="new_user_metadata_section_links">پیوندها</string>
+    <string name="new_user_metadata_section_payments">پرداخت‌ها</string>
+    <string name="payment_target_network">شبکه</string>
+    <string name="cashu_settings_restore_subtitle_short">از mintهای خود بخواهید ecashی را که هنوز برای seed شما نگه داشته‌اند برگردانند، مثلاً پس از گم شدن یک دستگاه.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">دیگران دیگر نمی‌توانند برای شما nutzap بفرستند. موجودی شما باقی می‌ماند.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">به‌ندرت لازم است. nutzapهای دریافت‌نشده‌ای که به کلید قدیمی فرستاده شده‌اند از دست می‌روند.</string>
+    <string name="cashu_settings_import_key_subtitle_short">استفاده از کلیدی از پشتیبان. nutzapهای قفل‌شده به کلید قدیمی دیگر قابل دریافت نیستند.</string>
+    <string name="zap_amounts_subtitle">هنگام زدن زپ نمایش داده می‌شوند. برای وارد کردن مبلغ در هر بار، خالی بگذارید.</string>
+    <string name="zap_payto_subtitle">برنامه‌هایی مانند Venmo یا Monero را باز می‌کند. چیزی در رله‌ها منتشر نمی‌شود.</string>
+    <string name="zapraiser_target">هدف</string>
+    <string name="zapraiser_helper">برنامه‌های سازگار یک نوار پیشرفت به سوی آن نشان می‌دهند.</string>
+    <string name="add_sensitive_content_helper">خوانندگان ابتدا یک هشدار می‌بینند. برای محتوای NSFW یا آزاردهنده.</string>
+    <string name="form_optional">اختیاری</string>
+    <string name="emoji_shortcode">کد کوتاه</string>
+    <string name="new_community_rules_kinds_edit_hint">انواع مجاز را انتخاب کنید. روی مداد یک نوع انتخاب‌شده بزنید تا محدودیت اندازه یا پست روزانه را تنظیم کنید.</string>
+    <string name="podcast_section_about">درباره</string>
+    <string name="podcast_section_links">پیوندها</string>
+    <string name="podcast_show_type_episodic_hint">ابتدا جدیدترین قسمت‌ها</string>
+    <string name="podcast_show_type_serial_hint">به ترتیب، ابتدا قدیمی‌ترین</string>
+    <string name="media_duration_label">مدت</string>
+    <string name="media_seconds_suffix">ثانیه</string>
+    <string name="drss_show_field_tags_short">برچسب‌ها</string>
+    <string name="drss_show_comma_helper">با ویرگول جدا کنید</string>
+    <string name="drss_show_field_retention_short">نگه داشتن قسمت‌ها به مدت</string>
+    <string name="nest_create_field_cover">تصویر جلد</string>
+    <string name="nest_create_section_server">سرور</string>
+    <string name="buzz_attest_issue_title">صدور گواهی</string>
+    <string name="buzz_attest_agent_placeholder">نام، npub یا hex</string>
+    <string name="buzz_attest_conditions_title">شرایط</string>
+    <string name="buzz_attest_conditions_subtitle">اختیاری. برای گواهی بدون محدودیت خالی بگذارید.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">باید با http:// یا https:// شروع شود</string>
+    <string name="ots_settings_default_explorer_info">به‌طور پیش‌فرض، هنگام فعال بودن Tor از mempool.space و در غیر این صورت از blockstream.info استفاده می‌شود.</string>
+    <string name="profile_app_recommendations_hint">برنامه‌هایی که روشن می‌کنید به‌صورت عمومی در نمایه شما نشان داده می‌شوند.</string>
+    <string name="new_tor_circuits">مدارهای جدید Tor</string>
+    <string name="new_tor_circuits_explainer">اتصال‌های جدید را از مدارهای تازه عبور دهید.</string>
+    <string name="new_tor_circuits_success">اتصال‌های جدید اکنون از مدارهای تازه استفاده می‌کنند.</string>
+    <string name="new_tor_circuits_bypassed">Tor در این نشست دور زده شده است.</string>
+    <string name="new_tor_circuits_not_ready">Tor هنوز در حال اتصال است. کمی بعد دوباره امتحان کنید.</string>
+    <string name="new_tor_circuits_cooldown">چند ثانیه دیگر دوباره امتحان کنید.</string>
+    <string name="new_tor_circuits_failed">دریافت مدارهای جدید ممکن نشد.</string>
 </resources>
