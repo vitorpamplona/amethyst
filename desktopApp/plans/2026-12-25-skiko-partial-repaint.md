@@ -1,0 +1,90 @@
+# Partial repaint in Skiko's software rendering
+
+Status: patch written and tested, **not submitted and not shipped**. Nothing in Amethyst uses it yet.
+
+## Why
+
+When Skiko draws without a GPU it clears, paints and copies the **whole window** for every frame. An
+animation of a few pixels therefore costs as much as scrolling. One secret-emoji reaction with its moving
+border kept the UI thread at 88-100% while nothing else happened. This concerns every Linux computer
+without a usable GPU driver, and all of native Wayland, where Amethyst always draws in software.
+Computers that draw with the GPU gain nothing from it.
+
+## What it does
+
+`-Dskiko.rendering.software.partialRepaint=true` (off by default) repaints only where a frame differs from the
+previous one. A `DamageTracker` compares which `RenderNode`s two frames draw, where, and whether they changed;
+Compose already records each layer into one. If anything outside of the nodes changed it repaints everything.
+
+The patches, to apply in order:
+
+1. **Fix the bounds of a transformed RenderNode**: a bug that was there before. A moved or scaled node
+   vanished when its picture was painted through a clip. Stands on its own.
+2. **Fall back to 60 Hz if a Linux display has no refresh rate**: virtual displays broke the frame limiter.
+   Stands on its own.
+3. **Add partial repaint to software rendering**: the feature. Needs the first two.
+
+- `2026-12-25-skiko-partial-repaint/master/`: on Skiko `master` at `070702e`, for JetBrains.
+- `2026-12-25-skiko-partial-repaint/0.156.1/`: the same on the `v0.156.1` tag, which Amethyst uses today
+  (Compose 1.13.0). Only for trying it, or for shipping our own build.
+
+Compose needs no change.
+
+## Measured in Amethyst
+
+Four cores, no GPU, Xvfb; Wayland is Weston inside of it. The patched 0.156.1, everything else unchanged.
+
+One animated secret-emoji border on screen, nothing else moving, UI thread in % of a core:
+
+| | Before | With partial repaint |
+|---|---|---|
+| X11 | 88 | 8 |
+| Wayland | 100 | 9 |
+
+Scrolling with `scrollBench` (fps, and how busy the UI thread was; X11 is 3 runs each, Wayland 2 before and
+3 with it):
+
+| | Before | With partial repaint |
+|---|---|---|
+| X11, back up | 44-61 fps, 74-89% | 58-63 fps, 63-76% |
+| X11, down again | 62-65 fps, 61-80% | 64-66 fps, 53-71% |
+| Wayland, back up | 34-46 fps, 100% | 49-55 fps, 78-85% |
+| Wayland, down again | 41-53 fps, 100% | 58 fps, 70-71% |
+
+One X11 run with it reported an 8% busy UI thread for "down again", which is not believable, and is left out
+of that range. So scrolling gains on Wayland, and on X11 the difference is within the noise. The first scroll
+down doesn't gain anywhere: 7-33 fps with and without, as it is spent on compiling, loading and composing.
+With the patch the frame rate is also limited to the display's.
+
+Correctness, on the real screen: after scrolling, opening a post, resizing, a popup and changing pages, at
+scales 1 and 1.5 (Wayland), the window was compared to itself after a forced full repaint. No missed change;
+150 frames in a row were also compared to a full frame inside of the renderer.
+
+Skiko's own AWT tests all pass on master with the property on and off. On 0.156.1 `render text (Linux)`
+fails, with the patches and without them.
+
+## Submitting it
+
+Skiko asks for a YouTrack issue first (project `SKIKO`), then a pull request to `master`; its
+`CONTRIBUTING.md` has the rules. The commit messages already have the release notes it asks for.
+
+```bash
+git clone https://github.com/JetBrains/skiko && cd skiko && git checkout -b partial-repaint
+git am ../amethyst/desktopApp/plans/2026-12-25-skiko-partial-repaint/master/*.patch
+./gradlew -p skiko :awtTest :skiko-platform:awtTest -Dskiko.test.ui.enabled=true
+```
+
+Skiko is Apache-2.0, and so are these patches.
+
+After changing a C++ header, run `:cleanCompileJvmBindingsLinuxX64`: Skiko's build doesn't recompile
+every file that includes it, and the tests then crash with corrupted memory.
+
+## Limits
+
+- An antialiased edge that the border of a repainted area cuts through can come out slightly different
+  (by up to 31 of 255 levels, in a few pixels). Skia rasterizes a clipped edge differently.
+- Something animated that isn't in a layer of its own repaints the whole layer it is in. Giving the
+  secret-emoji border its own `graphicsLayer` made no difference in the measurement above, where it sat at
+  the edge of the window; inside of a note it may.
+- Not tested: windows on macOS and Windows (`SkiaSwingLayer` has the same code there), a computer with a real
+  display, and playing video.

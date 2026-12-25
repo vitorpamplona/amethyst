@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 02:48:37 +0000
+Subject: [PATCH 2/3] Fall back to 60 Hz if a Linux display has no refresh rate
+
+XRandR modes of virtual displays, like those of Xvfb, may have no timings, so the computed refresh rate
+wasn't a number, and the frame limiter that uses it held no frame back.
+
+Tested with a layer that requests frames continuously in Xvfb: it now stays close to 60 frames per second
+with the limiter on, instead of rendering more than 1000.
+
+## Release Notes
+### Fixes - Linux
+- Fix the frame limiter having no effect on displays that don't report a refresh rate
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NQ76C2z32P2NLfdW3Jxzo2
+---
+ skiko/src/awtMain/kotlin/org/jetbrains/skiko/Display.kt | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/skiko/src/awtMain/kotlin/org/jetbrains/skiko/Display.kt b/skiko/src/awtMain/kotlin/org/jetbrains/skiko/Display.kt
+index d43dfef..8b5f4a0 100644
+--- a/skiko/src/awtMain/kotlin/org/jetbrains/skiko/Display.kt
++++ b/skiko/src/awtMain/kotlin/org/jetbrains/skiko/Display.kt
+@@ -7,6 +7,9 @@ internal fun HardwareLayer.getDisplayRefreshRate(): Double {
+     return if (hostOs == OS.Linux) {
+         lockLinuxDrawingSurface {
+             getLinuxDisplayRefreshRate(it.display, it.window)
++        }.let {
++            // Virtual displays, like those of Xvfb, may have no timings to compute it from.
++            if (it.isFinite() && it >= 1.0) it else MinMainstreamMonitorRefreshRate
+         }
+     } else {
+         graphicsConfiguration
+-- 
+2.43.0
+

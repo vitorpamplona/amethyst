@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 02:48:37 +0000
+Subject: [PATCH 1/3] Fix the bounds of a transformed RenderNode
+
+A RenderNode reported bounds as if its transform were relative to the parent's
+origin, while it is applied relative to the node's own, so the bounds of a scaled or rotated node were
+off by its offset. Its picture snapshot was also recorded with a cull rect of the node's size at 0,0,
+though the offset and transform are part of what it draws.
+
+Nothing noticed while whole frames were painted, but a snapshot played into a clip was skipped when the
+clip didn't touch that wrong area.
+
+Tested with two new cases in RenderNodeTest, which draw nothing without the fix.
+
+## Release Notes
+### Fixes - Common
+- Fix `RenderNode` not being drawn into a clip after it was moved or transformed
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NQ76C2z32P2NLfdW3Jxzo2
+---
+ .../commonMain/cpp/common/node/RenderNode.cpp | 17 +++++++---
+ .../jetbrains/skiko/node/RenderNodeTest.kt    | 34 +++++++++++++++++++
+ 2 files changed, 46 insertions(+), 5 deletions(-)
+
+diff --git a/skiko/src/commonMain/cpp/common/node/RenderNode.cpp b/skiko/src/commonMain/cpp/common/node/RenderNode.cpp
+index 889ee61..2d6e419 100644
+--- a/skiko/src/commonMain/cpp/common/node/RenderNode.cpp
++++ b/skiko/src/commonMain/cpp/common/node/RenderNode.cpp
+@@ -330,14 +330,17 @@ SkRect RenderNode::onGetBounds() {
+     this->updateMatrix();
+     SkRect result;
+     if (this->contentCache) {
+-        result = this->contentCache->getBounds().makeOffset(this->bounds.left(), this->bounds.top());
++        result = this->contentCache->getBounds();
+     } else {
+-        result = this->mayDrawOutOfBounds() ? UNKNOWN_BOUNDS : this->bounds;
++        result = this->mayDrawOutOfBounds()
++            ? UNKNOWN_BOUNDS
++            : SkRect::MakeWH(this->bounds.width(), this->bounds.height());
+     }
++    // In the order that onDraw applies them: the transform is relative to the node's own origin.
+     if (!this->matrixIdentity) {
+         this->transformMatrix.mapRect(&result);
+     }
+-    return result;
++    return result.makeOffset(this->bounds.left(), this->bounds.top());
+ }
+ 
+ size_t RenderNode::onApproximateBytesUsed() {
+@@ -414,10 +417,14 @@ void RenderNode::onDraw(SkCanvas* canvas) {
+ // The shadow is drawn against the context's light geometry, which is expressed in the
+ // coordinate space the resulting picture is replayed in.
+ sk_sp<SkPicture> RenderNode::onMakePictureSnapshot() {
+-    SkCanvas* canvas = this->beginRecording();
++    // Unlike the content, this is recorded with the node's offset and transform applied, so the cull
++    // rect has to be where that puts the node. Playing the picture into a clip skips it otherwise.
++    SkRect cullRect = this->mayDrawOutOfBounds() ? UNKNOWN_BOUNDS : this->onGetBounds();
++    SkPictureRecorder snapshotRecorder;
++    SkCanvas* canvas = snapshotRecorder.beginRecording(cullRect, this->mayDrawOutOfBounds() ? this->bbhFactory : nullptr);
+     UnrollDrawableCanvas unrollCanvas(canvas);
+     this->draw(&unrollCanvas);
+-    return this->recorder.finishRecordingAsPicture();
++    return snapshotRecorder.finishRecordingAsPicture();
+ }
+ 
+ // Adoption from frameworks/base/libs/hwui/RenderProperties.cpp
+diff --git a/skiko/src/commonTest/kotlin/org/jetbrains/skiko/node/RenderNodeTest.kt b/skiko/src/commonTest/kotlin/org/jetbrains/skiko/node/RenderNodeTest.kt
+index 70559cd..f885ab6 100644
+--- a/skiko/src/commonTest/kotlin/org/jetbrains/skiko/node/RenderNodeTest.kt
++++ b/skiko/src/commonTest/kotlin/org/jetbrains/skiko/node/RenderNodeTest.kt
+@@ -334,6 +334,40 @@ class RenderNodeTest {
+         assertContentEquals(rendered(shadowAddedAfterADraw = false), rendered(shadowAddedAfterADraw = true))
+     }
+ 
++    @Test
++    fun pictureOfAMovedNodeDrawsIntoAClipAroundIt() =
++        assertDrawsIntoAClipAround(Rect.makeXYWH(12f, 10f, 4f, 4f)) { translationX = 2f }
++
++    @Test
++    fun pictureOfAScaledNodeDrawsIntoAClipAroundIt() =
++        assertDrawsIntoAClipAround(Rect.makeXYWH(8f, 8f, 8f, 8f)) {
++            scaleX = 2f
++            scaleY = 2f
++        }
++
++    /** The node is red and covers 10,10..14,14 before [transform], and [area] after it. */
++    private fun assertDrawsIntoAClipAround(area: Rect, transform: RenderNode.() -> Unit) {
++        val node = RenderNode(RenderNodeContext()).apply {
++            bounds = Rect.makeXYWH(10f, 10f, 4f, 4f)
++            clip = true
++            transform()
++        }
++        node.beginRecording().drawRect(Rect.makeWH(4f, 4f), Paint().apply { color = Color.RED })
++        node.endRecording()
++
++        val recorder = PictureRecorder()
++        node.drawInto(recorder.beginRecording(0f, 0f, 20f, 20f))
++        val picture = recorder.finishRecordingAsPicture()
++
++        for (x in area.left.toInt() until area.right.toInt()) {
++            val surface = Surface.makeRasterN32Premul(20, 20)
++            surface.canvas.clipRect(Rect.makeXYWH(x.toFloat(), area.top, 1f, area.height))
++            surface.canvas.drawPicture(picture)
++            val pixels = Bitmap.makeFromImage(surface.makeImageSnapshot())
++            assertEquals(Color.RED, pixels.getColor(x, area.top.toInt() + 1), "Nothing drawn at x=$x")
++        }
++    }
++
+     @Test
+     fun pictureCullRect() {
+         val context = RenderNodeContext(measureDrawBounds = true)
+-- 
+2.43.0
+
