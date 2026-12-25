@@ -30,6 +30,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /**
@@ -54,6 +57,7 @@ internal class CopyWindow(
     private val maxBytes: Long = MAX_BYTES,
     /** How long a target may keep the others waiting, over the copy. */
     private val lagMs: Long = LAG_MS,
+    private val clock: TimeSource = TimeSource.Monotonic,
 ) {
     /** Why a target gets no more events. */
     enum class Out {
@@ -113,7 +117,7 @@ internal class CopyWindow(
         var putOff = false
 
         /** When this delivery was first seen missing from the client's outbox, still without an answer. */
-        var notOwedSince: TimeSource.Monotonic.ValueTimeMark? = null
+        var notOwedSince: TimeMark? = null
     }
 
     private class Entry(
@@ -132,9 +136,9 @@ internal class CopyWindow(
         var holds = pending.size
     }
 
-    private class Target {
+    private inner class Target {
         var outstanding = 0
-        var lastSign = TimeSource.Monotonic.markNow()
+        var lastSign = clock.markNow()
 
         /** Extra silence the relay asked for with a `rate-limited:` back-off. */
         var backOffMs = 0L
@@ -144,7 +148,7 @@ internal class CopyWindow(
         var aside = false
 
         /** How long it kept others waiting. */
-        var heldMs = 0L
+        var held = Duration.ZERO
 
         /** Events the client gave up on, one after the other, without an answer in between. */
         var lostInARow = 0
@@ -157,7 +161,7 @@ internal class CopyWindow(
     private var room = 0
     private var bytes = 0L
     private var asideCount = 0
-    private var firstAdmit: TimeSource.Monotonic.ValueTimeMark? = null
+    private var firstAdmit: TimeMark? = null
 
     // One source at a time waits for room, in arrival order.
     private val admission = Mutex()
@@ -167,7 +171,8 @@ internal class CopyWindow(
      * Waits until [event] fits and takes its place, for the relays of [to] that still answer.
      * Returns those: the event must then be published to them, or not at all when there are none.
      *
-     * [onEnd] is called once for each of the relays returned, and tells how the event ended there. An event that is still waiting for another walk's targets waits for them too.
+     * [onEnd] is called once for each of the relays returned, and tells how the event ended there.
+     * An event that is still waiting for another walk's targets waits for them too.
      */
     suspend fun admit(
         event: Event,
@@ -180,9 +185,9 @@ internal class CopyWindow(
             var admitted = tryAdmit(event.id, size, source, to, onEnd)
             while (admitted == null) {
                 val holding = targetsHoldingOthersBack()
-                val since = TimeSource.Monotonic.markNow()
+                val since = clock.markNow()
                 awaitChange()
-                setAside(holding, since.elapsedNow().inWholeMilliseconds)
+                setAside(holding, since.elapsedNow())
                 admitted = tryAdmit(event.id, size, source, to, onEnd)
             }
             admitted
@@ -203,7 +208,7 @@ internal class CopyWindow(
             // An event larger than the whole window goes alone.
             if (room > 0 && (room >= maxEvents || bytes + size > maxBytes)) return@withLock null
             if (id in entries) return@withLock null
-            if (firstAdmit == null) firstAdmit = TimeSource.Monotonic.markNow()
+            if (firstAdmit == null) firstAdmit = clock.markNow()
             entries[id] = Entry(source, size, answering.mapTo(ArrayList(answering.size)) { Delivery(it) }, onEnd)
             room++
             bytes += size
@@ -300,19 +305,19 @@ internal class CopyWindow(
             going.filter { it.outstanding * 2 > room }
         }
 
-    /** Books [ms] of waiting to [holding], and sets aside the ones that have cost too much of it. */
+    /** Books [waited] to [holding], and sets aside the ones that have cost too much of it. */
     private fun setAside(
         holding: List<Target>,
-        ms: Long,
+        waited: Duration,
     ) {
         if (holding.isEmpty()) return
         val out = ArrayList<NormalizedRelayUrl>()
         lock.withLock {
-            val soFar = firstAdmit?.elapsedNow()?.inWholeMilliseconds ?: 0
+            val soFar = firstAdmit?.elapsedNow() ?: Duration.ZERO
             holding.forEach { target ->
-                target.heldMs += ms
+                target.held += waited
                 if (target.aside || target.silent || asideCount >= MAX_ASIDE) return@forEach
-                if (target.heldMs < lagMs || target.heldMs * 2 < soFar) return@forEach
+                if (target.held < lagMs.milliseconds || target.held * 2 < soFar) return@forEach
                 target.aside = true
                 asideCount++
                 targets.forEach { (url, t) -> if (t === target) out.add(url) }
@@ -357,7 +362,7 @@ internal class CopyWindow(
                         delivery.notOwedSince = null
                         return@forEach
                     }
-                    val since = delivery.notOwedSince ?: TimeSource.Monotonic.markNow().also { delivery.notOwedSince = it }
+                    val since = delivery.notOwedSince ?: clock.markNow().also { delivery.notOwedSince = it }
                     if (since.elapsedNow().inWholeMilliseconds < SETTLE_MS) return@forEach
                     if (!delivery.sent) refused.add(delivery.target)
                     lost.add(id to delivery.target)
@@ -440,7 +445,7 @@ internal class CopyWindow(
 
     // Under [lock].
     private fun Target.heard(backOff: Long = 0) {
-        lastSign = TimeSource.Monotonic.markNow()
+        lastSign = clock.markNow()
         backOffMs = backOff
         lostInARow = 0
         silent = false

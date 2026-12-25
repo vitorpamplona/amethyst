@@ -149,7 +149,7 @@ class CopyWindowTest {
     @Test
     fun aTargetThatKeepsTheOthersWaitingIsSetAside() =
         runTest {
-            val window = CopyWindow(60_000, owedTo = { setOf(one, two) }, log, maxEvents = 4, maxBytes = 1_000_000, lagMs = 50)
+            val window = CopyWindow(60_000, owedTo = { setOf(one, two) }, log, maxEvents = 4, maxBytes = 1_000_000, lagMs = 50, clock = testScheduler.timeSource)
             repeat(4) { window.admit(event(it), source, setOf(one, two)) }
             repeat(4) { window.answered(event(it).id, one, CopyOutcome.COPIED) }
 
@@ -168,7 +168,7 @@ class CopyWindowTest {
     @Test
     fun theOnlyTargetIsNeverSetAside() =
         runTest {
-            val window = CopyWindow(60_000, owedTo = { setOf(one) }, log, maxEvents = 1, maxBytes = 1_000_000, lagMs = 0)
+            val window = CopyWindow(60_000, owedTo = { setOf(one) }, log, maxEvents = 1, maxBytes = 1_000_000, lagMs = 0, clock = testScheduler.timeSource)
             window.admit(event(1), source, setOf(one))
             val next = async { window.admit(event(2), source, setOf(one)) }
             runCurrent()
