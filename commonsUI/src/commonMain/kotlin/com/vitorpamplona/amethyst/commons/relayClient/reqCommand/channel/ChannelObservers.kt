@@ -101,7 +101,7 @@ private fun channelToParticipatingUsers(
             users.add(noteAuthor)
         }
 
-        val pKeys = channel.info?.participantKeys() ?: emptyList()
+        val pKeys = channel.participantKeys()
 
         pKeys.forEach {
             val u = LocalCache.checkGetOrCreateUser(it)

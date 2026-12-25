@@ -2223,6 +2223,7 @@ open class EventCache :
             is ChannelMessageEvent -> noteEvent.channelId()?.let { getPublicChatChannelIfExists(it) }
             is LiveActivitiesChatMessageEvent -> noteEvent.activityAddress()?.let { getLiveActivityChannelIfExists(it) }
             is LiveActivitiesEvent -> getLiveActivityChannelIfExists(noteEvent.address())
+            is MeetingSpaceEvent -> getLiveActivityChannelIfExists(noteEvent.address())
             is EphemeralChatEvent -> noteEvent.roomId()?.let { getEphemeralChatChannelIfExists(it) }
             is GeohashChatEvent -> noteEvent.geohash()?.let { getGeohashChannelIfExists(it) }
             else -> null
@@ -4335,6 +4336,24 @@ open class EventCache :
                     }
                 }
 
+                is MeetingSpaceEvent -> {
+                    // A relay echo of the current version is accepted again; only a new version refreshes the channel.
+                    val alreadyCurrent = getAddressableNoteIfExists(event.address())?.event?.id == event.id
+                    val accepted = consumeBaseReplaceable(event, relay, wasVerified)
+                    if (accepted) {
+                        val note = event.toAddressableNote()
+                        if (note.event?.id == event.id) {
+                            val channel = getOrCreateLiveChannel(event.address())
+                            if (relay != null) channel.addRelay(relay)
+                            if (!alreadyCurrent || channel.infoNote !== note) {
+                                // The host is the event author, whatever the `p` tags claim (EGG-07).
+                                channel.updateMeetingSpace(getOrCreateUser(event.pubKey), note)
+                            }
+                        }
+                    }
+                    accepted
+                }
+
                 is LiveActivitiesEvent -> {
                     consume(event, relay, wasVerified)
                 }
@@ -4786,7 +4805,6 @@ open class EventCache :
                 is InterestSetEvent,
                 is MuteSetEvent,
                 is BookmarkSetEvent,
-                is MeetingSpaceEvent,
                 is MeetingRoomEvent,
                 is MusicTrackEvent,
                 is MusicPlaylistEvent,
