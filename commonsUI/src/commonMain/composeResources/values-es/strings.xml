@@ -11682,4 +11682,31 @@
     <string name="front_page_listen_no_engine">Este dispositivo no tiene una voz de texto a voz. Instala una y vuelve a presionar reproducir.</string>
     <string name="front_page_listen_no_language">Este dispositivo no tiene una voz para el idioma del periódico. Agrega una en los ajustes de texto a voz y vuelve a presionar reproducir.</string>
     <string name="front_page_listen_failed">La voz dejó de funcionar. Presiona reproducir para volver a intentarlo.</string>
+    <string name="relay_management_tab_claims">Invitaciones</string>
+    <string name="relay_management_no_roles">Aún no hay roles</string>
+    <string name="relay_management_role_color">Color</string>
+    <string name="relay_management_role_order">Orden de visualización</string>
+    <string name="relay_management_delete_role_message">Se eliminará %1$s y todos los miembros que lo tengan lo perderán.</string>
+    <string name="relay_management_claims">Códigos de invitación</string>
+    <string name="relay_management_new_claim">Nuevo código de invitación</string>
+    <string name="relay_management_no_claims">No hay códigos de invitación</string>
+    <string name="social_proof_instructions">Publica este texto en cada cuenta y luego pega el enlace a la publicación.</string>
+    <string name="discord_username">Nombre de usuario de Discord</string>
+    <string name="hidden_words_lists_add_entry">Agregar una palabra, enlace, #hashtag, perfil o hilo</string>
+    <string name="app_catalog_section">Relés de catálogo de apps</string>
+    <string name="app_catalog_section_explainer">Relés donde las pantallas de Apps buscan software (NIP-82, kind 10067). Cuando tienes una lista, solo se consultan estos catálogos. Sin ella, se consulta el relé de Zapstore.</string>
+    <string name="slash_command_label">Comando de barra</string>
+    <string name="slash_commands_title">Comandos de barra</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d entrada · actualizada %2$s</item>
+        <item quantity="other">%1$d entradas · actualizada %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Suscrito · ocultando %1$d entrada</item>
+        <item quantity="other">Suscrito · ocultando %1$d entradas</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d comando</item>
+        <item quantity="other">%1$d comandos</item>
+    </plurals>
 </resources>

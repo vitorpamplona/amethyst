@@ -12402,4 +12402,37 @@
     <string name="front_page_listen_no_engine">To urządzenie nie ma głosu do zamiany tekstu na mowę. Zainstaluj go i ponownie naciśnij odtwarzanie.</string>
     <string name="front_page_listen_no_language">To urządzenie nie ma głosu dla języka gazety. Dodaj go w ustawieniach zamiany tekstu na mowę i ponownie naciśnij odtwarzanie.</string>
     <string name="front_page_listen_failed">Głos przestał działać. Naciśnij odtwarzanie, aby spróbować ponownie.</string>
+    <string name="relay_management_tab_claims">Zaproszenia</string>
+    <string name="relay_management_no_roles">Brak ról</string>
+    <string name="relay_management_role_color">Kolor</string>
+    <string name="relay_management_role_order">Kolejność wyświetlania</string>
+    <string name="relay_management_delete_role_message">Rola %1$s zostanie usunięta, a wszyscy członkowie, którzy ją mają, ją stracą.</string>
+    <string name="relay_management_claims">Kody zaproszeń</string>
+    <string name="relay_management_new_claim">Nowy kod zaproszenia</string>
+    <string name="relay_management_no_claims">Brak kodów zaproszeń</string>
+    <string name="social_proof_instructions">Opublikuj ten tekst na każdym koncie, a następnie wklej link do wpisu.</string>
+    <string name="discord_username">Nazwa użytkownika Discord</string>
+    <string name="hidden_words_lists_add_entry">Dodaj słowo, link, #hashtag, profil lub wątek</string>
+    <string name="app_catalog_section">Transmitery katalogu aplikacji</string>
+    <string name="app_catalog_section_explainer">Transmitery, w których ekrany Aplikacje szukają oprogramowania (NIP-82, kind 10067). Gdy masz listę, odpytywane są tylko te katalogi. Bez niej odpytywany jest transmiter Zapstore.</string>
+    <string name="slash_command_label">Polecenie z ukośnikiem</string>
+    <string name="slash_commands_title">Polecenia z ukośnikiem</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d wpis · zaktualizowano %2$s</item>
+        <item quantity="few">%1$d wpisy · zaktualizowano %2$s</item>
+        <item quantity="many">%1$d wpisów · zaktualizowano %2$s</item>
+        <item quantity="other">%1$d wpisu · zaktualizowano %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Subskrybowano · ukrywa %1$d wpis</item>
+        <item quantity="few">Subskrybowano · ukrywa %1$d wpisy</item>
+        <item quantity="many">Subskrybowano · ukrywa %1$d wpisów</item>
+        <item quantity="other">Subskrybowano · ukrywa %1$d wpisu</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d polecenie</item>
+        <item quantity="few">%1$d polecenia</item>
+        <item quantity="many">%1$d poleceń</item>
+        <item quantity="other">%1$d polecenia</item>
+    </plurals>
 </resources>

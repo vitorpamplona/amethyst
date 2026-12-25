@@ -35,7 +35,7 @@ class HiddenAccountsFeedFilter(
     override fun showHiddenKey(): Boolean = true
 
     override fun feed(): List<User> =
-        account.hiddenUsers.flow.value.hiddenUsers.reversed().mapNotNull {
+        account.hiddenUsers.flow.value.ownHiddenUsers().reversed().mapNotNull {
             try {
                 LocalCache.getOrCreateUser(it)
             } catch (e: Exception) {

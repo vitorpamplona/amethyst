@@ -20,20 +20,33 @@
  */
 package com.vitorpamplona.quartz.nip01Core.relay.filters
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FilterTest {
     @Test
-    fun testIsEmpty() {
+    fun aFilterWithNoConditionIsEmpty() {
         assertTrue(Filter().isEmpty())
-        assertTrue(Filter(ids = listOf()).isEmpty())
-        assertTrue(Filter(authors = listOf()).isEmpty())
-        assertTrue(Filter(kinds = listOf()).isEmpty())
         assertTrue(Filter(tags = mapOf()).isEmpty())
         assertTrue(Filter(tagsAll = mapOf()).isEmpty())
-        assertTrue(Filter(tags = mapOf("e" to listOf())).isEmpty())
         assertTrue(Filter(tagsAll = mapOf("e" to listOf())).isEmpty())
         assertTrue(Filter(search = "").isEmpty())
+    }
+
+    /** NIP-01: "An empty list MUST NOT be treated as if the attribute were absent." It matches no event. */
+    @Test
+    fun anEmptyListMatchesNothingInsteadOfBeingAbsent() {
+        val filters =
+            listOf(
+                Filter(ids = listOf()),
+                Filter(authors = listOf()),
+                Filter(kinds = listOf()),
+                Filter(tags = mapOf("e" to listOf())),
+            )
+        filters.forEach {
+            assertFalse(it.isEmpty())
+            assertTrue(it.matchesNothing())
+        }
     }
 }

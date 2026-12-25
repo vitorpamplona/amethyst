@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.proxyRelays.ProxyRela
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.searchRelays.SearchRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.trustedRelays.TrustedRelayListState
 import com.vitorpamplona.amethyst.commons.model.nip65RelayList.Nip65RelayListState
+import com.vitorpamplona.amethyst.commons.model.nip82SoftwareApps.AppCatalogRelayListState
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,8 @@ class TrustedRelayListsState(
     val favoriteRelayList: FavoriteRelayListState,
     /** The user's GRASP servers (kind 10317): where their repositories live, picked on purpose. */
     val graspRelayList: GraspRelayListState,
+    /** The user's app catalog relays (kind 10067). */
+    val appCatalogRelayList: AppCatalogRelayListState,
     /** The relays of the user's kind 10040 trust providers. */
     val trustProviderRelays: StateFlow<Set<NormalizedRelayUrl>>,
     val scope: CoroutineScope,
@@ -76,6 +79,7 @@ class TrustedRelayListsState(
                 broadcastRelayList.flow,
                 favoriteRelayList.flowNoDefaults,
                 graspRelayList.flowNoDefaults,
+                appCatalogRelayList.flowNoDefaults,
                 trustProviderRelays,
             ),
             ::mergeLists,
@@ -94,6 +98,7 @@ class TrustedRelayListsState(
                         broadcastRelayList.flow.value,
                         favoriteRelayList.flowNoDefaults.value,
                         graspRelayList.flowNoDefaults.value,
+                        appCatalogRelayList.flowNoDefaults.value,
                         trustProviderRelays.value,
                     ),
                 ),
@@ -115,6 +120,7 @@ class TrustedRelayListsState(
                         broadcastRelayList.flow.value,
                         favoriteRelayList.flowNoDefaults.value,
                         graspRelayList.flowNoDefaults.value,
+                        appCatalogRelayList.flowNoDefaults.value,
                         trustProviderRelays.value,
                     ),
                 ),

@@ -4137,4 +4137,31 @@
     <string name="front_page_listen_no_engine">Kifaa hiki hakina sauti ya kusoma maandishi. Sakinisha moja, kisha bonyeza cheza tena.</string>
     <string name="front_page_listen_no_language">Kifaa hiki hakina sauti ya lugha ya gazeti. Ongeza moja kwenye mipangilio ya kusoma maandishi, kisha bonyeza cheza tena.</string>
     <string name="front_page_listen_failed">Sauti imeacha kufanya kazi. Bonyeza cheza ili ujaribu tena.</string>
+    <string name="relay_management_tab_claims">Mialiko</string>
+    <string name="relay_management_no_roles">Bado hakuna majukumu</string>
+    <string name="relay_management_role_color">Rangi</string>
+    <string name="relay_management_role_order">Mpangilio wa kuonyesha</string>
+    <string name="relay_management_delete_role_message">%1$s litafutwa, na kila mwanachama aliye nalo atalipoteza.</string>
+    <string name="relay_management_claims">Misimbo ya mwaliko</string>
+    <string name="relay_management_new_claim">Msimbo mpya wa mwaliko</string>
+    <string name="relay_management_no_claims">Hakuna misimbo ya mwaliko</string>
+    <string name="social_proof_instructions">Chapisha maandishi haya kwenye kila akaunti, kisha bandika kiungo cha chapisho.</string>
+    <string name="discord_username">Jina la mtumiaji la Discord</string>
+    <string name="hidden_words_lists_add_entry">Ongeza neno, kiungo, #lebo, wasifu au mjadala</string>
+    <string name="app_catalog_section">Relay za orodha ya programu</string>
+    <string name="app_catalog_section_explainer">Relay ambazo skrini za Programu hutafuta programu (NIP-82, kind 10067). Ukiwa na orodha, ni hizi tu huulizwa. Bila orodha, relay ya Zapstore huulizwa.</string>
+    <string name="slash_command_label">Amri ya mkwaju</string>
+    <string name="slash_commands_title">Amri za mkwaju</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">kipengee %1$d · kilisasishwa %2$s</item>
+        <item quantity="other">vipengee %1$d · vilisasishwa %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Umejisajili · inaficha kipengee %1$d</item>
+        <item quantity="other">Umejisajili · inaficha vipengee %1$d</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">amri %1$d</item>
+        <item quantity="other">amri %1$d</item>
+    </plurals>
 </resources>

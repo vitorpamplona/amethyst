@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadDecryptedContentOrNull
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderAudioFromIMeta
 import com.vitorpamplona.amethyst.commons.ui.note.types.getAudioMetaWithWaveform
+import com.vitorpamplona.amethyst.commons.ui.note.types.slashCommands.WithSlashCommandChips
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
@@ -93,19 +94,21 @@ fun RenderRegularTextNote(
                     // pipeline fetches and decrypts them transparently.
                     val displayContent = remember(note.event, eventContent) { appendMissingImetaUrls(eventContent, note.event) }
 
-                    TranslatableRichTextViewer(
-                        content = displayContent,
-                        canPreview = canPreview,
-                        quotesLeft = if (innerQuote) 0 else 1,
-                        modifier = Modifier,
-                        tags = tags,
-                        backgroundColor = bgColor,
-                        id = note.idHex,
-                        callbackUri = note.toNostrUri(),
-                        authorPubKey = note.author?.pubkeyHex,
-                        accountViewModel = accountViewModel,
-                        nav = nav,
-                    )
+                    WithSlashCommandChips(note, displayContent, accountViewModel, nav) { text ->
+                        TranslatableRichTextViewer(
+                            content = text,
+                            canPreview = canPreview,
+                            quotesLeft = if (innerQuote) 0 else 1,
+                            modifier = Modifier,
+                            tags = tags,
+                            backgroundColor = bgColor,
+                            id = note.idHex,
+                            callbackUri = note.toNostrUri(),
+                            authorPubKey = note.author?.pubkeyHex,
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                        )
+                    }
                 }
             }
         } else {

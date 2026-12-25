@@ -112,10 +112,12 @@ class LatestEventCacheStoreTest {
         assertEquals("latestSubscribedMuteSets", LatestEventSlot.SUBSCRIBED_MUTE_SETS.prefKey)
         assertEquals("latestOwnedMuteSets", LatestEventSlot.OWNED_MUTE_SETS.prefKey)
         assertEquals("latestGraspList", LatestEventSlot.GRASP_LIST.prefKey)
-        assertEquals(31, LatestEventSlot.entries.size)
+        assertEquals("latestAppCatalogRelayList", LatestEventSlot.APP_CATALOG_RELAY_LIST.prefKey)
+        assertEquals("latestInstalledSlashCommands", LatestEventSlot.INSTALLED_SLASH_COMMANDS.prefKey)
+        assertEquals(33, LatestEventSlot.entries.size)
         assertEquals(
             "prefKeys must be unique",
-            31,
+            33,
             LatestEventSlot.entries
                 .map { it.prefKey }
                 .toSet()

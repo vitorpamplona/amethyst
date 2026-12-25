@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.desktop.platform
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.devices.desktop.DesktopBackend
 import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenDriver
@@ -40,6 +42,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.awt.Component
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -88,6 +93,26 @@ class OffscreenHostTest {
             host.close()
         }
         assertTrue(registry.listFiles().isNullOrEmpty(), "the window unregisters when it closes")
+    }
+
+    @Test
+    fun closingFromAnotherThreadWaitsForTheFrameBeingDrawn() {
+        val registry = Files.createTempDirectory("offscreen").toFile()
+        val drawing = CountDownLatch(1)
+        val drawn = AtomicBoolean(false)
+        val host =
+            OffscreenHost("Slow window", 100, 100, object : Component() {}, registry) {
+                Canvas(Modifier.size(100.dp)) {
+                    drawing.countDown()
+                    Thread.sleep(300)
+                    drawRect(Color.Red)
+                    drawn.set(true)
+                }
+            }
+        host.start()
+        assertTrue(drawing.await(10, TimeUnit.SECONDS), "the first frame is drawn")
+        host.close()
+        assertTrue(drawn.get(), "the scene closed under the frame being drawn")
     }
 
     private fun waitUntil(

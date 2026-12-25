@@ -4232,4 +4232,31 @@
     <string name="front_page_listen_no_engine">این دستگاه صدایی برای تبدیل متن به گفتار ندارد. یکی نصب کنید و دوباره پخش را بزنید.</string>
     <string name="front_page_listen_no_language">این دستگاه صدایی برای زبان روزنامه ندارد. یکی را در تنظیمات تبدیل متن به گفتار اضافه کنید و دوباره پخش را بزنید.</string>
     <string name="front_page_listen_failed">صدا از کار افتاد. برای تلاش دوباره پخش را بزنید.</string>
+    <string name="relay_management_tab_claims">دعوت‌ها</string>
+    <string name="relay_management_no_roles">هنوز نقشی وجود ندارد</string>
+    <string name="relay_management_role_color">رنگ</string>
+    <string name="relay_management_role_order">ترتیب نمایش</string>
+    <string name="relay_management_delete_role_message">%1$s حذف می‌شود و همهٔ اعضایی که این نقش را دارند آن را از دست می‌دهند.</string>
+    <string name="relay_management_claims">کدهای دعوت</string>
+    <string name="relay_management_new_claim">کد دعوت جدید</string>
+    <string name="relay_management_no_claims">کد دعوتی وجود ندارد</string>
+    <string name="social_proof_instructions">این متن را در هر حساب منتشر کنید، سپس پیوند پست را جای‌گذاری کنید.</string>
+    <string name="discord_username">نام کاربری Discord</string>
+    <string name="hidden_words_lists_add_entry">یک واژه، پیوند، #هشتگ، نمایه یا رشته اضافه کنید</string>
+    <string name="app_catalog_section">relay های کاتالوگ برنامه</string>
+    <string name="app_catalog_section_explainer">relay هایی که صفحه‌های برنامه‌ها نرم‌افزار را در آن‌ها جستجو می‌کنند (NIP-82، kind 10067). وقتی فهرستی دارید، فقط از همین کاتالوگ‌ها پرسیده می‌شود. بدون آن، از relay مربوط به Zapstore پرسیده می‌شود.</string>
+    <string name="slash_command_label">فرمان اسلش</string>
+    <string name="slash_commands_title">فرمان‌های اسلش</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d مورد · به‌روزرسانی %2$s</item>
+        <item quantity="other">%1$d مورد · به‌روزرسانی %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">مشترک · پنهان کردن %1$d مورد</item>
+        <item quantity="other">مشترک · پنهان کردن %1$d مورد</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d فرمان</item>
+        <item quantity="other">%1$d فرمان</item>
+    </plurals>
 </resources>

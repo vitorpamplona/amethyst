@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEntries
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordRules
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetsLog
@@ -28,12 +29,14 @@ import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsLis
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListDecryptionCache
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.Tag
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.remove
@@ -55,7 +58,8 @@ import com.vitorpamplona.quartz.utils.runCatchingCancellable
 object MuteSetActions {
     /**
      * A new set with [words] run through [MuteSetWordRules.sanitize], under [dTag] when given, else
-     * a random one. A blank title signs nothing.
+     * a random one. A blank title signs nothing. Those that name a hashtag, a person or a thread
+     * ([MuteSetEntries.parse]) become that entry instead of a word.
      */
     suspend fun create(
         signer: NostrSigner,
@@ -66,12 +70,21 @@ object MuteSetActions {
     ): MuteSetEditResult<MuteSetEvent> {
         val cleanTitle = cleanTitle(title) ?: return MuteSetEditResult.BlankTitle
         val cleanDescription = description?.trim()
-        val cleanWords = MuteSetWordRules.sanitize(words)
+        val entries = mutableListOf<Tag>()
+        val plainWords = mutableListOf<String>()
+        for (word in words) {
+            val entry = MuteSetEntries.parse(word)
+            when {
+                entry == null -> plainWords.add(word)
+                entries.none { it.names(entry.toTagIdOnly()) } -> entries.add(entry.toTagArray())
+            }
+        }
+        val cleanWords = MuteSetWordRules.sanitize(plainWords)
         val template =
             if (dTag == null) {
-                MuteSetEvent.build(cleanTitle, cleanDescription, cleanWords)
+                MuteSetEvent.build(cleanTitle, cleanDescription, cleanWords) { addAll(entries) }
             } else {
-                MuteSetEvent.build(cleanTitle, cleanDescription, cleanWords, dTag)
+                MuteSetEvent.build(cleanTitle, cleanDescription, cleanWords, dTag) { addAll(entries) }
             }
         return sign(signer, template)
     }
@@ -118,6 +131,9 @@ object MuteSetActions {
      * one version for all of them. Each word is checked against the set as it stands with the
      * words accepted before it, so a repeat within [words] is refused as already there, and the
      * set fills up at [MuteSetWordRules.MAX_WORDS_PER_SET] part way through.
+     *
+     * A `#hashtag`, a profile or a note ([MuteSetEntries.parse]) is added as that entry (`t`, `p`,
+     * `e`) rather than as a word, and is refused only when the set already has it.
      */
     suspend fun addWords(
         signer: NostrSigner,
@@ -125,12 +141,25 @@ object MuteSetActions {
         words: List<String>,
     ): AddWordsResult {
         val held = current.words().toMutableList()
+        val newTags = mutableListOf<Tag>()
         val added = mutableListOf<String>()
         val refused = mutableListOf<Pair<String, MuteSetWordCheck.Refused>>()
         for (word in words) {
+            val entry = MuteSetEntries.parse(word)
+            if (entry != null) {
+                val id = entry.toTagIdOnly()
+                if (current.tags.any { it.names(id) } || newTags.any { it.names(id) }) {
+                    refused.add(word to MuteSetWordCheck.AlreadyThere)
+                } else {
+                    newTags.add(entry.toTagArray())
+                    added.add(word.trim())
+                }
+                continue
+            }
             when (val check = MuteSetWordRules.check(held, word)) {
                 is MuteSetWordCheck.Accepted -> {
                     held.add(check.word)
+                    newTags.add(WordTag.assemble(check.word))
                     added.add(check.word)
                 }
 
@@ -139,9 +168,20 @@ object MuteSetActions {
                 }
             }
         }
-        if (added.isEmpty()) return AddWordsResult(null, added, refused)
-        return AddWordsResult(signNextVersion(signer, current, current.tags + added.map(WordTag::assemble)), added, refused)
+        if (newTags.isEmpty()) return AddWordsResult(null, added, refused)
+        return AddWordsResult(signNextVersion(signer, current, current.tags + newTags), added, refused)
     }
+
+    /**
+     * What [text] names in a set. Any text after a `#` counts as its hashtag here: another client may
+     * have written one with spaces, which [MuteSetEntries.parse] refuses for a new entry.
+     */
+    private fun entryId(text: String): Tag? =
+        MuteSetEntries.parse(text)?.toTagIdOnly()
+            ?: text.takeIf { it.length > 1 && it.startsWith('#') }?.let { HashtagTag.assemble(it.drop(1)) }
+
+    /** Whether this tag is the entry [id], a tag's name and value; a hashtag in any case. */
+    private fun Tag.names(id: Tag) = size > 1 && this[0] == id[0] && this[1].equals(id[1], ignoreCase = true)
 
     /**
      * The next version of [current] without [word], matched exactly as the set holds it, so a word
@@ -160,17 +200,29 @@ object MuteSetActions {
         val missing: List<String>,
     )
 
-    /** [removeWord] for several words, one version for all of them. Each is matched exactly as the set holds it. */
+    /**
+     * [removeWord] for several words, one version for all of them. Each is matched exactly as the
+     * set holds it; a `#hashtag`, a profile or a note also names that entry ([MuteSetEntries.parse]).
+     */
     suspend fun removeWords(
         signer: NostrSigner,
         current: MuteSetEvent,
         words: List<String>,
     ): RemoveWordsResult {
         val held = current.words().toSet()
-        val (removed, missing) = words.distinct().partition { it in held }
+        val wordsToRemove = HashSet<String>()
+        val entriesToRemove = mutableListOf<Tag>()
+        val (removed, missing) =
+            words.distinct().partition { word ->
+                val isWord = word in held
+                if (isWord) wordsToRemove.add(word)
+                val entry = entryId(word)?.takeIf { id -> current.tags.any { it.names(id) } }
+                if (entry != null) entriesToRemove.add(entry)
+                isWord || entry != null
+            }
         if (removed.isEmpty()) return RemoveWordsResult(null, removed, missing)
-        val toRemove = removed.toSet()
-        return RemoveWordsResult(signNextVersion(signer, current, current.tags.remove { tag -> WordTag.parseId(tag) in toRemove }), removed, missing)
+        val next = current.tags.remove { tag -> WordTag.parseId(tag) in wordsToRemove || entriesToRemove.any { tag.names(it) } }
+        return RemoveWordsResult(signNextVersion(signer, current, next), removed, missing)
     }
 
     /** A NIP-09 deletion of [current]: its address (`a`) and that version (`e`). */

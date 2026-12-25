@@ -4091,4 +4091,28 @@
     <string name="front_page_listen_no_engine">อุปกรณ์นี้ไม่มีเสียงอ่านข้อความ ติดตั้งเสียงแล้วกดเล่นอีกครั้ง</string>
     <string name="front_page_listen_no_language">อุปกรณ์นี้ไม่มีเสียงสำหรับภาษาของหนังสือพิมพ์ เพิ่มเสียงในการตั้งค่าการอ่านออกเสียงข้อความ แล้วกดเล่นอีกครั้ง</string>
     <string name="front_page_listen_failed">เสียงหยุดทำงาน กดเล่นเพื่อลองอีกครั้ง</string>
+    <string name="relay_management_tab_claims">คำเชิญ</string>
+    <string name="relay_management_no_roles">ยังไม่มีบทบาท</string>
+    <string name="relay_management_role_color">สี</string>
+    <string name="relay_management_role_order">ลำดับการแสดง</string>
+    <string name="relay_management_delete_role_message">%1$s จะถูกลบ และสมาชิกทุกคนที่มีบทบาทนี้จะเสียบทบาทไป</string>
+    <string name="relay_management_claims">รหัสเชิญ</string>
+    <string name="relay_management_new_claim">รหัสเชิญใหม่</string>
+    <string name="relay_management_no_claims">ไม่มีรหัสเชิญ</string>
+    <string name="social_proof_instructions">โพสต์ข้อความนี้ในแต่ละบัญชี แล้ววางลิงก์ไปยังโพสต์</string>
+    <string name="discord_username">ชื่อผู้ใช้ Discord</string>
+    <string name="hidden_words_lists_add_entry">เพิ่มคำ ลิงก์ #แฮชแท็ก โปรไฟล์ หรือเธรด</string>
+    <string name="app_catalog_section">รีเลย์แคตตาล็อกแอป</string>
+    <string name="app_catalog_section_explainer">รีเลย์ที่หน้าจอแอปใช้ค้นหาซอฟต์แวร์ (NIP-82, kind 10067) เมื่อคุณมีรายการแล้ว จะถามเฉพาะแคตตาล็อกเหล่านี้ หากไม่มี จะถามรีเลย์ของ Zapstore</string>
+    <string name="slash_command_label">คำสั่งสแลช</string>
+    <string name="slash_commands_title">คำสั่งสแลช</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="other">%1$d รายการ · อัปเดต %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="other">ติดตามอยู่ · ซ่อน %1$d รายการ</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="other">%1$d คำสั่ง</item>
+    </plurals>
 </resources>

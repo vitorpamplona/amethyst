@@ -11033,4 +11033,28 @@
     <string name="front_page_listen_no_engine">此设备没有文字转语音的语音。请安装一个，然后再次按播放。</string>
     <string name="front_page_listen_no_language">此设备没有适合报纸语言的语音。请在文字转语音设置中添加一个，然后再次按播放。</string>
     <string name="front_page_listen_failed">语音已停止工作。请按播放重试。</string>
+    <string name="relay_management_tab_claims">邀请</string>
+    <string name="relay_management_no_roles">还没有角色</string>
+    <string name="relay_management_role_color">颜色</string>
+    <string name="relay_management_role_order">显示顺序</string>
+    <string name="relay_management_delete_role_message">将删除%1$s，所有拥有该角色的成员都会失去它。</string>
+    <string name="relay_management_claims">邀请码</string>
+    <string name="relay_management_new_claim">新邀请码</string>
+    <string name="relay_management_no_claims">没有邀请码</string>
+    <string name="social_proof_instructions">在每个账号上发布这段文字，然后粘贴帖子的链接。</string>
+    <string name="discord_username">Discord 用户名</string>
+    <string name="hidden_words_lists_add_entry">添加字词、链接、#话题标签、个人资料或主题帖</string>
+    <string name="app_catalog_section">应用目录中继</string>
+    <string name="app_catalog_section_explainer">应用页面查找软件时使用的中继（NIP-82，kind 10067）。有列表时，只查询这些目录；没有列表时，查询 Zapstore 的中继。</string>
+    <string name="slash_command_label">斜杠命令</string>
+    <string name="slash_commands_title">斜杠命令</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="other">%1$d 个条目 · 更新于 %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="other">已订阅 · 正在隐藏 %1$d 个条目</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="other">%1$d 个命令</item>
+    </plurals>
 </resources>

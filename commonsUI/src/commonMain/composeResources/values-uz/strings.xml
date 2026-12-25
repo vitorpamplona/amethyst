@@ -4144,4 +4144,31 @@
     <string name="front_page_listen_no_engine">Bu qurilmada matnni nutqqa aylantiruvchi ovoz yoʻq. Bittasini oʻrnating, keyin ijro tugmasini yana bosing.</string>
     <string name="front_page_listen_no_language">Bu qurilmada gazeta tili uchun ovoz yoʻq. Matnni nutqqa aylantirish sozlamalarida bittasini qoʻshing, keyin ijro tugmasini yana bosing.</string>
     <string name="front_page_listen_failed">Ovoz ishlamay qoldi. Qayta urinish uchun ijro tugmasini bosing.</string>
+    <string name="relay_management_tab_claims">Takliflar</string>
+    <string name="relay_management_no_roles">Hali rollar yo'q</string>
+    <string name="relay_management_role_color">Rang</string>
+    <string name="relay_management_role_order">Ko'rsatish tartibi</string>
+    <string name="relay_management_delete_role_message">%1$s o'chiriladi va unga ega barcha a'zolar uni yo'qotadi.</string>
+    <string name="relay_management_claims">Taklif kodlari</string>
+    <string name="relay_management_new_claim">Yangi taklif kodi</string>
+    <string name="relay_management_no_claims">Taklif kodlari yo'q</string>
+    <string name="social_proof_instructions">Ushbu matnni har bir hisobda e'lon qiling, so'ng postga havolani joylang.</string>
+    <string name="discord_username">Discord foydalanuvchi nomi</string>
+    <string name="hidden_words_lists_add_entry">So'z, havola, #xeshteg, profil yoki tarmoq qo'shing</string>
+    <string name="app_catalog_section">Ilovalar katalogi relaylari</string>
+    <string name="app_catalog_section_explainer">Ilovalar ekranlari dasturlarni qidiradigan relaylar (NIP-82, kind 10067). Ro'yxatingiz bo'lsa, faqat shu kataloglar so'raladi. Ro'yxatsiz Zapstore relayi so'raladi.</string>
+    <string name="slash_command_label">Slesh buyrug'i</string>
+    <string name="slash_commands_title">Slesh buyruqlari</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$dta yozuv · yangilangan %2$s</item>
+        <item quantity="other">%1$dta yozuv · yangilangan %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Obuna bo'lingan · %1$dta yozuv yashirilmoqda</item>
+        <item quantity="other">Obuna bo'lingan · %1$dta yozuv yashirilmoqda</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$dta buyruq</item>
+        <item quantity="other">%1$dta buyruq</item>
+    </plurals>
 </resources>

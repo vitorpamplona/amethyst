@@ -85,12 +85,20 @@ class UserMetadataState(
         return signer.sign(template)
     }
 
+    /**
+     * The user's NIP-39 claims with the ones given replaced: null leaves a platform's claim as it
+     * is and blank removes it. [discordUsername] goes with [discord], whose message link doesn't
+     * name its author.
+     */
     suspend fun sendNewUserIdentities(
         twitter: String? = null,
         mastodon: String? = null,
         github: String? = null,
+        bluesky: String? = null,
+        discordUsername: String? = null,
+        discord: String? = null,
     ): ExternalIdentitiesEvent {
-        val template = ProfileActions.identities(getExternalIdentitiesEvent(), twitter, mastodon, github)
+        val template = ProfileActions.identities(getExternalIdentitiesEvent(), twitter, mastodon, github, bluesky, discordUsername, discord)
 
         return signer.sign(template)
     }

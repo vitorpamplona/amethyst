@@ -37,11 +37,12 @@ fun makeSoftwareAppsFilter(
     since: SincePerRelayMap?,
     defaultSince: Long? = null,
     blockedRelays: Set<NormalizedRelayUrl> = emptySet(),
+    catalogRelays: Set<NormalizedRelayUrl> = setOf(ZAPSTORE_APP_RELAY),
 ): List<RelayBasedFilter> =
     when (feedSettings) {
         is AllFollowsTopNavPerRelayFilterSet -> filterSoftwareAppsByFollows(feedSettings, since, defaultSince)
         is AuthorsTopNavPerRelayFilterSet -> filterSoftwareAppsByAuthors(feedSettings, since, defaultSince)
-        is GlobalTopNavPerRelayFilterSet -> filterSoftwareAppsGlobal(feedSettings, since, defaultSince, blockedRelays)
+        is GlobalTopNavPerRelayFilterSet -> filterSoftwareAppsGlobal(feedSettings, since, defaultSince, blockedRelays, catalogRelays)
         is RelayTopNavPerRelayFilterSet -> filterSoftwareAppsByRelay(feedSettings, since, defaultSince, blockedRelays)
         is HashtagTopNavPerRelayFilterSet -> filterSoftwareAppsByHashtag(feedSettings, since, defaultSince)
         is MutedAuthorsTopNavPerRelayFilterSet -> filterSoftwareAppsByMutedAuthors(feedSettings, since, defaultSince)

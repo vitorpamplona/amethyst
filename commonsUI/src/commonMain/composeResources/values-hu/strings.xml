@@ -11464,4 +11464,31 @@
     <string name="front_page_listen_no_engine">Ezen az eszközön nincs szövegfelolvasó hang. Telepítsen egyet, majd nyomja meg újra a lejátszást.</string>
     <string name="front_page_listen_no_language">Ezen az eszközön nincs hang az újság nyelvéhez. Adjon hozzá egyet a szövegfelolvasó beállításaiban, majd nyomja meg újra a lejátszást.</string>
     <string name="front_page_listen_failed">A hang leállt. Az újrapróbálkozáshoz nyomja meg a lejátszást.</string>
+    <string name="relay_management_tab_claims">Meghívók</string>
+    <string name="relay_management_no_roles">Még nincsenek szerepkörök</string>
+    <string name="relay_management_role_color">Szín</string>
+    <string name="relay_management_role_order">Megjelenítési sorrend</string>
+    <string name="relay_management_delete_role_message">A(z) %1$s törlődik, és minden tag, akinek ez a szerepköre, elveszíti azt.</string>
+    <string name="relay_management_claims">Meghívókódok</string>
+    <string name="relay_management_new_claim">Új meghívókód</string>
+    <string name="relay_management_no_claims">Nincsenek meghívókódok</string>
+    <string name="social_proof_instructions">Tegye közzé ezt a szöveget minden fiókban, majd illessze be a bejegyzés hivatkozását.</string>
+    <string name="discord_username">Discord-felhasználónév</string>
+    <string name="hidden_words_lists_add_entry">Szó, hivatkozás, #kulcsszó, profil vagy szál hozzáadása</string>
+    <string name="app_catalog_section">Alkalmazáskatalógus-átjátszók</string>
+    <string name="app_catalog_section_explainer">Átjátszók, amelyeken az Alkalmazások képernyői szoftvereket keresnek (NIP-82, kind 10067). Ha van listája, csak ezek a katalógusok lesznek lekérdezve. Lista nélkül a Zapstore átjátszója.</string>
+    <string name="slash_command_label">Perjeles parancs</string>
+    <string name="slash_commands_title">Perjeles parancsok</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d bejegyzés · frissítve: %2$s</item>
+        <item quantity="other">%1$d bejegyzés · frissítve: %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">Feliratkozva · %1$d bejegyzés elrejtése</item>
+        <item quantity="other">Feliratkozva · %1$d bejegyzés elrejtése</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d parancs</item>
+        <item quantity="other">%1$d parancs</item>
+    </plurals>
 </resources>

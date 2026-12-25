@@ -365,6 +365,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGroupUpdatePinList
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderHighlight
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderHttpAuth
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderIdentityProof
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderInstalledSlashCommands
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderInteractiveStory
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderInteractiveStoryReadingState
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderJesterChess
@@ -511,6 +512,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderOldBookmarkL
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderPictureCurationSet
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.RenderSimpleGroupList
 import com.vitorpamplona.amethyst.commons.ui.note.types.observeZapSender
+import com.vitorpamplona.amethyst.commons.ui.note.types.slashCommands.RenderSlashCommand
 import com.vitorpamplona.amethyst.commons.ui.note.types.trust.RenderTrustProviderList
 import com.vitorpamplona.amethyst.commons.ui.note.types.trust.RenderTrustedAssertion
 import com.vitorpamplona.amethyst.commons.ui.note.types.trust.RenderTrustedList
@@ -704,6 +706,7 @@ import com.vitorpamplona.quartz.experimental.music.track.MusicTrackEvent
 import com.vitorpamplona.quartz.experimental.nests.admin.AdminCommandEvent
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.application.SoftwareApplicationEvent
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.asset.SoftwareAssetEvent
+import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.catalogRelays.AppCatalogRelayListEvent
 import com.vitorpamplona.quartz.experimental.nip82SoftwareApps.release.isNip82SoftwareRelease
 import com.vitorpamplona.quartz.experimental.nip95.data.FileStorageEvent
 import com.vitorpamplona.quartz.experimental.nip95.header.FileStorageHeaderEvent
@@ -996,6 +999,8 @@ import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEve
 import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.definition.SlashCommandEvent
+import com.vitorpamplona.quartz.nipCDSlashCommands.installed.InstalledSlashCommandsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.favorites.FavoritePodcastsListEvent
@@ -1997,6 +2002,18 @@ internal fun RenderNoteRow(
 
             is FavoriteRelayListEvent -> {
                 DisplayRelayList(baseNote, accountViewModel, nav)
+            }
+
+            is AppCatalogRelayListEvent -> {
+                DisplayRelayList(baseNote, accountViewModel, nav)
+            }
+
+            is SlashCommandEvent -> {
+                RenderSlashCommand(baseNote, accountViewModel, nav)
+            }
+
+            is InstalledSlashCommandsEvent -> {
+                RenderInstalledSlashCommands(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             is IndexerRelayListEvent -> {

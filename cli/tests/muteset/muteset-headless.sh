@@ -8,6 +8,8 @@
 #      and `show` find it; `--d` refuses a d tag already in use.
 #   2. `add` appends a word; a second add of it, a two-character word and an
 #      add to a full set are each refused in words, and the set is unchanged.
+#      A #hashtag and a reply's note1 become a hashtag and its thread's root,
+#      and the same two remove them.
 #   3. The subscriber `show`s the curator's set by naddr, `subscribe`s, and
 #      `subscriptions` lists it as applied; a second `subscribe` signs nothing;
 #      the list on the relay has no public entry for it. An account whose
@@ -49,7 +51,7 @@ while [[ $# -gt 0 ]]; do
     --host) RELAY_HOST="$2"; shift ;;
     --port) RELAY_PORT="$2"; shift ;;
     -h|--help)
-      sed -n '3,25p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+      sed -n '3,27p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
       exit 0 ;;
     *) printf 'unknown flag: %s\n' "$1" >&2; exit 2 ;;
   esac
@@ -150,6 +152,13 @@ check full-create "$FULL" '.word_count == 1000'
 check add-full "$(curator muteset add big1 "one-more")" '.changed == false and .refused == [{"word":"one-more","reason":"list_full"}] and .word_count == 1000'
 check add-unchanged "$(curator muteset show spam)" '.word_count == 4'
 
+ROOT_ID="$(curator event --kind 1 --content "the thread" --relay "$RELAY_URL" | jq -r .event.id)"
+REPLY_ID="$(curator event --kind 1 --content "a reply" --tags "[[\"e\",\"$ROOT_ID\",\"$RELAY_URL\",\"root\"]]" --relay "$RELAY_URL" | jq -r .event.id)"
+REPLY_NOTE="$(curator encode note "$REPLY_ID" | jq -r .note)"
+check add-entries "$(curator muteset add spam "#Ads,$REPLY_NOTE")" '.changed and (.added | length) == 2 and .word_count == 4 and .entry_count == 2'
+check add-thread-root "$(curator muteset show spam)" ".hashtags == [\"ads\"] and .threads == [\"$ROOT_ID\"] and .users == []"
+check remove-by-reply "$(curator muteset remove spam "#ads,$REPLY_NOTE")" '.changed and .missing == [] and .entry_count == 0'
+
 step "3. subscribe by naddr"
 BSHOW="$(subscriber muteset show "$NADDR")"
 check sub-show "$BSHOW" ".author == \"$CURATOR_HEX\" and .mine == false and .subscribed == false and .word_count == 4"
@@ -235,12 +244,12 @@ SHAPE_FAIL=""
 while IFS=$'\t' read -r verb json; do
   case "$verb" in
     list) keys='["count","pubkey","sets"]' ;;
-    show) keys='["address","author","created_at","d_tag","description","event_id","mine","naddr","subscribed","title","word_count","words"]' ;;
-    create) keys='["address","author","created_at","d_tag","description","event_id","naddr","published_to","rejected_by","title","word_count","words"]' ;;
-    create-subscribe) keys='["address","author","created_at","d_tag","description","event_id","naddr","published_to","rejected_by","subscription","title","word_count","words"]' ;;
-    edit) keys='["address","author","based_on","changed","created_at","d_tag","description","event_id","naddr","published_to","rejected_by","title","word_count"]' ;;
-    add) keys='["added","based_on","changed","created_at","d_tag","event_id","published_to","refused","rejected_by","word_count"]' ;;
-    remove) keys='["based_on","changed","created_at","d_tag","event_id","missing","published_to","rejected_by","removed","word_count"]' ;;
+    show) keys='["address","author","created_at","d_tag","description","entry_count","event_id","hashtags","mine","naddr","subscribed","threads","title","users","word_count","words"]' ;;
+    create) keys='["address","author","created_at","d_tag","description","entry_count","event_id","hashtags","naddr","published_to","rejected_by","threads","title","users","word_count","words"]' ;;
+    create-subscribe) keys='["address","author","created_at","d_tag","description","entry_count","event_id","hashtags","naddr","published_to","rejected_by","subscription","threads","title","users","word_count","words"]' ;;
+    edit) keys='["address","author","based_on","changed","created_at","d_tag","description","entry_count","event_id","naddr","published_to","rejected_by","title","word_count"]' ;;
+    add) keys='["added","based_on","changed","created_at","d_tag","entry_count","event_id","published_to","refused","rejected_by","word_count"]' ;;
+    remove) keys='["based_on","changed","created_at","d_tag","entry_count","event_id","missing","published_to","rejected_by","removed","word_count"]' ;;
     delete) keys='["address","created_at","d_tag","deleted_event_id","event_id","published_to","rejected_by","still_subscribed"]' ;;
     subscriptions) keys='["applied_word_count","count","event_id","pubkey","subscriptions","word_limit"]' ;;
     subscribe) keys='["address","based_on","changed","created_at","event_id","found","naddr","published_to","rejected_by","title"]' ;;

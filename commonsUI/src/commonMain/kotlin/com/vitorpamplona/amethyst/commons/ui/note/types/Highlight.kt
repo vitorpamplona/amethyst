@@ -98,6 +98,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.HighlightQuoteIndent
 import com.vitorpamplona.amethyst.commons.ui.note.HighlightQuoteSpacing
 import com.vitorpamplona.amethyst.commons.ui.note.HighlightedQuote
 import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.DisplayExternalId
+import com.vitorpamplona.amethyst.commons.ui.note.nip22Comments.toDisplayLabel
 import com.vitorpamplona.amethyst.commons.ui.note.platform.rememberUrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateClickableTextWithEmoji
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.kindName
@@ -122,7 +123,9 @@ import com.vitorpamplona.quartz.nip71Video.VideoNormalEvent
 import com.vitorpamplona.quartz.nip71Video.VideoShortEvent
 import com.vitorpamplona.quartz.nip73ExternalIds.ExternalId
 import com.vitorpamplona.quartz.nip73ExternalIds.books.BookId
+import com.vitorpamplona.quartz.nip73ExternalIds.location.CountryId
 import com.vitorpamplona.quartz.nip73ExternalIds.location.GeohashId
+import com.vitorpamplona.quartz.nip73ExternalIds.location.OsmId
 import com.vitorpamplona.quartz.nip73ExternalIds.movies.MovieId
 import com.vitorpamplona.quartz.nip73ExternalIds.papers.PaperId
 import com.vitorpamplona.quartz.nip73ExternalIds.podcasts.PodcastEpisodeId
@@ -661,6 +664,7 @@ private fun HighlightSourceFromExternalId(
             is MovieId -> stringRes(Res.string.highlight_source_isan, externalId.isan)
             is PodcastEpisodeId -> stringRes(Res.string.highlight_source_podcast_episode)
             is PodcastFeedId, is PodcastPublisherId -> stringRes(Res.string.highlight_source_podcast)
+            is OsmId -> externalId.toDisplayLabel()
             else -> externalId.toScope()
         }
 
@@ -678,15 +682,17 @@ private fun HighlightSourceFromExternalId(
             is PaperId -> MaterialSymbols.Science
             is MovieId -> MaterialSymbols.Movie
             is PodcastEpisodeId, is PodcastFeedId, is PodcastPublisherId -> MaterialSymbols.Podcasts
+            is OsmId, is CountryId -> MaterialSymbols.LocationOn
             else -> MaterialSymbols.Public
         }
 
     // Where to go: the NIP-73 hint when the event carries one, else doi.org for a paper -- the
-    // DOI's own resolver. Nothing for the rest: no other id has a neutral home to send it to.
+    // DOI's own resolver -- and openstreetmap.org for a place on it. Nothing for the rest: no other id has a neutral home to send it to.
     val target =
         remember(externalId) {
             externalId.hint()?.takeIf { HighlightEvent.isUrlReference(it) }?.let(HttpUrlFormatter::addSchemeIfNeeded)
                 ?: (externalId as? PaperId)?.let { "https://doi.org/" + it.doi }
+                ?: (externalId as? OsmId)?.toUrl()
         }
 
     val uriHandler = LocalUriHandler.current

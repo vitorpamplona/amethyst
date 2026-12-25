@@ -11464,4 +11464,31 @@
     <string name="front_page_listen_no_engine">इस डिवाइस में टेक्स्ट-टू-स्पीच आवाज़ नहीं है। एक इंस्टॉल करें, फिर प्ले दबाएँ।</string>
     <string name="front_page_listen_no_language">इस डिवाइस में अखबार की भाषा की आवाज़ नहीं है। टेक्स्ट-टू-स्पीच सेटिंग में एक जोड़ें, फिर प्ले दबाएँ।</string>
     <string name="front_page_listen_failed">आवाज़ ने काम करना बंद कर दिया। फिर से कोशिश करने के लिए प्ले दबाएँ।</string>
+    <string name="relay_management_tab_claims">आमन्त्रण</string>
+    <string name="relay_management_no_roles">अभी कोई भूमिका नहीं</string>
+    <string name="relay_management_role_color">रंग</string>
+    <string name="relay_management_role_order">प्रदर्शन क्रम</string>
+    <string name="relay_management_delete_role_message">%1$s मिटा दी जाएगी और जिन सदस्यों के पास यह है वे इसे खो देंगे।</string>
+    <string name="relay_management_claims">आमन्त्रण अक्षरराशियाँ</string>
+    <string name="relay_management_new_claim">नई आमन्त्रण अक्षरराशि</string>
+    <string name="relay_management_no_claims">कोई आमन्त्रण अक्षरराशि नहीं</string>
+    <string name="social_proof_instructions">यह पाठ प्रत्येक खाते पर प्रकाशित करें, फिर प्रकाशन का जोड़ चिपकाएँ।</string>
+    <string name="discord_username">Discord उपयोगकर्ता नाम</string>
+    <string name="hidden_words_lists_add_entry">कोई शब्द, जोड़, #विषयसूचक, परिचय अथवा सूत्र जोड़ें</string>
+    <string name="app_catalog_section">क्रमक सूची पुनःप्रसारक</string>
+    <string name="app_catalog_section_explainer">पुनःप्रसारक जिनमें क्रमक पटल क्रमक खोजते हैं (NIP-82, kind 10067)। जब आपके पास सूची हो तब केवल इन्हीं से पूछा जाता है। सूची के बिना Zapstore के पुनःप्रसारक से पूछा जाता है।</string>
+    <string name="slash_command_label">स्लैश आदेश</string>
+    <string name="slash_commands_title">स्लैश आदेश</string>
+    <plurals name="hidden_words_lists_entry_count_updated">
+        <item quantity="one">%1$d प्रविष्टि · अद्यतन %2$s</item>
+        <item quantity="other">%1$d प्रविष्टियाँ · अद्यतन %2$s</item>
+    </plurals>
+    <plurals name="hidden_words_lists_subscribed_hiding_entries">
+        <item quantity="one">सदस्यता ली गई · %1$d प्रविष्टि छिपाए जा रहे हैं</item>
+        <item quantity="other">सदस्यता ली गई · %1$d प्रविष्टियाँ छिपाए जा रहे हैं</item>
+    </plurals>
+    <plurals name="slash_commands_count">
+        <item quantity="one">%1$d आदेश</item>
+        <item quantity="other">%1$d आदेश</item>
+    </plurals>
 </resources>

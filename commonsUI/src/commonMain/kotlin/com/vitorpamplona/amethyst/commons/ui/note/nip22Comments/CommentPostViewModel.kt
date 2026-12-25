@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.model.location.DeviceLocation
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiSuggestionState
+import com.vitorpamplona.amethyst.commons.model.nipCDSlashCommands.SlashCommandTarget
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPolicy
 import com.vitorpamplona.amethyst.commons.service.pow.PoWReplay
 import com.vitorpamplona.amethyst.commons.service.upload.MediaUploadTracker
@@ -902,6 +903,12 @@ open class CommentPostViewModel :
         }
 
         draftTag.newVersion()
+    }
+
+    /** What this composer sends, for the slash commands (NIP-CD) that may start it. */
+    fun slashCommandTarget(): SlashCommandTarget {
+        val parent = replyingTo?.toEventHint<Event>() ?: return SlashCommandTarget(CommentEvent.KIND)
+        return SlashCommandTarget(CommentEvent.KIND, CommentEvent.replyBuilder("", replyingTo = parent) { parent.event.groupId()?.let { hTag(it) } }.tags)
     }
 
     override fun onForwardZapTextChanged() {
