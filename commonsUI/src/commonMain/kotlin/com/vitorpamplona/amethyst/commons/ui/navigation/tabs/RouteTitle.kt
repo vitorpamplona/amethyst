@@ -201,9 +201,13 @@ fun routeTitle(
             return stringRes(Res.string.amethyst_assistant)
         }
 
-        // Short enough for a tab: "Agentic Coding changes" was cut to "Agentic Coding chan…".
+        // Which changes, where the platform knows the session ("Changes in amethyst · Fix tabs"),
+        // else short enough for a tab: "Agentic Coding changes" was cut to "Agentic Coding chan…".
         is Route.ClaudeCodeChanges -> {
-            return stringRes(Res.string.claude_code_changes)
+            return LocalAppPlatform.current
+                .platformScreenTitle(route)
+                ?.takeIf { it.isNotBlank() }
+                ?.take(MAX_TITLE) ?: stringRes(Res.string.claude_code_changes)
         }
 
         is Route.ClaudeCodePullRequests -> {
