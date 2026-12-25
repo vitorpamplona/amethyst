@@ -558,11 +558,18 @@ class SovereignHybridProvider(
     private fun error(response: HostingHttpResponse): HostingException {
         val error = errorOf(response)
         val code = error.str("error_code") ?: error.str("code")
+        val said = error.str("message")
         val message =
             when {
                 response.status == 401 -> "$name refused the key: make a new one with the Full scope"
-                response.status == 403 -> "$name refused the key for this: it needs the Full scope"
-                else -> error.str("message") ?: code ?: "HTTP ${response.status}"
+
+                // A 403 is the key's scope only when the host says so: an account or order rule
+                // refuses with one too, and its own words are what the user needs then.
+                response.status == 403 && listOfNotNull(code, said).any { "scope" in it.lowercase() } -> "$name refused the key for this: it needs the Full scope"
+
+                response.status == 403 -> "$name refused this: " + (listOfNotNull(said, code?.let { "($it)" }).joinToString(" ").ifBlank { "HTTP 403" })
+
+                else -> said ?: code ?: "HTTP ${response.status}"
             }
         return HostingException(response.status, message)
     }

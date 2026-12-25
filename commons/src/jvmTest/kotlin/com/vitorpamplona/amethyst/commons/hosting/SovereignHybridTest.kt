@@ -63,6 +63,9 @@ class SovereignHybridTest {
 
         var catalog = CATALOG
 
+        /** The `error` object a 403 on `/ordering/submit` carries, or null to take the order. */
+        var submitRefusal: String? = null
+
         private fun ok(json: String) = HostingHttpResponse(200, json)
 
         private fun gate(
@@ -107,6 +110,10 @@ class SovereignHybridTest {
                     val limit = Regex("limit=(\\d+)").find(path)!!.groupValues[1].toInt()
                     if (limit > catalogFits) throw ResponseTooLargeException(url)
                     ok(catalog)
+                }
+
+                path == "/ordering/submit" && submitRefusal != null -> {
+                    HostingHttpResponse(403, """{"error":$submitRefusal}""")
                 }
 
                 path == "/ordering/submit" -> {
@@ -261,6 +268,19 @@ class SovereignHybridTest {
             assertEquals(8, starter.diskGb)
             assertEquals(listOf("4" to "Katy, Texas"), starter.regions.map { it.id to it.name })
             assertTrue(starter.regions.single().coordinates != null)
+        }
+
+    @Test
+    fun aRefusedOrderSaysWhatTheHostSaid() =
+        runTest {
+            val request = MachineRequest("amethyst-test", "12:120:44", "3", "#cloud-config")
+            val scope = FakeShc().apply { submitRefusal = """{"code":"insufficient_scope","message":"This key cannot order"}""" }
+            val noScope = assertFailsWith<HostingException> { SovereignHybridProvider(scope, pollMs = 1).create(token, request) }
+            assertEquals("Sovereign Hybrid Compute refused the key for this: it needs the Full scope", noScope.message)
+
+            val rule = FakeShc().apply { submitRefusal = """{"code":"forbidden","message":"Verify your email before ordering"}""" }
+            val refused = assertFailsWith<HostingException> { SovereignHybridProvider(rule, pollMs = 1).create(token, request) }
+            assertEquals("Sovereign Hybrid Compute refused this: Verify your email before ordering (forbidden)", refused.message)
         }
 
     @Test
