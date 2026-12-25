@@ -34,12 +34,14 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.watchers.UserWatcherS
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.EmptyNostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip38UserStatus.UserStatusEvent
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import kotlinx.coroutines.CoroutineScope
@@ -123,19 +125,22 @@ class RelaySubAssemblerBenchmark {
         val filters = authors.chunked(100).map { Filter(kinds = UserMetadataForKeyKinds, authors = it) }
         watcher.sub.listener.onEose(relay, filters)
 
-        val event = Event(hex(9, 1), authors[1234], 1000L, 0, emptyArray(), "{}", "f".repeat(128))
-        val ops = if (full) 2_000 else 50
-        val repeats = if (full) 9 else 1
-        // Let the EOSE's re-plan go by before counting.
-        Thread.sleep(700)
-        replans.set(0)
-        val start = System.nanoTime()
-        val perEvent = medianNanos(repeats, ops) { runBlocking { watcher.sub.listener.onEvent(event, true, relay, filters) } }
-        // Any re-plan the burst asked for runs at most 500 ms after it.
-        Thread.sleep(700)
-        val elapsedMs = (System.nanoTime() - start) / 1_000_000
-        val bytes = bytesPerOp(ops) { runBlocking { watcher.sub.listener.onEvent(event, true, relay, filters) } }
-        report("userWatcher live event, 2000 authors", "%.1f us/event, %d B/event; %d re-plans in %d ms".format(perEvent / 1000, bytes, replans.get(), elapsedMs))
+        // A status update (most of what streams here) and a profile update, which re-plans by design.
+        listOf(UserStatusEvent.KIND, MetadataEvent.KIND).forEach { kind ->
+            val event = Event(hex(9, kind), authors[1234], 1000L, kind, emptyArray(), "{}", "f".repeat(128))
+            val ops = if (full) 2_000 else 50
+            val repeats = if (full) 9 else 1
+            // Let earlier re-plans go by before counting.
+            Thread.sleep(700)
+            replans.set(0)
+            val start = System.nanoTime()
+            val perEvent = medianNanos(repeats, ops) { runBlocking { watcher.sub.listener.onEvent(event, true, relay, filters) } }
+            // Any re-plan the burst asked for runs at most 500 ms after it.
+            Thread.sleep(700)
+            val elapsedMs = (System.nanoTime() - start) / 1_000_000
+            val bytes = bytesPerOp(ops) { runBlocking { watcher.sub.listener.onEvent(event, true, relay, filters) } }
+            report("userWatcher live kind $kind, 2000 authors", "%.1f us/event, %d B/event; %d re-plans in %d ms".format(perEvent / 1000, bytes, replans.get(), elapsedMs))
+        }
         watcher.destroy()
     }
 
