@@ -51,6 +51,7 @@ class EmojiPackState(
     val cache: ICacheProvider,
     val scope: CoroutineScope,
     reactionChoices: StateFlow<List<String>> = MutableStateFlow(emptyList()),
+    val decryptionCache: EmojiPackDecryptionCache = EmojiPackDecryptionCache(signer),
 ) {
     class EmojiMedia(
         val code: String,
@@ -105,7 +106,7 @@ class EmojiPackState(
     // Decrypts private (NIP-51) emojis when this signer authored the pack so they
     // surface alongside public ones in the `:` autocomplete. Foreign packs return
     // public-only because privateTags refuses to decrypt for non-authors.
-    suspend fun convertEmojiPackWithPrivate(pack: EmojiPackEvent): List<EmojiMedia> = pack.allEmojis(signer).toEmojiMedia()
+    suspend fun convertEmojiPackWithPrivate(pack: EmojiPackEvent): List<EmojiMedia> = decryptionCache.allEmojis(pack).toEmojiMedia()
 
     private fun List<EmojiUrlTag>.toEmojiMedia() = map { EmojiMedia(it.code, it.url) }
 
