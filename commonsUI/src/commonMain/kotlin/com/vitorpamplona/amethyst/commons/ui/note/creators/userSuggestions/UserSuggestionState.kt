@@ -81,8 +81,11 @@ private fun suggestionNip05(prefix: String?): Nip05Id? =
     when {
         // Bare DNS domains are intentionally excluded: they are ambiguous with regular URLs.
         prefix == null -> null
+
         prefix.endsWith(".bit", ignoreCase = true) && !prefix.contains('@') -> Nip05Id.parseLenient(prefix)
+
         prefix.contains('@') -> Nip05Id.parse(prefix)
+
         else -> null
     }
 
