@@ -1651,3 +1651,73 @@ else
       && pass group-mention-gated-cli "Buzz's CLI refuses it too" || fail group-mention-gated-cli "crc=$CRC $(cli_err B)"
   fi
 fi
+
+# ---------------------------------------------------------------------------
+banner "33. Group routing: h-scoped content reaches the channel's relay only"
+# ---------------------------------------------------------------------------
+# The relaygroup-headless.sh routing checks against a real Buzz relay. H is a new member whose
+# outbox is the Buzz relay AND an embedded geode (`amy serve`): whatever reaches the geode left the
+# channel. H's message (with a mention), reaction, repost and the kind 5s deleting them must carry
+# the channel's `h`, be taken by Buzz, and never reach the geode.
+ROUTE_OUTBOX_PORT=$((PORT + 20))
+ROUTE_OUTBOX="ws://127.0.0.1:$ROUTE_OUTBOX_PORT"
+key=$("$AMY_BIN" --json key generate 2>/dev/null)
+HEX[H]=$(jq -r .pubkey <<<"$key"); NSEC[H]=$(jq -r .nsec <<<"$key")
+mkdir -p "$STATE_DIR/home-H"
+amy_as H init --nsec "${NSEC[H]}"
+HOME="$STATE_DIR/home-H" "$AMY_BIN" --account H --secret-backend plaintext serve --port "$ROUTE_OUTBOX_PORT" >"$LOG_DIR/route-outbox.log" 2>&1 &
+ROUTE_OUTBOX_PID=$!
+for _ in $(seq 1 30); do grep -q listening "$LOG_DIR/route-outbox.log" 2>/dev/null && break; sleep 0.5; done
+amy_as H relay add "$RELAY"
+amy_as H relay add "$ROUTE_OUTBOX"
+create_channel A "route-$RANDOM" stream open
+ROUTE=$CREATED_ID
+amy_as A buzz post "$RELAY" "$ROUTE" "A's message for H to react to"
+ROUTE_ROOT=$(j '.event_id // empty')
+amy_as H relaygroup join "$RELAY" "$ROUTE"
+
+# route_check ID EVENT KIND WHAT → EVENT is on Buzz with h=$ROUTE and not on the geode outbox.
+route_check() {
+  local id="$1" ev="$2" kind="$3" what="$4" on_buzz on_geode
+  amy_as A fetch --kind "$kind" --tag "h=$ROUTE" --relay "$RELAY" --timeout 6
+  on_buzz=$(printf '%s' "$OUT" | jq --arg i "$ev" '[..|objects|select(.id? == $i)] | length' 2>/dev/null)
+  amy_as H fetch --kind "$kind" --author "${HEX[H]}" --relay "$ROUTE_OUTBOX" --timeout 4
+  on_geode=$(printf '%s' "$OUT" | jq --arg i "$ev" '[..|objects|select(.id? == $i)] | length' 2>/dev/null)
+  if [[ -n "$ev" && "${on_buzz:-0}" -ge 1 && "${on_geode:-1}" -eq 0 ]]; then
+    pass "$id" "$what $ev carries h=$ROUTE, Buzz took it, the outbox geode never saw it"
+  else
+    fail "$id" "$what ${ev:-<none>}: on Buzz with h ${on_buzz:-?}, on the outbox geode ${on_geode:-?}"
+  fi
+}
+
+amy_as H relaygroup message "$RELAY" "$ROUTE" "hi nostr:$("$AMY_BIN" --json encode npub "${HEX[B]}" | jq -r .npub) from H"
+ROUTE_MSG=$(j '.event_id // empty')
+[[ $RC -eq 0 && "$(j "[.tags[]? | select(.[0]==\"p\" and .[1]==\"${HEX[B]}\")] | length")" == "1" ]] \
+  && pass route-mention-p "H's mention of B carries B's p tag" || fail route-mention-p "rc=$RC $(last_err H) tags $(j -c '.tags // []')"
+route_check route-message "$ROUTE_MSG" 9 "H's kind 9"
+
+amy_as H notes react "$ROUTE_ROOT" --content "🚀" --relay "$RELAY"
+ROUTE_REACT=$(j '.event_id // empty')
+[[ $RC -eq 0 ]] || fail route-reaction-sent "rc=$RC $(last_err H)"
+route_check route-reaction "$ROUTE_REACT" 7 "H's reaction"
+
+amy_as H notes repost "$ROUTE_ROOT" --relay "$RELAY"
+ROUTE_REPOST=$(j '.event_id // empty'); ROUTE_REPOST_KIND=$(j '.kind // 16')
+if [[ $RC -ne 0 ]]; then
+  fail route-repost "H's repost of A's channel message: rc=$RC $(last_err H) $(last_reason H)"
+else
+  route_check route-repost "$ROUTE_REPOST" "$ROUTE_REPOST_KIND" "H's repost"
+fi
+
+for target in "$ROUTE_REACT:reaction" "$ROUTE_REPOST:repost" "$ROUTE_MSG:message"; do
+  tid="${target%%:*}"; what="${target#*:}"
+  [[ -n "$tid" ]] || { fail "route-delete-$what" "no $what to delete"; continue; }
+  amy_as H delete "$tid" --relay "$RELAY"
+  route_check "route-delete-$what" "$(j '.deletions[0].event_id // empty')" 5 "the kind 5 deleting H's $what"
+done
+# Buzz applies a member's own kind 5: the deleted message is no longer served.
+amy_as A buzz read "$RELAY" "$ROUTE" --limit 20
+[[ -n "$ROUTE_MSG" && "$(j "[.messages[]?.id] | index(\"$ROUTE_MSG\") == null")" == "true" ]] \
+  && pass route-delete-applied "Buzz no longer serves H's deleted message" || fail route-delete-applied "H's message $ROUTE_MSG still served"
+
+kill "$ROUTE_OUTBOX_PID" 2>/dev/null; wait "$ROUTE_OUTBOX_PID" 2>/dev/null
