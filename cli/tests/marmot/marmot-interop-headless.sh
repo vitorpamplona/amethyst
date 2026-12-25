@@ -290,6 +290,11 @@ ALL_TESTS=(
   test_87_push_gossip_gap
   test_89_group_image_gap
   test_101_wn_profile_name_reaches_amy
+  test_149_poll_change_and_withdraw_amy_to_wn
+  test_150_closed_poll_refuses_withdraw
+  test_151_group_name_removed_both_ways
+  test_152_creator_rows_for_first_member
+  test_153_sender_after_commits
   test_40_link_amy_new_to_wn_existing
   test_41_prelink_chat_reaches_amy
   test_45_history_reaches_amy

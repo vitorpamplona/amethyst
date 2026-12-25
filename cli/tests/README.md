@@ -59,14 +59,19 @@ cli/tests/
 │   │                               #   consumed KeyPackage rotation (78),
 │   │                               #   a group on two relays (79), a rejected
 │   │                               #   device link (80)
-│   ├── tests-gaps.sh               # tests 81-89, 100, 101: a leave reads as "left"
+│   ├── tests-gaps.sh               # tests 81-89, 100, 101, 149-153: a leave reads as "left"
 │   │                               #   (81), a 20-member group both ways (82),
 │   │                               #   reports (83), retention sweep (84), a link
 │   │                               #   wn cancels (85), agent items (86), push and
 │   │                               #   group image gaps (87, 89), a tree blob
 │   │                               #   re-uploaded and deleted (88), invites split
 │   │                               #   by a relay's size limit (100, a wn gap),
-│   │                               #   wn's chosen name as amy reads it (101)
+│   │                               #   wn's chosen name as amy reads it (101);
+│   │                               #   the round-5 audit checks: a vote changed and
+│   │                               #   withdrawn (149), a closed poll refusing a
+│   │                               #   withdrawal (150), the group name removed both
+│   │                               #   ways (151), the creator's first member_added
+│   │                               #   row (152), the sender after commits (153)
 │   ├── tests-pqid.sh               # tests 102-119: the account post-quantum
 │   │                               #   identity (0x8011): proofs in KeyPackages,
 │   │                               #   {0x8011} groups, enabling it in a group,
@@ -346,6 +351,24 @@ The Marmot harnesses come in two flavours, same scenarios:
   `ws://` off loopback, so X keeps its own relays on 127.0.0.x. A full run (no `--tests`) records a skip as a failure
   (`INTEROP_SKIP_AS_FAIL`): every prerequisite is produced there, so a skip
   hides one that broke.
+  Tests 149-153 (`tests-gaps.sh`) make the round-5 audit's live Marmot checks
+  repeatable. wn-cli (MDK 0.24) has no poll verb and prints no tally (its
+  `messages list --json` leaves MDK's poll projection out), so 149-150 add a
+  second amy account, V, as the voter: V votes, changes the vote in the same
+  second (the `marmot-poll-revision` tag ranks it), withdraws
+  (`amy marmot message withdraw`) and votes again, and both amy accounts' tallies
+  (`message list` › `.poll.tally`, MDK's counting rule from marmot-kmp) follow
+  each step; 150 checks that once `--ends-at` passes a withdrawal fails with
+  `poll_closed`, a vote fails too and nothing goes out. wn stays in both groups
+  and must keep reading them. 151 has wn clear the name (`groups update --name ""`)
+  and then amy (`group rename GID ""`): each side holds a `group_renamed` row
+  with an empty name by the right actor and names the group no longer. 152 needs
+  marmot-kmp 289d684 (the creator's founding baseline): without it amy has no
+  `member_added` row for the first member it adds. 153 checks every author
+  after wn's rename and add and after amy's rename (wn's `.from`).
+  On macOS without the `127.0.0.2` alias these run with `RELAY_HOST=127.0.0.1
+  AMY_LOCAL_ONLY=1` (amy then drops the relay from other users' lists, but
+  dials nothing off the machine either).
   Tests 55-57 (`tests-wn-origin.sh`) used to be listed here as gaps of the
   reference CLI: `wn messages edit`, `wn groups retention --set` and
   `wn groups enable-disbanding` / `disband --confirm` have been in `wn` since
