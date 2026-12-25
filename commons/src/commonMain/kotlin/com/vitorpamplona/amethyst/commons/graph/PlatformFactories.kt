@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.graph
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionStore
 import com.vitorpamplona.amethyst.commons.account.AccountStoreFactory
@@ -224,4 +225,7 @@ interface PlatformFactories {
      * restores on first use.
      */
     val eagerAccountBackgroundWork: Boolean get() = true
+
+    /** Whether the app is in front (each platform's shim); cordn's online and typing follow it. */
+    val appForeground: AppForeground get() = AppForeground.ALWAYS
 }

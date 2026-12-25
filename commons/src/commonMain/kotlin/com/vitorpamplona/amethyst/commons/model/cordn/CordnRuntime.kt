@@ -39,11 +39,13 @@ import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEventCode
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.cordn.appLiveSignals.CordnLiveLeases
+import com.vitorpamplona.cordn.appLiveSignals.CordnRecentChats
 import com.vitorpamplona.cordn.appMultiDevice.CordnHandoffCode
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigration
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigrationSnapshot
@@ -141,6 +143,11 @@ class CordnRuntime(
     private val openRetryFirstMs: Long = 5_000L,
     /** The longest wait between two tries. */
     private val openRetryMaxMs: Long = 5 * 60_000L,
+    /**
+     * Whether the app is in front, from the platform's shim. Online and typing are said only
+     * while it is (Staircase's foreground rule); amy and tests are always in front.
+     */
+    private val appForeground: AppForeground = AppForeground.ALWAYS,
 ) {
     private val coordinatorStore =
         FileCordnCoordinatorStore(
@@ -493,6 +500,23 @@ class CordnRuntime(
     private val liveLeasesLock = KmpLock()
 
     /**
+     * The chats presence is said in: the twenty opened most recently in this process (Staircase's
+     * "Who is online"), by coordinator and gid. In memory only. Under [recentLock].
+     */
+    private val recent = CordnRecentChats<Pair<HexKey, String>>()
+    private val recentLock = KmpLock()
+
+    init {
+        // The foreground rule: out of front, stop and offline go out and nothing more; back in
+        // front, online again in every recent chat.
+        scope.launch {
+            appForeground.isForeground.collect { inFront ->
+                liveLeasesLock.withLock { liveLeases.values.map { it.second } }.forEach { it.setForeground(inFront) }
+            }
+        }
+    }
+
+    /**
      * The typing and presence leases for [coordinatorPubKey]'s groups, or null with no session.
      * They post nothing where the coordinator has no live signals (`CordnGroupManager.sendLive`).
      */
@@ -504,15 +528,48 @@ class CordnRuntime(
                 ?: CordnLiveLeases(scope, send = manager::sendLive).also { fresh ->
                     fresh.setShowTyping(livePrivacy.value.showTyping)
                     fresh.setShowOnline(livePrivacy.value.showOnline)
+                    fresh.setForeground(appForeground.isForeground.value)
                     // A relay change replaced the manager: the old leases say their closing
                     // states and stop, and the chats they held presence for keep it here.
                     current?.second?.let { old ->
                         old.close()
                         old.presenceHeld().forEach { fresh.holdPresence(it) }
                     }
+                    // Chats opened before this coordinator was up.
+                    recentLock.withLock { recent.keys() }.filter { it.first == coordinatorPubKey }.forEach { fresh.holdPresence(it.second) }
                     liveLeases[coordinatorPubKey] = manager to fresh
                 }
         }
+    }
+
+    /**
+     * [gid]'s chat screen is showing: it moves to the front of the recent chats and holds presence
+     * there for as long as it stays among the twenty, not only while it is on screen. The one
+     * that falls off says `offline`.
+     */
+    fun openChat(
+        coordinatorPubKey: HexKey,
+        gid: String,
+    ) {
+        val dropped = recentLock.withLock { recent.open(coordinatorPubKey to gid) }
+        liveLeases(coordinatorPubKey)?.holdPresence(gid)
+        dropped?.let { (coordinator, old) -> liveLeases(coordinator)?.releasePresence(old) }
+    }
+
+    /** The recent chats, newest first ([openChat]). */
+    fun recentChats(): List<Pair<HexKey, String>> = recentLock.withLock { recent.keys() }
+
+    /** Drops chats this device can no longer send in (deleted here, coordinator forgotten), saying `offline` in each. */
+    private fun dropRecent(
+        coordinatorPubKey: HexKey,
+        gid: String? = null,
+    ) {
+        val dropped =
+            recentLock.withLock {
+                recent.keys().filter { it.first == coordinatorPubKey && (gid == null || it.second == gid) }.onEach { recent.remove(it) }
+            }
+        val leases = liveLeasesLock.withLock { liveLeases[coordinatorPubKey]?.second }
+        dropped.forEach { leases?.releasePresence(it.second) }
     }
 
     private val livePrivacyStore = FileCordnLivePrivacyStore(CordnStorageLayout.accountDirectoryFor(filesDir, accountSigner.pubKey), cipher)
@@ -733,6 +790,7 @@ class CordnRuntime(
         goodbye: String? = null,
     ) {
         requireSession(coordinatorPubKey).manager.forgetGroup(gid, goodbye)
+        dropRecent(coordinatorPubKey, gid)
         groups.forget(coordinatorPubKey, gid)
     }
 
@@ -907,6 +965,7 @@ class CordnRuntime(
     /** Drops one coordinator, leaving its stored groups on disk. */
     suspend fun forget(coordinatorPubKey: HexKey) {
         cancelRetry(coordinatorPubKey)
+        dropRecent(coordinatorPubKey)
         lock.withLock {
             loops.remove(coordinatorPubKey)?.let {
                 it.watcher.cancel()

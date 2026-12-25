@@ -604,6 +604,12 @@ fun main(args: Array<String>) {
                     LaunchedEffect(screensLifecycle) {
                         snapshotFlow { windows.mainWindowVisible }.collect { visible -> screensLifecycle.hidden = !visible }
                     }
+                    // In front while shown and not minimized (in the tray or the dock it is not):
+                    // what cordn's online and typing signals follow.
+                    LaunchedEffect(windowState) {
+                        snapshotFlow { windows.mainWindowVisible && !windowState.isMinimized }
+                            .collect { modules.appForeground.set(it) }
+                    }
                     // macOS: the title bar turns transparent over the app, which draws its own strip there.
                     frameScope?.applyNativeWindowChrome()
 

@@ -253,6 +253,7 @@ import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthCustomToggles
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPolicy
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.InvoicePayments
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.Nip98Auth
@@ -560,6 +561,8 @@ class Account(
      * [cordnFilesDir] is set; without both, the account runs without cordn.
      */
     val cordnBlobCipher: (() -> CordnBlobCipher)? = null,
+    /** Whether the app is in front, from the platform's shim: cordn says online and typing only then. */
+    val appForeground: AppForeground = AppForeground.ALWAYS,
     val mlsGroupStateStore: MlsGroupStateStore? = null,
     val marmotMessageStore: com.vitorpamplona.marmot.groups.MarmotMessageStore? = null,
     val marmotKeyPackageStore: com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageBundleStore? = null,
@@ -1443,6 +1446,7 @@ class Account(
                 filesDir = dir,
                 scope = scope,
                 cipher = cipher(),
+                appForeground = appForeground,
             )
         }
 

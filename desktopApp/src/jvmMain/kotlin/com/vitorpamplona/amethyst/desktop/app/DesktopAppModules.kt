@@ -92,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.routstr.DataStoreRoutstrPurchaseStore
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrService
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
 import com.vitorpamplona.amethyst.commons.service.crashreports.CrashReportCache
@@ -465,6 +466,9 @@ class DesktopAppModules(
             // NIP-5F: accounts that logged in through a signer on this computer sign over its socket.
             override val localSignerPort: LocalSignerPort = JvmLocalSignerPort
 
+            // The main window shown and not minimized (set by AmethystDesktop): cordn says online and typing only then.
+            override val appForeground get() = this@DesktopAppModules.appForeground
+
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }
 
@@ -716,6 +720,9 @@ class DesktopAppModules(
     private val legacyDeckImport = LegacyDeckImport(filesDir)
 
     val remoteSignerAuthPrompts get() = graph.remoteSignerAuthPrompts
+
+    /** Whether the main window is shown and not minimized; AmethystDesktop keeps it. */
+    val appForeground = AppForeground.Mutable(initial = true)
 
     // Built here, once every piece the graph's platform object reads for it is set.
     val accountsCache: AccountCacheState = graph.accountsCache

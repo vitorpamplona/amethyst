@@ -101,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.routstr.DataStoreRoutstrPurchaseStore
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrService
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostWorkGate
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.call.CallSessionBridge
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
@@ -889,6 +890,9 @@ class AppModules(
 
             // NIP-5F is a desktop socket.
             override val localSignerPort: LocalSignerPort? = null
+
+            // A main-process activity started: cordn says online and typing only then.
+            override val appForeground get() = AppForeground.of(foregroundTracker.isForeground)
 
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }

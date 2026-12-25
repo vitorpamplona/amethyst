@@ -77,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.relays.eventsync.FileCopyCheckpoints
 import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStore
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.UsageCounter
 import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
 import com.vitorpamplona.amethyst.commons.service.connectivity.IosConnectivity
@@ -603,6 +604,9 @@ class IosAppModules(
 
             // NIP-5F is a desktop socket.
             override val localSignerPort: LocalSignerPort? = null
+
+            // UIApplication active (or about to be): cordn says online and typing only then.
+            override val appForeground get() = AppForeground.of(appLifecycle.isForeground)
 
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             override val marmotHistoryBlobs: (Account) -> MarmotHistoryBlobs? = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) }

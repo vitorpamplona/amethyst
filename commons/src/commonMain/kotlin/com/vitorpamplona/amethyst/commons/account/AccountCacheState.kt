@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.model.preferences.NowPlayingSettingsSt
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayauth.DataStoreRelayAuthPermissionStore
+import com.vitorpamplona.amethyst.commons.service.AppForeground
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.pow.PoWPublishQueue
 import com.vitorpamplona.amethyst.commons.tor.MoneyOpRelayRouting
@@ -180,6 +181,8 @@ class AccountCacheState(
     val localSignerPort: LocalSignerPort? = null,
     /** Handed to every [Account] it builds ([Account.eagerBackgroundWork]); true in the apps. */
     val eagerBackgroundWork: Boolean = true,
+    /** Whether the app is in front (each platform's shim); cordn's online and typing follow it. */
+    val appForeground: AppForeground = AppForeground.ALWAYS,
     private val fileSystem: FileSystem = platformFileSystem,
 ) : AccountCache {
     val accounts = MutableStateFlow<Map<HexKey, Account>>(emptyMap())
@@ -487,6 +490,7 @@ class AccountCacheState(
             nip46Consent = nip46Consent,
             geohashIdentityStore = geohashIdentityStore(signer.pubKey),
             cordnBlobCipher = cordnBlobCipher,
+            appForeground = appForeground,
             scope =
                 CoroutineScope(
                     Dispatchers.IO +
