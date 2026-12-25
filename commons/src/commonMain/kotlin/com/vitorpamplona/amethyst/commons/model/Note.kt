@@ -539,7 +539,8 @@ open class Note(
             // rest of the cache: the id with this note's key (an addressable note's key is its
             // address instead), the pubkey with the author's, tag values through the intern
             // pool. Parsers no longer intern: most events they produce are never kept.
-            event.shareStrings(if (this is AddressableNote) event.id else idHex, author.pubkeyHex, String::internIfPossible)
+            // [shareTagValue] skips the values not worth a pool lookup.
+            event.shareStrings(if (this is AddressableNote) event.id else idHex, author.pubkeyHex, ::shareTagValue)
             this.event = event
             this.author = author
             this.replyTo = replyTo
@@ -1924,3 +1925,34 @@ private fun <K, V> PersistentMap<K, V>.withoutValue(value: V): PersistentMap<K, 
     forEach { if (it.value == value) builder.remove(it.key) }
     return builder.build()
 }
+
+/**
+ * Tag values longer than this are nearly always unique (a zap's `description`, a `bolt11`, an
+ * `imeta` url or blurhash), so interning them only costs a hash of the whole string and a pool
+ * entry that nothing shares. Ids, pubkeys, relay urls, kinds and hashtags are all shorter.
+ */
+private const val MAX_SHARED_TAG_VALUE_LENGTH = 100
+
+// One shared instance per ASCII character: tag names (`e`, `p`, `t`, ...) are shared from here
+// with an array read instead of a pool lookup.
+private val ASCII_ONE_CHAR_STRINGS = Array(128) { it.toChar().toString() }
+
+/**
+ * The interner [Note.loadEvent] hands to `shareStrings`: a 1-char tag name comes from a table,
+ * a long unique value is kept as it is, and only the rest goes through the intern pool.
+ */
+private fun shareTagValue(value: String): String =
+    when {
+        value.length == 1 -> {
+            val code = value[0].code
+            if (code < ASCII_ONE_CHAR_STRINGS.size) ASCII_ONE_CHAR_STRINGS[code] else value
+        }
+
+        value.isEmpty() || value.length > MAX_SHARED_TAG_VALUE_LENGTH -> {
+            value
+        }
+
+        else -> {
+            value.internIfPossible()
+        }
+    }
