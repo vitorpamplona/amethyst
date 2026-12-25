@@ -206,20 +206,21 @@ class CardFeedContentState(
                 builtGeneration = gen
                 lastAccount = (localFilter as? NotificationFeedFilter)?.account
 
-                val cards =
-                    convertToCard(notes)
-                        .sortedWith(NotificationFeedOrderCard)
-                        .take(localFilter.limit())
-                        .toImmutableList()
-
-                updateFeed(cards)
+                updateFeed(buildAllCards(notes))
             }
         } finally {
             isRefreshing.value = false
         }
     }
 
-    private fun convertToCard(notes: Collection<Note>): List<Card> {
+    /** The full build: every card [notes] make, in feed order, capped at the filter's limit. */
+    internal fun buildAllCards(notes: Collection<Note>): ImmutableList<Card> =
+        convertToCard(notes)
+            .sortedWith(NotificationFeedOrderCard)
+            .take(localFilter.limit())
+            .toImmutableList()
+
+    internal fun convertToCard(notes: Collection<Note>): List<Card> {
         val reactionsPerEvent = mutableMapOf<Note, MutableList<Note>>()
         notes
             .filter { it.event is ReactionEvent }
