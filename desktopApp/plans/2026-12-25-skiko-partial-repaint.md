@@ -119,6 +119,18 @@ Using the same answers to time the frames was tried and dropped, in two ways:
   refreshes got exactly one frame, 4 runs each way). The JBR already holds a frame back until the compositor
   wants it.
 
+## Moving scrolled pixels: measured, not worth it
+
+A browser moves the painted pixels when a page scrolls. A version of the fork did the same for a list, and repainted
+only what the scroll uncovered. It had to cut the UI thread's median work per warm scroll frame by 20%. At a scale of
+1 it cut 9 to 15%, on X11 and on Wayland (10 starts without it, 5 with, taking turns): the painting it saves is only
+a third of such a frame, and the copy to the window stays. At a scale of 2 it cut about 30%, but the slowest tenth of
+the frames gained 3 to 10%. That was too little for 900 lines of mostly native code, so it is not in the fork.
+
+Its tests found three changes that partial repaint itself missed: drawing in a node inside of a rounded clip, and
+another layer or another clip around an unchanged node. The fork has the fix, at no measurable cost (5 starts each
+way on X11 and Wayland). **The patches for JetBrains below don't have it yet.**
+
 ## Submitting it
 
 Skiko asks for a YouTrack issue first (project `SKIKO`), then a pull request to `master`; its
