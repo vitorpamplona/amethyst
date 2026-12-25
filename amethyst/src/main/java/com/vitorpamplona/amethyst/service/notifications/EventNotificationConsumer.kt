@@ -21,12 +21,8 @@
 package com.vitorpamplona.amethyst.service.notifications
 
 import android.content.Context
-import android.graphics.drawable.BitmapDrawable
 import android.os.PowerManager
 import android.os.SystemClock
-import coil3.asDrawable
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
 import com.vitorpamplona.amethyst.Amethyst
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.commons.frontpage.AssistantPaper
@@ -80,16 +76,12 @@ import com.vitorpamplona.quartz.nipACWebRtcCalls.events.CallOfferEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
@@ -459,25 +451,7 @@ class EventNotificationConsumer(
         val callerName = callerUser.toBestDisplayName()
 
         val callerBitmap =
-            callerUser.profilePicture()?.let { pictureUrl ->
-                withContext(Dispatchers.IO) {
-                    try {
-                        val request =
-                            ImageRequest
-                                .Builder(applicationContext)
-                                .data(pictureUrl)
-                                .allowHardware(false)
-                                .build()
-                        // The app's loader, whose image client follows the Tor setting; a fresh
-                        // ImageLoader would fetch the caller's avatar directly, from this device's IP.
-                        val result = Amethyst.instance.imageLoader().execute(request)
-                        (result.image?.asDrawable(applicationContext.resources) as? BitmapDrawable)?.bitmap
-                    } catch (_: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        null
-                    }
-                }
-            }
+            callerUser.profilePicture()?.let { NotificationBitmaps.loadAvatar(it, applicationContext) }
 
         CallNotifier.send(
             callerName = callerName,
