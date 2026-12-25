@@ -65,7 +65,7 @@ fun observeNote(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<NoteState> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow = remember(note) { note.flow().metadata.stateFlow }
@@ -95,7 +95,7 @@ inline fun <reified T : Event> observeNoteEvent(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<T?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =
@@ -118,7 +118,7 @@ fun <T> observeNoteAndMap(
     map: (Note) -> T,
 ): State<T> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     val flow =
         remember(note) {
@@ -144,7 +144,7 @@ fun <T, U> observeNoteEventAndMapNotNull(
     map: (T) -> U,
 ): State<U?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =
@@ -171,7 +171,7 @@ fun <T, U> observeNoteEventAndMap(
     map: (T?) -> U,
 ): State<U> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =
@@ -196,7 +196,7 @@ fun observeNoteHasEvent(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<Boolean> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =
@@ -218,7 +218,7 @@ fun observeNoteReplies(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<NoteState?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow = remember(note) { note.flow().replies.stateFlow }
@@ -233,7 +233,7 @@ fun observeNoteReplyCount(
     dataSource: EventFinderFilterAssembler = accountViewModel.dataSources().eventFinder,
 ): State<Int?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, accountViewModel.account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, accountViewModel.account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     return accountViewModel.createVisibleReplyCountFlow(note).collectAsStateWithLifecycle()
@@ -257,7 +257,7 @@ fun observeNoteMinichatReplyCount(
     account: UserFinderAccount = LocalUserFinderAccount.current,
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<Int> {
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     val flow =
         remember(note) {
@@ -279,7 +279,7 @@ fun observeNoteReactions(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<NoteState?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow = remember(note) { note.flow().reactions.stateFlow }
@@ -294,7 +294,7 @@ fun observeNoteReactionCount(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<Int> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =
@@ -319,7 +319,7 @@ fun observeNoteZaps(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<NoteState?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow = remember(note) { note.flow().zaps.stateFlow }
@@ -333,7 +333,7 @@ fun observeNoteReposts(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<NoteState?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow = remember(note) { note.flow().boosts.stateFlow }
@@ -349,7 +349,7 @@ fun observeNoteRepostsBy(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<Boolean> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =
@@ -373,7 +373,7 @@ fun observeNoteRepostCount(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<Int> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =
@@ -396,7 +396,7 @@ fun observeNoteReferences(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<Boolean> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device.
     // On-chain zaps piggyback `note.flow().zaps.stateFlow` because Note.addOnchainZap
@@ -423,7 +423,7 @@ fun observeNoteOts(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<NoteState?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow = remember(note) { note.flow().ots.stateFlow }
@@ -444,7 +444,7 @@ fun observeNoteModifications(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<List<Note>?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     return produceState<List<Note>?>(initialValue = null, note) {
         note
@@ -467,7 +467,7 @@ fun observeCommunityApprovalNeedStatus(
     dataSource: EventFinderFilterAssembler = LocalEventFinder.current,
 ): State<Boolean?> {
     // Subscribe in the relay for changes in this note.
-    EventFinderFilterAssemblerSubscription(note, account, dataSource)
+    EventFinderFilterAssemblerSubscriptionUnlessScoped(note, account, dataSource)
 
     // Subscribe in the LocalCache for changes that arrive in the device
     val flow =

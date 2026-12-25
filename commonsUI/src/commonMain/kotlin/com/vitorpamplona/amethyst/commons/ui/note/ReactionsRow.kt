@@ -121,6 +121,7 @@ import com.vitorpamplona.amethyst.commons.model.payments.PaymentTargetTypes
 import com.vitorpamplona.amethyst.commons.model.zap.CashuRailStatus
 import com.vitorpamplona.amethyst.commons.model.zap.RailCapability
 import com.vitorpamplona.amethyst.commons.model.zap.RailCapabilityResolver
+import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderNoteScope
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReactionCount
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReactions
@@ -283,13 +284,16 @@ fun ReactionsRow(
 ) {
     val wantsToSeeReactions = rememberSaveable(baseNote) { mutableStateOf(false) }
 
-    InnerReactionRow(baseNote, showReactionDetail, addPadding, alignToText, wantsToSeeReactions, editState, accountViewModel, nav)
+    // One relay subscription for the row's dozen observers of baseNote.
+    EventFinderNoteScope(baseNote, accountViewModel.account, accountViewModel.dataSources().eventFinder) {
+        InnerReactionRow(baseNote, showReactionDetail, addPadding, alignToText, wantsToSeeReactions, editState, accountViewModel, nav)
 
-    LoadAndDisplayZapraiser(baseNote, showReactionDetail, wantsToSeeReactions, accountViewModel, alignToText)
+        LoadAndDisplayZapraiser(baseNote, showReactionDetail, wantsToSeeReactions, accountViewModel, alignToText)
 
-    if (showReactionDetail && wantsToSeeReactions.value) {
-        ReactionDetailGallery(baseNote, nav, accountViewModel)
-        Spacer(modifier = HalfDoubleVertSpacer)
+        if (showReactionDetail && wantsToSeeReactions.value) {
+            ReactionDetailGallery(baseNote, nav, accountViewModel)
+            Spacer(modifier = HalfDoubleVertSpacer)
+        }
     }
 }
 
