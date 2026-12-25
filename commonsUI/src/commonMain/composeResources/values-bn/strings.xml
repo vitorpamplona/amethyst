@@ -1280,7 +1280,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile QR কোড হিসেবে দেখান</string>
     <string name="dm_relays_not_found">আপনার প্রাইভেট ইনবক্স relay সেট আপ করুন</string>
     <string name="dm_relays_not_found_description">এই সেটিং সবাইকে জানায় যে আপনাকে বার্তা পাঠাতে কোন relay ব্যবহার করতে হবে। এগুলো ছাড়া আপনি কিছু বার্তা মিস করতে পারেন।</string>
-    <string name="dm_relays_not_found_examples2">ভালো বিকল্পগুলো হলো:\n - auth.nostr1.com (বিনামূল্যে)\n - inbox.nostr.wine (পেইড)</string>
+    <string name="dm_relays_not_found_examples2">ভালো বিকল্পগুলো হলো:\n - inbox.nostr.wine (পেইড)</string>
     <string name="dm_relays_not_found_editing">আপনার প্রাইভেট ইনবক্স হিসেবে ১–৩টি relay ঢোকান। DM ইনবক্স relay যেকোনো বার্তা যেকারো কাছ থেকে গ্রহণ করা উচিত, কিন্তু শুধু আপনাকে ডাউনলোড করার অনুমতি দেওয়া উচিত।</string>
     <string name="dm_relays_not_found_create_now">এখনই সেট আপ করুন</string>
     <string name="recipient_missing_dm_relays">DM ইনবক্স relay পাওয়া যায়নি। তারা তাদের relay তালিকা কনফিগার না করা পর্যন্ত বার্তা পাঠানো সম্ভব নয়।</string>
@@ -2654,7 +2654,7 @@
     <string name="privacy_policy">গোপনীয়তা নীতি</string>
     <string name="private_conversation_notification">&lt;Unable to decrypt private message&gt;\n\nআপনাকে %1$s এবং %2$s এর মধ্যে একটি ব্যক্তিগত/এনক্রিপ্টেড কথোপকথনে উদ্ধৃত করা হয়েছে৷</string>
     <string name="private_inbox_section">DM ইনবক্স Relay</string>
-    <string name="private_inbox_section_explainer">আপনার প্রাইভেট ইনবক্স হিসেবে ১–৩টি relay ঢোকান। অন্যরা আপনাকে DM পাঠাতে এই relay গুলো ব্যবহার করবে। DM ইনবক্স relay যেকোনো বার্তা যেকারো কাছ থেকে গ্রহণ করা উচিত, কিন্তু শুধু আপনাকে ডাউনলোড করার অনুমতি দেওয়া উচিত। ভালো বিকল্পগুলো হলো:\n - inbox.nostr.wine (পেইড)\n - auth.nostr1.com (বিনামূল্যে)\n - you.nostr1.com (ব্যক্তিগত relay - পেইড)</string>
+    <string name="private_inbox_section_explainer">আপনার প্রাইভেট ইনবক্স হিসেবে ১–৩টি relay ঢোকান। অন্যরা আপনাকে DM পাঠাতে এই relay গুলো ব্যবহার করবে। DM ইনবক্স relay যেকোনো বার্তা যেকারো কাছ থেকে গ্রহণ করা উচিত, কিন্তু শুধু আপনাকে ডাউনলোড করার অনুমতি দেওয়া উচিত। ভালো বিকল্পগুলো হলো:\n - inbox.nostr.wine (পেইড)\n - you.nostr1.com (ব্যক্তিগত relay - পেইড)</string>
     <string name="private_inbox_section_explainer_profile">ব্যবহারকারী এই relay গুলোতে DM পাচ্ছেন</string>
     <string name="private_message">ব্যক্তিগত বার্তা</string>
     <string name="private_note">ব্যক্তিগত করুন: শুধুমাত্র বিজ্ঞাপিত ব্যবহারকারীদের কাছে নোট গিফট-র‍্যাপ করুন</string>

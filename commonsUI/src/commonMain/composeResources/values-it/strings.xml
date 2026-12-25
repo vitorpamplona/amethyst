@@ -1265,7 +1265,7 @@
     <string name="show_nprofile_as_a_qr_code">Mostra nprofile come codice QR</string>
     <string name="dm_relays_not_found">Configura i tuoi relay casella DM privata</string>
     <string name="dm_relays_not_found_description">Questa impostazione permette a tutti di sapere quali relay usare per inviarti messaggi. Senza di essi potresti perdere alcuni messaggi.</string>
-    <string name="dm_relays_not_found_examples2">Buone opzioni sono:\n - auth.nostr1.com (gratuito)\n - inbox.nostr.wine (a pagamento)</string>
+    <string name="dm_relays_not_found_examples2">Buone opzioni sono:\n - inbox.nostr.wine (a pagamento)</string>
     <string name="dm_relays_not_found_editing">Inserisci tra 1 e 3 relay come casella di posta privata. I relay casella DM dovrebbero accettare qualsiasi messaggio da chiunque, ma permettere solo a te di scaricarli.</string>
     <string name="dm_relays_not_found_create_now">Configura ora</string>
     <string name="recipient_missing_dm_relays">Relay casella DM non trovati. I messaggi non possono essere recapitati finché non configurano la loro lista relay.</string>
@@ -2607,7 +2607,7 @@
     <string name="privacy_policy">Informativa sulla privacy</string>
     <string name="private_conversation_notification">&lt;Incapace di decriptare il messaggio privato&gt;\n\nSei stato citato in una conversazione privata/criptata tra %1$s e %2$s.</string>
     <string name="private_inbox_section">Relay casella DM</string>
-    <string name="private_inbox_section_explainer">Inserisci tra 1 e 3 relay come casella di posta privata. Gli altri useranno questi relay per inviarti DM. I relay casella DM dovrebbero accettare qualsiasi messaggio da chiunque, ma permettere solo a te di scaricarli. Buone opzioni sono:\n - inbox.nostr.wine (a pagamento)\n - auth.nostr1.com (gratuito)\n - you.nostr1.com (relay personali - a pagamento)</string>
+    <string name="private_inbox_section_explainer">Inserisci tra 1 e 3 relay come casella di posta privata. Gli altri useranno questi relay per inviarti DM. I relay casella DM dovrebbero accettare qualsiasi messaggio da chiunque, ma permettere solo a te di scaricarli. Buone opzioni sono:\n - inbox.nostr.wine (a pagamento)\n - you.nostr1.com (relay personali - a pagamento)</string>
     <string name="private_inbox_section_explainer_profile">L'utente riceve DM su questi relay</string>
     <string name="private_message">Messaggio privato</string>
     <string name="private_note">Rendi privato: gift-wrap la nota solo agli utenti notificati</string>

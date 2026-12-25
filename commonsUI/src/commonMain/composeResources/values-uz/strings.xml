@@ -1280,7 +1280,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile ni QR kod sifatida ko'rsatish</string>
     <string name="dm_relays_not_found">Shaxsiy kirish qutisi relaylarini sozlang</string>
     <string name="dm_relays_not_found_description">Bu sozlama hamma sizga xabar yuborishda qaysi relaylardan foydalanishini bilishga imkon beradi. Ularsiz ba'zi xabarlarni o'tkazib yuborishingiz mumkin.</string>
-    <string name="dm_relays_not_found_examples2">Yaxshi variantlar:\n - auth.nostr1.com (bepul)\n - inbox.nostr.wine (pullik)</string>
+    <string name="dm_relays_not_found_examples2">Yaxshi variantlar:\n - inbox.nostr.wine (pullik)</string>
     <string name="dm_relays_not_found_editing">Shaxsiy kirish qutingiz sifatida xizmat qilish uchun 1–3 relay kiriting. DM kirish qutisi relaylari har kimdan xabar qabul qilishi kerak, lekin faqat sizga yuklab olish imkonini berishi kerak.</string>
     <string name="dm_relays_not_found_create_now">Hozir sozlash</string>
     <string name="recipient_missing_dm_relays">DM kirish qutisi relaylari topilmadi. Ular relay ro'yxatlarini sozlamaguncha xabarlar yetkazilmaydi.</string>
@@ -2640,7 +2640,7 @@
     <string name="privacy_policy">Maxfiylik Siyosati</string>
     <string name="private_conversation_notification">&lt;Shaxsiy xabarni shifrlash imkonsiz&gt;\n\nSiz %1$s va %2$s o'rtasidagi shaxsiy/shifrlangan suhbatda tilga olindingiz.</string>
     <string name="private_inbox_section">DM Kiruvchi Relay lar</string>
-    <string name="private_inbox_section_explainer">Shaxsiy qutingiz sifatida 1–3 ta relay kiriting. Boshqalar sizga DM yuborish uchun ushbu relay lardan foydalanadi. DM Kiruvchi relay lar har qanday kishidan har qanday xabarni qabul qilishi, lekin faqat sizga yuklab olishga ruxsat berishi kerak. Yaxshi variantlar:\n - inbox.nostr.wine (pullik)\n - auth.nostr1.com (bepul)\n - you.nostr1.com (shaxsiy relay lar - pullik)</string>
+    <string name="private_inbox_section_explainer">Shaxsiy qutingiz sifatida 1–3 ta relay kiriting. Boshqalar sizga DM yuborish uchun ushbu relay lardan foydalanadi. DM Kiruvchi relay lar har qanday kishidan har qanday xabarni qabul qilishi, lekin faqat sizga yuklab olishga ruxsat berishi kerak. Yaxshi variantlar:\n - inbox.nostr.wine (pullik)\n - you.nostr1.com (shaxsiy relay lar - pullik)</string>
     <string name="private_inbox_section_explainer_profile">Foydalanuvchi ushbu relay larda DM larni qabul qiladi</string>
     <string name="private_message">Shaxsiy Xabar</string>
     <string name="private_note">Shaxsiy qilish: eslatmani faqat xabardor qilingan foydalanuvchilarga o'rab yuborish</string>

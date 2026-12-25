@@ -485,7 +485,7 @@ class RelayCheckupEngineTest {
             roles.forEach { role -> assertTrue(state.role(walled, role).verdict != RelayVerdict.NEEDS_LOGIN, state.role(walled, role).toString()) }
         }
 
-    /** auth.nostr1.com: nothing is written or read before a login; any login may write. */
+    /** A login-walled DM relay: nothing is written or read before a login; any login may write. */
     private class LoginForEverything(
         relay: NormalizedRelayUrl,
     ) : DmReadsNeedAuth(relay) {
