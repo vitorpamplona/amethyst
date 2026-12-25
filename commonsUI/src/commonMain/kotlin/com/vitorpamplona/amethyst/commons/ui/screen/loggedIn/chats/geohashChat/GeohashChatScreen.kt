@@ -36,9 +36,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.resources.geohash_chat_posting_as_your
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat_relays_title
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
@@ -379,32 +382,37 @@ private fun GeohashNicknameDialog(
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf(model.geohashNickname) }
+    val save: () -> Unit = {
+        val trimmed = text.trim()
+        model.geohashNickname = trimmed
+        // Persist the global handle so it survives app restarts (see GeohashChatIdentityState).
+        accountViewModel.account.geohashIdentity.setNickname(trimmed)
+        onDismiss()
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
+        // surfaceContainerHigh is the field's own fill, so the dialog sits one step lower.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         confirmButton = {
-            TextButton(onClick = {
-                val trimmed = text.trim()
-                model.geohashNickname = trimmed
-                // Persist the global handle so it survives app restarts (see GeohashChatIdentityState).
-                accountViewModel.account.geohashIdentity.setNickname(trimmed)
-                onDismiss()
-            }) { Text(stringRes(Res.string.save)) }
+            TextButton(onClick = save) { Text(stringRes(Res.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
         title = { Text(stringRes(Res.string.geohash_chat_nickname_title)) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FormTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    placeholder = stringRes(Res.string.geohash_chat_nickname_placeholder),
+                    leadingIcon = MaterialSymbols.Person,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                )
                 Text(
                     stringRes(Res.string.geohash_chat_nickname_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    placeholder = { Text(stringRes(Res.string.geohash_chat_nickname_placeholder)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
         },

@@ -20,19 +20,19 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,11 +41,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.cordn.ui.BusyLabel
 import com.vitorpamplona.amethyst.commons.cordn.ui.CordnExposureCard
-import com.vitorpamplona.amethyst.commons.cordn.ui.SettingsFormBlock
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_clear
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_coordinator
@@ -65,14 +70,18 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_link_request_sent
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_scan
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_section_input
 import com.vitorpamplona.amethyst.commons.resources.cordn_link_title
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CoordinatorIdentityRow
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.cordn.client.CordnLinkInspection
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -121,74 +130,82 @@ fun CordnLinkScreen(
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.cordn_link_title), nav) },
     ) { insets ->
-        Column(
-            modifier =
-                Modifier
-                    .padding(insets)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.cordn_link_explainer),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
+        FormScreenColumn(Modifier.padding(insets)) {
             // The field, its buttons and the scanner are one thing to do; the
-            // verdict below is another. Boxing the input says where the screen
-            // asks something of you and where it answers.
-            SettingsSection(Res.string.cordn_link_section_input) {
-                SettingsFormBlock {
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = {
-                            input = it
-                            // Clearing on edit rather than re-parsing per keystroke: a
-                            // half-typed ref is always invalid, and showing that while
-                            // someone is still pasting is noise, not feedback.
-                            inspection = null
-                            requestState = null
-                        },
-                        label = { Text(stringResource(Res.string.cordn_link_field)) },
-                        singleLine = false,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { inspection = CordnLinkInspection.of(input) },
-                            enabled = input.isNotBlank(),
-                        ) {
-                            Text(stringResource(Res.string.cordn_link_inspect))
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    clipboard.getText()?.let {
-                                        input = it
-                                        inspection = CordnLinkInspection.of(it)
-                                    }
+            // verdict below is another. The section says where the screen asks
+            // something of you, and its subtitle says why.
+            FormSection(
+                title = Res.string.cordn_link_section_input,
+                subtitle = Res.string.cordn_link_explainer,
+            ) {
+                val paste = stringResource(Res.string.cordn_link_paste)
+                val clear = stringResource(Res.string.cordn_link_clear)
+                val scan = stringRes(Res.string.cordn_link_scan)
+                FormTextField(
+                    value = input,
+                    onValueChange = {
+                        input = it
+                        // Clearing on edit rather than re-parsing per keystroke: a
+                        // half-typed ref is always invalid, and showing that while
+                        // someone is still pasting is noise, not feedback.
+                        inspection = null
+                        requestState = null
+                    },
+                    placeholder = stringResource(Res.string.cordn_link_field),
+                    leadingIcon = MaterialSymbols.Link,
+                    // Paste while empty, clear once filled, and the scanner
+                    // always: a cordn ref is a long bech32 string nobody types.
+                    trailingIcon = {
+                        Row {
+                            if (input.isEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        scope.launch {
+                                            clipboard.getText()?.let {
+                                                input = it
+                                                inspection = CordnLinkInspection.of(it)
+                                            }
+                                        }
+                                    },
+                                ) {
+                                    Icon(MaterialSymbols.ContentPaste, contentDescription = paste, modifier = Modifier.size(20.dp))
                                 }
-                            },
-                        ) {
-                            Text(stringResource(Res.string.cordn_link_paste))
-                        }
-                        OutlinedButton(onClick = { scanning = true }) {
-                            Text(stringRes(Res.string.cordn_link_scan))
-                        }
-                        if (input.isNotEmpty()) {
-                            OutlinedButton(
-                                onClick = {
-                                    input = ""
-                                    inspection = null
-                                },
-                            ) {
-                                Text(stringResource(Res.string.cordn_link_clear))
+                            } else {
+                                IconButton(
+                                    onClick = {
+                                        input = ""
+                                        inspection = null
+                                    },
+                                ) {
+                                    Icon(MaterialSymbols.Close, contentDescription = clear, modifier = Modifier.size(20.dp))
+                                }
+                            }
+                            IconButton(onClick = { scanning = true }) {
+                                Icon(MaterialSymbols.QrCode2, contentDescription = scan, modifier = Modifier.size(20.dp))
                             }
                         }
-                    }
+                    },
+                    isError = inspection is CordnLinkInspection.Invalid,
+                    singleLine = false,
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+                )
+
+                (inspection as? CordnLinkInspection.Invalid)?.let { result ->
+                    Text(
+                        text = stringResource(Res.string.cordn_link_invalid, result.reason),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+
+                Button(
+                    onClick = { inspection = CordnLinkInspection.of(input) },
+                    enabled = input.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(Res.string.cordn_link_inspect))
                 }
             }
 
@@ -208,46 +225,43 @@ fun CordnLinkScreen(
                 }
             }
 
-            when (val result = inspection) {
-                null -> {}
+            (inspection as? CordnLinkInspection.Valid)?.let { result ->
+                FormSection {
+                    // What the link points at, in one card: the parts someone
+                    // compares against what they were told.
+                    FormCard {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            LabelledValue(stringResource(Res.string.cordn_link_group_id), result.ref.gid)
 
-                is CordnLinkInspection.Invalid -> {
-                    Text(
-                        text = stringResource(Res.string.cordn_link_invalid, result.reason),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-
-                is CordnLinkInspection.Valid -> {
-                    LabelledValue(stringResource(Res.string.cordn_link_group_id), result.ref.gid)
-
-                    result.coordinator?.let { coordinator ->
-                        // The screen exists to answer "should I trust this
-                        // link", and the coordinator is the party being
-                        // trusted -- so it is shown as whoever it is, with a
-                        // face, rather than as 64 characters nobody reads.
-                        LabelledCoordinator(
-                            label = stringResource(Res.string.cordn_link_coordinator),
-                            pubKey = coordinator.pubKey,
-                            coordinatorLabel = coordinator.label,
-                            accountViewModel = accountViewModel,
-                            nav = nav,
-                        )
-                        LabelledValue(
-                            stringResource(Res.string.cordn_link_relays),
-                            coordinator.relays.joinToString("\n") { it.url },
-                        )
+                            result.coordinator?.let { coordinator ->
+                                // The screen exists to answer "should I trust this
+                                // link", and the coordinator is the party being
+                                // trusted -- so it is shown as whoever it is, with a
+                                // face, rather than as 64 characters nobody reads.
+                                LabelledCoordinator(
+                                    label = stringResource(Res.string.cordn_link_coordinator),
+                                    pubKey = coordinator.pubKey,
+                                    coordinatorLabel = coordinator.label,
+                                    accountViewModel = accountViewModel,
+                                    nav = nav,
+                                )
+                                LabelledValue(
+                                    stringResource(Res.string.cordn_link_relays),
+                                    coordinator.relays.joinToString("\n") { it.url },
+                                )
+                            }
+                        }
                     }
 
                     result.exposure?.let { CordnExposureCard(it) }
 
                     if (!result.isFollowable) {
-                        Text(
-                            text = stringResource(Res.string.cordn_link_no_coordinator),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        // A two-sentence note, so it is body text beside the icon rather
+                        // than a Banner's bold title.
+                        InfoNote(stringResource(Res.string.cordn_link_no_coordinator))
                     }
 
                     Text(
@@ -256,43 +270,46 @@ fun CordnLinkScreen(
                         // thing on this screen that tells anyone anything.
                         text = stringResource(Res.string.cordn_link_not_joinable),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.grayText,
                     )
 
                     val coordinator = result.coordinator
                     if (coordinator != null && runtime != null) {
-                        Button(
-                            onClick = {
-                                requesting = true
-                                requestState = null
-                                scope.launch {
-                                    requestState =
-                                        try {
-                                            runtime.requestToJoin(coordinator, result.ref.gid)
-                                            asked
-                                        } catch (e: Exception) {
-                                            currentCoroutineContext().ensureActive()
-                                            e.message ?: requestFailed
-                                        }
-                                    requesting = false
-                                }
-                            },
-                            enabled = !requesting,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringRes(Res.string.cordn_link_request))
-                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    requesting = true
+                                    requestState = null
+                                    scope.launch {
+                                        requestState =
+                                            try {
+                                                runtime.requestToJoin(coordinator, result.ref.gid)
+                                                asked
+                                            } catch (e: Exception) {
+                                                currentCoroutineContext().ensureActive()
+                                                e.message ?: requestFailed
+                                            }
+                                        requesting = false
+                                    }
+                                },
+                                enabled = !requesting,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                BusyLabel(requesting, stringRes(Res.string.cordn_link_request))
+                            }
 
-                        Text(
-                            // Said before the tap, because it is the part that
-                            // cannot be undone: asking to join publishes a
-                            // KeyPackage under this account's own key and tells
-                            // the coordinator this account wants into this
-                            // group, whether or not anyone ever answers (§8.4).
-                            text = stringRes(Res.string.cordn_link_request_disclosure),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                            Text(
+                                // Said before the tap, because it is the part that
+                                // cannot be undone: asking to join publishes a
+                                // KeyPackage under this account's own key and tells
+                                // the coordinator this account wants into this
+                                // group, whether or not anyone ever answers (§8.4).
+                                text = stringRes(Res.string.cordn_link_request_disclosure),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.grayText,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
 
                         requestState?.let {
                             Text(
@@ -300,7 +317,7 @@ fun CordnLinkScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color =
                                     if (it == asked) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        MaterialTheme.colorScheme.primary
                                     } else {
                                         MaterialTheme.colorScheme.error
                                     },
@@ -331,7 +348,7 @@ private fun LabelledCoordinator(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.grayText,
         )
         CoordinatorIdentityRow(
             pubKey = pubKey,
@@ -358,10 +375,37 @@ private fun LabelledValue(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.grayText,
         )
         SelectionContainer {
             Text(text = value, style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+/** An info icon beside a note in body text, on the secondary container. */
+@Composable
+private fun InfoNote(text: String) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .padding(16.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            symbol = MaterialSymbols.Info,
+            contentDescription = null,
+            modifier = Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(start = 12.dp),
+        )
     }
 }

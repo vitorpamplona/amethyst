@@ -417,7 +417,6 @@
     <string name="clink_offer_label">CLINK Offer (noffer)</string>
     <string name="clink_budget_set">Budget</string>
     <string name="clink_budget_title">Spending budget</string>
-    <string name="clink_budget_amount_sats">Amount (sats)</string>
     <string name="clink_budget_request">Request</string>
     <string name="clink_budget_approved">Budget approved</string>
     <string name="clink_debit_pay_only">Pay only</string>
@@ -475,21 +474,16 @@
     <string name="channel_name">Channel Name</string>
     <string name="my_awesome_group">My Awesome Group</string>
     <string name="picture_url">Picture Url</string>
-    <string name="optional_picture_url">Picture Url(Optional)</string>
     <string name="about_us">About us… </string>
     <string name="search_and_add_a_user">Search and add user</string>
     <string name="add_a_relay">Add a Relay</string>
     <string name="relay_url_not_valid">Not a valid relay address. Use a host name, or an IP address in brackets (for example [201:d0e:9ba5:8bbc::1]:8080).</string>
-    <string name="my_name">My @tag name</string>
     <string name="display_name">Display Name</string>
-    <string name="my_display_name">My display name</string>
     <string name="my_awesome_name">Ostrich McAwesome</string>
     <string name="welcome">Welcome Ostrich!</string>
     <string name="username">Username</string>
     <string name="about_me">About me</string>
     <string name="avatar_url">Avatar URL</string>
-    <string name="banner_url">Banner URL</string>
-    <string name="website_url">Website URL</string>
     <string name="pronouns">Pronouns</string>
     <string name="stale_relay_hint_label">Source relays may be stale</string>
     <string name="stale_relay_hint_icon_description">Stale relay warning</string>
@@ -810,7 +804,6 @@
     <string name="new_community_relay_marker_requests">Requests</string>
     <string name="new_community_relay_marker_approvals">Approvals</string>
     <string name="new_community_rules_hint">Publishes a machine-readable rules document (NIP-9B) alongside the community. Clients that support it block posts that don't match before sending.</string>
-    <string name="new_community_rules_kinds_hint">Select a kind to allow it. Press and hold a kind to set per-event size or daily-post limits.</string>
     <string name="new_community_rules_kind_custom_label">Custom kind</string>
     <string name="new_community_rules_kind_add">Add kind</string>
     <string name="new_community_rules_limits_title">Limits for kind %1$d</string>
@@ -830,13 +823,11 @@
     <string name="reject_badge">Reject</string>
     <string name="unaccept_badge">Remove from profile</string>
     <string name="badge_name_label">Name</string>
-    <string name="badge_name_placeholder">Human-readable badge name</string>
     <string name="badge_description_label">Description</string>
     <string name="badge_description_placeholder">Why is this badge awarded?</string>
     <string name="badge_upload_image_cta">Upload an image</string>
     <string name="badge_upload_image_hint">Pick a square image to be the face of your badge.</string>
     <string name="award_badge_loading">Loading badge…</string>
-    <string name="award_badge_search_label">Search users</string>
     <string name="award_badge_search_placeholder">Name, npub, or NIP-05</string>
     <string name="award_badge_remove_recipient">Remove</string>
     <string name="badge_untitled">Untitled badge</string>
@@ -848,7 +839,6 @@
     <string name="profile_apps_header_empty">Apps</string>
     <string name="profile_apps_empty_hint">Recommend the Nostr apps you use so others can discover them.</string>
     <string name="profile_app_recommendations_title">Recommended apps</string>
-    <string name="profile_app_recommendations_description">Choose which Nostr apps you publicly recommend. Recommendations appear on your profile and help others discover apps for content this client can't open.</string>
     <string name="profile_app_recommendations_empty">No apps found yet. Apps will appear here as they are discovered on your relays.</string>
     <string name="profile_app_recommendations_search">Search apps by name</string>
     <string name="profile_app_recommendations_search_empty">No apps match your search.</string>
@@ -1755,7 +1745,6 @@
     <string name="nest_create_field_service_hint">Auth sidecar — defaults to nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay endpoint</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL — usually the same host</string>
-    <string name="nest_create_field_image">Cover image URL (optional)</string>
     <string name="nest_create_cancel">Cancel</string>
     <string name="nest_create_submit">Start space</string>
     <string name="nest_create_schedule_toggle">Schedule for later</string>
@@ -1797,7 +1786,6 @@
     <string name="podcast_episode_title_label">Title</string>
     <string name="podcast_episode_title_placeholder">Episode title</string>
     <string name="podcast_episode_summary_label">Summary</string>
-    <string name="podcast_episode_duration_label">Duration (seconds)</string>
     <string name="podcast_episode_more_details">More details</string>
     <string name="podcast_episode_season_label">Season</string>
     <string name="podcast_episode_number_label">Episode #</string>
@@ -1825,15 +1813,12 @@
     <string name="podcast_create_show_hint">Set up your show's title, art, and details</string>
     <string name="podcast_value_editor_hint">Add recipients to split incoming sats by weight. Listeners boost or stream value to these destinations.</string>
     <string name="podcast_value_add_address">Add address manually</string>
-    <string name="podcast_value_search_user">Add a Nostr user</string>
     <string name="podcast_value_search_user_hint">Search by name or @handle</string>
     <string name="podcast_value_remove_recipient">Remove recipient</string>
     <string name="podcast_value_recipient_name">Name (optional)</string>
     <string name="podcast_value_type_lnaddress">Lightning address</string>
     <string name="podcast_value_type_node">Node (keysend)</string>
-    <string name="podcast_value_lnaddress">Lightning address</string>
     <string name="podcast_value_lnaddress_hint">name@example.com</string>
-    <string name="podcast_value_node_pubkey">Node pubkey</string>
     <string name="podcast_value_node_pubkey_hint">02abc… (33-byte hex)</string>
     <string name="podcast_value_weight">Weight</string>
     <string name="podcast_value_fee">Fee</string>
@@ -1842,7 +1827,6 @@
     <string name="music_track_artist_label">Artist</string>
     <string name="music_track_artist_placeholder">Artist name</string>
     <string name="music_track_album_label">Album (optional)</string>
-    <string name="music_track_duration_label">Duration in seconds (optional)</string>
     <string name="music_track_description_label">Lyrics or credits (optional)</string>
     <string name="music_track_delete">Delete this track</string>
     <string name="music_track_delete_confirm">Publish a NIP-09 deletion for this music track?</string>
@@ -1929,7 +1913,6 @@
     <string name="private_bookmark_add_action_label">Add as private bookmark</string>
     <string name="bookmark_remove_action_label">Remove from Bookmark List</string>
     <string name="quick_zap_amounts">Quick Zap Amounts</string>
-    <string name="quick_zap_amounts_explainer">Shown when pressing the zap button. Each amount can be paid by any rail the recipient supports — Lightning, Cashu, or on-chain (on-chain only for larger amounts). Tap an amount to remove it. If you leave it empty, it will open the dialog to insert an amount every time.</string>
     <string name="send_onchain_instead">Send on-chain instead</string>
     <string name="reload_mint_title">Top up mint</string>
     <string name="reload_mint_sats_amount">%1$s sats</string>
@@ -1970,7 +1953,6 @@
     <string name="ai_suggested_alt_text_hint">AI-suggested, edit me</string>
     <string name="ai_suggested_alt_text_dismiss">Dismiss AI suggestion</string>
     <string name="zap_type">Zap Type</string>
-    <string name="zap_type_explainer">Zap Type for all options</string>
     <string name="zap_type_public">Public</string>
     <string name="zap_type_public_explainer">Everybody can see the transaction and message</string>
     <string name="zap_type_private">Private</string>
@@ -2036,16 +2018,12 @@
     <string name="media_server_reorder">Reorder server</string>
     <string name="payment_targets_explainer">Publish your payment addresses so others can send you funds directly.</string>
     <string name="no_payment_targets_message">No payment targets set. Add one below ↓</string>
-    <string name="payment_target_type">Network type (e.g. bitcoin)</string>
     <string name="payment_target_authority">Address</string>
     <string name="delete_payment_target">Delete payment target</string>
-    <string name="bolt12_offers_explainer">Publish reusable BOLT12 offers so others can zap you over Lightning without a separate invoice each time.</string>
     <string name="no_bolt12_offers_message">No BOLT12 offers set. Add one below ↓</string>
-    <string name="bolt12_offer">BOLT12 offer (lno1…)</string>
     <string name="invalid_bolt12_offer">Not a valid BOLT12 offer</string>
     <string name="delete_bolt12_offer">Delete BOLT12 offer</string>
     <string name="bolt12_pay_with_wallet">Pay with connected wallet</string>
-    <string name="bolt12_payment_amount_sats">Amount (sats)</string>
     <string name="uploading_state_ready">Not Started</string>
     <string name="uploading_state_compressing">Compressing</string>
     <string name="uploading_state_uploading">Uploading</string>
@@ -2074,9 +2052,6 @@
     <string name="follow_set_man_dialog_title2">Your Lists and %1$s</string>
     <string name="follow_set_copy_dialog_title">Copy/Clone Follow List</string>
     <string name="follow_set_desc_modify_label">Modify description</string>
-    <string name="follow_set_empty_desc_label">This list doesn't have a description</string>
-    <string name="follow_set_current_desc_label">Current description:</string>
-    <string name="follow_set_copy_indicator_description">Set a new name/description for the cloned list below.</string>
     <string name="follow_set_creation_name_label">List name</string>
     <string name="follow_set_copy_name_label">New List name</string>
     <string name="follow_set_creation_desc_label">List description (optional)</string>
@@ -2084,9 +2059,6 @@
     <string name="follow_set_creation_action_btn_label">Create list</string>
     <string name="follow_set_copy_action_btn_label">Copy/Clone list</string>
     <string name="follow_set_rename_btn_label">Rename list</string>
-    <string name="follow_set_desc_modify_btn_label">Modify</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">You are renaming from </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> to..</string>
     <string name="invalid_port_number">Invalid port number</string>
     <string name="call_calling">Calling\u2026</string>
     <string name="call_connecting">Connecting\u2026</string>
@@ -2333,7 +2305,6 @@
     <string name="music_playlist_remove_track">Remove track from playlist</string>
     <string name="loading_location">Loading location</string>
     <string name="lack_location_permissions">No Location Permissions</string>
-    <string name="add_sensitive_content_explainer">Adds sensitive content warning before showing your content. This is ideal for any NSFW content or content some people may find offensive or disturbing</string>
     <string name="add_sensitive_content_description_placeholder">Reason (optional)</string>
     <string name="messages_create_public_private_chat_description">New Public or Private Group</string>
     <string name="new_conversation_title">Start a conversation</string>
@@ -2402,8 +2373,6 @@
     <string name="relay_group_section_discovery_desc">Help people find this group. Topics and a location surface it under the matching discovery filters (if the host relay supports them).</string>
     <string name="relay_group_field_topics">Topics</string>
     <string name="relay_group_field_topics_hint">bitcoin, nostr, art</string>
-    <string name="relay_group_field_geohash">Location (geohash)</string>
-    <string name="relay_group_field_geohash_hint">Tap the map icon to choose a place</string>
     <string name="relay_group_location_add">Add a location</string>
     <string name="relay_group_location_add_desc">Pin your group on a map so people nearby can discover it.</string>
     <string name="relay_group_location_clear">Remove location</string>
@@ -2442,7 +2411,6 @@
     <string name="relay_group_thread_untitled">Untitled</string>
     <string name="relay_group_browse_title">Find groups</string>
     <string name="relay_group_browse_description">Browse the groups hosted on a relay. Paste a relay address, or pick one below.</string>
-    <string name="relay_group_browse_relay_label">Relay address</string>
     <string name="relay_group_browse_go">Browse</string>
     <string name="relay_tor_clearnet_title">Can't reach this relay over Tor</string>
     <string name="relay_tor_clearnet_body">%1$s isn't responding through Tor — its host may be blocking Tor exit nodes. Connect to it over clearnet instead?</string>
@@ -2600,7 +2568,6 @@
     <string name="wallet_pay">Pay</string>
     <string name="wallet_payment_success">Payment successful</string>
     <string name="wallet_payment_sending">Sending payment…</string>
-    <string name="wallet_amount_sats">Amount (sats)</string>
     <string name="wallet_description">Description (optional)</string>
     <string name="wallet_create_invoice">Create Invoice</string>
     <string name="wallet_creating_invoice">Creating invoice…</string>
@@ -2762,7 +2729,6 @@
     <string name="cashu_action_send_ln">Send LN</string>
     <string name="cashu_action_send_token">Send Token</string>
     <string name="cashu_action_redeem">Redeem</string>
-    <string name="cashu_amount_sats">Amount (sats)</string>
     <string name="cashu_pick_mint">Pick a mint</string>
     <string name="cashu_memo_optional">Memo (optional)</string>
     <string name="cashu_invoice_bolt11">Lightning invoice (bolt11)</string>
@@ -2807,23 +2773,19 @@
     <string name="cashu_settings_delete_confirm_title">Retract recommendation?</string>
     <string name="cashu_settings_add_recommendation">Recommend a mint</string>
     <string name="cashu_settings_restore_title">Recover from seed</string>
-    <string name="cashu_settings_restore_subtitle">Re-derive every past secret and ask each mint to return any blind signatures still on file. Useful after a device loss or rogue-relay deletion of your token events.</string>
     <string name="cashu_settings_restore_running">Scanning mints…</string>
     <string name="cashu_settings_restore_nothing_found">No recoverable proofs found.</string>
     <string name="cashu_settings_restore_failed">Could not check %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">the mint could not be reached. Check the connection and try again.</string>
     <string name="cashu_settings_restore_no_seed">the wallet backup is still loading, so there is no seed to scan with. Try again in a moment.</string>
     <string name="cashu_settings_stop_nutzaps">Stop receiving nutzaps</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Withdraw your kind:10019 so others can no longer send you nutzaps. Your wallet and balance stay put.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Stop receiving nutzaps?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">We'll replace your nutzap-info event with an empty one and request its deletion. People will no longer be able to nutzap you. You can turn it back on by editing your wallet. Your balance is not affected.</string>
     <string name="cashu_settings_recreate_key">Recreate nutzap key</string>
-    <string name="cashu_settings_recreate_key_subtitle">Generate a brand-new key for receiving nutzaps. Rarely needed — typically only if your current key was exposed. Nutzaps already sent to your old key but not yet redeemed will be lost.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Recreate nutzap key?</string>
     <string name="cashu_settings_recreate_key_confirm_body">A fresh P2PK key will be generated and published in your kind:10019 and kind:17375, keeping your current mints. Senders will start locking nutzaps to the new key. Any nutzaps already sent to your old key that you haven't redeemed yet will become unrecoverable. This is rarely needed.</string>
     <string name="cashu_settings_recreate_key_action">Recreate key</string>
     <string name="cashu_settings_import_key">Import nutzap key</string>
-    <string name="cashu_settings_import_key_subtitle">Replace your nutzap key with one you paste in — e.g. to restore a wallet from a backup. Rarely needed. Nutzaps locked to your old key will no longer be redeemable.</string>
     <string name="cashu_settings_import_key_confirm_title">Import nutzap key?</string>
     <string name="cashu_settings_import_key_confirm_body">Paste the P2PK private key (hex) to use for receiving nutzaps. Your kind:10019 and kind:17375 will be re-published with it, keeping your current mints. Nutzaps locked to your current key will no longer be redeemable unless that key matches. This is rarely needed.</string>
     <string name="cashu_settings_import_key_field">P2PK private key (hex)</string>
@@ -2868,7 +2830,6 @@
     <string name="onchain_send_close">Close</string>
     <string name="onchain_send_to">To</string>
     <string name="onchain_send_post_author">Post author</string>
-    <string name="onchain_send_recipient">Recipient</string>
     <string name="onchain_send_recipient_placeholder">name, NIP-05, npub or Bitcoin address</string>
     <string name="onchain_send_change_recipient">Change recipient</string>
     <string name="onchain_send_amount">Amount</string>
@@ -2913,7 +2874,6 @@
     <string name="calendar_event_all_day">All-day event</string>
     <string name="calendar_event_start">Starts</string>
     <string name="calendar_event_end">Ends</string>
-    <string name="calendar_event_hashtags">Hashtags (comma-separated)</string>
     <string name="calendar_event_pick_date">Pick date</string>
     <string name="calendar_event_pick_time">Pick time</string>
     <string name="calendar_event_invalid">Title and start are required.</string>
@@ -3417,7 +3377,6 @@
     <string name="git_pr_new_branch">Branch to propose</string>
     <string name="git_pr_new_base">Into</string>
     <string name="git_pr_new_description">Description</string>
-    <string name="git_pr_new_labels">Labels (comma separated)</string>
     <string name="git_pr_new_working">Pushing commits and publishing…</string>
     <string name="git_pr_update_action">Update branch</string>
     <string name="git_pr_update_title">Point this pull request at a newer commit</string>
@@ -3701,8 +3660,6 @@
         <item quantity="other">%1$d relays</item>
     </plurals>
     <string name="follow_pack_creation_name_label">Pack name</string>
-    <string name="follow_pack_copy_name_label">New Pack name</string>
-    <string name="follow_pack_creation_desc_label">Pack description</string>
     <string name="follow_set_broadcast">Broadcast List</string>
     <string name="follow_pack_broadcast">Broadcast Pack</string>
     <string name="follow_set_delete">Delete List</string>
@@ -3760,7 +3717,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Start with a great feed by following the same people as someone you trust.</string>
     <string name="import_follow_list">Import Follow List</string>
     <string name="select_users_to_follow">Select Users to Follow</string>
-    <string name="profile_to_import_from">Profile to import from</string>
     <string name="name_search_npub1_alice_example_com">search, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Supports npub, nprofile, NIP-05, hex, and Namecoin (.bit)</string>
     <string name="tip">Tip</string>
@@ -3935,9 +3891,7 @@
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
     <string name="web_bookmark_title_label">Title</string>
-    <string name="web_bookmark_title_placeholder">Bookmark title</string>
     <string name="web_bookmark_description_label">Description</string>
-    <string name="web_bookmark_description_placeholder">A short description</string>
     <string name="web_bookmark_tags_label">Tags (comma-separated)</string>
     <string name="web_bookmark_tags_placeholder">nostr, tech, blog</string>
     <string name="web_bookmark_save">Save</string>
@@ -3960,15 +3914,12 @@
         <item quantity="other">Show all %1$d issues</item>
     </plurals>
     <string name="fundraiser_onchain_donation">On-chain donation</string>
-    <string name="goal_amount_label">Goal amount (sats)</string>
     <string name="goal_amount_placeholder">100000</string>
     <string name="goal_description_label">Describe your goal</string>
     <string name="goal_description_placeholder">What are you fundraising for?</string>
     <string name="goal_summary_label">Short summary</string>
     <string name="goal_summary_placeholder">Brief description shown in previews</string>
-    <string name="goal_image_label">Image URL (optional)</string>
     <string name="goal_image_placeholder">https://example.com/image.jpg</string>
-    <string name="goal_website_label">Website URL (optional)</string>
     <string name="goal_website_placeholder">https://example.com</string>
     <string name="goal_set_deadline">Set a deadline</string>
     <string name="request_to_vanish_description">Request relays to permanently delete all your data up to the selected date. This action is based on NIP-62 and is legally binding in some jurisdictions.</string>
@@ -4099,12 +4050,10 @@
     <string name="emoji_pack_management_title">Add to Emoji List</string>
     <string name="add_to_emoji_list">Add to my emoji list</string>
     <string name="remove_from_emoji_list">Remove from my emoji list</string>
-    <string name="emoji_shortcode_label">Shortcode (e.g. :smile:)</string>
     <string name="emoji_shortcode_invalid">Only letters, numbers, hyphens, and underscores</string>
     <string name="emoji_url_label">Image URL</string>
     <string name="emoji_pack_address_label">Pack address (optional)</string>
     <string name="emoji_pack_name_label">Pack name</string>
-    <string name="emoji_pack_description_label">Description (optional)</string>
     <string name="emoji_pack_image_label">Cover image URL (optional)</string>
     <string name="emoji_pack_upload_image_cta">Upload a cover image</string>
     <string name="emoji_pack_upload_image_hint">Pick a square image to represent this emoji pack.</string>
@@ -4221,8 +4170,6 @@
     <string name="marmot_no_invitations_desc">When someone adds you to a group it will show up here until you reply.</string>
     <string name="marmot_no_messages_yet">No messages yet</string>
     <string name="marmot_group_name">Group name</string>
-    <string name="marmot_group_name_placeholder">Enter group name</string>
-    <string name="marmot_group_description_placeholder">Enter group description (optional)</string>
     <string name="marmot_edit_info_footer">Changes will be committed to the group via MLS and propagated to all members.</string>
     <string name="marmot_group_icon">Group icon</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
@@ -4255,7 +4202,6 @@
     <string name="marmot_leave_group_confirm">Are you sure you want to leave "%1$s"? You will no longer receive messages from this group.</string>
     <string name="marmot_keypackage_required">They must have published a KeyPackage (kind:30443) to be added.</string>
     <string name="marmot_add_to_group">Add to group</string>
-    <string name="marmot_add_member">Add member</string>
     <string name="marmot_add_member_action">Add Member</string>
     <string name="marmot_add_member_placeholder">Name, npub, or NIP-05</string>
     <string name="marmot_member_suffix_you"> (you)</string>
@@ -4350,11 +4296,8 @@
     <string name="buzz_attest_readonly_title">Local key required</string>
     <string name="buzz_attest_readonly_desc">A NIP-OA attestation is a signature over a hashed commitment, not a Nostr event, so it can only be produced by a signer that holds your raw private key. This account uses a remote (NIP-46 bunker) or external (NIP-55) signer, which cannot sign an attestation.</string>
     <string name="buzz_attest_form_desc">Authorize an agent pubkey to publish in your workspace without enrolling its key. The agent attaches the signed tag below to its events.</string>
-    <string name="buzz_attest_agent_label">Agent (search a name, or paste npub / hex)</string>
     <string name="buzz_attest_agent_paste_error">Enter an npub or 64-char hex key.</string>
     <string name="buzz_attest_change_agent">Change agent</string>
-    <string name="buzz_attest_conditions_hint">Conditions (optional) — leave blank for an unrestricted attestation.</string>
-    <string name="buzz_attest_kind_label">Restrict to kind (0–65535)</string>
     <string name="buzz_attest_after_label">Only events after (unix seconds)</string>
     <string name="buzz_attest_before_label">Only events before (unix seconds)</string>
     <string name="buzz_attest_error_not_json_tag">Not a valid JSON tag array. Paste the ["auth", \u2026] tag you were given.</string>
@@ -4375,11 +4318,6 @@
     <string name="buzz_persona_slug_help">a-z, 0-9, '-' or '_'. Cannot change after creation.</string>
     <string name="buzz_persona_display_name">Display name</string>
     <string name="buzz_persona_system_prompt">System prompt</string>
-    <string name="buzz_persona_model">Model (optional)</string>
-    <string name="buzz_persona_provider">Provider (optional)</string>
-    <string name="buzz_persona_runtime">Runtime (optional)</string>
-    <string name="buzz_persona_avatar">Avatar URL (optional)</string>
-    <string name="buzz_persona_description">Description (optional)</string>
     <string name="buzz_persona_description_help">Public, up to 280 characters.</string>
     <string name="buzz_persona_shared">Share with the workspace</string>
     <string name="buzz_persona_shared_help">Other members can see and use this persona. Off keeps it to your own devices.</string>
@@ -4639,7 +4577,6 @@
     <string name="bolt12_zap_invalid_receipt">Paid over BOLT12, but the payment proof did not validate, so no zap receipt was published.</string>
     <string name="bolt12_zap_paid_no_receipt">Paid over BOLT12, but the wallet returned no proof, so no zap receipt was published.</string>
     <string name="bookmark_list_creation_screen_title">New Bookmark List</string>
-    <string name="bookmark_list_edit_sub_title">Bookmark List Metadata</string>
     <string name="bookmark_list_explainer">Bookmark lists metadata can be seen by anyone on Nostr. Only your private members are encrypted.</string>
     <string name="bookmarks">Bookmarks</string>
     <string name="boost">Boost</string>
@@ -5355,7 +5292,6 @@
     <string name="follow_pack_creation_dialog_title">New Follow Pack</string>
     <string name="follow_pack_edit_list_metadata">Edit Follow Pack</string>
     <string name="follow_pack_explainer">Follow pack metadata can be seen by anyone on Nostr and is frequently published in many websites as startup kits for new users.</string>
-    <string name="follow_pack_title">Follow Pack Metadata</string>
     <string name="follow_packs">Follow Packs</string>
     <string name="follow_set_creation_dialog_title">New Follow List</string>
     <string name="follow_set_edit_list_metadata">Edit List</string>
@@ -5872,7 +5808,6 @@
     <string name="local_signer_programs">Logged-in apps</string>
     <string name="local_signer_unnamed_program">Unnamed app</string>
     <string name="local_signer_log_out">Log out</string>
-    <string name="remote_signer_relay_label">One of your inbox relays</string>
     <string name="remote_signer_relay_hint">Signer not connecting? Use one of your account's inbox relays instead.</string>
     <string name="remote_signer_auth_title">Approve in your signer</string>
     <string name="remote_signer_auth_body">Your remote signer needs you to sign in or approve on its page. Amethyst keeps waiting and goes on once you do.</string>
@@ -6183,7 +6118,6 @@
     <string name="nest_presence_speaking">is speaking</string>
     <string name="nest_raise_hand">Raise hand</string>
     <string name="nests">Nests</string>
-    <string name="nests_servers_my_explainer">Saved as a kind-10112 replaceable event so other clients can read your preference.</string>
     <string name="nests_servers_my_section">Your servers</string>
     <string name="nests_servers_recommended_explainer">Built-in suggestions you can add to your list with one tap.</string>
     <string name="nests_servers_recommended_section">Recommended servers</string>
@@ -6456,7 +6390,6 @@
     <string name="payto_amount_set_in_app">Pay in %1$s — you choose the amount there</string>
     <string name="pdf_saved_to_the_gallery">PDF saved to Downloads/Amethyst</string>
     <string name="people_list_explainer">Follow lists metadata can be seen by anyone on Nostr. Only your private members are encrypted.</string>
-    <string name="people_list_title">Follow List Metadata</string>
     <string name="pictures">Pictures</string>
     <string name="pin_conversation">Pin to top</string>
     <string name="pin_to_profile">Pin to Profile</string>
@@ -6776,7 +6709,6 @@
     <string name="public_chat_explainer">Public chats are visible to everyone on Nostr and anyone can participate on them. They are great for open communities around specific topics. Moderation can be controlled by deleting posts on its relays</string>
     <string name="public_chat_relays_explainer">Insert between 1–3 relays that host this group. Nostr clients use this setting to know where to download messages from and send your messages to.</string>
     <string name="public_chat_relays_title">Relays</string>
-    <string name="public_chat_title">Public Chat Metadata</string>
     <string name="public_chats">Public Chats</string>
     <string name="public_home_section">Public Outbox/Home Relays</string>
     <string name="public_home_section_explainer">This relay type stores all your content. Amethyst will send your posts here and others will use these relays to find your content. Insert between 1–3 relays. They can be personal relays, paid relays or public relays.</string>
@@ -6848,7 +6780,6 @@
     <string name="relay_auth_settings_title">Relay login</string>
     <string name="relay_chat">Relay Chat</string>
     <string name="relay_chat_explainer">Relay chats are chat groups controlled by their home relay. They are visible to everyone on Nostr and anyone can participate on them. They are great for open communities around specific topics. Some of these groups are ephemeral and thus chat messages disappear over time</string>
-    <string name="relay_chat_title">Relay Chats</string>
     <string name="relay_explain_account_data">Your own profile, settings and drafts, on your home relays.</string>
     <string name="relay_explain_community_chats">The relays each community publishes its planes to.</string>
     <string name="relay_explain_direct_messages">Your DM inbox relays, where gift-wrapped messages are delivered.</string>
@@ -7372,7 +7303,6 @@
     <string name="write_to_relay_description">The amount in bytes that was sent to this relay, including filters and events</string>
     <string name="zap_description">Zap</string>
     <string name="zap_payto_section">Pay-to hand-off</string>
-    <string name="zap_payto_section_explainer">When the author publishes a payment method an app on this phone can open (Venmo, Monero, an IBAN…), the zap picker can offer it. Tapping opens that app, which asks for the amount — nothing is published to relays, so the note's zap count does not change.</string>
     <string name="zap_payto_toggle">Offer the author's payment methods</string>
     <string name="zaps">Zaps</string>
     <string name="zaps_search_keywords" translatable="false">lightning, sats, tips, wallet, amount, payto, pay-to, venmo, paypal, cash app, monero, iban, hand-off</string>
@@ -7512,7 +7442,6 @@
     <string name="cordn_migrate_handed_off_desc">It has stopped sending and receiving, because two phones sending from one group would break it for everyone in it. Your groups are still on this device and nothing was deleted.</string>
     <string name="cordn_migrate_cancel">Take this device back</string>
     <string name="cordn_migrate_cancel_desc">Use this if the move did not finish. Only do it if the new phone has not started sending.</string>
-    <string name="cordn_migrate_receive">Receive from another phone</string>
     <string name="cordn_migrate_scan">Scan the code</string>
     <string name="cordn_migrate_paste">or paste it</string>
     <string name="cordn_migrate_import">Bring the groups here</string>
@@ -8050,7 +7979,6 @@
     <string name="cordn_backup_export">Export</string>
     <string name="cordn_backup_exported">Backup saved.</string>
     <string name="cordn_backup_failed">That did not work. Check the passphrase and the file.</string>
-    <string name="cordn_backup_passphrase">Passphrase</string>
     <string name="cordn_backup_restore">Restore</string>
     <string name="cordn_backup_restore_body">Restoring replaces the cordn groups on this device with the ones in the file. It is for a phone that has taken over from another — not a way to use the same groups on two devices at once.</string>
     <string name="cordn_backup_restore_confirm_body">Every cordn group now on this device will be removed and replaced by the ones in the file.\n\nDo not restore onto a second phone while the first is still in use. Both would hold the same group keys, and once both have sent a message the group breaks for everyone — silently, and with no way back.</string>
@@ -10007,7 +9935,6 @@
     <string name="metadata_panel_title">Title</string>
     <string name="metadata_panel_summary">Summary</string>
     <string name="metadata_panel_banner_url">Banner Image URL</string>
-    <string name="metadata_panel_add_tag">Add tag (Enter to add)</string>
     <string name="metadata_panel_remove_tag">Remove %1$s</string>
     <string name="metadata_panel_slug">Slug (d-tag)</string>
     <string name="metadata_panel_slug_description">Used as the unique identifier for this article</string>
@@ -10033,7 +9960,6 @@
     <string name="relay_info_filter_search">🔍 %1$s</string>
     <string name="relay_info_filter_count">%1$df</string>
     <string name="long_form_post_remove_header_image">Remove header image</string>
-    <string name="long_form_post_add_tag">Add tag</string>
     <string name="long_form_post_remove_tag">Remove %1$s</string>
     <string name="geohash_chats_open">Open</string>
     <string name="geohash_chats_explore_nearby">Explore nearby</string>
@@ -10380,16 +10306,12 @@
     <string name="drss_show_field_name">Name</string>
     <string name="drss_show_field_language">Language</string>
     <string name="drss_show_field_voice">Voice</string>
-    <string name="drss_show_field_tags">Tags, separated by commas</string>
-    <string name="drss_show_field_products">What each episode makes, separated by commas</string>
-    <string name="drss_show_field_retention">Keep episodes for (hours)</string>
     <string name="drss_show_schedule">When it publishes</string>
     <string name="drss_show_slot_part">Part of day</string>
     <string name="drss_show_slot_time">Time</string>
     <string name="drss_show_slot_zone">Time zone</string>
     <string name="drss_show_add_slot">Add a time</string>
     <string name="drss_show_runs_on_drss">drss.io makes new shows and runs one on request, from its own site.</string>
-    <string name="drss_list_in_folder">%1$s · %2$s</string>
     <string name="drss_skip_back">Back 15 seconds</string>
     <string name="drss_skip_forward">Forward 30 seconds</string>
     <string name="drss_skip_back_short">−15s</string>
@@ -11955,7 +11877,6 @@
     <string name="archived_chat_content_description">Archived chat</string>
     <string name="marmot_devices_rename">Rename</string>
     <string name="marmot_devices_rename_title">Rename device</string>
-    <string name="marmot_devices_rename_label">Name</string>
     <string name="marmot_devices_rename_save">Save</string>
     <string name="dock_panel_assistant">Assistant</string>
     <string name="dock_panel_devices">Devices</string>
@@ -12750,4 +12671,42 @@
     <string name="discord" translatable="false">Discord Message w/ Proof</string>
     <string name="bluesky_proof_url_template" translatable="false">https://bsky.app/profile/&lt;user&gt;/post/&lt;proof post&gt;</string>
     <string name="discord_proof_url_template" translatable="false">https://discord.com/channels/&lt;server&gt;/&lt;channel&gt;/&lt;proof message&gt;</string>
+    <string name="form_more_info">More info</string>
+    <string name="form_show_secret">Show</string>
+    <string name="form_hide_secret">Hide</string>
+    <string name="new_user_metadata_section_links">Links</string>
+    <string name="new_user_metadata_section_payments">Payments</string>
+    <string name="payment_target_network">Network</string>
+    <string name="cashu_settings_restore_subtitle_short">Ask your mints to return ecash they still hold for your seed, e.g. after losing a device.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Others can no longer send you nutzaps. Your balance stays.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Rarely needed. Unredeemed nutzaps sent to the old key will be lost.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Use a key from a backup. Nutzaps locked to the old key can no longer be redeemed.</string>
+    <string name="zap_amounts_subtitle">Shown when you tap zap. Leave empty to type an amount each time.</string>
+    <string name="zap_payto_subtitle">Opens apps like Venmo or Monero. Nothing is published to relays.</string>
+    <string name="zapraiser_target">Target</string>
+    <string name="zapraiser_helper">Supporting apps show a progress bar toward it.</string>
+    <string name="add_sensitive_content_helper">Readers see a warning first. For NSFW or disturbing content.</string>
+    <string name="form_optional">Optional</string>
+    <string name="emoji_shortcode">Shortcode</string>
+    <string name="new_community_rules_kinds_edit_hint">Select the kinds to allow. Tap the pencil on a selected kind to set size or daily-post limits.</string>
+    <string name="podcast_section_about">About</string>
+    <string name="podcast_section_links">Links</string>
+    <string name="podcast_show_type_episodic_hint">Newest episodes first</string>
+    <string name="podcast_show_type_serial_hint">Played in order, oldest first</string>
+    <string name="media_duration_label">Duration</string>
+    <string name="media_seconds_suffix">sec</string>
+    <string name="drss_show_field_tags_short">Tags</string>
+    <string name="drss_show_comma_helper">Separate with commas</string>
+    <string name="drss_show_field_retention_short">Keep episodes for</string>
+    <string name="nest_create_field_cover">Cover image</string>
+    <string name="nest_create_section_server">Server</string>
+    <string name="buzz_attest_issue_title">Issue an attestation</string>
+    <string name="buzz_attest_agent_placeholder">Name, npub or hex</string>
+    <string name="buzz_attest_conditions_title">Conditions</string>
+    <string name="buzz_attest_conditions_subtitle">Optional. Leave blank for an unrestricted attestation.</string>
+    <string name="ots_settings_badge_auto">AUTO</string>
+    <string name="ots_settings_badge_auto_tor">AUTO (TOR)</string>
+    <string name="ots_settings_url_invalid">Must start with http:// or https://</string>
+    <string name="ots_settings_default_explorer_info">By default, mempool.space is used when Tor is active, and blockstream.info otherwise.</string>
+    <string name="profile_app_recommendations_hint">Apps you switch on are shown publicly on your profile.</string>
 </resources>

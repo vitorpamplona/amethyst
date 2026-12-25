@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,7 +39,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +55,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.cordn.ui.CordnExposureCard
@@ -122,8 +124,11 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_share_copy
 import com.vitorpamplona.amethyst.commons.resources.cordn_share_explainer
 import com.vitorpamplona.amethyst.commons.resources.cordn_share_title
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -139,6 +144,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SectionExp
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn.CoordinatorIdentityRow
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.cordn.client.CordnGroupException
@@ -627,21 +633,21 @@ private fun CordnAddMember(
     onInvite: (User) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        OutlinedTextField(
+        // The person-add icon says what the field is for; the placeholder says what it takes.
+        FormTextField(
             value = search,
             onValueChange = onSearchChange,
-            label = { Text(stringRes(Res.string.cordn_info_add_member)) },
-            placeholder = { Text(stringRes(Res.string.cordn_info_add_member_placeholder)) },
-            singleLine = true,
+            placeholder = stringRes(Res.string.cordn_info_add_member_placeholder),
+            leadingIcon = MaterialSymbols.PersonAdd,
             enabled = !busy,
-            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
         )
 
         Text(
             text = stringRes(Res.string.cordn_info_add_member_note),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
         )
 
         // Three characters, as everywhere else this list appears: fewer matches
@@ -1062,28 +1068,32 @@ private fun EditGroupDetailsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        // A dialog's default surfaceContainerHigh is the fields' own fill; one step lower keeps them visible.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.cordn_info_edit_details)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = draftName,
-                    onValueChange = { draftName = it },
-                    label = { Text(stringRes(Res.string.cordn_create_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SpellCheckedOutlinedTextField(
-                    value = draftDescription,
-                    onValueChange = { draftDescription = it },
-                    label = { Text(stringRes(Res.string.cordn_create_description)) },
-                    singleLine = false,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (admins.isNotEmpty()) {
-                    Text(
-                        text = pluralStringRes(Res.plurals.cordn_info_admins_kept, admins.size, admins.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column(
+                modifier = Modifier.keyboardVerticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
+            ) {
+                LabeledField(Res.string.cordn_create_name) {
+                    FormTextField(
+                        value = draftName,
+                        onValueChange = { draftName = it },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                    )
+                }
+                LabeledField(
+                    label = Res.string.cordn_create_description,
+                    // The admin list rides through the save untouched; saying so here answers
+                    // "will editing this change who runs the group?" before it is asked.
+                    helper = if (admins.isNotEmpty()) pluralStringRes(Res.plurals.cordn_info_admins_kept, admins.size, admins.size) else null,
+                ) {
+                    FormProseField(
+                        value = draftDescription,
+                        onValueChange = { draftDescription = it },
+                        minLines = 3,
+                        maxLines = 6,
                     )
                 }
             }

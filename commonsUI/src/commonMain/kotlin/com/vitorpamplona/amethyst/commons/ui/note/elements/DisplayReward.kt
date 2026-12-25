@@ -24,16 +24,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -44,8 +40,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -59,13 +53,14 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteReplies
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.bounty_label
 import com.vitorpamplona.amethyst.commons.resources.pledge_amount_in_sats
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.note.HeaderPill
+import com.vitorpamplona.amethyst.commons.ui.note.ZapSatsField
 import com.vitorpamplona.amethyst.commons.ui.note.buttons.CloseButton
 import com.vitorpamplona.amethyst.commons.ui.note.buttons.PostButton
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.util.logSignerErrors
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -200,9 +195,14 @@ fun AddBountyAmountDialog(
                 usePlatformDefaultWidth = false,
             ),
     ) {
-        Surface {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            // The field's fill is surfaceContainerHigh, so the dialog sits a step below it.
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
             Column(
-                modifier = Modifier.padding(10.dp).width(IntrinsicSize.Min),
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp).width(IntrinsicSize.Min),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -225,28 +225,21 @@ fun AddBountyAmountDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.padding(vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                LabeledField(
+                    label = Res.string.pledge_amount_in_sats,
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 ) {
-                    OutlinedTextField(
-                        label = { Text(text = stringRes(Res.string.pledge_amount_in_sats)) },
+                    ZapSatsField(
                         value = postViewModel.nextAmount,
                         onValueChange = { postViewModel.nextAmount = it },
-                        keyboardOptions =
-                            KeyboardOptions.Default.copy(
-                                capitalization = KeyboardCapitalization.None,
-                                keyboardType = KeyboardType.Number,
-                            ),
-                        placeholder = {
-                            Text(
-                                text = "10000, 50000, 5000000",
-                                color = MaterialTheme.colorScheme.placeholderText,
-                            )
+                        description = stringRes(Res.string.pledge_amount_in_sats),
+                        placeholder = "5000",
+                        onDone = {
+                            if (postViewModel.hasChanged()) {
+                                postViewModel.sendPost()
+                                onClose()
+                            }
                         },
-                        singleLine = true,
                     )
                 }
             }

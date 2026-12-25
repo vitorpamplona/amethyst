@@ -20,11 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.nip29RelayGroups.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,14 +34,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.relay_group_join_code_hint
 import com.vitorpamplona.amethyst.commons.resources.relay_group_join_code_label
 import com.vitorpamplona.amethyst.commons.resources.relay_group_join_confirm
 import com.vitorpamplona.amethyst.commons.resources.relay_group_join_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -53,29 +58,34 @@ fun RelayGroupInviteCodeDialog(
 ) {
     var code by remember { mutableStateOf("") }
 
+    fun join() {
+        if (code.isBlank()) return
+        onJoin(code.trim())
+        onDismiss()
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.relay_group_join_title)) },
         text = {
-            Column {
-                Text(stringRes(Res.string.relay_group_join_code_hint))
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it },
-                    singleLine = true,
-                    label = { Text(stringRes(Res.string.relay_group_join_code_label)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+                LabeledField(
+                    label = Res.string.relay_group_join_code_label,
+                    helper = stringRes(Res.string.relay_group_join_code_hint),
+                ) {
+                    FormTextField(
+                        value = code,
+                        onValueChange = { code = it },
+                        leadingIcon = MaterialSymbols.Key,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { join() }),
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = code.isNotBlank(),
-                onClick = {
-                    onJoin(code.trim())
-                    onDismiss()
-                },
-            ) {
+            Button(enabled = code.isNotBlank(), onClick = { join() }) {
                 Text(stringRes(Res.string.relay_group_join_confirm))
             }
         },

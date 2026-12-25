@@ -20,12 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.create
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,13 +33,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,19 +53,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nests.room.activity.NestBridge
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nest_create_cancel
+import com.vitorpamplona.amethyst.commons.resources.nest_create_field_cover
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_endpoint
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_endpoint_hint
-import com.vitorpamplona.amethyst.commons.resources.nest_create_field_image
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_room
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_service
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_service_hint
 import com.vitorpamplona.amethyst.commons.resources.nest_create_field_summary
 import com.vitorpamplona.amethyst.commons.resources.nest_create_schedule_toggle
+import com.vitorpamplona.amethyst.commons.resources.nest_create_section_server
 import com.vitorpamplona.amethyst.commons.resources.nest_create_submit
 import com.vitorpamplona.amethyst.commons.resources.nest_create_title
 import com.vitorpamplona.amethyst.commons.resources.nest_create_when
@@ -72,7 +81,15 @@ import com.vitorpamplona.amethyst.commons.search.calendar.atTime
 import com.vitorpamplona.amethyst.commons.search.calendar.fromPickerMillis
 import com.vitorpamplona.amethyst.commons.search.calendar.secondOfDay
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -86,6 +103,14 @@ import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.launch
+
+/** Placeholders of the two server fields: the shape of a MoQ deployment's URLs, not a real host. */
+internal const val NEST_AUTH_URL_EXAMPLE = "https://moq-auth.example.com"
+internal const val NEST_RELAY_URL_EXAMPLE = "https://moq.example.com:4443"
+internal const val NEST_IMAGE_URL_EXAMPLE = "https://"
+
+/** URL fields: a URL keyboard, no autocorrect. */
+internal val NestUrlKeyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
 
 /**
  * Bottom sheet that lets the logged-in user start a new NIP-53 kind 30312
@@ -119,92 +144,88 @@ fun CreateNestSheet(
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).keyboardVerticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .keyboardVerticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Text(
                 text = stringRes(Res.string.nest_create_title),
                 style = MaterialTheme.typography.titleLarge,
             )
 
-            SpellCheckedOutlinedTextField(
-                value = state.roomName,
-                onValueChange = viewModel::onRoomNameChange,
-                label = { Text(stringRes(Res.string.nest_create_field_room)) },
-                singleLine = true,
-                isError = state.error != null && state.roomName.isBlank(),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            FormSection {
+                LabeledField(Res.string.nest_create_field_room, isError = state.error != null && state.roomName.isBlank()) {
+                    FormProseField(
+                        value = state.roomName,
+                        onValueChange = viewModel::onRoomNameChange,
+                        minLines = 1,
+                        maxLines = 1,
+                        isError = state.error != null && state.roomName.isBlank(),
+                    )
+                }
 
-            SpellCheckedOutlinedTextField(
-                value = state.summary,
-                onValueChange = viewModel::onSummaryChange,
-                label = { Text(stringRes(Res.string.nest_create_field_summary)) },
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
+                LabeledField(Res.string.nest_create_field_summary) {
+                    FormProseField(
+                        value = state.summary,
+                        onValueChange = viewModel::onSummaryChange,
+                        minLines = 2,
+                        maxLines = 6,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    )
+                }
 
-            OutlinedTextField(
-                value = state.serviceUrl,
-                onValueChange = viewModel::onServiceUrlChange,
-                label = { Text(stringRes(Res.string.nest_create_field_service)) },
-                singleLine = true,
-                isError = state.error != null && state.serviceUrl.isBlank(),
-                supportingText = { Text(stringRes(Res.string.nest_create_field_service_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+                LabeledField(Res.string.nest_create_field_cover) {
+                    FormTextField(
+                        value = state.imageUrl,
+                        onValueChange = viewModel::onImageUrlChange,
+                        placeholder = NEST_IMAGE_URL_EXAMPLE,
+                        keyboardOptions = NestUrlKeyboard,
+                        leadingContent = {
+                            SelectSingleFromGallery(
+                                isUploading = state.isUploadingImage,
+                                tint = MaterialTheme.colorScheme.placeholderText,
+                                modifier = Modifier.padding(start = 5.dp),
+                            ) { media ->
+                                viewModel.uploadForImage(
+                                    uri = media,
+                                    uploader = accountViewModel.mediaUploader,
+                                    onError = accountViewModel.toastManager::toast,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
 
-            OutlinedTextField(
-                value = state.endpointUrl,
-                onValueChange = viewModel::onEndpointUrlChange,
-                label = { Text(stringRes(Res.string.nest_create_field_endpoint)) },
-                singleLine = true,
-                isError = state.error != null && state.endpointUrl.isBlank(),
-                supportingText = { Text(stringRes(Res.string.nest_create_field_endpoint_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            OutlinedTextField(
-                value = state.imageUrl,
-                onValueChange = viewModel::onImageUrlChange,
-                label = { Text(stringRes(Res.string.nest_create_field_image)) },
-                singleLine = true,
-                leadingIcon = {
-                    SelectSingleFromGallery(
-                        isUploading = state.isUploadingImage,
-                        tint = MaterialTheme.colorScheme.placeholderText,
-                        modifier = Modifier.padding(start = 5.dp),
-                    ) { media ->
-                        viewModel.uploadForImage(
-                            uri = media,
-                            uploader = accountViewModel.mediaUploader,
-                            onError = accountViewModel.toastManager::toast,
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            // Schedule toggle + start-time picker. Hidden picker when
-            // toggled off so a "Start now" room doesn't waste vertical
-            // space on a date row that isn't relevant.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) {
-                Switch(
+            // Schedule toggle + start-time picker, one card. The picker row only shows when the
+            // toggle is on, so a "Start now" room doesn't spend space on a date it doesn't use.
+            FormCard {
+                FormSwitchRow(
+                    title = stringRes(Res.string.nest_create_schedule_toggle),
                     checked = state.scheduled,
                     onCheckedChange = viewModel::onScheduledToggle,
+                    icon = MaterialSymbols.Schedule,
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(stringRes(Res.string.nest_create_schedule_toggle))
+                if (state.scheduled) {
+                    FormDivider(FormDividerIconIndent)
+                    ScheduleStartPicker(
+                        unixSeconds = state.scheduledStartUnix,
+                        onChange = viewModel::onScheduledStartChange,
+                    )
+                }
             }
-            if (state.scheduled) {
-                ScheduleStartPicker(
-                    unixSeconds = state.scheduledStartUnix,
-                    onChange = viewModel::onScheduledStartChange,
-                )
-            }
+
+            NestServerFields(
+                serviceUrl = state.serviceUrl,
+                onServiceUrlChange = viewModel::onServiceUrlChange,
+                serviceError = state.error != null && state.serviceUrl.isBlank(),
+                endpointUrl = state.endpointUrl,
+                onEndpointUrlChange = viewModel::onEndpointUrlChange,
+                endpointError = state.error != null && state.endpointUrl.isBlank(),
+            )
 
             state.error?.let { error ->
                 Text(
@@ -214,10 +235,8 @@ fun CreateNestSheet(
                 )
             }
 
-            Spacer(Modifier.height(4.dp))
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDismiss, enabled = !state.isPublishing) {
@@ -253,8 +272,54 @@ fun CreateNestSheet(
 }
 
 /**
+ * The room's MoQ server: the auth sidecar (JWT mint) and the WebTransport relay. Shared by the
+ * create and edit sheets so both read the same. Both URLs are pre-filled from the user's nest
+ * servers, so they sit in their own section below the room's own details.
+ */
+@Composable
+internal fun NestServerFields(
+    serviceUrl: String,
+    onServiceUrlChange: (String) -> Unit,
+    endpointUrl: String,
+    onEndpointUrlChange: (String) -> Unit,
+    serviceError: Boolean = false,
+    endpointError: Boolean = false,
+) {
+    FormSection(Res.string.nest_create_section_server) {
+        LabeledField(
+            label = Res.string.nest_create_field_service,
+            helper = stringRes(Res.string.nest_create_field_service_hint),
+            isError = serviceError,
+        ) {
+            FormTextField(
+                value = serviceUrl,
+                onValueChange = onServiceUrlChange,
+                placeholder = NEST_AUTH_URL_EXAMPLE,
+                leadingIcon = MaterialSymbols.Lock,
+                isError = serviceError,
+                keyboardOptions = NestUrlKeyboard,
+            )
+        }
+        LabeledField(
+            label = Res.string.nest_create_field_endpoint,
+            helper = stringRes(Res.string.nest_create_field_endpoint_hint),
+            isError = endpointError,
+        ) {
+            FormTextField(
+                value = endpointUrl,
+                onValueChange = onEndpointUrlChange,
+                placeholder = NEST_RELAY_URL_EXAMPLE,
+                leadingIcon = MaterialSymbols.Dns,
+                isError = endpointError,
+                keyboardOptions = NestUrlKeyboard,
+            )
+        }
+    }
+}
+
+/**
  * Schedule-start picker. Shows the currently-selected start time
- * as a button; tapping it opens a Material3 DatePicker → TimePicker
+ * as a card row; tapping it opens a Material3 DatePicker → TimePicker
  * chain (same shape as [com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDatePicker]
  * — hour + minute resolved in the local zone, then converted to
  * UTC unix seconds via the system zone offset).
@@ -286,11 +351,11 @@ private fun ScheduleStartPicker(
     // mid-edit Cancel would leave the in-dialog state reflecting
     // the half-typed cancelled choice on the next reopen.
     val datePickerState =
-        androidx.compose.material3.rememberDatePickerState(
+        rememberDatePickerState(
             initialSelectedDateMillis = initialMillis,
         )
     val timePickerState =
-        androidx.compose.material3.rememberTimePickerState(
+        rememberTimePickerState(
             initialHour = initialHour,
             initialMinute = initialMinute,
             is24Hour = rememberIs24HourClock(),
@@ -306,15 +371,20 @@ private fun ScheduleStartPicker(
         timePickerState.minute = initialMinute
     }
 
-    androidx.compose.material3.OutlinedButton(
-        onClick = { showDate = true },
-        modifier = Modifier.fillMaxWidth(),
+    FormControlRow(
+        title = pretty,
+        icon = MaterialSymbols.CalendarMonth,
+        modifier = Modifier.clickable(role = Role.Button) { showDate = true },
     ) {
-        Text(pretty)
+        Icon(
+            symbol = MaterialSymbols.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 
     if (showDate) {
-        androidx.compose.material3.DatePickerDialog(
+        DatePickerDialog(
             onDismissRequest = {
                 resetPickersToCommitted()
                 showDate = false
@@ -334,12 +404,12 @@ private fun ScheduleStartPicker(
                 }
             },
         ) {
-            androidx.compose.material3.DatePicker(state = datePickerState)
+            DatePicker(state = datePickerState)
         }
     }
 
     if (showTime) {
-        androidx.compose.material3.TimePickerDialog(
+        TimePickerDialog(
             title = { Text(stringRes(Res.string.nest_create_when)) },
             onDismissRequest = {
                 resetPickersToCommitted()
@@ -370,7 +440,7 @@ private fun ScheduleStartPicker(
                 }
             },
         ) {
-            androidx.compose.material3.TimePicker(state = timePickerState)
+            TimePicker(state = timePickerState)
         }
     }
 }

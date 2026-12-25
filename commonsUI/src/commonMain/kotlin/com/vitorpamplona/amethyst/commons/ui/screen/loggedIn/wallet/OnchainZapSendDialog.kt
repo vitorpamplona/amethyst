@@ -50,6 +50,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.MIN_ONCHAIN_ZAP_SATS
@@ -113,7 +116,6 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_loading_fees
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_min_warning
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_post_author
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_priority
-import com.vitorpamplona.amethyst.commons.resources.onchain_send_recipient
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_recipient_placeholder
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_result_change
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_result_fee
@@ -135,8 +137,10 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_max
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_pending
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_send_title
 import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.namecoin.NamecoinResolutionRow
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
@@ -151,6 +155,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCode
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.sats
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.bitcoinColor
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -493,10 +498,14 @@ fun OnchainZapSendDialog(
 
                             SectionSpacer()
 
+                            SectionLabel(stringRes(Res.string.onchain_send_comment_label))
                             SpellCheckedOutlinedTextField(
                                 value = comment,
                                 onValueChange = { comment = it },
-                                label = { Text(stringRes(Res.string.onchain_send_comment_label)) },
+                                maxLines = 3,
+                                textStyle = MaterialTheme.typography.bodyLarge,
+                                shape = FormFieldShape,
+                                colors = onchainFormFieldColors(),
                                 modifier = Modifier.fillMaxWidth(),
                             )
 
@@ -663,9 +672,10 @@ private fun RecipientSection(
     SectionLabel(stringRes(Res.string.onchain_send_to))
 
     if (recipientPubKey != null) {
+        // In the field's shape and fill, so the fixed recipient reads as the field's answer.
         Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = FormFieldShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -698,24 +708,23 @@ private fun RecipientSection(
 
     // Tight column: no extra parent spacing between the field and its
     // suggestion dropdown — the dropdown sits flush under the field.
-    OutlinedTextField(
+    // The section label above says "To", so the field carries a search icon instead of a label.
+    OnchainTextField(
         value = searchInput,
         onValueChange = onSearchChange,
-        label = { Text(stringRes(Res.string.onchain_send_recipient)) },
-        placeholder = { Text(stringRes(Res.string.onchain_send_recipient_placeholder)) },
-        singleLine = true,
+        placeholder = stringRes(Res.string.onchain_send_recipient_placeholder),
+        leadingIcon = MaterialSymbols.Search,
         isError =
             searchInput.isNotBlank() &&
                 searchInput.length > 50 &&
                 !looksLikeBitcoinAddressStart(searchInput) &&
                 decodePublicKeyAsHexOrNull(searchInput.trim()) == null,
-        modifier = Modifier.fillMaxWidth(),
         trailingIcon = {
             IconButton(onClick = { qrScanning = true }) {
                 Icon(
                     painter = painterRes(Res.drawable.ic_qrcode, 3),
                     contentDescription = stringRes(id = Res.string.accessibility_scan_qr_code),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.bitcoinColor,
                 )
             }
         },
@@ -781,8 +790,8 @@ private fun SelectedRecipientChip(
     onClear: () -> Unit,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = FormFieldShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -873,13 +882,13 @@ private fun AmountSection(
             else -> null
         }
 
-    OutlinedTextField(
+    OnchainTextField(
         value = amountInput,
         onValueChange = { onAmountChange(it.filter(Char::isDigit).take(16)) },
-        singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        placeholder = { Text("0") },
-        suffix = { Text(stringRes(Res.string.onchain_send_sats_suffix), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        placeholder = "0",
+        suffix = stringRes(Res.string.onchain_send_sats_suffix),
+        textStyle = MaterialTheme.typography.titleMedium,
         trailingIcon = {
             TextButton(
                 onClick = onMax,
@@ -889,18 +898,8 @@ private fun AmountSection(
                 Text(stringRes(Res.string.wallet_onchain_send_max), fontWeight = FontWeight.SemiBold)
             }
         },
-        isError = error != null,
-        modifier = Modifier.fillMaxWidth(),
+        error = error,
     )
-
-    if (error != null) {
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = error,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
 
     if (pendingSats > 0) {
         Spacer(Modifier.height(4.dp))
@@ -1009,6 +1008,53 @@ internal fun SectionLabel(text: String) {
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(bottom = 6.dp),
+    )
+}
+
+/** The form kit's tonal field colors with the on-chain rail's orange focus ring and cursor. */
+@Composable
+internal fun onchainFormFieldColors(): TextFieldColors {
+    val orange = MaterialTheme.colorScheme.bitcoinColor
+    return formFieldColors().copy(
+        focusedIndicatorColor = orange,
+        cursorColor = orange,
+        focusedLeadingIconColor = orange,
+    )
+}
+
+/**
+ * A single-line field of the on-chain sheets: the form kit's look ([FormFieldShape], tonal fill,
+ * no border until focus) with the rail's orange ring. [error] shows under it as a red line.
+ */
+@Composable
+internal fun OnchainTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    leadingIcon: MaterialSymbol? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    suffix: String? = null,
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    error: String? = null,
+    isError: Boolean = error != null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = placeholder?.let { { Text(it, style = textStyle) } },
+        leadingIcon = leadingIcon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(20.dp)) } },
+        trailingIcon = trailingIcon,
+        suffix = suffix?.let { { Text(it, style = textStyle, color = MaterialTheme.colorScheme.grayText) } },
+        supportingText = error?.let { message -> { Text(message) } },
+        textStyle = textStyle,
+        isError = isError,
+        singleLine = true,
+        shape = FormFieldShape,
+        colors = onchainFormFieldColors(),
+        keyboardOptions = keyboardOptions,
     )
 }
 

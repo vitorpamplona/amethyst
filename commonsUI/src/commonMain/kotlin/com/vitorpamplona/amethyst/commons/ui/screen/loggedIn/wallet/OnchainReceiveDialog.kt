@@ -42,7 +42,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -164,17 +163,17 @@ fun OnchainReceiveDialog(
 
                 Spacer(Modifier.height(16.dp))
 
-                OutlinedTextField(
-                    value = amountInput,
-                    onValueChange = { amountInput = it.filter(Char::isDigit).take(16) },
-                    label = { Text(stringRes(Res.string.wallet_onchain_receive_amount_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    suffix = { Text(stringRes(Res.string.onchain_send_sats_suffix), color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    colors = onchainTextFieldColors(),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Column(Modifier.fillMaxWidth()) {
+                    SectionLabel(stringRes(Res.string.wallet_onchain_receive_amount_label))
+                    OnchainTextField(
+                        value = amountInput,
+                        onValueChange = { amountInput = it.filter(Char::isDigit).take(16) },
+                        placeholder = "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        suffix = stringRes(Res.string.onchain_send_sats_suffix),
+                        textStyle = MaterialTheme.typography.titleMedium,
+                    )
+                }
 
                 Spacer(Modifier.height(12.dp))
 

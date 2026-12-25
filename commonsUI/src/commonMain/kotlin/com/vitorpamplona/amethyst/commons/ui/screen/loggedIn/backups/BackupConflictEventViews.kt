@@ -37,10 +37,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +59,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -133,6 +137,9 @@ import com.vitorpamplona.amethyst.commons.resources.backup_review_unmuted
 import com.vitorpamplona.amethyst.commons.resources.backup_review_unmuted_explainer
 import com.vitorpamplona.amethyst.commons.resources.backup_review_was_named
 import com.vitorpamplona.amethyst.commons.resources.backup_review_words_and_hashtags
+import com.vitorpamplona.amethyst.commons.resources.clear
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
@@ -382,6 +389,7 @@ private fun ReviewTabs(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
+            .selectableGroup()
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -393,7 +401,7 @@ private fun ReviewTabs(
                     .height(44.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (isSelected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
-                    .clickable { onSelect(index) },
+                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(index) }),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -414,14 +422,26 @@ private fun PeopleSearch(
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
+    // The form kit's tonal field, so this search matches the rest of the app; a clear button
+    // once something is typed, since the query outlives a scroll past it.
+    val clearDescription = stringRes(Res.string.clear)
+    FormTextField(
         value = query,
         onValueChange = onChange,
-        modifier = modifier.fillMaxWidth(),
-        singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        leadingIcon = { Icon(symbol = MaterialSymbols.Search, contentDescription = null) },
-        placeholder = { Text(pluralStringRes(Res.plurals.backup_review_search_people, count, count.toString())) },
+        modifier = modifier,
+        placeholder = pluralStringRes(Res.plurals.backup_review_search_people, count, count.toString()),
+        leadingIcon = MaterialSymbols.Search,
+        trailingIcon =
+            if (query.isNotEmpty()) {
+                {
+                    IconButton(onClick = { onChange("") }) {
+                        Icon(symbol = MaterialSymbols.Close, contentDescription = clearDescription, modifier = Modifier.size(20.dp))
+                    }
+                }
+            } else {
+                null
+            },
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
     )
 }
 

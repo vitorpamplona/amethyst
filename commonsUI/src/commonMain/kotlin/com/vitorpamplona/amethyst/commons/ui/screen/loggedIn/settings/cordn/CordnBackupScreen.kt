@@ -20,17 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -44,11 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.cordn.ui.BusyLabel
-import com.vitorpamplona.amethyst.commons.cordn.ui.SettingsFormBlock
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.cordn_backup_contents_body
@@ -57,7 +50,6 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_backup_explainer
 import com.vitorpamplona.amethyst.commons.resources.cordn_backup_export
 import com.vitorpamplona.amethyst.commons.resources.cordn_backup_exported
 import com.vitorpamplona.amethyst.commons.resources.cordn_backup_failed
-import com.vitorpamplona.amethyst.commons.resources.cordn_backup_passphrase
 import com.vitorpamplona.amethyst.commons.resources.cordn_backup_restore
 import com.vitorpamplona.amethyst.commons.resources.cordn_backup_restore_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_backup_restore_confirm_body
@@ -70,12 +62,15 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_backup_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable_detail
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSecretField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberFileBytesAccess
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.Banner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -197,89 +192,70 @@ fun CordnBackupScreen(
             return@Scaffold
         }
 
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
+        FormScreenColumn(Modifier.padding(padding)) {
             Text(
                 text = stringRes(Res.string.cordn_backup_explainer),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.grayText,
             )
 
             // The passphrase is its own section because it governs both of the
             // two below: the same word exports and restores, and a field
-            // floating above two unrelated-looking cards did not say so.
-            SettingsSection(Res.string.cordn_backup_section_passphrase) {
-                SettingsFormBlock {
-                    OutlinedTextField(
-                        value = passphrase,
-                        onValueChange = {
-                            passphrase = it
-                            error = null
-                        },
-                        label = { Text(stringRes(Res.string.cordn_backup_passphrase)) },
-                        // VisualTransformation is deprecated along with the value-based text fields this one still is.
-                        visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
-                        // The dots are only half of it. Without the password
-                        // keyboard type the IME treats this as ordinary prose:
-                        // it offers the passphrase in the suggestion strip, in
-                        // the clear, and learns it into the personalised
-                        // dictionary, where it outlives the app. Every other
-                        // secret field in Amethyst already sets this; this one
-                        // was the only one that did not.
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            // floating above two unrelated-looking cards did not say so. The
+            // section title is its label, so the field carries none.
+            FormSection(Res.string.cordn_backup_section_passphrase) {
+                // FormSecretField keeps the password keyboard type: without it
+                // the IME treats this as ordinary prose, offers the passphrase
+                // in the suggestion strip in the clear, and learns it into the
+                // personalised dictionary, where it outlives the app.
+                FormSecretField(
+                    value = passphrase,
+                    onValueChange = {
+                        passphrase = it
+                        error = null
+                    },
+                )
+            }
+
+            FormSection(Res.string.cordn_backup_section_export) {
+                // What the file holds stays on screen, next to the button: it is
+                // why the passphrase cannot be skipped.
+                Banner(
+                    symbol = MaterialSymbols.Lock,
+                    title = stringRes(Res.string.cordn_backup_contents_title),
+                    body = stringRes(Res.string.cordn_backup_contents_body),
+                    container = MaterialTheme.colorScheme.secondaryContainer,
+                    content = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+
+                Button(
+                    onClick = ::export,
+                    // No passphrase, no export. The file carries ratchet
+                    // trees and private key material; there is no version
+                    // of it that is safe to write unprotected.
+                    enabled = !busy && passphrase.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    // Key derivation here is scrypt, which is slow on
+                    // purpose, so a greyed-out button was the only sign
+                    // anything was happening for several seconds.
+                    BusyLabel(busy, stringRes(Res.string.cordn_backup_export))
                 }
             }
 
-            SettingsSection(Res.string.cordn_backup_section_export) {
-                SettingsFormBlock {
-                    Text(stringRes(Res.string.cordn_backup_contents_title), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = stringRes(Res.string.cordn_backup_contents_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    Button(
-                        onClick = ::export,
-                        // No passphrase, no export. The file carries ratchet
-                        // trees and private key material; there is no version
-                        // of it that is safe to write unprotected.
-                        enabled = !busy && passphrase.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        // Key derivation here is scrypt, which is slow on
-                        // purpose, so a greyed-out button was the only sign
-                        // anything was happening for several seconds.
-                        BusyLabel(busy, stringRes(Res.string.cordn_backup_export))
-                    }
-                }
-            }
-
-            SettingsSection(Res.string.cordn_backup_section_restore) {
-                SettingsFormBlock {
-                    Text(
-                        text = stringRes(Res.string.cordn_backup_restore_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    Button(
-                        onClick = ::pickRestore,
-                        enabled = !busy && passphrase.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        BusyLabel(busy, stringRes(Res.string.cordn_backup_restore))
-                    }
+            FormSection(
+                title = Res.string.cordn_backup_section_restore,
+                subtitle = Res.string.cordn_backup_restore_body,
+            ) {
+                // Outlined in the error color: restoring replaces this device's
+                // groups, so it must not look like the export above it.
+                OutlinedButton(
+                    onClick = ::pickRestore,
+                    enabled = !busy && passphrase.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    BusyLabel(busy, stringRes(Res.string.cordn_backup_restore))
                 }
             }
         }

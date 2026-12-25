@@ -26,13 +26,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,10 +61,16 @@ import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_changes
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_concept_ack
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_concept_nack
 import com.vitorpamplona.amethyst.commons.resources.git_review_verdict_nack
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
 
@@ -154,26 +159,30 @@ private fun ReviewDialog(
     var summary by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
+        // A dialog's default surfaceContainerHigh is the fields' own fill; one step lower keeps them visible.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.git_review_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                GitReviewEvent.Verdict.entries.forEach { option ->
-                    Row(
-                        Modifier.fillMaxWidth().selectable(selected = verdict == option, onClick = { verdict = option }),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = verdict == option, onClick = { verdict = option })
-                        Text(verdictLabel(option))
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+                FormCard(Modifier.selectableGroup()) {
+                    GitReviewEvent.Verdict.entries.forEachIndexed { index, option ->
+                        if (index > 0) FormDivider()
+                        FormRadioRow(
+                            title = verdictLabel(option),
+                            selected = verdict == option,
+                            onClick = { verdict = option },
+                        )
                     }
                 }
-                OutlinedTextField(
-                    value = summary,
-                    onValueChange = { summary = it },
-                    label = { Text(stringRes(Res.string.git_review_summary)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    minLines = 2,
-                )
-                Text(stringRes(Res.string.git_review_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+                // The note on inline comments and on who merges stays visible under the summary.
+                LabeledField(Res.string.git_review_summary, helper = stringRes(Res.string.git_review_hint)) {
+                    FormProseField(
+                        value = summary,
+                        onValueChange = { summary = it },
+                        minLines = 2,
+                        maxLines = 6,
+                    )
+                }
             }
         },
         confirmButton = { Button(onClick = { onSubmit(verdict, summary.trim()) }) { Text(stringRes(Res.string.git_review_submit)) } },

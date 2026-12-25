@@ -30,9 +30,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,8 +45,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -56,8 +59,11 @@ import com.vitorpamplona.amethyst.commons.resources.devtools_kind_lookup_title
 import com.vitorpamplona.amethyst.commons.resources.devtools_kind_nip
 import com.vitorpamplona.amethyst.commons.resources.devtools_kinds_count
 import com.vitorpamplona.amethyst.commons.resources.devtools_kinds_search
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.ClearTextIcon
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.kindName
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -81,6 +87,7 @@ fun KindBrowserScreen(nav: INav) {
         }
     val matches = remember(query) { filterKinds(all, query) }
     val typedKind = query.trim().toIntOrNull()?.takeIf { it in 0..65535 }
+    val keyboard = LocalSoftwareKeyboardController.current
 
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.devtools_kind_lookup_title), nav) },
@@ -90,13 +97,20 @@ fun KindBrowserScreen(nav: INav) {
             modifier = Modifier.padding(padding),
         ) {
             item {
-                OutlinedTextField(
+                FormTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text(stringRes(Res.string.devtools_kinds_search)) },
-                    leadingIcon = { Icon(MaterialSymbols.Search, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = stringRes(Res.string.devtools_kinds_search),
+                    leadingIcon = MaterialSymbols.Search,
+                    trailingIcon =
+                        if (query.isNotEmpty()) {
+                            { IconButton(onClick = { query = "" }) { ClearTextIcon() } }
+                        } else {
+                            null
+                        },
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                    // The list filters as you type, so Search only puts the keyboard away.
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 )
                 Text(
                     pluralStringRes(Res.plurals.devtools_kinds_count, matches.size, matches.size),

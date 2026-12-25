@@ -37,14 +37,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -83,6 +82,11 @@ import com.vitorpamplona.amethyst.commons.resources.target_language
 import com.vitorpamplona.amethyst.commons.resources.translate_to
 import com.vitorpamplona.amethyst.commons.resources.translate_to_description
 import com.vitorpamplona.amethyst.commons.resources.user_preferences
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalTranslationPlatform
 import com.vitorpamplona.amethyst.commons.ui.components.TranslationPlatform
@@ -178,19 +182,11 @@ private fun SearchableLanguageList(
         }
 
     Column(modifier) {
-        OutlinedTextField(
+        FormTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text(stringRes(Res.string.search_languages)) },
-            leadingIcon = {
-                Icon(
-                    symbol = MaterialSymbols.Search,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            placeholder = stringRes(Res.string.search_languages),
+            leadingIcon = MaterialSymbols.Search,
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -233,17 +229,24 @@ fun TranslateToSetting(accountViewModel: AccountViewModel) {
             name = Res.string.translate_to,
             description = Res.string.translate_to_description,
         ) {
-            OutlinedCard(
-                modifier = Modifier.clickable { showPicker = !showPicker },
+            Surface(
+                onClick = { showPicker = !showPicker },
+                shape = FormFieldShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = languageDisplayName(currentTranslateTo),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
+                    )
+                    Icon(
+                        symbol = if (showPicker) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = 4.dp).size(20.dp),
                     )
                 }
             }
@@ -423,10 +426,10 @@ private fun LanguagePreferenceCard(
     val sourceName = languageDisplayName(source)
     val targetName = languageDisplayName(target)
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    FormCard {
+        Column(modifier = Modifier.selectableGroup()) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -456,45 +459,17 @@ private fun LanguagePreferenceCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { accountViewModel.prefer(source, target, source) }
-                        .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(
-                    selected = preference == source,
-                    onClick = { accountViewModel.prefer(source, target, source) },
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = stringRes(Res.string.show_first, sourceName),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { accountViewModel.prefer(source, target, target) }
-                        .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(
-                    selected = preference == target,
-                    onClick = { accountViewModel.prefer(source, target, target) },
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = stringRes(Res.string.show_first, targetName),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            FormRadioRow(
+                title = stringRes(Res.string.show_first, sourceName),
+                selected = preference == source,
+                onClick = { accountViewModel.prefer(source, target, source) },
+            )
+            FormDivider()
+            FormRadioRow(
+                title = stringRes(Res.string.show_first, targetName),
+                selected = preference == target,
+                onClick = { accountViewModel.prefer(source, target, target) },
+            )
         }
     }
 }
@@ -511,8 +486,8 @@ private fun AddLanguagePairCard(
     var pickingSource by remember { mutableStateOf(false) }
     var pickingTarget by remember { mutableStateOf(false) }
 
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    FormCard {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringRes(Res.string.add_language_pair),
                 style = MaterialTheme.typography.titleSmall,
@@ -526,16 +501,16 @@ private fun AddLanguagePairCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedCard(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .clickable {
-                                pickingSource = true
-                                pickingTarget = false
-                            },
+                Surface(
+                    onClick = {
+                        pickingSource = true
+                        pickingTarget = false
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = FormFieldShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    Column(modifier = Modifier.padding(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(
                             text = stringRes(Res.string.source_language),
                             style = MaterialTheme.typography.labelSmall,
@@ -562,16 +537,16 @@ private fun AddLanguagePairCard(
                     modifier = Modifier.size(20.dp),
                 )
 
-                OutlinedCard(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .clickable {
-                                pickingTarget = true
-                                pickingSource = false
-                            },
+                Surface(
+                    onClick = {
+                        pickingTarget = true
+                        pickingSource = false
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = FormFieldShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    Column(modifier = Modifier.padding(8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(
                             text = stringRes(Res.string.target_language),
                             style = MaterialTheme.typography.labelSmall,
@@ -616,59 +591,31 @@ private fun AddLanguagePairCard(
                     },
                 )
             }
+        }
 
-            val selectedSource = selectedSource
-            val selectedTarget = selectedTarget
-            if (selectedSource != null && selectedTarget != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                accountViewModel.prefer(selectedSource.language, selectedTarget.language, selectedSource.language)
-                                onDismiss()
-                            }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(
-                        selected = selectedPreference == selectedSource,
-                        onClick = {
-                            accountViewModel.prefer(selectedSource.language, selectedTarget.language, selectedSource.language)
-                            onDismiss()
-                        },
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringRes(Res.string.show_first, selectedSource.displayName),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                accountViewModel.prefer(selectedSource.language, selectedTarget.language, selectedTarget.language)
-                                onDismiss()
-                            }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(
-                        selected = selectedPreference == selectedTarget,
-                        onClick = {
-                            accountViewModel.prefer(selectedSource.language, selectedTarget.language, selectedTarget.language)
-                            onDismiss()
-                        },
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringRes(Res.string.show_first, selectedTarget.displayName),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+        // The rows carry their own padding, so they sit outside the padded column above.
+        val selectedSource = selectedSource
+        val selectedTarget = selectedTarget
+        if (selectedSource != null && selectedTarget != null) {
+            FormDivider()
+            Column(Modifier.selectableGroup()) {
+                FormRadioRow(
+                    title = stringRes(Res.string.show_first, selectedSource.displayName),
+                    selected = selectedPreference == selectedSource,
+                    onClick = {
+                        accountViewModel.prefer(selectedSource.language, selectedTarget.language, selectedSource.language)
+                        onDismiss()
+                    },
+                )
+                FormDivider()
+                FormRadioRow(
+                    title = stringRes(Res.string.show_first, selectedTarget.displayName),
+                    selected = selectedPreference == selectedTarget,
+                    onClick = {
+                        accountViewModel.prefer(selectedSource.language, selectedTarget.language, selectedTarget.language)
+                        onDismiss()
+                    },
+                )
             }
         }
     }

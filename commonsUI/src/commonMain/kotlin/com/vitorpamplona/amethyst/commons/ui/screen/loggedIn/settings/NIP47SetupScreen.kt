@@ -25,10 +25,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +36,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -50,6 +51,9 @@ import com.vitorpamplona.amethyst.commons.resources.payment_targets
 import com.vitorpamplona.amethyst.commons.resources.payment_targets_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.wallet_connect
 import com.vitorpamplona.amethyst.commons.ui.actions.paymentTargets.PaymentTargetAddField
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -62,7 +66,6 @@ import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategorySpacingModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTarget
 
@@ -131,9 +134,9 @@ fun NIP47SetupScreen(
                 },
                 accountViewModel,
             ) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                // The page's own section headers (and their top spacing) separate these from
+                // the zap settings above, so no dividers between them.
                 LightningAddressSetupSection(walletViewModel)
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 PaymentTargetsInlineSection(paymentTargetsViewModel)
             }
         }
@@ -151,17 +154,17 @@ private fun LightningAddressSetupSection(walletViewModel: WalletViewModel) {
             style = MaterialTheme.typography.titleSmall,
             modifier = SettingsCategorySpacingModifier,
         )
-        OutlinedTextField(
+        FormTextField(
             value = lnAddress,
             onValueChange = { walletViewModel.updateLnAddress(it) },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text(
-                    text = "me@mylightningnode.com",
-                    color = MaterialTheme.colorScheme.placeholderText,
-                )
-            },
-            singleLine = true,
+            placeholder = "me@mylightningnode.com",
+            leadingIcon = MaterialSymbols.Bolt,
+            keyboardOptions =
+                KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    capitalization = KeyboardCapitalization.None,
+                    keyboardType = KeyboardType.Email,
+                ),
         )
     }
 }
@@ -184,8 +187,9 @@ private fun PaymentTargetsInlineSection(viewModel: PaymentTargetsViewModel) {
             style = MaterialTheme.typography.bodyMedium,
         )
     } else {
-        Column {
-            targets.forEach { target ->
+        FormCard(Modifier.padding(vertical = 8.dp)) {
+            targets.forEachIndexed { index, target ->
+                if (index > 0) FormDivider()
                 PaymentTargetInlineEntry(target = target, onDelete = { viewModel.removeTarget(target) })
             }
         }
@@ -205,7 +209,7 @@ private fun PaymentTargetInlineEntry(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

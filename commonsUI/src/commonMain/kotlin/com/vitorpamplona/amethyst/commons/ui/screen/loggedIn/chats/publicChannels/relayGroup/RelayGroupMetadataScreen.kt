@@ -27,25 +27,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,6 +52,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,8 +77,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_create_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_edit_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_field_about
 import com.vitorpamplona.amethyst.commons.resources.relay_group_field_banner
-import com.vitorpamplona.amethyst.commons.resources.relay_group_field_geohash
-import com.vitorpamplona.amethyst.commons.resources.relay_group_field_geohash_hint
 import com.vitorpamplona.amethyst.commons.resources.relay_group_field_name
 import com.vitorpamplona.amethyst.commons.resources.relay_group_field_picture
 import com.vitorpamplona.amethyst.commons.resources.relay_group_field_topics
@@ -102,9 +97,19 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_relay_no_nip29
 import com.vitorpamplona.amethyst.commons.resources.relay_group_section_discovery
 import com.vitorpamplona.amethyst.commons.resources.relay_group_section_discovery_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_group_section_permissions
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormCardShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -224,8 +229,6 @@ private fun RelayGroupMetadataScaffold(
     // existing group already implies a working relay, so callers pass true.
     nip29Support: Boolean? = true,
 ) {
-    val scrollState = rememberScrollState()
-
     // NIP-29 §Subgroups relay support detection: `"nip29": { "subgroups": true }` in the NIP-11.
     val subgroupsSupported by produceState(initialValue = false, viewModel.relay) {
         val relay = viewModel.relay ?: return@produceState
@@ -289,35 +292,41 @@ private fun RelayGroupMetadataScaffold(
                     .consumeWindowInsets(pad)
                     .imePaddingSafe(),
         ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(scrollState)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            ) {
+            FormScreenColumn {
                 // The create waits for the relay's answer before it sends the rest: show it working.
                 if (viewModel.isWorking) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(12.dp))
                 }
                 if (nip29Support == false && !viewModel.isBuzzRelay) {
                     NoNip29Warning()
-                    Spacer(Modifier.height(16.dp))
                 }
 
+                FormSection {
+                    if (!viewModel.isBuzzRelay) {
+                        GroupImagePicker(viewModel) { wantsToPickImage = true }
+                    }
+                    GroupAboutFields(viewModel)
+                }
+
+                // Everything below is NIP-29 vocabulary. A Buzz relay stores only `name`, `about` and a
+                // two-valued `visibility` (its 9002 handler accepts nothing else), so offering a banner, hashtags,
+                // a geohash, or the invite-only/restricted/hidden flags there would be controls that look like
+                // they configure the channel and are silently dropped by the relay.
                 if (!viewModel.isBuzzRelay) {
-                    GroupImagePicker(viewModel) { wantsToPickImage = true }
-                    Spacer(Modifier.height(16.dp))
+                    FormSection(Res.string.relay_group_section_discovery) {
+                        GroupDiscoveryFields(viewModel)
+                    }
                 }
 
-                GroupMetadataFields(viewModel)
+                FormSection(Res.string.relay_group_section_permissions) {
+                    GroupPermissionSwitches(viewModel)
+                }
 
                 // Sub-groups are a NIP-29 relation; Buzz has no parent channel. Offer the parent picker
                 // only when the relay advertises `nip29: { subgroups: true }` in its NIP-11 (otherwise
                 // it'd reject the `parent` tag), or when this group already has a parent so an admin
                 // can still detach it.
                 if (!viewModel.isBuzzRelay && (subgroupsSupported || viewModel.parentGroupId != null)) {
-                    Spacer(Modifier.height(16.dp))
                     ParentGroupSection(viewModel, accountViewModel)
                 }
             }
@@ -332,7 +341,7 @@ private fun NoNip29Warning() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(FormFieldShape)
                 .background(MaterialTheme.colorScheme.errorContainer)
                 .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -364,6 +373,7 @@ private fun GroupImagePicker(
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (model != null) {
             AsyncImage(
@@ -372,7 +382,7 @@ private fun GroupImagePicker(
                 contentScale = ContentScale.Crop,
                 modifier =
                     Modifier
-                        .size(128.dp)
+                        .size(112.dp)
                         .clip(CircleShape)
                         .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                         .clickable(onClick = onPick),
@@ -381,10 +391,9 @@ private fun GroupImagePicker(
             Box(
                 modifier =
                     Modifier
-                        .size(128.dp)
+                        .size(112.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .clickable(onClick = onPick),
                 contentAlignment = Alignment.Center,
             ) {
@@ -392,155 +401,158 @@ private fun GroupImagePicker(
                     symbol = MaterialSymbols.AddPhotoAlternate,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(40.dp),
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text =
-                if (model != null) {
-                    stringRes(Res.string.relay_group_change_photo)
-                } else {
-                    stringRes(Res.string.relay_group_add_photo)
-                },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable(onClick = onPick),
-        )
+        TextButton(onClick = onPick) {
+            Text(
+                text =
+                    if (model != null) {
+                        stringRes(Res.string.relay_group_change_photo)
+                    } else {
+                        stringRes(Res.string.relay_group_add_photo)
+                    },
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 
+/** Name and description: the two fields every relay (NIP-29 or Buzz) stores. */
 @Composable
-private fun GroupMetadataFields(viewModel: RelayGroupMetadataViewModel) {
-    OutlinedTextField(
-        value = viewModel.name.value,
-        onValueChange = {
-            viewModel.name.value = it
-            viewModel.markTouched()
-        },
-        singleLine = true,
-        label = { Text(stringRes(Res.string.relay_group_field_name)) },
-        modifier = Modifier.fillMaxWidth(),
-    )
+private fun GroupAboutFields(viewModel: RelayGroupMetadataViewModel) {
+    LabeledField(Res.string.relay_group_field_name) {
+        FormTextField(
+            value = viewModel.name.value.text,
+            onValueChange = {
+                viewModel.name.value = TextFieldValue(it)
+                viewModel.markTouched()
+            },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+        )
+    }
 
-    SpellCheckedOutlinedTextField(
-        value = viewModel.about.value,
-        onValueChange = {
-            viewModel.about.value = it
-            viewModel.markTouched()
-        },
-        label = { Text(stringRes(Res.string.relay_group_field_about)) },
-        minLines = 2,
-        maxLines = 6,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-    )
+    LabeledField(Res.string.relay_group_field_about) {
+        FormProseField(
+            value = viewModel.about.value,
+            onValueChange = {
+                viewModel.about.value = it
+                viewModel.markTouched()
+            },
+            minLines = 2,
+            maxLines = 6,
+        )
+    }
 
-    // Everything below is NIP-29 vocabulary. A Buzz relay stores only `name`, `about` and a
-    // two-valued `visibility` (its 9002 handler accepts nothing else), so offering a banner, hashtags,
-    // a geohash, or the invite-only/restricted/hidden flags there would be controls that look like
-    // they configure the channel and are silently dropped by the relay.
     if (!viewModel.isBuzzRelay) {
-        OutlinedTextField(
-            value = viewModel.banner.value,
-            onValueChange = {
-                viewModel.banner.value = it
-                viewModel.markTouched()
-            },
-            singleLine = true,
-            label = { Text(stringRes(Res.string.relay_group_field_banner)) },
-            placeholder = { Text("https://…") },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
-
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = stringRes(Res.string.relay_group_section_discovery),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = stringRes(Res.string.relay_group_section_discovery_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-
-        OutlinedTextField(
-            value = viewModel.topics.value,
-            onValueChange = {
-                viewModel.topics.value = it
-                viewModel.markTouched()
-            },
-            singleLine = true,
-            label = { Text(stringRes(Res.string.relay_group_field_topics)) },
-            placeholder = { Text(stringRes(Res.string.relay_group_field_topics_hint)) },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
-        Spacer(Modifier.height(8.dp))
-        GroupLocationField(viewModel)
-    }
-
-    Spacer(Modifier.height(12.dp))
-    Text(
-        text = stringRes(Res.string.relay_group_section_permissions),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-    )
-
-    // Buzz's `visibility`: open = searchable and anyone may join, private = hidden and invite-only.
-    // One switch covers both, so it keeps NIP-29's private flag but says what Buzz actually does.
-    LabeledSwitchRow(
-        label = stringRes(if (viewModel.isBuzzRelay) Res.string.buzz_channel_flag_private else Res.string.relay_group_flag_private),
-        description = stringRes(if (viewModel.isBuzzRelay) Res.string.buzz_channel_flag_private_desc else Res.string.relay_group_flag_private_desc),
-        checked = viewModel.isPrivate,
-    ) {
-        viewModel.isPrivate = it
-        viewModel.markTouched()
-    }
-
-    // Buzz's unlisted: an open channel left out of non-members' lists, still joinable by its link. A
-    // private channel is never listed, so the switch only shows for an open one.
-    if (viewModel.isBuzzRelay && !viewModel.isPrivate) {
-        LabeledSwitchRow(
-            label = stringRes(Res.string.relay_group_flag_hidden),
-            description = stringRes(Res.string.buzz_channel_flag_unlisted_desc),
-            checked = viewModel.isBuzzUnlisted,
-        ) {
-            viewModel.isBuzzUnlisted = it
-            viewModel.markTouched()
+        LabeledField(Res.string.relay_group_field_banner) {
+            FormTextField(
+                value = viewModel.banner.value.text,
+                onValueChange = {
+                    viewModel.banner.value = TextFieldValue(it)
+                    viewModel.markTouched()
+                },
+                leadingIcon = MaterialSymbols.Image,
+                placeholder = "https://…",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+            )
         }
     }
+}
 
-    // A Buzz channel's type (chat vs forum) is fixed by the caller — the community's per-section "+" —
-    // and isn't editable (the relay's 9002 has no `channel_type` key), so there's no toggle here. The
-    // remaining vanilla NIP-29 flags (invite-only / restricted below) don't apply to Buzz either, so
-    // stop here for a Buzz relay.
-    if (viewModel.isBuzzRelay) return
+/** Topics and a map location: how people find this group (NIP-29 relays only). */
+@Composable
+private fun GroupDiscoveryFields(viewModel: RelayGroupMetadataViewModel) {
+    LabeledField(
+        label = Res.string.relay_group_field_topics,
+        info = stringRes(Res.string.relay_group_section_discovery_desc),
+    ) {
+        FormTextField(
+            value = viewModel.topics.value.text,
+            onValueChange = {
+                viewModel.topics.value = TextFieldValue(it)
+                viewModel.markTouched()
+            },
+            leadingIcon = MaterialSymbols.Tag,
+            placeholder = stringRes(Res.string.relay_group_field_topics_hint),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        )
+    }
+    GroupLocationField(viewModel)
+}
 
-    LabeledSwitchRow(
-        label = stringRes(Res.string.relay_group_flag_invite_only),
-        description = stringRes(Res.string.relay_group_flag_invite_only_desc),
-        checked = viewModel.isClosed,
-    ) {
-        viewModel.isClosed = it
-        viewModel.markTouched()
-    }
-    LabeledSwitchRow(
-        label = stringRes(Res.string.relay_group_flag_restricted),
-        description = stringRes(Res.string.relay_group_flag_restricted_desc),
-        checked = viewModel.isRestricted,
-    ) {
-        viewModel.isRestricted = it
-        viewModel.markTouched()
-    }
-    LabeledSwitchRow(
-        label = stringRes(Res.string.relay_group_flag_hidden),
-        description = stringRes(Res.string.relay_group_flag_hidden_desc),
-        checked = viewModel.isHidden,
-    ) {
-        viewModel.isHidden = it
-        viewModel.markTouched()
+/** The group's flags, as switch rows in one card. */
+@Composable
+private fun GroupPermissionSwitches(viewModel: RelayGroupMetadataViewModel) {
+    FormCard {
+        // Buzz's `visibility`: open = searchable and anyone may join, private = hidden and invite-only.
+        // One switch covers both, so it keeps NIP-29's private flag but says what Buzz actually does.
+        FormSwitchRow(
+            title = stringRes(if (viewModel.isBuzzRelay) Res.string.buzz_channel_flag_private else Res.string.relay_group_flag_private),
+            subtitle = stringRes(if (viewModel.isBuzzRelay) Res.string.buzz_channel_flag_private_desc else Res.string.relay_group_flag_private_desc),
+            icon = MaterialSymbols.Lock,
+            checked = viewModel.isPrivate,
+            onCheckedChange = {
+                viewModel.isPrivate = it
+                viewModel.markTouched()
+            },
+        )
+
+        if (viewModel.isBuzzRelay) {
+            // Buzz's unlisted: an open channel left out of non-members' lists, still joinable by its link. A
+            // private channel is never listed, so the switch only shows for an open one.
+            if (!viewModel.isPrivate) {
+                FormDivider(FormDividerIconIndent)
+                FormSwitchRow(
+                    title = stringRes(Res.string.relay_group_flag_hidden),
+                    subtitle = stringRes(Res.string.buzz_channel_flag_unlisted_desc),
+                    icon = MaterialSymbols.VisibilityOff,
+                    checked = viewModel.isBuzzUnlisted,
+                    onCheckedChange = {
+                        viewModel.isBuzzUnlisted = it
+                        viewModel.markTouched()
+                    },
+                )
+            }
+            // A Buzz channel's type (chat vs forum) is fixed by the caller — the community's per-section "+" —
+            // and isn't editable (the relay's 9002 has no `channel_type` key), so there's no toggle here. The
+            // remaining vanilla NIP-29 flags (invite-only / restricted below) don't apply to Buzz either.
+        } else {
+            FormDivider(FormDividerIconIndent)
+            FormSwitchRow(
+                title = stringRes(Res.string.relay_group_flag_invite_only),
+                subtitle = stringRes(Res.string.relay_group_flag_invite_only_desc),
+                icon = MaterialSymbols.PersonAdd,
+                checked = viewModel.isClosed,
+                onCheckedChange = {
+                    viewModel.isClosed = it
+                    viewModel.markTouched()
+                },
+            )
+            FormDivider(FormDividerIconIndent)
+            FormSwitchRow(
+                title = stringRes(Res.string.relay_group_flag_restricted),
+                subtitle = stringRes(Res.string.relay_group_flag_restricted_desc),
+                icon = MaterialSymbols.EditNote,
+                checked = viewModel.isRestricted,
+                onCheckedChange = {
+                    viewModel.isRestricted = it
+                    viewModel.markTouched()
+                },
+            )
+            FormDivider(FormDividerIconIndent)
+            FormSwitchRow(
+                title = stringRes(Res.string.relay_group_flag_hidden),
+                subtitle = stringRes(Res.string.relay_group_flag_hidden_desc),
+                icon = MaterialSymbols.VisibilityOff,
+                checked = viewModel.isHidden,
+                onCheckedChange = {
+                    viewModel.isHidden = it
+                    viewModel.markTouched()
+                },
+            )
+        }
     }
 }
 
@@ -560,47 +572,45 @@ private fun GroupLocationField(viewModel: RelayGroupMetadataViewModel) {
         viewModel.geohash.value.text
             .trim()
 
-    if (geohash.isNotBlank()) {
-        SelectedLocationCard(
-            geohash = geohash,
-            onEdit = { showPicker = true },
-            onClear = {
-                viewModel.geohash.value = TextFieldValue("")
-                viewModel.markTouched()
-            },
-        )
-    } else {
-        AddLocationCard(onClick = { showPicker = true })
-    }
+    Column {
+        if (geohash.isNotBlank()) {
+            SelectedLocationCard(
+                geohash = geohash,
+                onEdit = { showPicker = true },
+                onClear = {
+                    viewModel.geohash.value = TextFieldValue("")
+                    viewModel.markTouched()
+                },
+            )
+        } else {
+            AddLocationCard(onClick = { showPicker = true })
+        }
 
-    TextButton(
-        onClick = { showManual = !showManual },
-        modifier = Modifier.padding(top = 2.dp),
-    ) {
-        Icon(
-            symbol = MaterialSymbols.Edit,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = stringRes(Res.string.relay_group_location_manual),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(start = 6.dp),
-        )
-    }
-    if (showManual) {
-        OutlinedTextField(
-            value = viewModel.geohash.value,
-            onValueChange = {
-                viewModel.geohash.value = it
-                viewModel.markTouched()
-            },
-            singleLine = true,
-            label = { Text(stringRes(Res.string.relay_group_field_geohash)) },
-            placeholder = { Text(stringRes(Res.string.relay_group_field_geohash_hint)) },
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        )
+        TextButton(onClick = { showManual = !showManual }) {
+            Icon(
+                symbol = MaterialSymbols.Edit,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = stringRes(Res.string.relay_group_location_manual),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+        if (showManual) {
+            FormTextField(
+                value = viewModel.geohash.value.text,
+                onValueChange = {
+                    viewModel.geohash.value = TextFieldValue(it)
+                    viewModel.markTouched()
+                },
+                leadingIcon = MaterialSymbols.MyLocation,
+                placeholder = "u4pruyd",
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+            )
+        }
     }
 
     if (showPicker) {
@@ -619,45 +629,18 @@ private fun GroupLocationField(viewModel: RelayGroupMetadataViewModel) {
 /** Empty-state call to action inviting the user to pin the group on a map. */
 @Composable
 private fun AddLocationCard(onClick: () -> Unit) {
-    OutlinedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+    FormCard {
+        FormControlRow(
+            title = stringRes(Res.string.relay_group_location_add),
+            subtitle = stringRes(Res.string.relay_group_location_add_desc),
+            icon = MaterialSymbols.LocationOn,
+            modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         ) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.LocationOn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringRes(Res.string.relay_group_location_add),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = stringRes(Res.string.relay_group_location_add_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             Icon(
-                symbol = MaterialSymbols.AutoMirrored.ArrowForwardIos,
+                symbol = MaterialSymbols.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -675,6 +658,7 @@ private fun SelectedLocationCard(
     Card(
         onClick = onEdit,
         modifier = Modifier.fillMaxWidth(),
+        shape = FormCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         if (decoded != null) {
@@ -687,7 +671,7 @@ private fun SelectedLocationCard(
             )
         }
         Row(
-            Modifier.fillMaxWidth().padding(12.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -720,29 +704,5 @@ private fun SelectedLocationCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LabeledSwitchRow(
-    label: String,
-    description: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

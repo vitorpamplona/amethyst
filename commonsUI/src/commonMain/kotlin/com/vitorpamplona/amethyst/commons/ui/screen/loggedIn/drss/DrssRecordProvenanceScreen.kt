@@ -20,17 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,17 +38,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.drss.DrssTree
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.drss_list_in_folder
+import com.vitorpamplona.amethyst.commons.resources.drss_in_folder
 import com.vitorpamplona.amethyst.commons.resources.drss_provenance_feed
 import com.vitorpamplona.amethyst.commons.resources.drss_provenance_follow_into
 import com.vitorpamplona.amethyst.commons.resources.drss_provenance_follow_none
@@ -61,14 +58,20 @@ import com.vitorpamplona.amethyst.commons.resources.drss_provenance_through
 import com.vitorpamplona.amethyst.commons.resources.drss_provenance_title
 import com.vitorpamplona.amethyst.commons.resources.drss_save
 import com.vitorpamplona.amethyst.commons.resources.drss_untitled
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormControlRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormRadioRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -108,64 +111,90 @@ fun DrssRecordProvenanceScreen(
     val followSets = remember(version) { drss.writableSets(FollowSetEvent.KIND) }
 
     DrssScreenFrame(stringRes(Res.string.drss_provenance_title), nav) {
-        Column(
-            Modifier.fillMaxWidth().keyboardVerticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        FormScreenColumn {
             article?.let { address ->
                 val articleNote = remember(address) { LocalCache.getOrCreateAddressableNote(address) }
                 val articleEvent by observeNoteEvent<LongFormContentEvent>(articleNote, accountViewModel)
-                Text(stringRes(Res.string.drss_provenance_through), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.grayText)
-                Text(
-                    articleEvent?.title() ?: stringRes(Res.string.drss_untitled),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            SpellCheckedOutlinedTextField(
-                value = feedKey,
-                onValueChange = { feedKey = it },
-                label = { Text(stringRes(Res.string.drss_provenance_feed)) },
-                singleLine = true,
-                isError = feedKey.isNotBlank() && feedHex == null,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            feedHex?.let { hex ->
-                LoadUser(hex) { user ->
-                    if (user == null) return@LoadUser
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        UserPicture(hex, 32.dp, accountViewModel = accountViewModel, nav = nav)
-                        UsernameDisplay(user, fontWeight = FontWeight.SemiBold, accountViewModel = accountViewModel)
-                    }
+                FormCard {
+                    FormControlRow(
+                        title = articleEvent?.title() ?: stringRes(Res.string.drss_untitled),
+                        subtitle = stringRes(Res.string.drss_provenance_through),
+                        icon = MaterialSymbols.AutoMirrored.Article,
+                    ) {}
                 }
             }
-            SpellCheckedOutlinedTextField(
-                value = source,
-                onValueChange = { source = it },
-                label = { Text(stringRes(Res.string.drss_provenance_source)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            SpellCheckedOutlinedTextField(
-                value = note,
-                onValueChange = { note = it },
-                label = { Text(stringRes(Res.string.drss_provenance_note)) },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth(),
-            )
 
-            Text(stringRes(Res.string.drss_provenance_follow_into), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.grayText)
-            FollowChoice(stringRes(Res.string.drss_provenance_follow_none), followInto == null) { followInto = null }
-            followSets.forEach { set ->
-                val event by observeNoteEvent<Event>(set.note, accountViewModel)
-                val folderTitle = set.folder?.let { observeNoteEvent<Event>(it, accountViewModel).value }?.let(DrssTree::titleOf)
-                val title = DrssTree.titleOf(event) ?: stringRes(Res.string.drss_untitled)
-                val key = set.note.address.toValue()
-                FollowChoice(folderTitle?.let { stringRes(Res.string.drss_list_in_folder, title, it) } ?: title, followInto == key) { followInto = key }
+            FormSection {
+                LabeledField(Res.string.drss_provenance_feed, isError = feedKey.isNotBlank() && feedHex == null) {
+                    FormTextField(
+                        value = feedKey,
+                        onValueChange = { feedKey = it },
+                        placeholder = "npub1…",
+                        leadingIcon = MaterialSymbols.AutoMirrored.Feed,
+                        isError = feedKey.isNotBlank() && feedHex == null,
+                        keyboardOptions =
+                            KeyboardOptions(
+                                capitalization = KeyboardCapitalization.None,
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Ascii,
+                                imeAction = ImeAction.Next,
+                            ),
+                    )
+                }
+                feedHex?.let { hex ->
+                    LoadUser(hex) { user ->
+                        if (user == null) return@LoadUser
+                        Row(
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            UserPicture(hex, 32.dp, accountViewModel = accountViewModel, nav = nav)
+                            UsernameDisplay(user, fontWeight = FontWeight.SemiBold, accountViewModel = accountViewModel)
+                        }
+                    }
+                }
+                LabeledField(Res.string.drss_provenance_source) {
+                    FormTextField(
+                        value = source,
+                        onValueChange = { source = it },
+                        placeholder = "https://",
+                        leadingIcon = MaterialSymbols.Link,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                    )
+                }
+                LabeledField(Res.string.drss_provenance_note) {
+                    FormProseField(
+                        value = note,
+                        onValueChange = { note = it },
+                        minLines = 3,
+                    )
+                }
+            }
+
+            FormSection(Res.string.drss_provenance_follow_into) {
+                FormCard {
+                    Column(Modifier.selectableGroup()) {
+                        FormRadioRow(
+                            title = stringRes(Res.string.drss_provenance_follow_none),
+                            selected = followInto == null,
+                            onClick = { followInto = null },
+                        )
+                        followSets.forEach { set ->
+                            val event by observeNoteEvent<Event>(set.note, accountViewModel)
+                            val folderTitle = set.folder?.let { observeNoteEvent<Event>(it, accountViewModel).value }?.let(DrssTree::titleOf)
+                            val title = DrssTree.titleOf(event) ?: stringRes(Res.string.drss_untitled)
+                            val key = set.note.address.toValue()
+                            FormDivider()
+                            FormRadioRow(
+                                title = title,
+                                subtitle = folderTitle?.let { stringRes(Res.string.drss_in_folder, it) },
+                                selected = followInto == key,
+                                onClick = { followInto = key },
+                            )
+                        }
+                    }
+                }
             }
 
             Button(
@@ -180,31 +209,10 @@ fun DrssRecordProvenanceScreen(
                     nav.popBack()
                 },
                 enabled = feedHex != null && source.isNotBlank(),
-                modifier = Modifier.align(Alignment.End),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringRes(Res.string.drss_save))
             }
         }
-    }
-}
-
-@Composable
-private fun FollowChoice(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(
-            symbol = if (selected) MaterialSymbols.RadioButtonChecked else MaterialSymbols.RadioButtonUnchecked,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

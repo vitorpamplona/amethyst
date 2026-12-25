@@ -20,20 +20,22 @@
  */
 package com.vitorpamplona.amethyst.commons.nip56Reports.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -44,12 +46,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -72,18 +70,21 @@ import com.vitorpamplona.amethyst.commons.resources.report_dialog_spam
 import com.vitorpamplona.amethyst.commons.resources.report_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.report_malware
 import com.vitorpamplona.amethyst.commons.resources.violence
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSectionSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormSpinnerField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
+import com.vitorpamplona.amethyst.commons.ui.components.formDangerButtonColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerDialog
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerSize
 import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
-import com.vitorpamplona.amethyst.commons.ui.theme.LightRedColor
 import com.vitorpamplona.quartz.nip56Reports.ReportType
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
@@ -141,103 +142,104 @@ fun ReportDialog(
             Column(
                 modifier =
                     Modifier
-                        .padding(16.dp, pad.calculateTopPadding(), 16.dp, pad.calculateBottomPadding())
+                        .padding(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
                         // Edge to edge on phones, so the window no longer shrinks for the keyboard:
                         // pad for it and scroll, or it covers the reason field and Post Report.
                         .imePaddingSafe()
-                        .keyboardVerticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.SpaceAround,
+                        .keyboardVerticalScroll(rememberScrollState())
+                        .padding(FormScreenPadding),
+                verticalArrangement = Arrangement.spacedBy(FormSectionSpacing),
             ) {
-                SpacerH16()
-                SectionHeader(text = stringRes(id = Res.string.block_only))
-                SpacerH16()
-                Text(
-                    text = stringRes(Res.string.report_dialog_blocking_a_user),
-                )
-                SpacerH16()
-                ActionButton(
-                    text = stringRes(Res.string.report_dialog_block_hide_user_btn),
-                    icon = MaterialSymbols.Block,
-                    onClick = {
-                        onBlock()
-                        onDismiss()
-                    },
-                )
-                SpacerH16()
+                FormSection(
+                    title = Res.string.block_only,
+                    subtitle = Res.string.report_dialog_blocking_a_user,
+                ) {
+                    ActionButton(
+                        text = stringRes(Res.string.report_dialog_block_hide_user_btn),
+                        icon = MaterialSymbols.Block,
+                        outlined = true,
+                        onClick = {
+                            onBlock()
+                            onDismiss()
+                        },
+                    )
+                }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface, thickness = DividerThickness)
+                FormSection(
+                    title = Res.string.report_dialog_report_btn,
+                    subtitle = reminder,
+                    isDanger = true,
+                ) {
+                    LabeledField(Res.string.report_dialog_select_reason_label) {
+                        FormSpinnerField(
+                            placeholder = stringRes(Res.string.report_dialog_select_reason_placeholder),
+                            options = reasonOptions,
+                            onSelect = { selectedReason = it },
+                            leadingIcon = MaterialSymbols.Flag,
+                        )
+                    }
 
-                SpacerH16()
-                SectionHeader(text = stringRes(Res.string.report_dialog_report_btn))
-                SpacerH16()
-                Text(stringRes(reminder))
-                SpacerH16()
-                TextSpinner(
-                    label = stringRes(Res.string.report_dialog_select_reason_label),
-                    placeholder = stringRes(Res.string.report_dialog_select_reason_placeholder),
-                    options = reasonOptions,
-                    onSelect = { selectedReason = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SpacerH16()
-                SpellCheckedOutlinedTextField(
-                    value = additionalReason,
-                    onValueChange = { additionalReason = it },
-                    placeholder = {
-                        Text(text = stringRes(Res.string.report_dialog_additional_reason_placeholder))
-                    },
-                    label = { Text(stringRes(Res.string.report_dialog_additional_reason_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SpacerH16()
+                    LabeledField(Res.string.report_dialog_additional_reason_label) {
+                        FormProseField(
+                            value = additionalReason,
+                            onValueChange = { additionalReason = it },
+                            placeholder = stringRes(Res.string.report_dialog_additional_reason_placeholder),
+                        )
+                    }
 
-                ActionButton(
-                    text = stringRes(Res.string.report_dialog_post_report_btn),
-                    icon = MaterialSymbols.Report,
-                    enabled = selectedReason in 0..ReportReasons.lastIndex,
-                    onClick = {
-                        onReport(ReportReasons[selectedReason].first, additionalReason)
-                        onDismiss()
-                    },
-                )
+                    ActionButton(
+                        text = stringRes(Res.string.report_dialog_post_report_btn),
+                        icon = MaterialSymbols.Report,
+                        enabled = selectedReason in 0..ReportReasons.lastIndex,
+                        onClick = {
+                            onReport(ReportReasons[selectedReason].first, additionalReason)
+                            onDismiss()
+                        },
+                    )
+                }
             }
         }
     }
 }
 
-@Composable private fun SpacerH16() = Spacer(modifier = Modifier.height(16.dp))
-
-@Composable
-private fun SectionHeader(text: String) =
-    Text(
-        text = text,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 18.sp,
-    )
-
+/**
+ * A full-width destructive button: filled red for the main action, or outlined red when
+ * [outlined] (blocking sits beside reporting, so only one of the two is filled).
+ */
 @Composable
 private fun ActionButton(
     text: String,
     icon: MaterialSymbol,
     enabled: Boolean = true,
+    outlined: Boolean = false,
     onClick: () -> Unit,
-) = Button(
-    onClick = onClick,
-    enabled = enabled,
-    colors = ButtonDefaults.buttonColors(containerColor = LightRedColor),
-    modifier = Modifier.fillMaxWidth(),
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
+    val content: @Composable RowScope.() -> Unit = {
         Icon(
             symbol = icon,
             contentDescription = null,
-            tint = Color.White,
+            modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text(text = text, color = Color.White)
+        Text(text = text)
+    }
+    val modifier = Modifier.fillMaxWidth().height(48.dp)
+    if (outlined) {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = if (enabled) 1f else 0.38f)),
+            content = content,
+        )
+    } else {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            colors = formDangerButtonColors(),
+            content = content,
+        )
     }
 }

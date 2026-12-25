@@ -55,7 +55,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -97,9 +96,9 @@ import com.vitorpamplona.amethyst.commons.resources.remote_signer_no_app
 import com.vitorpamplona.amethyst.commons.resources.remote_signer_open
 import com.vitorpamplona.amethyst.commons.resources.remote_signer_relay_apply
 import com.vitorpamplona.amethyst.commons.resources.remote_signer_relay_hint
-import com.vitorpamplona.amethyst.commons.resources.remote_signer_relay_label
 import com.vitorpamplona.amethyst.commons.resources.remote_signer_scan_title
 import com.vitorpamplona.amethyst.commons.resources.remote_signer_waiting
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalAnimationsEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
@@ -112,6 +111,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.NostrConnectApp
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.CardSurfaces
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
@@ -405,30 +405,34 @@ private fun NostrConnectRelays(loginViewModel: LoginViewModel) {
         }
 
         AnimatedVisibility(editing) {
-            OutlinedTextField(
-                value = relay,
-                onValueChange = {
-                    relay = it
-                    invalid = false
-                },
-                label = { Text(stringRes(Res.string.remote_signer_relay_label)) },
-                placeholder = { Text("wss://") },
-                singleLine = true,
-                isError = invalid,
-                shape = LoggedOffShape,
-                supportingText = {
-                    Text(stringRes(if (invalid) Res.string.relay_url_not_valid else Res.string.remote_signer_relay_hint))
-                },
-                trailingIcon = {
-                    IconButton(onClick = apply, enabled = relay.isNotBlank()) {
-                        Icon(MaterialSymbols.Check, contentDescription = stringRes(Res.string.remote_signer_relay_apply))
-                    }
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                // Like the check button, which is off for an empty field.
-                keyboardActions = KeyboardActions(onDone = { if (relay.isNotBlank()) apply() }),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // A relay field: its icon and the wss:// example say what goes in, so no label; the
+            // one line under it says why (or what is wrong with the address).
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FormTextField(
+                    value = relay,
+                    onValueChange = {
+                        relay = it
+                        invalid = false
+                    },
+                    placeholder = "wss://",
+                    leadingIcon = MaterialSymbols.Dns,
+                    isError = invalid,
+                    trailingIcon = {
+                        IconButton(onClick = apply, enabled = relay.isNotBlank()) {
+                            Icon(MaterialSymbols.Check, contentDescription = stringRes(Res.string.remote_signer_relay_apply))
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    // Like the check button, which is off for an empty field.
+                    keyboardActions = KeyboardActions(onDone = { if (relay.isNotBlank()) apply() }),
+                )
+                Text(
+                    text = stringRes(if (invalid) Res.string.relay_url_not_valid else Res.string.remote_signer_relay_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.grayText,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                )
+            }
         }
     }
 }

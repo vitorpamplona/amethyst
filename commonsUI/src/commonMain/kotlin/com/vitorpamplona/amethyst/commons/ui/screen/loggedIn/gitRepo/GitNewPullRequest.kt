@@ -24,19 +24,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,12 +56,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -86,12 +95,13 @@ import com.vitorpamplona.amethyst.commons.resources.git_edit_propose
 import com.vitorpamplona.amethyst.commons.resources.git_edit_tap_hint
 import com.vitorpamplona.amethyst.commons.resources.git_edit_title
 import com.vitorpamplona.amethyst.commons.resources.git_merge_cancel
+import com.vitorpamplona.amethyst.commons.resources.git_new_issue_labels
+import com.vitorpamplona.amethyst.commons.resources.git_new_issue_labels_hint
 import com.vitorpamplona.amethyst.commons.resources.git_new_issue_subject
 import com.vitorpamplona.amethyst.commons.resources.git_pr_new_base
 import com.vitorpamplona.amethyst.commons.resources.git_pr_new_branch
 import com.vitorpamplona.amethyst.commons.resources.git_pr_new_create
 import com.vitorpamplona.amethyst.commons.resources.git_pr_new_description
-import com.vitorpamplona.amethyst.commons.resources.git_pr_new_labels
 import com.vitorpamplona.amethyst.commons.resources.git_pr_new_load_branches
 import com.vitorpamplona.amethyst.commons.resources.git_pr_new_source
 import com.vitorpamplona.amethyst.commons.resources.git_pr_new_source_hint
@@ -100,7 +110,14 @@ import com.vitorpamplona.amethyst.commons.resources.git_pr_new_working
 import com.vitorpamplona.amethyst.commons.resources.git_pr_update_action
 import com.vitorpamplona.amethyst.commons.resources.git_pr_update_submit
 import com.vitorpamplona.amethyst.commons.resources.git_pr_update_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormSectionSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
@@ -326,49 +343,61 @@ private fun GitNewPullRequestForm(
                     .fillMaxSize()
                     .keyboardVerticalScroll(rememberScrollState())
                     .padding(LocalDisappearingScaffoldPadding.current)
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(FormScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(FormSectionSpacing),
         ) {
-            OpenWhenPublished(viewModel, accountViewModel, nav) { reason -> Text(reason, color = MaterialTheme.colorScheme.error) }
-            if (working) Text(stringRes(Res.string.git_pr_new_working), color = MaterialTheme.colorScheme.grayText)
-
-            SourceBranchSection(
-                source = source,
-                onSource = { source = it },
-                showHint = true,
-                branchesState = branchesState,
-                branches = loaded.map { it.first },
-                branch = sourceBranch,
-                onBranch = {
-                    sourceBranch = it
-                    if (title.isBlank()) title = it.replace('-', ' ').replace('_', ' ')
-                },
-                onLoad = { viewModel.loadBranches(source) },
-            )
-            if (targetBranches.isNotEmpty()) {
-                GitBranchField(stringRes(Res.string.git_pr_new_base), targetBranches, targetBranch) { targetBranch = it }
+            // Which commits: a branch of this repository or a fork, and the branch it goes into.
+            // The publishing progress or its failure, when there is one, sits on top of it.
+            FormSection {
+                // Always composed: it opens the pull request once published. It draws nothing while idle.
+                OpenWhenPublished(viewModel, accountViewModel, nav) { reason -> Text(reason, color = MaterialTheme.colorScheme.error) }
+                if (working) Text(stringRes(Res.string.git_pr_new_working), color = MaterialTheme.colorScheme.grayText)
+                SourceBranchSection(
+                    source = source,
+                    onSource = { source = it },
+                    showHint = true,
+                    branchesState = branchesState,
+                    branches = loaded.map { it.first },
+                    branch = sourceBranch,
+                    onBranch = {
+                        sourceBranch = it
+                        if (title.isBlank()) title = it.replace('-', ' ').replace('_', ' ')
+                    },
+                    onLoad = { viewModel.loadBranches(source) },
+                )
+                if (targetBranches.isNotEmpty()) {
+                    GitBranchField(stringRes(Res.string.git_pr_new_base), targetBranches, targetBranch) { targetBranch = it }
+                }
             }
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text(stringRes(Res.string.git_new_issue_subject)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
-                label = { Text(stringRes(Res.string.git_pr_new_description)) },
-                minLines = 5,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = labels,
-                onValueChange = { labels = it },
-                label = { Text(stringRes(Res.string.git_pr_new_labels)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+
+            // What it is: the title, the description and its labels.
+            FormSection {
+                LabeledField(Res.string.git_new_issue_subject) {
+                    FormProseField(
+                        value = title,
+                        onValueChange = { title = it },
+                        minLines = 1,
+                        maxLines = 1,
+                    )
+                }
+                LabeledField(Res.string.git_pr_new_description) {
+                    FormProseField(
+                        value = description,
+                        onValueChange = { description = it },
+                        minLines = 5,
+                        maxLines = 16,
+                    )
+                }
+                LabeledField(Res.string.git_new_issue_labels) {
+                    FormTextField(
+                        value = labels,
+                        onValueChange = { labels = it },
+                        placeholder = stringRes(Res.string.git_new_issue_labels_hint),
+                        leadingIcon = MaterialSymbols.AutoMirrored.Label,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+                    )
+                }
+            }
         }
     }
 }
@@ -385,15 +414,22 @@ private fun SourceBranchSection(
     onBranch: (String) -> Unit,
     onLoad: () -> Unit,
 ) {
-    OutlinedTextField(
-        value = source,
-        onValueChange = onSource,
-        label = { Text(stringRes(Res.string.git_pr_new_source)) },
-        supportingText = if (showHint) ({ Text(stringRes(Res.string.git_pr_new_source_hint)) }) else null,
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedButton(onClick = onLoad, enabled = source.isNotBlank()) {
+    LabeledField(
+        label = Res.string.git_pr_new_source,
+        helper = if (showHint) stringRes(Res.string.git_pr_new_source_hint) else null,
+    ) {
+        FormTextField(
+            value = source,
+            onValueChange = onSource,
+            placeholder = "https://",
+            leadingIcon = MaterialSymbols.Link,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { if (source.isNotBlank()) onLoad() }),
+        )
+    }
+    FilledTonalButton(onClick = onLoad, enabled = source.isNotBlank()) {
+        Icon(MaterialSymbols.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
         Text(stringRes(Res.string.git_pr_new_load_branches))
     }
     when (branchesState) {
@@ -462,9 +498,11 @@ fun GitPullRequestUpdateButton(
 
     AlertDialog(
         onDismissRequest = { if (state !is GitProposalUiState.Working) open = false },
+        // A dialog's default surfaceContainerHigh is the fields' own fill; one step lower keeps them visible.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(stringRes(Res.string.git_pr_update_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
                 SourceBranchSection(
                     source = source,
                     onSource = { source = it },
@@ -550,14 +588,15 @@ fun GitFileEditor(
         OpenWhenPublished(viewModel, accountViewModel, nav, leaveFirst = finish) { reason -> Text(reason, color = MaterialTheme.colorScheme.error) }
         Text(stringRes(Res.string.git_edit_tap_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
         GitTextEditor(editor, readOnly = working, modifier = Modifier.fillMaxWidth().weight(1f))
-        OutlinedTextField(
-            value = message,
-            onValueChange = { message = it },
-            label = { Text(stringRes(Res.string.git_edit_message)) },
-            minLines = 2,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LabeledField(Res.string.git_edit_message) {
+            FormProseField(
+                value = message,
+                onValueChange = { message = it },
+                minLines = 2,
+                maxLines = 5,
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             TextButton(onClick = finish, enabled = !working) { Text(stringRes(Res.string.git_merge_cancel)) }
             Button(
                 enabled = target != null && message.isNotBlank() && changed && !working && accountViewModel.account.isWriteable(),

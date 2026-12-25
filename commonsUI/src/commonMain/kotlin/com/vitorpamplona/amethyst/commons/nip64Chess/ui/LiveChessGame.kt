@@ -36,12 +36,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,10 +59,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.window.Dialog
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.nip64Chess.ChessGameSnapshot
 import com.vitorpamplona.amethyst.commons.nip64Chess.ChessMaterial
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -84,6 +88,8 @@ import com.vitorpamplona.amethyst.commons.resources.chess_resign
 import com.vitorpamplona.amethyst.commons.resources.chess_resign_confirm_text
 import com.vitorpamplona.amethyst.commons.resources.chess_resign_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.new_chess_game
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
@@ -115,10 +121,12 @@ fun NewChessGameDialog(
         Card(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             shape = RoundedCornerShape(24.dp),
+            // One step under surfaceContainerHigh, the opponent field's own fill.
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(
                     text = stringRes(Res.string.new_chess_game),
@@ -126,32 +134,32 @@ fun NewChessGameDialog(
                     fontWeight = FontWeight.Bold,
                 )
 
-                Text(
-                    text = stringRes(Res.string.chess_play_as),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SideTile(Color.WHITE, Res.string.chess_color_white, selectedColor == Color.WHITE) { selectedColor = Color.WHITE }
-                    SideTile(null, Res.string.chess_random_color, selectedColor == null) { selectedColor = null }
-                    SideTile(Color.BLACK, Res.string.chess_color_black, selectedColor == Color.BLACK) { selectedColor = Color.BLACK }
+                LabeledField(Res.string.chess_play_as, Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SideTile(Color.WHITE, Res.string.chess_color_white, selectedColor == Color.WHITE) { selectedColor = Color.WHITE }
+                        SideTile(null, Res.string.chess_random_color, selectedColor == null) { selectedColor = null }
+                        SideTile(Color.BLACK, Res.string.chess_color_black, selectedColor == Color.BLACK) { selectedColor = Color.BLACK }
+                    }
                 }
 
-                OutlinedTextField(
-                    value = opponentPubkey,
-                    onValueChange = { opponentPubkey = it },
-                    label = { Text(stringRes(Res.string.chess_opponent_label)) },
-                    placeholder = { Text("npub1\u2026") },
-                    supportingText = {
-                        Text(stringRes(if (opponentInvalid) Res.string.chess_opponent_invalid else Res.string.chess_opponent_hint))
-                    },
-                    isError = opponentInvalid,
+                LabeledField(
+                    label = Res.string.chess_opponent_label,
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
+                    helper = stringRes(if (opponentInvalid) Res.string.chess_opponent_invalid else Res.string.chess_opponent_hint),
+                    isError = opponentInvalid,
+                ) {
+                    FormTextField(
+                        value = opponentPubkey,
+                        onValueChange = { opponentPubkey = it },
+                        placeholder = "npub1\u2026",
+                        leadingIcon = MaterialSymbols.Person,
+                        isError = opponentInvalid,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
+                    )
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

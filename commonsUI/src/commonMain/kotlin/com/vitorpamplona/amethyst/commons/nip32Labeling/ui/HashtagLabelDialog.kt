@@ -20,11 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.nip32Labeling.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,20 +34,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_hashtag_label_confirm
 import com.vitorpamplona.amethyst.commons.resources.add_hashtag_label_explainer
 import com.vitorpamplona.amethyst.commons.resources.add_hashtag_label_field
 import com.vitorpamplona.amethyst.commons.resources.add_hashtag_label_title
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 
 /**
  * Asks for a hashtag to label a post with (NIP-32, `#t` namespace). The typed text is
  * normalized the way hashtag feeds store tags: leading `#` and whitespace stripped,
- * lowercased. Confirm hands that value to [onConfirm] and closes through [onDismiss].
+ * lowercased. Confirm (or the keyboard's Done key) hands that value to [onConfirm] and closes
+ * through [onDismiss].
  */
 @Composable
 fun HashtagLabelDialog(
@@ -64,34 +73,47 @@ fun HashtagLabelDialog(
             .filterNot { it.isWhitespace() }
             .lowercase()
 
+    val confirm: () -> Unit = {
+        if (sanitized.isNotEmpty()) {
+            onConfirm(sanitized)
+            onDismiss()
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        // The field's fill is surfaceContainerHigh, so the dialog sits a step below it.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        icon = { Icon(MaterialSymbols.Tag, contentDescription = null) },
         title = { Text(stringRes(Res.string.add_hashtag_label_title)) },
         text = {
-            Column {
-                Text(stringRes(Res.string.add_hashtag_label_explainer))
-                OutlinedTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+                // Labeling is public: keep the explanation visible, as one quiet line.
+                Text(
+                    text = stringRes(Res.string.add_hashtag_label_explainer),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.grayText,
+                )
+                val fieldDescription = stringRes(Res.string.add_hashtag_label_field)
+                FormTextField(
                     value = hashtag,
                     onValueChange = { hashtag = it },
-                    singleLine = true,
-                    label = { Text(stringRes(Res.string.add_hashtag_label_field)) },
-                    prefix = { Text("#") },
+                    modifier = Modifier.semantics { contentDescription = fieldDescription },
+                    placeholder = "nostr",
+                    prefix = "#",
                     keyboardOptions =
                         KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,
                             imeAction = ImeAction.Done,
                         ),
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardActions = KeyboardActions(onDone = { confirm() }),
                 )
             }
         },
         confirmButton = {
             TextButton(
                 enabled = sanitized.isNotEmpty(),
-                onClick = {
-                    onConfirm(sanitized)
-                    onDismiss()
-                },
+                onClick = confirm,
             ) {
                 Text(stringRes(Res.string.add_hashtag_label_confirm))
             }

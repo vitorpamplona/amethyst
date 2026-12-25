@@ -23,16 +23,14 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.interestSets.displ
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +55,10 @@ import com.vitorpamplona.amethyst.commons.resources.interest_set_toggle_visibili
 import com.vitorpamplona.amethyst.commons.resources.interest_sets_empty
 import com.vitorpamplona.amethyst.commons.resources.interest_sets_title
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormSwitchRow
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -104,64 +107,63 @@ private fun InterestSetContent(
     var newHashtag by remember { mutableStateOf("") }
     var isPrivate by remember { mutableStateOf(false) }
 
+    val addHashtag: () -> Unit = {
+        val tag = newHashtag.trim()
+        if (tag.isNotEmpty()) {
+            accountViewModel.launchSigner {
+                accountViewModel.account.interestSets.addHashtagToSet(
+                    hashtag = tag,
+                    identifier = set.identifier,
+                    isPrivate = isPrivate,
+                    account = accountViewModel.account,
+                )
+            }
+            newHashtag = ""
+        }
+    }
+
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 10.dp),
+                .padding(paddingValues),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // The new hashtag and where it goes (public or private), grouped above the list.
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(FormScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedTextField(
+            FormTextField(
                 value = newHashtag,
                 onValueChange = { newHashtag = it.trimStart('#').trim() },
-                label = { Text(stringRes(Res.string.interest_set_hashtag_add_placeholder)) },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                keyboardOptions =
-                    KeyboardOptions.Default.copy(
-                        capitalization = KeyboardCapitalization.None,
-                    ),
-            )
-            IconButton(
-                onClick = {
-                    val tag = newHashtag.trim()
-                    if (tag.isNotEmpty()) {
-                        accountViewModel.launchSigner {
-                            accountViewModel.account.interestSets.addHashtagToSet(
-                                hashtag = tag,
-                                identifier = set.identifier,
-                                isPrivate = isPrivate,
-                                account = accountViewModel.account,
-                            )
-                        }
-                        newHashtag = ""
+                placeholder = stringRes(Res.string.interest_set_hashtag_add_placeholder),
+                leadingIcon = MaterialSymbols.Tag,
+                trailingIcon = {
+                    IconButton(onClick = addHashtag, enabled = newHashtag.isNotBlank()) {
+                        Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.interest_set_add_hashtag))
                     }
                 },
-                enabled = newHashtag.isNotBlank(),
-            ) {
-                Icon(MaterialSymbols.Add, contentDescription = stringRes(Res.string.interest_set_add_hashtag))
+                keyboardOptions =
+                    KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Done,
+                    ),
+                keyboardActions = KeyboardActions(onDone = { addHashtag() }),
+            )
+
+            FormCard {
+                FormSwitchRow(
+                    title = stringRes(Res.string.interest_set_hashtag_private_toggle),
+                    checked = isPrivate,
+                    onCheckedChange = { isPrivate = it },
+                    icon = if (isPrivate) MaterialSymbols.Lock else MaterialSymbols.LockOpen,
+                )
             }
         }
 
-        FilterChip(
-            selected = isPrivate,
-            onClick = { isPrivate = !isPrivate },
-            label = { Text(stringRes(Res.string.interest_set_hashtag_private_toggle)) },
-            leadingIcon = {
-                Icon(
-                    symbol = if (isPrivate) MaterialSymbols.Lock else MaterialSymbols.LockOpen,
-                    contentDescription = null,
-                )
-            },
-        )
-
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(top = 10.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
             val publics = set.publicHashtags.sorted()
             val privates = set.privateHashtags.sorted()

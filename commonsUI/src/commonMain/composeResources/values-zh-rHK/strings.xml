@@ -107,7 +107,6 @@
     <string name="clink_offer_label">CLINK Offer（noffer）</string>
     <string name="clink_budget_set">預算</string>
     <string name="clink_budget_title">消費預算</string>
-    <string name="clink_budget_amount_sats">金額（sats）</string>
     <string name="clink_budget_request">申請</string>
     <string name="clink_budget_approved">預算已核准</string>
     <string name="clink_debit_pay_only">僅限付款</string>
@@ -160,19 +159,14 @@
     <string name="channel_name">頻道名</string>
     <string name="my_awesome_group">我的精彩羣聊</string>
     <string name="picture_url">圖片鏈接</string>
-    <string name="optional_picture_url">圖片網址（選填）</string>
     <string name="about_us">關於我們.. </string>
     <string name="search_and_add_a_user">搜尋並新增使用者</string>
     <string name="add_a_relay">添加中繼器</string>
-    <string name="my_name">我的 @tag 名稱</string>
     <string name="display_name">顯示名稱</string>
-    <string name="my_display_name">我的顯示名稱</string>
     <string name="welcome">歡迎！</string>
     <string name="username">用户名</string>
     <string name="about_me">關於我</string>
     <string name="avatar_url">頭像鏈接</string>
-    <string name="banner_url">橫幅鏈接</string>
-    <string name="website_url">網站鏈接</string>
     <string name="pronouns">代名詞</string>
     <string name="stale_relay_hint_label">來源 relay 資訊可能已過時</string>
     <string name="stale_relay_hint_icon_description">過時 relay 警告</string>
@@ -330,7 +324,6 @@
     <string name="new_community_relay_marker_requests">請求</string>
     <string name="new_community_relay_marker_approvals">審核</string>
     <string name="new_community_rules_hint">發佈機器可讀的規則文件（NIP-9B）與社群並存。支援此功能的客戶端會在傳送前封鎖不符合規則的貼文。</string>
-    <string name="new_community_rules_kinds_hint">點擊以允許某種類型。長按某類型以設定每事件大小或每日發文限制。</string>
     <string name="new_community_rules_kind_custom_label">自訂類型</string>
     <string name="new_community_rules_kind_add">新增類型</string>
     <string name="new_community_rules_limits_title">kind %1$d 的限制</string>
@@ -350,13 +343,11 @@
     <string name="reject_badge">拒絕</string>
     <string name="unaccept_badge">從個人檔案移除</string>
     <string name="badge_name_label">名稱</string>
-    <string name="badge_name_placeholder">易於閱讀的徽章名稱</string>
     <string name="badge_description_label">描述</string>
     <string name="badge_description_placeholder">為何頒發此徽章？</string>
     <string name="badge_upload_image_cta">上傳圖片</string>
     <string name="badge_upload_image_hint">選擇一張正方形圖片作為您的徽章外觀。</string>
     <string name="award_badge_loading">載入徽章中…</string>
-    <string name="award_badge_search_label">搜尋使用者</string>
     <string name="award_badge_search_placeholder">名稱、npub 或 NIP-05</string>
     <string name="award_badge_remove_recipient">移除</string>
     <string name="badge_untitled">未命名徽章</string>
@@ -368,7 +359,6 @@
     <string name="profile_apps_header_empty">應用程式</string>
     <string name="profile_apps_empty_hint">推薦您使用的 Nostr 應用程式，讓其他人也能發現它們。</string>
     <string name="profile_app_recommendations_title">推薦的應用程式</string>
-    <string name="profile_app_recommendations_description">選擇您公開推薦的 Nostr 應用程式。推薦項目將顯示在您的個人檔案上，並幫助其他人發現這個客戶端無法開啟之內容的應用程式。</string>
     <string name="profile_app_recommendations_empty">尚未找到任何應用程式。隨著在您的 relay 上被發現，應用程式將顯示於此。</string>
     <string name="profile_app_recommendations_search">依名稱搜尋應用程式</string>
     <string name="profile_app_recommendations_search_empty">沒有符合您搜尋的應用程式。</string>
@@ -521,7 +511,6 @@
     <string name="nest_create_field_service_hint">驗證輔助服務——預設為 nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay 端點</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL——通常為相同主機</string>
-    <string name="nest_create_field_image">封面圖片 URL（選填）</string>
     <string name="nest_create_cancel">取消</string>
     <string name="nest_create_submit">開始空間</string>
     <string name="nest_create_schedule_toggle">排程稍後</string>
@@ -542,7 +531,6 @@
     <string name="music_track_artist_label">藝術家</string>
     <string name="music_track_artist_placeholder">藝術家名稱</string>
     <string name="music_track_album_label">專輯（選填）</string>
-    <string name="music_track_duration_label">時長（秒）（選填）</string>
     <string name="music_track_description_label">歌詞或版權說明（選填）</string>
     <string name="music_track_delete">刪除此曲目</string>
     <string name="music_track_delete_confirm">是否為此音樂曲目發布 NIP-09 刪除請求？</string>
@@ -610,7 +598,6 @@
     <string name="private_bookmark_add_action_label">新增為私密書籤</string>
     <string name="bookmark_remove_action_label">從書籤清單中移除</string>
     <string name="quick_zap_amounts">快速 Zap 金額</string>
-    <string name="quick_zap_amounts_explainer">按下 zap 按鈕時顯示。每個金額可透過收件人支援的任何管道支付——Lightning、Cashu 或鏈上（鏈上僅限較大金額）。點擊金額以移除。若留白，每次都會開啟對話框要求輸入金額。</string>
     <string name="send_onchain_instead">改為鏈上傳送</string>
     <string name="reload_mint_title">充值 mint</string>
     <string name="reload_mint_topup_label">充值金額</string>
@@ -648,7 +635,6 @@
     <string name="ai_suggested_alt_text_hint">AI 建議，請編輯</string>
     <string name="ai_suggested_alt_text_dismiss">關閉 AI 建議</string>
     <string name="zap_type">打閃種類</string>
-    <string name="zap_type_explainer">所有選項的打閃類型</string>
     <string name="zap_type_public">公開</string>
     <string name="zap_type_public_explainer">所有人都能看到交易和消息</string>
     <string name="zap_type_private">私人</string>
@@ -670,7 +656,6 @@
     <string name="delete_media_server">刪除媒體服務器</string>
     <string name="payment_targets_explainer">發佈您的付款地址，讓他人可以直接向您匯款。</string>
     <string name="no_payment_targets_message">尚未設定付款目標。在下方 ↓ 新增一個。</string>
-    <string name="payment_target_type">網路類型（例如：bitcoin）</string>
     <string name="payment_target_authority">地址</string>
     <string name="delete_payment_target">刪除付款目標</string>
     <string name="uploading_state_ready">尚未開始</string>
@@ -699,9 +684,6 @@
     <string name="follow_set_man_dialog_title2">您的清單與 %1$s</string>
     <string name="follow_set_copy_dialog_title">複製／克隆關注清單</string>
     <string name="follow_set_desc_modify_label">修改說明</string>
-    <string name="follow_set_empty_desc_label">此清單沒有說明</string>
-    <string name="follow_set_current_desc_label">目前說明：</string>
-    <string name="follow_set_copy_indicator_description">在下方為克隆的清單設定新名稱／說明。</string>
     <string name="follow_set_creation_name_label">清單名稱</string>
     <string name="follow_set_copy_name_label">新清單名稱</string>
     <string name="follow_set_creation_desc_label">清單說明（選填）</string>
@@ -709,9 +691,6 @@
     <string name="follow_set_creation_action_btn_label">建立清單</string>
     <string name="follow_set_copy_action_btn_label">複製／克隆清單</string>
     <string name="follow_set_rename_btn_label">重新命名清單</string>
-    <string name="follow_set_desc_modify_btn_label">修改</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">您正在將名稱從 </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> 改為..</string>
     <string name="invalid_port_number">無效端口</string>
     <string name="call_calling">撥打中…</string>
     <string name="call_connecting">連線中…</string>
@@ -878,7 +857,6 @@
     <string name="music_playlist_remove_track">從播放清單移除曲目</string>
     <string name="loading_location">載入位置中</string>
     <string name="lack_location_permissions">沒有位置權限</string>
-    <string name="add_sensitive_content_explainer">在顯示你的內容之前添加敏感內容警告。針對任何 NSFW 內容或一些人可能覺得有冒犯性或令人不安的內容。</string>
     <string name="add_sensitive_content_description_placeholder">原因（可選）</string>
     <string name="messages_create_public_private_chat_description">新建公開或私人群組</string>
     <string name="messages_new_message_to">至</string>
@@ -965,7 +943,6 @@
     <string name="wallet_pay">付款</string>
     <string name="wallet_payment_success">付款成功</string>
     <string name="wallet_payment_sending">傳送付款中…</string>
-    <string name="wallet_amount_sats">金額（sats）</string>
     <string name="wallet_description">描述（可選）</string>
     <string name="wallet_create_invoice">建立發票</string>
     <string name="wallet_creating_invoice">建立發票中…</string>
@@ -1005,7 +982,6 @@
     <string name="cashu_action_send_ln">傳送 LN</string>
     <string name="cashu_action_send_token">傳送代幣</string>
     <string name="cashu_action_redeem">兌換</string>
-    <string name="cashu_amount_sats">金額（sats）</string>
     <string name="cashu_pick_mint">選擇 mint</string>
     <string name="cashu_memo_optional">備忘（可選）</string>
     <string name="cashu_invoice_bolt11">Lightning 發票（bolt11）</string>
@@ -1047,23 +1023,19 @@
     <string name="cashu_settings_delete_confirm_title">撤回推薦？</string>
     <string name="cashu_settings_add_recommendation">推薦 mint</string>
     <string name="cashu_settings_restore_title">從種子恢復</string>
-    <string name="cashu_settings_restore_subtitle">重新推導過去所有的秘密，並請每個 mint 返回仍在存檔中的盲簽名。在裝置遺失或惡意 relay 刪除您的代幣事件後很有用。</string>
     <string name="cashu_settings_restore_running">正在掃描 mints…</string>
     <string name="cashu_settings_restore_nothing_found">未找到可恢復的憑證。</string>
     <string name="cashu_settings_restore_failed">無法檢查 %1$s：%2$s</string>
     <string name="cashu_settings_restore_unreachable">無法連線至該 mint。請檢查網路連線後重試。</string>
     <string name="cashu_settings_restore_no_seed">錢包備份仍在載入中，暫時沒有用於掃描的種子。請稍後重試。</string>
     <string name="cashu_settings_stop_nutzaps">停止接收 nutzap</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">撤回您的 kind:10019，讓其他人無法再向您發送 nutzap。您的錢包和餘額不受影響。</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">停止接收 nutzap？</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">我們將用空白事件替換您的 nutzap 資訊事件並請求刪除。人們將無法再向您發送 nutzap。您可以透過編輯錢包重新開啟此功能。您的餘額不受影響。</string>
     <string name="cashu_settings_recreate_key">重新建立 nutzap 金鑰</string>
-    <string name="cashu_settings_recreate_key_subtitle">為接收 nutzap 產生全新的金鑰。很少需要——通常只在當前金鑰外洩時才需要。已發送至舊金鑰但尚未兌換的 nutzap 將會遺失。</string>
     <string name="cashu_settings_recreate_key_confirm_title">重新建立 nutzap 金鑰？</string>
     <string name="cashu_settings_recreate_key_confirm_body">將產生新的 P2PK 金鑰並發布到您的 kind:10019 和 kind:17375，保留您目前的 mints。發送者將開始使用新金鑰鎖定 nutzap。任何已發送至舊金鑰但尚未兌換的 nutzap 將無法恢復。這很少需要。</string>
     <string name="cashu_settings_recreate_key_action">重新建立金鑰</string>
     <string name="cashu_settings_import_key">匯入 nutzap 金鑰</string>
-    <string name="cashu_settings_import_key_subtitle">用您貼入的金鑰替換您的 nutzap 金鑰——例如從備份恢復錢包。很少需要。鎖定至舊金鑰的 nutzap 將無法再兌換。</string>
     <string name="cashu_settings_import_key_confirm_title">匯入 nutzap 金鑰？</string>
     <string name="cashu_settings_import_key_confirm_body">貼上用於接收 nutzap 的 P2PK 私鑰（十六進位）。您的 kind:10019 和 kind:17375 將以此金鑰重新發布，保留您目前的 mints。除非金鑰相符，否則鎖定至當前金鑰的 nutzap 將無法再兌換。這很少需要。</string>
     <string name="cashu_settings_import_key_field">P2PK 私鑰（十六進位）</string>
@@ -1106,7 +1078,6 @@
     <string name="onchain_send_close">關閉</string>
     <string name="onchain_send_to">收款方</string>
     <string name="onchain_send_post_author">貼文作者</string>
-    <string name="onchain_send_recipient">收款人</string>
     <string name="onchain_send_recipient_placeholder">名稱、NIP-05、npub 或比特幣地址</string>
     <string name="onchain_send_change_recipient">更改收款人</string>
     <string name="onchain_send_amount">金額</string>
@@ -1148,7 +1119,6 @@
     <string name="calendar_event_all_day">全天活動</string>
     <string name="calendar_event_start">開始</string>
     <string name="calendar_event_end">結束</string>
-    <string name="calendar_event_hashtags">主題標籤（以逗號分隔）</string>
     <string name="calendar_event_pick_date">選擇日期</string>
     <string name="calendar_event_pick_time">選擇時間</string>
     <string name="calendar_event_invalid">標題和開始時間為必填項目。</string>
@@ -1420,8 +1390,6 @@
     <string name="contact_list_screen_title">追蹤清單</string>
     <string name="contact_list_screen_title_with_count">追蹤清單（%1$d）</string>
     <string name="follow_pack_creation_name_label">包名稱</string>
-    <string name="follow_pack_copy_name_label">新包名稱</string>
-    <string name="follow_pack_creation_desc_label">包描述</string>
     <string name="follow_set_broadcast">廣播清單</string>
     <string name="follow_pack_broadcast">廣播追蹤包</string>
     <string name="follow_set_delete">刪除清單</string>
@@ -1466,7 +1434,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">追蹤您信任的人所追蹤的帳號，開始享受精彩的訊息流。</string>
     <string name="import_follow_list">匯入追蹤清單</string>
     <string name="select_users_to_follow">選擇要追蹤的用戶</string>
-    <string name="profile_to_import_from">要匯入的個人資料</string>
     <string name="name_search_npub1_alice_example_com">搜尋、npub1…、alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">支援 npub、nprofile、NIP-05、hex 及 Namecoin（.bit）</string>
     <string name="tip">小費</string>
@@ -1606,9 +1573,7 @@
     <string name="event_sync_date_filter_now">現在</string>
     <string name="event_sync_date_filter_all_time">全部時間</string>
     <string name="web_bookmark_title_label">標題</string>
-    <string name="web_bookmark_title_placeholder">書籤標題</string>
     <string name="web_bookmark_description_label">描述</string>
-    <string name="web_bookmark_description_placeholder">簡短描述</string>
     <string name="web_bookmark_tags_label">標籤（以逗號分隔）</string>
     <string name="web_bookmark_save">儲存</string>
     <string name="web_bookmark_delete">刪除</string>
@@ -1617,13 +1582,10 @@
     <string name="goal_closed">此目標已結束</string>
     <string name="fundraiser_ends">結束於 %1$s</string>
     <string name="fundraiser_onchain_donation">鏈上捐款</string>
-    <string name="goal_amount_label">目標金額（sats）</string>
     <string name="goal_description_label">描述您的目標</string>
     <string name="goal_description_placeholder">您在為什麼籌款？</string>
     <string name="goal_summary_label">簡短摘要</string>
     <string name="goal_summary_placeholder">在預覽中顯示的簡短描述</string>
-    <string name="goal_image_label">圖片 URL（選填）</string>
-    <string name="goal_website_label">網站 URL（選填）</string>
     <string name="goal_set_deadline">設定截止日期</string>
     <string name="request_to_vanish_description">要求 relay 永久刪除您在所選日期之前的所有資料。此操作基於 NIP-62，在某些司法管轄區具有法律效力。</string>
     <string name="vanish_target_relay">目標 Relay</string>
@@ -1721,12 +1683,10 @@
     <string name="emoji_pack_management_title">新增至 Emoji 清單</string>
     <string name="add_to_emoji_list">新增至我的 emoji 清單</string>
     <string name="remove_from_emoji_list">從我的 emoji 清單移除</string>
-    <string name="emoji_shortcode_label">短代碼（例如 :smile:）</string>
     <string name="emoji_shortcode_invalid">只能使用字母、數字、連字號和底線</string>
     <string name="emoji_url_label">圖片 URL</string>
     <string name="emoji_pack_address_label">包位址（選填）</string>
     <string name="emoji_pack_name_label">包名稱</string>
-    <string name="emoji_pack_description_label">描述（選填）</string>
     <string name="emoji_pack_image_label">封面圖片 URL（選填）</string>
     <string name="emoji_pack_upload_image_cta">上傳封面圖片</string>
     <string name="emoji_pack_upload_image_hint">選擇一張正方形圖片來代表此 emoji 包。</string>
@@ -1767,8 +1727,6 @@
     <string name="marmot_no_invitations_desc">當有人將您加入群組時，將會顯示在此，直到您回覆為止。</string>
     <string name="marmot_no_messages_yet">尚無訊息</string>
     <string name="marmot_group_name">群組名稱</string>
-    <string name="marmot_group_name_placeholder">輸入群組名稱</string>
-    <string name="marmot_group_description_placeholder">輸入群組描述（選填）</string>
     <string name="marmot_edit_info_footer">變更將透過 MLS 提交至群組，並傳播給所有成員。</string>
     <string name="marmot_keypackage_relays_not_set_title">尚未設定 KeyPackage Relay</string>
     <string name="marmot_keypackage_relays_not_set_message">您尚未擁有 KeyPackage Relay 清單（MIP-00）。此清單告知其他人您的 KeyPackage 發布位置，以便他們邀請您加入群組聊天。\n\n是否使用您目前的 outbox relay？</string>
@@ -1781,7 +1739,6 @@
     <string name="marmot_leave_group_confirm">確定要離開「%1$s」嗎？您將不再收到此群組的訊息。</string>
     <string name="marmot_keypackage_required">對方必須已發布 KeyPackage（kind:30443）才能被加入。</string>
     <string name="marmot_add_to_group">加入群組</string>
-    <string name="marmot_add_member">新增成員</string>
     <string name="marmot_add_member_action">新增成員</string>
     <string name="marmot_add_member_placeholder">名稱、npub 或 NIP-05</string>
     <string name="marmot_member_suffix_you">（您）</string>
@@ -1881,7 +1838,6 @@
     <string name="blocked_section_explainer">Amethyst 永遠不會連線至這些 relay</string>
     <string name="blocked_users">已隱藏用户</string>
     <string name="bookmark_list_creation_screen_title">新增書籤清單</string>
-    <string name="bookmark_list_edit_sub_title">書籤清單中繼資料</string>
     <string name="bookmark_list_explainer">書籤清單的中繼資料可被 Nostr 上的任何人看到。只有您的私密成員是加密的。</string>
     <string name="bookmarks">書籤</string>
     <string name="boost">提升</string>
@@ -2161,7 +2117,6 @@
     <string name="follow_pack_creation_dialog_title">新增關注包</string>
     <string name="follow_pack_edit_list_metadata">編輯追蹤包</string>
     <string name="follow_pack_explainer">追蹤包的元資料可被 Nostr 上的任何人查看，並經常作為新用戶的入門套件發布在許多網站上。</string>
-    <string name="follow_pack_title">追蹤包元資料</string>
     <string name="follow_packs">追蹤包</string>
     <string name="follow_set_creation_dialog_title">新增關注清單</string>
     <string name="follow_set_edit_list_metadata">編輯清單</string>
@@ -2492,7 +2447,6 @@
     <string name="nest_presence_raised_hand">舉起了手</string>
     <string name="nest_presence_speaking">正在發言</string>
     <string name="nest_raise_hand">舉手</string>
-    <string name="nests_servers_my_explainer">儲存為 kind:10112 可替換事件，讓其他客戶端可以讀取您的偏好設定。</string>
     <string name="nests_servers_my_section">您的伺服器</string>
     <string name="nests_servers_recommended_explainer">內建建議，只需點擊一下即可新增至您的列表。</string>
     <string name="nests_servers_recommended_section">推薦伺服器</string>
@@ -2602,7 +2556,6 @@
     <string name="payment_targets_section_explainer">為不同網路新增付款地址（例如：bitcoin、lightning、ethereum）。</string>
     <string name="pdf_saved_to_the_gallery">PDF 已儲存至 Downloads/Amethyst</string>
     <string name="people_list_explainer">追蹤清單的元資料可被 Nostr 上的任何人查看。只有您的私人成員是加密的。</string>
-    <string name="people_list_title">追蹤清單元資料</string>
     <string name="pictures">圖片</string>
     <string name="pin_conversation">釘選至頂部</string>
     <string name="pin_to_profile">置頂到個人資料</string>
@@ -2650,7 +2603,6 @@
     <string name="public_chat_explainer">公開聊天室對所有 Nostr 使用者可見， 任何人皆可參與。非常適合圍繞特定主題的開放社群。 可透過在其 relay 上刪除貼文來進行內容管理</string>
     <string name="public_chat_relays_explainer">請輸入 1–3 個託管此群組的 relay。 Nostr 客戶端使用此設定來確認下載訊息及傳送訊息的位置。</string>
     <string name="public_chat_relays_title">Relay</string>
-    <string name="public_chat_title">公開聊天室元資料</string>
     <string name="public_chats">公開聊天室</string>
     <string name="public_home_section">公開主頁中繼</string>
     <string name="public_home_section_explainer">這種中繼將保存所有你的內容。Amethyst 會將你的帖子發送到此處，而他人則將使用這些中繼查找你的內容。輸入 1–3 個中繼。它們可以是個人中繼、付費中繼或公開中繼。</string>
@@ -2674,7 +2626,6 @@
     <string name="record_a_message_description">按住以錄製訊息</string>
     <string name="relay_chat">Relay 聊天</string>
     <string name="relay_chat_explainer">Relay 聊天室是由其所屬 relay 管控的聊天群組。 所有 Nostr 使用者均可看見，任何人皆可參與。 非常適合圍繞特定主題的開放社群。部分群組為臨時性質， 因此聊天訊息會隨時間消失</string>
-    <string name="relay_chat_title">Relay 聊天室</string>
     <string name="relay_management_tab_events">事件</string>
     <string name="relay_management_tab_ips">IP</string>
     <string name="relay_management_tab_kinds">類型</string>
@@ -4004,4 +3955,42 @@
     <plurals name="slash_commands_count">
         <item quantity="other">%1$d 個指令</item>
     </plurals>
+    <string name="form_more_info">更多資訊</string>
+    <string name="form_show_secret">顯示</string>
+    <string name="form_hide_secret">隱藏</string>
+    <string name="new_user_metadata_section_links">連結</string>
+    <string name="new_user_metadata_section_payments">付款</string>
+    <string name="payment_target_network">網路</string>
+    <string name="cashu_settings_restore_subtitle_short">請你的鑄幣廠退還它們仍為你的種子保留的 ecash，例如在遺失裝置後。</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">其他人將無法再傳送 nutzap 給你。你的餘額不變。</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">很少需要。傳送到舊金鑰且未兌換的 nutzap 將會遺失。</string>
+    <string name="cashu_settings_import_key_subtitle_short">使用備份中的金鑰。鎖定在舊金鑰的 nutzap 將無法再兌換。</string>
+    <string name="zap_amounts_subtitle">點按 zap 時顯示。留空則每次輸入金額。</string>
+    <string name="zap_payto_subtitle">開啟 Venmo 或 Monero 等應用程式。不會向中繼發布任何內容。</string>
+    <string name="zapraiser_target">目標</string>
+    <string name="zapraiser_helper">支援的應用程式會顯示朝向目標的進度列。</string>
+    <string name="add_sensitive_content_helper">讀者會先看到警告。適用於 NSFW 或令人不安的內容。</string>
+    <string name="form_optional">選填</string>
+    <string name="emoji_shortcode">短代碼</string>
+    <string name="new_community_rules_kinds_edit_hint">選擇允許的類型。點按已選類型上的鉛筆可設定大小或每日發文限制。</string>
+    <string name="podcast_section_about">簡介</string>
+    <string name="podcast_section_links">連結</string>
+    <string name="podcast_show_type_episodic_hint">最新單集優先</string>
+    <string name="podcast_show_type_serial_hint">依序播放，最舊的優先</string>
+    <string name="media_duration_label">長度</string>
+    <string name="media_seconds_suffix">秒</string>
+    <string name="drss_show_field_tags_short">標籤</string>
+    <string name="drss_show_comma_helper">以逗號分隔</string>
+    <string name="drss_show_field_retention_short">單集保留時間</string>
+    <string name="nest_create_field_cover">封面圖片</string>
+    <string name="nest_create_section_server">伺服器</string>
+    <string name="buzz_attest_issue_title">簽發證明</string>
+    <string name="buzz_attest_agent_placeholder">名稱、npub 或 hex</string>
+    <string name="buzz_attest_conditions_title">條件</string>
+    <string name="buzz_attest_conditions_subtitle">選填。留空則簽發不受限制的證明。</string>
+    <string name="ots_settings_badge_auto">自動</string>
+    <string name="ots_settings_badge_auto_tor">自動 (TOR)</string>
+    <string name="ots_settings_url_invalid">必須以 http:// 或 https:// 開頭</string>
+    <string name="ots_settings_default_explorer_info">預設情況下，Tor 啟用時使用 mempool.space，否則使用 blockstream.info。</string>
+    <string name="profile_app_recommendations_hint">你開啟的應用程式會公開顯示在你的個人檔案中。</string>
 </resources>

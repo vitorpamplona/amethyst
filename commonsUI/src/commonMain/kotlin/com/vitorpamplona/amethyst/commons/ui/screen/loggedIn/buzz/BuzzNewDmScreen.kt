@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,7 +44,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -80,7 +80,12 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_dm_start
 import com.vitorpamplona.amethyst.commons.resources.buzz_dm_thats_you
 import com.vitorpamplona.amethyst.commons.resources.buzz_dm_too_many_people
 import com.vitorpamplona.amethyst.commons.resources.buzz_dm_workspace
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -121,67 +126,79 @@ fun BuzzNewDmScreen(
         topBar = { TopBarWithBackButton(stringRes(Res.string.buzz_dm_new), nav) },
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePaddingSafe()
+                    .fillMaxSize()
+                    .padding(FormScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
         ) {
             // Workspace relay — a DM lives on exactly one Buzz relay (its tenant).
             if (relays.isNotEmpty()) {
-                Text(
-                    text = stringRes(Res.string.buzz_dm_workspace),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    relays.forEach { relay ->
-                        FilterChip(
-                            selected = relay == selectedRelay,
-                            onClick = { viewModel.selectRelay(relay) },
-                            label = { Text(relay.displayUrl(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                FormSection(title = Res.string.buzz_dm_workspace) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        relays.forEach { relay ->
+                            FilterChip(
+                                selected = relay == selectedRelay,
+                                onClick = { viewModel.selectRelay(relay) },
+                                label = { Text(relay.displayUrl(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Recipients: the chips of who's in, then the search / paste field.
+            FormSection(title = Res.string.buzz_dm_recipients) {
+                if (participants.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        participants.forEach { hex ->
+                            ParticipantChip(hex, accountViewModel, nav) { viewModel.removeParticipant(hex) }
+                        }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FormTextField(
+                        value = query,
+                        onValueChange = {
+                            viewModel.updateQuery(it)
+                            inputError = null
+                        },
+                        placeholder = stringRes(Res.string.buzz_dm_add_hint),
+                        leadingIcon = MaterialSymbols.Search,
+                        isError = inputError != null,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                        keyboardActions =
+                            KeyboardActions(
+                                // Enter accepts a pasted npub/hex directly — the escape hatch for someone
+                                // not yet in the local cache, so they'd never surface in the search list.
+                                onDone = {
+                                    if (query.isNotBlank()) {
+                                        inputError = viewModel.addRawKey(query)
+                                    }
+                                },
+                            ),
+                    )
+                    inputError?.let {
+                        Text(
+                            text = problemText(it),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         )
                     }
                 }
             }
 
-            // Recipients
-            Text(
-                text = stringRes(Res.string.buzz_dm_recipients),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            if (participants.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    participants.forEach { hex ->
-                        ParticipantChip(hex, accountViewModel, nav) { viewModel.removeParticipant(hex) }
-                    }
-                }
-            }
-            OutlinedTextField(
-                value = query,
-                onValueChange = {
-                    viewModel.updateQuery(it)
-                    inputError = null
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringRes(Res.string.buzz_dm_add_hint)) },
-                leadingIcon = { Icon(symbol = MaterialSymbols.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                singleLine = true,
-                isError = inputError != null,
-                supportingText = inputError?.let { { Text(problemText(it)) } },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions =
-                    KeyboardActions(
-                        // Enter accepts a pasted npub/hex directly — the escape hatch for someone
-                        // not yet in the local cache, so they'd never surface in the search list.
-                        onDone = {
-                            if (query.isNotBlank()) {
-                                inputError = viewModel.addRawKey(query)
-                            }
-                        },
-                    ),
-            )
-
             (status as? BuzzNewDmViewModel.Status.Error)?.let {
-                Text(problemText(it.problem), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = problemText(it.problem),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
 
             // Search results — workspace members first — fill the space above the pinned Start button.
@@ -204,7 +221,7 @@ fun BuzzNewDmScreen(
                     }
                 },
                 enabled = !sending && participants.isNotEmpty() && selectedRelay != null,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
                 if (sending) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -235,9 +252,9 @@ private fun SuggestionRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick)
-                .padding(vertical = 8.dp, horizontal = 4.dp),
+                .padding(vertical = 8.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

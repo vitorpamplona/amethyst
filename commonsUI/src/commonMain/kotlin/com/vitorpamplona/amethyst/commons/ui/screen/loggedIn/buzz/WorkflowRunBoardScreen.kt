@@ -46,8 +46,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,7 +67,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SnackbarHost
@@ -89,7 +90,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.buzz.WorkflowDefOption
@@ -159,7 +162,11 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_triggered_toas
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_view_pr
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_waiting_for_approval
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_waiting_on
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -820,13 +827,22 @@ private fun NewRunSheet(
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(stringRes(Res.string.buzz_workflow_trigger_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                stringRes(Res.string.buzz_workflow_trigger_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(
+            modifier =
+                Modifier
+                    .padding(horizontal = 20.dp)
+                    .keyboardVerticalScroll(rememberScrollState())
+                    .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringRes(Res.string.buzz_workflow_trigger_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringRes(Res.string.buzz_workflow_trigger_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (defining) {
                 DefinitionEditor(
@@ -839,28 +855,27 @@ private fun NewRunSheet(
                     },
                 )
             } else {
-                WorkflowPicker(
-                    definitions = definitions,
-                    selected = selected,
-                    onSelect = { selected = it },
-                    onNewDefinition = { defining = true },
-                )
-                if (definitions.isEmpty()) {
+                LabeledField(
+                    label = Res.string.buzz_workflow_picker_label,
                     // Don't leave a first-time user staring at a disabled Trigger button and an empty
                     // dropdown — point them at the way forward.
-                    Text(
-                        stringRes(Res.string.buzz_workflow_no_defs_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    helper = if (definitions.isEmpty()) stringRes(Res.string.buzz_workflow_no_defs_hint) else null,
+                ) {
+                    WorkflowPicker(
+                        definitions = definitions,
+                        selected = selected,
+                        onSelect = { selected = it },
+                        onNewDefinition = { defining = true },
                     )
                 }
-                SpellCheckedOutlinedTextField(
-                    value = task,
-                    onValueChange = { task = it },
-                    label = { Text(stringRes(Res.string.buzz_workflow_task_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                )
+                LabeledField(Res.string.buzz_workflow_task_label) {
+                    FormProseField(
+                        value = task,
+                        onValueChange = { task = it },
+                        minLines = 3,
+                        maxLines = 8,
+                    )
+                }
                 Button(
                     onClick = { onTrigger(selected!!.id, task.trim()) },
                     enabled = selected != null && task.isNotBlank(),
@@ -885,15 +900,14 @@ private fun WorkflowPicker(
     onNewDefinition: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = Modifier.fillMaxWidth()) {
+        FormTextField(
             value = selected?.label ?: "",
             onValueChange = {},
             readOnly = true,
-            label = { Text(stringRes(Res.string.buzz_workflow_picker_label)) },
-            placeholder = { Text(if (definitions.isEmpty()) stringRes(Res.string.buzz_workflow_picker_empty) else stringRes(Res.string.buzz_workflow_picker_choose)) },
+            placeholder = if (definitions.isEmpty()) stringRes(Res.string.buzz_workflow_picker_empty) else stringRes(Res.string.buzz_workflow_picker_choose),
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             definitions.forEach { def ->
@@ -933,30 +947,30 @@ private fun DefinitionEditor(
     var publishing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val publishFailedMsg = stringRes(Res.string.buzz_workflow_def_publish_failed)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringRes(Res.string.buzz_workflow_def_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        Text(
-            stringRes(Res.string.buzz_workflow_def_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text(stringRes(Res.string.buzz_workflow_def_name)) },
-            placeholder = { Text(stringRes(Res.string.buzz_workflow_def_name_hint)) },
-            singleLine = true,
-            enabled = !publishing,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = yaml,
-            onValueChange = { yaml = it },
-            label = { Text(stringRes(Res.string.buzz_workflow_def_yaml)) },
-            enabled = !publishing,
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 4,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+        Text(stringRes(Res.string.buzz_workflow_def_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        LabeledField(Res.string.buzz_workflow_def_name) {
+            FormTextField(
+                value = name,
+                onValueChange = { name = it },
+                placeholder = stringRes(Res.string.buzz_workflow_def_name_hint),
+                enabled = !publishing,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+            )
+        }
+        // What publishing a definition does (and doesn't) is a paragraph: it sits behind the info icon.
+        LabeledField(Res.string.buzz_workflow_def_yaml, info = stringRes(Res.string.buzz_workflow_def_desc)) {
+            FormTextField(
+                value = yaml,
+                onValueChange = { yaml = it },
+                enabled = !publishing,
+                singleLine = false,
+                minLines = 6,
+                maxLines = 16,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+            )
+        }
         error?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }

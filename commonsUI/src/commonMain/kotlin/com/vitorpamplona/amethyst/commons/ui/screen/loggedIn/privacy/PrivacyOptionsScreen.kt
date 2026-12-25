@@ -37,7 +37,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -101,6 +100,7 @@ import com.vitorpamplona.amethyst.commons.tor.torFullyPrivate
 import com.vitorpamplona.amethyst.commons.tor.torOnlyWhenNeededPreset
 import com.vitorpamplona.amethyst.commons.tor.torSmallPayloadsPreset
 import com.vitorpamplona.amethyst.commons.tor.whichPreset
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.SpinnerSelectionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
@@ -117,7 +117,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSe
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.tor.torEngineChoices
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -261,7 +260,7 @@ private fun OrbotPortTile(torSettings: TorSettingsFlow) {
         title = stringRes(Res.string.orbot_socks_port),
         description = stringRes(Res.string.connect_through_your_orbot_setup_short),
     ) {
-        OutlinedTextField(
+        FormTextField(
             value = text,
             onValueChange = {
                 text = it
@@ -272,12 +271,8 @@ private fun OrbotPortTile(torSettings: TorSettingsFlow) {
                     capitalization = KeyboardCapitalization.None,
                     keyboardType = KeyboardType.Number,
                 ),
-            placeholder = {
-                Text(
-                    text = "9050",
-                    color = MaterialTheme.colorScheme.placeholderText,
-                )
-            },
+            placeholder = "9050",
+            maxLength = 5,
         )
     }
 }

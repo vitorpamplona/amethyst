@@ -78,6 +78,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -145,7 +146,12 @@ import com.vitorpamplona.amethyst.commons.resources.devtools_filter_tag
 import com.vitorpamplona.amethyst.commons.resources.devtools_filter_tag_values
 import com.vitorpamplona.amethyst.commons.resources.devtools_filter_week
 import com.vitorpamplona.amethyst.commons.resources.send
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldShape
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
@@ -313,6 +319,7 @@ private fun AddressBar(
             singleLine = true,
             enabled = !connecting,
             shape = RoundedCornerShape(28.dp),
+            colors = formFieldColors(),
             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             leadingIcon = { Icon(MaterialSymbols.Dns, contentDescription = null, modifier = Modifier.size(20.dp)) },
             trailingIcon = {
@@ -324,7 +331,7 @@ private fun AddressBar(
                     }
                 }
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onGo = { if (url.isNotBlank()) onConnect() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         )
@@ -544,7 +551,7 @@ private fun BuilderSheet(
                 .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(FormFieldSpacing),
         ) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 BuilderMode.entries.forEachIndexed { index, it ->
@@ -620,30 +627,36 @@ private fun FilterForm(
         onDraftChange(draft.copy(ids = it))
     }
 
+    // The error line sits under the pair (below): one field alone has no room to explain it.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = draft.tagName.removePrefix("#"),
-            onValueChange = { onDraftChange(draft.copy(tagName = it.removePrefix("#").take(1))) },
-            label = { Text(stringRes(Res.string.devtools_filter_tag)) },
-            prefix = { Text("#") },
-            singleLine = true,
-            isError = invalid?.field == FilterField.TAG,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            modifier = Modifier.width(88.dp),
-        )
-        OutlinedTextField(
-            value = draft.tagValues,
-            onValueChange = { onDraftChange(draft.copy(tagValues = it)) },
-            label = { Text(stringRes(Res.string.devtools_filter_tag_values)) },
-            singleLine = true,
-            isError = invalid?.field == FilterField.TAG,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            modifier = Modifier.weight(1f),
-        )
+        LabeledField(Res.string.devtools_filter_tag, modifier = Modifier.width(96.dp), isError = invalid?.field == FilterField.TAG) {
+            FormTextField(
+                value = draft.tagName.removePrefix("#"),
+                onValueChange = { onDraftChange(draft.copy(tagName = it.removePrefix("#").take(1))) },
+                prefix = "#",
+                isError = invalid?.field == FilterField.TAG,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            )
+        }
+        LabeledField(Res.string.devtools_filter_tag_values, modifier = Modifier.weight(1f), isError = invalid?.field == FilterField.TAG) {
+            FormTextField(
+                value = draft.tagValues,
+                onValueChange = { onDraftChange(draft.copy(tagValues = it)) },
+                isError = invalid?.field == FilterField.TAG,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            )
+        }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringRes(Res.string.devtools_filter_since), style = MaterialTheme.typography.labelLarge)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringRes(Res.string.devtools_filter_since),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(start = 4.dp),
+        )
         val windows = listOf(null to Res.string.devtools_filter_any) + SinceWindow.entries.map { it to it.label() }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             windows.forEachIndexed { index, (window, label) ->
@@ -728,28 +741,37 @@ private fun FormField(
     onChange: (String) -> Unit,
 ) {
     val isError = invalid?.field == field
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(stringRes(label), maxLines = 1) },
-        placeholder = hint?.let { { Text(stringRes(it), maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-        trailingIcon = trailing,
-        isError = isError,
-        supportingText = if (isError) ({ Text(stringRes(Res.string.devtools_filter_invalid, invalid.token)) }) else null,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+    // The hint is an example in the placeholder; a bad token is named on the helper line.
+    LabeledField(
+        label = label,
         modifier = modifier,
-    )
+        helper = if (isError) stringRes(Res.string.devtools_filter_invalid, invalid.token) else null,
+        isError = isError,
+    ) {
+        FormTextField(
+            value = value,
+            onValueChange = onChange,
+            placeholder = hint?.let { stringRes(it) },
+            trailingIcon = trailing,
+            isError = isError,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+        )
+    }
 }
 
 /** The exact frame the Send button puts on the wire, wrapped so nothing is hidden. */
 @Composable
 private fun Preview(frame: String?) {
     if (frame == null) return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringRes(Res.string.devtools_console_preview), style = MaterialTheme.typography.labelLarge)
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringRes(Res.string.devtools_console_preview),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = FormFieldShape) {
             Text(
                 frame,
                 style = MaterialTheme.typography.bodySmall,

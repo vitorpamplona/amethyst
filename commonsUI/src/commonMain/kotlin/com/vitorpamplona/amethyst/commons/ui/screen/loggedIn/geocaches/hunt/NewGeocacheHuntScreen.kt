@@ -20,27 +20,31 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.hunt
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.geocaches.hunt.NewGeocacheHuntViewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -60,9 +64,15 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_unnamed
 import com.vitorpamplona.amethyst.commons.resources.route_edit_geocache_hunt
 import com.vitorpamplona.amethyst.commons.resources.route_new_geocache_hunt
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormDivider
+import com.vitorpamplona.amethyst.commons.ui.components.FormDividerIconIndent
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -119,111 +129,138 @@ fun NewGeocacheHuntScreen(
             )
         },
     ) { pad ->
-        Column(
-            Modifier
-                .padding(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
-                .consumeWindowInsets(pad)
-                .imePaddingSafe()
-                .fillMaxSize()
-                .keyboardVerticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Surface(
+            modifier =
+                Modifier
+                    .padding(pad)
+                    .consumeWindowInsets(pad)
+                    .imePaddingSafe(),
         ) {
-            SpellCheckedOutlinedTextField(
-                value = model.title.value,
-                onValueChange = { model.title.value = it },
-                label = { Text(stringRes(Res.string.geocache_hunt_title)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-
-            SpellCheckedOutlinedTextField(
-                value = model.description.value,
-                onValueChange = { model.description.value = it },
-                label = { Text(stringRes(Res.string.geocache_hunt_description)) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-            )
-
-            OutlinedTextField(
-                value = model.bannerUrl.value,
-                onValueChange = { model.bannerUrl.value = it },
-                label = { Text(stringRes(Res.string.geocache_hunt_banner)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-
-            Text(
-                text = stringRes(Res.string.geocache_hunt_pick_caches),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            if (model.caches.isEmpty()) {
-                Text(
-                    text = stringRes(Res.string.geocache_hunt_needs_caches),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            model.caches.forEachIndexed { index, address ->
-                LoadAddressableNote(address) { cacheNote ->
-                    // Same reason as the hunt screen's stops: a cache added by naddr has no event
-                    // in the cache yet, so this has to ask the relays and watch rather than read.
-                    val listing = cacheNote?.let { observeNoteEvent<GeocacheListingEvent>(it, accountViewModel).value }
-
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = "${index + 1}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            FormScreenColumn {
+                FormSection {
+                    LabeledField(Res.string.geocache_hunt_title) {
+                        FormProseField(
+                            value = model.title.value,
+                            onValueChange = { model.title.value = it },
+                            minLines = 1,
+                            maxLines = 1,
                         )
+                    }
 
-                        Text(
-                            text =
-                                listing?.cacheName()?.trim()?.ifBlank { null }
-                                    ?: stringRes(Res.string.geocache_unnamed),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
+                    LabeledField(Res.string.geocache_hunt_description) {
+                        FormProseField(
+                            value = model.description.value,
+                            onValueChange = { model.description.value = it },
+                            minLines = 3,
                         )
+                    }
 
-                        IconButton(onClick = { model.move(index, index - 1) }, enabled = index > 0) {
-                            Icon(
-                                symbol = MaterialSymbols.ArrowUpward,
-                                contentDescription = stringRes(Res.string.geocache_hunt_move_up),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    LabeledField(Res.string.geocache_hunt_banner) {
+                        FormTextField(
+                            value = model.bannerUrl.value,
+                            onValueChange = { model.bannerUrl.value = it },
+                            placeholder = "https://",
+                            leadingIcon = MaterialSymbols.Image,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
+                        )
+                    }
+                }
 
-                        IconButton(
-                            onClick = { model.move(index, index + 1) },
-                            enabled = index < model.caches.size - 1,
-                        ) {
-                            Icon(
-                                symbol = MaterialSymbols.ArrowDownward,
-                                contentDescription = stringRes(Res.string.geocache_hunt_move_down),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        IconButton(onClick = { model.removeCache(address) }) {
-                            Icon(
-                                symbol = MaterialSymbols.Close,
-                                contentDescription = stringRes(Res.string.geocache_hunt_remove),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                FormSection(
+                    title = stringRes(Res.string.geocache_hunt_pick_caches),
+                    subtitle = if (model.caches.isEmpty()) stringRes(Res.string.geocache_hunt_needs_caches) else null,
+                ) {
+                    if (model.caches.isNotEmpty()) {
+                        FormCard {
+                            model.caches.forEachIndexed { index, address ->
+                                if (index > 0) FormDivider(FormDividerIconIndent)
+                                CacheStopRow(
+                                    index = index,
+                                    address = address,
+                                    model = model,
+                                    accountViewModel = accountViewModel,
+                                )
+                            }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CacheStopRow(
+    index: Int,
+    address: Address,
+    model: NewGeocacheHuntViewModel,
+    accountViewModel: AccountViewModel,
+) {
+    LoadAddressableNote(address) { cacheNote ->
+        // Same reason as the hunt screen's stops: a cache added by naddr has no event
+        // in the cache yet, so this has to ask the relays and watch rather than read.
+        val listing = cacheNote?.let { observeNoteEvent<GeocacheListingEvent>(it, accountViewModel).value }
+
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            // The stop's number in the same tonal tile the form rows use for icons.
+            Box(
+                modifier =
+                    Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "${index + 1}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+
+            Text(
+                text =
+                    listing?.cacheName()?.trim()?.ifBlank { null }
+                        ?: stringRes(Res.string.geocache_unnamed),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
+            )
+
+            IconButton(onClick = { model.move(index, index - 1) }, enabled = index > 0) {
+                Icon(
+                    symbol = MaterialSymbols.ArrowUpward,
+                    contentDescription = stringRes(Res.string.geocache_hunt_move_up),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            IconButton(
+                onClick = { model.move(index, index + 1) },
+                enabled = index < model.caches.size - 1,
+            ) {
+                Icon(
+                    symbol = MaterialSymbols.ArrowDownward,
+                    contentDescription = stringRes(Res.string.geocache_hunt_move_down),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            IconButton(onClick = { model.removeCache(address) }) {
+                Icon(
+                    symbol = MaterialSymbols.Close,
+                    contentDescription = stringRes(Res.string.geocache_hunt_remove),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

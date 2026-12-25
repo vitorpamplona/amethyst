@@ -25,10 +25,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.InputChip
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,9 +41,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -59,6 +63,8 @@ import com.vitorpamplona.amethyst.commons.resources.git_triage_label_hint
 import com.vitorpamplona.amethyst.commons.resources.git_triage_rename
 import com.vitorpamplona.amethyst.commons.resources.git_triage_save
 import com.vitorpamplona.amethyst.commons.resources.git_triage_title
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -115,6 +121,7 @@ fun GitTriageBar(
         TextDialog(
             title = stringRes(Res.string.git_triage_add_label),
             label = stringRes(Res.string.git_triage_label),
+            icon = MaterialSymbols.AutoMirrored.Label,
             hint = stringRes(Res.string.git_triage_label_hint),
             initial = "",
             onDismiss = { adding = false },
@@ -129,6 +136,7 @@ fun GitTriageBar(
         TextDialog(
             title = stringRes(Res.string.git_triage_rename),
             label = stringRes(Res.string.git_triage_title),
+            icon = MaterialSymbols.Edit,
             hint = null,
             initial = GitItemTitles.titleOf(item) ?: "",
             onDismiss = { renaming = false },
@@ -168,10 +176,12 @@ fun WatchGitDeletions(notes: List<Note>) {
 /** gitworkshop's label form: lowercase, with anything but letters, digits and dashes made a dash. */
 fun normalizeLabel(text: String): String = GitTemplates.normalizeLabel(text)
 
+/** One labelled field in a dialog: [icon] leads it, [hint] sits under it, the keyboard's Done saves. */
 @Composable
 private fun TextDialog(
     title: String,
     label: String,
+    icon: MaterialSymbol,
     hint: String?,
     initial: String,
     onDismiss: () -> Unit,
@@ -180,16 +190,19 @@ private fun TextDialog(
     var text by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        // A dialog's default surfaceContainerHigh is the fields' own fill; one step lower keeps them visible.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text(label) },
-                supportingText = hint?.let { { Text(it) } },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            LabeledField(label, helper = hint) {
+                FormTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    leadingIcon = icon,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onSave(text) }),
+                )
+            }
         },
         confirmButton = { Button(onClick = { onSave(text) }) { Text(stringRes(Res.string.git_triage_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.git_merge_cancel)) } },

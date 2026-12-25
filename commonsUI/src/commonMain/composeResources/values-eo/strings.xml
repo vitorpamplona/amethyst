@@ -122,7 +122,6 @@
     <string name="clink_offer_label">CLINK-Oferto (noffer)</string>
     <string name="clink_budget_set">Buĝeto</string>
     <string name="clink_budget_title">Elspeza buĝeto</string>
-    <string name="clink_budget_amount_sats">Sumo (sats)</string>
     <string name="clink_budget_request">Peto</string>
     <string name="clink_budget_approved">Buĝeto aprobita</string>
     <string name="clink_debit_pay_only">Nur pagi</string>
@@ -177,20 +176,15 @@
     <string name="channel_name">Kanala Nomo</string>
     <string name="my_awesome_group">Mia Mojosa Grupo</string>
     <string name="picture_url">Bilda URL</string>
-    <string name="optional_picture_url">Bilda URL (Nedeviga)</string>
     <string name="about_us">Pri ni…</string>
     <string name="search_and_add_a_user">Serĉi kaj aldoni uzanton</string>
     <string name="add_a_relay">Aldoni Plusendilon</string>
-    <string name="my_name">Mia @etiked-nomo</string>
     <string name="display_name">Montra Nomo</string>
-    <string name="my_display_name">Mia montra nomo</string>
     <string name="my_awesome_name">Struto McBrilanta</string>
     <string name="welcome">Bonvenon, Struto!</string>
     <string name="username">Uzantnomo</string>
     <string name="about_me">Pri mi</string>
     <string name="avatar_url">URL de Avataro</string>
-    <string name="banner_url">URL de Murpapero</string>
-    <string name="website_url">URL de Retejo</string>
     <string name="pronouns">Pronomoj</string>
     <string name="stale_relay_hint_label">Fontaj relay-oj povas esti malfreŝaj</string>
     <string name="stale_relay_hint_icon_description">Averto pri malfreŝa relay</string>
@@ -348,7 +342,6 @@
     <string name="new_community_relay_marker_requests">Petoj</string>
     <string name="new_community_relay_marker_approvals">Aprobaĵoj</string>
     <string name="new_community_rules_hint">Publikigas maŝin-legeblan regularon (NIP-9B) apude la komunumo. Klientoj kiuj subtenas ĝin blokas afiŝojn kiuj ne kongruas antaŭ sendado.</string>
-    <string name="new_community_rules_kinds_hint">Klaku por permesi specon. Longe premu specon por agordi po-evento-grandecajn aŭ ĉiutagajn afiŝo-limojn.</string>
     <string name="new_community_rules_kind_custom_label">Propra speco</string>
     <string name="new_community_rules_kind_add">Aldoni specon</string>
     <string name="new_community_rules_limits_title">Limoj por speco %1$d</string>
@@ -368,13 +361,11 @@
     <string name="reject_badge">Rifuzi</string>
     <string name="unaccept_badge">Forigi el profilo</string>
     <string name="badge_name_label">Nomo</string>
-    <string name="badge_name_placeholder">Hom-legebla insigona nomo</string>
     <string name="badge_description_label">Priskribo</string>
     <string name="badge_description_placeholder">Kial ĉi tiu insigono estas premiata?</string>
     <string name="badge_upload_image_cta">Alŝuti bildon</string>
     <string name="badge_upload_image_hint">Elektu kvadratan bildon por esti la vizaĝo de via insigono.</string>
     <string name="award_badge_loading">Ŝargante insigno…</string>
-    <string name="award_badge_search_label">Serĉi uzantojn</string>
     <string name="award_badge_search_placeholder">Nomo, npub, aŭ NIP-05</string>
     <string name="award_badge_remove_recipient">Forigi</string>
     <string name="badge_untitled">Sennoma insigono</string>
@@ -386,7 +377,6 @@
     <string name="profile_apps_header_empty">Aplikoj</string>
     <string name="profile_apps_empty_hint">Rekomendi la Nostr-aplikojn kiujn vi uzas por ke aliaj povu malkovri ilin.</string>
     <string name="profile_app_recommendations_title">Rekomendataj aplikoj</string>
-    <string name="profile_app_recommendations_description">Elektu kiujn Nostr-aplikojn vi publike rekomendas. Rekomendoj aperas sur via profilo kaj helpas aliajn malkovri aplikojn por enhavo kiun ĉi tiu kliento ne povas malfermi.</string>
     <string name="profile_app_recommendations_empty">Ankoraŭ neniuj aplikoj trovitaj. Aplikoj aperos ĉi tie kiam ili estas malkovritaj sur viaj relay-oj.</string>
     <string name="profile_app_recommendations_search">Serĉi aplikojn laŭ nomo</string>
     <string name="profile_app_recommendations_search_empty">Neniuj aplikoj kongruas kun via serĉo.</string>
@@ -542,7 +532,6 @@
     <string name="nest_create_field_service_hint">Aŭtentikiga helpanto — defaŭltas al nostrnests.com</string>
     <string name="nest_create_field_endpoint">MoQ relay finpunkto</string>
     <string name="nest_create_field_endpoint_hint">WebTransport URL — kutime la sama gastiganto</string>
-    <string name="nest_create_field_image">Kovra bilda URL (nedeviga)</string>
     <string name="nest_create_cancel">Nuligi</string>
     <string name="nest_create_submit">Komenci spacon</string>
     <string name="nest_create_schedule_toggle">Plani por poste</string>
@@ -562,7 +551,6 @@
     <string name="music_track_artist_label">Artisto</string>
     <string name="music_track_artist_placeholder">Nomo de artisto</string>
     <string name="music_track_album_label">Albumo (nedeviga)</string>
-    <string name="music_track_duration_label">Daŭro en sekundoj (nedeviga)</string>
     <string name="music_track_description_label">Kantoteksto aŭ kredencoj (nedeviga)</string>
     <string name="music_track_delete">Forigi ĉi tiun pecon</string>
     <string name="music_track_delete_confirm">Publikigi NIP-09 forigon por ĉi tiu muzika peco?</string>
@@ -632,7 +620,6 @@
     <string name="private_bookmark_add_action_label">Aldoni kiel privata signolibro</string>
     <string name="bookmark_remove_action_label">Forigi el signolibra listo</string>
     <string name="quick_zap_amounts">Rapidaj Zap-kvantoj</string>
-    <string name="quick_zap_amounts_explainer">Montrataj kiam oni premas la Zap-butonon. Ĉiu kvanto povas esti pagita per ajna relo kiun la ricevanto subtenas — Lightning, Cashu, aŭ enkatenita (enkatenita nur por pli grandaj kvantoj). Tuŝetu kvanton por forigi ĝin. Se vi lasas ĝin malplena, ĝi malfermos la dialogon por enigi kvanton ĉiufoje.</string>
     <string name="send_onchain_instead">Sendi enkatenite anstataŭe</string>
     <string name="reload_mint_title">Ĉargi montan</string>
     <string name="reload_mint_topup_label">Ŝargkvanto</string>
@@ -670,7 +657,6 @@
     <string name="ai_suggested_alt_text_hint">Sugestite de AI, redaktu min</string>
     <string name="ai_suggested_alt_text_dismiss">Malakcepti AI-sugeston</string>
     <string name="zap_type">Tipo de Zapo</string>
-    <string name="zap_type_explainer">Tipo de Zapo por ĉiuj la elektoj</string>
     <string name="zap_type_public">Publika</string>
     <string name="zap_type_public_explainer">Ĉiu povas vidi la transakcion kaj mesaĝon</string>
     <string name="zap_type_private">Privata</string>
@@ -692,7 +678,6 @@
     <string name="delete_media_server">Forigi amaskomunikilajan servilon</string>
     <string name="payment_targets_explainer">Publikigu viajn pagadresojn por ke aliaj povu sendi al vi monon rekte.</string>
     <string name="no_payment_targets_message">Neniuj pagceloj agorditaj. Aldonu unu sube ↓</string>
-    <string name="payment_target_type">Reta tipo (ekz. bitcoin)</string>
     <string name="payment_target_authority">Adreso</string>
     <string name="delete_payment_target">Forigi pagcelon</string>
     <string name="uploading_state_ready">Ne Komencita</string>
@@ -721,9 +706,6 @@
     <string name="follow_set_man_dialog_title2">Viaj Listoj kaj %1$s</string>
     <string name="follow_set_copy_dialog_title">Kopii/Kloni Sekvliston</string>
     <string name="follow_set_desc_modify_label">Modifi priskribon</string>
-    <string name="follow_set_empty_desc_label">Tiu ĉi listo ne havas priskribon</string>
-    <string name="follow_set_current_desc_label">Aktuala priskribo:</string>
-    <string name="follow_set_copy_indicator_description">Agordu novan nomon/priskribon por la klonita listo sube.</string>
     <string name="follow_set_creation_name_label">Listnomo</string>
     <string name="follow_set_copy_name_label">Nova Listnomo</string>
     <string name="follow_set_creation_desc_label">Listpriskribo (nedeviga)</string>
@@ -731,9 +713,6 @@
     <string name="follow_set_creation_action_btn_label">Krei liston</string>
     <string name="follow_set_copy_action_btn_label">Kopii/Kloni liston</string>
     <string name="follow_set_rename_btn_label">Renomi liston</string>
-    <string name="follow_set_desc_modify_btn_label">Modifi</string>
-    <string name="follow_set_rename_dialog_indicator_first_part">Vi renomas de </string>
-    <string name="follow_set_rename_dialog_indicator_second_part"> al..</string>
     <string name="invalid_port_number">Nevalida nombro de konektejo</string>
     <string name="call_calling">Alvokante…</string>
     <string name="call_connecting">Konektante…</string>
@@ -907,7 +886,6 @@
     <string name="music_playlist_remove_track">Forigi pecon el ludomo</string>
     <string name="loading_location">Ŝargante lokon</string>
     <string name="lack_location_permissions">Neniaj Lokaj Rajtoj</string>
-    <string name="add_sensitive_content_explainer">Aldonas averton de delikata enhavo antaŭ ol montri vian enhavon. Ĉi tiu estas perfekta por NSFW enhavo aŭ enhavo kiun iu povas trovi ofensiva aŭ ĝena</string>
     <string name="add_sensitive_content_description_placeholder">Kialo (nedeviga)</string>
     <string name="messages_create_public_private_chat_description">Nova Publika aŭ Privata Grupo</string>
     <string name="messages_new_message_to">Al</string>
@@ -994,7 +972,6 @@
     <string name="wallet_pay">Pagi</string>
     <string name="wallet_payment_success">Pago sukcesa</string>
     <string name="wallet_payment_sending">Sendado de pago…</string>
-    <string name="wallet_amount_sats">Kvanto (sats)</string>
     <string name="wallet_description">Priskribo (nedeviga)</string>
     <string name="wallet_create_invoice">Krei fakturon</string>
     <string name="wallet_creating_invoice">Kreado de fakturo…</string>
@@ -1036,7 +1013,6 @@
     <string name="cashu_action_send_ln">Sendi LN</string>
     <string name="cashu_action_send_token">Sendi ĵetonon</string>
     <string name="cashu_action_redeem">Elaĉeti</string>
-    <string name="cashu_amount_sats">Kvanto (sats)</string>
     <string name="cashu_pick_mint">Elekti monfarejOn</string>
     <string name="cashu_memo_optional">Memo (nedeviga)</string>
     <string name="cashu_invoice_bolt11">Lightning-fakturo (bolt11)</string>
@@ -1081,23 +1057,19 @@
     <string name="cashu_settings_delete_confirm_title">Nuligi rekomendon?</string>
     <string name="cashu_settings_add_recommendation">Rekomendi monfarejOn</string>
     <string name="cashu_settings_restore_title">Restarigi el semo</string>
-    <string name="cashu_settings_restore_subtitle">Re-derivi ĉiun pasintan sekreton kaj peti ĉiun monfarejOn redoni ajnajn blindajn subskribojn ankoraŭ en dosiero. Utila post aparatperdo aŭ friponema relay-forigo de viaj ĵetoneventoj.</string>
     <string name="cashu_settings_restore_running">Skanado de monfarejoj…</string>
     <string name="cashu_settings_restore_nothing_found">Neniaj reakireblaj pruvoj trovitaj.</string>
     <string name="cashu_settings_restore_failed">Ne eblis kontroli %1$s: %2$s</string>
     <string name="cashu_settings_restore_unreachable">la monfarejo ne estas atingebla. Kontrolu la konekton kaj reprovu.</string>
     <string name="cashu_settings_restore_no_seed">la sekurkopio de la monujo ankoraŭ ŝargiĝas, do ne estas semo por skani. Reprovu post momento.</string>
     <string name="cashu_settings_stop_nutzaps">Ĉesi ricevi nutzap-ojn</string>
-    <string name="cashu_settings_stop_nutzaps_subtitle">Retiru vian kind:10019 por ke aliaj ne plu povu sendi al vi nutzap-ojn. Via monujo kaj saldo restas.</string>
     <string name="cashu_settings_stop_nutzaps_confirm_title">Ĉesi ricevi nutzap-ojn?</string>
     <string name="cashu_settings_stop_nutzaps_confirm_body">Ni anstataŭigos vian nutzap-infoeventon per malplena kaj petos ĝian forigon. Homoj ne plu povos nutzap-i vin. Vi povas reŝalti ĝin redaktante vian monujon. Via saldo ne estas tuŝita.</string>
     <string name="cashu_settings_recreate_key">Rekrei nutzap-ŝlosilon</string>
-    <string name="cashu_settings_recreate_key_subtitle">Generi tute novan ŝlosilon por ricevi nutzap-ojn. Malofte necesa — kutime nur se via nuna ŝlosilo estis malkaŝita. Nutzap-oj jam senditaj al via malnova ŝlosilo sed ankoraŭ neelaĉetitaj perdiĝos.</string>
     <string name="cashu_settings_recreate_key_confirm_title">Rekrei nutzap-ŝlosilon?</string>
     <string name="cashu_settings_recreate_key_confirm_body">Freŝa P2PK-ŝlosilo estos generita kaj publikigita en via kind:10019 kaj kind:17375, konservante viajn nunajn monfarejojn. Sendintoj komencas ŝlosi nutzap-ojn al la nova ŝlosilo. Ĉiuj nutzap-oj jam senditaj al via malnova ŝlosilo kiujn vi ankoraŭ ne elaĉetis fariĝos nereakireblaj. Ĉi tio malofte estas necesa.</string>
     <string name="cashu_settings_recreate_key_action">Rekrei ŝlosilon</string>
     <string name="cashu_settings_import_key">Importi nutzap-ŝlosilon</string>
-    <string name="cashu_settings_import_key_subtitle">Anstataŭigu vian nutzap-ŝlosilon per unu kiun vi algluas — ekz. por restarigi monujon el rezervkopió. Malofte necesa. Nutzap-oj ŝlositaj al via malnova ŝlosilo ne plu estos elaĉeteblaj.</string>
     <string name="cashu_settings_import_key_confirm_title">Importi nutzap-ŝlosilon?</string>
     <string name="cashu_settings_import_key_confirm_body">Algluu la P2PK-privatan ŝlosilon (hex) por uzi por ricevi nutzap-ojn. Via kind:10019 kaj kind:17375 estos repubkigitaj per ĝi, konservante viajn nunajn monfarejojn. Nutzap-oj ŝlositaj al via nuna ŝlosilo ne plu estos elaĉeteblaj krom se tiu ŝlosilo kongruas. Ĉi tio malofte estas necesa.</string>
     <string name="cashu_settings_import_key_field">P2PK-privata ŝlosilo (hex)</string>
@@ -1140,7 +1112,6 @@
     <string name="onchain_send_close">Fermi</string>
     <string name="onchain_send_to">Al</string>
     <string name="onchain_send_post_author">Aŭtoro de afiŝo</string>
-    <string name="onchain_send_recipient">Ricevanto</string>
     <string name="onchain_send_recipient_placeholder">nomo, NIP-05, npub aŭ bitcoin-adreso</string>
     <string name="onchain_send_change_recipient">Ŝanĝi ricevanton</string>
     <string name="onchain_send_amount">Kvanto</string>
@@ -1182,7 +1153,6 @@
     <string name="calendar_event_all_day">Tuttagaĵo</string>
     <string name="calendar_event_start">Komenciĝas</string>
     <string name="calendar_event_end">Finiĝas</string>
-    <string name="calendar_event_hashtags">Kradvortetoj (komase apartigitaj)</string>
     <string name="calendar_event_pick_date">Elektu daton</string>
     <string name="calendar_event_pick_time">Elektu horon</string>
     <string name="calendar_event_invalid">Titolo kaj komenco estas postulataj.</string>
@@ -1458,8 +1428,6 @@
     <string name="contact_list_screen_title">Sekvolisto</string>
     <string name="contact_list_screen_title_with_count">Sekvolisto (%1$d)</string>
     <string name="follow_pack_creation_name_label">Paka nomo</string>
-    <string name="follow_pack_copy_name_label">Nova Paka nomo</string>
-    <string name="follow_pack_creation_desc_label">Paka priskribo</string>
     <string name="follow_set_broadcast">Elsendi Liston</string>
     <string name="follow_pack_broadcast">Elsendi Pakon</string>
     <string name="follow_set_delete">Forigi Liston</string>
@@ -1507,7 +1475,6 @@
     <string name="start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust">Komencu per bonega fluo sekvante la samajn homojn kiel iu en kiu vi fidas.</string>
     <string name="import_follow_list">Importi Sekvan Liston</string>
     <string name="select_users_to_follow">Elekti Uzantojn por Sekvi</string>
-    <string name="profile_to_import_from">Profilo por importi de</string>
     <string name="name_search_npub1_alice_example_com">serĉi, npub1…, alice@example.com</string>
     <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Subtenas npub, nprofile, NIP-05, heksa, kaj Namecoin (.bit)</string>
     <string name="tip">Konsileto</string>
@@ -1654,9 +1621,7 @@
     <string name="event_sync_date_filter_now">Nun</string>
     <string name="event_sync_date_filter_all_time">Ĉiam</string>
     <string name="web_bookmark_title_label">Titolo</string>
-    <string name="web_bookmark_title_placeholder">Titolo de legosigno</string>
     <string name="web_bookmark_description_label">Priskribo</string>
-    <string name="web_bookmark_description_placeholder">Mallonga priskribo</string>
     <string name="web_bookmark_tags_label">Etikedoj (komoseparitaj)</string>
     <string name="web_bookmark_tags_placeholder">nostr, teknologio, blogo</string>
     <string name="web_bookmark_save">Konservi</string>
@@ -1666,13 +1631,10 @@
     <string name="goal_closed">Ĉi tiu celo fermita</string>
     <string name="fundraiser_ends">Finiĝas %1$s</string>
     <string name="fundraiser_onchain_donation">Donaco en ĉeno</string>
-    <string name="goal_amount_label">Celosummo (sats)</string>
     <string name="goal_description_label">Priskribu vian celon</string>
     <string name="goal_description_placeholder">Por kio vi kolektas monon?</string>
     <string name="goal_summary_label">Mallonga resumo</string>
     <string name="goal_summary_placeholder">Mallonga priskribo montrata en antaŭrigardoj</string>
-    <string name="goal_image_label">Bildo-URL (nedeviga)</string>
-    <string name="goal_website_label">Retejo-URL (nedeviga)</string>
     <string name="goal_set_deadline">Agordi limdaton</string>
     <string name="request_to_vanish_description">Petu relay-ojn por konstante forigi ĉiujn viajn datumojn ĝis la elektita dato. Ĉi tiu ago baziĝas sur NIP-62 kaj estas jure deviga en kelkaj jurisdikcioj.</string>
     <string name="vanish_target_relay">Celaj relay-oj</string>
@@ -1774,12 +1736,10 @@
     <string name="emoji_pack_management_title">Aldoni al Emodžio-Listo</string>
     <string name="add_to_emoji_list">Aldoni al mia emodžio-listo</string>
     <string name="remove_from_emoji_list">Forigi el mia emodžio-listo</string>
-    <string name="emoji_shortcode_label">Mallongkodo (ekz. :rideto:)</string>
     <string name="emoji_shortcode_invalid">Nur literoj, ciferoj, streketo kaj substreko</string>
     <string name="emoji_url_label">URL de bildo</string>
     <string name="emoji_pack_address_label">Adreso de pako (nedeviga)</string>
     <string name="emoji_pack_name_label">Nomo de pako</string>
-    <string name="emoji_pack_description_label">Priskribo (nedeviga)</string>
     <string name="emoji_pack_image_label">URL de kovrilbildo (nedeviga)</string>
     <string name="emoji_pack_upload_image_cta">Alŝuti kovrilbildon</string>
     <string name="emoji_pack_upload_image_hint">Elektu kvadratan bildon por reprezenti ĉi tiun emodžio-pakon.</string>
@@ -1821,8 +1781,6 @@
     <string name="marmot_no_invitations_desc">Kiam iu aldonas vin al grupo, ĝi aperos ĉi tie ĝis vi respondas.</string>
     <string name="marmot_no_messages_yet">Ankoraŭ neniuj mesaĝoj</string>
     <string name="marmot_group_name">Nomo de grupo</string>
-    <string name="marmot_group_name_placeholder">Enigu nomon de grupo</string>
-    <string name="marmot_group_description_placeholder">Enigu priskribon de grupo (nedeviga)</string>
     <string name="marmot_edit_info_footer">Ŝanĝoj estos transdonitaj al la grupo per MLS kaj disvastigitaj al ĉiuj membroj.</string>
     <!-- Marmot kind:1210 group system rows. Rendered as centered captions in the
          conversation, from the row's structured fields. %1$s is the member who
@@ -1838,7 +1796,6 @@
     <string name="marmot_leave_group_confirm">Ĉu vi certas, ke vi volas forlasi „%1$s"? Vi ne plu ricevos mesaĝojn el ĉi tiu grupo.</string>
     <string name="marmot_keypackage_required">Ili devas esti publikigintaj KeyPackage (kind:30443) por esti aldonitaj.</string>
     <string name="marmot_add_to_group">Aldoni al grupo</string>
-    <string name="marmot_add_member">Aldoni membron</string>
     <string name="marmot_add_member_action">Aldoni Membron</string>
     <string name="marmot_add_member_placeholder">Nomo, npub, aŭ NIP-05</string>
     <string name="marmot_member_suffix_you"> (vi)</string>
@@ -1937,7 +1894,6 @@
     <string name="blocked_section_explainer">Amethyst neniam konektiĝos al ĉi tiuj relay-oj</string>
     <string name="blocked_users">Blokitaj Uzantoj</string>
     <string name="bookmark_list_creation_screen_title">Nova signolibra listo</string>
-    <string name="bookmark_list_edit_sub_title">Metadatenoj de signolibra listo</string>
     <string name="bookmark_list_explainer">Metadatenoj de signolibraj listoj povas esti viditaj de ĉiu sur Nostr. Nur viaj privataj membroj estas ĉifritaj.</string>
     <string name="bookmarks">Legosignoj</string>
     <string name="boost">Plifortigi</string>
@@ -2226,7 +2182,6 @@
     <string name="follow_pack_creation_dialog_title">Nova Sekvpako</string>
     <string name="follow_pack_edit_list_metadata">Redakti Sekvan Pakon</string>
     <string name="follow_pack_explainer">Sekva pako metadatenoj povas esti viditaj de ĉiu ajn sur Nostr kaj estas ofte publikigataj en multaj retejoj kiel startaj pakoj por novaj uzantoj.</string>
-    <string name="follow_pack_title">Sekva Pako Metadatenoj</string>
     <string name="follow_packs">Sekvopakaj</string>
     <string name="follow_set_creation_dialog_title">Nova Sekvlisto</string>
     <string name="follow_set_edit_list_metadata">Redakti Liston</string>
@@ -2566,7 +2521,6 @@
     <string name="nest_presence_raised_hand">levis sian manon</string>
     <string name="nest_presence_speaking">parolas</string>
     <string name="nest_raise_hand">Levi manon</string>
-    <string name="nests_servers_my_explainer">Konservita kiel kind-10112 anstataŭebla evento por ke aliaj klientoj povu legi vian preferon.</string>
     <string name="nests_servers_my_section">Viaj serviloj</string>
     <string name="nests_servers_recommended_explainer">Enkonstruitaj sugestoj kiujn vi povas aldoni al via listo per unu tuŝeto.</string>
     <string name="nests_servers_recommended_section">Rekomenditaj serviloj</string>
@@ -2681,7 +2635,6 @@
     <string name="payment_targets_section_explainer">Aldonu pagadresojn por malsamaj retoj (ekz. bitcoin, lightning, ethereum).</string>
     <string name="pdf_saved_to_the_gallery">PDF konservita en Elŝutoj/Amethyst</string>
     <string name="people_list_explainer">Sekvolistaj metadatenoj povas esti viditaj de ĉiu ajn sur Nostr. Nur viaj privataj membroj estas ĉifritaj.</string>
-    <string name="people_list_title">Sekvolista Metadatenoj</string>
     <string name="pictures">Bildoj</string>
     <string name="pin_conversation">Alpingli supren</string>
     <string name="pin_to_profile">Alpingli al profilo</string>
@@ -2731,7 +2684,6 @@
     <string name="public_chat_explainer">Publikaj babilejoj estas videblaj al ĉiuj en Nostr kaj ĉiu ajn povas partopreni en ili. Ili estas bonegaj por malfermitaj komunumoj pri specifaj temoj. Moderado povas esti kontrolata per forigo de afiŝoj sur siaj relays</string>
     <string name="public_chat_relays_explainer">Enigu inter 1–3 relays, kiuj gastigas ĉi tiun grupon. Nostr-klientoj uzas ĉi tiun agordon por scii, kie elŝuti mesaĝojn kaj kien sendi viajn mesaĝojn.</string>
     <string name="public_chat_relays_title">Relay-oj</string>
-    <string name="public_chat_title">Publikaj Babilejaj Metadatenoj</string>
     <string name="public_chats">Publikaj Babilejoj</string>
     <string name="public_home_section">Publikaj Eligaj/Hejmaj Relay-oj</string>
     <string name="public_home_section_explainer">Ĉi tiu relay-tipo konservas ĉian vian enhavon. Amethyst sendos viajn afiŝojn ĉi tien kaj aliaj uzos ĉi tiujn relay-ojn por trovi vian enhavon. Enigu inter 1–3 relay-ojn. Ili povas esti personaj relay-oj, pagendaj relay-oj aŭ publikaj relay-oj.</string>
@@ -2755,7 +2707,6 @@
     <string name="record_a_message_description">Alklaku kaj tenu por registri mesaĝon</string>
     <string name="relay_chat">Relay-Babilejo</string>
     <string name="relay_chat_explainer">Relay-babilejoj estas babilaj grupoj kontrolataj de sia hejma relay. Ili estas videblaj al ĉiuj en Nostr kaj ĉiu ajn povas partopreni en ili. Ili estas bonegaj por malfermitaj komunumoj pri specifaj temoj. Kelkaj el ĉi tiuj grupoj estas efemeraj kaj tial babilmesaĝoj malaperas kun la tempo</string>
-    <string name="relay_chat_title">Relay-Babilejaroj</string>
     <string name="relay_management_tab_events">Eventoj</string>
     <string name="relay_management_tab_ips">IP-oj</string>
     <string name="relay_management_tab_kinds">Tipoj</string>
@@ -4259,4 +4210,42 @@
         <item quantity="one">%1$d komando</item>
         <item quantity="other">%1$d komandoj</item>
     </plurals>
+    <string name="form_more_info">Pli da informoj</string>
+    <string name="form_show_secret">Montri</string>
+    <string name="form_hide_secret">Kaŝi</string>
+    <string name="new_user_metadata_section_links">Ligiloj</string>
+    <string name="new_user_metadata_section_payments">Pagoj</string>
+    <string name="payment_target_network">Reto</string>
+    <string name="cashu_settings_restore_subtitle_short">Petu viajn mentejojn redoni elektronikan monon, kiun ili ankoraŭ tenas por via semo, ekz. post perdo de aparato.</string>
+    <string name="cashu_settings_stop_nutzaps_subtitle_short">Aliaj ne plu povos sendi al vi nutzap-ojn. Via saldo restas.</string>
+    <string name="cashu_settings_recreate_key_subtitle_short">Malofte bezonata. Neelaĉetitaj nutzap-oj senditaj al la malnova ŝlosilo perdiĝos.</string>
+    <string name="cashu_settings_import_key_subtitle_short">Uzi ŝlosilon el sekurkopio. Nutzap-oj ŝlositaj al la malnova ŝlosilo ne plu estos elaĉeteblaj.</string>
+    <string name="zap_amounts_subtitle">Montrataj kiam vi tuŝetas zap. Lasu malplena por tajpi kvanton ĉiufoje.</string>
+    <string name="zap_payto_subtitle">Malfermas aplikaĵojn kiel Venmo aŭ Monero. Nenio estas publikigita al plusendiloj.</string>
+    <string name="zapraiser_target">Celo</string>
+    <string name="zapraiser_helper">Subtenantaj aplikaĵoj montras progresbreton al ĝi.</string>
+    <string name="add_sensitive_content_helper">Legantoj unue vidas averton. Por NSFW aŭ ĝena enhavo.</string>
+    <string name="form_optional">Nedeviga</string>
+    <string name="emoji_shortcode">Mallongkodo</string>
+    <string name="new_community_rules_kinds_edit_hint">Elektu la permesatajn specojn. Tuŝetu la krajonon de elektita speco por agordi limojn de grando aŭ ĉiutagaj afiŝoj.</string>
+    <string name="podcast_section_about">Pri</string>
+    <string name="podcast_section_links">Ligiloj</string>
+    <string name="podcast_show_type_episodic_hint">Plej novaj epizodoj unue</string>
+    <string name="podcast_show_type_serial_hint">Laŭorde, plej malnovaj unue</string>
+    <string name="media_duration_label">Daŭro</string>
+    <string name="media_seconds_suffix">s</string>
+    <string name="drss_show_field_tags_short">Etikedoj</string>
+    <string name="drss_show_comma_helper">Apartigu per komoj</string>
+    <string name="drss_show_field_retention_short">Konservi epizodojn dum</string>
+    <string name="nest_create_field_cover">Kovrila bildo</string>
+    <string name="nest_create_section_server">Servilo</string>
+    <string name="buzz_attest_issue_title">Eldoni atestaĵon</string>
+    <string name="buzz_attest_agent_placeholder">Nomo, npub aŭ hex</string>
+    <string name="buzz_attest_conditions_title">Kondiĉoj</string>
+    <string name="buzz_attest_conditions_subtitle">Nedeviga. Lasu malplena por senlima atestaĵo.</string>
+    <string name="ots_settings_badge_auto">AŬTOMATA</string>
+    <string name="ots_settings_badge_auto_tor">AŬTOMATA (TOR)</string>
+    <string name="ots_settings_url_invalid">Devas komenciĝi per http:// aŭ https://</string>
+    <string name="ots_settings_default_explorer_info">Defaŭlte, mempool.space estas uzata kiam Tor estas aktiva, kaj alie blockstream.info.</string>
+    <string name="profile_app_recommendations_hint">Aplikaĵoj, kiujn vi ŝaltas, estas publike montrataj en via profilo.</string>
 </resources>

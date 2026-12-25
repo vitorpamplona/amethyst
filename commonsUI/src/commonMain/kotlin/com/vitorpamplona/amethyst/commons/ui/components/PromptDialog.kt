@@ -37,7 +37,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -205,27 +204,28 @@ fun PromptSecretField(
             }
         }
     }
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        isError = isError,
-        supportingText = error?.let { { Text(it) } },
-        shape = PromptShape,
-        leadingIcon = { Icon(MaterialSymbols.Lock, contentDescription = null) },
-        trailingIcon = {
-            IconButton(onClick = { visible = !visible }) {
-                Icon(
-                    symbol = if (visible) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
-                    contentDescription = stringRes(if (visible) Res.string.hide_password else Res.string.show_password),
-                )
-            }
-        },
-        // VisualTransformation is deprecated along with the value-based text fields this one still is.
-        visualTransformation = @Suppress("DEPRECATION") if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next),
-        keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-    )
+    // The label sits above the field and the error under it, in the form look; the dialog's card is
+    // surfaceContainerLowest, so the field's tonal fill stands out without an outline.
+    LabeledField(label = label, modifier = Modifier.fillMaxWidth(), helper = error, isError = isError) {
+        FormTextField(
+            value = value,
+            onValueChange = onValueChange,
+            leadingIcon = MaterialSymbols.Lock,
+            trailingIcon = {
+                IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        symbol = if (visible) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
+                        contentDescription = stringRes(if (visible) Res.string.hide_password else Res.string.show_password),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            },
+            isError = isError,
+            // VisualTransformation is deprecated along with the value-based text fields this one still is.
+            visualTransformation = @Suppress("DEPRECATION") if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next),
+            keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+            modifier = Modifier.focusRequester(focusRequester),
+        )
+    }
 }

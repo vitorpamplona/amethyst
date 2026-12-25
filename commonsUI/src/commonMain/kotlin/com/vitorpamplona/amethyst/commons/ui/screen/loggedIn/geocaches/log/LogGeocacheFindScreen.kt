@@ -26,21 +26,19 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,8 +79,13 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_log_your_log
 import com.vitorpamplona.amethyst.commons.resources.geocache_unnamed
 import com.vitorpamplona.amethyst.commons.resources.route_log_geocache_find
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormCard
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormRowPadding
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -91,6 +94,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.rememberGeocachePalette
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.datasource.GeocachesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import kotlinx.coroutines.launch
@@ -150,159 +154,207 @@ fun LogGeocacheFindScreen(
             )
         },
     ) { pad ->
-        Column(
+        Surface(
             modifier =
                 Modifier
-                    .padding(top = pad.calculateTopPadding(), bottom = pad.calculateBottomPadding())
+                    .padding(pad)
                     .consumeWindowInsets(pad)
-                    .imePaddingSafe()
-                    .fillMaxSize()
-                    .keyboardVerticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .imePaddingSafe(),
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(
-                        text = stringRes(Res.string.geocache_log_cache_label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = listing?.cacheName()?.trim()?.ifBlank { null } ?: stringRes(Res.string.geocache_unnamed),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+            FormScreenColumn {
+                FormSection {
+                    // Fixed, not editable: there is no way to log the wrong cache.
+                    CacheHeader(listing?.cacheName()?.trim()?.ifBlank { null } ?: stringRes(Res.string.geocache_unnamed))
+
+                    LabeledField(Res.string.geocache_log_your_log) {
+                        FormProseField(
+                            value = model.message.value,
+                            onValueChange = { model.message.value = it },
+                            placeholder = stringRes(Res.string.geocache_log_placeholder),
+                            minLines = 4,
+                        )
+                    }
+
+                    if (listing?.hasMission() == true) {
+                        LabeledField(Res.string.geocache_log_mission_answer) {
+                            FormTextField(
+                                value = model.missionAnswer.value,
+                                onValueChange = { model.missionAnswer.value = it },
+                                singleLine = false,
+                                minLines = 2,
+                            )
+                        }
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilledTonalButton(
+                            enabled = !model.isUploading.value,
+                            onClick = {
+                                pickingPhoto = true
+                            },
+                        ) {
+                            if (model.isUploading.value) {
+                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(MaterialSymbols.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                                Text(stringRes(Res.string.geocache_log_add_photo), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                            }
+                        }
+
+                        if (model.images.isNotEmpty()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    symbol = MaterialSymbols.Photo,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = "${model.images.size}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                 }
-            }
 
-            SpellCheckedOutlinedTextField(
-                value = model.message.value,
-                onValueChange = { model.message.value = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringRes(Res.string.geocache_log_your_log)) },
-                placeholder = { Text(stringRes(Res.string.geocache_log_placeholder)) },
-                minLines = 4,
-            )
-
-            if (listing?.hasMission() == true) {
-                OutlinedTextField(
-                    value = model.missionAnswer.value,
-                    onValueChange = { model.missionAnswer.value = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringRes(Res.string.geocache_log_mission_answer)) },
-                    minLines = 2,
-                )
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    enabled = !model.isUploading.value,
-                    onClick = {
-                        pickingPhoto = true
-                    },
+                FormSection(
+                    title = stringRes(Res.string.geocache_log_proof_section),
+                    subtitle = if (listing?.requiresVerification() != true) stringRes(Res.string.geocache_log_proof_optional) else null,
                 ) {
-                    if (model.isUploading.value) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text(stringRes(Res.string.geocache_log_add_photo))
+                    if (listing?.requiresVerification() == true) {
+                        when (model.scanOutcome.value) {
+                            ScanOutcome.VERIFIED -> {
+                                ProofStamp(
+                                    text = stringRes(Res.string.geocache_log_proof_verified),
+                                    color = rememberGeocachePalette().proven,
+                                    glyph = "🔐",
+                                    celebrate = true,
+                                )
+                            }
+
+                            ScanOutcome.NOT_A_KEY -> {
+                                ProofStamp(
+                                    text = stringRes(Res.string.geocache_log_proof_bad_code),
+                                    color = MaterialTheme.colorScheme.error,
+                                    glyph = "⚠️",
+                                    celebrate = false,
+                                )
+                            }
+
+                            ScanOutcome.WRONG_CACHE -> {
+                                ProofStamp(
+                                    text = stringRes(Res.string.geocache_log_proof_wrong_cache),
+                                    color = MaterialTheme.colorScheme.error,
+                                    glyph = "⚠️",
+                                    celebrate = false,
+                                )
+                            }
+
+                            ScanOutcome.NONE -> {}
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilledTonalButton(onClick = { scanning = true }, modifier = Modifier.fillMaxWidth()) {
+                                Icon(
+                                    symbol = MaterialSymbols.QrCode2,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                                )
+                                Text(
+                                    text =
+                                        if (model.hasProof()) {
+                                            stringRes(Res.string.geocache_log_scan_again)
+                                        } else {
+                                            stringRes(Res.string.geocache_log_scan_code)
+                                        },
+                                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
+                                )
+                            }
+
+                            // How the secret is handled: short, but it stays on screen.
+                            Text(
+                                text = stringRes(Res.string.geocache_log_proof_explain),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.grayText,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                    }
+
+                    if (scanning) {
+                        SimpleQrCodeScanner { scanned ->
+                            scanning = false
+                            scope.launch { model.consumeScannedCode(scanned) }
+                        }
                     }
                 }
 
-                if (model.images.isNotEmpty()) {
-                    Text(
-                        text = "📷 ${model.images.size}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            Text(
-                text = stringRes(Res.string.geocache_log_proof_section),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            if (listing?.requiresVerification() != true) {
-                Text(
-                    text = stringRes(Res.string.geocache_log_proof_optional),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                when (model.scanOutcome.value) {
-                    ScanOutcome.VERIFIED -> {
-                        ProofStamp(
-                            text = stringRes(Res.string.geocache_log_proof_verified),
-                            color = rememberGeocachePalette().proven,
-                            glyph = "🔐",
-                            celebrate = true,
-                        )
-                    }
-
-                    ScanOutcome.NOT_A_KEY -> {
-                        ProofStamp(
-                            text = stringRes(Res.string.geocache_log_proof_bad_code),
-                            color = MaterialTheme.colorScheme.error,
-                            glyph = "⚠️",
-                            celebrate = false,
-                        )
-                    }
-
-                    ScanOutcome.WRONG_CACHE -> {
-                        ProofStamp(
-                            text = stringRes(Res.string.geocache_log_proof_wrong_cache),
-                            color = MaterialTheme.colorScheme.error,
-                            glyph = "⚠️",
-                            celebrate = false,
-                        )
-                    }
-
-                    ScanOutcome.NONE -> {}
-                }
-
-                OutlinedButton(onClick = { scanning = true }) {
+                // The one privacy question a geocaching client owes an answer to.
+                Row(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Icon(
-                        symbol = MaterialSymbols.QrCode2,
+                        symbol = MaterialSymbols.LocationOff,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.grayText,
                     )
-                    Spacer(Modifier.size(6.dp))
                     Text(
-                        if (model.hasProof()) {
-                            stringRes(Res.string.geocache_log_scan_again)
-                        } else {
-                            stringRes(Res.string.geocache_log_scan_code)
-                        },
+                        text = stringRes(Res.string.geocache_log_no_location_attached),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.grayText,
                     )
                 }
+            }
+        }
+    }
+}
 
-                Text(
-                    text = stringRes(Res.string.geocache_log_proof_explain),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+@Composable
+private fun CacheHeader(name: String) {
+    FormCard {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(FormRowPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    symbol = MaterialSymbols.LocationOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
-
-            if (scanning) {
-                SimpleQrCodeScanner { scanned ->
-                    scanning = false
-                    scope.launch { model.consumeScannedCode(scanned) }
-                }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringRes(Res.string.geocache_log_cache_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
-
-            Text(
-                text = stringRes(Res.string.geocache_log_no_location_attached),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

@@ -136,11 +136,15 @@ import com.vitorpamplona.amethyst.commons.resources.my_blossom_data
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomSyncState
+import com.vitorpamplona.amethyst.commons.ui.components.FormFieldSpacing
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormSpinnerField
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.components.edgeToEdgeDialogProperties
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
@@ -159,6 +163,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip56Reports.ReportType
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
@@ -1084,42 +1089,33 @@ private fun BlossomReportDialog(
     onDismiss: () -> Unit,
 ) {
     var comment by remember { mutableStateOf("") }
-    var typeMenuOpen by remember { mutableStateOf(false) }
     var type by remember { mutableStateOf(ReportType.OTHER) }
+    val typeOptions = remember { ReportType.entries.map { TitleExplainer(it.code) }.toImmutableList() }
     // Report to the first server that actually holds the blob.
     val server = row.presentServers.firstOrNull() ?: return
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         icon = { Icon(symbol = MaterialSymbols.Report, contentDescription = null) },
         title = { Text(stringRes(Res.string.blossom_report_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box {
-                    OutlinedButton(onClick = { typeMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(type.code)
-                    }
-                    RoundedDropdownMenu(expanded = typeMenuOpen, onDismissRequest = { typeMenuOpen = false }) {
-                        RoundedMenuSection {
-                            ReportType.entries.forEach { rt ->
-                                DropdownMenuItem(
-                                    text = { Text(rt.code) },
-                                    onClick = {
-                                        type = rt
-                                        typeMenuOpen = false
-                                    },
-                                    modifier = RoundedMenuItemModifier,
-                                )
-                            }
-                        }
-                    }
-                }
-                SpellCheckedOutlinedTextField(
-                    value = comment,
-                    onValueChange = { comment = it },
-                    label = { Text(stringRes(Res.string.blossom_report_comment_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
+            Column(verticalArrangement = Arrangement.spacedBy(FormFieldSpacing)) {
+                // The picked type shows as the field's value; the arrow opens the list.
+                FormSpinnerField(
+                    placeholder = type.code,
+                    options = typeOptions,
+                    onSelect = { type = ReportType.entries[it] },
+                    leadingIcon = MaterialSymbols.Report,
                 )
+                LabeledField(Res.string.blossom_report_comment_hint) {
+                    FormProseField(
+                        value = comment,
+                        onValueChange = { comment = it },
+                        minLines = 2,
+                        maxLines = 5,
+                    )
+                }
             }
         },
         confirmButton = {

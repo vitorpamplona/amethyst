@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.account.ui.signup
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,12 +48,13 @@ import com.vitorpamplona.amethyst.commons.resources.login
 import com.vitorpamplona.amethyst.commons.resources.my_awesome_name
 import com.vitorpamplona.amethyst.commons.resources.welcome
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 
 @Preview(device = "spec:width=2160px,height=2340px,dpi=440")
 @Composable
@@ -104,32 +104,35 @@ fun SignUpPage(
         LoggedOffTitle(stringRes(Res.string.welcome))
 
         val nameError = loginErrorText(signUpViewModel.errorManager)
-        OutlinedTextField(
-            value = signUpViewModel.displayName,
-            onValueChange = signUpViewModel::updateDisplayName,
-            modifier = Modifier.fillMaxWidth(),
-            shape = LoggedOffShape,
-            singleLine = true,
-            label = { Text(stringRes(Res.string.how_should_we_call_you)) },
-            leadingIcon = { Icon(MaterialSymbols.Person, contentDescription = null) },
-            // Attached to the field, not a row of the form below it.
+        // The question as a label above the field (a floating label would cut into the tonal
+        // fill), the example name as its placeholder, and the error right under it.
+        LabeledField(
+            label = Res.string.how_should_we_call_you,
+            helper = nameError,
             isError = nameError != null,
-            supportingText = nameError?.let { { Text(it) } },
-            placeholder = {
-                Text(
-                    text = stringRes(Res.string.my_awesome_name),
-                    color = MaterialTheme.colorScheme.placeholderText,
-                )
-            },
-            keyboardOptions =
-                KeyboardOptions(
-                    autoCorrectEnabled = false,
-                    capitalization = KeyboardCapitalization.Words,
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Go,
-                ),
-            keyboardActions = KeyboardActions(onGo = { signUpViewModel.signup() }),
-        )
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            OutlinedTextField(
+                value = signUpViewModel.displayName,
+                onValueChange = signUpViewModel::updateDisplayName,
+                modifier = Modifier.fillMaxWidth(),
+                // The buttons' corners, in the tonal fill of the form fields.
+                shape = LoggedOffShape,
+                colors = formFieldColors(),
+                singleLine = true,
+                leadingIcon = { Icon(MaterialSymbols.Person, contentDescription = null) },
+                isError = nameError != null,
+                placeholder = { Text(stringRes(Res.string.my_awesome_name)) },
+                keyboardOptions =
+                    KeyboardOptions(
+                        autoCorrectEnabled = false,
+                        capitalization = KeyboardCapitalization.Words,
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Go,
+                    ),
+                keyboardActions = KeyboardActions(onGo = { signUpViewModel.signup() }),
+            )
+        }
 
         platform.TermsGate(
             checked = signUpViewModel.acceptedTerms,

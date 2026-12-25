@@ -20,40 +20,24 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.podcast_episode_audio_picked
 import com.vitorpamplona.amethyst.commons.resources.podcast_episode_audio_url_placeholder
 import com.vitorpamplona.amethyst.commons.resources.podcast_episode_season_label
@@ -67,12 +51,16 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_trailer_url_label
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.DocumentSelectSingle
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
+import com.vitorpamplona.amethyst.commons.ui.components.FormScreenColumn
+import com.vitorpamplona.amethyst.commons.ui.components.FormSection
+import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PublishingTopBar
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.PickedMediaFileCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.UploadInProgressBanner
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.UploadPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -114,87 +102,69 @@ fun NewPodcastTrailerScreen(
             )
         },
     ) { pad ->
-        Column(
+        Surface(
             modifier =
                 Modifier
                     .padding(pad)
                     .consumeWindowInsets(pad)
-                    .imePaddingSafe()
-                    .padding(horizontal = 16.dp)
-                    .keyboardVerticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .imePaddingSafe(),
         ) {
-            if (isBusy) UploadInProgressBanner(Res.string.podcast_publishing_banner)
+            FormScreenColumn {
+                if (isBusy) UploadInProgressBanner(Res.string.podcast_publishing_banner)
 
-            val pickedName = vm.pickedName.value
-            if (pickedName != null) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                            .let { if (!isBusy) it.clickable { wantsToPick = true } else it }
-                            .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        symbol = MaterialSymbols.MusicNote,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp),
+                val pickedName = vm.pickedName.value
+                if (pickedName != null) {
+                    PickedMediaFileCard(
+                        name = pickedName,
+                        status = stringRes(Res.string.podcast_episode_audio_picked),
+                        onPick = { wantsToPick = true },
+                        onClear = { vm.clearPickedMedia() },
+                        enabled = !isBusy,
                     )
-                    Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(text = pickedName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = stringRes(Res.string.podcast_episode_audio_picked),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                } else {
+                    UploadPlaceholder(
+                        iconSymbol = MaterialSymbols.MusicNote,
+                        ctaRes = Res.string.podcast_trailer_upload_cta,
+                        hintRes = Res.string.podcast_trailer_upload_hint,
+                        onClick = { wantsToPick = true },
+                        aspectRatio = null,
+                        enabled = !isBusy,
+                    )
+                }
+
+                FormSection {
+                    LabeledField(Res.string.podcast_episode_title_label) {
+                        FormProseField(
+                            value = vm.title.value,
+                            onValueChange = { vm.title.value = it },
+                            placeholder = stringRes(Res.string.podcast_trailer_title_placeholder),
+                            minLines = 1,
+                            maxLines = 1,
+                            isError = vm.title.value.isBlank(),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                         )
                     }
-                    if (!isBusy) {
-                        TextButton(onClick = { vm.clearPickedMedia() }) { Text(stringRes(Res.string.cancel)) }
+
+                    LabeledField(Res.string.podcast_trailer_url_label) {
+                        FormTextField(
+                            value = vm.url.value,
+                            onValueChange = { vm.url.value = it },
+                            placeholder = stringRes(Res.string.podcast_episode_audio_url_placeholder),
+                            leadingIcon = MaterialSymbols.Link,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                        )
+                    }
+
+                    LabeledField(Res.string.podcast_episode_season_label) {
+                        FormTextField(
+                            value = vm.season.value,
+                            onValueChange = { input -> vm.season.value = input.filter { it.isDigit() } },
+                            placeholder = "1",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        )
                     }
                 }
-            } else {
-                UploadPlaceholder(
-                    iconSymbol = MaterialSymbols.MusicNote,
-                    ctaRes = Res.string.podcast_trailer_upload_cta,
-                    hintRes = Res.string.podcast_trailer_upload_hint,
-                    onClick = { wantsToPick = true },
-                    aspectRatio = null,
-                    enabled = !isBusy,
-                )
             }
-
-            SpellCheckedOutlinedTextField(
-                value = vm.title.value,
-                onValueChange = { vm.title.value = it },
-                label = { Text(stringRes(Res.string.podcast_episode_title_label)) },
-                placeholder = { Text(stringRes(Res.string.podcast_trailer_title_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                isError = vm.title.value.isBlank(),
-            )
-
-            OutlinedTextField(
-                value = vm.url.value,
-                onValueChange = { vm.url.value = it },
-                label = { Text(stringRes(Res.string.podcast_trailer_url_label)) },
-                placeholder = { Text(stringRes(Res.string.podcast_episode_audio_url_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
-
-            OutlinedTextField(
-                value = vm.season.value,
-                onValueChange = { input -> vm.season.value = input.filter { it.isDigit() } },
-                label = { Text(stringRes(Res.string.podcast_episode_season_label)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
         }
     }
 }

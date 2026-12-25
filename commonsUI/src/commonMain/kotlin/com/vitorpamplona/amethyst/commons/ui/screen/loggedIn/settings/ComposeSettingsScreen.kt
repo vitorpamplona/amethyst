@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -97,7 +98,7 @@ import com.vitorpamplona.amethyst.commons.resources.tracked_broadcasts_setting_d
 import com.vitorpamplona.amethyst.commons.resources.tracked_broadcasts_setting_title
 import com.vitorpamplona.amethyst.commons.service.pow.PoWCategory
 import com.vitorpamplona.amethyst.commons.service.pow.PoWEstimator
-import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.FormProseField
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -368,11 +369,13 @@ private fun SignatureTile(
         title = stringRes(Res.string.compose_signature_setting_title),
         description = stringRes(Res.string.compose_signature_setting_description),
     ) {
-        SpellCheckedOutlinedTextField(
+        FormProseField(
             value = value,
             onValueChange = accountViewModel::updateComposeSignature,
-            placeholder = { Text(stringRes(Res.string.compose_signature_setting_hint)) },
-            modifier = Modifier.fillMaxWidth(),
+            placeholder = stringRes(Res.string.compose_signature_setting_hint),
+            minLines = 1,
+            maxLines = 4,
+            keyboardOptions = KeyboardOptions.Default,
         )
     }
 }
