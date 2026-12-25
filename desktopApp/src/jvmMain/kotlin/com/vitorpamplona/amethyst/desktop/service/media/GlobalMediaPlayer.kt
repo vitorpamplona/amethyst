@@ -49,6 +49,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -347,6 +348,14 @@ object GlobalMediaPlayer {
     // The audio engine reports errors through a listener, not its state.
     @Volatile private var audioError: String? = null
     private var audioSyncJob: Job? = null
+
+    // Wakes the audio clock poll, which sleeps while the engine is paused, stopped or idle: any verb
+    // that can start the engine, move its clock or report on it sends here.
+    private val audioSyncWake = Channel<Unit>(Channel.CONFLATED)
+
+    private fun wakeAudioSync() {
+        val _ = audioSyncWake.trySend(Unit)
+    }
 
     // --- Verbs ---------------------------------------------------------------
 
@@ -1015,6 +1024,7 @@ object GlobalMediaPlayer {
                     )
                 return
             }
+        wakeAudioSync()
 
         if (current.url == url && current.errorReason == null) {
             if (startMillis != null) {
@@ -1239,6 +1249,7 @@ object GlobalMediaPlayer {
         }
         val player = audioPlayer ?: return
         val url = state.url ?: return
+        wakeAudioSync()
         if (state.isPlaying) player.pause() else resumeAudio(player, url)
     }
 
@@ -1282,6 +1293,7 @@ object GlobalMediaPlayer {
         val targetMillis = (target * durationMillis).toLong()
         player.seekTo(targetMillis)
         _audioState.update { it.copy(position = target, currentTime = targetMillis) }
+        wakeAudioSync()
     }
 
     /** Seeks the loaded audio to [millis], playing or not. */
@@ -1299,6 +1311,7 @@ object GlobalMediaPlayer {
     fun pauseAudio() {
         chromiumAudio?.setPlaying(false)
         audioPlayer?.pause()
+        wakeAudioSync()
     }
 
     /** Plays the loaded audio at [speed], 1 = normal. */
@@ -1705,6 +1718,7 @@ object GlobalMediaPlayer {
                                 Log.w(TAG) { "Audio playback failed: $message" }
                                 audioStarting = false
                                 audioError = message ?: "Can't play this audio"
+                                wakeAudioSync()
                             }
                         },
                     )
@@ -1756,7 +1770,9 @@ object GlobalMediaPlayer {
 
     /**
      * Mirrors the audio engine into [audioState]. It has no observable state, so it is read every
-     * [CLOCK_POLL_MS] while a track is loaded.
+     * [CLOCK_POLL_MS] while a track plays, buffers or is being opened. Paused, stopped or idle, the
+     * poll sleeps until a verb or an engine error wakes it ([wakeAudioSync]): a native read four
+     * times a second, forever after the first track, is what it used to cost.
      */
     private fun startAudioSync(player: AudioPlayer) {
         audioSyncJob?.cancel()
@@ -1765,7 +1781,10 @@ object GlobalMediaPlayer {
                 while (true) {
                     delay(CLOCK_POLL_MS)
                     if (player !== audioPlayer) return@launch
-                    if (_audioState.value.url == null) continue
+                    if (_audioState.value.url == null) {
+                        audioSyncWake.receive()
+                        continue
+                    }
                     val engine = player.currentPlayerState()
                     if (engine != null && engine != AudioPlayerState.IDLE) audioStarting = false
                     val duration = (player.currentDuration() ?: 0L).coerceAtLeast(0L)
@@ -1782,6 +1801,13 @@ object GlobalMediaPlayer {
                             errorReason = error ?: current.errorReason,
                         )
                     }
+                    val moving =
+                        engine == AudioPlayerState.PLAYING ||
+                            engine == AudioPlayerState.BUFFERING ||
+                            audioStarting ||
+                            audioDownloading ||
+                            audioOpenJob?.isActive == true
+                    if (!moving) audioSyncWake.receive()
                 }
             }
     }
