@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.nip34Git.title.GitItemTitles
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCiStatusIcon
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitLabelTag
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitStateIcon
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentMark
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitItemLabels
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitItemTitle
@@ -237,6 +238,7 @@ private fun GitItemRowContent(
                     if (note.event is GitPullRequestEvent || note.event is GitPatchEvent) {
                         GitCiStatusIcon(targetIdHex = note.idHex, accountViewModel = accountViewModel, nav = nav)
                     }
+                    GitAgentMark(note.idHex)
                 }
             }
         }
