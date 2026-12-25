@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.cordn.CordnLivePrivacy
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupChatroom
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cordn_member_online
@@ -89,10 +90,21 @@ fun rememberCordnLiveRoom(
             tick++
         }
     }
-    return remember(roster, changes, tick) { roster?.room(room.gid) ?: CordnLiveRoster.Room() }
+    // Reciprocal, as Staircase's switches are: with "Show when I'm online" (or typing) off, nobody
+    // else's presence (or typing) is shown either.
+    val privacy by (accountViewModel.account.cordnRuntime?.livePrivacy ?: DefaultPrivacy).collectAsStateWithLifecycle()
+    return remember(roster, changes, tick, privacy) {
+        val heard = roster?.room(room.gid) ?: CordnLiveRoster.Room()
+        CordnLiveRoster.Room(
+            online = if (privacy.showOnline) heard.online else emptySet(),
+            typing = if (privacy.showTyping) heard.typing else emptySet(),
+        )
+    }
 }
 
 private val NoChanges: StateFlow<Long> = MutableStateFlow(0L)
+
+private val DefaultPrivacy: StateFlow<CordnLivePrivacy> = MutableStateFlow(CordnLivePrivacy())
 
 /**
  * "Alice is typing…" between the conversation and the message box, in a strip of its own that

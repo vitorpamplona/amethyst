@@ -321,6 +321,37 @@ class CordnRuntimeTest {
         }
 
     @Test
+    fun `a relay change closes the old live leases and keeps their presence on the new ones`() =
+        runBlocking {
+            // The leases post through one manager. A relay change replaces the manager, and the
+            // old leases kept renewing presence through a closed one, which posts nothing.
+            val runtime = runtime(runtimeScope())
+            runtime.session(configFor(keyA))
+            val before = runtime.liveLeases(keyA)!!
+            before.holdPresence("held-gid")
+            awaitUntil("the presence to be held") { "held-gid" in before.presenceHeld() }
+
+            runtime.session(configFor(keyA).copy(relays = listOf(RelayUrlNormalizer.normalizeOrNull("wss://moved.example.com")!!)))
+            val after = runtime.liveLeases(keyA)!!
+
+            assertTrue("a new manager gets new leases", before !== after)
+            awaitUntil("the new leases to hold the old ones' presence") { "held-gid" in after.presenceHeld() }
+        }
+
+    @Test
+    fun `the typing and online switches are kept for the account across a relaunch`() =
+        runBlocking {
+            val first = runtime(runtimeScope())
+            first.restore()
+            assertEquals("on by default, as in Staircase", CordnLivePrivacy(showOnline = true, showTyping = true), first.livePrivacy.value)
+            first.setLivePrivacy(CordnLivePrivacy(showOnline = false, showTyping = false))
+
+            val second = runtime(runtimeScope())
+            second.restore()
+            assertEquals(CordnLivePrivacy(showOnline = false, showTyping = false), second.livePrivacy.value)
+        }
+
+    @Test
     fun `renaming a coordinator keeps the connection it already had`() =
         runBlocking {
             // The registry reopens the transport for a config that differs,

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.cordn
 
 import com.vitorpamplona.amethyst.commons.cordn.CordnCoordinatorListUnreadableException
+import com.vitorpamplona.amethyst.commons.cordn.CordnLivePrivacy
 import com.vitorpamplona.amethyst.commons.cordn.CordnMigrationStores
 import com.vitorpamplona.amethyst.commons.cordn.CordnStorageLayout
 import com.vitorpamplona.amethyst.commons.cordn.CordnSystemEventsUnreadableException
@@ -29,6 +30,8 @@ import com.vitorpamplona.amethyst.commons.cordn.FileCordnCoordinatorStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnGroupStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnHandoffStore
 import com.vitorpamplona.amethyst.commons.cordn.FileCordnKeyPackageStore
+import com.vitorpamplona.amethyst.commons.cordn.FileCordnLivePrivacyStore
+import com.vitorpamplona.amethyst.commons.cordn.FileCordnOutboxStore
 import com.vitorpamplona.amethyst.commons.cordn.coordinatorRelayPool
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnGroupList
 import com.vitorpamplona.amethyst.commons.model.cordnGroups.CordnSystemEvent
@@ -60,6 +63,7 @@ import com.vitorpamplona.cordn.client.CordnInviteOutcome
 import com.vitorpamplona.cordn.client.CordnKeyPackageRow
 import com.vitorpamplona.cordn.client.CordnLinks
 import com.vitorpamplona.cordn.client.CordnLocalState
+import com.vitorpamplona.cordn.client.CordnOutbox
 import com.vitorpamplona.cordn.client.CordnRoomState
 import com.vitorpamplona.cordn.client.CordnSession
 import com.vitorpamplona.cordn.client.CordnSyncLoop
@@ -86,7 +90,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
@@ -242,6 +248,9 @@ class CordnRuntime(
                         source = BatchingCordnSyncSource(session.manager, fileMessages = { gid, messages -> fileMessages(config.pubKey, gid, messages) }),
                         onDelivery = { file(config.pubKey, it) },
                     )
+                // The send queue first: its posts in doubt are told to the manager before the
+                // loop's first read, so their echoes are known as ours.
+                outboxFor(config.pubKey).let { if (it.second) it.first.load() else it.first.attach() }
                 loop.start(scope)
 
                 // A coordinator is a Nostr identity, and CEP-23/CEP-17 say it
@@ -312,6 +321,12 @@ class CordnRuntime(
                 // state is worth a line, and only when it changes.
                 val watcher =
                     scope.launch {
+                        // Live again: what was held for want of a connection or a read goes now.
+                        launch {
+                            loop.state
+                                .filterIsInstance<CordnSyncLoop.State.Live>()
+                                .collect { outboxes[config.pubKey]?.let { if (it.hasHeld()) it.releaseHeld() } }
+                        }
                         loop.state
                             .filterIsInstance<CordnSyncLoop.State.Retrying>()
                             .distinctUntilChanged()
@@ -484,10 +499,82 @@ class CordnRuntime(
     fun liveLeases(coordinatorPubKey: HexKey): CordnLiveLeases? {
         val manager = sessionOrNull(coordinatorPubKey)?.manager ?: return null
         return liveLeasesLock.withLock {
-            liveLeases[coordinatorPubKey]?.takeIf { it.first === manager }?.second
-                ?: CordnLiveLeases(scope, manager::sendLive).also { liveLeases[coordinatorPubKey] = manager to it }
+            val current = liveLeases[coordinatorPubKey]
+            current?.takeIf { it.first === manager }?.second
+                ?: CordnLiveLeases(scope, send = manager::sendLive).also { fresh ->
+                    fresh.setShowTyping(livePrivacy.value.showTyping)
+                    fresh.setShowOnline(livePrivacy.value.showOnline)
+                    // A relay change replaced the manager: the old leases say their closing
+                    // states and stop, and the chats they held presence for keep it here.
+                    current?.second?.let { old ->
+                        old.close()
+                        old.presenceHeld().forEach { fresh.holdPresence(it) }
+                    }
+                    liveLeases[coordinatorPubKey] = manager to fresh
+                }
         }
     }
+
+    private val livePrivacyStore = FileCordnLivePrivacyStore(CordnStorageLayout.accountDirectoryFor(filesDir, accountSigner.pubKey), cipher)
+    private val _livePrivacy = MutableStateFlow(CordnLivePrivacy())
+
+    /**
+     * This account's "Show when I'm online" and "Show when I'm typing" (Staircase's, on by
+     * default). Off sends nothing of that kind, and the screens show nobody else's either.
+     */
+    val livePrivacy: StateFlow<CordnLivePrivacy> = _livePrivacy.asStateFlow()
+
+    /** Reads [livePrivacy] from disk; [restore] calls it before any session opens. */
+    suspend fun loadLivePrivacy() {
+        _livePrivacy.value = runCatchingCancellable { livePrivacyStore.load() }.getOrNull() ?: CordnLivePrivacy()
+        applyLivePrivacy()
+    }
+
+    suspend fun setLivePrivacy(privacy: CordnLivePrivacy) {
+        _livePrivacy.value = privacy
+        applyLivePrivacy()
+        try {
+            livePrivacyStore.save(privacy)
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "could not save the live-signal privacy settings", e)
+        }
+    }
+
+    private fun applyLivePrivacy() {
+        val privacy = _livePrivacy.value
+        liveLeasesLock.withLock { liveLeases.values.map { it.second } }.forEach {
+            it.setShowTyping(privacy.showTyping)
+            it.setShowOnline(privacy.showOnline)
+        }
+    }
+
+    /** One send queue per coordinator, kept across a manager's replacement. */
+    private val outboxes = mutableMapOf<HexKey, CordnOutbox>()
+    private val outboxesLock = KmpLock()
+
+    /** [coordinatorPubKey]'s send queue, and whether it was made just now (and must be loaded). */
+    private fun outboxFor(coordinatorPubKey: HexKey): Pair<CordnOutbox, Boolean> =
+        outboxesLock.withLock {
+            outboxes[coordinatorPubKey]?.let { return@withLock it to false }
+            val box =
+                CordnOutbox(
+                    store = FileCordnOutboxStore(CordnStorageLayout.directoryFor(filesDir, accountSigner.pubKey, coordinatorPubKey), cipher),
+                    scope = scope,
+                    accountPubKey = accountSigner.pubKey,
+                    manager = { registry.sessionOrNull(coordinatorPubKey)?.manager },
+                )
+            // Sent, or found on the stream after a lost answer: into the room, once (add is keyed on the envelope id).
+            box.onSent = { entry, delivered -> groups.getOrCreate(coordinatorPubKey, entry.gid).add(delivered) }
+            outboxes[coordinatorPubKey] = box
+            box to true
+        }
+
+    /**
+     * [coordinatorPubKey]'s send queue, or null with no session. A message queued here waits when
+     * the group is not ready and goes by itself ([CordnOutbox]).
+     */
+    fun outbox(coordinatorPubKey: HexKey): CordnOutbox? = outboxesLock.withLock { outboxes[coordinatorPubKey] }
 
     /**
      * Renames a coordinator, for this device only.
@@ -682,6 +769,7 @@ class CordnRuntime(
      * coordinator serves it.
      */
     suspend fun restore() {
+        loadLivePrivacy()
         handoff.restore()
         // A handed-off device does not open sessions at all. Its stores stay on
         // disk so the handoff can be undone, but a live sync loop would fetch,
@@ -812,6 +900,7 @@ class CordnRuntime(
             loops.clear()
         }
         registry.close()
+        outboxesLock.withLock { outboxes.values.toList().also { outboxes.clear() } }.forEach { it.close() }
         groups.clear()
     }
 
@@ -1074,6 +1163,7 @@ class CordnRuntime(
             // which is what opens its attachments after the next Commit.
             is CordnGroupManager.Delivery.Message -> {
                 groups.add(coordinatorPubKey, delivery.gid, delivery.delivered)
+                releaseHeld(coordinatorPubKey, delivery.gid)
             }
 
             // The rest still get a room. A group whose history we cannot
@@ -1120,6 +1210,18 @@ class CordnRuntime(
         }
     }
 
+    /**
+     * The group read a message: what it held for want of a read goes now (Staircase's
+     * `retryBehind` after an ingest). Cheap when nothing is held.
+     */
+    private fun releaseHeld(
+        coordinatorPubKey: HexKey,
+        gid: String,
+    ) {
+        val box = outboxesLock.withLock { outboxes[coordinatorPubKey] } ?: return
+        if (box.hasHeld(gid)) scope.launch { box.releaseHeld(gid) }
+    }
+
     /** Files a batch of one group's application messages: [file] for many at once. */
     private fun fileMessages(
         coordinatorPubKey: HexKey,
@@ -1128,6 +1230,7 @@ class CordnRuntime(
     ) {
         val room = groups.getOrCreate(coordinatorPubKey, gid)
         room.addAll(messages.map { it.delivered })
+        releaseHeld(coordinatorPubKey, gid)
         // A change goes where its epoch starts, not at the batch's start: a batch flushed by the
         // Commit's own delivery holds only older messages, so the change lands after them.
         sessionOrNull(coordinatorPubKey)?.manager?.group(gid)?.let {

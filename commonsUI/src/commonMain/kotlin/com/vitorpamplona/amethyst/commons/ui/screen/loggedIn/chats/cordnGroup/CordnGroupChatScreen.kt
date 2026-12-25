@@ -330,12 +330,14 @@ private fun CordnGroupChat(
     // Typing and presence (live signals): taken while this chat is on screen and the app is in
     // front, given back when either ends. Where the coordinator has no live signals these send
     // nothing and nobody shows as online or typing.
-    val liveLeases = remember(room) { runtime?.liveLeases(room.coordinatorPubKey) }
-    LifecycleResumeEffect(room, liveLeases) {
-        liveLeases?.holdPresence(room.gid)
+    // Looked up on every use rather than remembered: a relay change replaces the coordinator's
+    // manager, and with it the leases (CordnRuntime.liveLeases).
+    fun liveLeases() = runtime?.liveLeases(room.coordinatorPubKey)
+    LifecycleResumeEffect(room) {
+        liveLeases()?.holdPresence(room.gid)
         onPauseOrDispose {
-            liveLeases?.stopTyping(room.gid)
-            liveLeases?.releasePresence(room.gid)
+            liveLeases()?.stopTyping(room.gid)
+            liveLeases()?.releasePresence(room.gid)
         }
     }
     val live = rememberCordnLiveRoom(room, accountViewModel)
@@ -382,23 +384,15 @@ private fun CordnGroupChat(
             onPick = { target ->
                 forwarding = null
                 // Staircase's forward: the same text, sent as a new plain message in the other group.
+                // Queued like a typed message: one the other group is not ready for waits there.
                 scope.launch {
-                    val manager =
-                        accountViewModel.account.cordnRuntime
-                            ?.sessionOrNull(target.coordinatorPubKey)
-                            ?.manager
-                    if (manager == null) {
+                    val outbox = runtime?.outbox(target.coordinatorPubKey)
+                    if (outbox == null) {
                         sendError = noSession
                         return@launch
                     }
-                    try {
-                        target.add(manager.send(target.gid, content = text))
-                        sendError = null
-                    } catch (e: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        Log.w("CordnGroupChat", "forward to ${target.gid} failed: ${e.message}", e)
-                        sendError = sendErrorOf(e)
-                    }
+                    outbox.enqueue(target.gid, CordnGroupManager.CHAT_KIND, text)
+                    sendError = null
                 }
             },
             onDismiss = { forwarding = null },
@@ -779,6 +773,17 @@ private fun CordnGroupChat(
                 )
             }
 
+            // What is queued and not yet in the room: sending, held until the group catches up,
+            // being checked after a lost answer, or refused. Above the box, newest last.
+            runtime?.outbox(room.coordinatorPubKey)?.let { outbox ->
+                val queued by outbox.entries.collectAsStateWithLifecycle()
+                CordnPendingSends(
+                    entries = queued.filter { it.gid == room.gid },
+                    onCancel = { id -> scope.launch { outbox.cancel(id) } },
+                    onRetry = { id -> scope.launch { outbox.retry(id) } },
+                )
+            }
+
             val replyPreview = replyingTo
             if (replyPreview != null) {
                 // The same quote block the bubbles use, so what you are answering looks
@@ -817,7 +822,7 @@ private fun CordnGroupChat(
             CordnComposer(
                 room = room,
                 accountViewModel = accountViewModel,
-                onUserEdit = { text -> liveLeases?.typed(room.gid, text.isNotBlank()) },
+                onUserEdit = { text -> liveLeases()?.typed(room.gid, text.isNotBlank()) },
                 // Picking a file no longer sends it. A cordn attachment is encrypted,
                 // uploaded and announced to the room in one irreversible action, so it
                 // gets the same confirm-first treatment as anything else that cannot be
@@ -846,7 +851,7 @@ private fun CordnGroupChat(
                 // settles a frame later, and a send must use what is on screen now.
                 onSend = { typed ->
                     val text = typed.trim()
-                    liveLeases?.stopTyping(room.gid)
+                    liveLeases()?.stopTyping(room.gid)
 
                     val voice = pendingVoice
                     if (voice != null) {
@@ -877,14 +882,19 @@ private fun CordnGroupChat(
                     editing = null
 
                     scope.launch {
+                        // Queued (CordnOutbox): a message the group is not ready for waits in the
+                        // chat as pending and goes by itself once the group catches up, instead of
+                        // coming back to the box with an error.
+                        val outbox = runtime?.outbox(room.coordinatorPubKey)
                         val sent =
-                            trySend {
-                                it.post(
-                                    gid = room.gid,
-                                    content = text,
-                                    replyTo = reply?.target(),
-                                    editTo = edit?.target(),
-                                )
+                            if (outbox == null) {
+                                sendError = noSession
+                                false
+                            } else {
+                                val outbound = CordnMessageReferences.outbound(content = text, replyTo = reply?.target(), editTo = edit?.target())
+                                outbox.enqueue(room.gid, outbound.kind, outbound.content, outbound.tags)
+                                sendError = null
+                                true
                             }
                         if (!sent) {
                             // Hand the message back rather than lose it, and put
