@@ -110,6 +110,19 @@ Read the screenshots with the image-reading tool. Details: `tools/desktop-run/RE
   change. `run-headless.sh logs` lists exceptions first.
 - Never `pkill -f AmethystDesktopKt` from a tool shell: it matches the shell itself. Use `stop`.
 
+Off-screen windows (`AMETHYST_OFFSCREEN=1`, used by interop runs; README "Off-screen windows and
+interop runs", driver `cli/tests/lab/offscreen.sh`):
+- No wheel event reaches them, so nothing scrolls: start them tall (`AMETHYST_MAC_BOUNDS="40 60 1380 5200"`).
+- `/type` takes the text as the POST body; `/pointer` taps use the full-resolution `/frame` pixels.
+- A local library goes in as `ORG_GRADLE_PROJECT_<name>Dir=<abs path>`; the app log must show the
+  included build's task (`:marmot-kmp:marmot:compileKotlinJvm`), else the published one ran.
+- macOS: a keychain prompt for `amethyst-desktop` / `marmot-pq:<pubkey>` blocks Marmot group
+  creation until a human answers it.
+- A link tap opens the system browser, which `--local-only` doesn't cover: don't tap links there.
+- iOS simulator builds for such runs: `CODE_SIGN_IDENTITY="-"`; `CODE_SIGNING_ALLOWED=NO` can't
+  read the keychain (`-34018`).
+- Interop desktops always start `--local-only`, never with a public npub (`cli/tests/README.md`).
+
 For a check that must keep passing, write a Compose UI test (`createComposeRule()`, see
 `desktopApp/src/jvmTest/.../desktop/ui/BlockInteractionsUiTest.kt`); CI runs them under
 `xvfb-run --auto-servernum ./gradlew :desktopApp:test`.

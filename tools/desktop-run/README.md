@@ -198,6 +198,45 @@ The simulator shares the Mac's network, so the app's own gate is what holds ther
 sockets, every Ktor client (`LocalOnlyKtorPlugin`) and Tor. Check it with
 `lsof -nP -i -a -p <app pid>`: only the local relays' connections should show.
 
+## Off-screen windows and interop runs
+
+`AMETHYST_OFFSCREEN=1` (or `-Damethyst.offscreen=true`) draws every window off screen, so several
+desktops run side by side without taking the user's screen. Each window registers in
+`$AMETHYST_RUN_DIR/agents/offscreen/<pid>-….json` (`port`, `token`; the protocol is
+`codingAgents/…/devices/desktop/OffscreenProtocol.kt`) and answers on `127.0.0.1:<port>` with the
+header `X-Amethyst-Token: <token>`: `GET /frame` (PNG), `GET /size`, `POST /pointer?action=down|move|up&x=&y=`,
+`POST /key?name=<key>` and `POST /type`. `cli/tests/lab/offscreen.sh` wraps them for any window.
+
+- **There is no wheel event.** Nothing scrolls an off-screen window, so make it tall instead:
+  the off-screen window takes the window's saved size, so on a Mac start it with
+  `AMETHYST_MAC_BOUNDS="40 60 1380 5200"` (the lab's `LAB_BOUNDS`). A 5200-pixel-tall window shows a
+  whole chat at once, and crops of the frame stand in for scrolled screenshots.
+- `/type` takes its text as the **POST body** (`curl --data-binary @-`), not a query parameter, so any
+  character, newline or emoji goes through unchanged.
+- Taps use **full-resolution coordinates**: the pixels of the PNG `/frame` returns, not a scaled-down
+  copy. Read x/y off the full frame (or a crop plus its offset), never off a thumbnail.
+- **Local library checkouts.** A desktop started by a script can't take `-P` flags, so pass a local
+  quartz / marmot-kmp / cordn-kmp as `ORG_GRADLE_PROJECT_<name>Dir=<absolute path>` (e.g.
+  `ORG_GRADLE_PROJECT_marmotKmpDir=$PWD/../marmot-kmp`), and confirm in the app's log that the included
+  build ran (`> Task :marmot-kmp:marmot:compileKotlinJvm`). No such line: the run used the published
+  library.
+- **macOS keychain prompt.** On a Mac the first Marmot group creation (and the KeyPackage refresh at
+  startup) reads the post-quantum seed with `security find-generic-password -s amethyst-desktop -a
+  marmot-pq:<pubkey>`. If the keychain asks for permission or is locked, that call waits for a human,
+  and group creation hangs behind it with nothing in the log (`jstack` shows
+  `SecureAccountPqSeedStore.load`). Someone at the Mac has to answer the dialog; an agent can't.
+- **Links open the system browser.** Tapping a link in a desktop note hands the URL to the OS
+  browser, which `--local-only` does not cover: it can reach any host. Don't tap links in an
+  interop run; copy the URL out of the note text instead.
+- **Interop runs stay local-only.** Start every desktop with `--local-only` (`cli/tests/lab/lab.sh
+  start desktop` always does), never log in with a public `npub` there, and never `--signup` without
+  `--local-only`. Extra local relays the run may reach go in `AMETHYST_REACHABLE_RELAYS` (the lab's
+  `LAB_EXTRA_RELAYS`), not in an account's lists. See `cli/tests/README.md` "Interop runs stay local".
+
+**iOS simulator builds** for such runs need ad-hoc signing: build with `CODE_SIGN_IDENTITY="-"`. A
+`CODE_SIGNING_ALLOWED=NO` build has no keychain entitlement, so every keychain read fails with
+`-34018` (`errSecMissingEntitlement`) and the app can't keep a key.
+
 ## Expected noise (not your bug)
 
 - `Can't play this video ... Failed to create native player`: no native media engine in the
