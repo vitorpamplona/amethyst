@@ -62,6 +62,8 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun NoteAuthorPicture(
@@ -586,10 +588,15 @@ fun WatchUserFollows(
     if (accountViewModel.isLoggedUser(userHex)) {
         onFollowChanges(true)
     } else {
-        val state by accountViewModel.account.allFollows.flow
-            .collectAsStateWithLifecycle()
+        // A Boolean per avatar: a follow-list update recomposes only the avatars whose answer
+        // changed, not every avatar on screen.
+        val allFollows = accountViewModel.account.allFollows.flow
+        val isFollowing by
+            remember(allFollows, userHex) {
+                allFollows.map { userHex in it.authors }.distinctUntilChanged()
+            }.collectAsStateWithLifecycle(remember(allFollows, userHex) { userHex in allFollows.value.authors })
 
-        onFollowChanges(state.authors.contains(userHex))
+        onFollowChanges(isFollowing)
     }
 }
 
