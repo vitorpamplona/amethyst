@@ -8,8 +8,8 @@ Status: ships in our own build of Skiko, for the Linux desktop only (BUILDING.md
 When Skiko draws without a GPU it clears, paints and copies the **whole window** for every frame. An
 animation of a few pixels therefore costs as much as scrolling. One secret-emoji reaction with its moving
 border kept the UI thread at 88-100% while nothing else happened. This concerns every Linux computer
-without a usable GPU driver, and all of native Wayland, where Amethyst always draws in software.
-Computers that draw with the GPU gain nothing from it.
+without a usable GPU driver, and all of native Wayland, where Amethyst always drew in software
+(see [below](#the-graphics-card-on-wayland)). Windows the GPU draws gain nothing from it.
 
 ## What it does
 
@@ -63,6 +63,34 @@ scales 1 and 1.5 (Wayland), the window was compared to itself after a forced ful
 
 Skiko's own AWT tests all pass on master with the property on and off. On 0.156.1 `render text (Linux)`
 fails, with the patches and without them.
+
+## The graphics card on Wayland
+
+JBR's Wayland windows can't be drawn on by Skiko, so they go through Swing. JetBrains' Skiko can use OpenGL for
+that, but only through an X server (GLX), it made a new Skia context for every frame, which compiles its
+shaders and uploads its images again, and it copied the whole window back. So Amethyst asked for the CPU there.
+
+The fork (commit "Draw Swing windows with the GPU on Wayland", only in the `amethyst-0.156.1` branch)
+
+- gets the context from EGL, on the compositor's GPU and with no X server, so it works in the Flatpak too;
+- keeps the context and the surface from frame to frame;
+- repaints, and copies back, only what changed, with the same code as the CPU path;
+- refuses software OpenGL (llvmpipe), so a computer without a usable graphics card stays on the CPU path.
+
+`amethyst.skiko.waylandGpu`, set by `desktopApp/build.gradle.kts` with the fork, makes `WaylandDisplay` leave the
+choice to it. `SKIKO_RENDER_API=SOFTWARE` goes back to the CPU.
+
+**Not measured on a graphics card yet**, only that it works: on Mesa's software OpenGL under another name, the app
+draws the same as on the CPU (4 pixels of 1200x900 differ in a test page), windows resize and close, and 40
+windows in a row leave nothing behind. To try that again without a graphics card, put this in `~/.drirc`:
+
+```xml
+<driconf><device><application name="all"><option name="force_gl_renderer" value="Test GPU"/></application></device></driconf>
+```
+
+To check on a real one: `_JAVA_OPTIONS=-Dskiko.hardwareInfo.enabled=true` logs the card, and the scroll bench
+(`-Damethyst.scrollBench=<dir>`) compares it with `SKIKO_RENDER_API=SOFTWARE` and with "Draw through XWayland".
+Worth a look: a laptop with two graphics cards, NVIDIA's own driver, and waking up from sleep.
 
 ## Submitting it
 

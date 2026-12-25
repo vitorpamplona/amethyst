@@ -421,9 +421,13 @@ compose.desktop {
         // inside a scroll. This makes the explicit call start a concurrent cycle instead.
         jvmArgs += "-XX:+ExplicitGCInvokesConcurrent"
 
-        // Our Skiko's reason to exist (useSkikoFork). Windows a graphics card draws ignore it. To turn it
-        // off in a package: _JAVA_OPTIONS=-Dskiko.rendering.software.partialRepaint=false
-        if (useSkikoFork) jvmArgs += "-Dskiko.rendering.software.partialRepaint=true"
+        // What our Skiko can do (useSkikoFork): repaint only what changed where the pixels go through the
+        // CPU, and use the graphics card on Wayland (WaylandDisplay.kt). To turn them off in a package:
+        // _JAVA_OPTIONS=-Dskiko.rendering.software.partialRepaint=false and SKIKO_RENDER_API=SOFTWARE
+        if (useSkikoFork) {
+            jvmArgs += "-Dskiko.rendering.software.partialRepaint=true"
+            jvmArgs += "-Damethyst.skiko.waylandGpu=true"
+        }
 
         // JDK 24 and later warn at every start, and will refuse in a later release, when a class
         // path library loads native code (JNA, secp256k1, Skiko, SQLite) or calls sun.misc.Unsafe's
