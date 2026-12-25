@@ -27,7 +27,6 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
-import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
 import com.vitorpamplona.quartz.utils.currentTimeMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +36,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -58,6 +59,7 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * Scoped to the AccountViewModel so the sync survives navigation within the same session.
  */
+@OptIn(ExperimentalAtomicApi::class)
 @Stable
 class EventSync(
     private val accountPubKey: HexKey,
@@ -79,9 +81,6 @@ class EventSync(
 
         /** Maximum number of completed-relay entries kept in the activity log. */
         const val MAX_ACTIVITY_LOG = 5000
-
-        /** Poll interval while waiting for the last forwarded events to be acknowledged. */
-        const val OUTBOX_DRAIN_POLL_MS = EventCopier.OUTBOX_DRAIN_POLL_MS
     }
 
     /** The copy engine. Relay Move and the Checkup's "Copy missing" run their own [CopySpec]s on it. */
@@ -228,6 +227,15 @@ class EventSync(
             constructor(relay: NormalizedRelayUrl, eventsSent: Int, eventsAccepted: Int) :
                 this(relay, MutableStateFlow(eventsSent), MutableStateFlow(eventsAccepted))
         }
+    }
+
+    /** An event sent to targets that have not all answered yet. */
+    private class InFlight(
+        /** What it went out for, so a send or an OK is credited to the right destination section. */
+        val categories: Set<CopyCategory>,
+    ) {
+        /** The source relay is credited once per event, on its first acceptance anywhere. */
+        val creditedToSource = AtomicBoolean(false)
     }
 
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
@@ -380,12 +388,8 @@ class EventSync(
             spec.targets.dms,
         )
 
-        // Which categories each forwarded event went out for, so a send or an OK is credited to
-        // the right destination section.
-        val categoriesOf = ConcurrentMap<HexKey, Set<CopyCategory>>()
-
-        // The source relay is credited once per event, on its first acceptance anywhere.
-        val creditedToSource = ConcurrentSet<HexKey>()
+        // Dropped once an event settles: a sync can forward hundreds of thousands of them.
+        val inFlight = ConcurrentMap<HexKey, InFlight>()
 
         val runningState =
             SyncState.Running(
@@ -485,14 +489,14 @@ class EventSync(
                     categories: Set<CopyCategory>,
                     targets: Set<NormalizedRelayUrl>,
                 ) {
-                    categoriesOf[event.id] = categories
+                    inFlight[event.id] = InFlight(categories)
                 }
 
                 override fun onSent(
                     eventId: HexKey,
                     target: NormalizedRelayUrl,
                 ) {
-                    val categories = categoriesOf[eventId] ?: return
+                    val categories = inFlight[eventId]?.categories ?: return
                     categories.forEach { category ->
                         destinations(category)[target]?.eventsSent?.update { it + 1 }
                     }
@@ -506,18 +510,25 @@ class EventSync(
                     source: NormalizedRelayUrl?,
                 ) {
                     if (outcome != CopyOutcome.COPIED) return
-                    if (source != null && creditedToSource.add(eventId)) {
-                        _liveActivity.value.runningRelays[source]
+                    val event = inFlight[eventId] ?: return
+                    if (source != null && event.creditedToSource.compareAndSet(expectedValue = false, newValue = true)) {
+                        // The last answers arrive after the source has been read to the end.
+                        val live = _liveActivity.value
+                        (live.runningRelays[source] ?: live.completedRelays[source])
                             ?.eventsAccepted
                             ?.update { it + 1 }
                     }
-                    categoriesOf[eventId]?.forEach { category ->
+                    event.categories.forEach { category ->
                         val relayTarget = destinations(category)[target]
                         if (relayTarget != null) {
                             relayTarget.eventsAccepted.update { it + 1 }
                             runningState.eventsAccepted.update { it + 1 }
                         }
                     }
+                }
+
+                override fun onSettled(eventId: HexKey) {
+                    inFlight.remove(eventId)
                 }
             }
 

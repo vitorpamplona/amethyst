@@ -440,7 +440,7 @@ class AccountRelayMoveHost(
 
     override val copier =
         EventCopier(
-            clientBuilder = deps.crawlClient,
+            clientBuilder = deps.copyClient,
             nip77Hint = { relay ->
                 deps.account.cache.appHost
                     .relayInfo(relay)

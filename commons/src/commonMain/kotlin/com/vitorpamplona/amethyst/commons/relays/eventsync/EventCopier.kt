@@ -45,14 +45,11 @@ import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.concurrent.ConcurrentMap
-import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.plusAssign
@@ -201,6 +198,13 @@ interface CopyObserver {
         outcome: CopyOutcome,
         source: NormalizedRelayUrl?,
     ) {}
+
+    /**
+     * Nothing more will be reported for [eventId], which [onPublished] announced: every target
+     * answered it or was given up on. What an implementation keeps per event ends here, or a big
+     * copy runs the device out of memory.
+     */
+    fun onSettled(eventId: HexKey) {}
 }
 
 /**
@@ -208,7 +212,14 @@ interface CopyObserver {
  * reconciles) the user's events out of a set of source relays and publishes each to the targets of
  * its category, counting what every target answers.
  *
- * Stateless between runs: each [copy] builds its own client from [clientBuilder] and closes it.
+ * Its memory does not grow with what the user has on the relays, apart from a few bytes per event id
+ * ([CompactIdSet]): sources are read in pages of [PAGE_SIZE], and a source waits while [CopyWindow]
+ * is full of events the targets have not answered. So a copy goes at the pace of its slowest target
+ * that still answers.
+ *
+ * Stateless between runs: each [copy] builds its own two clients from [clientBuilder], one that reads
+ * and one that writes, and closes them. A relay is often both a source and a target, and on one socket
+ * its answers would queue behind the events it sends, which wait for those very answers.
  * [nip77Hint] answers from a relay's NIP-11 whether it speaks NIP-77 (null when unknown, then it is
  * tried); a relay that says no is paged right away.
  */
@@ -230,14 +241,21 @@ class EventCopier(
         /** Idle window of a NIP-77 attempt; a relay that does not speak it fails over to paging after it. */
         const val NEGENTROPY_IDLE_MS = 20_000L
 
-        /** Poll interval while waiting for the last forwarded events to be acknowledged. */
-        const val OUTBOX_DRAIN_POLL_MS = 100L
+        /**
+         * Events asked for per page. A page a relay already sent waits in memory while its source is
+         * held back, once per source, and without a limit some relays answer with everything they have.
+         */
+        const val PAGE_SIZE = 200
 
-        /** How long (ms) to wait for answers the client already has to be counted. Local work, so normally instant. */
-        const val SETTLE_TIMEOUT_MS = 5_000L
+        /** The same bound for a NIP-77 source: how many ids one download asks for, and how many run at once. */
+        const val NEGENTROPY_FETCH_BATCH = 100
+        const val NEGENTROPY_FETCHES = 2
 
-        /** Poll interval of that wait. */
-        const val SETTLE_POLL_MS = 10L
+        /**
+         * The walk's total, which is no cap: [fetchAllPages] sends a `limit` (of [PAGE_SIZE]) only for
+         * a filter that has one.
+         */
+        private const val WHOLE_HISTORY = 1_000_000_000
 
         /** NIP-04 direct messages. */
         const val LEGACY_DM_KIND = 4
@@ -332,47 +350,43 @@ class EventCopier(
         spec: CopySpec,
         observer: CopyObserver,
     ): CopyResult {
-        val found = ConcurrentSet<HexKey>()
-        val routedTo = ConcurrentMap<HexKey, Set<NormalizedRelayUrl>>()
-        val sourceOf = ConcurrentMap<HexKey, NormalizedRelayUrl>()
-        val sentPairs = ConcurrentSet<String>()
-        val answeredPairs = ConcurrentSet<String>()
-        // Pairs that will change no total any more: their answer is counted, or the client gave up on them.
-        val settledPairs = ConcurrentSet<String>()
-        val targetHas = ConcurrentMap<NormalizedRelayUrl, ConcurrentSet<HexKey>>()
+        val found = CompactIdSet()
+        val targetHas = ConcurrentMap<NormalizedRelayUrl, CompactIdSet>()
         val runningSources = ConcurrentMap<NormalizedRelayUrl, Boolean>()
-        val skippedAnswered = ConcurrentSet<HexKey>()
         val counters = Counters()
 
         fun answer(
             id: HexKey,
             target: NormalizedRelayUrl,
             outcome: CopyOutcome,
+            source: NormalizedRelayUrl?,
         ) {
-            if (!answeredPairs.add(id + target.url)) return
             when (outcome) {
                 CopyOutcome.COPIED -> counters.copied.plusAssign(1)
                 CopyOutcome.ALREADY_THERE -> counters.alreadyThere.plusAssign(1)
                 CopyOutcome.REFUSED -> counters.refused.plusAssign(1)
             }
-            observer.onTargetResult(id, target, outcome, sourceOf[id])
-            settledPairs.add(id + target.url)
+            observer.onTargetResult(id, target, outcome, source)
         }
 
-        fun markSent(
+        val allTargets = spec.targets.all
+
+        fun targetsLacking(
             id: HexKey,
-            target: NormalizedRelayUrl,
-        ) {
-            if (sentPairs.add(id + target.url)) observer.onSent(id, target)
-        }
+            targets: Set<NormalizedRelayUrl>,
+        ): Set<NormalizedRelayUrl> = targets.filterTo(mutableSetOf()) { targetHas[it]?.contains(id) != true }
 
-        val listener =
+        val perRelayFilters =
+            spec.sources
+                .distinct()
+                .associateWith { filtersFor(spec, it) }
+
+        val sourceListener =
             object : RelayConnectionListener {
                 override fun onCannotConnect(
                     relay: IRelayClient,
                     errorMessage: String,
                 ) {
-                    super.onCannotConnect(relay, errorMessage)
                     if (runningSources[relay.url] != null) observer.onSourceError(relay.url, errorMessage)
                 }
 
@@ -382,166 +396,193 @@ class EventCopier(
                     cmd: Command,
                     success: Boolean,
                 ) {
-                    super.onSent(relay, cmdStr, cmd, success)
-                    // `success` is "written to the socket", not "OK received", and the outbox
-                    // resends what is unacknowledged after a reconnect: count each pair once.
-                    if (cmd is EventCmd) {
-                        if (success && routedTo[cmd.event.id]?.contains(relay.url) == true) markSent(cmd.event.id, relay.url)
-                    } else if (cmd is ReqCmd && runningSources[relay.url] != null) {
-                        observer.onSourceQuerying(relay.url)
-                    }
-                }
-
-                override suspend fun onIncomingMessage(
-                    relay: IRelayClient,
-                    msgStr: String,
-                    msg: Message,
-                ) {
-                    if (msg is OkMessage && routedTo[msg.eventId]?.contains(relay.url) == true) {
-                        val outcome =
-                            when {
-                                !msg.success -> CopyOutcome.REFUSED
-                                msg.message.startsWith("duplicate") -> CopyOutcome.ALREADY_THERE
-                                else -> CopyOutcome.COPIED
-                            }
-                        // The OK can get here before the socket's writer reports the send.
-                        markSent(msg.eventId, relay.url)
-                        answer(msg.eventId, relay.url, outcome)
-                    }
-                }
-
-                override fun onEventGaveUp(
-                    relay: IRelayClient,
-                    event: Event,
-                ) {
-                    settledPairs.add(event.id + relay.url.url)
+                    if (cmd is ReqCmd && runningSources[relay.url] != null) observer.onSourceQuerying(relay.url)
                 }
             }
 
-        clientBuilder().use { client ->
-            client.addConnectionListener(listener)
-            try {
-                if (spec.useNegentropy) {
-                    reconcileTargets(client, spec, targetHas, observer)
-                }
+        clientBuilder().use { reader ->
+            clientBuilder().use { writer ->
+                val window =
+                    CopyWindow(
+                        silenceMs = relayTimeoutMs,
+                        owedTo = writer::pendingPublishRelaysFor,
+                        listener =
+                            object : CopyWindow.Listener {
+                                override fun onSent(
+                                    id: HexKey,
+                                    target: NormalizedRelayUrl,
+                                ) {
+                                    counters.sent.plusAssign(1)
+                                    observer.onSent(id, target)
+                                }
 
-                val allTargets = spec.targets.all
+                                override fun onAnswer(
+                                    id: HexKey,
+                                    target: NormalizedRelayUrl,
+                                    outcome: CopyOutcome,
+                                    source: NormalizedRelayUrl,
+                                ) = answer(id, target, outcome, source)
 
-                fun targetsLacking(
-                    id: HexKey,
-                    targets: Set<NormalizedRelayUrl>,
-                ): Set<NormalizedRelayUrl> = targets.filterTo(mutableSetOf()) { targetHas[it]?.contains(id) != true }
+                                override fun onSettled(id: HexKey) = observer.onSettled(id)
+                            },
+                    )
+                val targetListener = targetListener(window, writer)
 
-                val onEvent: suspend (Event, NormalizedRelayUrl) -> Unit = { event, source ->
-                    val categories = categoriesOf(spec, event)
-                    if (categories.isNotEmpty()) {
-                        val isNew = found.add(event.id)
-                        observer.onEventFound(event, source, categories, isNew)
-                        if (isNew) {
-                            sourceOf[event.id] = source
-                            val targets = categories.flatMapTo(mutableSetOf()) { spec.targets.of(it) }
-                            val lacking = targetsLacking(event.id, targets)
-                            (targets - lacking).forEach { answer(event.id, it, CopyOutcome.ALREADY_THERE) }
-                            if (lacking.isNotEmpty()) {
-                                // Both before the publish: an open socket writes (and may answer) inside it.
-                                routedTo[event.id] = lacking
-                                observer.onPublished(event, categories, lacking)
-                                client.publish(event, lacking)
-                            }
-                        }
-                    }
-                }
+                reader.addConnectionListener(sourceListener)
+                writer.addConnectionListener(targetListener)
+                try {
+                    if (spec.useNegentropy) reconcileTargets(reader, spec, targetHas, observer)
 
-                val perRelayFilters =
-                    spec.sources
-                        .distinct()
-                        .associateWith { filtersFor(spec, it) }
-
-                if (spec.useNegentropy) {
-                    val semaphore = Semaphore(MAX_CONCURRENT_RELAYS)
-                    coroutineScope {
-                        perRelayFilters.forEach { (relay, filters) ->
-                            launch {
-                                semaphore.withPermit {
-                                    runningSources[relay] = true
-                                    observer.onSourceStart(relay)
-                                    readSource(client, relay, filters, observer, onEvent) { id ->
-                                        when {
-                                            id in found -> {
-                                                false
-                                            }
-
-                                            allTargets.isNotEmpty() && targetsLacking(id, allTargets).isEmpty() -> {
-                                                if (skippedAnswered.add(id)) {
-                                                    found.add(id)
-                                                    allTargets.forEach { answer(id, it, CopyOutcome.ALREADY_THERE) }
-                                                    observer.onSkippedEverywhere(id, relay)
-                                                }
-                                                false
-                                            }
-
-                                            else -> {
-                                                true
-                                            }
-                                        }
-                                    }
-                                    runningSources.remove(relay)
-                                    observer.onSourceComplete(relay)
+                    // Suspends while the window is full, which holds this source's next page back.
+                    val onEvent: suspend (Event, NormalizedRelayUrl) -> Unit = { event, source ->
+                        val categories = categoriesOf(spec, event)
+                        if (categories.isNotEmpty()) {
+                            val isNew = found.add(event.id)
+                            observer.onEventFound(event, source, categories, isNew)
+                            if (isNew) {
+                                val targets = categories.flatMapTo(mutableSetOf()) { spec.targets.of(it) }
+                                val lacking = targetsLacking(event.id, targets)
+                                (targets - lacking).forEach { answer(event.id, it, CopyOutcome.ALREADY_THERE, source) }
+                                val sendTo = if (lacking.isEmpty()) lacking else window.admit(event, source, lacking)
+                                if (sendTo.isNotEmpty()) {
+                                    // Before the publish: an open socket writes (and may answer) inside it.
+                                    observer.onPublished(event, categories, sendTo)
+                                    writer.publish(event, sendTo)
                                 }
                             }
                         }
                     }
-                } else {
-                    client.fetchAllPagesFromPool(
-                        filters = perRelayFilters,
-                        idleTimeoutMs = relayTimeoutMs,
-                        maxConcurrentRelays = MAX_CONCURRENT_RELAYS,
-                        onNewPage = { until, relay -> observer.onSourcePage(relay, until) },
-                        onRelayStart = { relay ->
-                            runningSources[relay] = true
-                            observer.onSourceStart(relay)
-                        },
-                        onRelayComplete = { relay, _ ->
-                            runningSources.remove(relay)
-                            observer.onSourceComplete(relay)
-                        },
-                        onEvent = onEvent,
-                    )
-                }
 
-                // `publish` is fire-and-forget through the client's outbox, and `use` closes the
-                // client as soon as this block returns: drain it first, or the last page's events
-                // are dropped with the outbox.
-                val routed = routedTo.snapshot()
-                if (awaitOutboxDrain(client, routed.keys)) {
-                    // The client empties its outbox before it tells its listeners why, so the last
-                    // answers may still be on their way to being counted.
-                    awaitSettled(routed.flatMapTo(mutableSetOf()) { (id, targets) -> targets.map { id + it.url } }, settledPairs)
+                    if (spec.useNegentropy) {
+                        val semaphore = Semaphore(MAX_CONCURRENT_RELAYS)
+                        coroutineScope {
+                            perRelayFilters.forEach { (relay, filters) ->
+                                launch {
+                                    semaphore.withPermit {
+                                        runningSources[relay] = true
+                                        observer.onSourceStart(relay)
+                                        readSource(reader, relay, filters, observer, onEvent) { id ->
+                                            when {
+                                                id in found -> {
+                                                    false
+                                                }
+
+                                                allTargets.isNotEmpty() && targetsLacking(id, allTargets).isEmpty() -> {
+                                                    if (found.add(id)) {
+                                                        allTargets.forEach { answer(id, it, CopyOutcome.ALREADY_THERE, null) }
+                                                        observer.onSkippedEverywhere(id, relay)
+                                                    }
+                                                    false
+                                                }
+
+                                                else -> {
+                                                    true
+                                                }
+                                            }
+                                        }
+                                        runningSources.remove(relay)
+                                        observer.onSourceComplete(relay)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        reader.fetchAllPagesFromPool(
+                            filters = perRelayFilters.mapValues { (_, filters) -> filters.map { it.copy(limit = WHOLE_HISTORY) } },
+                            idleTimeoutMs = relayTimeoutMs,
+                            maxConcurrentRelays = MAX_CONCURRENT_RELAYS,
+                            onNewPage = { until, relay -> observer.onSourcePage(relay, until) },
+                            onRelayStart = { relay ->
+                                runningSources[relay] = true
+                                observer.onSourceStart(relay)
+                            },
+                            onRelayComplete = { relay, _ ->
+                                runningSources.remove(relay)
+                                observer.onSourceComplete(relay)
+                            },
+                            pageSize = PAGE_SIZE,
+                            onEvent = onEvent,
+                        )
+                    }
+
+                    // `publish` is fire-and-forget through the client's outbox, and `use` closes the
+                    // client as soon as this block returns: wait for the last answers first, or the
+                    // last events are dropped with the outbox.
+                    window.drain()
+                } finally {
+                    reader.removeConnectionListener(sourceListener)
+                    writer.removeConnectionListener(targetListener)
                 }
-            } finally {
-                client.removeConnectionListener(listener)
             }
         }
 
         return CopyResult(
             found = found.size(),
-            sent = sentPairs.size(),
+            sent = counters.sent.load(),
             copied = counters.copied.load(),
             alreadyThere = counters.alreadyThere.load(),
             refused = counters.refused.load(),
         )
     }
 
+    /** Tells [window] what the targets do with the events [writer] sends them. */
+    private fun targetListener(
+        window: CopyWindow,
+        writer: INostrClient,
+    ) = object : RelayConnectionListener {
+        override fun onSent(
+            relay: IRelayClient,
+            cmdStr: String,
+            cmd: Command,
+            success: Boolean,
+        ) {
+            // `success` is "written to the socket", not "OK received".
+            if (cmd is EventCmd && success) window.sent(cmd.event.id, relay.url)
+        }
+
+        override suspend fun onIncomingMessage(
+            relay: IRelayClient,
+            msgStr: String,
+            msg: Message,
+        ) {
+            if (msg !is OkMessage) return
+            when {
+                // The client still owes it after the answer: it sends the event again once an AUTH
+                // lands or the rate limit's back-off passes, and that answer is the verdict.
+                !msg.success && writer.pendingPublishRelaysFor(msg.eventId)?.contains(relay.url) == true -> {
+                    window.refusedForNow(msg.eventId, relay.url, msg.retryAfterMs ?: 0)
+                }
+
+                !msg.success -> {
+                    window.answered(msg.eventId, relay.url, CopyOutcome.REFUSED)
+                }
+
+                msg.message.startsWith("duplicate") -> {
+                    window.answered(msg.eventId, relay.url, CopyOutcome.ALREADY_THERE)
+                }
+
+                else -> {
+                    window.answered(msg.eventId, relay.url, CopyOutcome.COPIED)
+                }
+            }
+        }
+
+        override fun onEventGaveUp(
+            relay: IRelayClient,
+            event: Event,
+        ) = window.gaveUp(event.id, relay.url)
+    }
+
     /** Learns which of each target's category events it already holds, over NIP-77. A target that cannot reconcile stays unknown. */
     private suspend fun reconcileTargets(
         client: INostrClient,
         spec: CopySpec,
-        targetHas: ConcurrentMap<NormalizedRelayUrl, ConcurrentSet<HexKey>>,
+        targetHas: ConcurrentMap<NormalizedRelayUrl, CompactIdSet>,
         observer: CopyObserver,
     ) {
         spec.targets.all.forEach { target ->
             if (nip77Hint(target) == false) return@forEach
-            val held = ConcurrentSet<HexKey>()
+            val held = CompactIdSet()
             try {
                 CopyCategory.entries.forEach { category ->
                     if (target in spec.targets.of(category)) {
@@ -579,6 +620,8 @@ class EventCopier(
                         client.negentropySync(
                             relay = relay,
                             filter = filter,
+                            maxConcurrentReqs = NEGENTROPY_FETCHES,
+                            fetchBatch = NEGENTROPY_FETCH_BATCH,
                             idleTimeoutMs = negentropyIdleMs,
                             wantId = wantId,
                         ) { event -> onEvent(event, relay) }
@@ -595,9 +638,10 @@ class EventCopier(
             try {
                 client.fetchAllPages(
                     relay = relay,
-                    filters = toPage,
+                    filters = toPage.map { it.copy(limit = WHOLE_HISTORY) },
                     idleTimeoutMs = relayTimeoutMs,
                     onNewPage = { until -> observer.onSourcePage(relay, until) },
+                    pageSize = PAGE_SIZE,
                 ) { event -> onEvent(event, relay) }
             } catch (e: CancellationException) {
                 throw e
@@ -608,40 +652,9 @@ class EventCopier(
         }
     }
 
-    /**
-     * Waits until no forwarded event in [ids] has a relay left in the client's outbox, or until
-     * [relayTimeoutMs] passes. Returns whether the outbox emptied.
-     */
-    private suspend fun awaitOutboxDrain(
-        client: INostrClient,
-        ids: Set<HexKey>,
-    ): Boolean {
-        val pending = ids.toMutableSet()
-        return withTimeoutOrNull(relayTimeoutMs) {
-            while (pending.isNotEmpty()) {
-                pending.removeAll { client.pendingPublishRelaysFor(it).isNullOrEmpty() }
-                if (pending.isNotEmpty()) delay(OUTBOX_DRAIN_POLL_MS)
-            }
-            true
-        } ?: false
-    }
-
-    /** Waits until every one of [pairs] is in [settled], or until [SETTLE_TIMEOUT_MS] passes. */
-    private suspend fun awaitSettled(
-        pairs: Set<String>,
-        settled: ConcurrentSet<String>,
-    ) {
-        val pending = pairs.toMutableSet()
-        withTimeoutOrNull(SETTLE_TIMEOUT_MS) {
-            while (pending.isNotEmpty()) {
-                pending.removeAll { it in settled }
-                if (pending.isNotEmpty()) delay(SETTLE_POLL_MS)
-            }
-        }
-    }
-
     @OptIn(ExperimentalAtomicApi::class)
     private class Counters {
+        val sent = AtomicInt(0)
         val copied = AtomicInt(0)
         val alreadyThere = AtomicInt(0)
         val refused = AtomicInt(0)

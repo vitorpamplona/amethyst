@@ -96,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.notifications.NotificationRoutes
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
+import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.kiteDiagnosticParser
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
@@ -154,6 +155,7 @@ import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toClient.MessageDecoder
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.tags.people.PubKeyReferenceTag
@@ -365,7 +367,16 @@ open class BaseAccountViewModel(
      * land in the production [com.vitorpamplona.amethyst.commons.model.cache.LocalCache] — for
      * crawls (Event Sync, Cashu wallet discovery). The caller must `close()` it.
      */
-    fun buildCrawlClient(): INostrClient {
+    fun buildCrawlClient(): INostrClient = buildCrawlClient(relayFrameDecoder())
+
+    /**
+     * [buildCrawlClient] for copying whole histories (Relay Sync, Relay Move): without the
+     * duplicate-frame cache, which holds the last 8 to 16 thousand events whole. The follow lists
+     * that tag a popular account run to hundreds of KB each, enough to run a phone out of memory.
+     */
+    fun buildCopyClient(): INostrClient = buildCrawlClient(kiteDiagnosticParser())
+
+    private fun buildCrawlClient(decoder: MessageDecoder): INostrClient {
         // Create a new scope that inherits the ViewModel's lifecycle
         // but uses a SupervisorJob so child failures are independent.
         val customScope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob())
@@ -376,7 +387,7 @@ open class BaseAccountViewModel(
         // account's NIP-51 kind:10006 blocked relays either.
         val newClient =
             BlockedRelayFilteringClient(
-                NostrClient(host.websocketBuilder, customScope, relayFrameDecoder()),
+                NostrClient(host.websocketBuilder, customScope, decoder),
                 blockedRelays = { account.blockedRelayList.flow.value },
             )
 
@@ -409,7 +420,7 @@ open class BaseAccountViewModel(
             inboxTargets = { account.nip65RelayList.inboxFlow.value },
             dmTargets = { account.dmRelayList.flow.value },
             // creates a new client to make sure these events don't end up polluting the local cache.
-            clientBuilder = { buildCrawlClient() },
+            clientBuilder = { buildCopyClient() },
             scope = viewModelScope,
         )
 
@@ -431,6 +442,7 @@ open class BaseAccountViewModel(
             account = account,
             scope = viewModelScope,
             crawlClient = { buildCrawlClient() },
+            copyClient = { buildCopyClient() },
             anonymousClient = { buildAnonymousCrawlClient() },
             canDial = { host.websocketBuilder.canConnect(it) },
             knownRelays = { crawlRelayDb() },
