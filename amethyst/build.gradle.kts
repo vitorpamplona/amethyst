@@ -776,6 +776,8 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.mockk.android)
+    // BdhkeJitCrashTest calls the pure-Kotlin secp256k1 directly; quartz brings it at runtime only.
+    androidTestImplementation(libs.schnorr256k1.kotlin)
 
     debugImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.ui.tooling)
