@@ -25,6 +25,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chats_history_gate_search_body
+import com.vitorpamplona.amethyst.commons.resources.chats_history_relays
 import com.vitorpamplona.amethyst.commons.resources.chats_history_subtitle
 import com.vitorpamplona.amethyst.commons.resources.geocache_difficulty_short
 import com.vitorpamplona.amethyst.commons.resources.show_more
@@ -32,6 +33,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.LocalResourceReader
 import org.jetbrains.compose.resources.ResourceReader
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -68,6 +70,34 @@ class StringResTest {
         }
         assertEquals(library + library, mine)
         assertEquals("Alice ·  · loaded since 42", mine[1])
+    }
+
+    @Test
+    fun pluralStringResMatchesTheLibraryForEachCount() {
+        val mine = mutableListOf<String>()
+        val library = mutableListOf<String>()
+        val scene =
+            ImageComposeScene(10, 10, Density(1f)) {
+                // Twice, so the second pass reads every count from the cache.
+                repeat(2) {
+                    for (count in listOf(0, 1, 2, 1, 7)) {
+                        mine += pluralStringRes(Res.plurals.chats_history_relays, count, count)
+                        mine += pluralStringRes(Res.plurals.chats_history_relays, count)
+                    }
+                }
+                for (count in listOf(0, 1, 2, 1, 7)) {
+                    library += pluralStringResource(Res.plurals.chats_history_relays, count, count)
+                    library += pluralStringResource(Res.plurals.chats_history_relays, count)
+                }
+            }
+        try {
+            scene.render()
+        } finally {
+            scene.close()
+        }
+        assertEquals(library + library, mine)
+        assertEquals("1 relay", mine[2])
+        assertEquals("2 relays", mine[4])
     }
 
     @Test

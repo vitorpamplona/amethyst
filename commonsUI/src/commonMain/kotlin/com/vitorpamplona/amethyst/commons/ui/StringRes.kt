@@ -92,18 +92,50 @@ fun stringRes(
     vararg args: Any?,
 ): String = template(id).withArgs(args.map { it?.toString() ?: "" })
 
+/**
+ * [templates] for plurals: the unformatted string compose-resources picks for a resource and a
+ * count. Keyed by the count itself, since the CLDR rule that maps a count to its category is
+ * internal to compose-resources; feeds show the same small counts over and over, and the map is
+ * dropped whenever it outgrows [MAX_PLURAL_TEMPLATES] so a stream of distinct counts can't grow it.
+ */
+private data class PluralKey(
+    val id: PluralStringResource,
+    val count: Int,
+)
+
+private const val MAX_PLURAL_TEMPLATES = 1024
+
+private val pluralTemplates = HashMap<ResourceEnvironment, HashMap<PluralKey, String>>()
+
+@Composable
+private fun pluralTemplate(
+    id: PluralStringResource,
+    count: Int,
+): String {
+    val known = pluralTemplates.getOrPut(rememberResourceEnvironment()) { HashMap() }
+    val key = PluralKey(id, count)
+    known[key]?.let { return it }
+    // Without args, compose-resources returns the template unformatted.
+    return pluralStringResource(id, count).also {
+        if (it.isNotEmpty()) {
+            if (known.size >= MAX_PLURAL_TEMPLATES) known.clear()
+            known[key] = it
+        }
+    }
+}
+
 @Composable
 fun pluralStringRes(
     id: PluralStringResource,
     count: Int,
-): String = pluralStringResource(id, count)
+): String = pluralTemplate(id, count)
 
 @Composable
 fun pluralStringRes(
     id: PluralStringResource,
     count: Int,
     vararg args: Any?,
-): String = pluralStringResource(id, count, *args.orEmptyStrings())
+): String = pluralTemplate(id, count).withArgs(args.map { it?.toString() ?: "" })
 
 /** Non-composable resolver (launch/onClick scopes) — twin of the `ctx`-taking overloads. */
 suspend fun loadStringRes(id: StringResource): String = getString(id)
