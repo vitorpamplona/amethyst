@@ -39,27 +39,40 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -72,7 +85,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.chats.ui.ThinSendButton
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
@@ -86,6 +102,8 @@ import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeEditDraftTo
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeToMessage
+import com.vitorpamplona.amethyst.commons.model.rooms.isInRoom
+import com.vitorpamplona.amethyst.commons.model.threadReadHistory
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitThreadTimelineRow
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.LocalGitThreadRoot
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.isGitTimelineEvent
@@ -109,7 +127,12 @@ import com.vitorpamplona.amethyst.commons.resources.reply_here
 import com.vitorpamplona.amethyst.commons.resources.send_a_direct_message
 import com.vitorpamplona.amethyst.commons.resources.send_the_seller_a_message
 import com.vitorpamplona.amethyst.commons.resources.thread_collapsed_reply_count
+import com.vitorpamplona.amethyst.commons.resources.thread_empty_following
+import com.vitorpamplona.amethyst.commons.resources.thread_empty_quotes
+import com.vitorpamplona.amethyst.commons.resources.thread_empty_unread
+import com.vitorpamplona.amethyst.commons.resources.thread_empty_unroll
 import com.vitorpamplona.amethyst.commons.resources.thread_reply_outside_network
+import com.vitorpamplona.amethyst.commons.resources.thread_unread_tracking_started
 import com.vitorpamplona.amethyst.commons.resources.wiki_action_edit
 import com.vitorpamplona.amethyst.commons.resources.wiki_all_versions
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
@@ -186,9 +209,12 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.estimateReadingMinutes
 import com.vitorpamplona.amethyst.commons.ui.note.types.observeZapSender
 import com.vitorpamplona.amethyst.commons.ui.note.types.publishedAtWorthShowing
 import com.vitorpamplona.amethyst.commons.ui.painterRes
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.RenderFeedState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.nip28PublicChat.PublicChatChannelHeader
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.dal.ThreadFeedViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.rememberReplyLevelStyle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -206,13 +232,14 @@ import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
+import com.vitorpamplona.amethyst.commons.ui.theme.isLight
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.ui.theme.replyBarColor
 import com.vitorpamplona.amethyst.commons.ui.theme.selectedNote
 import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
-import com.vitorpamplona.amethyst.commons.viewmodels.thread.LevelFeedViewModel
 import com.vitorpamplona.amethyst.commons.wot.network.TrustVerdicts
 import com.vitorpamplona.quartz.experimental.bounties.bountyBaseReward
 import com.vitorpamplona.quartz.experimental.forks.IForkableEvent
@@ -246,17 +273,64 @@ import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nipC0CodeSnippets.CodeSnippetEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.parseBigDecimalOrNull
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
+
+private const val MAX_LIVE_OBSERVED_NOTES = 250
+private const val LIVE_TRANSFORM_DEBOUNCE_MS = 200L
+private const val MISSING_PARENT_FETCH_COOLDOWN_MS = 8_000L
+private const val FILTER_COLLAPSE_SCROLL_DP = 96
+
+private class FilterCollapseScrollConnection(
+    private val thresholdPx: Float,
+    private val isExpanded: () -> Boolean,
+    private val onCollapse: () -> Unit,
+) : NestedScrollConnection {
+    private var accumulatedDownPx = 0f
+
+    fun reset() {
+        accumulatedDownPx = 0f
+    }
+
+    override fun onPreScroll(
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
+        if (!isExpanded()) {
+            accumulatedDownPx = 0f
+            return Offset.Zero
+        }
+        if (source != NestedScrollSource.UserInput || abs(available.y) <= abs(available.x)) {
+            return Offset.Zero
+        }
+        if (available.y < 0f) {
+            accumulatedDownPx += -available.y
+            if (accumulatedDownPx >= thresholdPx) {
+                accumulatedDownPx = 0f
+                onCollapse()
+            }
+        } else if (available.y > 0f) {
+            accumulatedDownPx = 0f
+        }
+        return Offset.Zero
+    }
+}
 
 @Composable
 fun ThreadFeedView(
     noteId: String,
-    viewModel: LevelFeedViewModel,
+    viewModel: ThreadFeedViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -274,30 +348,56 @@ fun ThreadFeedView(
     }
 }
 
+@OptIn(FlowPreview::class)
 @Composable
 fun RenderThreadFeed(
     noteId: String,
     loaded: FeedState.Loaded,
     listState: LazyListState,
-    viewModel: LevelFeedViewModel,
+    viewModel: ThreadFeedViewModel,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
     val items by loaded.feed.collectAsStateWithLifecycle()
     val levels by viewModel.levelCacheFlow.collectAsStateWithLifecycle()
+    val viewState by viewModel.viewState.collectAsStateWithLifecycle()
+    val lastOpenedTimestamp by viewModel.lastOpenedTimestamp.collectAsStateWithLifecycle()
+    val unreadSnapshotReady by viewModel.unreadSnapshotReady.collectAsStateWithLifecycle()
+    val scrollCommand by viewModel.scrollCommand.collectAsStateWithLifecycle()
+    val display = LocalDisplaySettings.current
+    val appStores = LocalAppServices.current.appStores
+    val readHistory = remember(appStores) { appStores.threadReadHistory() }
+
+    val rootNote = items.list.firstOrNull()
+    val account = accountViewModel.account
+    val mePubkey = account.userProfile().pubkeyHex
+    val snapshotKey = remember(mePubkey, rootNote?.idHex) { rootNote?.let { "$mePubkey:${it.idHex}" } }
+
+    LaunchedEffect(snapshotKey, rootNote?.event != null, display.threadUnreadDotsEnabled) {
+        val key = snapshotKey ?: return@LaunchedEffect
+        val root = rootNote ?: return@LaunchedEffect
+        if (!display.threadUnreadDotsEnabled || root.event == null || root.isKnownOnlyPrivately() || root.isInRoom()) {
+            return@LaunchedEffect
+        }
+        if (viewModel.hasSnapshottedRoot(key)) {
+            viewModel.restoreUnreadSnapshot(key)
+        } else {
+            val previous = readHistory.snapshotAndMarkOpened(mePubkey, root.idHex, TimeUtils.now())
+            viewModel.recordUnreadSnapshot(key, previous)
+        }
+    }
 
     // Replies the user hid leave the thread (see [hiddenThreadReplies]). Decided before the Web of
     // Trust collapse below, so a blocked stranger never gets its collapsed row with their picture.
-    val hiddenUsers by accountViewModel.account.hiddenUsers.flow
+    val hiddenUsers by account.hiddenUsers.flow
         .collectAsStateWithLifecycle()
     // A stranger's reply too fast to be a person's (Account.isTooFastReply) leaves the thread too.
-    val tooFastLimit by accountViewModel.account.settings.syncedSettings.security.hideRepliesFasterThanSeconds
+    val tooFastLimit by account.settings.syncedSettings.security.hideRepliesFasterThanSeconds
         .collectAsStateWithLifecycle()
-    val follows by accountViewModel.account.kind3FollowList.flow
+    val follows by account.kind3FollowList.flow
         .collectAsStateWithLifecycle()
     val hiddenNotes =
         remember(items, hiddenUsers, tooFastLimit, follows) {
-            val account = accountViewModel.account
             // A git timeline row reports a change to the item; it is not a reply to hide.
             items.list.filterTo(HashSet()) { !isGitTimelineEvent(it.event) && account.isHiddenReply(it, hiddenUsers) }
         }
@@ -306,12 +406,129 @@ fun RenderThreadFeed(
 
     // Replies whose author is outside the Web of Trust network start collapsed. Empty while no
     // network is active, so threads look exactly as before for users without one.
-    val verdicts by accountViewModel.account.trustVerdicts
+    val verdicts by account.trustVerdicts
         .collectAsStateWithLifecycle()
-    val outsideNetwork =
-        remember(hidden, levels, verdicts, noteId) {
-            if (!verdicts.isActive) emptySet() else outOfNetworkReplies(thread, levels, noteId, hidden.placeholders) { verdicts.explain(it).isKnown }
+    val zapSenderLookup =
+        remember(accountViewModel) {
+            { note: Note ->
+                if (note.event is ZapReceiptEvent) accountViewModel.cachedDecryptAmountMessage(note)?.user?.pubkeyHex else null
+            }
         }
+    val isQuoteHidden =
+        remember(hiddenUsers, tooFastLimit, follows, account) {
+            { quote: Note -> account.isHiddenReply(quote, hiddenUsers) }
+        }
+    val contentLookup =
+        remember(accountViewModel) {
+            { note: Note -> accountViewModel.cachedDecrypt(note) ?: note.event?.content }
+        }
+
+    // Recompute quotes/metric sorts when live boosts, zaps, replies, or reactions arrive in place.
+    var liveRevision by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(thread, viewState.sortMode, lifecycleOwner) {
+        // shortcut: observes live quote/metric flows on the first 250 thread notes, upgrade if huge viral threads need reactive tail counts
+        val observed = thread.take(MAX_LIVE_OBSERVED_NOTES)
+        if (observed.isEmpty()) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val flows =
+                buildList {
+                    observed.forEach { note ->
+                        add(
+                            note
+                                .flow()
+                                .boosts.stateFlow
+                                .drop(1),
+                        )
+                        when (viewState.sortMode) {
+                            ThreadSortMode.ZAPS -> {
+                                add(
+                                    note
+                                        .flow()
+                                        .zaps.stateFlow
+                                        .drop(1),
+                                )
+                            }
+
+                            ThreadSortMode.REPLIES -> {
+                                add(
+                                    note
+                                        .flow()
+                                        .replies.stateFlow
+                                        .drop(1),
+                                )
+                            }
+
+                            ThreadSortMode.REACTIONS -> {
+                                add(
+                                    note
+                                        .flow()
+                                        .reactions.stateFlow
+                                        .drop(1),
+                                )
+                            }
+
+                            ThreadSortMode.DEFAULT, ThreadSortMode.WOT, ThreadSortMode.REPOSTS -> {
+                            }
+                        }
+                    }
+                }
+            flows
+                .merge()
+                .debounce(LIVE_TRANSFORM_DEBOUNCE_MS)
+                .collect { liveRevision++ }
+        }
+    }
+
+    val transform =
+        remember(
+            thread,
+            levels,
+            noteId,
+            mePubkey,
+            follows,
+            verdicts,
+            lastOpenedTimestamp,
+            display.threadUnreadDotsEnabled,
+            display.threadPinSelfChainEnabled,
+            viewState.tab,
+            viewState.sortMode,
+            viewState.ascending,
+            viewState.recursiveSort,
+            viewState.topLevelOnly,
+            viewState.followingOnly,
+            viewState.unreadOnly,
+            viewState.unrollOp,
+            viewState.jumpMode,
+            viewState.searchQuery,
+            hidden.placeholders,
+            hiddenNotes,
+            isQuoteHidden,
+            zapSenderLookup,
+            contentLookup,
+            liveRevision,
+        ) {
+            computeThreadTransform(
+                rawThread = thread,
+                levels = levels,
+                focusedNoteId = noteId,
+                mePubkey = mePubkey,
+                follows = follows.authors,
+                verdicts = verdicts,
+                lastOpenedTimestamp = if (display.threadUnreadDotsEnabled) lastOpenedTimestamp else null,
+                state = viewState,
+                pinSelfChain = display.threadPinSelfChainEnabled,
+                hiddenNotes = hiddenNotes,
+                isQuoteHidden = isQuoteHidden,
+                hiddenPlaceholders = hidden.placeholders,
+                zapSenderLookup = zapSenderLookup,
+                contentLookup = contentLookup,
+            )
+        }
+    SideEffect { viewModel.publishTransform(transform) }
+
+    val transformedThread = transform.items
+    val transformedLevels = transform.levels
 
     // A review thread an authorised member marked resolved (NIP-22 reply with `["l","resolved"]`)
     // also starts collapsed, as gitworkshop folds it.
@@ -328,27 +545,41 @@ fun RenderThreadFeed(
                 }
             }
         }
+    val outsideNetwork =
+        remember(transformedThread, transformedLevels, verdicts, noteId, hidden.placeholders, viewState.tab, viewState.unrollOp) {
+            if (!verdicts.isActive || viewState.tab == ThreadViewTab.QUOTES || viewState.unrollOp) {
+                emptySet()
+            } else {
+                outOfNetworkReplies(transformedThread, transformedLevels, noteId, hidden.placeholders) { verdicts.explain(it).isKnown }
+            }
+        }
     // A hidden reply's card has no expand control, so it never starts collapsed over its answers.
     val collapsedByDefault =
-        remember(outsideNetwork, resolvedThreads, hidden) {
-            if (resolvedThreads.isEmpty()) outsideNetwork else outsideNetwork + resolvedThreads - hidden.placeholders
+        remember(outsideNetwork, resolvedThreads, hidden, viewState.tab, viewState.unrollOp) {
+            if (viewState.tab == ThreadViewTab.QUOTES || viewState.unrollOp) {
+                emptySet()
+            } else if (resolvedThreads.isEmpty()) {
+                outsideNetwork
+            } else {
+                outsideNetwork + resolvedThreads - hidden.placeholders
+            }
         }
 
     // Hides every descendant of a collapsed reply and counts how many were hidden. The feed is
     // ordered depth-first, so a note's descendants are the contiguous items that follow it with a
     // strictly deeper reply level.
     val visible by
-        remember(thread, levels, collapsedByDefault) {
+        remember(transformedThread, transformedLevels, collapsedByDefault, viewState.tab, viewState.unrollOp) {
             derivedStateOf {
-                if (viewModel.collapsedReplies.isEmpty() && collapsedByDefault.isEmpty()) {
-                    VisibleThread(thread, emptyMap())
+                if (viewState.tab == ThreadViewTab.QUOTES || viewState.unrollOp || (viewModel.collapsedReplies.isEmpty() && collapsedByDefault.isEmpty())) {
+                    VisibleThread(transformedThread, emptyMap())
                 } else {
-                    val result = ArrayList<Note>(thread.size)
+                    val result = ArrayList<Note>(transformedThread.size)
                     val hiddenCounts = HashMap<String, Int>()
                     var hideDeeperThan = Int.MAX_VALUE
                     var collapsedAncestorId: String? = null
-                    thread.forEach { note ->
-                        val level = levels[note] ?: 0
+                    transformedThread.forEach { note ->
+                        val level = transformedLevels[note] ?: 0
                         if (level > hideDeeperThan) {
                             collapsedAncestorId?.let { hiddenCounts[it] = (hiddenCounts[it] ?: 0) + 1 }
                             return@forEach
@@ -376,130 +607,330 @@ fun RenderThreadFeed(
     // notification or a quote is what the user came to see.
     val threadIds = remember(items) { items.list.mapTo(HashSet()) { it.idHex } }
     val visibleItems =
-        remember(visible, threadIds, noteId) {
-            visible.items.filterNot { it.idHex != noteId && isHiddenInGitThread(it.event) && it.replyTo?.lastOrNull()?.idHex in threadIds }
+        remember(visible, threadIds, noteId, viewState.tab) {
+            if (viewState.tab == ThreadViewTab.QUOTES) {
+                visible.items
+            } else {
+                visible.items.filterNot { it.idHex != noteId && isHiddenInGitThread(it.event) && it.replyTo?.lastOrNull()?.idHex in threadIds }
+            }
         }
+    SideEffect { viewModel.publishVisibleItems(visibleItems) }
     val position = visibleItems.indexOfFirst { it.idHex == noteId }
 
     val onKeyScroll = remember(viewModel) { { viewModel.userHasScrolled.value = true } }
     KeepOpenedNoteInPlace(listState, noteId, position, visibleItems.size, viewModel.userHasScrolled)
+
+    LaunchedEffect(scrollCommand, visibleItems) {
+        val cmd = scrollCommand ?: return@LaunchedEffect
+        if (cmd.expandAncestors.isNotEmpty()) {
+            var expandedAny = false
+            cmd.expandAncestors.forEach { ancestorId ->
+                val isCurrentlyCollapsed = viewModel.isCollapsed(ancestorId, collapsedByDefault)
+                if (isCurrentlyCollapsed) {
+                    viewModel.collapsedReplies[ancestorId] = false
+                    expandedAny = true
+                }
+            }
+            if (expandedAny) return@LaunchedEffect
+        }
+        val targetIdx = cmd.targetNoteId?.let { id -> visibleItems.indexOfFirst { it.idHex == id }.takeIf { it >= 0 } } ?: cmd.targetIndex ?: -1
+        if (targetIdx in visibleItems.indices) {
+            listState.animateScrollToItem(targetIdx, cmd.offsetPx)
+        }
+        viewModel.clearScrollCommand(cmd.seq)
+    }
 
     val contentPadding = rememberFeedContentPadding(FeedPadding)
     val density = LocalDensity.current
     // A NIP read here jumps to its sections; the top padding is the part a top bar covers.
     val anchors = rememberMarkdownAnchors(listState) { with(density) { contentPadding.calculateTopPadding().toPx() } }
     val replyLevelStyle = rememberReplyLevelStyle()
+    val scheme = MaterialTheme.colorScheme
+    val selectedNoteColor =
+        remember(display.threadFocusedPostColor, scheme.isLight, scheme.primary, scheme.background) {
+            display.threadFocusedPostColor
+                ?.replyBarColor(scheme.isLight)
+                ?.copy(alpha = 0.12f)
+                ?.compositeOver(scheme.background)
+                ?: scheme.selectedNote
+        }
+    val ownNoteColor =
+        remember(display.threadOwnHighlightColor, scheme.isLight, scheme.tertiary, scheme.background) {
+            (display.threadOwnHighlightColor?.replyBarColor(scheme.isLight) ?: scheme.tertiary)
+                .copy(alpha = 0.08f)
+                .compositeOver(scheme.background)
+        }
+    val filterExpanded by rememberUpdatedState(viewState.filterExpanded)
+    val collapseThresholdPx = remember(density) { with(density) { FILTER_COLLAPSE_SCROLL_DP.dp.toPx() } }
+    // Require deliberate downward user scrolling (~96dp) so nudges or upward scrolls never snap the panel shut.
+    val collapseOnUserScroll =
+        remember(viewModel, collapseThresholdPx) {
+            FilterCollapseScrollConnection(
+                thresholdPx = collapseThresholdPx,
+                isExpanded = { filterExpanded },
+                onCollapse = { viewModel.setFilterExpanded(false) },
+            )
+        }
+    LaunchedEffect(viewState.filterExpanded) {
+        collapseOnUserScroll.reset()
+    }
+    val activeHighlightQuery = if (viewState.jumpMode == ThreadJumpTarget.SEARCH) viewState.searchQuery.trim() else ""
+    val searchHitIds =
+        remember(transform.jumpHits, viewState.jumpMode) {
+            if (viewState.jumpMode == ThreadJumpTarget.SEARCH) {
+                transform.jumpHits.mapTo(HashSet(transform.jumpHits.size)) { it.note.idHex }
+            } else {
+                emptySet()
+            }
+        }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().markdownAnchorViewport(anchors).keyboardScrollable(listState, onKeyScroll),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .nestedScroll(collapseOnUserScroll)
+                .markdownAnchorViewport(anchors)
+                .keyboardScrollable(listState, onKeyScroll),
         contentPadding = contentPadding,
         state = listState,
     ) {
+        if (viewState.tab == ThreadViewTab.QUOTES && visibleItems.isEmpty()) {
+            item(key = "quotes_empty") {
+                ThreadEmptyHint(stringRes(Res.string.thread_empty_quotes))
+            }
+        }
+
         itemsIndexed(
             visibleItems,
             key = { _, item -> item.idHex },
             contentType = { index, item ->
                 when {
-                    index == 0 -> "master"
+                    viewState.tab == ThreadViewTab.REPLIES && index == 0 -> "master"
+                    viewState.tab == ThreadViewTab.REPLIES && item.event == null && item.idHex !in hidden.placeholders -> "missing"
                     item.idHex in hidden.placeholders -> "hidden"
                     viewModel.isCollapsed(item.idHex, collapsedByDefault) -> "collapsed"
                     else -> "reply"
                 }
             },
         ) { index, item ->
-            // Remembered per item: a fresh flow on every recomposition restarted the collector each
-            // time, and starting from 0 drew every reply un-indented for a frame.
-            val levelFlow = remember(item) { viewModel.levelFlowForItem(item) }
-            val level = levelFlow.collectAsStateWithLifecycle(viewModel.levelCacheFlow.value[item] ?: 0)
+            val level = if (viewState.unrollOp || viewState.tab == ThreadViewTab.QUOTES) 0 else (transformedLevels[item] ?: 0)
             // Saveable: a reply the user chose to see stays shown after scrolling away and back.
             var showHiddenAnyway by rememberSaveable { mutableStateOf(false) }
 
+            val role = transform.roleById[item.idHex] ?: ThreadRole.NONE
+            val isOwn = effectiveAuthorPubkey(item, zapSenderLookup) == mePubkey
+            val isUnread = display.threadUnreadDotsEnabled && item.idHex in transform.unreadIds
+            val hiddenChildCount = transform.hiddenSubtreeCounts[item.idHex] ?: 0
+            val rowHighlightQuery = if (item.idHex in searchHitIds) activeHighlightQuery else ""
+            val itemMeta =
+                remember(
+                    role,
+                    isOwn,
+                    isUnread,
+                    viewState.unrollOp,
+                    hiddenChildCount,
+                    display.threadOpBadgeEnabled,
+                    display.threadTpBadgeEnabled,
+                    display.threadYouBadgeEnabled,
+                    rowHighlightQuery,
+                ) {
+                    ThreadItemMeta(
+                        role = role,
+                        isOwn = isOwn,
+                        isUnread = isUnread,
+                        unrollMode = viewState.unrollOp,
+                        hiddenChildCount = hiddenChildCount,
+                        showOpBadge = display.threadOpBadgeEnabled,
+                        showTpBadge = display.threadTpBadgeEnabled,
+                        showYouBadge = display.threadYouBadgeEnabled,
+                        highlightQuery = rowHighlightQuery,
+                    )
+                }
+
             val modifier =
-                Modifier
-                    .drawReplyLevel(
+                if (viewState.unrollOp || viewState.tab == ThreadViewTab.QUOTES) {
+                    Modifier
+                } else {
+                    Modifier.drawReplyLevel(
                         level = level,
                         style = replyLevelStyle,
                         isFocused = item.idHex == noteId,
                     )
+                }
 
-            if (index == 0) {
-                // A git item's tools (diff, clone, status buttons) belong to its own thread.
-                CompositionLocalProvider(LocalGitThreadRoot provides item.idHex, LocalThreadReaderAnchors provides anchors) {
-                    NoteMaster(
+            val targetBackground =
+                when {
+                    item.idHex == noteId && display.threadFocusedHighlightEnabled -> selectedNoteColor
+                    isOwn && display.threadOwnHighlightEnabled -> ownNoteColor
+                    else -> Color.Transparent
+                }
+            val background =
+                if (targetBackground != Color.Transparent) {
+                    remember(item.idHex) { mutableStateOf(targetBackground) }.also { it.value = targetBackground }
+                } else {
+                    null
+                }
+
+            CompositionLocalProvider(LocalThreadItemMeta provides itemMeta) {
+                if (viewState.tab == ThreadViewTab.REPLIES && index == 0) {
+                    // A git item's tools (diff, clone, status buttons) belong to its own thread.
+                    CompositionLocalProvider(LocalGitThreadRoot provides item.idHex, LocalThreadReaderAnchors provides anchors) {
+                        NoteMaster(
+                            baseNote = item,
+                            modifier = modifier,
+                            // Keep root un-tinted by default, but honor an explicit opened-post color when opening the root directly.
+                            parentBackgroundColor =
+                                if ((item.idHex == noteId && display.threadFocusedHighlightEnabled && display.threadFocusedPostColor != null) || (isOwn && display.threadOwnHighlightEnabled && item.idHex != noteId)) {
+                                    background
+                                } else {
+                                    null
+                                },
+                            accountViewModel = accountViewModel,
+                            nav = nav,
+                        )
+                    }
+                } else if (viewState.tab == ThreadViewTab.REPLIES && item.event == null && item.idHex !in hidden.placeholders) {
+                    var fetching by remember(item.idHex) { mutableStateOf(false) }
+                    LaunchedEffect(fetching) {
+                        if (fetching) {
+                            delay(MISSING_PARENT_FETCH_COOLDOWN_MS)
+                            fetching = false
+                        }
+                    }
+                    MissingParentInlineRow(
+                        modifier = modifier,
+                        fetching = fetching,
+                        onFetch = {
+                            fetching = true
+                            accountViewModel.dataSources().thread.invalidateFilters()
+                        },
+                    )
+                } else if (viewState.tab == ThreadViewTab.REPLIES && item.idHex != noteId && isGitTimelineEvent(item.event) && item.replyTo?.lastOrNull()?.idHex in threadIds) {
+                    // Before the out-of-network collapse: a maintainer outside the viewer's network
+                    // still changed the item, and a stranger's change already reads as "Proposed".
+                    GitThreadTimelineRow(
                         baseNote = item,
                         modifier = modifier,
+                        background = if (item.idHex == noteId && display.threadFocusedHighlightEnabled) selectedNoteColor else Color.Transparent,
                         accountViewModel = accountViewModel,
                         nav = nav,
                     )
-                }
-            } else if (item.idHex != noteId && isGitTimelineEvent(item.event) && item.replyTo?.lastOrNull()?.idHex in threadIds) {
-                // Before the out-of-network collapse: a maintainer outside the viewer's network
-                // still changed the item, and a stranger's change already reads as "Proposed".
-                GitThreadTimelineRow(
-                    baseNote = item,
-                    modifier = modifier,
-                    background = if (item.idHex == noteId) MaterialTheme.colorScheme.selectedNote else Color.Transparent,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
-            } else if (item.idHex in hidden.placeholders && !showHiddenAnyway) {
-                // The modifier keeps the reply-level lines, so the answers below it line up.
-                HiddenNoteByMe(item, accountViewModel, nav, modifier) { showHiddenAnyway = true }
-            } else if (viewModel.isCollapsed(item.idHex, collapsedByDefault)) {
-                CollapsedNoteCompose(
-                    baseNote = item,
-                    modifier = modifier,
-                    hiddenReplyCount = visible.hiddenCounts[item.idHex] ?: 0,
-                    outsideNetwork = item.idHex in outsideNetwork,
-                    onExpand = { viewModel.toggleCollapsed(item.idHex, collapsedByDefault) },
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                )
-            } else {
-                val selectedNoteColor = MaterialTheme.colorScheme.selectedNote
-                val background =
-                    remember {
-                        if (item.idHex == noteId) mutableStateOf(selectedNoteColor) else null
-                    }
+                } else if (item.idHex in hidden.placeholders && !showHiddenAnyway) {
+                    // The modifier keeps the reply-level lines, so the answers below it line up.
+                    HiddenNoteByMe(item, accountViewModel, nav, modifier) { showHiddenAnyway = true }
+                } else if (viewModel.isCollapsed(item.idHex, collapsedByDefault)) {
+                    CollapsedNoteCompose(
+                        baseNote = item,
+                        modifier = modifier,
+                        hiddenReplyCount = visible.hiddenCounts[item.idHex] ?: 0,
+                        outsideNetwork = item.idHex in outsideNetwork,
+                        onExpand = { viewModel.toggleCollapsed(item.idHex, collapsedByDefault) },
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                    )
+                } else {
+                    // Tapping a reply collapses/expands its children, except for the user's own
+                    // drafts: those open the edit-draft screen so the post can be resumed, matching
+                    // the behavior everywhere else a draft is tapped.
+                    val onClick =
+                        remember(item, collapsedByDefault, viewState.tab, viewState.unrollOp) {
+                            {
+                                when {
+                                    item.isDraft() -> {
+                                        nav.nav {
+                                            withContext(Dispatchers.IO) {
+                                                routeEditDraftTo(item, accountViewModel.account)
+                                            }
+                                        }
+                                    }
 
-                // Tapping a reply collapses/expands its children, except for the user's own
-                // drafts: those open the edit-draft screen so the post can be resumed, matching
-                // the behavior everywhere else a draft is tapped.
-                val onClick =
-                    remember(item, collapsedByDefault) {
-                        {
-                            if (item.isDraft()) {
-                                nav.nav {
-                                    withContext(Dispatchers.IO) {
-                                        routeEditDraftTo(item, accountViewModel.account)
+                                    viewState.tab == ThreadViewTab.QUOTES -> {
+                                        nav.nav {
+                                            withContext(Dispatchers.IO) {
+                                                routeFor(item, accountViewModel.account)
+                                            }
+                                        }
+                                    }
+
+                                    viewState.unrollOp -> {
+                                        Unit
+                                    }
+
+                                    else -> {
+                                        viewModel.toggleCollapsed(item.idHex, collapsedByDefault)
                                     }
                                 }
-                            } else {
-                                viewModel.toggleCollapsed(item.idHex, collapsedByDefault)
                             }
                         }
-                    }
 
-                NoteCompose(
-                    baseNote = item,
-                    modifier = modifier,
-                    isBoostedNote = false,
-                    unPackReply = ReplyRenderType.NONE,
-                    // "Show anyway" on a hidden reply: skip the check that would hide it again.
-                    isHiddenFeed = showHiddenAnyway,
-                    quotesLeft = 3,
-                    parentBackgroundColor = background,
-                    accountViewModel = accountViewModel,
-                    nav = nav,
-                    onClick = onClick,
-                )
+                    NoteCompose(
+                        baseNote = item,
+                        modifier = modifier,
+                        isBoostedNote = false,
+                        unPackReply = ReplyRenderType.NONE,
+                        // "Show anyway" on a hidden reply: skip the check that would hide it again.
+                        isHiddenFeed = showHiddenAnyway,
+                        quotesLeft = 3,
+                        parentBackgroundColor = background,
+                        accountViewModel = accountViewModel,
+                        nav = nav,
+                        onClick = onClick,
+                    )
+                }
+
+                if (hiddenChildCount > 0 && viewState.topLevelOnly && !viewState.unrollOp && viewState.tab == ThreadViewTab.REPLIES) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                        modifier =
+                            modifier
+                                .padding(start = 66.dp, bottom = 8.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { viewModel.expandBranchFromTopLevel(item.idHex) },
+                    ) {
+                        Text(
+                            text = pluralStringRes(Res.plurals.thread_collapsed_reply_count, hiddenChildCount, hiddenChildCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
             }
 
-            HorizontalDivider(
-                thickness = DividerThickness,
-            )
+            if (!viewState.unrollOp) {
+                HorizontalDivider(
+                    thickness = DividerThickness,
+                )
+            }
+        }
+
+        if (viewState.tab == ThreadViewTab.REPLIES && visibleItems.size <= 1) {
+            val emptyHint =
+                when {
+                    viewState.unreadOnly && unreadSnapshotReady && lastOpenedTimestamp == null -> Res.string.thread_unread_tracking_started
+                    viewState.unreadOnly && unreadSnapshotReady -> Res.string.thread_empty_unread
+                    viewState.followingOnly -> Res.string.thread_empty_following
+                    viewState.unrollOp -> Res.string.thread_empty_unroll
+                    else -> null
+                }
+            if (emptyHint != null) {
+                item(key = "replies_filter_empty") {
+                    ThreadEmptyHint(stringRes(emptyHint))
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun ThreadEmptyHint(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.placeholderText,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+    )
 }
 
 /**
@@ -695,14 +1126,26 @@ private fun CollapsedNoteCompose(
                         )
                     }
                 } else {
+                    val highlightQuery = LocalThreadItemMeta.current?.highlightQuery.orEmpty()
+                    val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = THREAD_SEARCH_HIGHLIGHT_ALPHA)
                     LoadDecryptedContent(baseNote, accountViewModel) { body ->
-                        Text(
-                            text = body,
-                            color = MaterialTheme.colorScheme.placeholderText,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        if (highlightQuery.isEmpty()) {
+                            Text(
+                                text = body,
+                                color = MaterialTheme.colorScheme.placeholderText,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        } else {
+                            Text(
+                                text = remember(body, highlightQuery, highlightColor) { buildHighlightedText(body, highlightQuery, highlightColor, matchTokens = true) },
+                                color = MaterialTheme.colorScheme.placeholderText,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                     }
                 }
             },
@@ -739,10 +1182,33 @@ internal fun CollapsedNoteRowLayout(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    author()
+                    val threadMeta = LocalThreadItemMeta.current
+                    if (threadMeta != null && threadMeta.hasVisibleBadge) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Box(modifier = Modifier.weight(1f, fill = false)) {
+                                author()
+                            }
+                            ThreadRoleBadges(
+                                role = threadMeta.role,
+                                isOwn = threadMeta.isOwn,
+                                showOpBadge = threadMeta.showOpBadge,
+                                showTpBadge = threadMeta.showTpBadge,
+                                showYouBadge = threadMeta.showYouBadge,
+                            )
+                        }
+                    } else {
+                        author()
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
+
+                if (LocalThreadItemMeta.current?.isUnread == true) {
+                    ThreadUnreadDot(modifier = Modifier.padding(end = 6.dp))
+                }
 
                 // Single-line count aligned with the author row (matching timestamp placement on
                 // expanded notes), always shown — even "+0 replies" — for consistency.
@@ -838,6 +1304,7 @@ private fun FullBleedNoteCompose(
 
     Column(
         modifier
+            .drawBehind { drawRect(backgroundColor.value) }
             .fillMaxWidth()
             .padding(top = 10.dp),
     ) {
@@ -879,7 +1346,28 @@ private fun FullBleedNoteCompose(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Size5dp),
                 ) {
-                    if (zapSender != null) {
+                    val threadMeta = LocalThreadItemMeta.current
+                    val showThreadBadges = threadMeta != null && threadMeta.hasVisibleBadge
+                    if (showThreadBadges) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            if (zapSender != null) {
+                                UsernameDisplay(zapSender, Modifier.weight(1f, fill = false), accountViewModel = accountViewModel)
+                            } else {
+                                NoteUsernameDisplay(baseNote, Modifier.weight(1f, fill = false), accountViewModel = accountViewModel, nav = nav)
+                            }
+                            ThreadRoleBadges(
+                                role = threadMeta.role,
+                                isOwn = threadMeta.isOwn,
+                                showOpBadge = threadMeta.showOpBadge,
+                                showTpBadge = threadMeta.showTpBadge,
+                                showYouBadge = threadMeta.showYouBadge,
+                            )
+                        }
+                    } else if (zapSender != null) {
                         UsernameDisplay(zapSender, Modifier.weight(1f), accountViewModel = accountViewModel)
                     } else {
                         NoteUsernameDisplay(baseNote, Modifier.weight(1f), accountViewModel = accountViewModel, nav = nav)
@@ -1119,7 +1607,11 @@ private fun FullBleedNoteCompose(
 
         RenderApprovalIfNeeded(baseNote, accountViewModel, nav)
 
-        ReactionsRow(baseNote, showReactionDetail = true, addPadding = true, editState = editState, accountViewModel = accountViewModel, nav = nav)
+        if (LocalThreadItemMeta.current?.unrollMode != true) {
+            ReactionsRow(baseNote, showReactionDetail = true, addPadding = true, editState = editState, accountViewModel = accountViewModel, nav = nav)
+        } else {
+            Spacer(modifier = DoubleVertSpacer)
+        }
     }
 }
 

@@ -89,6 +89,13 @@ class UiSettingsStoreTest {
             assertEquals(DEFAULT_THREAD_COLORS_ENABLED, settings.threadColorsEnabled)
             assertEquals(DEFAULT_THREAD_LINE_GAP_DP, settings.threadLineGapDp)
             assertEquals(DEFAULT_THREAD_LEVEL_COLORS, settings.threadLevelColors)
+            assertTrue(settings.threadOwnHighlightEnabled)
+            assertTrue(settings.threadFocusedHighlightEnabled)
+            assertNull(settings.threadOpBadgeColor)
+            assertNull(settings.threadTpBadgeColor)
+            assertNull(settings.threadYouBadgeColor)
+            assertNull(settings.threadOwnHighlightColor)
+            assertNull(settings.threadFocusedPostColor)
 
             // Not a constant, and not the data class default either: UiSettings()
             // says ALWAYS, but a store with no feature set reads SIMPLIFIED, and
@@ -236,6 +243,13 @@ class UiSettingsStoreTest {
                             ThreadLevelColor.BLUE,
                             ThreadLevelColor.PURPLE,
                         ),
+                    threadOpBadgeEnabled = false,
+                    threadTpBadgeEnabled = true,
+                    threadYouBadgeEnabled = false,
+                    threadOwnHighlightEnabled = false,
+                    threadUnreadDotsEnabled = false,
+                    threadFabEnabled = false,
+                    threadPinSelfChainEnabled = false,
                 )
 
             store.save(settings)
@@ -250,10 +264,14 @@ class UiSettingsStoreTest {
             raw.edit { prefs ->
                 prefs[UiSettingsStore.UI_THREAD_LINE_GAP_DP] = 99
                 prefs[UiSettingsStore.UI_THREAD_LEVEL_COLORS] = "CYAN,NOPE,RED"
+                prefs[UiSettingsStore.UI_THREAD_OP_BADGE_COLOR] = "INVALID"
+                prefs[UiSettingsStore.UI_THREAD_FOCUSED_POST_COLOR] = "TEAL"
             }
 
             val loaded = UiSettingsStore(raw).load()!!
             assertEquals(MAX_THREAD_LINE_GAP_DP, loaded.threadLineGapDp)
+            assertNull(loaded.threadOpBadgeColor)
+            assertEquals(ThreadLevelColor.TEAL, loaded.threadFocusedPostColor)
             assertEquals(
                 listOf(
                     ThreadLevelColor.CYAN,
@@ -266,6 +284,13 @@ class UiSettingsStoreTest {
                 ),
                 loaded.threadLevelColors,
             )
+
+            // Resetting an optional color back to null removes the stored key instead of leaving the stale value.
+            val store = UiSettingsStore(raw)
+            store.save(loaded.copy(threadFocusedPostColor = null, threadFocusedHighlightEnabled = false))
+            val reloaded = store.load()!!
+            assertNull(reloaded.threadFocusedPostColor)
+            assertFalse(reloaded.threadFocusedHighlightEnabled)
 
             raw.edit { it[UiSettingsStore.UI_THREAD_LINE_GAP_DP] = -4 }
             assertEquals(MIN_THREAD_LINE_GAP_DP, UiSettingsStore(raw).load()!!.threadLineGapDp)

@@ -95,6 +95,10 @@ import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaBleed
 import com.vitorpamplona.amethyst.commons.ui.components.ProvideMediaBleed
 import com.vitorpamplona.amethyst.commons.ui.components.ProvideZoomSourceGroup
 import com.vitorpamplona.amethyst.commons.ui.note.WebxdcPostCard
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.LocalThreadItemMeta
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.THREAD_SEARCH_HIGHLIGHT_ALPHA
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.buildHighlightedText
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.findHighlightRanges
 
 /**
  * How tall a blank line between paragraphs renders, as a fraction of a text line. 1 everywhere by
@@ -211,7 +215,17 @@ private fun RenderWord(
 
     when (word) {
         is RegularTextSegment -> {
-            Text(word.segmentText)
+            val query = LocalThreadItemMeta.current?.highlightQuery.orEmpty()
+            if (query.isEmpty()) {
+                Text(word.segmentText)
+            } else {
+                val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = THREAD_SEARCH_HIGHLIGHT_ALPHA)
+                val highlighted =
+                    remember(word.segmentText, query, highlightColor) {
+                        buildHighlightedText(word.segmentText, query, highlightColor, matchTokens = true)
+                    }
+                Text(highlighted)
+            }
         }
 
         is EmojiSegment -> {
@@ -298,7 +312,17 @@ private fun RenderWord(
 
         // Unknown/other segments fall back to their raw text.
         else -> {
-            Text(word.segmentText)
+            val query = LocalThreadItemMeta.current?.highlightQuery.orEmpty()
+            if (query.isEmpty()) {
+                Text(word.segmentText)
+            } else {
+                val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = THREAD_SEARCH_HIGHLIGHT_ALPHA)
+                val highlighted =
+                    remember(word.segmentText, query, highlightColor) {
+                        buildHighlightedText(word.segmentText, query, highlightColor, matchTokens = true)
+                    }
+                Text(highlighted)
+            }
         }
     }
 }
@@ -338,12 +362,20 @@ private fun HashTagText(
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val background = MaterialTheme.colorScheme.onBackground
+    val highlightQuery = LocalThreadItemMeta.current?.highlightQuery.orEmpty()
+    val highlightColor = primary.copy(alpha = THREAD_SEARCH_HIGHLIGHT_ALPHA)
     val hashtagIcon = remember(segment.hashtag) { checkForHashtagWithIcon(segment.hashtag) }
 
     val annotated =
-        remember(segment.segmentText, primary, background) {
+        remember(segment.segmentText, primary, background, highlightQuery, highlightColor) {
+            val tagText = "#${segment.hashtag}"
+            val ranges = if (highlightQuery.isEmpty()) emptyList() else findHighlightRanges(tagText, highlightQuery, matchTokens = true)
             buildAnnotatedString {
-                withStyle(SpanStyle(color = primary)) { append("#${segment.hashtag}") }
+                withStyle(SpanStyle(color = primary)) { append(tagText) }
+                if (ranges.isNotEmpty()) {
+                    val hlStyle = SpanStyle(background = highlightColor)
+                    ranges.forEach { range -> addStyle(hlStyle, start = range.first, end = range.last + 1) }
+                }
                 if (hashtagIcon != null) {
                     withStyle(SpanStyle(color = primary)) { appendInlineContent("inlineContent", "[icon]") }
                 }

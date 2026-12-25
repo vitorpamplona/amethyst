@@ -89,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.ui.richtext.LocalRichTextSegmentRender
 import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextInteractions
 import com.vitorpamplona.amethyst.commons.ui.richtext.RichTextSegmentRenderer
 import com.vitorpamplona.amethyst.commons.ui.richtext.checkForHashtagWithIcon
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.LocalThreadItemMeta
 import com.vitorpamplona.amethyst.commons.ui.state.produceCachedState
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.inlinePlaceholder
@@ -119,9 +120,12 @@ fun RichTextViewer(
     rendering: TextRendering = TextRendering.GUESS,
 ) {
     val platform = LocalRichTextPlatform.current
+    val highlightQuery = LocalThreadItemMeta.current?.highlightQuery.orEmpty()
+    val isMarkdown = remember(content, rendering) { rendering.isMarkdown(content) }
 
     Column(modifier = modifier) {
-        if (remember(content, rendering) { rendering.isMarkdown(content) }) {
+        // Fall back to the shared rich-text viewer on matched search hits so Markdown replies highlight consistently across platforms.
+        if (highlightQuery.isEmpty() && isMarkdown) {
             // Markdown hands the bleed only to the media on its top-level lines, not to lists or quotes.
             platform.Markdown(content, tags, canPreview, quotesLeft, backgroundColor, callbackUri, accountViewModel, nav)
             return@Column

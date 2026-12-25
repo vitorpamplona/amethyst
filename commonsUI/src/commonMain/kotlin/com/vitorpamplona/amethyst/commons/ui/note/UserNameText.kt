@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -31,6 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.vitorpamplona.amethyst.commons.model.ImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateTextWithEmoji
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.LocalThreadItemMeta
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.THREAD_SEARCH_HIGHLIGHT_ALPHA
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.buildHighlightedText
 
 /**
  * A user's name on one line: [displayName] with its custom emojis resolved against [tags], or the
@@ -48,26 +52,54 @@ fun UserNameText(
     textColor: Color = Color.Unspecified,
     textAlign: TextAlign? = null,
 ) {
+    val highlightQuery = LocalThreadItemMeta.current?.highlightQuery.orEmpty()
     if (displayName != null) {
-        CreateTextWithEmoji(
-            text = displayName,
-            tags = tags,
-            fontWeight = fontWeight,
-            textAlign = textAlign,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = modifier,
-            color = textColor,
-        )
+        if (highlightQuery.isNotEmpty() && !displayName.contains(':')) {
+            val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = THREAD_SEARCH_HIGHLIGHT_ALPHA)
+            Text(
+                text = remember(displayName, highlightQuery, highlightColor) { buildHighlightedText(displayName, highlightQuery, highlightColor) },
+                fontWeight = fontWeight,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = modifier,
+                color = textColor,
+                textAlign = textAlign,
+            )
+        } else {
+            CreateTextWithEmoji(
+                text = displayName,
+                tags = tags,
+                fontWeight = fontWeight,
+                textAlign = textAlign,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = modifier,
+                color = textColor,
+            )
+        }
     } else {
-        Text(
-            text = remember(user) { user.pubkeyDisplayHex() },
-            fontWeight = fontWeight,
-            modifier = modifier,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = textColor,
-            textAlign = textAlign,
-        )
+        val raw = remember(user) { user.pubkeyDisplayHex() }
+        if (highlightQuery.isNotEmpty()) {
+            val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = THREAD_SEARCH_HIGHLIGHT_ALPHA)
+            Text(
+                text = remember(raw, highlightQuery, highlightColor) { buildHighlightedText(raw, highlightQuery, highlightColor) },
+                fontWeight = fontWeight,
+                modifier = modifier,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = textColor,
+                textAlign = textAlign,
+            )
+        } else {
+            Text(
+                text = raw,
+                fontWeight = fontWeight,
+                modifier = modifier,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = textColor,
+                textAlign = textAlign,
+            )
+        }
     }
 }

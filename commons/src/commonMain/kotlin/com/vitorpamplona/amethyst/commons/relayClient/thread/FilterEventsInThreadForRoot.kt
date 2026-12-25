@@ -27,17 +27,22 @@ import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip22Comments.CommentEvent
+
+private val QuoteEventKinds = listOf(TextNoteEvent.KIND, CommentEvent.KIND)
 
 /**
- * Everything that cites the thread [root] (`e`/`E`, `a`/`A`), asked of the relays where
- * reactions to it land: its author's inbox, where it was seen, declared log relays. When
- * none of those is known, [defaultRelays] are asked instead — the same fallback
+ * Everything that cites the thread [root] (`e`/`E`, `a`/`A`, and optionally `q` quotes), asked of
+ * the relays where reactions to it land: its author's inbox, where it was seen, declared log relays.
+ * When none of those is known, [defaultRelays] are asked instead — the same fallback
  * [filterMissingEventsForThread] applies to events it cannot place.
  */
 fun filterEventsInThreadForRoot(
     root: Note,
     since: SincePerRelayMap?,
     defaultRelays: Set<NormalizedRelayUrl> = emptySet(),
+    includeQuotes: Boolean = false,
 ): List<RelayBasedFilter> {
     val addressRoot = if (root is AddressableNote) root.idHex else null
     val eventRoot = if (root !is AddressableNote) root.idHex else root.event?.id
@@ -97,6 +102,35 @@ fun filterEventsInThreadForRoot(
                 emptyList()
             }
 
-        addressList + eventList
+        val quoteTargets =
+            if (includeQuotes) {
+                buildList {
+                    if (eventRoot != null) add(eventRoot)
+                    if (addressRoot != null) add(addressRoot)
+                }
+            } else {
+                emptyList()
+            }
+
+        val quoteList =
+            if (quoteTargets.isNotEmpty()) {
+                listOf(
+                    RelayBasedFilter(
+                        relay = it,
+                        filter =
+                            ExplainedFilter(
+                                purpose = SubPurpose.THREAD,
+                                kinds = QuoteEventKinds,
+                                tags = mapOf("q" to quoteTargets),
+                                since = since,
+                                limit = 200,
+                            ),
+                    ),
+                )
+            } else {
+                emptyList()
+            }
+
+        addressList + eventList + quoteList
     }
 }
