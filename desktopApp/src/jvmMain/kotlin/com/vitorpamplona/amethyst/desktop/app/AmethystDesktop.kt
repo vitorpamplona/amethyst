@@ -29,7 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -635,7 +637,14 @@ fun main(args: Array<String>) {
                     val wheelScrolling = remember { mutableStateOf(false) }
 
                     // Hover shows only while the window is in front, as in native apps, and not after a scroll until the mouse moves.
-                    DesktopTheme(modules, systemDark, showHover = LocalWindowInfo.current.isWindowFocused && !wheelScrolling.value) {
+                    // Derived and handed down as State: only the hover indication reads it, so a wheel
+                    // scroll starting (or the window losing focus) recomposes neither this window nor the theme.
+                    val rootWindowInfo = LocalWindowInfo.current
+                    val showHover =
+                        remember(rootWindowInfo) {
+                            derivedStateOf { rootWindowInfo.isWindowFocused && !wheelScrolling.value }
+                        }
+                    DesktopTheme(modules, systemDark, showHover = showHover) {
                         NowProvider {
                             CompositionLocalProvider(
                                 LocalViewModelStoreOwner provides windowViewModels,
@@ -808,7 +817,7 @@ private fun startupSetting(
 private fun DesktopTheme(
     modules: DesktopAppModules,
     systemDark: Boolean,
-    showHover: Boolean,
+    showHover: State<Boolean>,
     content: @Composable () -> Unit,
 ) {
     val prefs = modules.uiPrefs
@@ -827,7 +836,7 @@ private fun DesktopTheme(
         systemFontFamily = PlatformFonts.ui,
         iconWeight = PlatformIconWeight.current,
         typography = DesktopTypography,
-        showHover = showHover,
+        showHoverState = showHover,
     ) {
         // Material's icon button is a 40 dp circle in a 48 dp touch target: a row of 24 dp icons sat
         // 24 dp apart. With a mouse they are 32 dp, targets included; text fields, switches and
