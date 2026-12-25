@@ -52,11 +52,20 @@ val blossomScheme = listOf(DualCase("blossom"))
 class UrlParser {
     fun Char.isAsciiLetter(): Boolean = (this in 'a'..'z' || this in 'A'..'Z')
 
+    /** Four dotted decimal parts, each 0 to 255: `138.197.111.194`. */
+    fun String.isIpv4(): Boolean {
+        val parts = split('.')
+        return parts.size == 4 && parts.all { it.length in 1..3 && it.all(Char::isDigit) && it.toInt() <= 255 }
+    }
+
     fun Url.isValidTopLevelDomain(): Boolean {
         // IPv6 literal hosts are bracketed (e.g. [2001:db8::1]) and have no dotted TLD, so the
         // letter-first TLD rule below would wrongly reject them. The detector already validated
         // the bracketed address as a syntactically correct IPv6 literal, so accept it directly.
         if (host.startsWith('[')) return true
+        // An IPv4 host has no TLD either. Written with a scheme it is a link (a server of the user's
+        // own answers on its address until it has a domain); without one, `1.22.2.4` is a version.
+        if (wroteWithSchema() && host.isIpv4()) return true
 
         /*
         According to the TLD Applicant Guidebook published June 2012, ICANN does not allow numbers in TLDs.
