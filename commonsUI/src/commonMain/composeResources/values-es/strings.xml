@@ -1543,13 +1543,9 @@
     <string name="event_sync_cancel">Cancelar</string>
     <string name="event_sync_relays_progress">Relés: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sincronización completa</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d evento reenviado a los relés de destino de %2$d recibidos.</item>
-        <item quantity="other">%1$d eventos reenviados a los relés de destino de %2$d recibidos.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d evento aceptado como nuevo por los relés de destino.</item>
-        <item quantity="other">%1$d eventos aceptados como nuevos por los relés de destino.</item>
+        <item quantity="one">%1$s evento aceptado como nuevo por los relés de destino.</item>
+        <item quantity="other">%1$s eventos aceptados como nuevos por los relés de destino.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Completado en %1$d segundo.</item>
@@ -3047,7 +3043,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_error">Error</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
@@ -10307,7 +10302,7 @@
         <item quantity="one">%1$d · %2$d privado</item>
         <item quantity="other">%1$d · %2$d privados</item>
     </plurals>
-    <string name="event_sync_events_sent">Eventos redistribuidos · Nuevos: %1$d · Enviados: %2$d · Recibidos: %3$d</string>
+    <string name="event_sync_events_sent">Eventos redistribuidos · Nuevos: %1$s · Enviados: %2$s · Recibidos: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d de %2$d respuesta cargada.</item>
         <item quantity="other">%1$d de %2$d respuestas cargadas.</item>

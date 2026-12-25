@@ -1521,13 +1521,9 @@
     <string name="event_sync_cancel">Annulla</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sincronizzazione completata</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Inoltrato %1$d evento ai relay di destinazione su %2$d ricevuti.</item>
-        <item quantity="other">Inoltrati %1$d eventi ai relay di destinazione su %2$d ricevuti.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d evento accettato come nuovo dai relay di destinazione.</item>
-        <item quantity="other">%1$d eventi accettati come nuovi dai relay di destinazione.</item>
+        <item quantity="one">%1$s evento accettato come nuovo dai relay di destinazione.</item>
+        <item quantity="other">%1$s eventi accettati come nuovi dai relay di destinazione.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Completato in %1$d secondo.</item>
@@ -2948,7 +2944,7 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="post_noun">Post</string>
-    <string name="event_sync_events_sent">Eventi ridistribuiti · Nuovi: %1$d · Inviati: %2$d · Ricevuti: %3$d</string>
+    <string name="event_sync_events_sent">Eventi ridistribuiti · Nuovi: %1$s · Inviati: %2$s · Ricevuti: %3$s</string>
     <string name="nest_mute">Silenzia</string>
     <string name="nest_unmute">Attiva audio</string>
     <string name="assistant_card_blossom_delete">Elimina il file %1$s da %2$s.</string>

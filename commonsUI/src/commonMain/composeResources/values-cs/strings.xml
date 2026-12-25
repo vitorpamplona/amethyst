@@ -3012,17 +3012,11 @@
     <string name="event_sync_cancel">Zrušit</string>
     <string name="event_sync_relays_progress">Relé: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronizace dokončena</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Předána %1$d událost na cílová relé z %2$d přijatých.</item>
-        <item quantity="few">Předány %1$d události na cílová relé z %2$d přijatých.</item>
-        <item quantity="many">Předáno %1$d události na cílová relé z %2$d přijatých.</item>
-        <item quantity="other">Předáno %1$d událostí na cílová relé z %2$d přijatých.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d událost přijata jako nová cílovými relé.</item>
-        <item quantity="few">%1$d události přijaty jako nové cílovými relé.</item>
-        <item quantity="many">%1$d události přijato jako nové cílovými relé.</item>
-        <item quantity="other">%1$d událostí přijato jako nové cílovými relé.</item>
+        <item quantity="one">%1$s událost přijata jako nová cílovými relé.</item>
+        <item quantity="few">%1$s události přijaty jako nové cílovými relé.</item>
+        <item quantity="many">%1$s události přijato jako nové cílovými relé.</item>
+        <item quantity="other">%1$s událostí přijato jako nové cílovými relé.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Dokončeno za %1$d sekundu.</item>
@@ -3064,7 +3058,6 @@
     <string name="cashu_move_coins_withdraw_ln">Vybrat přes Lightning…</string>
     <string name="cashu_move_coins_export_token">Exportovat jako Cashu token…</string>
     <string name="cashu_move_coins_working">Přesouvám mince…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Připojování</string>
     <string name="event_sync_status_downloading">Stahování</string>
     <string name="event_sync_status_error">Chyba</string>
@@ -11064,7 +11057,7 @@
         <item quantity="many">%1$d · %2$d soukromého</item>
         <item quantity="other">%1$d · %2$d soukromých</item>
     </plurals>
-    <string name="event_sync_events_sent">Přerozdělené události · Nové: %1$d · Odeslané: %2$d · Přijaté: %3$d</string>
+    <string name="event_sync_events_sent">Přerozdělené události · Nové: %1$s · Odeslané: %2$s · Přijaté: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">Načteno %1$d z %2$d odpovědi.</item>
         <item quantity="few">Načteno %1$d z %2$d odpovědí.</item>

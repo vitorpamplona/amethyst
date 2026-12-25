@@ -1622,21 +1622,13 @@
     <string name="event_sync_cancel">إلغاء</string>
     <string name="event_sync_relays_progress">المرحّلات: %1$d / %2$d</string>
     <string name="event_sync_done_title">اكتملت المزامنة</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="zero">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="one">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="two">تمت إعادة توجيه %1$d حدثين إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="few">تمت إعادة توجيه %1$d أحداث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="many">تمت إعادة توجيه %1$d حدثًا إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-        <item quantity="other">تمت إعادة توجيه %1$d حدث إلى المرحّلات الوجهة من أصل %2$d مُستَلَم.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="zero">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="one">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="two">%1$d حدثان قُبِلا كجديدين من قِبل المرحّلات الوجهة.</item>
-        <item quantity="few">%1$d أحداث قُبِلت كجديدة من قِبل المرحّلات الوجهة.</item>
-        <item quantity="many">%1$d حدثًا قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
-        <item quantity="other">%1$d حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="zero">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="one">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="two">%1$s حدثان قُبِلا كجديدين من قِبل المرحّلات الوجهة.</item>
+        <item quantity="few">%1$s أحداث قُبِلت كجديدة من قِبل المرحّلات الوجهة.</item>
+        <item quantity="many">%1$s حدثًا قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
+        <item quantity="other">%1$s حدث قُبِل كجديد من قِبل المرحّلات الوجهة.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="zero">اكتمل في %1$d ثانية.</item>
@@ -3222,7 +3214,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">الأحداث المعاد توزيعها · جديد: %1$d · مُرسَل: %2$d · مُستَقبَل: %3$d</string>
+    <string name="event_sync_events_sent">الأحداث المعاد توزيعها · جديد: %1$s · مُرسَل: %2$s · مُستَقبَل: %3$s</string>
     <string name="nest_mute">كتم الصوت</string>
     <string name="nest_unmute">إلغاء كتم الصوت</string>
     <string name="assistant_card_blossom_delete">حذف الملف %1$s من %2$s.</string>

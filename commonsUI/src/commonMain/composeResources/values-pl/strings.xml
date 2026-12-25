@@ -3006,17 +3006,11 @@
     <string name="event_sync_cancel">Anuluj</string>
     <string name="event_sync_relays_progress">Transmitery: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronizacja zakończona</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Przesłano %1$d zdarzenie do transmiterów docelowych spośród %2$d otrzymanych.</item>
-        <item quantity="few">Przesłano %1$d zdarzenia do transmiterów docelowych spośród %2$d otrzymanych.</item>
-        <item quantity="many">Przesłano %1$d zdarzeń do transmiterów docelowych spośród %2$d otrzymanych.</item>
-        <item quantity="other">Przesłano %1$d zdarzenia do transmiterów docelowych spośród %2$d otrzymanych.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">Transmitery docelowe zaakceptowały jako nowe %1$d zdarzenie.</item>
-        <item quantity="few">Transmitery docelowe zaakceptowały jako nowe %1$d zdarzenia.</item>
-        <item quantity="many">Transmitery docelowe zaakceptowały jako nowe %1$d zdarzeń.</item>
-        <item quantity="other">Transmitery docelowe zaakceptowały jako nowe %1$d zdarzenia.</item>
+        <item quantity="one">Transmitery docelowe zaakceptowały jako nowe %1$s zdarzenie.</item>
+        <item quantity="few">Transmitery docelowe zaakceptowały jako nowe %1$s zdarzenia.</item>
+        <item quantity="many">Transmitery docelowe zaakceptowały jako nowe %1$s zdarzeń.</item>
+        <item quantity="other">Transmitery docelowe zaakceptowały jako nowe %1$s zdarzenia.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Zakończono w ciągu %1$d sekundy.</item>
@@ -3058,7 +3052,6 @@
     <string name="cashu_move_coins_withdraw_ln">Wypłać przez sieć Lightning…</string>
     <string name="cashu_move_coins_export_token">Eksportuj jako token Cashu…</string>
     <string name="cashu_move_coins_working">Przenoszenie monet…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Łączenie</string>
     <string name="event_sync_status_downloading">Pobieranie</string>
     <string name="event_sync_status_error">Błąd</string>
@@ -11062,7 +11055,7 @@
         <item quantity="many">%1$d · %2$d prywatnych</item>
         <item quantity="other">%1$d · %2$d prywatne</item>
     </plurals>
-    <string name="event_sync_events_sent">Wydarzenia rozdystrybuowane · Nowe: %1$d · Wysłane: %2$d · Otrzymane: %3$d</string>
+    <string name="event_sync_events_sent">Wydarzenia rozdystrybuowane · Nowe: %1$s · Wysłane: %2$s · Otrzymane: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">Załadowano %1$d z %2$d odpowiedzi.</item>
         <item quantity="few">Załadowano %1$d z %2$d odpowiedzi.</item>

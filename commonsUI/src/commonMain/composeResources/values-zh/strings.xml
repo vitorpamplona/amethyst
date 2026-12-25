@@ -2004,11 +2004,8 @@
     <string name="event_sync_cancel">取消</string>
     <string name="event_sync_relays_progress">中继： %1$d / %2$d</string>
     <string name="event_sync_done_title">同步完成</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">转发了 %1$d 个事件到目标中继，共接收到 %2$d 个事件。</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d 个事件被目标中继接受为新事件。</item>
+        <item quantity="other">%1$s 个事件被目标中继接受为新事件。</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">在 %1$d 秒内完成。</item>
@@ -3901,7 +3898,6 @@
     <string name="and_more"> +%1$s</string>
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="hls_renditions_label">Renditions</string>
     <string name="web_bookmark_url_label">URL</string>
@@ -9941,7 +9937,7 @@
     <plurals name="audience_count_with_private">
         <item quantity="other">%1$d · %2$d 位私密</item>
     </plurals>
-    <string name="event_sync_events_sent">已重新分发事件 · 新事件：%1$d · 已发送：%2$d · 已接收：%3$d</string>
+    <string name="event_sync_events_sent">已重新分发事件 · 新事件：%1$s · 已发送：%2$s · 已接收：%3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="other">已加载 %1$d / %2$d 份回复。</item>
     </plurals>

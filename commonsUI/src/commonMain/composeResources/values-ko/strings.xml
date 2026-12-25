@@ -1515,11 +1515,8 @@
     <string name="event_sync_cancel">취소</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">동기화 완료</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">수신된 %2$d개 중 %1$d개의 이벤트를 목적지 relay로 전달했습니다.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">목적지 relay에서 %1$d개의 이벤트가 신규로 수락되었습니다.</item>
+        <item quantity="other">목적지 relay에서 %1$s개의 이벤트가 신규로 수락되었습니다.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">%1$d초 만에 완료되었습니다.</item>
@@ -2920,7 +2917,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">이벤트 재배분됨 · 신규: %1$d · 전송: %2$d · 수신: %3$d</string>
+    <string name="event_sync_events_sent">이벤트 재배분됨 · 신규: %1$s · 전송: %2$s · 수신: %3$s</string>
     <string name="nest_mute">음소거</string>
     <string name="nest_unmute">음소거 해제</string>
     <string name="assistant_card_blossom_delete">%2$s에서 파일 %1$s을(를) 삭제합니다.</string>

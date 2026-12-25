@@ -2935,13 +2935,9 @@
     <string name="event_sync_cancel">निरस्त करें</string>
     <string name="event_sync_relays_progress">पुनःप्रसारक। %2$d में से %1$d</string>
     <string name="event_sync_done_title">समचरणीकरण समाप्त</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">अग्रतःप्रेषित %2$d प्राप्त में से %1$d घटना गन्तव्य पुनःप्रसारकों तक।</item>
-        <item quantity="other">अग्रतःप्रेषित %2$d प्राप्त में से %1$d घटनाएँ गन्तव्य पुनःप्रसारकों तक।</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d घटना गन्तव्य पुनःप्रसारकों द्वारा नव्यतः स्वीकृत।</item>
-        <item quantity="other">%1$d घटनाएँ गन्तव्य पुनःप्रसारकों द्वारा नव्यतः स्वीकृत।</item>
+        <item quantity="one">%1$s घटना गन्तव्य पुनःप्रसारकों द्वारा नव्यतः स्वीकृत।</item>
+        <item quantity="other">%1$s घटनाएँ गन्तव्य पुनःप्रसारकों द्वारा नव्यतः स्वीकृत।</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">%1$d सेकण्ड में सम्पन्न।</item>
@@ -2977,7 +2973,6 @@
     <string name="cashu_move_coins_withdraw_ln">Lightning द्वारा निकालें…</string>
     <string name="cashu_move_coins_export_token">Cashu अक्षरराशि के रूप में निर्यात…</string>
     <string name="cashu_move_coins_working">रूप्य स्थानान्तरण…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">संयोजन किया जा रहा है</string>
     <string name="event_sync_status_downloading">अवरोहण चालू</string>
     <string name="event_sync_status_error">अपक्रम</string>
@@ -10290,7 +10285,7 @@
         <item quantity="one">%1$d · %2$d निजी</item>
         <item quantity="other">%1$d · %2$d निजी</item>
     </plurals>
-    <string name="event_sync_events_sent">घटनाएँ पुनःवितरित · नए: %1$d · भेजे गए: %2$d · प्राप्त: %3$d</string>
+    <string name="event_sync_events_sent">घटनाएँ पुनःवितरित · नए: %1$s · भेजे गए: %2$s · प्राप्त: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%2$d में से %1$d प्रतिवचन का आवहन हो गया।</item>
         <item quantity="other">%2$d में से %1$d प्रतिवचनों का आवहन हो गया।</item>

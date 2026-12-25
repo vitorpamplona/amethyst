@@ -1508,11 +1508,8 @@
     <string name="event_sync_cancel">Batal</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinkronisasi selesai</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">Diteruskan %1$d acara ke relay tujuan dari %2$d yang diterima.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d acara diterima sebagai baru oleh relay tujuan.</item>
+        <item quantity="other">%1$s acara diterima sebagai baru oleh relay tujuan.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">Selesai dalam %1$d detik.</item>
@@ -2934,7 +2931,6 @@
     <string name="event_sync_outbox_relays">Outbox</string>
     <string name="event_sync_inbox_relays">Inbox</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_label">Codec</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="attestation_valid">Valid</string>
@@ -3011,7 +3007,7 @@
     <string name="zap_description">Zap</string>
     <string name="browser_address_hint">Cari atau masukkan alamat</string>
     <string name="napplet_untitled">nApplet Tanpa Judul</string>
-    <string name="event_sync_events_sent">Acara didistribusikan ulang · Baru: %1$d · Dikirim: %2$d · Diterima: %3$d</string>
+    <string name="event_sync_events_sent">Acara didistribusikan ulang · Baru: %1$s · Dikirim: %2$s · Diterima: %3$s</string>
     <string name="nest_mute">Bisukan</string>
     <string name="nest_unmute">Aktifkan suara</string>
     <string name="assistant_card_blossom_delete">Hapus file %1$s dari %2$s.</string>

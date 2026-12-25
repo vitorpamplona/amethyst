@@ -2935,13 +2935,9 @@
     <string name="event_sync_cancel">Annuleren</string>
     <string name="event_sync_relays_progress">Relays: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronisatie voltooid</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d bericht doorgestuurd naar bestemmingsrelays van %2$d ontvangen.</item>
-        <item quantity="other">%1$d berichten doorgestuurd naar bestemmingsrelays van %2$d ontvangen.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d bericht geaccepteerd als nieuw door bestemmingsrelays.</item>
-        <item quantity="other">%1$d berichten geaccepteerd als nieuw door bestemmingsrelays.</item>
+        <item quantity="one">%1$s bericht geaccepteerd als nieuw door bestemmingsrelays.</item>
+        <item quantity="other">%1$s berichten geaccepteerd als nieuw door bestemmingsrelays.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Voltooid in %1$d seconde.</item>
@@ -2977,7 +2973,6 @@
     <string name="cashu_move_coins_withdraw_ln">Terugtrekken via Lightning…</string>
     <string name="cashu_move_coins_export_token">Exporteren als Cashu-token…</string>
     <string name="cashu_move_coins_working">Munten verplaatsen…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Verbinden</string>
     <string name="event_sync_status_downloading">Downloaden</string>
     <string name="event_sync_status_error">Fout</string>
@@ -10290,7 +10285,7 @@
         <item quantity="one">%1$d · %2$d privé</item>
         <item quantity="other">%1$d · %2$d privé</item>
     </plurals>
-    <string name="event_sync_events_sent">Berichten herverdeeld · Nieuw: %1$d · Verzonden: %2$d · Ontvangen: %3$d</string>
+    <string name="event_sync_events_sent">Berichten herverdeeld · Nieuw: %1$s · Verzonden: %2$s · Ontvangen: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d van %2$d reactie geladen.</item>
         <item quantity="other">%1$d van %2$d reacties geladen.</item>

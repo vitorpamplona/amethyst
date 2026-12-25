@@ -3015,17 +3015,11 @@
     <string name="event_sync_cancel">Prekini</string>
     <string name="event_sync_relays_progress">Releji: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinhronizacija zaključena</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Ciljnim relejem posredovan %1$d dogodek od %2$d prejetih.</item>
-        <item quantity="two">Ciljnim relejem posredovana %1$d dogodka od %2$d prejetih.</item>
-        <item quantity="few">Ciljnim relejem posredovani %1$d dogodki od %2$d prejetih.</item>
-        <item quantity="other">Ciljnim relejem posredovanih %1$d dogodkov od %2$d prejetih.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">Ciljni releji so kot nov sprejeli %1$d dogodek.</item>
-        <item quantity="two">Ciljni releji so kot nova sprejeli %1$d dogodka.</item>
-        <item quantity="few">Ciljni releji so kot nove sprejeli %1$d dogodke.</item>
-        <item quantity="other">Ciljni releji so kot nove sprejeli %1$d dogodkov.</item>
+        <item quantity="one">Ciljni releji so kot nov sprejeli %1$s dogodek.</item>
+        <item quantity="two">Ciljni releji so kot nova sprejeli %1$s dogodka.</item>
+        <item quantity="few">Ciljni releji so kot nove sprejeli %1$s dogodke.</item>
+        <item quantity="other">Ciljni releji so kot nove sprejeli %1$s dogodkov.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Zaključeno v %1$d sekundi.</item>
@@ -3067,7 +3061,6 @@
     <string name="cashu_move_coins_withdraw_ln">Izplačaj prek Lightninga…</string>
     <string name="cashu_move_coins_export_token">Izvozi kot žeton Cashu…</string>
     <string name="cashu_move_coins_working">Premikam kovance…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Povezujem</string>
     <string name="event_sync_status_downloading">Prenašam</string>
     <string name="event_sync_status_error">Napaka</string>
@@ -11062,7 +11055,7 @@
         <item quantity="few">%1$d · %2$d zasebni</item>
         <item quantity="other">%1$d · %2$d zasebnih</item>
     </plurals>
-    <string name="event_sync_events_sent">Prerazporejeni dogodki · Novi: %1$d · Poslani: %2$d · Prejeti: %3$d</string>
+    <string name="event_sync_events_sent">Prerazporejeni dogodki · Novi: %1$s · Poslani: %2$s · Prejeti: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">Naloženo %1$d od %2$d odziva.</item>
         <item quantity="two">Naloženo %1$d od %2$d odzivov.</item>

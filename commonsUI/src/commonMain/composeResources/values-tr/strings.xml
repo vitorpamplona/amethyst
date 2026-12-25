@@ -1548,13 +1548,9 @@
     <string name="event_sync_cancel">İptal</string>
     <string name="event_sync_relays_progress">Relay'ler: %1$d / %2$d</string>
     <string name="event_sync_done_title">Senkronizasyon tamamlandı</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%2$d alınan etkinlikten %1$d tanesi hedef relay'lere iletildi.</item>
-        <item quantity="other">%2$d alınan etkinlikten %1$d tanesi hedef relay'lere iletildi.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d etkinlik hedef relay'ler tarafından yeni olarak kabul edildi.</item>
-        <item quantity="other">%1$d etkinlik hedef relay'ler tarafından yeni olarak kabul edildi.</item>
+        <item quantity="one">%1$s etkinlik hedef relay'ler tarafından yeni olarak kabul edildi.</item>
+        <item quantity="other">%1$s etkinlik hedef relay'ler tarafından yeni olarak kabul edildi.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">%1$d saniyede tamamlandı.</item>
@@ -3009,7 +3005,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_label">Codec</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
@@ -3073,7 +3068,7 @@
     <string name="zap_description">Zap</string>
     <string name="browser_address_hint">Ara veya adres gir</string>
     <string name="napplet_untitled">Başlıksız nApplet</string>
-    <string name="event_sync_events_sent">Yeniden dağıtılan etkinlikler · Yeni: %1$d · Gönderilen: %2$d · Alınan: %3$d</string>
+    <string name="event_sync_events_sent">Yeniden dağıtılan etkinlikler · Yeni: %1$s · Gönderilen: %2$s · Alınan: %3$s</string>
     <string name="nest_mute">Sessize al</string>
     <string name="nest_unmute">Sesi aç</string>
     <string name="assistant_card_blossom_delete">%1$s dosyasının %2$s üzerinden silinmesi.</string>

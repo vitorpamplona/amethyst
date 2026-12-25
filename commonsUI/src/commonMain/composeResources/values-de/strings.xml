@@ -2932,13 +2932,9 @@
     <string name="event_sync_cancel">Abbrechen</string>
     <string name="event_sync_relays_progress">Relays: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronisierung abgeschlossen</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d Ereignis an Ziel-Relays weitergeleitet von %2$d empfangenen.</item>
-        <item quantity="other">%1$d Ereignisse an Ziel-Relays weitergeleitet von %2$d empfangenen.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d Ereignis von Ziel-Relays als neu akzeptiert.</item>
-        <item quantity="other">%1$d Ereignisse von Ziel-Relays als neu akzeptiert.</item>
+        <item quantity="one">%1$s Ereignis von Ziel-Relays als neu akzeptiert.</item>
+        <item quantity="other">%1$s Ereignisse von Ziel-Relays als neu akzeptiert.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Abgeschlossen in %1$d Sekunde.</item>
@@ -2974,7 +2970,6 @@
     <string name="cashu_move_coins_withdraw_ln">Über Lightning abheben…</string>
     <string name="cashu_move_coins_export_token">Als Cashu-Token exportieren…</string>
     <string name="cashu_move_coins_working">Coins werden verschoben…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Verbinden</string>
     <string name="event_sync_status_downloading">Herunterladen</string>
     <string name="event_sync_status_error">Fehler</string>
@@ -10331,7 +10326,7 @@
         <item quantity="one">%1$d · %2$d privat</item>
         <item quantity="other">%1$d · %2$d privat</item>
     </plurals>
-    <string name="event_sync_events_sent">Ereignisse verteilt · Neu: %1$d · Gesendet: %2$d · Empfangen: %3$d</string>
+    <string name="event_sync_events_sent">Ereignisse verteilt · Neu: %1$s · Gesendet: %2$s · Empfangen: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d von %2$d Antwort geladen.</item>
         <item quantity="other">%1$d von %2$d Antworten geladen.</item>

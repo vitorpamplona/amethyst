@@ -1528,11 +1528,8 @@
     <string name="event_sync_cancel">取消</string>
     <string name="event_sync_relays_progress">Relay：%1$d / %2$d</string>
     <string name="event_sync_done_title">同步完成</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="other">已將 %2$d 筆接收事件中的 %1$d 筆轉送至目的地 relay。</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="other">%1$d 筆事件已被目的地 relay 接受為新事件。</item>
+        <item quantity="other">%1$s 筆事件已被目的地 relay 接受為新事件。</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="other">已在 %1$d 秒內完成。</item>
@@ -2939,7 +2936,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">已重新分配的事件 · 新事件：%1$d · 已傳送：%2$d · 已接收：%3$d</string>
+    <string name="event_sync_events_sent">已重新分配的事件 · 新事件：%1$s · 已傳送：%2$s · 已接收：%3$s</string>
     <string name="nest_mute">靜音</string>
     <string name="nest_unmute">取消靜音</string>
     <string name="assistant_card_blossom_delete">從 %2$s 刪除檔案 %1$s。</string>

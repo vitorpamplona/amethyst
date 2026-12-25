@@ -1526,13 +1526,9 @@
     <string name="event_sync_start_anyway">Έναρξη Ούτως ή Άλλως (δεδομένα κινητής)</string>
     <string name="event_sync_cancel">Ακύρωση</string>
     <string name="event_sync_done_title">Ο συγχρονισμός ολοκληρώθηκε</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Προωθήθηκε %1$d συμβάν στα relay προορισμού από τα %2$d που ελήφθησαν.</item>
-        <item quantity="other">Προωθήθηκαν %1$d συμβάντα στα relay προορισμού από τα %2$d που ελήφθησαν.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d συμβάν έγινε αποδεκτό ως νέο από τα relay προορισμού.</item>
-        <item quantity="other">%1$d συμβάντα αποδεκτά ως νέα από τα relay προορισμού.</item>
+        <item quantity="one">%1$s συμβάν έγινε αποδεκτό ως νέο από τα relay προορισμού.</item>
+        <item quantity="other">%1$s συμβάντα αποδεκτά ως νέα από τα relay προορισμού.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Ολοκληρώθηκε σε %1$d δευτερόλεπτο.</item>
@@ -2939,7 +2935,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Συμβάντα αναδιανεμημένα · Νέα: %1$d · Απεσταλμένα: %2$d · Ληφθέντα: %3$d</string>
+    <string name="event_sync_events_sent">Συμβάντα αναδιανεμημένα · Νέα: %1$s · Απεσταλμένα: %2$s · Ληφθέντα: %3$s</string>
     <string name="nest_mute">Σίγαση</string>
     <string name="nest_unmute">Άρση σίγασης</string>
     <string name="assistant_card_blossom_delete">Διαγραφή του αρχείου %1$s από %2$s.</string>

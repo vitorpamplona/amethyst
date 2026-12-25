@@ -2935,13 +2935,9 @@
     <string name="event_sync_cancel">Mégse</string>
     <string name="event_sync_relays_progress">Átjátszók: %1$d / %2$d</string>
     <string name="event_sync_done_title">Szinkronizálás kész</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d esemény továbbítva a célátjátszóknak a fogadott %2$d eseményből.</item>
-        <item quantity="other">%1$d esemény továbbítva a célátjátszóknak a fogadott %2$d eseményből.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">A célátjátszók által %1$d esemény újként elfogadva.</item>
-        <item quantity="other">A célátjátszók által %1$d esemény újként elfogadva.</item>
+        <item quantity="one">A célátjátszók által %1$s esemény újként elfogadva.</item>
+        <item quantity="other">A célátjátszók által %1$s esemény újként elfogadva.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">%1$d másodperc alatt elkészült.</item>
@@ -2977,7 +2973,6 @@
     <string name="cashu_move_coins_withdraw_ln">Kifizetés Lightningon keresztül…</string>
     <string name="cashu_move_coins_export_token">Exportálás Cashu tokenként…</string>
     <string name="cashu_move_coins_working">Érmék áthelyezése…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Kapcsolódás</string>
     <string name="event_sync_status_downloading">Letöltés</string>
     <string name="event_sync_status_error">Hiba</string>
@@ -10290,7 +10285,7 @@
         <item quantity="one">%1$d · %2$d privát</item>
         <item quantity="other">%1$d · %2$d privát</item>
     </plurals>
-    <string name="event_sync_events_sent">Újraelosztott események · Új: %1$d · Elküldött: %2$d · Fogadott: %3$d</string>
+    <string name="event_sync_events_sent">Újraelosztott események · Új: %1$s · Elküldött: %2$s · Fogadott: %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%2$d válaszból %1$d betöltve.</item>
         <item quantity="other">%2$d válaszból %1$d betöltve.</item>

@@ -51,3 +51,13 @@ hours a day; when that runs out, the sync is cancelled and can be resumed.
 
 NIP-77 for Relay Sync is still off by default (`EventSync.useNegentropy`). Lanes read over NIP-77 only
 move when the source is finished.
+
+## The screen
+
+`EventSyncScreen` wires, `EventSyncContent` draws from its arguments (`EventSyncRenderTest` renders
+every state), with the Checkup's cards, rows and pills:
+
+- The top card is only about this sync: progress, or how it ended, tinted green, amber or red.
+- The card under it is only about the next one: the date range, closed to one row, and Start sync or
+  Start over. Resume keeps the dates of the sync it continues, so the range is never next to it.
+- A destination is listed once, with a line per list it is in; finished relays that had nothing fold.

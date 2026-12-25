@@ -1566,15 +1566,10 @@
     <string name="event_sync_cancel">Atcelt</string>
     <string name="event_sync_relays_progress">Relay: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinhronizācija pabeigta</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="zero">Pārsūtīti %1$d notikumi uz galamērķa relay no %2$d saņemtajiem.</item>
-        <item quantity="one">Pārsūtīts %1$d notikums uz galamērķa relay no %2$d saņemtajiem.</item>
-        <item quantity="other">Pārsūtīti %1$d notikumi uz galamērķa relay no %2$d saņemtajiem.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="zero">%1$d notikumi galamērķa relay pieņemti kā jauni.</item>
-        <item quantity="one">%1$d notikums galamērķa relay pieņemts kā jauns.</item>
-        <item quantity="other">%1$d notikumi galamērķa relay pieņemti kā jauni.</item>
+        <item quantity="zero">%1$s notikumi galamērķa relay pieņemti kā jauni.</item>
+        <item quantity="one">%1$s notikums galamērķa relay pieņemts kā jauns.</item>
+        <item quantity="other">%1$s notikumi galamērķa relay pieņemti kā jauni.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="zero">Pabeigts %1$d sekundēs.</item>
@@ -3051,7 +3046,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Pārdistribuēti notikumi · Jauni: %1$d · Nosūtīti: %2$d · Saņemti: %3$d</string>
+    <string name="event_sync_events_sent">Pārdistribuēti notikumi · Jauni: %1$s · Nosūtīti: %2$s · Saņemti: %3$s</string>
     <string name="nest_mute">Izslēgt skaņu</string>
     <string name="nest_unmute">Ieslēgt skaņu</string>
     <string name="assistant_card_blossom_delete">Dzēst failu %1$s no %2$s.</string>

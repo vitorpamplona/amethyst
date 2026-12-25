@@ -3825,15 +3825,11 @@
     <string name="event_sync_start_anyway">Start Anyway (mobile data)</string>
     <string name="event_sync_cancel">Cancel</string>
     <string name="event_sync_relays_progress">Relays: %1$d / %2$d</string>
-    <string name="event_sync_events_sent">Events redistributed · New: %1$d · Sent: %2$d · Received: %3$d</string>
+    <string name="event_sync_events_sent">Events redistributed · New: %1$s · Sent: %2$s · Received: %3$s</string>
     <string name="event_sync_done_title">Sync complete</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Forwarded %1$d event to destination relays out of %2$d received.</item>
-        <item quantity="other">Forwarded %1$d events to destination relays out of %2$d received.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d event accepted as new by destination relays.</item>
-        <item quantity="other">%1$d events accepted as new by destination relays.</item>
+        <item quantity="one">%1$s event accepted as new by destination relays.</item>
+        <item quantity="other">%1$s events accepted as new by destination relays.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Completed in %1$d second.</item>
@@ -3881,7 +3877,6 @@
     <string name="cashu_move_coins_withdraw_ln">Withdraw via Lightning…</string>
     <string name="cashu_move_coins_export_token">Export as Cashu token…</string>
     <string name="cashu_move_coins_working">Moving coins…</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="event_sync_status_connecting">Connecting</string>
     <string name="event_sync_status_downloading">Downloading</string>
     <string name="event_sync_status_error">Error</string>

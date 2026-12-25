@@ -1553,13 +1553,9 @@
     <string name="event_sync_cancel">Nuligi</string>
     <string name="event_sync_relays_progress">relay-oj: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinkronigo kompleta</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Plusendita %1$d evento al celaj relay-oj el %2$d ricevitaj.</item>
-        <item quantity="other">Plusenditaj %1$d eventoj al celaj relay-oj el %2$d ricevitaj.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d evento akceptita kiel nova de celaj relay-oj.</item>
-        <item quantity="other">%1$d eventoj akceptitaj kiel novaj de celaj relay-oj.</item>
+        <item quantity="one">%1$s evento akceptita kiel nova de celaj relay-oj.</item>
+        <item quantity="other">%1$s eventoj akceptitaj kiel novaj de celaj relay-oj.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Kompletita en %1$d sekundo.</item>
@@ -3030,7 +3026,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="share_of">%1$d/%2$d</string>
     <string name="event_sync_dm_relays">DMs</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
@@ -3073,7 +3068,7 @@
     <string name="zap_description">Zap</string>
     <string name="browser_address_hint">Serĉi aŭ enigi adreson</string>
     <string name="napplet_untitled">Sennoma nApplet</string>
-    <string name="event_sync_events_sent">Eventoj redistribuitaj · Novaj: %1$d · Senditaj: %2$d · Ricevitaj: %3$d</string>
+    <string name="event_sync_events_sent">Eventoj redistribuitaj · Novaj: %1$s · Senditaj: %2$s · Ricevitaj: %3$s</string>
     <string name="nest_mute">Silentigi</string>
     <string name="nest_unmute">Malsilentigi</string>
     <string name="assistant_card_blossom_delete">Forigi la dosieron %1$s el %2$s.</string>

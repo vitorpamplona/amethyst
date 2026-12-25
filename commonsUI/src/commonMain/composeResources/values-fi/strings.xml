@@ -1542,13 +1542,9 @@
     <string name="event_sync_cancel">Peruuta</string>
     <string name="event_sync_relays_progress">Relayt: %1$d / %2$d</string>
     <string name="event_sync_done_title">Synkronointi valmis</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Välitetty %1$d tapahtuma kohderelayhyn, %2$d vastaanotetusta.</item>
-        <item quantity="other">Välitetty %1$d tapahtumaa kohderelayhyn, %2$d vastaanotetusta.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d tapahtuma hyväksytty uutena kohderelayn toimesta.</item>
-        <item quantity="other">%1$d tapahtumaa hyväksytty uusina kohderelayn toimesta.</item>
+        <item quantity="one">%1$s tapahtuma hyväksytty uutena kohderelayn toimesta.</item>
+        <item quantity="other">%1$s tapahtumaa hyväksytty uusina kohderelayn toimesta.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Valmistui %1$d sekunnissa.</item>
@@ -2978,7 +2974,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Uudelleen jaetut tapahtumat · Uudet: %1$d · Lähetetyt: %2$d · Vastaanotetut: %3$d</string>
+    <string name="event_sync_events_sent">Uudelleen jaetut tapahtumat · Uudet: %1$s · Lähetetyt: %2$s · Vastaanotetut: %3$s</string>
     <string name="nest_mute">Mykistä</string>
     <string name="nest_unmute">Poista mykistys</string>
     <string name="assistant_card_blossom_delete">Poista tiedosto %1$s palvelimilta %2$s.</string>

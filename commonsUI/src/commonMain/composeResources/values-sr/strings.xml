@@ -1555,15 +1555,10 @@
     <string name="event_sync_cancel">Otkaži</string>
     <string name="event_sync_relays_progress">Relay-i: %1$d / %2$d</string>
     <string name="event_sync_done_title">Sinhronizacija završena</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">Prosleđen %1$d događaj na odredišne relay-e od %2$d primljenih.</item>
-        <item quantity="few">Prosleđena %1$d događaja na odredišne relay-e od %2$d primljenih.</item>
-        <item quantity="other">Prosleđeno %1$d događaja na odredišne relay-e od %2$d primljenih.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d događaj prihvaćen kao nov od strane odredišnih relay-a.</item>
-        <item quantity="few">%1$d događaja prihvaćena kao nova od strane odredišnih relay-a.</item>
-        <item quantity="other">%1$d događaja prihvaćeno kao novo od strane odredišnih relay-a.</item>
+        <item quantity="one">%1$s događaj prihvaćen kao nov od strane odredišnih relay-a.</item>
+        <item quantity="few">%1$s događaja prihvaćena kao nova od strane odredišnih relay-a.</item>
+        <item quantity="other">%1$s događaja prihvaćeno kao novo od strane odredišnih relay-a.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Završeno za %1$d sekundu.</item>
@@ -3031,7 +3026,7 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="event_sync_events_sent">Redistribuirani događaji · Novi: %1$d · Poslato: %2$d · Primljeno: %3$d</string>
+    <string name="event_sync_events_sent">Redistribuirani događaji · Novi: %1$s · Poslato: %2$s · Primljeno: %3$s</string>
     <string name="nest_mute">Utišaj</string>
     <string name="nest_unmute">Uključi zvuk</string>
     <string name="assistant_card_blossom_delete">Obriši datoteku %1$s sa %2$s.</string>

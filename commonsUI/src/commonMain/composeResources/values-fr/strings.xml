@@ -1662,13 +1662,9 @@
     <string name="event_sync_cancel">Annuler</string>
     <string name="event_sync_relays_progress">Relais : %1$d / %2$d</string>
     <string name="event_sync_done_title">Synchronisation terminée</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d événement transmis vers les relais de destination sur %2$d reçus.</item>
-        <item quantity="other">%1$d événements transmis vers les relais de destination sur %2$d reçus.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d événement accepté comme nouveau par les relais de destination.</item>
-        <item quantity="other">%1$d événements acceptés comme nouveaux par les relais de destination.</item>
+        <item quantity="one">%1$s événement accepté comme nouveau par les relais de destination.</item>
+        <item quantity="other">%1$s événements acceptés comme nouveaux par les relais de destination.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">Terminé en %1$d seconde.</item>
@@ -3261,7 +3257,6 @@
     <string name="search_filters_section_source">Source</string>
     <string name="kinds">Kinds</string>
     <string name="share_of">%1$d/%2$d</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="video_quality_auto">Auto</string>
     <string name="hls_description_label">Description</string>
     <string name="hls_codec_label">Codec</string>
@@ -10290,7 +10285,7 @@
         <item quantity="one">%1$d · %2$d privé</item>
         <item quantity="other">%1$d · %2$d privés</item>
     </plurals>
-    <string name="event_sync_events_sent">Événements redistribués · Nouveaux : %1$d · Envoyés : %2$d · Reçus : %3$d</string>
+    <string name="event_sync_events_sent">Événements redistribués · Nouveaux : %1$s · Envoyés : %2$s · Reçus : %3$s</string>
     <plurals name="poll_results_loaded">
         <item quantity="one">%1$d sur %2$d réponse chargée.</item>
         <item quantity="other">%1$d sur %2$d réponses chargées.</item>

@@ -1555,13 +1555,9 @@
     <string name="event_sync_cancel">لغو</string>
     <string name="event_sync_relays_progress">relay ها: %1$d / %2$d</string>
     <string name="event_sync_done_title">همگام‌سازی کامل شد</string>
-    <plurals name="event_sync_done_sent">
-        <item quantity="one">%1$d رویداد از %2$d دریافت‌شده به relay های مقصد ارسال شد.</item>
-        <item quantity="other">%1$d رویداد از %2$d دریافت‌شده به relay های مقصد ارسال شد.</item>
-    </plurals>
     <plurals name="event_sync_done_accepted">
-        <item quantity="one">%1$d رویداد به عنوان جدید توسط relay های مقصد پذیرفته شد.</item>
-        <item quantity="other">%1$d رویداد به عنوان جدید توسط relay های مقصد پذیرفته شد.</item>
+        <item quantity="one">%1$s رویداد به عنوان جدید توسط relay های مقصد پذیرفته شد.</item>
+        <item quantity="other">%1$s رویداد به عنوان جدید توسط relay های مقصد پذیرفته شد.</item>
     </plurals>
     <plurals name="event_sync_done_duration">
         <item quantity="one">در %1$d ثانیه تکمیل شد.</item>
@@ -3036,7 +3032,6 @@
     <string name="share_of">%1$d/%2$d</string>
     <string name="event_sync_outbox_relays">Outbox</string>
     <string name="event_sync_inbox_relays">Inbox</string>
-    <string name="event_sync_less_than_until">&lt;%1$s</string>
     <string name="hls_codec_h264">H.264</string>
     <string name="web_bookmark_url_label">URL</string>
     <string name="web_bookmark_url_placeholder">https://example.com</string>
@@ -3073,7 +3068,7 @@
     <string name="onchain_send_fee_tier_label_rate_eta">%1$s · %2$s sat/vB · %3$s</string>
     <string name="browser_address_hint">جستجو یا وارد کردن آدرس</string>
     <string name="napplet_untitled">nApplet بی‌عنوان</string>
-    <string name="event_sync_events_sent">رویدادهای توزیع‌مجدد · جدید: %1$d · ارسال‌شده: %2$d · دریافت‌شده: %3$d</string>
+    <string name="event_sync_events_sent">رویدادهای توزیع‌مجدد · جدید: %1$s · ارسال‌شده: %2$s · دریافت‌شده: %3$s</string>
     <string name="nest_mute">بی‌صدا</string>
     <string name="nest_unmute">باصدا</string>
     <string name="assistant_card_blossom_delete">حذف فایل %1$s از %2$s.</string>
