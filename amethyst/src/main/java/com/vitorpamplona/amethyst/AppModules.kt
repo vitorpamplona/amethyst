@@ -167,6 +167,7 @@ import com.vitorpamplona.amethyst.service.frontpage.FrontPagePrintingForegroundS
 import com.vitorpamplona.amethyst.service.images.ImageCacheFactory
 import com.vitorpamplona.amethyst.service.images.ImageLoaderSetup
 import com.vitorpamplona.amethyst.service.images.ThumbnailDiskCache
+import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorkGate
 import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorker
 import com.vitorpamplona.amethyst.service.location.LocationState
 import com.vitorpamplona.amethyst.service.notifications.AlwaysOnNotificationServiceManager
@@ -1577,8 +1578,17 @@ class AppModules(
         // Daily Web of Trust upkeep (Wi-Fi only) for accounts that only get push notifications.
         TrustNetworkSyncWorker.schedule(appContext)
 
-        // Every few hours, catch the accounts' local relays up with their own relays.
-        LocalRelaySyncWorker.schedule(appContext)
+        // Every few hours, catch the accounts' local relays up with their own relays: enqueued only
+        // while some saved account has a local relay, so everyone else is not woken every 6h.
+        LocalRelaySyncWorkGate(
+            savedAccounts = LocalPreferences.accountsFlow(),
+            allSavedAccounts = { LocalPreferences.allSavedAccounts() },
+            loadedAccounts = accountsCache.accounts,
+            hasLocalRelayServers = { LocalPreferences.hasLocalRelayServers(it) },
+            scope = applicationIOScope,
+            onLocalRelays = { LocalRelaySyncWorker.schedule(appContext) },
+            onNoLocalRelays = { LocalRelaySyncWorker.cancel(appContext) },
+        ).start()
 
         // "Starting soon" reminders for NIP-52 appointments the user RSVP'd to as
         // ACCEPTED. The 15-min periodic scanner is only scheduled while it can
