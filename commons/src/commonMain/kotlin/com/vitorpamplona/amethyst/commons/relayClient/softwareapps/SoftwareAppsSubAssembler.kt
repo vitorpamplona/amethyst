@@ -39,9 +39,10 @@ class SoftwareAppsSubAssembler(
             since,
             key.feeds.first().lastNoteCreatedAtIfFilled(),
             key.blockedRelays.value,
+            key.catalogRelays.value,
         )
 
-    // Re-evaluate when the user blocks/unblocks zapstore's relay so the global Apps feed
-    // stops/starts querying it without a restart.
-    override fun extraInvalidators(key: SoftwareAppsQueryState): List<Flow<*>> = listOf(key.blockedRelays)
+    // Re-evaluate when the user edits the app catalog relays, or blocks or unblocks one, so the
+    // global Apps feed follows without a restart.
+    override fun extraInvalidators(key: SoftwareAppsQueryState): List<Flow<*>> = listOf(key.blockedRelays, key.catalogRelays)
 }

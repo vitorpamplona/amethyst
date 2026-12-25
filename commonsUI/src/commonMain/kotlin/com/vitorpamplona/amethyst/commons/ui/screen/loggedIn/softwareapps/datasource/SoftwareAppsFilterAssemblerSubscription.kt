@@ -51,6 +51,7 @@ fun SoftwareAppsFilterAssemblerSubscription(
                 scope = accountViewModel.viewModelScope,
                 feed = accountViewModel.feedStates.softwareAppsFeed,
                 blockedRelays = account.blockedRelayList.flow,
+                catalogRelays = account.appCatalogRelayList.flow,
             )
         }
 

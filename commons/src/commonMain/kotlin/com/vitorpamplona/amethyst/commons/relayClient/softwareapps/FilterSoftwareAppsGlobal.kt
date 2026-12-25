@@ -30,23 +30,21 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
 import com.vitorpamplona.quartz.nip51Lists.releaseArtifactSet.ReleaseArtifactSetEvent
 
-// zapstore's relay indexes the entire software-app catalog (NIP-82), so the
-// global Apps feed always queries it in addition to the user's own relays —
-// unless the user has explicitly added it to their blocked relay list.
+/** Zapstore's relay, which indexes the whole software catalog: asked while the user has no kind 10067. */
 val ZAPSTORE_APP_RELAY: NormalizedRelayUrl = "wss://relay.zapstore.dev".normalizeRelayUrl()
 
+/**
+ * Every app on the global relays, plus the user's app catalog relays (NIP-82 kind 10067,
+ * [catalogRelays]) that they have not blocked: catalogs hold what general relays may not.
+ */
 fun filterSoftwareAppsGlobal(
     relays: GlobalTopNavPerRelayFilterSet,
     since: SincePerRelayMap?,
     defaultSince: Long? = null,
     blockedRelays: Set<NormalizedRelayUrl> = emptySet(),
+    catalogRelays: Set<NormalizedRelayUrl> = setOf(ZAPSTORE_APP_RELAY),
 ): List<RelayBasedFilter> {
-    val relayUrls =
-        if (ZAPSTORE_APP_RELAY in blockedRelays) {
-            relays.set.keys
-        } else {
-            relays.set.keys + ZAPSTORE_APP_RELAY
-        }
+    val relayUrls = relays.set.keys + (catalogRelays - blockedRelays)
 
     if (relayUrls.isEmpty()) return emptyList()
 

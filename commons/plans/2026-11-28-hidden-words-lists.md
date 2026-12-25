@@ -6,6 +6,10 @@ step (1 to 12), the multi-pattern matcher and three state fixes are on
 2026-11-30. The two kinds, 30029 and 10026, are in quartz since 2.33.1; neither
 is a row in NIP-51 yet (step 14). See "How it gets built"._
 
+_Update 2026-12-24: both kinds are in NIP-51, whose mute set also takes `p`, `t` and `e`. Lists now
+hold and apply people, hashtags and threads too (`MuteSetEntries`), added from the same field as
+words. "Not in this version" and "What a list holds" below describe the first version._
+
 ## Summary
 
 A user can publish a named list of words (spam links, domains, phrases). Other

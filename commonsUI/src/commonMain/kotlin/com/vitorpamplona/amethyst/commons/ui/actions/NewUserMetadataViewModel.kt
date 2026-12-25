@@ -20,17 +20,23 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.actions
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.nip01UserMetadata.IdentityProofs
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.toPictureMeta
 import com.vitorpamplona.amethyst.commons.ui.uploads.uploadToDefaultServerWithMetadata
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.nip39ExtIdentities.BlueskyIdentity
+import com.vitorpamplona.quartz.nip39ExtIdentities.DiscordIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.GitHubIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.MastodonIdentity
 import com.vitorpamplona.quartz.nip39ExtIdentities.TwitterIdentity
@@ -63,6 +69,24 @@ class NewUserMetadataViewModel : ViewModel() {
     val twitter = mutableStateOf("")
     val github = mutableStateOf("")
     val mastodon = mutableStateOf("")
+    val bluesky = mutableStateOf("")
+    val discordUsername = mutableStateOf("")
+    val discord = mutableStateOf("")
+
+    /** Whether any NIP-39 account is filled in. */
+    fun hasIdentities() = listOf(twitter, github, mastodon, bluesky, discordUsername, discord).any { it.value.isNotBlank() }
+
+    // The accounts as [load] put them on screen, and whether a kind 10011 holds them.
+    private var loadedProofs by mutableStateOf(IdentityProofs())
+    private var hasPublishedProofs = false
+
+    private fun identityProofs() = IdentityProofs(twitter.value, mastodon.value, github.value, bluesky.value, discordUsername.value, discord.value)
+
+    /** The NIP-39 fields that would be dropped if saved as they are. */
+    val identityProblems by derivedStateOf { identityProofs().problems(loadedProofs) }
+
+    /** What NIP-39 asks a proof post to say. */
+    fun identityProofText() = "Verifying that I control the following Nostr public key: ${account.signer.pubKey.hexToByteArray().toNpub()}"
 
     var isUploadingImageForPicture by mutableStateOf(false)
     var isUploadingImageForBanner by mutableStateOf(false)
@@ -90,10 +114,14 @@ class NewUserMetadataViewModel : ViewModel() {
         twitter.value = ""
         github.value = ""
         mastodon.value = ""
+        bluesky.value = ""
+        discordUsername.value = ""
+        discord.value = ""
 
         // Load identities from kind 10011 first, fall back to kind 0 for backwards compat
+        val published = account.userMetadata.getExternalIdentitiesEvent()
         val identities =
-            account.userMetadata.getExternalIdentitiesEvent()?.identityClaims()
+            published?.identityClaims()
                 ?: account
                     .userProfile()
                     .metadataOrNull()
@@ -104,11 +132,31 @@ class NewUserMetadataViewModel : ViewModel() {
 
         identities.forEach { identity ->
             when (identity) {
-                is TwitterIdentity -> twitter.value = identity.toProofUrl()
-                is GitHubIdentity -> github.value = identity.toProofUrl()
-                is MastodonIdentity -> mastodon.value = identity.toProofUrl()
+                is TwitterIdentity -> {
+                    twitter.value = identity.toProofUrl()
+                }
+
+                is GitHubIdentity -> {
+                    github.value = identity.toProofUrl()
+                }
+
+                is MastodonIdentity -> {
+                    mastodon.value = identity.toProofUrl()
+                }
+
+                is BlueskyIdentity -> {
+                    bluesky.value = identity.toProofUrl()
+                }
+
+                is DiscordIdentity -> {
+                    discordUsername.value = identity.identity
+                    discord.value = identity.toProofUrl()
+                }
             }
         }
+
+        hasPublishedProofs = published != null
+        loadedProofs = identityProofs()
     }
 
     suspend fun create() {
@@ -133,14 +181,21 @@ class NewUserMetadataViewModel : ViewModel() {
         // one round trip, not two, before the new name and picture show.
         account.sendLiterallyEverywhere(metadata)
 
-        val identities =
-            account.userMetadata.sendNewUserIdentities(
-                twitter = twitter.value,
-                mastodon = mastodon.value,
-                github = github.value,
-            )
+        // Nothing to sign when no account changed, which is most profile edits.
+        val changed = identityProofs().changedSince(loadedProofs, hasPublishedProofs)
+        if (!changed.isEmpty()) {
+            val identities =
+                account.userMetadata.sendNewUserIdentities(
+                    twitter = changed.twitter,
+                    mastodon = changed.mastodon,
+                    github = changed.github,
+                    bluesky = changed.bluesky,
+                    discordUsername = changed.discordUsername,
+                    discord = changed.discord,
+                )
 
-        account.sendLiterallyEverywhere(identities)
+            account.sendLiterallyEverywhere(identities)
+        }
 
         clear()
     }
@@ -161,6 +216,9 @@ class NewUserMetadataViewModel : ViewModel() {
         twitter.value = ""
         github.value = ""
         mastodon.value = ""
+        bluesky.value = ""
+        discordUsername.value = ""
+        discord.value = ""
     }
 
     fun uploadForPicture(

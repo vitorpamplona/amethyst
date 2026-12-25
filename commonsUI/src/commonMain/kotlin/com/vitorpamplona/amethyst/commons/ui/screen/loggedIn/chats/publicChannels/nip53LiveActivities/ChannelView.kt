@@ -143,7 +143,7 @@ fun LiveActivityChannelView(
                 .flow()
                 .metadata.stateFlow
                 .collectAsStateWithLifecycle()
-            val vouches = remember(channelState) { ChatRoomVouches(setOf(channel.address.pubKeyHex) + channel.info?.participantKeys().orEmpty()) }
+            val vouches = remember(channelState) { ChatRoomVouches(setOf(channel.address.pubKeyHex) + channel.participantKeys()) }
             RefreshingChatroomFeedView(
                 feedContentState = feedViewModel.feedState,
                 accountViewModel = accountViewModel,

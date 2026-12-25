@@ -25,9 +25,14 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.actions.MuteSetActions
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEditResult
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEntries
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetWordCheck
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.OwnedMuteSet
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip51Lists.muteList.tags.EventTag
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 
 /**
@@ -57,13 +62,13 @@ internal object MuteSetEditCommands {
                 if (MuteSetSupport.fetchSet(ctx, existing, timeoutMs) != null) return Output.error("exists", "you already have a mute set with d tag '$dTag'")
             }
             val event =
-                when (val result = MuteSetActions.create(ctx.signer, title, description, words, dTag)) {
+                when (val result = MuteSetActions.create(ctx.signer, title, description, atThreadRoots(ctx, words, timeoutMs), dTag)) {
                     is MuteSetEditResult.Signed -> result.event
                     MuteSetEditResult.BlankTitle -> return blankTitle()
                     MuteSetEditResult.NotFound, MuteSetEditResult.Unchanged, is MuteSetEditResult.WordRefused -> error("create cannot return $result")
                 }
             val set = OwnedMuteSet.of(event)
-            return RawEventSupport.publishAndEmit(ctx, event, outbox, MuteSetSupport.summary(event, set) + mapOf("words" to set.words)) {
+            return RawEventSupport.publishAndEmit(ctx, event, outbox, MuteSetSupport.summary(event, set) + mapOf("words" to set.words) + MuteSetSupport.entries(set)) {
                 // Creating a set and subscribing to it are two writes: a failed second one leaves
                 // the set published, as the app does, and the output says why. The hint is where
                 // the set was just sent.
@@ -112,9 +117,33 @@ internal object MuteSetEditCommands {
         if (words.isEmpty()) return Output.error("bad_args", "no word given")
 
         return withOwnSet(dataDir, setArg, timeoutMs) { ctx, set, outbox ->
-            val result = MuteSetActions.addWords(ctx.signer, set, words)
+            val result = MuteSetActions.addWords(ctx.signer, set, atThreadRoots(ctx, words, timeoutMs))
             wordEdit(ctx, set, result.event, outbox, "added" to result.added, "refused" to result.refused.map { (word, reason) -> mapOf("word" to word, "reason" to reasonCode(reason)) })
         }
+    }
+
+    /**
+     * [words] with each reply among them turned into its thread's root, the only id that hides
+     * anything ([MuteSetEntries.atThreadRoot]). Looks in the store, then on the user's and the hinted relays.
+     * An id in [held] stays as it is: a set may hold a reply's own id, written by another client.
+     */
+    private suspend fun atThreadRoots(
+        ctx: Context,
+        words: List<String>,
+        timeoutMs: Long,
+        held: Set<HexKey> = emptySet(),
+    ): List<String> {
+        val threads = words.mapNotNull { MuteSetEntries.parse(it) as? EventTag }.filter { it.eventId !in held }
+        if (threads.isEmpty()) return words
+
+        suspend fun stored() = ctx.store.query<Event>(Filter(ids = threads.map { it.eventId })).associateBy { it.id }
+        var events = stored()
+        if (threads.any { it.eventId !in events }) {
+            val relays = ctx.readRelaysOf(ctx.identity.pubKeyHex) + threads.mapNotNull { it.relayHint }
+            ctx.drain(relays.associateWith { listOf(Filter(ids = threads.map { it.eventId })) }, timeoutMs)
+            events = stored()
+        }
+        return words.map { word -> MuteSetEntries.atThreadRoot(word) { id -> if (id in held) null else events[id] } }
     }
 
     suspend fun remove(
@@ -129,7 +158,7 @@ internal object MuteSetEditCommands {
         if (words.isEmpty()) return Output.error("bad_args", "no word given")
 
         return withOwnSet(dataDir, setArg, timeoutMs) { ctx, set, outbox ->
-            val result = MuteSetActions.removeWords(ctx.signer, set, words)
+            val result = MuteSetActions.removeWords(ctx.signer, set, atThreadRoots(ctx, words, timeoutMs, held = MuteSetEntries.of(set).threads))
             wordEdit(ctx, set, result.event, outbox, "removed" to result.removed, "missing" to result.missing)
         }
     }
@@ -187,7 +216,8 @@ internal object MuteSetEditCommands {
         val fields =
             mapOf("d_tag" to set.dTag(), "changed" to (next != null)) +
                 outcome +
-                mapOf("word_count" to OwnedMuteSet.of(next ?: set).distinctWords.size, "based_on" to set.id)
+                OwnedMuteSet.of(next ?: set).let { mapOf("word_count" to it.distinctWords.size, "entry_count" to it.entries.size) } +
+                mapOf("based_on" to set.id)
         return if (next == null) emit(fields) else RawEventSupport.publishAndEmit(ctx, next, outbox, fields)
     }
 

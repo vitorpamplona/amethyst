@@ -62,6 +62,7 @@ import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
+import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.HasInnerEvent
@@ -238,6 +239,12 @@ fun routeForInner(
 
         is ChannelCreateEvent -> {
             Route.PublicChatChannel(noteEvent.id)
+        }
+
+        is MeetingSpaceEvent -> {
+            noteEvent.address().let {
+                Route.LiveActivityChannel(it.kind, it.pubKeyHex, it.dTag)
+            }
         }
 
         is LiveActivitiesEvent -> {

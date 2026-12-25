@@ -28,10 +28,13 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
+import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CompletableDeferred
@@ -305,5 +308,19 @@ class OwnedMuteSetsStateTest {
                     collector.cancel()
                 }
             }
+        }
+
+    @Test
+    fun aReplyIsAddedAsItsThreadsRoot() =
+        withState { cache, state ->
+            cache.consume(state, aliceSetWithForeignTags())
+            val root = bob.sign(TextNoteEvent.build("root"))
+            val reply = bob.sign(TextNoteEvent.build("reply", replyingTo = EventHintBundle(root)))
+            pins.consume(cache, root)
+            pins.consume(cache, reply)
+
+            val added = state.addWord("s1", NNote.create(reply.id)).signed()
+
+            assertEquals(listOf(root.id), added.mutedThreadIds())
         }
 }

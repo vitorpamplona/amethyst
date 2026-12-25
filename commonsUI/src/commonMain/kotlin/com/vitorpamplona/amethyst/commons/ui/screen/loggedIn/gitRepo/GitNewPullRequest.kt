@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -58,6 +59,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -71,6 +74,8 @@ import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalUiState
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposalViewModel
 import com.vitorpamplona.amethyst.commons.nip34Git.proposal.GitProposals
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitBranchField
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonHeight
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCardButtonPadding
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitShape
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTextEditor
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTextEditorState
@@ -429,11 +434,19 @@ fun GitPullRequestUpdateButton(
     if (event.pubKey != account.signer.pubKey || repository == null || !account.isWriteable()) return
     val viewModel = rememberGitProposals(pullRequest.idHex, accountViewModel)
     var open by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = {
-        // A result that arrived after the dialog was last closed is not this attempt's.
-        viewModel.reset()
-        open = true
-    }) { Text(stringRes(Res.string.git_pr_update_action)) }
+    OutlinedButton(
+        onClick = {
+            // A result that arrived after the dialog was last closed is not this attempt's.
+            viewModel.reset()
+            open = true
+        },
+        shape = GitShape,
+        modifier = GitCardButtonHeight,
+        contentPadding = GitCardButtonPadding,
+    ) {
+        Icon(MaterialSymbols.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+        Text(stringRes(Res.string.git_pr_update_action), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state) {
         if ((state as? GitProposalUiState.Done)?.result is GitProposalResult.Published) {

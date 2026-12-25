@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotGroupList
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
+import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.MuteSetEntries
 import com.vitorpamplona.amethyst.commons.model.privateChats.ChatroomList
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.CursorHoldersByKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
@@ -75,10 +76,51 @@ data class LiveHiddenUsers(
      * grouping by set, so a new version of a set that changes only its title changes nothing here.
      */
     val listWords: Set<String> = emptySet(),
+    /**
+     * What the subscribed mute sets that apply hide besides [listWords] and the account's own
+     * lists do not: these are also in [hiddenUsers], [hiddenHashtags] and [mutedThreads], which is
+     * where hiding looks. Kept apart for the screens that list what the account itself muted.
+     */
+    val listEntries: MuteSetEntries = MuteSetEntries.EMPTY,
     /** The ids of the user's own notes whose deletion is being signed: gone from the screen on the tap. */
     val pendingDeletedNotes: Set<String> = emptySet(),
 ) {
     fun isUserHidden(userHex: String) = hiddenUsers.contains(userHex) || spammers.contains(userHex)
+
+    /** The people the account itself muted or blocked. */
+    fun ownHiddenUsers(): Set<String> = if (listEntries.users.isEmpty()) hiddenUsers else hiddenUsers - listEntries.users
+
+    /**
+     * Whether the account itself hides [userHex], or its spam filter does: what an unblock undoes.
+     * Someone only a subscribed mute set hides is not one of them.
+     */
+    fun isUserHiddenByAccount(userHex: String) = (userHex in hiddenUsers && userHex !in listEntries.users) || userHex in spammers
+
+    /** Whether the account itself muted this thread. */
+    fun isThreadMutedByAccount(rootHex: String) = rootHex in mutedThreads && rootHex !in listEntries.threads
+
+    /** Whether the account itself muted [hashtag]. */
+    fun isHashtagHiddenByAccount(hashtag: String) = hashtag.lowercase().let { it in hiddenHashtags && it !in listEntries.hashtags }
+
+    /** The threads the account itself muted. */
+    fun ownMutedThreads(): Set<String> = if (listEntries.threads.isEmpty()) mutedThreads else mutedThreads - listEntries.threads
+
+    // Asked once per hidden note on screen, and built from the whole sets.
+    private val ownOnly by lazy {
+        val ownUsers = ownHiddenUsers()
+        copy(
+            hiddenWordsMatcher = hiddenWordsMatcher.ownWordsOnly,
+            hiddenUsersHashCodes = if (ownUsers === hiddenUsers) hiddenUsersHashCodes else ownUsers.mapTo(HashSet()) { it.hashCode() },
+            hiddenUsers = ownUsers,
+            hiddenHashtags = hiddenHashtags - listEntries.hashtags,
+            mutedThreads = ownMutedThreads(),
+            listWords = emptySet(),
+            listEntries = MuteSetEntries.EMPTY,
+        )
+    }
+
+    /** What hides without any subscribed mute set. */
+    fun withoutLists(): LiveHiddenUsers = ownOnly
 
     fun isThreadMuted(rootHex: String) = mutedThreads.contains(rootHex)
 

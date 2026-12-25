@@ -91,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.rememberAudien
 import com.vitorpamplona.amethyst.commons.ui.note.creators.pow.PowOverrideButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.previews.DisplayPreviews
 import com.vitorpamplona.amethyst.commons.ui.note.creators.secretEmoji.SecretEmojiRequest
+import com.vitorpamplona.amethyst.commons.ui.note.creators.slashCommands.ShowSlashCommandSuggestions
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerMediaTools
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerPostOptionTools
 import com.vitorpamplona.amethyst.commons.ui.note.creators.toolbar.ComposerToolbar
@@ -500,6 +501,14 @@ private fun GenericCommentPostBody(
                 modifier = SuggestionListDefaultHeightPage,
             )
         }
+
+        ShowSlashCommandSuggestions(
+            message = postViewModel.message,
+            target = postViewModel::slashCommandTarget,
+            accountViewModel = accountViewModel,
+            onChanged = postViewModel::onMessageChanged,
+            modifier = SuggestionListDefaultHeightPage,
+        )
 
         postViewModel.emojiSuggestions?.let {
             ShowEmojiSuggestionList(

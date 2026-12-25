@@ -52,6 +52,8 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.app_catalog_section
+import com.vitorpamplona.amethyst.commons.resources.app_catalog_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.blocked_section
 import com.vitorpamplona.amethyst.commons.resources.blocked_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.broadcast_section
@@ -98,6 +100,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.appCatalog.AppCatalogRelayListViewModel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.appCatalog.renderAppCatalogItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.blocked.BlockedRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.blocked.renderBlockedItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.BroadcastRelayListViewModel
@@ -153,6 +157,7 @@ fun AllRelayListScreen(
     val privateOutboxViewModel: PrivateOutboxRelayListViewModel = rememberViewModel { PrivateOutboxRelayListViewModel() }
     val searchViewModel: SearchRelayListViewModel = rememberViewModel { SearchRelayListViewModel() }
     val graspViewModel: GraspRelayListViewModel = rememberViewModel { GraspRelayListViewModel() }
+    val appCatalogViewModel: AppCatalogRelayListViewModel = rememberViewModel { AppCatalogRelayListViewModel() }
     val blockedViewModel: BlockedRelayListViewModel = rememberViewModel { BlockedRelayListViewModel() }
     val trustedViewModel: TrustedRelayListViewModel = rememberViewModel { TrustedRelayListViewModel() }
     val localViewModel: LocalRelayListViewModel = rememberViewModel { LocalRelayListViewModel() }
@@ -167,6 +172,7 @@ fun AllRelayListScreen(
     nip65ViewModel.init(accountViewModel, autoSave = true)
     searchViewModel.init(accountViewModel, autoSave = true)
     graspViewModel.init(accountViewModel, autoSave = true)
+    appCatalogViewModel.init(accountViewModel, autoSave = true)
     localViewModel.init(accountViewModel, autoSave = true)
     privateOutboxViewModel.init(accountViewModel, autoSave = true)
     connectedViewModel.init(accountViewModel)
@@ -183,6 +189,7 @@ fun AllRelayListScreen(
         nip65ViewModel.load()
         searchViewModel.load()
         graspViewModel.load()
+        appCatalogViewModel.load()
         localViewModel.load()
         privateOutboxViewModel.load()
         connectedViewModel.load()
@@ -202,6 +209,7 @@ fun AllRelayListScreen(
             nip65ViewModel.flushAutoSave()
             searchViewModel.flushAutoSave()
             graspViewModel.flushAutoSave()
+            appCatalogViewModel.flushAutoSave()
             localViewModel.flushAutoSave()
             privateOutboxViewModel.flushAutoSave()
             blockedViewModel.flushAutoSave()
@@ -219,6 +227,7 @@ fun AllRelayListScreen(
         nip65ViewModel,
         searchViewModel,
         graspViewModel,
+        appCatalogViewModel,
         localViewModel,
         privateOutboxViewModel,
         connectedViewModel,
@@ -241,6 +250,7 @@ fun MappedAllRelayListView(
     nip65ViewModel: Nip65RelayListViewModel,
     searchViewModel: SearchRelayListViewModel,
     graspViewModel: GraspRelayListViewModel,
+    appCatalogViewModel: AppCatalogRelayListViewModel,
     localViewModel: LocalRelayListViewModel,
     privateOutboxViewModel: PrivateOutboxRelayListViewModel,
     connectedViewModel: ConnectedRelayListViewModel,
@@ -260,6 +270,7 @@ fun MappedAllRelayListView(
     val privateOutboxFeedState by privateOutboxViewModel.relays.collectAsStateWithLifecycle()
     val searchFeedState by searchViewModel.relays.collectAsStateWithLifecycle()
     val graspFeedState by graspViewModel.relays.collectAsStateWithLifecycle()
+    val appCatalogFeedState by appCatalogViewModel.relays.collectAsStateWithLifecycle()
     val blockedFeedState by blockedViewModel.relays.collectAsStateWithLifecycle()
     val trustedFeedState by trustedViewModel.relays.collectAsStateWithLifecycle()
     val localFeedState by localViewModel.relays.collectAsStateWithLifecycle()
@@ -328,6 +339,11 @@ fun MappedAllRelayListView(
             onMove = { from, to -> graspViewModel.moveRelay(from, to) },
             itemCount = { graspFeedState.size },
         )
+    val appCatalogDragState =
+        rememberRelayDragState(
+            onMove = { from, to -> appCatalogViewModel.moveRelay(from, to) },
+            itemCount = { appCatalogFeedState.size },
+        )
     val localDragState =
         rememberRelayDragState(
             onMove = { from, to -> localViewModel.moveRelay(from, to) },
@@ -379,7 +395,7 @@ fun MappedAllRelayListView(
                 dmDragState.isDragging || keyPackageDragState.isDragging ||
                 privateOutboxDragState.isDragging ||
                 proxyDragState.isDragging || broadcastDragState.isDragging ||
-                indexerDragState.isDragging || searchDragState.isDragging || graspDragState.isDragging ||
+                indexerDragState.isDragging || searchDragState.isDragging || graspDragState.isDragging || appCatalogDragState.isDragging ||
                 localDragState.isDragging || trustedDragState.isDragging ||
                 feedsDragState.isDragging || blockedDragState.isDragging
 
@@ -526,6 +542,17 @@ fun MappedAllRelayListView(
                 }
             }
             renderGraspItems(graspFeedState, graspViewModel, accountViewModel, nav, graspDragState)
+
+            item {
+                SettingsCategoryWithButton(
+                    Res.string.app_catalog_section,
+                    Res.string.app_catalog_section_explainer,
+                    SettingsCategorySpacingWithHorzBorderModifier,
+                ) {
+                    DefaultRelaysButton { appCatalogViewModel.resetToDefaults() }
+                }
+            }
+            renderAppCatalogItems(appCatalogFeedState, appCatalogViewModel, accountViewModel, nav, appCatalogDragState)
 
             item {
                 SettingsCategory(

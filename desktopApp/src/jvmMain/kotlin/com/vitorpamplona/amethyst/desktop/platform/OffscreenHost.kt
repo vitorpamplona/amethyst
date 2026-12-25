@@ -54,6 +54,7 @@ import java.net.URLDecoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.Executors
+import javax.swing.SwingUtilities
 import java.awt.event.KeyEvent as AwtKeyEvent
 
 /**
@@ -252,7 +253,9 @@ class OffscreenHost(
         registration?.let { if (!it.delete()) it.deleteOnExit() }
         server.stop(0)
         scope.cancel()
-        scene.close()
+        // On the UI thread, after the frame it may be drawing: closing the scene under a frame frees
+        // the surface being drawn to, which throws there or crashes the process.
+        if (SwingUtilities.isEventDispatchThread()) scene.close() else SwingUtilities.invokeAndWait { scene.close() }
     }
 
     companion object {

@@ -42,6 +42,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,39 +62,43 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
+import com.vitorpamplona.amethyst.commons.nip34Git.agents.GitAiReviewDiff
 import com.vitorpamplona.amethyst.commons.nip34Git.pr.GitPullRequestRevision
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitActivityTarget
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitCiStatusBadge
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitItemMoreMenu
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitItemReference
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitLabelTag
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitRefTag
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitReviewPanel
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitStatusPill
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTriageBar
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitTriageLabels
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitVersionedSummary
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.MarkGitItemRead
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.WorkWithClaudeButton
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitMetaStyle
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentButtons
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentFindingsPanel
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAgentSessions
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitAiKeyReviewStatus
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.GitReviewButtons
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.agents.rememberGitReviewAgain
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.gitPullRequestPushText
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.isGitThreadRoot
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitItemLabels
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitItemTitle
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitPullRequestUpdates
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observePreviousRevision
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.rememberCanGitTriage
+import com.vitorpamplona.amethyst.commons.nip34Git.ui.rememberGitReviewComposer
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.rememberGitReviewHooks
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.relayClient.gitRepo.LoadGitRepositoryAnnouncements
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_branch
-import com.vitorpamplona.amethyst.commons.resources.git_clone_address
 import com.vitorpamplona.amethyst.commons.resources.git_pr_update_description
 import com.vitorpamplona.amethyst.commons.resources.git_repo_personal_fork
 import com.vitorpamplona.amethyst.commons.resources.git_repo_tab_issues
 import com.vitorpamplona.amethyst.commons.resources.git_repo_tab_patches
 import com.vitorpamplona.amethyst.commons.resources.kind_git_repo
 import com.vitorpamplona.amethyst.commons.richtext.TextRendering
-import com.vitorpamplona.amethyst.commons.ui.components.CommandLine
 import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
@@ -334,66 +339,6 @@ private fun GitBranchLine(
 }
 
 /**
- * Where to fetch the commits from, folded into one "Clone" line: a clone URL is a long string of
- * keys nobody reads, and the one thing to do with it is copy a `git clone`.
- */
-@Composable
-private fun GitCloneSection(cloneUrls: List<String>) {
-    if (cloneUrls.isEmpty()) return
-    var expanded by remember(cloneUrls) { mutableStateOf(false) }
-    val host =
-        remember(cloneUrls) {
-            cloneUrls
-                .first()
-                .removePrefix("https://")
-                .removePrefix("http://")
-                .substringBefore('/')
-        }
-
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Row(
-            modifier =
-                Modifier
-                    .clip(ChipShape)
-                    .clickable { expanded = !expanded }
-                    .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                symbol = MaterialSymbols.CloudDownload,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.grayText,
-            )
-            Text(
-                text = stringRes(id = Res.string.git_clone_address).trimEnd(':'),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = if (cloneUrls.size > 1) "$host +${cloneUrls.size - 1}" else host,
-                style = gitMetaStyle(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(
-                symbol = if (expanded) MaterialSymbols.KeyboardArrowUp else MaterialSymbols.KeyboardArrowDown,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.grayText,
-            )
-        }
-        if (expanded) {
-            Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                cloneUrls.forEach { CommandLine("git clone $it") }
-            }
-        }
-    }
-}
-
-/**
  * A `git format-patch` message without its mail headers: the `From <sha>` line, `From:`, `Date:`
  * and the (possibly folded) `Subject:`, which the card already shows as the title.
  */
@@ -603,7 +548,7 @@ private fun RenderGitPatchEvent(
                 }
                 if (inThread) {
                     val review = rememberGitReviewHooks(note, noteEvent.commit(), accountViewModel, nav)
-                    GitDiffView(parsed, Modifier.fillMaxWidth(), review.onLineClick, review.lineAnnotations, review.hasAnnotations)
+                    GitDiffView(parsed, Modifier.fillMaxWidth(), review.onLineClick, review.lineAnnotations, review.hasAnnotations, onOpenAll = { nav.nav(Route.GitChanges(note.idHex)) })
                 } else {
                     GitDiffStatSummary(parsed)
                 }
@@ -613,10 +558,18 @@ private fun RenderGitPatchEvent(
         }
 
         if (!makeItShort && inThread) {
-            GitLocalCheckoutSection(note, null, emptyList(), null, patch = noteEvent.content)
-            GitTriageBar(note, accountViewModel)
-            GitReviewPanel(note, accountViewModel)
-            GitStatusActionsWithMerge(note, accountViewModel)
+            val repository = remember(noteEvent) { noteEvent.repositoryAddress() }
+            val diff = remember(noteEvent) { GitAiReviewDiff(headCommit = noteEvent.commit(), patch = noteEvent.content) }
+            val composer = rememberGitReviewComposer()
+            GitReviewPanel(note, accountViewModel, noteEvent.commit(), rememberGitReviewAgain(note, repository, diff, accountViewModel, nav), nav, composer)
+            GitItemActions(
+                note,
+                repository,
+                diff,
+                accountViewModel,
+                nav,
+                checkout = { onDismiss -> GitLocalCheckoutDialog(note, null, emptyList(), null, patch = noteEvent.content, onDismiss = onDismiss) },
+            ) { GitReviewButtons(note, repository, accountViewModel, nav, diff, composer) }
         }
     }
 }
@@ -687,9 +640,8 @@ private fun RenderGitIssueEvent(
         GitCoverNoteAndDescription(note, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav, renderedSubject = subject)
 
         if (!makeItShort && isGitThreadRoot(note)) {
-            GitTriageBar(note, accountViewModel)
-            GitStatusActionsWithMerge(note, accountViewModel)
-            noteEvent.repositoryAddress()?.let { WorkWithClaudeButton(it, nav, issueId = note.idHex) }
+            GitAgentFindingsPanel(note, accountViewModel, nav)
+            GitItemActions(note, remember(noteEvent) { noteEvent.repositoryAddress() }, null, accountViewModel, nav)
         }
     }
 }
@@ -741,9 +693,7 @@ private fun RenderGitPullRequestEvent(
     LoadGitRepositoryAnnouncements(noteEvent)
     if (isGitThreadRoot(note)) MarkGitItemRead(note, accountViewModel)
 
-    // A later pull-request update (kind 1619) revises this PR with a newer commit /
-    // merge base. Fold the most recent one in so the card reflects the current state.
-    val update = observeGitPullRequestUpdates(note).lastOrNull()
+    val tip = rememberGitPullRequestTip(note, noteEvent)
 
     GitCardContainer {
         val subject = remember(noteEvent) { noteEvent.subject()?.takeIf { it.isNotBlank() } }
@@ -763,19 +713,9 @@ private fun RenderGitPullRequestEvent(
         // Where it comes from, and where it goes when it isn't the default branch (`b`).
         val source = remember(noteEvent) { noteEvent.branchName()?.takeIf { it.isNotBlank() } }
         val target = remember(noteEvent) { noteEvent.targetBranch()?.takeIf { it.isNotBlank() } }
-        val currentCommit =
-            remember(noteEvent, update) {
-                (update?.currentCommit() ?: noteEvent.currentCommit())?.takeIf { it.isNotBlank() }
-            }
-        val mergeBase =
-            remember(noteEvent, update) {
-                (update?.mergeBase() ?: noteEvent.mergeBase())?.takeIf { it.isNotBlank() }
-            }
-        val cloneUrls =
-            remember(noteEvent, update) {
-                // The update's servers carry its new tip; the PR's own may still serve it too.
-                (update?.cloneUrls().orEmpty() + noteEvent.cloneUrls()).filter { it.isNotBlank() }.distinct()
-            }
+        val currentCommit = tip.currentCommit
+        val mergeBase = tip.mergeBase
+        val cloneUrls = tip.cloneUrls
 
         // Commit hashes stay off the card: a bare short hash is nothing a reader can act on. They
         // still drive the changes below, and the thread's timeline says when an update moved them.
@@ -789,15 +729,25 @@ private fun RenderGitPullRequestEvent(
         GitCoverNoteAndDescription(note, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav, renderedSubject = subject)
 
         if (!makeItShort && isGitThreadRoot(note)) {
-            GitCloneSection(cloneUrls)
-            GitLocalCheckoutSection(note, source, cloneUrls, currentCommit, patch = null)
-            GitPullRequestChanges(cloneUrls, currentCommit, mergeBase, accountViewModel, rememberGitReviewHooks(note, currentCommit, accountViewModel, nav))
+            val changes = rememberGitPullRequestChanges(cloneUrls, currentCommit, mergeBase, accountViewModel)
+            GitPullRequestChanges(changes, rememberGitReviewHooks(note, currentCommit, accountViewModel, nav)) { nav.nav(Route.GitChanges(note.idHex)) }
             val repositoryNote = remember(noteEvent) { noteEvent.repositoryAddress()?.let { LocalCache.getOrCreateAddressableNote(it) } }
-            GitPullRequestUpdateButton(note, repositoryNote, currentCommit, cloneUrls, accountViewModel, nav)
-            noteEvent.repositoryAddress()?.let { WorkWithClaudeButton(it, nav, proposalId = note.idHex) }
-            GitTriageBar(note, accountViewModel)
-            GitReviewPanel(note, accountViewModel)
-            GitStatusActionsWithMerge(note, accountViewModel)
+            val repository = remember(noteEvent) { noteEvent.repositoryAddress() }
+            val diff = remember(cloneUrls, currentCommit, mergeBase) { GitAiReviewDiff(cloneUrls, currentCommit, mergeBase) }
+            val composer = rememberGitReviewComposer()
+            GitReviewPanel(note, accountViewModel, currentCommit, rememberGitReviewAgain(note, repository, diff, accountViewModel, nav), nav, composer)
+            GitItemActions(
+                note,
+                repository,
+                diff,
+                accountViewModel,
+                nav,
+                checkout = { onDismiss -> GitLocalCheckoutDialog(note, source, cloneUrls, currentCommit, patch = null, onDismiss = onDismiss) },
+            ) {
+                GitViewChangesButton(changes)
+                GitPullRequestUpdateButton(note, repositoryNote, currentCommit, cloneUrls, accountViewModel, nav)
+                GitReviewButtons(note, repository, accountViewModel, nav, diff, composer)
+            }
         }
     }
 }
@@ -967,4 +917,40 @@ private fun RenderGitRepositoryEvent(
             }
         }
     }
+}
+
+/**
+ * What the user can do to an issue, patch or PR, as one row at the bottom of its thread root: its
+ * status (the split button), what [more] adds (a PR's changes, update and review), the agents to
+ * start on it, and "more" (check it out locally, add a label, rename). Above the row, its labels and the agent sessions already
+ * on it; under it, how a review on the AI key is going. Every button in the row has the same height and
+ * shape, so it reads as one toolbar.
+ */
+@Composable
+private fun GitItemActions(
+    note: Note,
+    repository: Address?,
+    diff: GitAiReviewDiff?,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+    /** The "Check out locally" dialog, opened from the "more" menu; null where there is nothing to check out. */
+    checkout: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
+    more: @Composable () -> Unit = {},
+) {
+    var checkingOut by rememberSaveable(note.idHex) { mutableStateOf(false) }
+    GitTriageLabels(note, accountViewModel)
+    GitAgentSessions(note, nav)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        GitStatusActionsWithMerge(note, accountViewModel)
+        more()
+        repository?.let { GitAgentButtons(note, it, accountViewModel, nav) }
+        GitItemMoreMenu(note, accountViewModel, onCheckout = checkout?.let { { checkingOut = true } })
+    }
+    if (diff != null) GitAiKeyReviewStatus(note)
+    if (checkingOut) checkout?.invoke { checkingOut = false }
 }

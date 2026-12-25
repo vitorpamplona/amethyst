@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.aTag.ATag
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip18Reposts.quotes.QAddressableTag
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
 import com.vitorpamplona.quartz.nip32Labeling.tags.LabelTag
@@ -39,6 +40,10 @@ import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
 import com.vitorpamplona.quartz.nip34Git.review.gitCodeLocation
 import com.vitorpamplona.quartz.nip34Git.review.resolvesThread
+import com.vitorpamplona.quartz.nip34Git.review.reviewedCommit
+import com.vitorpamplona.quartz.nip34Git.review.reviewedFile
+import com.vitorpamplona.quartz.nip34Git.review.reviewedLines
+import com.vitorpamplona.quartz.nip34Git.review.tags.ReviewedLinesTag
 import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
 import com.vitorpamplona.quartz.nip34Git.state.tags.RefTag
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
@@ -227,6 +232,28 @@ object GitTemplates {
         body: String,
         target: EventHintBundle<out Event>,
     ): EventTemplate<CommentEvent> = CommentEvent.replyBuilder(body.trim(), target as EventHintBundle<Event>)
+
+    /**
+     * An inline review comment on [reviewed]: a NIP-22 reply naming the file, the commit and the
+     * lines, filed under each of [coordinates], as gitworkshop writes them.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun inlineComment(
+        body: String,
+        reviewed: EventHintBundle<out Event>,
+        path: String,
+        startLine: Int,
+        endLine: Int,
+        removedSide: Boolean,
+        commit: String?,
+        coordinates: List<Address>,
+    ): EventTemplate<CommentEvent> =
+        CommentEvent.replyBuilder(body.trim(), reviewed as EventHintBundle<Event>) {
+            reviewedFile(path)
+            commit?.let { reviewedCommit(it) }
+            reviewedLines(ReviewedLinesTag(startLine, maxOf(endLine, startLine), removedSide))
+            coordinates.forEach { add(QAddressableTag.assemble(it, null)) }
+        }
 
     /** The repository state (30618) of [identifier]: its branches and tags, and the branch HEAD points at. */
     fun state(

@@ -122,7 +122,7 @@ fun UserProfileDropDownMenu(
             }
 
             M3ActionSection {
-                if (accountViewModel.account.isHidden(user)) {
+                if (accountViewModel.account.isHiddenByAccount(user.pubkeyHex)) {
                     M3ActionRow(
                         icon = MaterialSymbols.CheckCircle,
                         text = stringRes(Res.string.unblock_user),

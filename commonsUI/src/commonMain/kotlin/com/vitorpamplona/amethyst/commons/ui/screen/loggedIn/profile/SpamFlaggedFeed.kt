@@ -46,17 +46,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.RepeatedPost
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
+import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observeAccountIsBlockingUser
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_view_list
 import com.vitorpamplona.amethyst.commons.resources.spam_flagged_explainer
 import com.vitorpamplona.amethyst.commons.resources.spam_flagged_title
 import com.vitorpamplona.amethyst.commons.resources.spam_repeated_times
 import com.vitorpamplona.amethyst.commons.resources.unblock_user
+import com.vitorpamplona.amethyst.commons.resources.user_is_blocked_hidden
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.feeds.UserBlockedFeed
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.dateAndTimeOfDay
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.muteSetTitle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +79,12 @@ fun HiddenUserFeed(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val isBlocking by observeAccountIsBlockingUser(accountViewModel.account, user)
+    if (!isBlocking) {
+        UserHiddenByListFeed(user, accountViewModel, nav)
+        return
+    }
+
     val repeated by observeRepeatedPosts(user, accountViewModel)
 
     if (repeated.isEmpty()) {
@@ -94,6 +105,32 @@ fun HiddenUserFeed(
                 accountViewModel = accountViewModel,
                 nav = nav,
             )
+        }
+    }
+}
+
+/** Someone only subscribed mute sets hide: there is no block to undo, so it leads to the first set that names them. */
+@Composable
+private fun UserHiddenByListFeed(
+    user: User,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val sets by accountViewModel.account.subscribedMuteSets.flow
+        .collectAsStateWithLifecycle()
+    val set = remember(sets, user) { sets.firstOrNull { user.pubkeyHex in it.appliedEntries.users } }
+
+    Column(
+        Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        Text(stringRes(Res.string.user_is_blocked_hidden))
+        set?.let {
+            Text(muteSetTitle(it.title), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            OutlinedButton(onClick = { nav.nav(Route.MuteSetView(it.curator, it.address.dTag)) }) {
+                Text(stringRes(Res.string.hidden_words_lists_view_list))
+            }
         }
     }
 }
