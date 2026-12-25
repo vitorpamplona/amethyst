@@ -60,6 +60,41 @@ enum class GiftWrapInbox {
 }
 
 /**
+ * The REQ filters of the account's gift-wrap live tail, per relay, for [inbox].
+ *
+ * [EVERYTHING][GiftWrapInbox.EVERYTHING] and [MARMOT_WELCOMES][GiftWrapInbox.MARMOT_WELCOMES] ask for
+ * every kind-1059 wrap to [pubkey] since [since], Concord Direct Invites included, so invites get no
+ * filter of their own there: the wrap pipeline hands each one to the invite inbox. Only
+ * [CONCORD_INVITES][GiftWrapInbox.CONCORD_INVITES] asks for the `k=3313` wraps, from [inviteSince]
+ * (the invite inbox's cursor; null = all of them), read only in that mode.
+ */
+fun giftWrapInboxFilters(
+    inbox: GiftWrapInbox,
+    relays: Collection<NormalizedRelayUrl>,
+    pubkey: HexKey?,
+    since: Long?,
+    inviteSince: () -> Long?,
+): List<RelayBasedFilter> =
+    when (inbox) {
+        GiftWrapInbox.EVERYTHING -> {
+            relays.flatMap { filterGiftWrapsToPubkey(relay = it, pubkey = pubkey, since = since) }
+        }
+
+        GiftWrapInbox.MARMOT_WELCOMES -> {
+            relays.flatMap { filterMarmotWelcomesToPubkey(relay = it, pubkey = pubkey, since = since) }
+        }
+
+        GiftWrapInbox.CONCORD_INVITES -> {
+            val cursor = inviteSince()
+            relays.flatMap { filterConcordDirectInvitesToPubkey(relay = it, pubkey = pubkey, since = cursor) }
+        }
+
+        GiftWrapInbox.NONE -> {
+            emptyList()
+        }
+    }
+
+/**
  * Marmot Welcomes (MIP-02) for an account that has the NIP-17 inbox turned off: kind-1059 wraps to
  * [pubkey], without the kind-21059 ephemeral wraps (calls) the NIP-17 filter adds. A Welcome wrap
  * carries no tag that says what it holds, so this still downloads the NIP-17 DMs addressed to us and
