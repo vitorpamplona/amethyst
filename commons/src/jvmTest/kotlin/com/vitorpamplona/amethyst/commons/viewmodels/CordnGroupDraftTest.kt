@@ -65,4 +65,33 @@ class CordnGroupDraftTest {
         draft.preselectOnly(listOf(one))
         assertEquals(one, draft.selected)
     }
+
+    @Test
+    fun theNewGroupCarriesItsPictureAndIcon() {
+        val draft = CordnGroupDraft()
+        draft.name = " Hikes "
+        draft.description = " weekends "
+        draft.picture = " https://example.com/hike.png "
+        draft.icon = " ⛰️ "
+
+        val metadata = draft.metadata(one)
+
+        assertEquals("Hikes", metadata.name)
+        assertEquals("weekends", metadata.description)
+        assertEquals("https://example.com/hike.png", metadata.imageUrl)
+        assertEquals("⛰️", metadata.icon)
+        assertEquals(listOf(one), metadata.adminPubkeys)
+
+        draft.clear()
+        assertEquals("", draft.picture)
+        assertEquals("", draft.icon)
+    }
+
+    @Test
+    fun onlyAWebPictureIsTaken() {
+        assertEquals(true, CordnGroupDraft.pictureOk(""))
+        assertEquals(true, CordnGroupDraft.pictureOk("https://example.com/a.png"))
+        assertEquals(false, CordnGroupDraft.pictureOk("javascript:alert(1)"))
+        assertEquals(false, CordnGroupDraft.pictureOk("file:///etc/passwd"))
+    }
 }

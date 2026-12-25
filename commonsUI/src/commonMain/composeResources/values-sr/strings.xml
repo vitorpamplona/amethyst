@@ -13305,4 +13305,19 @@
     <string name="cordn_action_forward">Проследи</string>
     <string name="cordn_forward_title">Проследи у</string>
     <string name="cordn_forward_none">Нема друге групе за прослеђивање</string>
+    <string name="cordn_send_catch_up_failed">Прво није било могуће сустићи групу, па ништа није послато. Покушајте поново.</string>
+    <string name="cordn_send_behind">Овај уређај је можда пропустио промену у групи, па ништа није послато. Покушајте поново када стигну нове поруке.</string>
+    <string name="cordn_typing_one">%1$s куца…</string>
+    <string name="cordn_typing_two">%1$s и %2$s куцају…</string>
+    <string name="cordn_member_online">На мрежи</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d члан куца…</item>
+        <item quantity="few">%1$d члана куцају…</item>
+        <item quantity="other">%1$d чланова куца…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d на мрежи</item>
+        <item quantity="few">%1$d на мрежи</item>
+        <item quantity="other">%1$d на мрежи</item>
+    </plurals>
 </resources>

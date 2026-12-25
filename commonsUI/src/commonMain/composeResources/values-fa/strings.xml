@@ -12781,4 +12781,17 @@
     <string name="cordn_action_forward">هدایت</string>
     <string name="cordn_forward_title">هدایت به</string>
     <string name="cordn_forward_none">گروه دیگری برای هدایت وجود ندارد</string>
+    <string name="cordn_send_catch_up_failed">ابتدا همگام شدن با گروه ممکن نشد، پس چیزی ارسال نشد. دوباره تلاش کنید.</string>
+    <string name="cordn_send_behind">شاید این دستگاه تغییری در گروه را از دست داده باشد، پس چیزی ارسال نشد. پس از رسیدن پیام‌های جدید دوباره تلاش کنید.</string>
+    <string name="cordn_typing_one">%1$s در حال نوشتن است…</string>
+    <string name="cordn_typing_two">%1$s و %2$s در حال نوشتن هستند…</string>
+    <string name="cordn_member_online">آنلاین</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d عضو در حال نوشتن است…</item>
+        <item quantity="other">%1$d عضو در حال نوشتن هستند…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d آنلاین</item>
+        <item quantity="other">%1$d آنلاین</item>
+    </plurals>
 </resources>

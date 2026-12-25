@@ -12781,4 +12781,17 @@
     <string name="cordn_action_forward">İlet</string>
     <string name="cordn_forward_title">Şuraya ilet</string>
     <string name="cordn_forward_none">İletilecek başka grup yok</string>
+    <string name="cordn_send_catch_up_failed">Önce gruba yetişilemedi, bu yüzden hiçbir şey gönderilmedi. Tekrar deneyin.</string>
+    <string name="cordn_send_behind">Bu cihaz grupta bir değişikliği kaçırmış olabilir, bu yüzden hiçbir şey gönderilmedi. Yeni mesajlar geldiğinde tekrar deneyin.</string>
+    <string name="cordn_typing_one">%1$s yazıyor…</string>
+    <string name="cordn_typing_two">%1$s ve %2$s yazıyor…</string>
+    <string name="cordn_member_online">Çevrimiçi</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d üye yazıyor…</item>
+        <item quantity="other">%1$d üye yazıyor…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d çevrimiçi</item>
+        <item quantity="other">%1$d çevrimiçi</item>
+    </plurals>
 </resources>

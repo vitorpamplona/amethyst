@@ -12282,4 +12282,15 @@
     <string name="cordn_action_forward">転送</string>
     <string name="cordn_forward_title">転送先</string>
     <string name="cordn_forward_none">転送できる他のグループがありません</string>
+    <string name="cordn_send_catch_up_failed">先にグループに追いつけなかったため、何も送信されませんでした。もう一度お試しください。</string>
+    <string name="cordn_send_behind">この端末はグループの変更を見逃した可能性があるため、何も送信されませんでした。新しいメッセージが届いてからもう一度お試しください。</string>
+    <string name="cordn_typing_one">%1$sさんが入力中…</string>
+    <string name="cordn_typing_two">%1$sさんと%2$sさんが入力中…</string>
+    <string name="cordn_member_online">オンライン</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="other">%1$d人が入力中…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="other">%1$d人がオンライン</item>
+    </plurals>
 </resources>

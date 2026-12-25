@@ -12257,4 +12257,15 @@
     <string name="cordn_action_forward">전달</string>
     <string name="cordn_forward_title">전달할 곳</string>
     <string name="cordn_forward_none">전달할 다른 그룹이 없습니다</string>
+    <string name="cordn_send_catch_up_failed">먼저 그룹을 따라잡지 못해 아무것도 보내지 않았습니다. 다시 시도하세요.</string>
+    <string name="cordn_send_behind">이 기기가 그룹의 변경을 놓쳤을 수 있어 아무것도 보내지 않았습니다. 새 메시지가 도착하면 다시 시도하세요.</string>
+    <string name="cordn_typing_one">%1$s 님이 입력 중…</string>
+    <string name="cordn_typing_two">%1$s 님과 %2$s 님이 입력 중…</string>
+    <string name="cordn_member_online">온라인</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="other">%1$d명이 입력 중…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="other">%1$d명 온라인</item>
+    </plurals>
 </resources>

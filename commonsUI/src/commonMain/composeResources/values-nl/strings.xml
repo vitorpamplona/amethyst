@@ -12808,4 +12808,17 @@
     <string name="cordn_action_forward">Doorsturen</string>
     <string name="cordn_forward_title">Doorsturen naar</string>
     <string name="cordn_forward_none">Er is geen andere groep om naar door te sturen</string>
+    <string name="cordn_send_catch_up_failed">Kon eerst niet bijwerken met de groep, dus er is niets verzonden. Probeer het opnieuw.</string>
+    <string name="cordn_send_behind">Dit apparaat heeft misschien een wijziging in de groep gemist, dus er is niets verzonden. Probeer het opnieuw zodra er nieuwe berichten binnenkomen.</string>
+    <string name="cordn_typing_one">%1$s typt…</string>
+    <string name="cordn_typing_two">%1$s en %2$s typen…</string>
+    <string name="cordn_member_online">Online</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d lid typt…</item>
+        <item quantity="other">%1$d leden typen…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d online</item>
+        <item quantity="other">%1$d online</item>
+    </plurals>
 </resources>

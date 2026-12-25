@@ -152,7 +152,6 @@ import com.vitorpamplona.cordn.client.CoordinatorConfig
 import com.vitorpamplona.cordn.client.CordnCoverage
 import com.vitorpamplona.cordn.client.GroupExposure
 import com.vitorpamplona.cordn.spec00Coordinator.DiscoveredCoordinator
-import com.vitorpamplona.cordn.spec01GroupMetadata.CordnGroupMetadata
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -274,7 +273,7 @@ fun CordnCreateGroupScreen(
     // them. Reading them at this level would recompose the whole screen, top bar included, on each.
     val coverageState = rememberCordnCoverage(runtime, draft.roster)
 
-    val canCreate = config != null && draft.name.isNotBlank()
+    val canCreate = config != null && draft.name.isNotBlank() && CordnGroupDraft.pictureOk(draft.picture)
     val create: () -> Unit = create@{
         val target = config ?: return@create
         busy = true
@@ -299,11 +298,7 @@ fun CordnCreateGroupScreen(
                     runtime.createGroupAndInvite(
                         config = target,
                         metadata =
-                            CordnGroupMetadata(
-                                name = draft.name.trim(),
-                                description = draft.description.trim(),
-                                adminPubkeys = draft.adminPubKeys(me),
-                            ),
+                            draft.metadata(me),
                         invitees = invitees,
                     )
                 // Straight through when there is nothing to report:
@@ -392,6 +387,12 @@ fun CordnCreateGroupScreen(
                             maxLines = 6,
                         )
                     }
+                    CordnGroupLookFields(
+                        picture = draft.picture,
+                        onPicture = { draft.picture = it },
+                        icon = draft.icon,
+                        onIcon = { draft.icon = it },
+                    )
                 }
 
                 StepSection(2, stringRes(Res.string.cordn_create_step_people)) {

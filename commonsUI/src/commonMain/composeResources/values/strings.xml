@@ -12947,4 +12947,18 @@
     <string name="cordn_action_forward">Forward</string>
     <string name="cordn_forward_title">Forward to</string>
     <string name="cordn_forward_none">There is no other group to forward to</string>
+    <string name="cordn_send_catch_up_failed">Could not catch up with the group first, so nothing was sent. Try again.</string>
+    <string name="cordn_send_behind">This device may have missed a change to the group, so nothing was sent. Try again once new messages arrive.</string>
+    <string name="cordn_typing_one">%1$s is typing…</string>
+    <string name="cordn_typing_two">%1$s and %2$s are typing…</string>
+    <string name="cordn_member_online">Online</string>
+    <string name="cordn_header_with_online">%1$s · %2$s</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d member is typing…</item>
+        <item quantity="other">%1$d members are typing…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d online</item>
+        <item quantity="other">%1$d online</item>
+    </plurals>
 </resources>

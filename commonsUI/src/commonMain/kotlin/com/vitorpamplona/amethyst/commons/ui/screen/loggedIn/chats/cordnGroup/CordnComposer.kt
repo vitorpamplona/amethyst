@@ -105,6 +105,8 @@ fun CordnComposer(
     onCreatePoll: () -> Unit,
     onCreateEvent: () -> Unit,
     onSend: (String) -> Unit,
+    /** The person's own edit of the box, with what it holds now: the typing signal's only source. */
+    onUserEdit: (String) -> Unit = {},
 ) {
     // `room.draft` is the persisted String — commons holds the draft and may not depend
     // on Compose UI, so it cannot hold a TextFieldState. The field owns text *and*
@@ -212,6 +214,9 @@ fun CordnComposer(
         ThinPaddingTextField(
             state = draftState,
             onTextChanged = {
+                // Fires for typing only, never for the draft written from outside (a restore, a
+                // clear after sending): exactly what "is typing" may be told about.
+                onUserEdit(draftState.text.toString())
                 // Only while the caret is a point: during a range selection the "current
                 // word" is whatever is highlighted, which is not something being typed.
                 if (draftState.selection.collapsed) {

@@ -13860,4 +13860,21 @@
     <string name="cordn_action_forward">Přeposlat</string>
     <string name="cordn_forward_title">Přeposlat do</string>
     <string name="cordn_forward_none">Není žádná jiná skupina, kam přeposlat</string>
+    <string name="cordn_send_catch_up_failed">Nepodařilo se nejprve dohnat skupinu, nic nebylo odesláno. Zkuste to znovu.</string>
+    <string name="cordn_send_behind">Toto zařízení mohlo přijít o změnu ve skupině, nic nebylo odesláno. Zkuste to znovu, až dorazí nové zprávy.</string>
+    <string name="cordn_typing_one">%1$s píše…</string>
+    <string name="cordn_typing_two">%1$s a %2$s píšou…</string>
+    <string name="cordn_member_online">Online</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d člen píše…</item>
+        <item quantity="few">%1$d členové píšou…</item>
+        <item quantity="many">%1$d člena píše…</item>
+        <item quantity="other">%1$d členů píše…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d online</item>
+        <item quantity="few">%1$d online</item>
+        <item quantity="many">%1$d online</item>
+        <item quantity="other">%1$d online</item>
+    </plurals>
 </resources>

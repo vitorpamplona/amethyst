@@ -12257,4 +12257,15 @@
     <string name="cordn_action_forward">Teruskan</string>
     <string name="cordn_forward_title">Teruskan ke</string>
     <string name="cordn_forward_none">Tidak ada grup lain untuk diteruskan</string>
+    <string name="cordn_send_catch_up_failed">Tidak dapat menyusul grup terlebih dahulu, jadi tidak ada yang dikirim. Coba lagi.</string>
+    <string name="cordn_send_behind">Perangkat ini mungkin melewatkan perubahan grup, jadi tidak ada yang dikirim. Coba lagi setelah pesan baru tiba.</string>
+    <string name="cordn_typing_one">%1$s sedang mengetik…</string>
+    <string name="cordn_typing_two">%1$s dan %2$s sedang mengetik…</string>
+    <string name="cordn_member_online">Daring</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="other">%1$d anggota sedang mengetik…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="other">%1$d daring</item>
+    </plurals>
 </resources>

@@ -12792,4 +12792,17 @@
     <string name="cordn_action_forward">Inoltra</string>
     <string name="cordn_forward_title">Inoltra a</string>
     <string name="cordn_forward_none">Non c'è un altro gruppo a cui inoltrare</string>
+    <string name="cordn_send_catch_up_failed">Non è stato possibile mettersi al passo con il gruppo prima, quindi non è stato inviato nulla. Riprova.</string>
+    <string name="cordn_send_behind">Questo dispositivo potrebbe aver perso una modifica del gruppo, quindi non è stato inviato nulla. Riprova quando arrivano nuovi messaggi.</string>
+    <string name="cordn_typing_one">%1$s sta scrivendo…</string>
+    <string name="cordn_typing_two">%1$s e %2$s stanno scrivendo…</string>
+    <string name="cordn_member_online">Online</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d membro sta scrivendo…</item>
+        <item quantity="other">%1$d membri stanno scrivendo…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d online</item>
+        <item quantity="other">%1$d online</item>
+    </plurals>
 </resources>

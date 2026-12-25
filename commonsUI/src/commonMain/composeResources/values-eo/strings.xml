@@ -12781,4 +12781,17 @@
     <string name="cordn_action_forward">Plusendi</string>
     <string name="cordn_forward_title">Plusendi al</string>
     <string name="cordn_forward_none">Ne estas alia grupo por plusendi</string>
+    <string name="cordn_send_catch_up_failed">Ne eblis unue ĝisdatiĝi kun la grupo, do nenio estis sendita. Reprovu.</string>
+    <string name="cordn_send_behind">Ĉi tiu aparato eble maltrafis ŝanĝon de la grupo, do nenio estis sendita. Reprovu kiam novaj mesaĝoj alvenos.</string>
+    <string name="cordn_typing_one">%1$s tajpas…</string>
+    <string name="cordn_typing_two">%1$s kaj %2$s tajpas…</string>
+    <string name="cordn_member_online">Enrete</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d membro tajpas…</item>
+        <item quantity="other">%1$d membroj tajpas…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d enrete</item>
+        <item quantity="other">%1$d enrete</item>
+    </plurals>
 </resources>

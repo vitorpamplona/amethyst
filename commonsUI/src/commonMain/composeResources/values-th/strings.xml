@@ -12257,4 +12257,15 @@
     <string name="cordn_action_forward">ส่งต่อ</string>
     <string name="cordn_forward_title">ส่งต่อไปยัง</string>
     <string name="cordn_forward_none">ไม่มีกลุ่มอื่นให้ส่งต่อ</string>
+    <string name="cordn_send_catch_up_failed">ไม่สามารถตามกลุ่มให้ทันก่อน จึงไม่มีการส่งสิ่งใด ลองอีกครั้ง</string>
+    <string name="cordn_send_behind">อุปกรณ์นี้อาจพลาดการเปลี่ยนแปลงของกลุ่ม จึงไม่มีการส่งสิ่งใด ลองอีกครั้งเมื่อมีข้อความใหม่เข้ามา</string>
+    <string name="cordn_typing_one">%1$s กำลังพิมพ์…</string>
+    <string name="cordn_typing_two">%1$s และ %2$s กำลังพิมพ์…</string>
+    <string name="cordn_member_online">ออนไลน์</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="other">สมาชิก %1$d คนกำลังพิมพ์…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="other">ออนไลน์ %1$d คน</item>
+    </plurals>
 </resources>

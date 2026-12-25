@@ -12781,4 +12781,17 @@
     <string name="cordn_action_forward">முன்னனுப்பு</string>
     <string name="cordn_forward_title">இதற்கு முன்னனுப்பு</string>
     <string name="cordn_forward_none">முன்னனுப்ப வேறு குழு இல்லை</string>
+    <string name="cordn_send_catch_up_failed">முதலில் குழுவுடன் ஒத்திசைக்க முடியவில்லை, அதனால் எதுவும் அனுப்பப்படவில்லை. மீண்டும் முயலவும்.</string>
+    <string name="cordn_send_behind">இந்தச் சாதனம் குழுவின் ஒரு மாற்றத்தைத் தவறவிட்டிருக்கலாம், அதனால் எதுவும் அனுப்பப்படவில்லை. புதிய செய்திகள் வந்ததும் மீண்டும் முயலவும்.</string>
+    <string name="cordn_typing_one">%1$s தட்டச்சு செய்கிறார்…</string>
+    <string name="cordn_typing_two">%1$s மற்றும் %2$s தட்டச்சு செய்கிறார்கள்…</string>
+    <string name="cordn_member_online">இணைப்பில்</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d உறுப்பினர் தட்டச்சு செய்கிறார்…</item>
+        <item quantity="other">%1$d உறுப்பினர்கள் தட்டச்சு செய்கிறார்கள்…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d இணைப்பில்</item>
+        <item quantity="other">%1$d இணைப்பில்</item>
+    </plurals>
 </resources>

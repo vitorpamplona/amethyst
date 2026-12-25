@@ -12808,4 +12808,17 @@
     <string name="cordn_action_forward">Továbbítás</string>
     <string name="cordn_forward_title">Továbbítás ide</string>
     <string name="cordn_forward_none">Nincs másik csoport, ahová továbbíthatnál</string>
+    <string name="cordn_send_catch_up_failed">Előbb nem sikerült utolérni a csoportot, ezért semmi sem lett elküldve. Próbáld újra.</string>
+    <string name="cordn_send_behind">Lehet, hogy ez az eszköz lemaradt a csoport egy változásáról, ezért semmi sem lett elküldve. Próbáld újra, ha új üzenetek érkeznek.</string>
+    <string name="cordn_typing_one">%1$s ír…</string>
+    <string name="cordn_typing_two">%1$s és %2$s ír…</string>
+    <string name="cordn_member_online">Elérhető</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d tag ír…</item>
+        <item quantity="other">%1$d tag ír…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d elérhető</item>
+        <item quantity="other">%1$d elérhető</item>
+    </plurals>
 </resources>

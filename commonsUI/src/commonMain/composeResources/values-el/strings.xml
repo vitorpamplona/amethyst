@@ -12781,4 +12781,17 @@
     <string name="cordn_action_forward">Προώθηση</string>
     <string name="cordn_forward_title">Προώθηση σε</string>
     <string name="cordn_forward_none">Δεν υπάρχει άλλη ομάδα για προώθηση</string>
+    <string name="cordn_send_catch_up_failed">Δεν ήταν δυνατός ο συγχρονισμός με την ομάδα πρώτα, οπότε δεν στάλθηκε τίποτα. Δοκιμάστε ξανά.</string>
+    <string name="cordn_send_behind">Αυτή η συσκευή ίσως έχασε μια αλλαγή στην ομάδα, οπότε δεν στάλθηκε τίποτα. Δοκιμάστε ξανά όταν έρθουν νέα μηνύματα.</string>
+    <string name="cordn_typing_one">Ο/Η %1$s πληκτρολογεί…</string>
+    <string name="cordn_typing_two">%1$s και %2$s πληκτρολογούν…</string>
+    <string name="cordn_member_online">Σε σύνδεση</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d μέλος πληκτρολογεί…</item>
+        <item quantity="other">%1$d μέλη πληκτρολογούν…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d σε σύνδεση</item>
+        <item quantity="other">%1$d σε σύνδεση</item>
+    </plurals>
 </resources>

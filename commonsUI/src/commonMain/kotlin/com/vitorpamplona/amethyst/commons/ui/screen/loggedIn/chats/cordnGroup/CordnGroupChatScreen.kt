@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.audio.RecordingResult
 import com.vitorpamplona.amethyst.commons.audio.WaveformData
@@ -84,18 +85,22 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_description
 import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_info
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
+import com.vitorpamplona.amethyst.commons.resources.cordn_header_with_online
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_download_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_no_server
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_unreadable
 import com.vitorpamplona.amethyst.commons.resources.cordn_media_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_member_count
 import com.vitorpamplona.amethyst.commons.resources.cordn_message_deleted
+import com.vitorpamplona.amethyst.commons.resources.cordn_online_count
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_by
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_count
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_next
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_previous
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_show_all
 import com.vitorpamplona.amethyst.commons.resources.cordn_pinned_title
+import com.vitorpamplona.amethyst.commons.resources.cordn_send_behind
+import com.vitorpamplona.amethyst.commons.resources.cordn_send_catch_up_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_send_failed
 import com.vitorpamplona.amethyst.commons.resources.cordn_send_no_session
 import com.vitorpamplona.amethyst.commons.resources.cordn_voice_record
@@ -151,6 +156,7 @@ import com.vitorpamplona.cordn.appEncryptedMedia.CordnBlobUpload
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaAttachment
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaCipher
 import com.vitorpamplona.cordn.appEncryptedMedia.CordnMediaTag
+import com.vitorpamplona.cordn.client.CordnGroupException
 import com.vitorpamplona.cordn.client.CordnGroupManager
 import com.vitorpamplona.cordn.spec02Envelopes.CordnAnnotationIndex
 import com.vitorpamplona.cordn.spec02Envelopes.CordnCalendar
@@ -273,6 +279,17 @@ private fun CordnGroupChat(
     val uploadFailed = stringRes(Res.string.cordn_media_upload_failed)
     val sendFailed = stringRes(Res.string.cordn_send_failed)
     val noSession = stringRes(Res.string.cordn_send_no_session)
+    val catchUpFailed = stringRes(Res.string.cordn_send_catch_up_failed)
+    val sendBehind = stringRes(Res.string.cordn_send_behind)
+
+    // A send that could not read the group to its end, or that found it behind, sent nothing
+    // (CordnGroupManager.send): say so in words, and keep the draft for another try.
+    fun sendErrorOf(e: Exception): String =
+        when ((e as? CordnGroupException)?.reason) {
+            CordnGroupException.Reason.CATCH_UP_FAILED -> catchUpFailed
+            CordnGroupException.Reason.BEHIND -> sendBehind
+            else -> e.message ?: sendFailed
+        }
 
     fun manager() =
         accountViewModel.account.cordnRuntime
@@ -303,12 +320,25 @@ private fun CordnGroupChat(
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             Log.w("CordnGroupChat", "send failed in ${room.gid}: ${e.message}", e)
-            sendError = e.message ?: sendFailed
+            sendError = sendErrorOf(e)
             false
         }
     }
 
     val runtime = accountViewModel.account.cordnRuntime
+
+    // Typing and presence (live signals): taken while this chat is on screen and the app is in
+    // front, given back when either ends. Where the coordinator has no live signals these send
+    // nothing and nobody shows as online or typing.
+    val liveLeases = remember(room) { runtime?.liveLeases(room.coordinatorPubKey) }
+    LifecycleResumeEffect(room, liveLeases) {
+        liveLeases?.holdPresence(room.gid)
+        onPauseOrDispose {
+            liveLeases?.stopTyping(room.gid)
+            liveLeases?.releasePresence(room.gid)
+        }
+    }
+    val live = rememberCordnLiveRoom(room, accountViewModel)
 
     // Opening a room is what marks it read, and the read position and draft
     // are written when leaving it. Saving on every keystroke would rewrite an
@@ -367,7 +397,7 @@ private fun CordnGroupChat(
                     } catch (e: Exception) {
                         currentCoroutineContext().ensureActive()
                         Log.w("CordnGroupChat", "forward to ${target.gid} failed: ${e.message}", e)
-                        sendError = e.message ?: sendFailed
+                        sendError = sendErrorOf(e)
                     }
                 }
             },
@@ -408,6 +438,7 @@ private fun CordnGroupChat(
                 icon = icon,
                 imageUrl = imageUrl,
                 members = members,
+                online = live.online.size,
                 accountViewModel = accountViewModel,
                 // Hidden in a list/detail screen's detail pane, where there is nothing to go back to.
                 onBack = if (nav.canPop()) ({ nav.popBack() }) else null,
@@ -781,9 +812,12 @@ private fun CordnGroupChat(
                 )
             }
 
+            CordnTypingStrip(live.typing, accountViewModel)
+
             CordnComposer(
                 room = room,
                 accountViewModel = accountViewModel,
+                onUserEdit = { text -> liveLeases?.typed(room.gid, text.isNotBlank()) },
                 // Picking a file no longer sends it. A cordn attachment is encrypted,
                 // uploaded and announced to the room in one irreversible action, so it
                 // gets the same confirm-first treatment as anything else that cannot be
@@ -812,6 +846,7 @@ private fun CordnGroupChat(
                 // settles a frame later, and a send must use what is on screen now.
                 onSend = { typed ->
                     val text = typed.trim()
+                    liveLeases?.stopTyping(room.gid)
 
                     val voice = pendingVoice
                     if (voice != null) {
@@ -1145,6 +1180,7 @@ private fun CordnChatTopBar(
     icon: String?,
     imageUrl: String?,
     members: List<HexKey>,
+    online: Int,
     accountViewModel: AccountViewModel,
     onBack: (() -> Unit)?,
     onInfo: () -> Unit,
@@ -1179,9 +1215,14 @@ private fun CordnChatTopBar(
                 Column {
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (members.isNotEmpty()) {
+                        // "3 members · 1 online", and just the member count with nobody online: the
+                        // absence of a dot never means offline (Staircase's header does the same).
+                        val count = pluralStringRes(Res.plurals.cordn_member_count, members.size, members.size)
                         Text(
-                            text = pluralStringRes(Res.plurals.cordn_member_count, members.size, members.size),
+                            text = if (online > 0) stringRes(Res.string.cordn_header_with_online, count, pluralStringRes(Res.plurals.cordn_online_count, online, online)) else count,
                             style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

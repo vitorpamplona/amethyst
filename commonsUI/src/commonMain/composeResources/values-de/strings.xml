@@ -12847,4 +12847,17 @@
     <string name="cordn_action_forward">Weiterleiten</string>
     <string name="cordn_forward_title">Weiterleiten an</string>
     <string name="cordn_forward_none">Es gibt keine andere Gruppe zum Weiterleiten</string>
+    <string name="cordn_send_catch_up_failed">Die Gruppe konnte vorher nicht abgeglichen werden, daher wurde nichts gesendet. Versuche es erneut.</string>
+    <string name="cordn_send_behind">Diesem Gerät fehlt vielleicht eine Änderung der Gruppe, daher wurde nichts gesendet. Versuche es erneut, sobald neue Nachrichten ankommen.</string>
+    <string name="cordn_typing_one">%1$s schreibt…</string>
+    <string name="cordn_typing_two">%1$s und %2$s schreiben…</string>
+    <string name="cordn_member_online">Online</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d Mitglied schreibt…</item>
+        <item quantity="other">%1$d Mitglieder schreiben…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d online</item>
+        <item quantity="other">%1$d online</item>
+    </plurals>
 </resources>

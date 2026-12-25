@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.deleteRecursivelyQuietly
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
+import com.vitorpamplona.cordn.appLiveSignals.CordnLiveLeases
 import com.vitorpamplona.cordn.appMultiDevice.CordnHandoffCode
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigration
 import com.vitorpamplona.cordn.appMultiDevice.CordnMigrationSnapshot
@@ -471,6 +472,22 @@ class CordnRuntime(
     }
 
     fun sessionOrNull(coordinatorPubKey: HexKey): CordnSession? = registry.sessionOrNull(coordinatorPubKey)
+
+    /** One [CordnLiveLeases] per open manager, so a chat's typing and presence outlive its screen long enough to say stop. */
+    private val liveLeases = mutableMapOf<HexKey, Pair<CordnGroupManager, CordnLiveLeases>>()
+    private val liveLeasesLock = KmpLock()
+
+    /**
+     * The typing and presence leases for [coordinatorPubKey]'s groups, or null with no session.
+     * They post nothing where the coordinator has no live signals (`CordnGroupManager.sendLive`).
+     */
+    fun liveLeases(coordinatorPubKey: HexKey): CordnLiveLeases? {
+        val manager = sessionOrNull(coordinatorPubKey)?.manager ?: return null
+        return liveLeasesLock.withLock {
+            liveLeases[coordinatorPubKey]?.takeIf { it.first === manager }?.second
+                ?: CordnLiveLeases(scope, manager::sendLive).also { liveLeases[coordinatorPubKey] = manager to it }
+        }
+    }
 
     /**
      * Renames a coordinator, for this device only.

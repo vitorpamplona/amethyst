@@ -12257,4 +12257,15 @@
     <string name="cordn_action_forward">轉寄</string>
     <string name="cordn_forward_title">轉寄到</string>
     <string name="cordn_forward_none">沒有其他可轉寄的群組</string>
+    <string name="cordn_send_catch_up_failed">未能先與群組同步，因此沒有傳送任何內容。請再試一次。</string>
+    <string name="cordn_send_behind">此裝置可能錯過了群組的一次變更，因此沒有傳送任何內容。請在收到新訊息後再試一次。</string>
+    <string name="cordn_typing_one">%1$s 正在輸入…</string>
+    <string name="cordn_typing_two">%1$s 和 %2$s 正在輸入…</string>
+    <string name="cordn_member_online">線上</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="other">%1$d 位成員正在輸入…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="other">%1$d 人在線上</item>
+    </plurals>
 </resources>

@@ -122,14 +122,11 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_info_epoch
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_first_admin_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_gid
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_has_key_package
-import com.vitorpamplona.amethyst.commons.resources.cordn_info_icon
-import com.vitorpamplona.amethyst.commons.resources.cordn_info_icon_placeholder
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_last_admin
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_lose_admin_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_make_admin
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_member_actions
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_members
-import com.vitorpamplona.amethyst.commons.resources.cordn_info_picture
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_admin
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_confirm_title
@@ -175,6 +172,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightCh
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.commons.viewmodels.CordnGroupDraft
 import com.vitorpamplona.cordn.client.CordnGroupException
 import com.vitorpamplona.cordn.client.CordnShareMetadata
 import com.vitorpamplona.cordn.client.GroupExposure
@@ -258,6 +256,7 @@ private fun CordnGroupInfo(
     val description by room.description.collectAsStateWithLifecycle()
     val icon by room.icon.collectAsStateWithLifecycle()
     val imageUrl by room.imageUrl.collectAsStateWithLifecycle()
+    val live = rememberCordnLiveRoom(room, accountViewModel)
     val members by room.members.collectAsStateWithLifecycle()
     val admins by room.adminPubkeys.collectAsStateWithLifecycle()
     val epoch by room.epoch.collectAsStateWithLifecycle()
@@ -480,7 +479,9 @@ private fun CordnGroupInfo(
                 modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
             )
 
-            members.forEach { member ->
+            // Online members first, the order kept within each half, each with a dot. Our own
+            // signals are never heard back, so our own row carries none.
+            members.sortedBy { it !in live.online }.forEach { member ->
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -492,6 +493,9 @@ private fun CordnGroupInfo(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
+                    if (member in live.online) {
+                        CordnOnlineDot()
+                    }
                     if (member in admins) {
                         Text(
                             text = stringRes(Res.string.cordn_info_admin_badge),
@@ -1245,9 +1249,6 @@ private fun ShareGroup(
     }
 }
 
-/** The longest icon the details editor takes: enough for a ZWJ emoji sequence, not a sentence. */
-private const val MAX_ICON_CHARS = 16
-
 /**
  * Renames a group, or rewrites its description and its emoji icon.
  *
@@ -1270,7 +1271,7 @@ private fun EditGroupDetailsDialog(
     var draftDescription by remember { mutableStateOf(description) }
     var draftIcon by remember { mutableStateOf(icon) }
     var draftPicture by remember { mutableStateOf(picture) }
-    val pictureOk = draftPicture.isBlank() || draftPicture.trim().let { it.startsWith("https://") || it.startsWith("http://") }
+    val pictureOk = CordnGroupDraft.pictureOk(draftPicture)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1289,26 +1290,12 @@ private fun EditGroupDetailsDialog(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                     )
                 }
-                // An emoji or a short glyph standing in for a picture, as cordn-web sets it.
-                // Capped so a pasted paragraph cannot become the group's avatar.
-                LabeledField(Res.string.cordn_info_icon) {
-                    FormTextField(
-                        value = draftIcon,
-                        onValueChange = { if (it.length <= MAX_ICON_CHARS) draftIcon = it },
-                        placeholder = stringRes(Res.string.cordn_info_icon_placeholder),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    )
-                }
-                // The group's picture (image_url), as Staircase and cordn-web set it. Shown only
-                // through the app's image loader, so the picture setting and network gate apply.
-                LabeledField(Res.string.cordn_info_picture, isError = !pictureOk) {
-                    FormTextField(
-                        value = draftPicture,
-                        onValueChange = { draftPicture = it },
-                        isError = !pictureOk,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                    )
-                }
+                CordnGroupLookFields(
+                    picture = draftPicture,
+                    onPicture = { draftPicture = it },
+                    icon = draftIcon,
+                    onIcon = { draftIcon = it },
+                )
                 LabeledField(
                     label = Res.string.cordn_create_description,
                     // The admin list rides through the save untouched; saying so here answers

@@ -12822,4 +12822,17 @@
     <string name="cordn_action_forward">Reenviar</string>
     <string name="cordn_forward_title">Reenviar a</string>
     <string name="cordn_forward_none">No hay otro grupo al que reenviar</string>
+    <string name="cordn_send_catch_up_failed">No se pudo poner al día con el grupo antes, así que no se envió nada. Inténtalo de nuevo.</string>
+    <string name="cordn_send_behind">Puede que este dispositivo se haya perdido un cambio del grupo, así que no se envió nada. Inténtalo de nuevo cuando lleguen mensajes nuevos.</string>
+    <string name="cordn_typing_one">%1$s está escribiendo…</string>
+    <string name="cordn_typing_two">%1$s y %2$s están escribiendo…</string>
+    <string name="cordn_member_online">En línea</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d miembro está escribiendo…</item>
+        <item quantity="other">%1$d miembros están escribiendo…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d en línea</item>
+        <item quantity="other">%1$d en línea</item>
+    </plurals>
 </resources>

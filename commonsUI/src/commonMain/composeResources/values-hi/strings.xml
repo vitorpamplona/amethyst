@@ -12808,4 +12808,17 @@
     <string name="cordn_action_forward">फ़ॉरवर्ड करें</string>
     <string name="cordn_forward_title">इसमें फ़ॉरवर्ड करें</string>
     <string name="cordn_forward_none">फ़ॉरवर्ड करने के लिए कोई दूसरा समूह नहीं है</string>
+    <string name="cordn_send_catch_up_failed">पहले समूह के साथ तालमेल नहीं हो सका, इसलिए कुछ नहीं भेजा गया। फिर से कोशिश करें।</string>
+    <string name="cordn_send_behind">इस डिवाइस से शायद समूह का कोई बदलाव छूट गया है, इसलिए कुछ नहीं भेजा गया। नए संदेश आने पर फिर से कोशिश करें।</string>
+    <string name="cordn_typing_one">%1$s लिख रहे हैं…</string>
+    <string name="cordn_typing_two">%1$s और %2$s लिख रहे हैं…</string>
+    <string name="cordn_member_online">ऑनलाइन</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d सदस्य लिख रहा है…</item>
+        <item quantity="other">%1$d सदस्य लिख रहे हैं…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d ऑनलाइन</item>
+        <item quantity="other">%1$d ऑनलाइन</item>
+    </plurals>
 </resources>

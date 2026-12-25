@@ -12319,4 +12319,15 @@
     <string name="cordn_action_forward">转发</string>
     <string name="cordn_forward_title">转发到</string>
     <string name="cordn_forward_none">没有其他可转发的群组</string>
+    <string name="cordn_send_catch_up_failed">未能先与群组同步，因此没有发送任何内容。请重试。</string>
+    <string name="cordn_send_behind">此设备可能错过了群组的一次变更，因此没有发送任何内容。请在收到新消息后重试。</string>
+    <string name="cordn_typing_one">%1$s 正在输入…</string>
+    <string name="cordn_typing_two">%1$s 和 %2$s 正在输入…</string>
+    <string name="cordn_member_online">在线</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="other">%1$d 位成员正在输入…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="other">%1$d 人在线</item>
+    </plurals>
 </resources>

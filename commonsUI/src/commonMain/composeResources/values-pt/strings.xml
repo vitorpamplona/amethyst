@@ -12817,4 +12817,17 @@
     <string name="cordn_action_forward">Encaminhar</string>
     <string name="cordn_forward_title">Encaminhar para</string>
     <string name="cordn_forward_none">Não há outro grupo para encaminhar</string>
+    <string name="cordn_send_catch_up_failed">Não foi possível atualizar com o grupo antes, então nada foi enviado. Tente novamente.</string>
+    <string name="cordn_send_behind">Este dispositivo pode ter perdido uma alteração do grupo, então nada foi enviado. Tente novamente quando chegarem novas mensagens.</string>
+    <string name="cordn_typing_one">%1$s está digitando…</string>
+    <string name="cordn_typing_two">%1$s e %2$s estão digitando…</string>
+    <string name="cordn_member_online">On-line</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d membro está digitando…</item>
+        <item quantity="other">%1$d membros estão digitando…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d on-line</item>
+        <item quantity="other">%1$d on-line</item>
+    </plurals>
 </resources>

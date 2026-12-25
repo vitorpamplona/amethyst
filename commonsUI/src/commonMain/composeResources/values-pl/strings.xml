@@ -13860,4 +13860,21 @@
     <string name="cordn_action_forward">Przekaż dalej</string>
     <string name="cordn_forward_title">Przekaż do</string>
     <string name="cordn_forward_none">Nie ma innej grupy, do której można przekazać</string>
+    <string name="cordn_send_catch_up_failed">Nie udało się najpierw nadrobić grupy, więc nic nie zostało wysłane. Spróbuj ponownie.</string>
+    <string name="cordn_send_behind">To urządzenie mogło przegapić zmianę w grupie, więc nic nie zostało wysłane. Spróbuj ponownie, gdy przyjdą nowe wiadomości.</string>
+    <string name="cordn_typing_one">%1$s pisze…</string>
+    <string name="cordn_typing_two">%1$s i %2$s piszą…</string>
+    <string name="cordn_member_online">Online</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d członek pisze…</item>
+        <item quantity="few">%1$d członkowie piszą…</item>
+        <item quantity="many">%1$d członków pisze…</item>
+        <item quantity="other">%1$d członka pisze…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d online</item>
+        <item quantity="few">%1$d online</item>
+        <item quantity="many">%1$d online</item>
+        <item quantity="other">%1$d online</item>
+    </plurals>
 </resources>

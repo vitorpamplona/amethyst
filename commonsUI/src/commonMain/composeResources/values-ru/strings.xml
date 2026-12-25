@@ -13860,4 +13860,21 @@
     <string name="cordn_action_forward">Переслать</string>
     <string name="cordn_forward_title">Переслать в</string>
     <string name="cordn_forward_none">Нет другой группы для пересылки</string>
+    <string name="cordn_send_catch_up_failed">Не удалось сначала догнать группу, поэтому ничего не отправлено. Попробуйте ещё раз.</string>
+    <string name="cordn_send_behind">Это устройство могло пропустить изменение в группе, поэтому ничего не отправлено. Попробуйте ещё раз, когда придут новые сообщения.</string>
+    <string name="cordn_typing_one">%1$s печатает…</string>
+    <string name="cordn_typing_two">%1$s и %2$s печатают…</string>
+    <string name="cordn_member_online">В сети</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d участник печатает…</item>
+        <item quantity="few">%1$d участника печатают…</item>
+        <item quantity="many">%1$d участников печатают…</item>
+        <item quantity="other">%1$d участника печатают…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d в сети</item>
+        <item quantity="few">%1$d в сети</item>
+        <item quantity="many">%1$d в сети</item>
+        <item quantity="other">%1$d в сети</item>
+    </plurals>
 </resources>

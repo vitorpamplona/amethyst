@@ -12703,4 +12703,15 @@
     <string name="cordn_action_forward">Chuyển tiếp</string>
     <string name="cordn_forward_title">Chuyển tiếp đến</string>
     <string name="cordn_forward_none">Không có nhóm nào khác để chuyển tiếp</string>
+    <string name="cordn_send_catch_up_failed">Không thể bắt kịp nhóm trước, nên chưa gửi gì. Hãy thử lại.</string>
+    <string name="cordn_send_behind">Thiết bị này có thể đã bỏ lỡ một thay đổi của nhóm, nên chưa gửi gì. Hãy thử lại khi có tin nhắn mới.</string>
+    <string name="cordn_typing_one">%1$s đang nhập…</string>
+    <string name="cordn_typing_two">%1$s và %2$s đang nhập…</string>
+    <string name="cordn_member_online">Trực tuyến</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="other">%1$d thành viên đang nhập…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="other">%1$d trực tuyến</item>
+    </plurals>
 </resources>

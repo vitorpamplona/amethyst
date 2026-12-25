@@ -13860,4 +13860,21 @@
     <string name="cordn_action_forward">Posreduj</string>
     <string name="cordn_forward_title">Posreduj v</string>
     <string name="cordn_forward_none">Ni druge skupine za posredovanje</string>
+    <string name="cordn_send_catch_up_failed">Skupine ni bilo mogoče najprej dohiteti, zato ni bilo nič poslano. Poskusite znova.</string>
+    <string name="cordn_send_behind">Ta naprava je morda zamudila spremembo v skupini, zato ni bilo nič poslano. Poskusite znova, ko pridejo nova sporočila.</string>
+    <string name="cordn_typing_one">%1$s tipka…</string>
+    <string name="cordn_typing_two">%1$s in %2$s tipkata…</string>
+    <string name="cordn_member_online">Na spletu</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d član tipka…</item>
+        <item quantity="two">%1$d člana tipkata…</item>
+        <item quantity="few">%1$d člani tipkajo…</item>
+        <item quantity="other">%1$d članov tipka…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d na spletu</item>
+        <item quantity="two">%1$d na spletu</item>
+        <item quantity="few">%1$d na spletu</item>
+        <item quantity="other">%1$d na spletu</item>
+    </plurals>
 </resources>

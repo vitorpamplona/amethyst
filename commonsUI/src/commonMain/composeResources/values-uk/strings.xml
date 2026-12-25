@@ -13829,4 +13829,21 @@
     <string name="cordn_action_forward">Переслати</string>
     <string name="cordn_forward_title">Переслати до</string>
     <string name="cordn_forward_none">Немає іншої групи для пересилання</string>
+    <string name="cordn_send_catch_up_failed">Не вдалося спершу наздогнати групу, тому нічого не надіслано. Спробуйте ще раз.</string>
+    <string name="cordn_send_behind">Цей пристрій міг пропустити зміну в групі, тому нічого не надіслано. Спробуйте ще раз, коли надійдуть нові повідомлення.</string>
+    <string name="cordn_typing_one">%1$s друкує…</string>
+    <string name="cordn_typing_two">%1$s і %2$s друкують…</string>
+    <string name="cordn_member_online">У мережі</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d учасник друкує…</item>
+        <item quantity="few">%1$d учасники друкують…</item>
+        <item quantity="many">%1$d учасників друкують…</item>
+        <item quantity="other">%1$d учасника друкують…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d у мережі</item>
+        <item quantity="few">%1$d у мережі</item>
+        <item quantity="many">%1$d у мережі</item>
+        <item quantity="other">%1$d у мережі</item>
+    </plurals>
 </resources>

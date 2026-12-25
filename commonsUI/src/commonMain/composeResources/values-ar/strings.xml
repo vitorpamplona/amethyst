@@ -14877,4 +14877,25 @@
     <string name="cordn_action_forward">إعادة توجيه</string>
     <string name="cordn_forward_title">إعادة توجيه إلى</string>
     <string name="cordn_forward_none">لا توجد مجموعة أخرى لإعادة التوجيه إليها</string>
+    <string name="cordn_send_catch_up_failed">تعذّر اللحاق بالمجموعة أولًا، لذا لم يُرسَل شيء. حاول مرة أخرى.</string>
+    <string name="cordn_send_behind">ربما فات هذا الجهاز تغيير في المجموعة، لذا لم يُرسَل شيء. حاول مرة أخرى عند وصول رسائل جديدة.</string>
+    <string name="cordn_typing_one">%1$s يكتب…</string>
+    <string name="cordn_typing_two">%1$s و%2$s يكتبان…</string>
+    <string name="cordn_member_online">متصل</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="zero">لا أحد يكتب…</item>
+        <item quantity="one">عضو واحد يكتب…</item>
+        <item quantity="two">عضوان يكتبان…</item>
+        <item quantity="few">%1$d أعضاء يكتبون…</item>
+        <item quantity="many">%1$d عضوًا يكتبون…</item>
+        <item quantity="other">%1$d عضو يكتبون…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="zero">لا أحد متصل</item>
+        <item quantity="one">واحد متصل</item>
+        <item quantity="two">اثنان متصلان</item>
+        <item quantity="few">%1$d متصلون</item>
+        <item quantity="many">%1$d متصلًا</item>
+        <item quantity="other">%1$d متصل</item>
+    </plurals>
 </resources>

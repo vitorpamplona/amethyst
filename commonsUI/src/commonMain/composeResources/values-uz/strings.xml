@@ -12781,4 +12781,17 @@
     <string name="cordn_action_forward">Uzatish</string>
     <string name="cordn_forward_title">Bunga uzatish</string>
     <string name="cordn_forward_none">Uzatish uchun boshqa guruh yo‘q</string>
+    <string name="cordn_send_catch_up_failed">Avval guruhga yetib olib bo‘lmadi, shuning uchun hech narsa yuborilmadi. Qayta urinib ko‘ring.</string>
+    <string name="cordn_send_behind">Bu qurilma guruhdagi o‘zgarishni o‘tkazib yuborgan bo‘lishi mumkin, shuning uchun hech narsa yuborilmadi. Yangi xabarlar kelgach, qayta urinib ko‘ring.</string>
+    <string name="cordn_typing_one">%1$s yozmoqda…</string>
+    <string name="cordn_typing_two">%1$s va %2$s yozmoqda…</string>
+    <string name="cordn_member_online">Onlayn</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d a’zo yozmoqda…</item>
+        <item quantity="other">%1$d a’zo yozmoqda…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d onlayn</item>
+        <item quantity="other">%1$d onlayn</item>
+    </plurals>
 </resources>

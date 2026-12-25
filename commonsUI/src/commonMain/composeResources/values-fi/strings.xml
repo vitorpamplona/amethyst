@@ -12781,4 +12781,17 @@
     <string name="cordn_action_forward">Välitä</string>
     <string name="cordn_forward_title">Välitä kohteeseen</string>
     <string name="cordn_forward_none">Muuta ryhmää, johon välittää, ei ole</string>
+    <string name="cordn_send_catch_up_failed">Ryhmän tietoja ei saatu ensin ajan tasalle, joten mitään ei lähetetty. Yritä uudelleen.</string>
+    <string name="cordn_send_behind">Tältä laitteelta on ehkä jäänyt ryhmän muutos väliin, joten mitään ei lähetetty. Yritä uudelleen, kun uusia viestejä saapuu.</string>
+    <string name="cordn_typing_one">%1$s kirjoittaa…</string>
+    <string name="cordn_typing_two">%1$s ja %2$s kirjoittavat…</string>
+    <string name="cordn_member_online">Paikalla</string>
+    <plurals name="cordn_typing_many">
+        <item quantity="one">%1$d jäsen kirjoittaa…</item>
+        <item quantity="other">%1$d jäsentä kirjoittaa…</item>
+    </plurals>
+    <plurals name="cordn_online_count">
+        <item quantity="one">%1$d paikalla</item>
+        <item quantity="other">%1$d paikalla</item>
+    </plurals>
 </resources>
