@@ -204,6 +204,19 @@ class AccountStateCpuBenchmark {
                 "BENCH hidden round=$round mode=pass mutes=5000 flags=2000 emissions=${emissions.get() - e0} " +
                     "settledMs=${(t1 - t0) / 1_000_000} processCpuMs=${processCpuMs() - cpu0}",
             )
+
+            // The same pass as SpamFlagsState runs it now: one batched update.
+            val batch = (0 until 2_000).map { randomHex() }
+            e0 = emissions.get()
+            cpu0 = processCpuMs()
+            t0 = System.nanoTime()
+            state.hideUsers(batch)
+            withTimeout(1.minutes) { state.flow.first { it.spammers.size == 4_200 } }
+            t1 = System.nanoTime()
+            println(
+                "BENCH hidden round=$round mode=batch mutes=5000 flags=2000 emissions=${emissions.get() - e0} " +
+                    "settledMs=${(t1 - t0) / 1_000_000} processCpuMs=${processCpuMs() - cpu0}",
+            )
             assertEquals(5_000, state.flow.value.hiddenUsers.size)
         }
         scope.cancel()
